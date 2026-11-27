@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(stencil VERSION 1.0.0 LANGUAGES CXX)
+project(stencil VERSION 1.1.0 LANGUAGES CXX)
 # support/shareImageMac.mm (the macOS body of the native share sheet) is Objective-C++.
 # Harmless to enable on every OS this configures on — it only matters to the compiler
 # once a .mm file is actually compiled, which only happens under the APPLE branch below.
@@ -116,6 +116,7 @@ if(Qt6_FOUND)
     endif()
   endif()
 
+  include(cmake/StencilPairRadios.cmake) # WebRTC pairing, app-only
   include(cmake/StencilPackaging.cmake)  # app icon, bundle shape, codesign
   include(cmake/StencilDeploy.cmake)     # install, Qt deploy, CPack
   if(STENCIL_BUILD_TESTS)

@@ -41,6 +41,7 @@ pub const ProjectFile = struct { id: []const u8, kind: []const u8 };
 
 pub const Options = struct {
     help: bool = false,
+    version: bool = false, // -v / --version: the about block on stdout
     console: bool = false,
     console_full_screen: bool = false, // --console-full-screen: pinned logo header + scrollback + mouse
     input: ?[]const u8 = null,
@@ -124,6 +125,8 @@ pub const ScriptMode = enum { run, plan, check, emit };
 pub const Mode = union(enum) {
     /// `--help`, or no arguments at all: banner + usage.
     usage,
+    /// `-v` / `--version`: the about block (version, ecosystem, repository) on stdout.
+    version,
     /// `--console` / `--repl`: the interactive REPL, with or without the full-screen header.
     console: struct { full_screen: bool },
     /// `--source-site <url>`: scrape a page into `output`; the editing flags do not apply.
@@ -147,6 +150,7 @@ pub const Mode = union(enum) {
 /// of arguments the user actually passed, so a bare `stencil` shows usage.
 pub fn modeOf(opts: Options, argc: usize, isProjectPath: *const fn ([]const u8) bool) Mode {
     if (opts.help or argc == 0) return .usage;
+    if (opts.version) return .version;
     if (opts.console) return .{ .console = .{ .full_screen = opts.console_full_screen } };
     if (opts.script) |p| return .{ .script = .{ .kind = if (opts.script_emit != null) .emit else .run, .path = p } };
     if (opts.script_plan) |p| return .{ .script = .{ .kind = .plan, .path = p } };
@@ -174,6 +178,8 @@ test "modeOf: usage wins, then console, then scrape, then a .stencil path" {
     }.f;
     try std.testing.expectEqual(Mode.usage, modeOf(.{}, 0, isStencil));
     try std.testing.expectEqual(Mode.usage, modeOf(.{ .help = true }, 3, isStencil));
+    try std.testing.expectEqual(Mode.usage, modeOf(.{ .help = true, .version = true }, 2, isStencil));
+    try std.testing.expectEqual(Mode.version, modeOf(.{ .version = true, .console = true, .input = "a.stencil" }, 4, isStencil));
     try std.testing.expect(modeOf(.{ .console = true, .console_full_screen = true }, 1, isStencil).console.full_screen);
     try std.testing.expectEqual(Mode.scrape, modeOf(.{ .source_site = "http://x/", .console = false }, 2, isStencil));
     try std.testing.expectEqual(Mode.project, modeOf(.{ .input = "a.stencil" }, 2, isStencil));

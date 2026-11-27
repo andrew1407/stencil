@@ -29,6 +29,8 @@ pub fn parse(argv: []const [:0]const u8) Error!Options {
     while (st.next()) |arg| {
         if (eq(arg, "-h") or eq(arg, "--help")) {
             opts.help = true;
+        } else if (eq(arg, "-v") or eq(arg, "--version")) {
+            opts.version = true;
         } else if (eq(arg, "--console") or eq(arg, "--repl")) {
             opts.console = true;
         } else if (eq(arg, "--console-full-screen") or eq(arg, "--console-fullscreen")) {
@@ -53,15 +55,7 @@ pub fn parse(argv: []const [:0]const u8) Error!Options {
         } else if (eq(arg, "-l") or eq(arg, "--layout")) {
             opts.layout = try value(&st, "--layout");
         } else if (eq(arg, "--layout-frame")) {
-            const v = try value(&st, "--layout-frame");
-            if (eq(v, "source")) {
-                opts.layout_frame = .source;
-            } else if (eq(v, "current")) {
-                opts.layout_frame = .current;
-            } else {
-                logo.err("--layout-frame expects 'source' or 'current', got '{s}'\n", .{v});
-                return Error.BadValue;
-            }
+            opts.layout_frame = try state.layoutFrame(try value(&st, "--layout-frame"));
         } else if (eq(arg, "--filter")) {
             opts.filter = try state.filter(try value(&st, "--filter"));
         } else if (eq(arg, "--script")) {

@@ -16,6 +16,7 @@ import { makeEditSteps } from './browser/editSteps.mjs';
 import { makeConsoleSteps } from './browser/consoleSteps.mjs';
 import { makeDragSteps } from './browser/dragSteps.mjs';
 import { makeServerSteps } from './browser/serverSteps.mjs';
+import { makePairSteps } from './browser/pairSteps.mjs';
 import { makeClipSteps } from './browser/clipSteps.mjs';
 import { makeGestureSteps } from './browser/gestureSteps.mjs';
 import { makePhoneSteps } from './browser/phoneSteps.mjs';
@@ -55,6 +56,9 @@ await closePass(await runner.play(makeDragSteps({ config, runner, pages }), {}))
 
 console.log(`browser servers (${collab.url})`);
 await runner.play(makeServerSteps({ config, runner, pages, collab, browser }));
+
+console.log('browser pairing');
+await runner.play(makePairSteps({ config, runner, pages, browser, stub }));
 
 console.log('browser clips');
 await runner.play(makeClipSteps({

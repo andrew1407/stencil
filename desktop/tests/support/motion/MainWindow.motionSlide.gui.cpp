@@ -1,6 +1,8 @@
 // MainWindow GUI e2e — the slide flight: a window's photograph magnifying out of its anchor and
-// back, quick both ways, and never clipped by the editor. Shared ground is in MainWindow.gui.hpp.
+// back, quick both ways, and never clipped by the editor; a genie whose ghost is taken away never lands.
+// Shared ground is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
+#include "../../../src/support/genie/GenieGhost.hpp"
 
 #include <QGraphicsOpacityEffect>
 
@@ -57,6 +59,27 @@ class MainWindowGuiTest : public QObject {
 
   // A window standing past the editor's top edge flies whole: its ghost is a window of its own,
   // never a child the editor clips. Offscreen has no real desktop to escape into.
+  // A toast dismissed mid-pour ends its entrance this way: the ghost goes, and its landing never runs.
+  void aGenieFlightEndsWhenItsGhostIsDeleted() {
+    QWidget host;
+    host.resize(400, 300);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    QPixmap shot(80, 40);
+    shot.fill(Qt::red);
+    const QRect from(host.mapToGlobal(QPoint(100, 100)), QSize(80, 40));
+    const QRect edge(host.mapToGlobal(QPoint(2, 110)), QSize(2, 20));
+    int landed = 0;
+    QPointer<QWidget> ghost;
+    QVERIFY(stencil::support::genie::fly(&host, shot, from, edge, true, false, [&landed] { ++landed; }, 200, &ghost));
+    QVERIFY(ghost);
+    delete ghost.data();
+    QVERIFY(stencil::support::genie::fly(&host, shot, from, edge, true, false, [&landed] { landed += 10; }, 200));
+    QTRY_COMPARE(landed, 10);
+    QTest::qWait(300);
+    QCOMPARE(landed, 10);
+  }
+
   void aSlideGhostPastTheWindowEdgeIsNotClipped() {
     if (QGuiApplication::platformName() == QLatin1String("offscreen")) QSKIP("needs a real screen");
     const auto motion = withMotion();

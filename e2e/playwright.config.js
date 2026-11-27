@@ -1,5 +1,5 @@
 // Stencil E2E — one Node/Playwright harness for every surface: browser-app, browser-extension,
-// fullstack (browser app + real Go server), server-protocol (black-box REST/WS/TCP) and cli.
+// fullstack (browser app + real Go server), server-protocol (black-box REST/WS/TCP), pairing and cli.
 // `webServer` serves browser/ + common/ + the e2e fixtures (the app at APP_URL, 127.0.0.1:8188/);
 // `globalSetup` brings up db+redis+server only when E2E_STACK=1, and the stack-dependent
 // projects self-skip otherwise (helpers/server/api.js `stackEnabled`).
@@ -61,6 +61,14 @@ export default defineConfig({
       name: 'server-protocol',
       testMatch: /tests\/server\/.*\.spec\.js$/,
       workers: 1,
+    },
+    {
+      // Direct pairing across the apps: browser tabs, desktop windows through their driver and CLI
+      // consoles; self-skips without the CLI or the desktop driver, fails under E2E_REQUIRE_PAIRING=1.
+      name: 'pairing',
+      testMatch: /tests\/pairing\/.*\.spec\.js$/,
+      workers: 1,
+      use: { ...devices['Desktop Chrome'] },
     },
     {
       // Black-box the Zig CLI binary (no browser, no stack). Self-skips if the binary

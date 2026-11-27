@@ -67,12 +67,13 @@ test('facade blank({ address }) validates the target and threads it to createBla
     assert.equal(creates(), 1);
     assert.equal(app.remoteLink.address, 'http://srv:8090');
 
-    // Local (no address) keeps today's behaviour: nothing is created on a server.
-    await stencil.blank('#fff');
+    // No address over that server project: nothing new is created; the blank replaces its image in
+    // place and is uploaded, so the link (and every peer's copy) follows it; confirm: false skips the ask.
+    await stencil.blank('#fff', { confirm: false });
     await until(() => false);
     assert.equal(decode.reads().length, 2);
     assert.equal(creates(), 1);
-    assert.equal(app.remoteLink, null);
+    assert.equal(app.remoteLink?.address, 'http://srv:8090');
   } finally { decode.restore(); doc.restore(); }
 });
 

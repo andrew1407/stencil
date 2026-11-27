@@ -1,9 +1,15 @@
 #include "toolbarMetrics.hpp"
 #include "keySeq.hpp"
 #include "MainWindow.hpp"
+#include "PairController.hpp"
+#include "PairTarget.hpp"
+#include "ServerClient.hpp"
+#include "tipContent.hpp"
 #include "ProjectTitleController.hpp"
 #include <QActionGroup>
+#include <QCheckBox>
 #include <QComboBox>
+#include <QDoubleSpinBox>
 #include "CanvasWidget.hpp"
 #include "RemoteSession.hpp"
 #include "../../support/control/reveal/controlReveal.hpp"
@@ -17,7 +23,34 @@
 
 namespace stencil::gui {
 
+  namespace {
+    // The bin: hidden while linked to a real server; through a pairing a host removes its own, a guest sees it
+    // greyed, saying the host removes it (browser control/state.js imageGates).
+    void gateClearProject(QAction* bin, const QString& link, const PairController* pairing, bool hasImage) {
+      const bool guest = pairTarget::hostOwns(pairing, link);
+      bin->setVisible(link.isEmpty() || net::ServerClient::isPairAddress(link));
+      bin->setEnabled(hasImage && !guest);
+      const QString reason = guest ? QString::fromLatin1(pairTarget::HOST_OWNS)
+                                   : QStringLiteral("Open an image first — nothing to remove");
+      if (bin->property(TIP_REASON_PROPERTY).toString() != reason) setTipReason(bin, reason);
+    }
+    // What a viewer guest's lock greys (browser ui/control/viewerGate.js LOCKED): the picture, its lines, the
+    // project's own fields and the page and formulas its layout carries; viewing, units, zoom and copies stay live.
+    QList<QObject*> viewerControls(const WindowActions& a, const ToolbarControls& t, const ProjectNameBar& n,
+                                   const UnitsController& u, const ContextMenuParts& m) {
+      return {a.crop, a.rotateLeft, a.rotateRight, a.flipImage, a.cycleFilter, a.cycleFilterPrev, a.startDraw, a.newLine,
+              a.undo, a.redo, a.deleteLast, a.deleteLine, a.deletePoint, a.clearAll, a.links, a.description, a.keywords,
+              a.renameProject, a.projectColor, a.projectColorClear, a.uploadJson, a.script, t.imageFilter, t.filterColorBtn,
+              t.startDrawBtn, t.drawModeBtn, n.blankColorBtn, n.edit, n.colorBtn, u.pageSize, u.customW, u.customH,
+              a.allowFormulas, t.allowFormulas, t.formulaX, t.formulaY, m.allowFormulas, m.formulaX, m.formulaY};
+    }
+  }  // namespace
+
   void MainWindow::refreshActions() {
+    // A lifted viewer lock gives each control its own state back first; this pass then decides it (§6b).
+    const bool viewer = !viewerRefusal().isEmpty();
+    const QList<QObject*> gated = viewerControls(acts, tools, nameBar, units, ctxMenu);
+    if (!viewer) pairTarget::lockForViewer(gated, false);
     // A compare view is read-only: every annotation-editing action is disabled while it is on.
     const bool ro = canvas->compareReadOnly();
     acts.undo->setEnabled(canvas->canUndo() && !ro);
@@ -87,17 +120,14 @@ namespace stencil::gui {
     acts.rotateRight->setEnabled(hasImg);
     acts.flipImage->setEnabled(hasImg);
     // Nothing to zoom without an image (browser: zoom-in / zoom-out / zoom-fit / zoom-input).
-    acts.zoomIn->setEnabled(hasImg);
-    acts.zoomOut->setEnabled(hasImg);
-    acts.fit->setEnabled(hasImg);
+    for (QAction* a : {acts.zoomIn, acts.zoomOut, acts.fit}) a->setEnabled(hasImg);
     if (zoom) zoom->setEnabled(hasImg);
     // The tint is chosen ahead of a picture too (browser control/state.js), so it never greys.
     if (tools.imageFilter) tools.imageFilter->setEnabled(true);
     if (tools.filterColorBtn) tools.filterColorBtn->setEnabled(true);
     if (acts.cycleFilter) acts.cycleFilter->setEnabled(true);
     if (acts.cycleFilterPrev) acts.cycleFilterPrev->setEnabled(true);
-    // restoreSession() ignores a session with no image and no lines, so saving one is a true no-
-    // op.
+    // restoreSession() ignores a session with no image and no lines: saving one is a no-op.
     acts.saveSession->setEnabled(hasImg || hasLines);
     acts.downloadJson->setEnabled(hasLines);
     acts.copyLayout->setEnabled(hasLines);
@@ -131,15 +161,14 @@ namespace stencil::gui {
       acts.openIn->setVisible(anyAvail);
       acts.openIn->setEnabled(hasImg && anyAvail);
     }
-    // Hidden whenever the session is server-linked (browser updateButtons: clearBtn hides for
-    // remoteLink).
-    if (acts.clearProject) {
-      acts.clearProject->setVisible(remote.session->getLink().address.isEmpty());
-      acts.clearProject->setEnabled(canvas->hasImage());
-    }
+    if (acts.clearProject)
+      gateClearProject(acts.clearProject, remote.session->getLink().address, pairing.get(), canvas->hasImage());
     projectTitle->updateProjectTitle();   // keep the window title + toolbar name field in sync
     // Rename follows the name field itself, so the menu entry and the ✎ agree.
     if (acts.renameProject) acts.renameProject->setEnabled(nameBar.field && nameBar.field->isEnabled());
+    canvas->setViewOnly(viewer);
+    if (viewer) pairTarget::lockForViewer(gated, true);
+    if (pairing) pairing->editorMoved();   // a host's guests follow its editor (contracts/pair §6a)
   }
 
 }  // namespace stencil::gui

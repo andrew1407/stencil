@@ -1,0 +1,25 @@
+name: Desktop toolchain
+description: g++, CMake, Ninja and ccache, the Qt the desktop packages ship, and the desktop's configure line.
+runs:
+  using: composite
+  steps:
+    - name: Install toolchain (g++, cmake, Ninja, ccache)
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y g++ cmake ninja-build ccache
+    # The Qt the packages ship (desktop-packages.yml), not the distro's 6.4: the GUI areas pin
+    # pixels and behaviour that differ across Qt releases.
+    - name: Install Qt
+      uses: jurplel/install-qt-action@v4
+      with:
+        version: '6.12.*'
+        # aqtinstall 3.3.0 cannot read Qt 6.12's per-compiler Windows repository; this commit can.
+        aqtsource: git+https://github.com/miurahr/aqtinstall.git@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
+        py7zrversion: '==1.1.4'
+        modules: qtimageformats qtmultimedia
+        cache: true
+    - name: Configure
+      shell: bash
+      working-directory: desktop
+      run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSTENCIL_REQUIRE_QT=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"

@@ -30,9 +30,16 @@ import { createRowPlan } from '../row/plan.js';
 import { createRenderList } from '../list/renderList.js';
 import { wireListActions } from '../list/actions.js';
 import { wireLiveRefresh } from '../list/liveRefresh.js';
+import { serverUrls } from '../../pair/guest/target.js';
 
 // The projects chooser / switcher. Rows are built at runtime (the static #projects-list
 // stays comment-only) to keep the markup tests green.
+// A host's own pairing lists its own projects again: they are its local rows already.
+const listedRemotes = (app) => app.connections.remoteProjects().then((list) => {
+  const own = app.pairing?.state.role === 'host' ? app.pairing.state.address : null;
+  return (list || []).filter((m) => m.serverUrl !== own);
+});
+
 export class StencilProjectsModal extends StencilElement {
   static inner() { return projectsModalInner(); }
   static template() { return hostTag('stencil-projects-modal', 'id="projects-modal-overlay" class="app-modal-overlay"', StencilProjectsModal.inner()); }
@@ -62,7 +69,7 @@ export class StencilProjectsModal extends StencilElement {
 
     // One cached server listing per render cycle, so mixed/date sorts interleave from one
     // snapshot; invalidated on connection/server-project changes and on each open.
-    const remotes = createRemoteListing(() => app.connections.remoteProjects());
+    const remotes = createRemoteListing(() => listedRemotes(app));
     // Kept alive (not revoked on load) so the hover-magnify zoom can reuse them.
     const remoteObjectUrls = new Set();
 
@@ -75,7 +82,7 @@ export class StencilProjectsModal extends StencilElement {
     // Pick a connected server (auto when only one); null when cancelled. `closeAnchor` is
     // where the dialog's dust pours back into (a row's "⋯", since the menu row is gone by then).
     const pickServer = async (message, closeAnchor = null) => {
-      const urls = app.connections?.urls || [];
+      const urls = serverUrls(app);
       if (!urls.length) return null;
       if (urls.length === 1) return urls[0];
       return app.choose(message, { title: 'Choose server', confirmLabel: 'OK', confirmIcon: 'server', closeAnchor, options: urls.map(u => ({ value: u, label: u })) });

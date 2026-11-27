@@ -4,6 +4,7 @@
 #include "modalChrome.hpp"
 #include "modalReveal.hpp"
 #include "../../support/console/TypewriterReveal.hpp"
+#include "../../support/motion/ShimmerOverlay.hpp"
 
 #include <QFontDatabase>
 #include <QFrame>
@@ -67,6 +68,7 @@ namespace stencil::gui {
     prompt->setFont(mono);
     prompt->setFrame(false);
     prompt->setClearButtonEnabled(false);
+    prompt->setProperty(NO_SHIMMER_PROPERTY, true);   // a terminal line wears no hover sweep (browser .console-input)
     prompt->installEventFilter(this);
     // The word being typed wears the accent once it names a command (line_edit/render.zig).
     connect(prompt, &QLineEdit::textChanged, this, [this](const QString& text) {

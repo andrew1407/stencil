@@ -1,5 +1,8 @@
 // MainWindow construction, phase 2 of 4: the chat dock and its signals. Order is pinned; see
 // WindowAssembly.cpp.
+#include "ChatShare.hpp"
+#include "AssistantSettingsDialog.hpp"
+#include "PairController.hpp"
 #include "MainWindow.hpp"
 #include "SharedState.hpp"
 #include "WindowAssembly.hpp"
@@ -10,6 +13,8 @@
 #include "Notifications.hpp"
 #include "SessionKey.hpp"
 #include "SiblingWindows.hpp"
+#include <QSysInfo>
+#include <QToolButton>
 
 namespace stencil::gui {
 
@@ -157,4 +162,24 @@ namespace stencil::gui {
     });
   }
 
+  void WindowAssembly::setupChatShare() {
+    // §6c: one chat for the host and its guests; and a viewer guest's own assistant changes nothing (§6b).
+    if (w.chatSession && w.chatDock)
+      new ChatShare(w.pairing.get(), w.chatSession.get(), w.chatDock, ChatShare::Hooks{
+          [this] { return w.pairing && w.pairing->viewing(w.remote.session->getLink().address); },
+          [] { return stencil::net::pair::deviceName(QSysInfo::machineHostName()); },
+          [this] { return w.settings.llmProvider != QLatin1String("none"); },
+          [this](const QString& why) {
+            // `why` '' frees the assistant's settings; otherwise they grey with it as the reason.
+            w.acts.assistantSettings->setEnabled(why.isEmpty());
+            w.acts.assistantSettings->setStatusTip(why);
+            if (auto* gear = w.chatDock->findChild<QToolButton*>(QStringLiteral("chatGear"))) gear->setEnabled(why.isEmpty());
+            for (QAction* a : w.chatDock->findChildren<QAction*>(QStringLiteral("chatMoreSettings"))) {
+              a->setEnabled(why.isEmpty());
+              a->setToolTip(why);
+            }
+            if (!why.isEmpty()) for (auto* open : w.findChildren<AssistantSettingsDialog*>()) open->reject();   // its edits are not this editor's now
+          },
+          [this] { return w.pairing && w.pairing->hosting(w.remote.session->getLink().address); }}, &w);
+  }
 }  // namespace stencil::gui

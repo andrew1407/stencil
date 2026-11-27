@@ -29,6 +29,21 @@ namespace stencil::gui {
       b->setIconSize(QSize(RESULT_ICON, RESULT_ICON));
       b->setIcon(themedIcon(icon, onAccent, RESULT_ICON));
     }
+    // The card at layout index `i` leaves the transcript. Sliding / Transition: its entrance reversed, poured back
+    // into its tail home or shrunk into its tail corner; else it falls as dust, as the cleared IMAGE does.
+    void retireCard(QVBoxLayout* layout, int i, QScrollArea* scroll, QWidget* window) {
+      QWidget* w = layout->itemAt(i)->widget();
+      const bool moved = chatCardLeave(w, scroll);
+      // Snapshot BEFORE the card leaves the layout, hosted on the WINDOW (the dock's content widget
+      // paints over its children).
+      if (!moved) DisintegrateOverlay::over(w, window, DisintegrateOverlay::Sweep::FALL,
+                                CHAT_SCATTER_COLS, CHAT_SCATTER_ROWS,
+                                DisintegrateOverlay::ITEM_MS,
+                                w->palette().color(QPalette::WindowText));
+      delete layout->takeAt(i);
+      // Out of the layout but still painted while it fades; the fade owns the delete.
+      if (moved) w->deleteLater(); else fadeOutAndDelete(w);
+    }
   }  // namespace
 
   // Browser .chat-results: one column of framed cards, each as wide as the widest — the cover
@@ -92,19 +107,9 @@ namespace stencil::gui {
       QLayoutItem* item = log.transcriptLayout->itemAt(i);
       QWidget* w = item ? item->widget() : nullptr;
       if (!w || w == cmp.suggest) continue;
-      // Sliding / Transition: its entrance reversed, poured back into its tail home or shrunk into its tail corner.
-      const bool moved = chatCardLeave(w, scroll);
-      // Snapshot BEFORE the card leaves the layout, hosted on the WINDOW (the dock's content widget
-      // paints over its children). Fall, not Rows: the same gesture as the cleared IMAGE.
-      if (!moved) DisintegrateOverlay::over(w, window(), DisintegrateOverlay::Sweep::FALL,
-                                CHAT_SCATTER_COLS, CHAT_SCATTER_ROWS,
-                                DisintegrateOverlay::ITEM_MS,
-                                w->palette().color(QPalette::WindowText));
       // Anything REMOVED means the empty state waits, even when over() declined the grab.
       wiped = true;
-      delete log.transcriptLayout->takeAt(i);
-      // Out of the layout but still painted while it fades; the fade owns the delete.
-      if (moved) w->deleteLater(); else fadeOutAndDelete(w);
+      retireCard(log.transcriptLayout, i, scroll, window());
     }
     clearAttachments();
     // Rows out first, THEN the placeholder (browser chat/view.js restoreEmptyState) — and
@@ -121,6 +126,16 @@ namespace stencil::gui {
       cmp.suggest->show();
     }
     scrollToBottom();
+  }
+
+  void ChatDock::trimCards(int keep) {
+    QList<int> cards;   // layout indices, oldest first
+    for (int i = 0; i < log.transcriptLayout->count(); ++i) {
+      const QWidget* w = log.transcriptLayout->itemAt(i)->widget();
+      if (w && w != cmp.suggest && w != pendingCard) cards << i;
+    }
+    // Backwards so the indices stay valid.
+    for (int n = int(cards.size()) - qMax(0, keep) - 1; n >= 0; --n) retireCard(log.transcriptLayout, cards[n], scroll, window());
   }
 
   // The empty state and the bottom stretch don't count.

@@ -18,7 +18,7 @@
         "font-family": "Arial, sans-serif",
         "padding": "10px 14px",
         "width": "1280px",
-        "height": "214px",
+        "height": "279px",
         "transform": "matrix(1, 0, 0, 1, 0, 0)",
         "box-shadow": "rgba(0, 0, 0, 0.5) 0px 4px 20px 0px",
         "z-index": "10000"
@@ -37,7 +37,7 @@
         "font-family": "Arial, sans-serif",
         "gap": "4px 21px",
         "width": "1250px",
-        "height": "193px",
+        "height": "258px",
         "align-items": "stretch"
       }
     },
@@ -562,7 +562,7 @@
         "font-size": "16px",
         "font-family": "Arial, sans-serif",
         "padding": "4px 6px",
-        "width": "154px",
+        "width": "204px",
         "height": "61px",
         "flex-direction": "column",
         "justify-content": "flex-start"
@@ -581,7 +581,7 @@
         "font-family": "Arial, sans-serif",
         "padding": "0px 4px 4px",
         "margin": "0px 0px 4px",
-        "width": "142px",
+        "width": "192px",
         "height": "15px",
         "opacity": "0.85"
       },
@@ -598,7 +598,7 @@
         "font-size": "16px",
         "font-family": "Arial, sans-serif",
         "gap": "8px",
-        "width": "142px",
+        "width": "192px",
         "height": "34px",
         "align-items": "center"
       }
@@ -665,7 +665,7 @@
     {
       "path": ":root/div[1]/div[4]/div[2]/button[2]/svg[1]",
       "tag": "svg",
-      "classes": "ic ic-sparkle",
+      "classes": "ic ic-peers",
       "style": {
         "display": "block",
         "color": "rgb(0, 0, 0)",
@@ -702,6 +702,43 @@
     {
       "path": ":root/div[1]/div[4]/div[2]/button[3]/svg[1]",
       "tag": "svg",
+      "classes": "ic ic-sparkle",
+      "style": {
+        "display": "block",
+        "color": "rgb(0, 0, 0)",
+        "border-color": "rgb(0, 0, 0)",
+        "font-size": "14px",
+        "font-family": "Arial",
+        "width": "18px",
+        "height": "18px",
+        "text-align": "center"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[4]/div[2]/button[4]",
+      "tag": "button",
+      "classes": "btn-icon",
+      "style": {
+        "display": "flex",
+        "position": "relative",
+        "color": "rgb(0, 0, 0)",
+        "border-color": "rgb(0, 0, 0)",
+        "border-radius": "4px",
+        "font-size": "14px",
+        "font-family": "Arial",
+        "padding": "8px 12px",
+        "width": "42px",
+        "height": "34px",
+        "box-shadow": "color(srgb 0 0 0 / 0.25) 0px 0px 0px 1px inset",
+        "text-align": "center",
+        "justify-content": "center",
+        "align-items": "center",
+        "overflow": "hidden"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[4]/div[2]/button[4]/svg[1]",
+      "tag": "svg",
       "classes": "ic ic-mic",
       "style": {
         "display": "block",
@@ -718,7 +755,7 @@
     {
       "path": ":root/div[1]/div[5]",
       "tag": "div",
-      "classes": "ctrl-section",
+      "classes": "ctrl-section ctrl-sep-wrapped",
       "style": {
         "display": "flex",
         "position": "relative",
@@ -728,7 +765,7 @@
         "font-family": "Arial, sans-serif",
         "padding": "4px 6px",
         "width": "410px",
-        "height": "61px",
+        "height": "63px",
         "flex-direction": "column",
         "justify-content": "flex-start"
       }
@@ -764,7 +801,7 @@
         "font-family": "Arial, sans-serif",
         "gap": "8px",
         "width": "398px",
-        "height": "34px",
+        "height": "36px",
         "align-items": "center"
       }
     },
@@ -1097,7 +1134,7 @@
     {
       "path": ":root/div[1]/div[6]",
       "tag": "div",
-      "classes": "ctrl-section ctrl-sep-wrapped",
+      "classes": "ctrl-section",
       "style": {
         "display": "flex",
         "position": "relative",
@@ -1587,7 +1624,7 @@
     {
       "path": ":root/div[1]/div[9]",
       "tag": "div",
-      "classes": "ctrl-section",
+      "classes": "ctrl-section ctrl-sep-wrapped",
       "style": {
         "display": "flex",
         "position": "relative",
@@ -1597,7 +1634,7 @@
         "font-family": "Arial, sans-serif",
         "padding": "4px 6px",
         "width": "338.7px",
-        "height": "63px",
+        "height": "61px",
         "flex-direction": "column",
         "justify-content": "flex-start"
       }
@@ -1633,7 +1670,7 @@
         "font-family": "Arial, sans-serif",
         "gap": "8px",
         "width": "326.7px",
-        "height": "36px",
+        "height": "34px",
         "align-items": "center"
       }
     },
@@ -1843,7 +1880,7 @@
     {
       "path": ":root/div[1]/div[10]",
       "tag": "div",
-      "classes": "ctrl-section ctrl-sep-wrapped",
+      "classes": "ctrl-section",
       "style": {
         "display": "flex",
         "position": "relative",
@@ -2391,7 +2428,7 @@
     {
       "path": ":root/div[1]/div[13]",
       "tag": "div",
-      "classes": "ctrl-section",
+      "classes": "ctrl-section ctrl-sep-wrapped",
       "style": {
         "display": "flex",
         "position": "relative",

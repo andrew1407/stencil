@@ -43,8 +43,10 @@ namespace stencil::gui {
     ctl::settleReveal(w);
     if (!dust) { w->setVisible(show); return; }
     QWidget* host = w->window();
+    // A row not on screen (a hidden bar's first fill) just takes its state: a shrink nobody saw slid the rest (user report).
+    const QWidget* row = w->parentWidget();
     if (w->property(NO_CONTROL_REVEAL_PROPERTY).toBool() || support::motionReduced()
-        || !host || !host->isVisible()) {
+        || !host || !host->isVisible() || (row && !row->isVisible())) {
       w->setVisible(show);
       return;
     }

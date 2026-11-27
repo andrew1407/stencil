@@ -20,12 +20,26 @@ namespace stencil::gui {
     h.saveToServer();
   }
 
+  void RemoteSyncController::dropPendingWrites() {
+    pushTimer->stop();
+    pushBurstStart = 0;
+    resultDirty = false;
+    resultTimer->stop();
+    if (pushSettled && !*remotePushing) QTimer::singleShot(0, this, [fn = std::exchange(pushSettled, {})] { fn(); });
+  }
+
   // Edits made while the held push was in flight go out first; the reclose runs off the stack
   // that fired the push, which may be the close event itself.
   void RemoteSyncController::pushFinished() {
-    if (!pushSettled) return;
+    while (!*remotePushing && !pushIdle.isEmpty()) pushIdle.takeFirst()();
+    if (*remotePushing || !pushSettled) return;   // a waiting write took the link: the close waits for it too
     if (pushTimer->isActive()) { pushTimer->stop(); firePush(); return; }
     QTimer::singleShot(0, this, [fn = std::exchange(pushSettled, {})] { fn(); });
+  }
+
+  void RemoteSyncController::whenPushIdle(std::function<void()> fn) {
+    if (!*remotePushing) return fn();
+    pushIdle.append(std::move(fn));
   }
 
   int RemoteSyncController::closeHoldLeftMs() {

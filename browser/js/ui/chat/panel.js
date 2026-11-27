@@ -3,7 +3,7 @@ import { notify, PHONE_MEDIA } from '../../utils.js';
 import { attachVoiceDust } from '../dust/voiceDust.js';
 import {
   sharedChatController, peekChatController, queueAttachments, ATTACHMENT_CAP_NOTICE,
-  chatLog, onChatLog, clearSharedConversation, requeueRowAttachments,
+  chatLog, onChatLog, requeueRowAttachments,
   chatTurnInFlight,
 } from '../../llm/chat/session.js';
 import { MAX_ATTACHMENTS } from '../../llm/chat/controller.js';
@@ -11,7 +11,7 @@ import { subscribe } from '../../eventBus/appBus.js';
 import {
   renderChatLog, chatAttachmentChips, wireInputSizer, wireChatSuggestions,
   syncComposerControls, wireChatComposer, wireChatMoreMenu, wireComposerVoice,
-  notifyAttachmentsChanged, CHAT_ATTACHMENTS_EVENT, wireChatRowMenu, wireChatSideToggle,
+  notifyAttachmentsChanged, CHAT_ATTACHMENTS_EVENT, wireChatRowMenu, wireChatSideToggle, clearTranscript,
 } from './view.js';
 import { createChatStatusTip } from './statusTip.js';
 import { chatPanelInner } from './panel/markup.js';
@@ -101,7 +101,7 @@ export class StencilChatPanel extends StencilElement {
     let voiceCtl = null;
     const updateControls = () => {
       const queued = peekChatController(app)?.attachments.length ?? 0;
-      syncComposerControls({ sendBtn, attachBtn, input }, turn.isSending,
+      syncComposerControls({ sendBtn, attachBtn, input }, turn.stoppable,
         { attachFull: queued >= MAX_ATTACHMENTS, voice: voiceCtl?.state(), voiceSupported: !!app.voice?.supported });
       clearBtn.disabled = turn.isSending || !!transcript.querySelector('.chat-empty');
     };
@@ -142,7 +142,7 @@ export class StencilChatPanel extends StencilElement {
       toggleListening: () => voiceCtl?.toggleListening(),
     };
     const send = wireChatComposer({ input, sendBtn, attachBtn, attachInput: $('chat-attach-input') }, {
-      isSending: () => turn.isSending,
+      isSending: () => turn.stoppable,
       abort: () => turn.abort(),
       submit: (text) => {
         updateControls();
@@ -190,7 +190,7 @@ export class StencilChatPanel extends StencilElement {
     const clearBtn = $('chat-clear');
     clearBtn.addEventListener('click', () => {
       if (turn.isSending || chatTurnInFlight()) return;
-      clearSharedConversation(app);
+      clearTranscript(app);
       updateControls();
       input.focus();
     });

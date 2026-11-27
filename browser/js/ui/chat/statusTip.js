@@ -2,12 +2,13 @@
 // dot on the "…" trigger plus its themed tooltip. Never blocks sending. Split out of panel.js.
 import { probeProvider } from '../../llm/client.js';
 import { loadLlmSettings, serverBearerToken, withSessionKey } from '../../llm/settings.js';
-import { cacheProbe, probeStatusClass } from '../../llm/chat/session.js';
+import { cacheProbe, probeStatusClass } from '../../llm/chat/probeCache.js';
 import { subscribe, EVENTS } from '../../eventBus/appBus.js';
 import { surfaceIn, surfaceOut, settleSurface } from '../motion/surface/surfaces.js';
 import { rectCenter, TIP_DUST_IN_MS, TIP_DUST_OUT_MS, tipFallbackIn, tipFallbackOut } from '../motion/control/tips.js';
-import { gearStatusRows, gearTipFootText } from './geometry.js';
+import { gearStatusRows, gearTipFootText, statusLine } from './geometry.js';
 import { chatPopupOpen } from './row/chatRowMenu.js';
+import { onSharedAssistant, reportOwnProbe, sharedProbe } from '../../llm/chat/hostAssistant.js';
 
 // The status table a "…" trigger shows on hover or keyboard focus, fixed above it like #app-tooltip:
 // `probe()` is read at every show, and `refresh()` re-renders it in place while it is up.
@@ -76,6 +77,22 @@ export function wireStatusTip(statusHost, probe) {
   return { show, hide, refresh: () => { if (gearTip.classList.contains('visible')) show(); } };
 }
 
+// The "…" menu's status row (shown on touch screens alone, css/components/chat/touch.css): `probe` in one line.
+export function paintStatusRow(row, probe) {
+  if (!row) return;
+  const { text, state, note } = statusLine(probe);
+  row.textContent = '';
+  const line = document.createElement('span');
+  line.className = `chat-more-status-line chat-status-${state}`;
+  line.textContent = text;
+  row.append(line);
+  if (!note) return;
+  const why = document.createElement('span');
+  why.className = 'chat-more-status-note';
+  why.textContent = note;
+  row.append(why);
+}
+
 export function createChatStatusTip({ app, statusDot, statusHost }) {
   const tokenFor = (url) => serverBearerToken(app, url);
   let lastProbe = null;
@@ -85,25 +102,29 @@ export function createChatStatusTip({ app, statusDot, statusHost }) {
   const setDotState = (state, probe) => {
     statusDot.className = `conn-status conn-status-${state}`;
     lastProbe = probe;
-    if (probe) cacheProbe(loadLlmSettings(), probe);
+    paintStatusRow(statusHost?.parentElement?.querySelector('.chat-more-status'), probe);
+    if (probe && !probe.shared) cacheProbe(loadLlmSettings(), probe);
     tip.refresh();
   };
   // A refresh requested mid-probe queues and re-runs once, so the dot reflects the latest settings.
   let probing = false;
   let reprobe = false;
   const refreshStatus = async () => {
+    if (sharedProbe()) { setDotState(probeStatusClass(sharedProbe()), sharedProbe()); return; }
     if (probing) { reprobe = true; return; }
     probing = true;
     setDotState('connecting', null);
     try {
       const probe = await probeProvider(withSessionKey(loadLlmSettings()), { getToken: tokenFor });
-      setDotState(probeStatusClass(probe), probe);
+      if (!sharedProbe()) setDotState(probeStatusClass(probe), probe);
+      reportOwnProbe(probe);
     } finally {
       probing = false;
       if (reprobe) { reprobe = false; refreshStatus(); }
     }
   };
   subscribe(EVENTS.llmSettingsChanged, () => refreshStatus());
+  onSharedAssistant(() => refreshStatus());
 
   return { refreshStatus, hideGearTip };
 }

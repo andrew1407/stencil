@@ -88,6 +88,14 @@ namespace stencil::gui {
     return connectBtn;
   }
 
+  QStringList ConnectDialog::serverUrls() const {
+    QStringList out;
+    if (manager)
+      for (const QString& u : manager->urls())
+        if (!stencil::net::ServerClient::isPairAddress(u)) out << u;
+    return out;
+  }
+
   void ConnectDialog::rebuildList() {
     if (!manager || !list) return;
     // While removal dust is playing, the retired rows keep their blank slots and the
@@ -99,7 +107,7 @@ namespace stencil::gui {
     list->clear();
     // Nothing to re-establish -> the button could only fail.
     if (reconnectAllBtn) reconnectAllBtn->setEnabled(!manager->getClients().isEmpty());
-    const QStringList urls = manager->urls();
+    const QStringList urls = serverUrls();
     // Rows the previous build didn't have — they get the gather-in below.
     QSet<QString> fresh;
     for (const QString& u : urls)
@@ -127,7 +135,7 @@ namespace stencil::gui {
       // Deferred a turn so the view has laid the new rows out (the grab needs geometry).
       QTimer::singleShot(0, this, [this, fresh] {
         list->doItemsLayout();   // geometry first — the grab is only as good as it
-        const QStringList now = manager ? manager->urls() : QStringList();
+        const QStringList now = serverUrls();
         for (const QString& u : fresh) {
           const int row = now.indexOf(u);
           QListWidgetItem* it = (row >= 0 && row < list->count()) ? list->item(row) : nullptr;

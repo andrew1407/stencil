@@ -3,7 +3,8 @@
 // Desktop twin: dialogs/connect/ConnectDialogRow.cpp + ConnectDialogRowActions.cpp.
 import { notify } from '../../utils.js';
 import { icon } from '../icons.js';
-import { isExpiredSession } from '../../net/urlRules.js';
+import { copyText } from '../clipboard/text.js';
+import { isExpiredSession, isPairAddress } from '../../net/urlRules.js';
 
 export function connectRow(url, cm, { app, mgr, selected, drag, updateBatchBar, render, confirmDisconnect }) {
   const row = document.createElement('div');
@@ -83,7 +84,7 @@ export function connectRow(url, cm, { app, mgr, selected, drag, updateBatchBar, 
   const actions = document.createElement('div');
   actions.className = 'connect-actions';
   // Invite: mint a session token and copy `<url>#token=…`; only an admin credential can mint.
-  if (conn?.connected && conn.credentialKind === 'admin') {
+  if (conn?.connected && conn.credentialKind === 'admin' && !isPairAddress(conn.url)) {
     const invite = document.createElement('button');
     invite.className = 'connect-invite btn-icon';
     invite.dataset.title = 'Copy an invite link (mints a fresh session token)';
@@ -92,7 +93,7 @@ export function connectRow(url, cm, { app, mgr, selected, drag, updateBatchBar, 
       invite.disabled = true;
       try {
         const link = await conn.mintInvite();
-        await navigator.clipboard.writeText(link);
+        if (!(await copyText(link))) throw new Error('the browser refused the clipboard');
         notify('Invite link copied', 'ok');
       } catch (err) {
         notify(`Invite failed — ${err.message}`, 'fail');

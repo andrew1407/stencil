@@ -73,6 +73,7 @@ Commands  (a leading '/' is optional)
 /expire [<duration>]	set when the active project expires (bare = formats; e.g. 'months 3', 'off')
 /fetch <name> [url]	load a server project's image to keep editing
 /sync [on|off]	live mode (bare /sync toggles): push edits + pull peers' changes
+/pair <step> [code]	co-edit with another Stencil, no server: host | invite [view|edit] | join <code> | accept <code> | status | access <guest #> view|edit | remove <guest #> | chat [on|off] | turn <turn:host[:port]> <user> (password asked, hidden) | leave
 
 §Apps
 /browser [url] [incognito]	open this session in the browser app (url: STENCIL_BROWSER_URL, else the app's default)

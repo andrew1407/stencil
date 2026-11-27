@@ -1,6 +1,7 @@
 // MainWindow GUI e2e — closing a server-linked window against an in-process REST stand-in: a
-// layout push still inside its debounce goes out first, and a push in flight holds the close until
-// its PUT lands.
+// layout push still inside its debounce goes out first, a push in flight holds the close until
+// its PUT lands, a replace whose connection drops mid-upload still lands its push, a replace under a
+// PUT waits for it, and an assistant blank over the project asks before it replaces the picture.
 // Shared ground is in coEditGui.hpp, over MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
 #include "../../support/connectNow.hpp"
@@ -68,6 +69,70 @@ class MainWindowGuiTest : public QObject {
     mock.releasePuts();
     QTRY_COMPARE(mock.puts, 1);
     QCOMPARE(serverLines(mock), 1);
+    QTRY_VERIFY(win.isNull());
+  }
+
+  // A picture's upload cut off by its connection's drop answers nothing; the push still lands, or every
+  // later save would wait on it for ever.
+  void aReplaceWhoseConnectionDropsStillLands() {
+    stencil::test::MockRest mock;
+    QVERIFY(mock.listen());
+    QPointer<MainWindow> win = openLinked(mock);
+    QVERIFY(win);
+    QTRY_VERIFY(win->canvas->hasImage());
+    QTRY_VERIFY(!win->remote.reloading);
+    mock.holdUploads = true;
+    int landed = 0;
+    win->parts.sourceOpener.replaceServerOriginal([&landed] { ++landed; });
+    QTRY_COMPARE(mock.heldOriginals.size(), 1);
+    QVERIFY(win->remote.pushing);
+    win->remote.conns()->disconnectFrom(mock.url());
+    QTRY_VERIFY2(!win->remote.pushing && landed == 1, "the dropped upload's push lands, its save with it");
+    win->close();
+    QTRY_VERIFY(win.isNull());
+  }
+
+  // A replace started under a layout PUT waits for it: its own landing never frees the poll while the PUT is out.
+  void aReplaceWaitsForThePushInFlight() {
+    stencil::test::MockRest mock;
+    QVERIFY(mock.listen());
+    QPointer<MainWindow> win = openLinked(mock);
+    QVERIFY(win);
+    QTRY_VERIFY(win->canvas->hasImage());
+    QTRY_VERIFY(!win->remote.reloading);
+    mock.holdPuts = true;
+    win->canvas->commitLines({lineAt(20)});
+    QTRY_COMPARE(mock.heldOriginals.size(), 1);
+    int landed = 0;
+    win->parts.sourceOpener.replaceServerOriginal([&landed] { ++landed; });
+    QTest::qWait(400);
+    QVERIFY2(win->remote.pushing && landed == 0, "the replace waits: the PUT in flight still holds the link");
+    mock.releasePuts();
+    QTRY_VERIFY2(landed == 1 && !win->remote.pushing, "then it runs, and lands");
+    QCOMPARE(mock.puts, 1);
+    QCOMPARE(serverLines(mock), 1);
+    win->close();
+    QTRY_VERIFY(win.isNull());
+  }
+
+  // An assistant blank over a server project would replace its picture for every peer: it asks first,
+  // as the Open dialog does, and a Cancel leaves the picture as it was.
+  void anAssistantBlankOverAServerProjectAsksFirst() {
+    stencil::test::MockRest mock;
+    QVERIFY(mock.listen());
+    QPointer<MainWindow> win = openLinked(mock);
+    QVERIFY(win);
+    QTRY_VERIFY(win->canvas->hasImage());
+    const qint64 shown = win->canvas->getImage().cacheKey();
+    QString err;
+    dismissModal(QStringLiteral("Cancel"));
+    QVERIFY(!stencil::gui::ChatPlanTarget(*win).newBlank(QStringLiteral("#00ff00"), QString(), 0, 0, &err));
+    QVERIFY2(err.contains(QStringLiteral("declined")), qPrintable(err));
+    QCOMPARE(win->canvas->getImage().cacheKey(), shown);
+    dismissModal(QStringLiteral("Replace"));
+    QVERIFY(stencil::gui::ChatPlanTarget(*win).newBlank(QStringLiteral("#00ff00"), QString(), 0, 0, &err));
+    QTRY_VERIFY(win->canvas->getImage().cacheKey() != shown);
+    win->close();
     QTRY_VERIFY(win.isNull());
   }
 

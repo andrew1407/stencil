@@ -9,6 +9,7 @@
 #include <QPointer>
 #include <QString>
 
+class QGraphicsOpacityEffect;
 class QWidget;
 
 // The in-app sink: transient toasts stacked upward from the host's bottom-left. Port of
@@ -52,6 +53,8 @@ namespace stencil::gui {
 
    private:
     void reflow();
+    // The arrival of a toast standing at its slot, `fx` its opacity.
+    void enter(QLabel* toast, QGraphicsOpacityEffect* fx);
     // Idempotent: a toast retired early still has its auto-dismiss timer pending.
     void dismiss(QLabel* toast);
     QList<QLabel*> liveToasts() const;
@@ -65,6 +68,8 @@ namespace stencil::gui {
     QList<QPointer<QLabel>> stack;
     // The still-flying entrance cloud, so reflow() can drag it along to a new slot.
     QHash<QLabel*, QPointer<DisintegrateOverlay>> entering;
+    // A Sliding entrance still in flight: a dismissal ends it and pours the toast out from its slot.
+    QHash<QLabel*, QPointer<QWidget>> pouring;
   };
 
 }

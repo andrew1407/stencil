@@ -3,6 +3,7 @@ import { clampThickness } from '../settings/limits.js';
 import { canvasCoords } from '../pointer/canvasCoords.js';
 import { selectedIndices, updateMultiSelectStatus, paintMultiSelectStatus } from './selection.js';
 import { CHANGE, changed } from '../app/changes.js';
+import { viewerRefuses } from '../app/viewerLock.js';
 
 // Point / line mutation shared by the coord table, the Lines tab and the console facade.
 // Each keeps the selection, the coord-table target and every cached hover consistent with
@@ -10,6 +11,7 @@ import { CHANGE, changed } from '../app/changes.js';
 
 // lineIdx === -1 targets the in-progress currentLine (the coord table's target resolution).
 export const setPointCoord = (app, lineIdx, ptIdx, axis, valuePx) => {
+  if (viewerRefuses(app)) return this;
   const line = lineIdx === -1 ? app.currentLine : app.lines[lineIdx];
   if (!line || !line.points[ptIdx] || (axis !== 'x' && axis !== 'y')) return this;
   const v = Number(valuePx);
@@ -51,6 +53,7 @@ const showTableTarget = (app) => {
 
 // Emptying a committed line drops the line too.
 export const removePoint = (app, lineIdx, ptIdx) => {
+  if (viewerRefuses(app)) return this;
   const line = lineIdx === -1 ? app.currentLine : app.lines[lineIdx];
   if (!line || !line.points[ptIdx]) return this;
   line.points.splice(ptIdx, 1);
@@ -72,7 +75,7 @@ export const removePoint = (app, lineIdx, ptIdx) => {
 };
 
 export const removeLine = (app, idx) => {
-  if (idx < 0 || idx >= app.lines.length) return this;
+  if (idx < 0 || idx >= app.lines.length || viewerRefuses(app)) return this;
   dropLine(app, idx);
   app.saveHistory();
   app.renderer.redraw();
@@ -84,6 +87,7 @@ export const removeLine = (app, idx) => {
 // Splices from the highest index down, then clears the selection wholesale; one history
 // entry for the batch.
 export const removeSelectedLines = (app) => {
+  if (viewerRefuses(app)) return this;
   const sel = selectedIndices(app)
     .filter(i => i >= 0 && i < app.lines.length)
     .sort((a, b) => b - a);

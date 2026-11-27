@@ -1,5 +1,6 @@
 #pragma once
 class QAction;
+class QLabel;
 class QLineEdit;
 class QToolButton;
 class QWidget;
@@ -11,6 +12,7 @@ namespace stencil::gui {
   class ProjectNameBar {
    public:
     QLineEdit* field = nullptr;
+    QLabel* remoteBadge = nullptr;    // the gold server / host mark before the name (browser #project-remote-badge)
     QWidget* group = nullptr;         // field + ✎/🎨/✓/✗ in one hover region
     QToolButton* edit = nullptr;      // ✎ rename affordance (enters edit mode)
     QToolButton* accept = nullptr;

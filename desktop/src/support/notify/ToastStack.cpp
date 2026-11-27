@@ -152,10 +152,34 @@ namespace stencil::gui {
     toast->raise();
     stack.push_back(toast);
     reflow();
+    enter(toast, fx);
+
+    // Named and restartable so the coalescing branch can extend a standing toast.
+    auto* life = new QTimer(toast);
+    life->setObjectName("toastLife");
+    life->setSingleShot(true);
+    connect(life, &QTimer::timeout, toast, [this, toast] { dismiss(toast); });
+    life->start(msec);
+  }
+
+  // Dust gathers it in, Sliding pours it out of the free left edge, Transition slides from there, and
+  // with neither it rises into place.
+  void ToastStack::enter(QLabel* toast, QGraphicsOpacityEffect* fx) {
     const QRect rest = toast->geometry();
+    QPointer<QWidget> flown;
     if (auto* overlay = dustToastIn(toast, fx, host, rest, leftInset)) {
       entering[toast] = overlay;
+    } else if (pourToast(toast, host, rest, true, leftInset,
+                         [fx = QPointer<QGraphicsOpacityEffect>(fx), t = QPointer<QLabel>(toast)] {
+                           // Dismissed in flight, it stays out.
+                           if (fx && t && !t->property(LEAVING_PROPERTY).toBool()) fx->setOpacity(1.0);
+                         },
+                         &flown)) {
+      pouring.insert(toast, flown);
+      fx->setOpacity(0.0);   // the poured picture stands in until it lands
     } else {
+      // Transition (or Sliding without a pour) slides in from the free left edge, where the dust flies.
+      const bool edge = slidesToEdge();
       fx->setOpacity(0.0);
       auto* fadeIn = new QPropertyAnimation(fx, "opacity", toast);
       fadeIn->setDuration(support::motionMs(FADE_IN_MS));
@@ -167,19 +191,13 @@ namespace stencil::gui {
       // Named so reflow() can retarget it: an entrance left pointing at the OLD slot would
       // drag a restacked toast back down there when it finished.
       riseIn->setObjectName("toastRise");
-      riseIn->setDuration(support::motionMs(FADE_IN_MS + 80));
-      riseIn->setStartValue(rest.translated(0, SLIDE_PX));
+      riseIn->setProperty(EDGE_PROPERTY, edge);
+      riseIn->setDuration(support::motionMs(edge ? TOAST_SLIDE_MS : FADE_IN_MS + 80));
+      riseIn->setStartValue(edge ? toastOffEdge(rest, leftInset) : rest.translated(0, SLIDE_PX));
       riseIn->setEndValue(rest);
-      riseIn->setEasingCurve(QEasingCurve::OutBack);
+      riseIn->setEasingCurve(edge ? QEasingCurve::OutCubic : QEasingCurve::OutBack);
       riseIn->start(QAbstractAnimation::DeleteWhenStopped);
     }
-
-    // Named and restartable so the coalescing branch can extend a standing toast.
-    auto* life = new QTimer(toast);
-    life->setObjectName("toastLife");
-    life->setSingleShot(true);
-    connect(life, &QTimer::timeout, toast, [this, toast] { dismiss(toast); });
-    life->start(msec);
   }
 
   // Oldest first; the ones already leaving are filtered out by LEAVING_PROPERTY.

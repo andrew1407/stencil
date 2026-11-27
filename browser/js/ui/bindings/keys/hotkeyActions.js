@@ -9,6 +9,7 @@ import { removePoint, removeSelectedLines } from '../../../core/line/editOps.js'
 import { canvasMouseMove } from '../../../core/pointer/hoverController.js';
 import { confirmCloseProject } from '../../projects/closeProject.js';
 import { ZOOM_PRESS_STEP, ZOOM_PRESS_STEP_BIG } from '../../../core/zoom/pan.js';
+import { WINDOWS } from '../../../console/api/windowsApi.js';
 // Every hotkey id the editor answers to, as one table of actions — plus the two sets
 // the dispatcher consults: which are edits (inert while comparing) and which act on
 // the selection. The keydown loop above is the only caller.
@@ -37,6 +38,8 @@ export function hotkeyActions(app) {
   };
   // Keyboard shortcuts — dispatched via the hotkeys registry
   const HK_HANDLERS = {
+    // A window's hotkey presses its opener (common/config/uiStrings.json `windows`).
+    ...Object.fromEntries(WINDOWS.filter((w) => typeof w.opener === 'string').map((w) => [w.hotkey, () => clickIfActive(w.opener)])),
     undo: () => { if (!document.getElementById('undo').disabled) app.undo(); },
     redo: () => { if (!document.getElementById('redo').disabled) app.redo(); },
     startDraw: () => toggleDrawing(app),
@@ -111,18 +114,14 @@ export function hotkeyActions(app) {
     // click path stay identical (clickIfActive skips a disabled control, like the UI does).
     loadImage: () => clickIfActive(app.image ? 'open-image-btn' : 'load-image-btn'),
     openAnotherImage: () => clickIfActive(app.image ? 'open-image-btn' : 'load-image-btn'),
-    openIn: () => clickIfActive('open-in-btn'),
     saveImage: () => clickIfActive('save-image'),
     saveImageOriginal: () => app.export.saveImage('original'),
     saveImageTint: () => app.export.saveImage('tint'),
     // Only rendered where the Web Share API takes files (mobile/PWA); exportService
     // guards the unsupported case with a toast, so the chord is safe everywhere.
     shareImage: () => clickIfActive('share-image'),
-    cropImage: () => clickIfActive('crop-image'),
     downloadJson: () => clickIfActive('download-json'),
     uploadJson: () => clickIfActive('upload-json-btn'),
-    openConsole: () => clickIfActive('console-btn'),
-    openScript: () => clickIfActive('script-btn'),
     saveProject: () => clickIfActive('save-project-btn'),
     openProject: () => clickIfActive('open-project-btn'),
     toggleLiveSync: () => clickIfActive('live-sync-btn'),
@@ -135,19 +134,10 @@ export function hotkeyActions(app) {
     // The ✎ next to the project name: enters inline rename (focus + select). A no-op
     // with no saved project, exactly as clicking the pencil is.
     renameProject: () => clickIfActive('project-name-edit'),
-    openProjects: () => clickIfActive('projects-btn'),
-    openServers: () => clickIfActive('connect-btn'),
-    openLinks: () => clickIfActive('links-btn'),
-    openDescription: () => clickIfActive('description-btn'),
-    openKeywords: () => clickIfActive('keywords-btn'),
     toggleTheme: () => clickIfActive('theme-toggle'),
     toggleIncognito: () => clickIfActive('incognito-toggle'),
     toggleChat: () => clickIfActive('chat-btn'),
     toggleVoiceChat: () => clickIfActive('voice-chat-btn'),
-    openAssistantSettings: () => clickIfActive('chat-settings-btn'),
-    openHelp: () => clickIfActive('info-btn'),
-    openHotkeys: () => clickIfActive('settings-btn'),
-    openVisuals: () => clickIfActive('visuals-btn'),
     // Shift+F10 raises a REAL contextmenu event on the viewport, so the right-click path
     // (contextMenu.js) stays the only path.
     contextMenu: () => {

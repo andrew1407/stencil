@@ -3,6 +3,17 @@
 The version here is the app's own; the release of Stencil as a whole it shipped in, and
 every other app's version at that release, are in the [repository changelog](https://github.com/andrew1407/stencil/blob/main/CHANGELOG.md).
 
+## [1.1.0]
+
+Shipped in Stencil 1.1.0.
+
+### Added
+
+- `stencil.pair` in the facade typings, completions and hovers: host, invite, join and leave a
+  serverless pairing from a `.stcjs` file.
+- **Stencil: About** in the command palette: the extension's version, the DichES ecosystem
+  Stencil belongs to and the source repository, with a button that opens it.
+
 ## [1.0.0]
 
 Shipped in Stencil 1.0.0, the first release. Editor support for `.stc`, `.stcjs` and `.pystc`.

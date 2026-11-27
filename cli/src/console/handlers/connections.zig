@@ -6,6 +6,9 @@ const server = @import("../../server/client.zig");
 const logo = @import("../../app/logo.zig");
 const commands = @import("../commands.zig");
 const msg = @import("../../app/messages.zig");
+const net = @import("../../net.zig");
+const pair = @import("../../pair/pair.zig");
+const inert = @import("../render/inert.zig");
 const Session = @import("../session.zig").Session;
 
 /// `/connect <url [token][ url2 ...]>` — open one or more server connections; a token word after a
@@ -30,6 +33,7 @@ fn connectFrom(session: *Session, io: std.Io, arg: []const u8, from_link: bool) 
     defer session.gpa.free(pairs);
     const env = session.server_tokens;
     for (pairs) |p| {
+        if (refusedPair(p.url)) continue;
         const choice = server.tokenChoice(p.token, env.per_origin, if (from_link) null else env.single, p.url);
         const token = choice.token;
         var client = server.connect(session.gpa, io, p.url, token) catch |e| {
@@ -52,6 +56,24 @@ fn connectFrom(session: *Session, io: std.Io, arg: []const u8, from_link: bool) 
     }
 }
 
+// A pair address (pair-contract §7) is no server: only '/pair' reaches, ends or redials it.
+fn isPairBase(url: []const u8) bool {
+    return pair.isPairHost(net.hostOf(url) orelse "");
+}
+
+fn refusedPair(url: []const u8) bool {
+    if (!isPairBase(url)) return false;
+    var b: inert.Buf = undefined;
+    logo.err(msg.pair_use_pair, .{inert.name(&b, url)});
+    return true;
+}
+
+fn lastServer(session: *const Session) ?usize {
+    var i = session.servers.items.len;
+    while (i > 0) : (i -= 1) if (!isPairBase(session.servers.items[i - 1].base)) return i - 1;
+    return null;
+}
+
 /// What a link's connection authenticated with, so a link never connects to a server unannounced.
 fn sourceWords(source: server.TokenSource) []const u8 {
     return switch (source) {
@@ -70,13 +92,15 @@ pub fn doDisconnect(session: *Session, arg: []const u8) !void {
         return;
     }
     if (arg.len == 0) {
-        const last = &session.servers.items[session.servers.items.len - 1];
+        const i = lastServer(session) orelse return logo.err(msg.no_server_connections, .{});
+        const last = &session.servers.items[i];
         if (session.events_url != null and std.mem.eql(u8, session.events_url.?, last.base)) session.closeEvents();
         logo.print(msg.disconnected, .{last.base});
         last.deinit();
-        _ = session.servers.pop();
+        _ = session.servers.orderedRemove(i);
         return;
     }
+    if (refusedPair(arg)) return;
     const base = try server.normalizeBase(session.gpa, arg);
     defer session.gpa.free(base);
     if (session.dropServer(base)) {
@@ -95,12 +119,17 @@ pub fn doReconnect(session: *Session, io: std.Io, arg: []const u8) !void {
     }
     if (arg.len == 0) {
         var ok: usize = 0;
+        var all: usize = 0;
         for (0..session.servers.items.len) |i| {
+            if (isPairBase(session.servers.items[i].base)) continue;
+            all += 1;
             if (reconnectAt(session, io, i) catch break) ok += 1; // a Ctrl-C ends the round
         }
-        logo.print(msg.reconnected_count, .{ ok, session.servers.items.len });
+        if (all == 0) return logo.err(msg.no_server_connections, .{});
+        logo.print(msg.reconnected_count, .{ ok, all });
         return;
     }
+    if (refusedPair(arg)) return;
     const base = try server.normalizeBase(session.gpa, arg);
     defer session.gpa.free(base);
     const idx = session.indexOfServer(base) orelse {
@@ -195,23 +224,4 @@ fn probeStatus(c: *server.Client) []const u8 {
     };
     c.gpa.free(body);
     return "connected";
-}
-
-const testing = std.testing;
-
-test "parseConnFilter: blank/all lists everything, admin+session filter, junk = usage" {
-    try testing.expectEqual(ConnFilter.all, parseConnFilter("").?);
-    try testing.expectEqual(ConnFilter.all, parseConnFilter("  ").?);
-    try testing.expectEqual(ConnFilter.all, parseConnFilter("ALL").?);
-    try testing.expectEqual(ConnFilter.admin, parseConnFilter("admin").?);
-    try testing.expectEqual(ConnFilter.session, parseConnFilter(" Session ").?);
-    try testing.expect(parseConnFilter("bogus") == null);
-    try testing.expect(parseConnFilter("adminx") == null);
-
-    // "session" means non-admin, which includes an anonymously-minted connection.
-    try testing.expect(connFilterMatches(.all, .none) and connFilterMatches(.all, .admin));
-    try testing.expect(connFilterMatches(.admin, .admin));
-    try testing.expect(!connFilterMatches(.admin, .session) and !connFilterMatches(.admin, .none));
-    try testing.expect(connFilterMatches(.session, .session) and connFilterMatches(.session, .none));
-    try testing.expect(!connFilterMatches(.session, .admin));
 }

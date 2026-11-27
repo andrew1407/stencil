@@ -34,4 +34,5 @@ export declare const rowMatches: (text: unknown, query: unknown) => boolean;
 /** "Local" plus one option per connected server; false (row hidden) when there are none. */
 export declare const fillTargetSelect: (
   selectEl: HTMLSelectElement, rowEl: HTMLElement | null, connMgr: ConnectionManager | null | undefined, allow?: boolean,
+  opts?: { urls?: string[] | null; label?: (url: string) => string; pick?: string },
 ) => boolean;

@@ -1,4 +1,5 @@
 import { publishIncognitoToServer } from '../../core/launch/incognitoFlow.js';
+import { isPairAddress, normalizeUrl, pairRefusal } from '../../net/urlRules.js';
 // ── window.stencil's server connections ──────────────────────────────────────
 // Thin passes to the session's ConnectionManager (net/connectionManager.js) and to the
 // app's own move/copy paths. The manager itself is built once, in stencilApi.js.
@@ -8,7 +9,11 @@ export const createConnectApi = ({ app, connMgr }) => {
   const api = {
     async connect(urlOrUrls) { await connMgr.connect(urlOrUrls); return stencil; },
     // Close one connection by URL, or (no arg) the most recently opened one.
-    disconnect(url) { connMgr.disconnect(url); return stencil; },
+    disconnect(url) {
+      if (url != null && isPairAddress(normalizeUrl(url))) throw pairRefusal(normalizeUrl(url));   // the pairing's to end
+      connMgr.disconnect(url);
+      return stencil;
+    },
     // Re-establish the last connected set (re-validates/re-issues tokens).
     async reconnect() { await connMgr.reconnect(); return stencil; },
     // Read-only list of connected server URLs.

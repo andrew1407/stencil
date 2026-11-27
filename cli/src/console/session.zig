@@ -14,6 +14,7 @@ const layoutJson = @import("session/layoutJson.zig");
 const state_mod = @import("session/state.zig");
 const AppEnv = @import("handlers/apps/env.zig").AppEnv;
 const FileLink = @import("remoteEvents/fileLink.zig").FileLink;
+const PairState = @import("handlers/pair/state.zig").PairState;
 
 pub const max_states = state_mod.max_states;
 pub const EditState = state_mod.EditState;
@@ -38,6 +39,7 @@ pub const Session = struct {
     temp: bool = false, // in-memory only (URL, blank, clipboard), not backed by a file on disk
     default_fmt: image.Format = .png,
     original: ?image.Rgba8 = null, // the untouched base image (owned); every view derives from it
+    original_gen: u64 = 0, // moves on every loadImage, so a new picture at a freed address still reads as new
     source_bytes: ?[]u8 = null, // raw encoded bytes of `original` (owned); embedded verbatim in a .stencil (null ⇒ re-encode)
     history: std.ArrayList(EditState) = .empty, // [0] = pristine; the current state is history[cursor]
     cursor: usize = 0,
@@ -64,6 +66,7 @@ pub const Session = struct {
     app_env: AppEnv = .{}, // what /browser and /desktop read from the environment
     file_link: ?FileLink = null, // the .stencil file /desktopsync shares with the desktop app
     project_path: ?[]u8 = null, // owned path of the local .stencil this session was opened from or saved to
+    pair: PairState = .{}, // the direct pairing /pair drives (contracts/pair/), torn down with the session
 
     // LLM assistant (/prompt, /llm)
     llm_env: llm.Env = .{}, // the raw STENCIL_LLM_* values captured at startup
@@ -120,6 +123,7 @@ pub const Session = struct {
     }
 
     pub fn deinit(self: *Session) void {
+        self.pair.deinit(self.gpa);
         self.clearAll();
         if (self.file_link) |*l| l.deinit(self.gpa);
         self.file_link = null;
@@ -142,6 +146,8 @@ pub const Session = struct {
     }
     pub const clearChat = @import("session/chat.zig").clearChat;
     pub const appendChatTurn = @import("session/chat.zig").appendChatTurn;
+    pub const chatStored = @import("session/chat.zig").chatStored;
+    pub const appendGuestTurn = @import("session/chat.zig").appendGuestTurn;
     pub const adoptChatTurns = @import("session/chat.zig").adoptChatTurns;
     pub const clearAsk = @import("session/chat.zig").clearAsk;
     pub const addAttachment = @import("session/attachments.zig").addAttachment;

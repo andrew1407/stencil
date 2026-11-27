@@ -41,6 +41,8 @@ namespace stencil::gui {
   // The same cap on a reader its caller drives (a scaled thumbnail decode): false when the header is
   // over it, else Qt's allocation limit is lifted to fit it.
   bool capReader(QImageReader& reader);
+  // Whether a picture of `size` is one every surface opens (LIMITS' side and pixel caps).
+  bool withinDecodeCap(const QSize& size);
   QString imageTooLargeMessage();
 
   class MediaLoader : public QObject {

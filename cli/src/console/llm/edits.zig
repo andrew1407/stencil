@@ -13,6 +13,7 @@ const ui = @import("../ui.zig");
 const Session = @import("../session.zig").Session;
 const handlers = @import("../handlers.zig");
 const planOps = @import("planOps.zig");
+const pairPictures = @import("../handlers/pair/pictures.zig");
 const resolvePlanCrop = planOps.resolvePlanCrop;
 const rotateQuarters = planOps.rotateQuarters;
 const filterArg = planOps.filterArg;
@@ -172,10 +173,16 @@ pub fn apply(
             } else {
                 const page_label = session.pageFormatLabel() catch return false;
                 defer gpa.free(page_label);
-                pipeline.writeOutputLabeled(gpa, io, session.current().*, path, session.default_fmt, page_label) catch return true;
+                writeResult(session, io, path, page_label);
             }
         },
         else => unreachable, // plan.zig routes the settings ops to settings.zig
     }
     return true;
+}
+
+/// A `save` naming an image format: the picture written, and shown with a shared answer (§6c).
+fn writeResult(session: *Session, io: std.Io, path: []const u8, page_label: []const u8) void {
+    pipeline.writeOutputLabeled(session.gpa, io, session.current().*, path, session.default_fmt, page_label) catch return;
+    pairPictures.wroteResult(session, io, path, session.default_fmt);
 }

@@ -1,0 +1,1412 @@
+{
+  "$doc": "Frame vectors for contracts/pair/pair-contract.md §3–§4. Schema: _schema.md.",
+  "encode": [
+    {
+      "name": "ping",
+      "frame": {
+        "type": "ping",
+        "stream": 0,
+        "fin": true,
+        "payloadHex": ""
+      },
+      "hex": "08010000000000000000"
+    },
+    {
+      "name": "hello-json",
+      "frame": {
+        "type": "hello",
+        "stream": 0,
+        "fin": true,
+        "payloadHex": "7b2276223a317d"
+      },
+      "hex": "010100000000000000077b2276223a317d"
+    },
+    {
+      "name": "request-continued",
+      "frame": {
+        "type": "request",
+        "stream": 1,
+        "fin": false,
+        "payloadHex": "0102"
+      },
+      "hex": "040000000001000000020102"
+    },
+    {
+      "name": "event-high-stream",
+      "frame": {
+        "type": "event",
+        "stream": 4294967294,
+        "fin": true,
+        "payloadHex": "ff"
+      },
+      "hex": "0601fffffffe00000001ff"
+    }
+  ],
+  "decodeErrors": [
+    {
+      "name": "short-header",
+      "hex": "0801000000000000",
+      "error": "badFrame"
+    },
+    {
+      "name": "empty",
+      "hex": "",
+      "error": "badFrame"
+    },
+    {
+      "name": "over-frame-cap",
+      "caps": {
+        "maxFrameBytes": 16
+      },
+      "hex": "0601000000020000000700000000000000",
+      "error": "frameTooLarge"
+    },
+    {
+      "name": "length-short",
+      "hex": "0801000000000000000500",
+      "error": "lengthMismatch"
+    },
+    {
+      "name": "length-long",
+      "hex": "080100000000000000000000",
+      "error": "lengthMismatch"
+    },
+    {
+      "name": "flag-bit-1",
+      "hex": "08020000000000000000",
+      "error": "badFlags"
+    },
+    {
+      "name": "type-zero",
+      "hex": "00010000000000000000",
+      "error": "unknownType"
+    },
+    {
+      "name": "type-ten",
+      "hex": "0a010000000000000000",
+      "error": "unknownType"
+    }
+  ],
+  "chunk": [
+    {
+      "name": "empty-message",
+      "type": "ping",
+      "stream": 0,
+      "bytesHex": "",
+      "maxChunk": 20,
+      "framesHex": [
+        "08010000000000000000"
+      ]
+    },
+    {
+      "name": "exact-one",
+      "type": "event",
+      "stream": 2,
+      "bytesHex": "30313233343536373839",
+      "maxChunk": 20,
+      "framesHex": [
+        "0601000000020000000a30313233343536373839"
+      ]
+    },
+    {
+      "name": "three-frames",
+      "type": "event",
+      "stream": 2,
+      "bytesHex": "7b2274797065223a2270726f6a6563742d6576656e74222c22",
+      "maxChunk": 20,
+      "framesHex": [
+        "0600000000020000000a7b2274797065223a2270",
+        "0600000000020000000a726f6a6563742d657665",
+        "060100000002000000056e74222c22"
+      ]
+    },
+    {
+      "name": "small-chunk-request",
+      "type": "request",
+      "stream": 1,
+      "bytesHex": "0000005f7b226d6574686f64223a22505554222c2270617468223a222f70726f6a656374732f7031222c227175657279223a22222c2268656164657273223a7b22636f6e74656e742d74797065223a226170706c69636174696f6e2f6a736f6e227d7d7b2276657273696f6e223a337d",
+      "maxChunk": 40,
+      "framesHex": [
+        "0400000000010000001e0000005f7b226d6574686f64223a22505554222c2270617468223a222f70",
+        "0400000000010000001e726f6a656374732f7031222c227175657279223a22222c22686561646572",
+        "0400000000010000001e73223a7b22636f6e74656e742d74797065223a226170706c69636174696f",
+        "040100000001000000166e2f6a736f6e227d7d7b2276657273696f6e223a337d"
+      ]
+    }
+  ],
+  "bodies": [
+    {
+      "name": "head-only",
+      "headText": "{\"status\":204,\"headers\":{}}",
+      "bodyHex": "",
+      "hex": "0000001b7b22737461747573223a3230342c2268656164657273223a7b7d7d"
+    },
+    {
+      "name": "head-and-body",
+      "headText": "{\"status\":200,\"headers\":{\"content-type\":\"image/png\"}}",
+      "bodyHex": "89504e47",
+      "hex": "000000357b22737461747573223a3230302c2268656164657273223a7b22636f6e74656e742d74797065223a22696d6167652f706e67227d7d89504e47"
+    }
+  ],
+  "receive": [
+    {
+      "name": "host-hello",
+      "role": "host",
+      "frames": [
+        "010100000000000000317b2276223a312c226e616d65223a22416e6e222c22636c69656e744964223a226331222c22736563726574223a2273227d"
+      ],
+      "expect": [
+        {
+          "type": "hello",
+          "stream": 0,
+          "json": {
+            "v": 1,
+            "name": "Ann",
+            "clientId": "c1",
+            "secret": "s"
+          }
+        }
+      ]
+    },
+    {
+      "name": "host-hello-split",
+      "role": "host",
+      "frames": [
+        "0100000000000000000a7b2276223a312c226e61",
+        "0100000000000000000a6d65223a22416e6e222c",
+        "0100000000000000000a22636c69656e74496422",
+        "0100000000000000000a3a226331222c22736563",
+        "01010000000000000009726574223a2273227d"
+      ],
+      "expect": [
+        {
+          "type": "hello",
+          "stream": 0,
+          "json": {
+            "v": 1,
+            "name": "Ann",
+            "clientId": "c1",
+            "secret": "s"
+          }
+        }
+      ]
+    },
+    {
+      "name": "guest-welcome",
+      "role": "guest",
+      "frames": [
+        "020100000000000000297b2276223a312c226e616d65223a22486f7374222c226c696e6b4964223a226162636431323334227d"
+      ],
+      "expect": [
+        {
+          "type": "welcome",
+          "stream": 0,
+          "json": {
+            "v": 1,
+            "name": "Host",
+            "linkId": "abcd1234"
+          }
+        }
+      ]
+    },
+    {
+      "name": "host-request",
+      "role": "host",
+      "frames": [
+        "0400000000010000000e0000003b7b226d6574686f64223a",
+        "0400000000010000000e22474554222c2270617468223a22",
+        "0400000000010000000e2f70726f6a65637473222c227175",
+        "0400000000010000000e657279223a22222c226865616465",
+        "040100000001000000077273223a7b7d7d"
+      ],
+      "expect": [
+        {
+          "type": "request",
+          "stream": 1,
+          "head": {
+            "method": "GET",
+            "path": "/projects",
+            "query": "",
+            "headers": {}
+          },
+          "bodyHex": ""
+        }
+      ]
+    },
+    {
+      "name": "host-put-with-body",
+      "role": "host",
+      "frames": [
+        "040000000003000000160000005f7b226d6574686f64223a22505554222c2270",
+        "04000000000300000016617468223a222f70726f6a656374732f7031222c2271",
+        "0400000000030000001675657279223a22222c2268656164657273223a7b2263",
+        "040000000003000000166f6e74656e742d74797065223a226170706c69636174",
+        "04000000000300000016696f6e2f6a736f6e227d7d7b2276657273696f6e223a",
+        "04010000000300000002337d"
+      ],
+      "expect": [
+        {
+          "type": "request",
+          "stream": 3,
+          "head": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "query": "",
+            "headers": {
+              "content-type": "application/json"
+            }
+          },
+          "bodyHex": "7b2276657273696f6e223a337d"
+        }
+      ]
+    },
+    {
+      "name": "host-interleaved",
+      "role": "host",
+      "frames": [
+        "040000000001000000140000003b7b226d6574686f64223a22474554222c",
+        "040000000003000000140000005f7b226d6574686f64223a22505554222c",
+        "040000000001000000142270617468223a222f70726f6a65637473222c22",
+        "040000000003000000142270617468223a222f70726f6a656374732f7031",
+        "040000000001000000147175657279223a22222c2268656164657273223a",
+        "04000000000300000014222c227175657279223a22222c22686561646572",
+        "040100000001000000037b7d7d",
+        "0400000000030000001473223a7b22636f6e74656e742d74797065223a22",
+        "040000000003000000146170706c69636174696f6e2f6a736f6e227d7d7b",
+        "0401000000030000000c2276657273696f6e223a337d"
+      ],
+      "expectUnordered": true,
+      "expect": [
+        {
+          "type": "request",
+          "stream": 1,
+          "head": {
+            "method": "GET",
+            "path": "/projects",
+            "query": "",
+            "headers": {}
+          },
+          "bodyHex": ""
+        },
+        {
+          "type": "request",
+          "stream": 3,
+          "head": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "query": "",
+            "headers": {
+              "content-type": "application/json"
+            }
+          },
+          "bodyHex": "7b2276657273696f6e223a337d"
+        }
+      ]
+    },
+    {
+      "name": "guest-response",
+      "role": "guest",
+      "awaiting": [
+        1
+      ],
+      "frames": [
+        "050000000001000000140000003c7b22737461747573223a3230302c2268",
+        "05000000000100000014656164657273223a7b22636f6e74656e742d7479",
+        "050000000001000000147065223a226170706c69636174696f6e2f6a736f",
+        "050100000001000000136e227d7d7b2270726f6a65637473223a5b5d7d"
+      ],
+      "expect": [
+        {
+          "type": "response",
+          "stream": 1,
+          "head": {
+            "status": 200,
+            "headers": {
+              "content-type": "application/json"
+            }
+          },
+          "bodyHex": "7b2270726f6a65637473223a5b5d7d"
+        }
+      ]
+    },
+    {
+      "name": "guest-event",
+      "role": "guest",
+      "frames": [
+        "0601000000020000002a7b2274797065223a2270726f6a6563742d6576656e74222c226576656e74223a2275706461746564227d"
+      ],
+      "expect": [
+        {
+          "type": "event",
+          "stream": 2,
+          "json": {
+            "type": "project-event",
+            "event": "updated"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ping-pong-cancel",
+      "role": "host",
+      "frames": [
+        "08010000000000000000",
+        "09010000000000000000",
+        "040000000001000000060000003b7b22",
+        "07010000000100000000"
+      ],
+      "expect": [
+        {
+          "type": "ping",
+          "stream": 0
+        },
+        {
+          "type": "pong",
+          "stream": 0
+        },
+        {
+          "type": "cancel",
+          "stream": 1
+        }
+      ]
+    },
+    {
+      "name": "guest-cancelled-response-dropped",
+      "role": "guest",
+      "cancelled": [
+        3
+      ],
+      "frames": [
+        "050000000003000000140000003c7b22737461747573223a3230302c2268",
+        "05000000000300000014656164657273223a7b22636f6e74656e742d7479",
+        "050000000003000000147065223a226170706c69636174696f6e2f6a736f",
+        "050100000003000000136e227d7d7b2270726f6a65637473223a5b5d7d",
+        "0601000000020000002a7b2274797065223a2270726f6a6563742d6576656e74222c226576656e74223a2275706461746564227d"
+      ],
+      "expect": [
+        {
+          "type": "event",
+          "stream": 2,
+          "json": {
+            "type": "project-event",
+            "event": "updated"
+          }
+        }
+      ]
+    },
+    {
+      "name": "guest-cancelled-empty-fin",
+      "role": "guest",
+      "cancelled": [
+        3
+      ],
+      "frames": [
+        "05010000000300000000"
+      ],
+      "expect": []
+    },
+    {
+      "name": "host-before-welcome-control",
+      "role": "host",
+      "admitted": false,
+      "frames": [
+        "08010000000000000000",
+        "010100000000000000317b2276223a312c226e616d65223a22416e6e222c22636c69656e744964223a226331222c22736563726574223a2273227d"
+      ],
+      "expect": [
+        {
+          "type": "ping",
+          "stream": 0
+        },
+        {
+          "type": "hello",
+          "stream": 0,
+          "json": {
+            "v": 1,
+            "name": "Ann",
+            "clientId": "c1",
+            "secret": "s"
+          }
+        }
+      ]
+    },
+    {
+      "name": "guest-cancelled-ends-at-fin",
+      "role": "guest",
+      "cancelled": [
+        3
+      ],
+      "frames": [
+        "0501000000030000004f0000003c7b22737461747573223a3230302c2268656164657273223a7b22636f6e74656e742d74797065223a226170706c69636174696f6e2f6a736f6e227d7d7b2270726f6a65637473223a5b5d7d",
+        "0501000000030000004f0000003c7b22737461747573223a3230302c2268656164657273223a7b22636f6e74656e742d74797065223a226170706c69636174696f6e2f6a736f6e227d7d7b2270726f6a65637473223a5b5d7d"
+      ],
+      "error": "badStream"
+    },
+    {
+      "name": "host-request-before-welcome",
+      "role": "host",
+      "admitted": false,
+      "frames": [
+        "040000000001000000060000003b7b22"
+      ],
+      "error": "beforeHello"
+    },
+    {
+      "name": "host-cancel-before-welcome",
+      "role": "host",
+      "admitted": false,
+      "frames": [
+        "07010000000100000000"
+      ],
+      "error": "beforeHello"
+    },
+    {
+      "name": "host-gets-welcome",
+      "role": "host",
+      "frames": [
+        "020100000000000000297b2276223a312c226e616d65223a22486f7374222c226c696e6b4964223a226162636431323334227d"
+      ],
+      "error": "unexpectedType"
+    },
+    {
+      "name": "host-gets-event",
+      "role": "host",
+      "frames": [
+        "0601000000020000002a7b2274797065223a2270726f6a6563742d6576656e74222c226576656e74223a2275706461746564227d"
+      ],
+      "error": "unexpectedType"
+    },
+    {
+      "name": "guest-gets-request",
+      "role": "guest",
+      "frames": [
+        "0401000000010000003f0000003b7b226d6574686f64223a22474554222c2270617468223a222f70726f6a65637473222c227175657279223a22222c2268656164657273223a7b7d7d"
+      ],
+      "error": "unexpectedType"
+    },
+    {
+      "name": "request-even-stream",
+      "role": "host",
+      "frames": [
+        "0401000000020000003f0000003b7b226d6574686f64223a22474554222c2270617468223a222f70726f6a65637473222c227175657279223a22222c2268656164657273223a7b7d7d"
+      ],
+      "error": "badStream"
+    },
+    {
+      "name": "request-stream-zero",
+      "role": "host",
+      "frames": [
+        "0401000000000000003f0000003b7b226d6574686f64223a22474554222c2270617468223a222f70726f6a65637473222c227175657279223a22222c2268656164657273223a7b7d7d"
+      ],
+      "error": "badStream"
+    },
+    {
+      "name": "hello-nonzero-stream",
+      "role": "host",
+      "frames": [
+        "010100000001000000317b2276223a312c226e616d65223a22416e6e222c22636c69656e744964223a226331222c22736563726574223a2273227d"
+      ],
+      "error": "badStream"
+    },
+    {
+      "name": "event-odd-stream",
+      "role": "guest",
+      "frames": [
+        "0601000000030000002a7b2274797065223a2270726f6a6563742d6576656e74222c226576656e74223a2275706461746564227d"
+      ],
+      "error": "badStream"
+    },
+    {
+      "name": "event-stream-zero",
+      "role": "guest",
+      "frames": [
+        "0601000000000000002a7b2274797065223a2270726f6a6563742d6576656e74222c226576656e74223a2275706461746564227d"
+      ],
+      "error": "badStream"
+    },
+    {
+      "name": "response-not-awaited",
+      "role": "guest",
+      "awaiting": [
+        1
+      ],
+      "frames": [
+        "0501000000050000004f0000003c7b22737461747573223a3230302c2268656164657273223a7b22636f6e74656e742d74797065223a226170706c69636174696f6e2f6a736f6e227d7d7b2270726f6a65637473223a5b5d7d"
+      ],
+      "error": "badStream"
+    },
+    {
+      "name": "request-id-reused",
+      "role": "host",
+      "frames": [
+        "0401000000030000003f0000003b7b226d6574686f64223a22474554222c2270617468223a222f70726f6a65637473222c227175657279223a22222c2268656164657273223a7b7d7d",
+        "0401000000030000003f0000003b7b226d6574686f64223a22474554222c2270617468223a222f70726f6a65637473222c227175657279223a22222c2268656164657273223a7b7d7d"
+      ],
+      "error": "badStream"
+    },
+    {
+      "name": "request-id-backwards",
+      "role": "host",
+      "frames": [
+        "0401000000050000003f0000003b7b226d6574686f64223a22474554222c2270617468223a222f70726f6a65637473222c227175657279223a22222c2268656164657273223a7b7d7d",
+        "0401000000030000003f0000003b7b226d6574686f64223a22474554222c2270617468223a222f70726f6a65637473222c227175657279223a22222c2268656164657273223a7b7d7d"
+      ],
+      "error": "badStream"
+    },
+    {
+      "name": "cancel-unknown",
+      "role": "host",
+      "frames": [
+        "07010000000700000000"
+      ],
+      "error": "badStream"
+    },
+    {
+      "name": "ping-with-payload",
+      "role": "host",
+      "frames": [
+        "0801000000000000000101"
+      ],
+      "error": "badFrame"
+    },
+    {
+      "name": "ping-not-fin",
+      "role": "host",
+      "frames": [
+        "08000000000000000000"
+      ],
+      "error": "badFrame"
+    },
+    {
+      "name": "json-too-large",
+      "role": "host",
+      "caps": {
+        "maxJsonBytes": 16
+      },
+      "frames": [
+        "0100000000000000000a7b2276223a312c226e61",
+        "0100000000000000000a6d65223a22416e6e222c",
+        "0100000000000000000a22636c69656e74496422",
+        "0100000000000000000a3a226331222c22736563",
+        "01010000000000000009726574223a2273227d"
+      ],
+      "error": "jsonTooLarge"
+    },
+    {
+      "name": "json-not-object",
+      "role": "host",
+      "frames": [
+        "010100000000000000055b312c325d"
+      ],
+      "error": "badJson"
+    },
+    {
+      "name": "json-garbage",
+      "role": "host",
+      "frames": [
+        "010100000000000000047b763a31"
+      ],
+      "error": "badJson"
+    },
+    {
+      "name": "head-too-large",
+      "role": "host",
+      "caps": {
+        "maxHeadBytes": 16
+      },
+      "frames": [
+        "0401000000010000003f0000003b7b226d6574686f64223a22474554222c2270617468223a222f70726f6a65637473222c227175657279223a22222c2268656164657273223a7b7d7d"
+      ],
+      "error": "headTooLarge"
+    },
+    {
+      "name": "head-not-object",
+      "role": "host",
+      "frames": [
+        "04010000000100000009000000052247455422"
+      ],
+      "error": "badHead"
+    },
+    {
+      "name": "head-no-path",
+      "role": "host",
+      "frames": [
+        "0401000000010000002c000000287b226d6574686f64223a22474554222c227175657279223a22222c2268656164657273223a7b7d7d"
+      ],
+      "error": "badHead"
+    },
+    {
+      "name": "head-bad-status",
+      "role": "guest",
+      "awaiting": [
+        1
+      ],
+      "frames": [
+        "050100000001000000210000001d7b22737461747573223a22323030222c2268656164657273223a7b7d7d"
+      ],
+      "error": "badHead"
+    },
+    {
+      "name": "head-cut-short",
+      "role": "host",
+      "frames": [
+        "0401000000010000000a0000003b7b226d657468"
+      ],
+      "error": "badHead"
+    },
+    {
+      "name": "body-too-large",
+      "role": "host",
+      "caps": {
+        "maxBodyBytes": 4
+      },
+      "frames": [
+        "040000000003000000160000005f7b226d6574686f64223a22505554222c2270",
+        "04000000000300000016617468223a222f70726f6a656374732f7031222c2271",
+        "0400000000030000001675657279223a22222c2268656164657273223a7b2263",
+        "040000000003000000166f6e74656e742d74797065223a226170706c69636174",
+        "04000000000300000016696f6e2f6a736f6e227d7d7b2276657273696f6e223a",
+        "04010000000300000002337d"
+      ],
+      "error": "bodyTooLarge"
+    },
+    {
+      "name": "too-many-streams",
+      "role": "host",
+      "caps": {
+        "maxStreams": 2
+      },
+      "frames": [
+        "04000000000100000003000000",
+        "04000000000300000003000000",
+        "04000000000500000003000000"
+      ],
+      "error": "tooManyStreams"
+    },
+    {
+      "name": "frame-at-cap",
+      "role": "host",
+      "caps": {
+        "maxFrameBytes": 16
+      },
+      "frames": [
+        "04000000000100000006000000337b22"
+      ],
+      "expect": []
+    },
+    {
+      "name": "frame-over-cap",
+      "role": "host",
+      "caps": {
+        "maxFrameBytes": 16
+      },
+      "frames": [
+        "04000000000100000007000000337b226d"
+      ],
+      "error": "frameTooLarge"
+    },
+    {
+      "name": "json-at-cap",
+      "role": "host",
+      "caps": {
+        "maxJsonBytes": 16
+      },
+      "frames": [
+        "010000000000000000087b2276223a312c22",
+        "010100000000000000086e223a226162227d"
+      ],
+      "expect": [
+        {
+          "type": "hello",
+          "stream": 0,
+          "json": {
+            "v": 1,
+            "n": "ab"
+          }
+        }
+      ]
+    },
+    {
+      "name": "json-over-cap",
+      "role": "host",
+      "caps": {
+        "maxJsonBytes": 16
+      },
+      "frames": [
+        "010000000000000000087b2276223a312c22",
+        "010100000000000000096e223a22616263227d"
+      ],
+      "error": "jsonTooLarge"
+    },
+    {
+      "name": "head-at-cap",
+      "role": "host",
+      "caps": {
+        "maxHeadBytes": 51
+      },
+      "frames": [
+        "04010000000100000037000000337b226d6574686f64223a22474554222c2270617468223a222f222c227175657279223a22222c2268656164657273223a7b7d7d"
+      ],
+      "expect": [
+        {
+          "type": "request",
+          "stream": 1,
+          "head": {
+            "method": "GET",
+            "path": "/",
+            "query": "",
+            "headers": {}
+          },
+          "bodyHex": ""
+        }
+      ]
+    },
+    {
+      "name": "head-over-cap",
+      "role": "host",
+      "caps": {
+        "maxHeadBytes": 50
+      },
+      "frames": [
+        "04010000000100000037000000337b226d6574686f64223a22474554222c2270617468223a222f222c227175657279223a22222c2268656164657273223a7b7d7d"
+      ],
+      "error": "headTooLarge"
+    },
+    {
+      "name": "body-at-cap",
+      "role": "host",
+      "caps": {
+        "maxBodyBytes": 4
+      },
+      "frames": [
+        "0401000000010000003b000000337b226d6574686f64223a22505554222c2270617468223a222f222c227175657279223a22222c2268656164657273223a7b7d7d01020304"
+      ],
+      "expect": [
+        {
+          "type": "request",
+          "stream": 1,
+          "head": {
+            "method": "PUT",
+            "path": "/",
+            "query": "",
+            "headers": {}
+          },
+          "bodyHex": "01020304"
+        }
+      ]
+    },
+    {
+      "name": "body-over-cap",
+      "role": "host",
+      "caps": {
+        "maxBodyBytes": 4
+      },
+      "frames": [
+        "0401000000010000003c000000337b226d6574686f64223a22505554222c2270617468223a222f222c227175657279223a22222c2268656164657273223a7b7d7d0102030405"
+      ],
+      "error": "bodyTooLarge"
+    },
+    {
+      "name": "streams-at-cap",
+      "role": "host",
+      "caps": {
+        "maxStreams": 2
+      },
+      "frames": [
+        "04000000000100000003000000",
+        "04000000000300000003000000"
+      ],
+      "expect": []
+    },
+    {
+      "name": "guest-event-beside-full-streams",
+      "role": "guest",
+      "awaiting": [
+        1,
+        3
+      ],
+      "caps": {
+        "maxStreams": 2
+      },
+      "frames": [
+        "050000000001000000040000001b",
+        "050000000003000000040000001b",
+        "0600000000020000000a7b2274797065223a2270",
+        "06010000000200000020726f6a6563742d6576656e74222c226576656e74223a2275706461746564227d"
+      ],
+      "expect": [
+        {
+          "type": "event",
+          "stream": 2,
+          "json": {
+            "type": "project-event",
+            "event": "updated"
+          }
+        }
+      ]
+    },
+    {
+      "name": "guest-two-partial-events",
+      "role": "guest",
+      "frames": [
+        "0600000000020000000a7b2274797065223a2270",
+        "0600000000040000000a7b2274797065223a2270"
+      ],
+      "error": "tooManyStreams"
+    },
+    {
+      "name": "guest-bye-mid-event",
+      "role": "guest",
+      "frames": [
+        "0600000000020000000a7b2274797065223a2270",
+        "030100000000000000127b22636f6465223a226c656176696e67227d"
+      ],
+      "expect": [
+        {
+          "type": "bye",
+          "stream": 0,
+          "json": {
+            "code": "leaving"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel-with-payload",
+      "role": "host",
+      "frames": [
+        "04010000000100000037000000337b226d6574686f64223a22474554222c2270617468223a222f222c227175657279223a22222c2268656164657273223a7b7d7d",
+        "0701000000010000000101"
+      ],
+      "error": "badFrame"
+    },
+    {
+      "name": "cancel-not-fin",
+      "role": "host",
+      "frames": [
+        "04010000000100000037000000337b226d6574686f64223a22474554222c2270617468223a222f222c227175657279223a22222c2268656164657273223a7b7d7d",
+        "07000000000100000000"
+      ],
+      "error": "badFrame"
+    },
+    {
+      "name": "pong-with-payload",
+      "role": "guest",
+      "frames": [
+        "0901000000000000000101"
+      ],
+      "error": "badFrame"
+    },
+    {
+      "name": "pong-not-fin",
+      "role": "guest",
+      "frames": [
+        "09000000000000000000"
+      ],
+      "error": "badFrame"
+    },
+    {
+      "name": "event-id-reused",
+      "role": "guest",
+      "frames": [
+        "0601000000020000002a7b2274797065223a2270726f6a6563742d6576656e74222c226576656e74223a2275706461746564227d",
+        "0601000000020000002a7b2274797065223a2270726f6a6563742d6576656e74222c226576656e74223a2275706461746564227d"
+      ],
+      "error": "badStream"
+    },
+    {
+      "name": "event-id-backwards",
+      "role": "guest",
+      "frames": [
+        "0601000000040000002a7b2274797065223a2270726f6a6563742d6576656e74222c226576656e74223a2275706461746564227d",
+        "0601000000020000002a7b2274797065223a2270726f6a6563742d6576656e74222c226576656e74223a2275706461746564227d"
+      ],
+      "error": "badStream"
+    },
+    {
+      "name": "host-gets-response",
+      "role": "host",
+      "frames": [
+        "0501000000010000001f0000001b7b22737461747573223a3230302c2268656164657273223a7b7d7d"
+      ],
+      "error": "unexpectedType"
+    },
+    {
+      "name": "guest-gets-hello",
+      "role": "guest",
+      "frames": [
+        "010100000000000000107b2276223a312c226e223a226162227d"
+      ],
+      "error": "unexpectedType"
+    },
+    {
+      "name": "guest-gets-cancel",
+      "role": "guest",
+      "frames": [
+        "07010000000100000000"
+      ],
+      "error": "unexpectedType"
+    },
+    {
+      "name": "json-depth-at-cap",
+      "role": "host",
+      "caps": {
+        "maxJsonDepth": 3
+      },
+      "frames": [
+        "010100000000000000157b2276223a312c2261223a7b2262223a5b315d7d7d"
+      ],
+      "expect": [
+        {
+          "type": "hello",
+          "stream": 0,
+          "json": {
+            "v": 1,
+            "a": {
+              "b": [
+                1
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "json-depth-over-cap",
+      "role": "host",
+      "caps": {
+        "maxJsonDepth": 3
+      },
+      "frames": [
+        "010100000000000000177b2276223a312c2261223a7b2262223a5b5b315d5d7d7d"
+      ],
+      "error": "badJson"
+    },
+    {
+      "name": "json-depth-over-default-cap",
+      "role": "host",
+      "frames": [
+        "010100000000000000867b2276223a5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d7d"
+      ],
+      "error": "badJson"
+    },
+    {
+      "name": "json-depth-at-default-cap",
+      "role": "host",
+      "frames": [
+        "0101000000000000008a7b2276223a312c2264223a5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d7d"
+      ],
+      "expect": [
+        {
+          "type": "hello",
+          "stream": 0,
+          "json": {
+            "v": 1,
+            "d": [
+              [
+                [
+                  [
+                    [
+                      [
+                        [
+                          [
+                            [
+                              [
+                                [
+                                  [
+                                    [
+                                      [
+                                        [
+                                          [
+                                            [
+                                              [
+                                                [
+                                                  [
+                                                    [
+                                                      [
+                                                        [
+                                                          [
+                                                            [
+                                                              [
+                                                                [
+                                                                  [
+                                                                    [
+                                                                      [
+                                                                        [
+                                                                          [
+                                                                            [
+                                                                              [
+                                                                                [
+                                                                                  [
+                                                                                    [
+                                                                                      [
+                                                                                        [
+                                                                                          [
+                                                                                            [
+                                                                                              [
+                                                                                                [
+                                                                                                  [
+                                                                                                    [
+                                                                                                      [
+                                                                                                        [
+                                                                                                          [
+                                                                                                            [
+                                                                                                              [
+                                                                                                                [
+                                                                                                                  [
+                                                                                                                    [
+                                                                                                                      [
+                                                                                                                        [
+                                                                                                                          [
+                                                                                                                            [
+                                                                                                                              [
+                                                                                                                                [
+                                                                                                                                  [
+                                                                                                                                    [
+                                                                                                                                      [
+                                                                                                                                        []
+                                                                                                                                      ]
+                                                                                                                                    ]
+                                                                                                                                  ]
+                                                                                                                                ]
+                                                                                                                              ]
+                                                                                                                            ]
+                                                                                                                          ]
+                                                                                                                        ]
+                                                                                                                      ]
+                                                                                                                    ]
+                                                                                                                  ]
+                                                                                                                ]
+                                                                                                              ]
+                                                                                                            ]
+                                                                                                          ]
+                                                                                                        ]
+                                                                                                      ]
+                                                                                                    ]
+                                                                                                  ]
+                                                                                                ]
+                                                                                              ]
+                                                                                            ]
+                                                                                          ]
+                                                                                        ]
+                                                                                      ]
+                                                                                    ]
+                                                                                  ]
+                                                                                ]
+                                                                              ]
+                                                                            ]
+                                                                          ]
+                                                                        ]
+                                                                      ]
+                                                                    ]
+                                                                  ]
+                                                                ]
+                                                              ]
+                                                            ]
+                                                          ]
+                                                        ]
+                                                      ]
+                                                    ]
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "json-depth-strings-skipped",
+      "role": "host",
+      "caps": {
+        "maxJsonDepth": 2
+      },
+      "frames": [
+        "010100000000000000297b2276223a312c2273223a225b5b5b7b7b7b5c225b5b222c2274223a225c5c222c2275223a5b315d7d"
+      ],
+      "expect": [
+        {
+          "type": "hello",
+          "stream": 0,
+          "json": {
+            "v": 1,
+            "s": "[[[{{{\"[[",
+            "t": "\\",
+            "u": [
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "event-depth-over-cap",
+      "role": "guest",
+      "caps": {
+        "maxJsonDepth": 2
+      },
+      "frames": [
+        "060100000002000000167b2274797065223a2278222c2261223a5b5b315d5d7d"
+      ],
+      "error": "badJson"
+    },
+    {
+      "name": "head-depth-over-cap",
+      "role": "host",
+      "caps": {
+        "maxJsonDepth": 2
+      },
+      "frames": [
+        "040100000001000000420000003e7b226d6574686f64223a22474554222c2270617468223a222f78222c227175657279223a22222c2268656164657273223a7b7d2c2278223a5b5b315d5d7d"
+      ],
+      "error": "badHead"
+    },
+    {
+      "name": "response-head-depth-over-cap",
+      "role": "guest",
+      "awaiting": [
+        1
+      ],
+      "caps": {
+        "maxJsonDepth": 2
+      },
+      "frames": [
+        "05010000000100000029000000257b22737461747573223a3230302c2268656164657273223a7b7d2c2278223a5b5b305d5d7d"
+      ],
+      "error": "badHead"
+    },
+    {
+      "name": "host-requests-over-guest-bytes",
+      "role": "host",
+      "caps": {
+        "maxGuestBytes": 120
+      },
+      "frames": [
+        "0400000000010000003c000000347b226d6574686f64223a22505554222c2270617468223a222f70222c227175657279223a22222c2268656164657273223a7b7d7d61616161",
+        "0400000000030000003d000000347b226d6574686f64223a22505554222c2270617468223a222f70222c227175657279223a22222c2268656164657273223a7b7d7d6161616161"
+      ],
+      "error": "bodyTooLarge"
+    },
+    {
+      "name": "host-requests-at-guest-bytes",
+      "role": "host",
+      "caps": {
+        "maxGuestBytes": 120
+      },
+      "frames": [
+        "0400000000010000003c000000347b226d6574686f64223a22505554222c2270617468223a222f70222c227175657279223a22222c2268656164657273223a7b7d7d61616161",
+        "0400000000030000003c000000347b226d6574686f64223a22505554222c2270617468223a222f70222c227175657279223a22222c2268656164657273223a7b7d7d61616161",
+        "04010000000100000000",
+        "04010000000300000000"
+      ],
+      "expect": [
+        {
+          "type": "request",
+          "stream": 1,
+          "head": {
+            "method": "PUT",
+            "path": "/p",
+            "query": "",
+            "headers": {}
+          },
+          "bodyHex": "61616161"
+        },
+        {
+          "type": "request",
+          "stream": 3,
+          "head": {
+            "method": "PUT",
+            "path": "/p",
+            "query": "",
+            "headers": {}
+          },
+          "bodyHex": "61616161"
+        }
+      ]
+    },
+    {
+      "name": "host-finished-request-gives-back",
+      "role": "host",
+      "caps": {
+        "maxGuestBytes": 100
+      },
+      "frames": [
+        "04010000000100000060000000347b226d6574686f64223a22505554222c2270617468223a222f70222c227175657279223a22222c2268656164657273223a7b7d7d61616161616161616161616161616161616161616161616161616161616161616161616161616161",
+        "04010000000300000060000000347b226d6574686f64223a22505554222c2270617468223a222f70222c227175657279223a22222c2268656164657273223a7b7d7d61616161616161616161616161616161616161616161616161616161616161616161616161616161"
+      ],
+      "expect": [
+        {
+          "type": "request",
+          "stream": 1,
+          "head": {
+            "method": "PUT",
+            "path": "/p",
+            "query": "",
+            "headers": {}
+          },
+          "bodyHex": "61616161616161616161616161616161616161616161616161616161616161616161616161616161"
+        },
+        {
+          "type": "request",
+          "stream": 3,
+          "head": {
+            "method": "PUT",
+            "path": "/p",
+            "query": "",
+            "headers": {}
+          },
+          "bodyHex": "61616161616161616161616161616161616161616161616161616161616161616161616161616161"
+        }
+      ]
+    },
+    {
+      "name": "host-viewer-body-dropped",
+      "role": "host",
+      "access": "view",
+      "caps": {
+        "maxGuestBytes": 100
+      },
+      "frames": [
+        "04000000000100000100000000347b226d6574686f64223a22505554222c2270617468223a222f70222c227175657279223a22222c2268656164657273223a7b7d7d6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+        "0400000000010000012c626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262",
+        "0401000000010000000a63636363636363636363"
+      ],
+      "expect": [
+        {
+          "type": "request",
+          "stream": 1,
+          "head": {
+            "method": "PUT",
+            "path": "/p",
+            "query": "",
+            "headers": {}
+          },
+          "bodyHex": "",
+          "dropped": true
+        }
+      ]
+    },
+    {
+      "name": "host-viewer-chat-kept",
+      "role": "host",
+      "access": "view",
+      "caps": {
+        "maxGuestBytes": 100
+      },
+      "frames": [
+        "0400000000010000005f0000003d7b226d6574686f64223a22504f5354222c2270617468223a222f706169722f63686174222c227175657279223a22222c2268656164657273223a7b7d7d616161616161616161616161616161616161616161616161616161616161",
+        "0401000000010000001e616161616161616161616161616161616161616161616161616161616161"
+      ],
+      "error": "bodyTooLarge"
+    },
+    {
+      "name": "host-viewer-read-kept",
+      "role": "host",
+      "access": "view",
+      "frames": [
+        "040100000001000000410000003b7b226d6574686f64223a22474554222c2270617468223a222f70726f6a65637473222c227175657279223a22222c2268656164657273223a7b7d7d0102"
+      ],
+      "expect": [
+        {
+          "type": "request",
+          "stream": 1,
+          "head": {
+            "method": "GET",
+            "path": "/projects",
+            "query": "",
+            "headers": {}
+          },
+          "bodyHex": "0102"
+        }
+      ]
+    },
+    {
+      "name": "host-viewer-chat-encoded-kept",
+      "role": "host",
+      "access": "view",
+      "frames": [
+        "040100000001000000450000003f7b226d6574686f64223a22504f5354222c2270617468223a222f706169722f253633686174222c227175657279223a22222c2268656164657273223a7b7d7d0102"
+      ],
+      "expect": [
+        {
+          "type": "request",
+          "stream": 1,
+          "head": {
+            "method": "POST",
+            "path": "/pair/%63hat",
+            "query": "",
+            "headers": {}
+          },
+          "bodyHex": "0102"
+        }
+      ]
+    },
+    {
+      "name": "guest-responses-over-guest-bytes",
+      "role": "guest",
+      "awaiting": [
+        1,
+        3
+      ],
+      "caps": {
+        "maxGuestBytes": 70
+      },
+      "frames": [
+        "050000000001000000230000001b7b22737461747573223a3230302c2268656164657273223a7b7d7d61616161",
+        "050000000003000000240000001b7b22737461747573223a3230302c2268656164657273223a7b7d7d6161616161"
+      ],
+      "error": "bodyTooLarge"
+    },
+    {
+      "name": "guest-finished-response-gives-back",
+      "role": "guest",
+      "awaiting": [
+        1,
+        3
+      ],
+      "caps": {
+        "maxGuestBytes": 70
+      },
+      "frames": [
+        "0501000000010000003d0000001b7b22737461747573223a3230302c2268656164657273223a7b7d7d616161616161616161616161616161616161616161616161616161616161",
+        "0501000000030000003d0000001b7b22737461747573223a3230302c2268656164657273223a7b7d7d616161616161616161616161616161616161616161616161616161616161"
+      ],
+      "expect": [
+        {
+          "type": "response",
+          "stream": 1,
+          "head": {
+            "status": 200,
+            "headers": {}
+          },
+          "bodyHex": "616161616161616161616161616161616161616161616161616161616161"
+        },
+        {
+          "type": "response",
+          "stream": 3,
+          "head": {
+            "status": 200,
+            "headers": {}
+          },
+          "bodyHex": "616161616161616161616161616161616161616161616161616161616161"
+        }
+      ]
+    }
+  ]
+}

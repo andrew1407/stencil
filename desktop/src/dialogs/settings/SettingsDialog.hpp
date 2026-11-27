@@ -66,6 +66,7 @@ namespace stencil::gui {
     static void setSpeedPair(QDoubleSpinBox* spin, QSlider* slider, double speed);   // both, without either echoing
     void setMotionSpeedRow(double speed) { setSpeedPair(motionSpeedSpin, motionSpeed, speed); }
     void buildNotifyRows(Rows& r, const Settings& current);
+    void resetNotifyRows();
     void buildDrawingRows(Rows& r, const Settings& current);
 
     // Opens an animated picker anchored on `btn` and takes the chosen color.
@@ -110,6 +111,8 @@ namespace stencil::gui {
     QSlider* consoleSpeed = nullptr;
     QTimer* speedSettle = nullptr;   // the full apply once a dragged or key-held speed rests
     QComboBox* notifyChannel = nullptr;    // toast | system (browser vs-notify-channel)
+    QComboBox* pairAccess = nullptr;       // view | edit: a new guest's access (browser vs-pair-access)
+    QComboBox* menuBarPlace = nullptr;     // system | window → nativeMenuBar; desktop-only, none on Windows
     QPushButton* selGlow = nullptr;        // selection highlight glow
     QPushButton* hoverRing = nullptr;      // point hover ring
     QPushButton* focusRing = nullptr;      // focused/clicked point ring

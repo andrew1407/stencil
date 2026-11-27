@@ -164,11 +164,13 @@ namespace stencil::gui {
     for (int i = 0; i < static_cast<int>(projects.size()); ++i) {
       const auto& m = projects[i].meta;
       const QString id = QString::fromStdString(m.id);
+      if (listing.pair.linked.contains(id)) continue;   // its host row stands for it while paired
       entries.push_back({ false, i, "|" + id, QString::fromStdString(m.name).toLower(),
                           static_cast<long long>(m.updatedAt), opened.value(id, 0) });
     }
     for (int i = 0; i < remote.size(); ++i) {
       const auto& sp = remote[i];
+      if (!listing.pair.own.isEmpty() && sp.serverUrl == listing.pair.own) continue;   // a host's own projects, again
       entries.push_back({ true, i, sp.serverUrl + "|" + sp.id, sp.name.toLower(), static_cast<long long>(sp.createdAt), 0 });
     }
     sortProjectItems(entries, g_projectsSortMode, g_projectsManualOrder);

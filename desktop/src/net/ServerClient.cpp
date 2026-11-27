@@ -1,25 +1,29 @@
 #include "ServerClient.hpp"
-#include "fetchGuard.hpp"
+#include "PairConfig.hpp"
 
 #include <QHostAddress>
 #include <QJsonDocument>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QUrl>
 
 namespace stencil::net {
 
   ServerClient::ServerClient(const QString& url)
-      : nam(new QNetworkAccessManager), base(normalizeBase(url)) {}
+      : transport(std::make_unique<QnamTransport>()), base(normalizeBase(url)) {}
 
-  ServerClient::~ServerClient() { delete nam; }
+  ServerClient::ServerClient(const QString& url, std::unique_ptr<RequestTransport> transport)
+      : transport(std::move(transport)), base(normalizeBase(url)) {}
+
+  // The transport goes first: a reply it settles while dying must still find every other member.
+  ServerClient::~ServerClient() { transport.reset(); }
 
   bool ServerClient::isRefusedTarget(const QString& base) {
+    if (isPairAddress(base)) return true;
     QHostAddress addr;
     return addr.setAddress(QUrl(base).host()) &&
            blockedRanges::blocked(addr, blockedRanges::Policy::SERVER_TARGET, {false, true});
   }
+
+  bool ServerClient::isPairAddress(const QString& base) { return pair::isPairAddress(base); }
 
   bool ServerClient::isLoopbackHost(const QString& host) {
     if (host.isEmpty()) return false;
@@ -75,21 +79,6 @@ namespace stencil::net {
   }
 
   namespace {
-    // A reply past the fetch cap is aborted mid-body, as fetchGuard's own; it fails like any other.
-    void capReply(QNetworkReply* reply) {
-      QObject::connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 got, qint64 total) {
-        if (got > fetchGuard::MAX_FETCH_BYTES || total > fetchGuard::MAX_FETCH_BYTES) reply->abort();
-      });
-    }
-
-    // Qt's transport errors sit below 100: a reply aborted (the cap, the transfer timeout) or cut
-    // short is no answer, whatever status line came before it.
-    int replyStatus(QNetworkReply* reply) {
-      const QNetworkReply::NetworkError e = reply->error();
-      if (e != QNetworkReply::NoError && e < 100) return 0;
-      return reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    }
-
     // Browser parity (net/connectionManager.js _req): "<METHOD> <path>: <why>", <why> = the server's JSON
     // `message` or "HTTP <status>"; a request that never reached the server shows the transport's message, never "HTTP 0".
     QString restError(const QByteArray& method, const QString& path, int status,
@@ -104,43 +93,28 @@ namespace stencil::net {
     }
   }  // namespace
 
-  QNetworkRequest ServerClient::buildRequest(const QString& path,
-                                             const QString& contentType,
-                                             const QString& bearer) const {
-    QNetworkRequest req{QUrl(base + path)};
-    // Bounded so a hung/malicious server cannot wedge a transfer forever.
-    req.setTransferTimeout(fetchGuard::fetchTimeoutMs());
-    // Qt re-sends raw headers on a redirect, so the bearer would follow it; a 3xx is a failure.
-    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+  TransportRequest ServerClient::buildRequest(const QByteArray& method, const QString& path,
+                                              const QByteArray& body, const QString& contentType,
+                                              const QString& bearer) const {
     const QString& tok = bearer.isEmpty() ? token : bearer;
-    if (!tok.isEmpty())
-      req.setRawHeader("Authorization", "Bearer " + tok.toUtf8());
-    if (!contentType.isEmpty())
-      req.setHeader(QNetworkRequest::ContentTypeHeader, contentType);
-    return req;
+    return TransportRequest{method, QUrl(base + path), body, contentType, tok, QByteArray()};
   }
 
   void ServerClient::requestAsync(const QByteArray& method, const QString& path,
                                   const QByteArray& body, const QString& contentType,
                                   std::function<void(int status, QByteArray body)> done,
                                   bool retried, const QByteArray& ifNoneMatch) {
-    QNetworkRequest req = buildRequest(path, contentType);
-    if (!ifNoneMatch.isEmpty()) req.setRawHeader("If-None-Match", ifNoneMatch);
-    QNetworkReply* reply = nam->sendCustomRequest(req, method, body);
-    capReply(reply);
-    // Context object is nam (owned by this client): when the client dies nam goes with it, the
-    // connection is severed and this slot never runs on a dangling `this`.
-    QObject::connect(reply, &QNetworkReply::finished, nam,
-                     [this, reply, method, path, body, contentType, retried,
-                      done = std::move(done)]() mutable {
-                       const int status = replyStatus(reply);
-                       const QByteArray data = reply->readAll();
+    TransportRequest req = buildRequest(method, path, body, contentType);
+    req.ifNoneMatch = ifNoneMatch;
+    // The transport is owned by this client: when the client dies its replies go with it and
+    // this never runs on a dangling `this`.
+    transport->send(req,
+                     [this, method, path, body, contentType, retried,
+                      done = std::move(done)](TransportReply reply) mutable {
+                       const int status = reply.status;
+                       const QByteArray data = reply.body;
                        if (!isOkStatus(status) && status != 304)   // a 304 is a revalidation, no error
-                         err = restError(method, path, status, data,
-                                          reply->error() == QNetworkReply::NoError
-                                              ? QString()
-                                              : reply->errorString());
-                       reply->deleteLater();
+                         err = restError(method, path, status, data, reply.transportError);
                        const bool refused = isAuthStatus(status);
                        // A minted session dies with a server restart — re-mint with the credential once and retry in place.
                        if (refused && this->status == Status::CONNECTED && !retried &&
@@ -180,26 +154,25 @@ namespace stencil::net {
   }
 
   void ServerClient::mintInviteAsync(std::function<void(bool, QString)> done) {
+    if (isPairAddress(base)) {
+      err = "a pairing has no invite links";
+      done(false, QString());
+      return;
+    }
     if (credential.isEmpty()) {
       err = "no credential to mint an invite with";
       done(false, QString());
       return;
     }
     // The mint carries the CREDENTIAL as bearer so the invited session outlives this one.
-    QNetworkRequest req = buildRequest("/auth/token", "application/json", credential);
-    QNetworkReply* reply =
-        nam->sendCustomRequest(req, "POST", QByteArray("{\"label\":\"invite\"}"));
-    capReply(reply);
-    QObject::connect(reply, &QNetworkReply::finished, nam,
-                     [this, reply, done = std::move(done)] {
-                       const int status = replyStatus(reply);
-                       const QByteArray body = reply->readAll();
+    transport->send(buildRequest("POST", "/auth/token", QByteArray("{\"label\":\"invite\"}"),
+                                 "application/json", credential),
+                     [this, done = std::move(done)](TransportReply reply) {
+                       const int status = reply.status;
+                       const QByteArray body = reply.body;
                        const QString tok =
                            QJsonDocument::fromJson(body).object().value("token").toString();
-                       const QString transport = reply->error() == QNetworkReply::NoError
-                                                     ? QString()
-                                                     : reply->errorString();
-                       reply->deleteLater();
+                       const QString transport = reply.transportError;
                        if (!isOkStatus(status) || tok.isEmpty()) {
                          err = restError("POST", "/auth/token", status, body, transport);
                          done(false, QString());

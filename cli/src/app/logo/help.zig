@@ -11,6 +11,12 @@ pub fn usage() void {
     emitMarked(help_text, c(Ansi.bold), c(Ansi.reset));
 }
 
+/// `--help`, a bare `stencil` and a refused command line: the logo over the usage prose.
+pub fn bannerAndUsage() void {
+    logo.banner();
+    usage();
+}
+
 // The `--help` prose lives in the embedded help.txt, cross-checked against args.zig's flag table by
 // tests/help_flags_test.zig. `{b}`/`{r}` are the only markers — bold on, bold off.
 const help_text = @embedFile("../../help.txt");

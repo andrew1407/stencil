@@ -41,6 +41,17 @@
 #voice-chat-btn.active { background: var(--accent); color: var(--on-accent); }
 #voice-chat-btn.active:hover { background: var(--accent-2); }
 #voice-chat-btn:disabled { opacity: 0.45; cursor: not-allowed; background: transparent; }
+/* Pairing: a ghost box, filled only while a pairing is live. */
+#pair-rtc-btn {
+    background: transparent;
+    border: none !important;
+    box-shadow: inset 0 0 0 1px var(--ui-outline);
+    color: var(--text-main);
+    transition: background 0.2s, box-shadow 0.2s, color 0.2s;
+}
+#pair-rtc-btn:not(.active):hover { background: var(--bg-info); }
+#pair-rtc-btn.active { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+#pair-rtc-btn.active:hover { background: var(--accent-2); }
 /* Work in flight behind a closed chat: a pulsing corner dot that reads on the idle box and the
    accent fill. No unread dot: an answer that lands while the chat is away toasts. */
 #chat-btn { position: relative; }

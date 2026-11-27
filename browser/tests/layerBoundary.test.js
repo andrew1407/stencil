@@ -96,7 +96,7 @@ const CORE_DOM_ALLOWANCE = {
   'core/launch/controller.js': 4, 'core/layoutInstall.js': 1,
   'core/line/selection.js': 1, 'core/project/fileIO.js': 2,
   'core/project/filePicker.js': 6, 'core/project/meta/projectMeta.js': 1, 'core/project/serverTransfer.js': 1, 'core/project/transferController.js': 2,
-  'core/storage/quotaWriter.js': 1, 'core/remote/stencilSync.js': 2, 'core/storage/storage.js': 1,
+  'core/storage/quotaWriter.js': 1, 'core/remote/stencilSync.js': 2,
   'core/launch/tabsCoordinator.js': 3, 'core/export/videoFrame.js': 1,
   'core/zoom/animation.js': 2, 'core/zoom/pan.js': 1,
 };
@@ -145,7 +145,7 @@ const UI_ID_ALLOWANCE = {
   'ui/modal/cropModal.js': 11, 'ui/ctx/actions.js': 22, 'ui/ctx/assistant.js': 6, 'ui/ctx/assistantChat.js': 15,
   'ui/ctx/script.js': 3, 'ui/ctx/scriptEditor.js': 7, 'ui/ctx/state.js': 22, 'ui/ctx/styleActions.js': 18,
   'ui/panel/drawToggleUI.js': 2, 'ui/meta/expirationModal.js': 2, 'ui/fullscreen/clones.js': 2, 'ui/fullscreen/layer.js': 9,
-  'ui/fullscreen/panels.js': 2, 'ui/shell/imageMissingBanner.js': 3, 'ui/meta/infoModal.js': 5, 'ui/meta/keywordChips.js': 5,
+  'ui/fullscreen/panels.js': 1, 'ui/fullscreen/triggers.js': 1, 'ui/shell/imageMissingBanner.js': 3, 'ui/meta/infoModal.js': 5, 'ui/meta/keywordChips.js': 5,
   'ui/panel/layoutControls.js': 1, 'ui/panel/lines/list.js': 2, 'ui/meta/linksModal.js': 10, 'ui/llmSettings/modal.js': 21,
   'ui/panel/mainContent.js': 9, 'ui/modal/imageAnchor.js': 1, 'ui/openImage/modal.js': 5, 'ui/modal/openInModal.js': 12,
   'ui/meta/projectMetaModal.js': 7, 'ui/projects/window/projectTitle.js': 10, 'ui/projects/list/batchActions.js': 1, 'ui/projects/list/selection.js': 8,

@@ -2,7 +2,7 @@ import { motionMs, motionReduced } from '../motionPrefs.js';
 import { disintegrate } from '../disintegrate.js';
 import { speckPainter } from './painters.js';
 import { SURFACE_COLS, SURFACE_DRIVEN_CLASS, SURFACE_FORMING_CLASS, SURFACE_IN_MS, SURFACE_LEAVING_CLASS, SURFACE_MOTE_PX, SURFACE_OUT_MS, SURFACE_ROWS } from './motion.js';
-import { cancelDust, reshapeGrid } from './tiles.js';
+import { cancelDust, clipDustHost, reshapeGrid } from './tiles.js';
 
 // A surface NEVER dusts as clones of itself: a cloud on <body> of copies of a menu is
 // hundreds more elements answering to `.accent-dd-menu`, `.ctx-sub`, `#chat-…` for every
@@ -14,17 +14,29 @@ export const BELOW_CHAT_CLASS = 'dust-below-chat';
 export const PICTURE_CLASS = 'dust-over-picture';
 export const surfaceDust = (el, point, { ms, gather, px = SURFACE_MOTE_PX, paint = null, box = null,
                                  delayScale = null, belowChat = false, picture = false, anchor = null,
-                                 anchorBox = null, zIndex = null }) => {
+                                 anchorBox = null, zIndex = null, fit = true }) => {
   if (typeof document === 'undefined' || !el?.getBoundingClientRect) return false;
   if (!(Number.isFinite(point?.x) && Number.isFinite(point?.y))) return false;
   const r = box || el.getBoundingClientRect();
   if (!(r.width >= 8 && r.height >= 8)) return false;
   const grid = reshapeGrid(SURFACE_COLS, SURFACE_ROWS, r.width, r.height, px);
-  return disintegrate(el, {
+  const played = disintegrate(el, {
     ...grid, gather, toward: point, ms, px, toBody: true, box, delayScale, scoped: false, picture, anchor, anchorBox, zIndex,
     hostClass: (gather ? 'dust-forming' : 'dust-leaving') + (belowChat ? ` ${BELOW_CHAT_CLASS}` : '')
       + (picture ? ` ${PICTURE_CLASS}` : ''),
     paintTile: speckPainter(el, paint),
+  });
+  if (played && gather && fit && !box) cutToSize(el, ms);   // `fit` false: the caller tracks the surface itself
+  return played;
+};
+
+// A forming cloud is cut where its shrinking surface no longer reaches (user report: a popup whose list settled
+// shorter gathered motes over the page); its layout size, not its box, so an opening transform cuts nothing.
+const cutToSize = (el, ms) => {
+  const w0 = el.offsetWidth, h0 = el.offsetHeight;
+  clipDustHost(el, ms || SURFACE_IN_MS, () => {
+    const dw = Math.max(0, w0 - el.offsetWidth), dh = Math.max(0, h0 - el.offsetHeight);
+    return dw || dh ? `inset(-10000px ${dw}px ${dh}px -10000px)` : null;
   });
 };
 

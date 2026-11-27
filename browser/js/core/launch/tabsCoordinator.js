@@ -13,15 +13,14 @@ const PING_MS = 10_000;
 const MISSES = 3;
 
 export class TabsCoordinator {
-  #worker = null;
-  #port = null;
-  #channel = null;
+  #worker = null; #port = null; #channel = null;
   #peerId = Math.random().toString(36).slice(2);
   #bus = new Emitter();
 
   #activeId = null;
   #incognito = null;
   #lastTabCount = { count: 1, youAreOnly: true };
+  #lastPeers = [];   // the project ids open in the tabs, as the last roster listed them
   #readyResolve = null;
   #readyPromise = null;
   #resolvedReady = false;
@@ -43,11 +42,13 @@ export class TabsCoordinator {
   onProjectsChanged(cb) { return this.#bus.on('projectsChanged', cb); }
   onAccent(cb) { return this.#bus.on('accent', cb); }
   onIncognitoPeers(cb) { return this.#bus.on('incognitoPeers', cb); }
+  onActive(cb) { return this.#bus.on('active', cb); }
 
   whenReady() { return this.#readyPromise; }
 
   reportActive(id) {
     this.#activeId = id ?? null;
+    this.#bus.emit('active', this.#activeId);
     if (this.#port) return this.#post({ type: MSG.ACTIVE, activeId: this.#activeId });
     if (this.#channel) this.#channel.postMessage({ type: MSG.ACTIVE, peerId: this.#peerId, activeId: this.#activeId });
   }
@@ -113,10 +114,10 @@ export class TabsCoordinator {
     if (data.type === MSG.TABCOUNT) {
       this.#lastTabCount = { count: data.count, youAreOnly: !!data.youAreOnly };
       this.#emitTabCount();
-      this.#resolveReady();
       return;
     }
-    if (data.type === MSG.PEERS) return this.#emitPeers(data.activeIds || []);
+    // Ready once the roster follows the count (the worker's join sends both), so a boot reads both.
+    if (data.type === MSG.PEERS) { this.#emitPeers(data.activeIds || []); return this.#resolveReady(); }
     if (data.type === MSG.INCOGNITOS) return this.#emitIncognitoPeers(data.sessions || []);
     if (data.type === MSG.PROJECTS_CHANGED) return this.#emitProjectsChanged(data);
     if (data.type === MSG.ACCENT) return this.#emitAccent(data.key);
@@ -216,7 +217,7 @@ export class TabsCoordinator {
   #emitPeersFromMap() { this.#emitPeers(this.#peers.activeIds()); }
 
   #emitTabCount() { this.#bus.emit('tabCount', this.#lastTabCount); }
-  #emitPeers(ids) { this.#bus.emit('peers', ids); }
+  #emitPeers(ids) { this.#lastPeers = ids; this.#bus.emit('peers', ids); }
   #emitProjectsChanged(detail = {}) { this.#bus.emit('projectsChanged', detail); }
   #emitAccent(key) { this.#bus.emit('accent', key); }
   #emitIncognitoPeers(sessions) { this.#bus.emit('incognitoPeers', sessions); }
@@ -224,6 +225,6 @@ export class TabsCoordinator {
   #resolveReady() {
     if (this.#resolvedReady) return;
     this.#resolvedReady = true;
-    this.#readyResolve(this.#lastTabCount);
+    this.#readyResolve({ ...this.#lastTabCount, peers: this.#lastPeers });
   }
 }

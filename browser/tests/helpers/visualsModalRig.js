@@ -44,10 +44,11 @@ export const installVisualsDom = () => {
 
 export const mountVisuals = async (doc, modes) => {
   const body = createStubElement('div');
-  doc.register('visuals-modal-overlay', createStubElement('div', { querySelector: (s) => (s === '.settings-body' ? body : null) }));
+  const inside = (s) => (s === '.settings-body' ? body : s.startsWith('#') ? doc.getElementById(s.slice(1)) : null);
+  doc.register('visuals-modal-overlay', createStubElement('div', { querySelector: inside }));
   doc.register('vs-accent', element('div'));
   for (const [id, values] of [['vs-appearance', ['system', 'light', 'dark']], ['vs-motion-mode', modes],
-    ['vs-style', ['solid', 'dashed', 'dotted']], ['vs-notify-channel', ['toast', 'system']]])
+    ['vs-style', ['solid', 'dashed', 'dotted']], ['vs-notify-channel', ['toast', 'system']], ['vs-pair-access', ['view', 'edit']]])
     doc.register(id, selectOf(values));
   const calls = [];
   const app = {

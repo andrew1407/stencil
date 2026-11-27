@@ -29,7 +29,7 @@ const zAbove = (box) => {
     const z = Number.parseInt(globalThis.getComputedStyle?.(el).zIndex, 10);
     if (Number.isFinite(z) && !(z <= top)) top = z;
   }
-  return Number.isFinite(top) ? top + 1 : undefined;
+  return Number.isFinite(top) ? top + 1 : 50;   // in none (the canvas): the page's level, under a window's 100001 (user report)
 };
 
 // Shown as it lands, any fade its fold started run to its end: a fade-in after the picture is gone blinks.

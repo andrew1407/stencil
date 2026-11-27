@@ -38,13 +38,19 @@ namespace stencil::gui {
       // (or could not be).
       std::function<void(const QString& id, bool animate, std::function<void()> then)> loadProjectIntoCanvas;
       std::function<void()> afterChange;  // refreshActions + refreshDockMenu
+      // A paired guest's own local project now stands for `newId` on `serverUrl` (Save to host), in
+      // memory only: a pair address is never saved, and the project outlives the pairing (contracts/pair §7).
+      std::function<void(const QString& localId, const QString& serverUrl, const QString& newId)> keptLinked = {};
+      // Why nothing may be written to `serverUrl` ('' = it may): a viewer guest's host (contracts/pair §6b).
+      std::function<QString(const QString& serverUrl)> refusal = {};
     };
 
     ProjectTransferController(Notifications* notify, CanvasWidget* canvas, const Settings* settings,
                               core::ProjectsStore* store, std::vector<Project>* projectList,
                               Hooks hooks);
 
-    void moveLocalProjectToServer(const QString& serverUrl, const QString& id);
+    // `keepLocal`: the local project stays too (a paired guest's Save to host).
+    void moveLocalProjectToServer(const QString& serverUrl, const QString& id, bool keepLocal = false);
     void copyLocalProjectToServer(const QString& serverUrl, const QString& id, const QString& name);
     void moveServerProjectToLocal(const QString& serverUrl, const QString& id);
     void makeLocalCopyOfServerProject(const QString& serverUrl, const QString& id, const QString& name);
@@ -56,6 +62,8 @@ namespace stencil::gui {
    private:
     // nullptr on a miss, after notifying.
     stencil::net::ServerClient* requireClient(const QString& url);
+    // True, after saying why, when `url` takes no write from this window; before any request.
+    bool refused(const QString& url);
     // What a local project uploads, read (and for the open one encoded) on the pool; `done` hears
     // it only when it could be read, never once the canvas is gone.
     struct Original {

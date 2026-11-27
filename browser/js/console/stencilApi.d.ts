@@ -5,11 +5,8 @@ import type { DrawingApp } from '../core/drawingApp.js';
 import type { CodecLine } from '../core/line/linesCodec.js';
 import type { CopyProjectRequest } from '../core/project/copy/options.js';
 import type { LayoutPayload, WireCropRect } from '../core/layout.js';
-import type { ConnectSpec } from '../net/connectionManager.js';
-import type { TaggedRemoteProject } from '../net/serverConnection.js';
-import type { RemoteProjectMeta } from '../core/project/transferController.js';
 import type {
-  TooltipSections, Point, Line, Project, LlmFacade, ChatTurnResult, ChatFacade, CropSpec,
+  TooltipSections, Point, Line, Project, LlmFacade, ChatTurnResult, ChatFacade, StencilServers, CropSpec,
   LoadOptions, ApplyOptions, LayoutInstallOptions, ExtensionEditorApi,
 } from './apiShapes.js';
 export { WINDOWS } from './api/windowsApi.js';
@@ -91,11 +88,11 @@ export interface StencilSettings {
 }
 
 export type {
-  TooltipSections, Point, Line, ExpiryInput, Project, LlmFacade, ChatTurnResult, ChatFacade,
+  TooltipSections, Point, Line, ExpiryInput, Project, LlmFacade, ChatTurnResult, ChatFacade, PairFacade, StencilServers,
   CropSpec, LoadOptions, ApplyOptions, LayoutInstallOptions, ExtensionEditorApi,
 } from './apiShapes.js';
 
-export interface Stencil extends StencilSettings {
+export interface Stencil extends StencilSettings, StencilServers {
   readonly extension: ExtensionEditorApi | null;
   readonly settings: StencilSettings;
   fullscreen: boolean;
@@ -128,17 +125,6 @@ export interface Stencil extends StencilSettings {
   copyProject(opts: CopyProjectRequest): Promise<Project | null>;
   /** Closes the project open here, unasked; it stays in Projects. Throws when none is open. */
   closeProject(opts?: { fully?: boolean }): Stencil;
-
-  // Servers
-  connect(urlOrUrls: ConnectSpec | ConnectSpec[]): Promise<Stencil>;
-  disconnect(url?: string): Stencil;
-  reconnect(): Promise<Stencil>;
-  readonly connections: string[];
-  serverProjects(): Promise<TaggedRemoteProject[]>;
-  moveServerProjectToLocal(meta: RemoteProjectMeta): Promise<string>;
-  copyServerProjectToLocal(meta: RemoteProjectMeta, opts?: { name?: string }): Promise<string>;
-  copyServerProjectToIncognito(meta: RemoteProjectMeta, opts?: { newTab?: boolean }): Promise<unknown>;
-  publishIncognito(address: string): Promise<unknown>;
 
   // Assistant
   readonly llm: LlmFacade;
@@ -211,7 +197,7 @@ export interface Stencil extends StencilSettings {
 
   // Session
   newEditor(opts?: { address?: string }): Stencil | Promise<Stencil>;
-  blank(color?: ColorInput, opts?: { size?: Partial<Size>; address?: string }): Promise<Stencil>;
+  blank(color?: ColorInput, opts?: { size?: Partial<Size>; address?: string; confirm?: boolean }): Promise<Stencil>;
   save(): Stencil | Promise<Stencil>;
   load(url: string, opts?: LoadOptions): Promise<Stencil>;
 

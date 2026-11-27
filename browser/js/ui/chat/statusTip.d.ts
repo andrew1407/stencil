@@ -14,6 +14,9 @@ export declare function wireStatusTip(statusHost: HTMLElement, probe: () => unkn
   refresh: () => void;
 };
 
+/** The "…" menu's status row — the tooltip's facts in one line, shown on touch screens alone. */
+export declare function paintStatusRow(row: HTMLElement | null | undefined, probe: unknown): void;
+
 /** The provider status dot on the "…" trigger, and the table it shows on hover. */
 export declare function createChatStatusTip(deps: {
   app: DrawingApp;

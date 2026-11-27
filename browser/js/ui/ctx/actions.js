@@ -3,9 +3,11 @@ import { icon } from '../icons.js';
 import { setChecked, swapCheckGlyph } from '../control/swap.js';
 import { wireAltPreview } from '../export/preview.js';
 import { EXPORT_VARIANTS } from '../export/variants.js';
-import { loadImageFromFile } from '../../core/image/loadFlow.js';
+import { pasteOver } from '../pair/guest/target.js';
 import { startDrawingMode, setDrawMode, stopDrawingMode } from '../../core/draw/mode.js';
 import { copyProjectButton } from '../toolbar/copyMenu.js';
+import { viewerRefuses } from '../../core/app/viewerLock.js';
+import { replaceQuestion } from '../../core/image/loadFlow.js';
 
 // The context menu's image, layout, clipboard and draw rows.
 export const wireCtxActions = (app, { menu, closeMenu, wireSubmenu }) => {
@@ -51,7 +53,7 @@ export const wireCtxActions = (app, { menu, closeMenu, wireSubmenu }) => {
   });
 
   document.getElementById('ctx-ul-layout').addEventListener('click', () => {
-    closeMenu(); document.getElementById('upload-json').click();
+    closeMenu(); if (!viewerRefuses(app)) document.getElementById('upload-json').click();
   });
 
   document.getElementById('ctx-copy-layout').addEventListener('click', () => {
@@ -60,18 +62,18 @@ export const wireCtxActions = (app, { menu, closeMenu, wireSubmenu }) => {
 
   document.getElementById('ctx-paste-img').addEventListener('click', async () => {
     closeMenu();
+    if (viewerRefuses(app)) return;
     try {
       const items = await navigator.clipboard.read();
       for (const item of items) {
         const imgType = item.types.find(t => t.startsWith('image/'));
         if (imgType) {
-          if (app.image && !(await app.confirm('Replace current image with pasted image?', { title: 'Replace image', confirmIcon: 'paste' }))) {
+          const blob = await item.getType(imgType);
+          const file = new File([blob], 'pasted-image.png', { type: imgType });
+          if (!(await pasteOver(app, file, () => app.confirm(replaceQuestion(app, 'Replace current image with pasted image?'), { title: 'Replace image', confirmIcon: 'paste' })))) {
             notify('Image paste canceled', 'info');
             return;
           }
-          const blob = await item.getType(imgType);
-          const file = new File([blob], 'pasted-image.png', { type: imgType });
-          loadImageFromFile(app, file);
           notify('Image pasted from clipboard', 'ok');
           return;
         }

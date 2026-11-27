@@ -4,6 +4,8 @@
 
 class QString;
 
+class QKeyEvent;
+
 namespace stencil::gui {
 
   class MainWindow;
@@ -20,7 +22,16 @@ namespace stencil::gui {
     // Closes every window, held ones included (QApplication::closeAllWindows stops at the first
     // refusal); with the quit rule on, the last accepted close ends the app.
     static void closeAll();
+    // Cmd+Q on macOS, Ctrl+Q elsewhere — Windows too, where the platform's own Quit sequence is empty.
+    static bool isQuitKey(const QKeyEvent* e);
+    // Ctrl+W (Cmd+W on macOS) with a modal dialog in front closes that dialog, as Escape would: a modal
+    // blocks the window's own Close Window shortcut. True when it did.
+    static bool closedDialogOn(const QKeyEvent* e);
     static void setQuitWhenAllClosed(bool on);
+    // closeAll, and the same binary started again in the same environment once the app has quit and
+    // flushed: only the launch's --theme rides along, no file, link or --src is opened twice.
+    static void relaunch();
+    static bool relaunchRequested();
 
     static void openIncognitoWindow();
     static void openProjectsWindow();

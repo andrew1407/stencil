@@ -51,6 +51,14 @@ pub fn filter(v: []const u8) Error![]const u8 {
     return Error.BadValue;
 }
 
+/// A `--layout-frame` value: the frame the layout's coordinates are in.
+pub fn layoutFrame(v: []const u8) Error!options.LayoutFrame {
+    if (eq(v, "source")) return .source;
+    if (eq(v, "current")) return .current;
+    logo.err("--layout-frame expects 'source' or 'current', got '{s}'\n", .{v});
+    return Error.BadValue;
+}
+
 pub fn eq(a: []const u8, b: []const u8) bool {
     return std.mem.eql(u8, a, b);
 }

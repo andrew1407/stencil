@@ -11,7 +11,7 @@ export const mountStencilModal = (url, title, readyTimeoutMs, theme) => {
 
   const host = document.createElement('div');
   host.id = ID;
-  host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;';
+  host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;';
   const root = host.attachShadow ? host.attachShadow({ mode: 'closed' }) : host;
   // A host page reads every frame src back (Resource Timing): the editor waits on `#stencil-await`.
   const cut = url.indexOf('#stencil='), handoff = cut < 0 ? '' : url.slice(cut);

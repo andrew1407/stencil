@@ -17,7 +17,8 @@ const withPage = async (run) => {
   os.flip = (dark) => { os.dark = dark; os.listeners.forEach((fn) => fn({ matches: dark })); };
   const events = [];
   const doc = installDom({}, {
-    window: { matchMedia: () => mql, dispatchEvent: (e) => events.push(e), addEventListener() {}, innerWidth: 800, innerHeight: 600 },
+    window: { matchMedia: () => mql, dispatchEvent: (e) => events.push(e), innerWidth: 800, innerHeight: 600,
+      addEventListener: (t, fn) => { if (t === 'storage') os.storage = fn; } },
     matchMedia: () => mql,
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
   });
@@ -147,6 +148,9 @@ test('theme mode: the pre-paint script and the app agree on what "system" means'
       accents, settings: { setMotion() {}, setNotifyChannel() {}, setVisualColor() {} },
       setAccent() {}, renderer: { redraw() {} }, storage: { saveSoon() {} }, input: { setHoldDrawDelay() {} },
     });
+    accents.themeMode = 'dark';
+    os.storage({ key: 'drawingApp_lineColor' });
+    os.storage({ key: 'drawingApp_theme' });
     const appearance = doc.getElementById('vs-appearance');
     appearance.value = 'system';
     appearance.dispatch('change');
@@ -156,5 +160,5 @@ test('theme mode: the pre-paint script and the app agree on what "system" means'
   assert.equal(followed.whileExplicit, 'light', 'and not once a mode is chosen');
   assert.match(visualsModalInner(), /<select id="vs-appearance">\s*<option value="system">/,
     'and there is a control to get back to system');
-  assert.deepEqual(followed.picks, ['system'], 'which writes the mode');
+  assert.deepEqual(followed.picks, ['dark', 'system'], 'another tab\'s appearance is followed, then the control writes the mode');
 });

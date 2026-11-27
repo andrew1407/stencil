@@ -51,26 +51,6 @@ export const rowMenuLiftFits = (row, btn, lift) => {
   return btn.top - lift >= row.top;
 };
 
-// The async API first, the hidden-textarea execCommand fallback; the caller owns the failure toast.
-export const copyChatText = async (text, doc = document,
-  nav = typeof navigator === 'undefined' ? null : navigator) => {
-  try {
-    if (nav?.clipboard?.writeText) { await nav.clipboard.writeText(text); return true; }
-  } catch { /* fall through to execCommand */ }
-  try {
-    const ta = doc.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    doc.body.appendChild(ta);
-    ta.select();
-    const ok = !!doc.execCommand?.('copy');
-    ta.remove();
-    return ok;
-  } catch { return false; }
-};
-
 // A right-click on text already selected in this row keeps the native menu.
 export const selectionCoversRow = (rowEl, win = typeof window === 'undefined' ? null : window) => {
   const sel = win?.getSelection?.();

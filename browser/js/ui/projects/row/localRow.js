@@ -1,6 +1,19 @@
 import { icon } from '../../icons.js';
 import { escapeHtml } from '../../base.js';
 import { attachRowActions, attachIncognitoActions } from './actions.js';
+import { isPairAddress } from '../../../net/urlRules.js';
+import { hostBadgeLabel } from '../../pair/guest/target.js';
+
+// A linked row's badge: a server by its address, a paired host (shared in) by its name.
+const linkBadge = (app, address) => {
+  const paired = isPairAddress(address);
+  const where = paired ? hostBadgeLabel(app, address) : address;
+  const badge = document.createElement('span');
+  badge.className = 'project-remote-badge';
+  badge.dataset.title = paired ? `Shared by a paired Stencil — ${where}` : `Shared server project — ${where}`;
+  badge.innerHTML = `${icon(paired ? 'peers' : 'server', { size: 12 })}<span>${escapeHtml(where)}</span>`;
+  return badge;
+};
 
 // One LOCAL project row — ported from projectsModal.js's makeRow. Twin of remoteRow.js:
 // the deps bag crosses as thunks, because `render`/`close` are declared after the factory.
@@ -21,6 +34,7 @@ export const createLocalRow = ({
     // it IS that server project (opened/saved), shown once with its real thumbnail.
     const serverLinked = !opts.temp && meta && meta.remoteId && meta.address;
     if (serverLinked) row.classList.add('project-remote');
+    if (serverLinked && isPairAddress(meta.address)) row.classList.add('project-paired');
     // A project imported from a portable .stencil file (and not server-linked) gets a
     // bronze outline — distinct from a plain local project and the golden server rows.
     const fileLinked = !opts.temp && meta && meta.fromFile && !serverLinked;
@@ -96,11 +110,7 @@ export const createLocalRow = ({
         sub.appendChild(open);
       }
       if (serverLinked) {
-        const badge = document.createElement('span');
-        badge.className = 'project-remote-badge';
-        badge.dataset.title = `Shared server project — ${meta.address}`;
-        badge.innerHTML = `${icon('server', { size: 12 })}<span>${escapeHtml(meta.address)}</span>`;
-        sub.appendChild(badge);
+        sub.appendChild(linkBadge(app, meta.address));
       } else if (fileLinked) {
         const badge = document.createElement('span');
         badge.className = 'project-file-badge';

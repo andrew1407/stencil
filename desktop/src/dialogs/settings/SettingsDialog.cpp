@@ -4,6 +4,7 @@
 #include "../../support/aqua/AquaCheckDelegate.hpp"
 #include "SettingsDialog.hpp"
 #include "defaultVisuals.hpp"
+#include "../../support/skin/skinDefaults.hpp"
 #include "colorSwatch.hpp"
 #include "../../support/modal/modalChrome.hpp"   // the browser modal shell + .vs-row rows
 #include "../../support/modal/modalReveal.hpp"
@@ -27,10 +28,6 @@ namespace stencil::gui {
 
   namespace {
     constexpr int CTRL_H = 30;   // the browser's ONE control column height (--vs-ctrl-h)
-    constexpr const char* DEF_ACCENT = DEFAULT_ACCENT_KEY;
-    // ui/motion/motionPrefs.js DEFAULT_DRAWING_ANIMATIONS / DEFAULT_MOTION_MODE.
-    constexpr bool DEF_DRAW_ANIM = true;
-    constexpr const char* DEF_MOTION_MODE = "particles";
     constexpr const char* DEF_NOTIFY_CHANNEL = "toast";
   }  // namespace
 
@@ -72,12 +69,14 @@ namespace stencil::gui {
     connect(resetAll, &QPushButton::clicked, this, &SettingsDialog::resetVisuals);
     footer->addWidget(resetAll);
     // What a double-click puts each row back to (support/control/dblReset.hpp).
+    // Accent and motion: the skin's look while one is on (support/skin/skinDefaults.hpp).
     const Settings d;
+    const support::SkinDefaults look = support::skinDefaults();
     for (const auto& [w, v] : std::initializer_list<std::pair<QWidget*, QVariant>>{
-             {theme, d.themeMode}, {accent, QString(DEF_ACCENT)},
-             {style, d.defaultStyle}, {drawAnim, DEF_DRAW_ANIM},
+             {theme, d.themeMode}, {accent, look.accent},
+             {style, d.defaultStyle}, {drawAnim, look.drawing},
              {multiWindow, d.multiWindow},
-             {motionMode, QString(DEF_MOTION_MODE)},
+             {motionMode, look.motionMode},
              {notifyChannel, QString(DEF_NOTIFY_CHANNEL)}, {thickness, d.defaultThickness},
              {pointSize, d.defaultPointSize}, {holdDelay, d.holdDrawDelay}})
       support::setResetDefault(w, v);
@@ -103,6 +102,7 @@ namespace stencil::gui {
       columnFields.push_back(field);
     }
     QWidget* w = modalRow(r.host, label, field, /*grow=*/false);
+    w->setMinimumHeight(CTRL_H + 14);   // a full control's row, its 7px padding each side: a check's lines up (user report)
     if (auto* caption = w->findChild<QLabel*>()) {   // the row's tip, as the browser label's data-title
       caption->setToolTip(field->toolTip());
       caption->setProperty(support::CAPTION_FIELD_PROPERTY, QVariant::fromValue<QObject*>(field));
@@ -141,7 +141,7 @@ namespace stencil::gui {
   void SettingsDialog::buildAppearanceRows(Rows& r, const Settings& current) {
     addSection(r, tr("App appearance"));
 
-    accent = addCombo(r, "Accent color used for highlights across the app");
+    accent = addCombo(r, tr("Accent color used for highlights across the app"));
     accent->setProperty(support::SWATCH_ROWS_PROPERTY, true);
     // Brand-accent presets (theme.hpp) - violet first/default, the same choices as the browser and
     // extension dropdowns. Each item carries a rounded colour swatch icon.
@@ -179,7 +179,7 @@ namespace stencil::gui {
     // setCurrentIndex() above (every combo row below follows the same rule).
     connect(accent, &QComboBox::activated, this, [this] { applyLive(); });
 
-    theme = addCombo(r, "Light/dark appearance — System follows the OS scheme");
+    theme = addCombo(r, tr("Light/dark appearance — System follows the OS scheme"));
     // Tri-state theme to match the browser: System (auto) follows the OS scheme.
     theme->addItem("System (follow the OS)", "system");
     theme->addItem("Light", "light");
@@ -207,9 +207,9 @@ namespace stencil::gui {
     pointSize->setValue(def.pointSize);
     holdDelay->setValue(def.holdDrawDelay);
     style->setCurrentIndex(qMax(0, style->findData(def.style)));
-    accent->setCurrentIndex(qMax(0, accent->findData(DEF_ACCENT)));
+    accent->setCurrentIndex(qMax(0, accent->findData(support::skinDefaults().accent)));
     resetMotionRows();
-    notifyChannel->setCurrentIndex(qMax(0, notifyChannel->findData(QLatin1String(DEF_NOTIFY_CHANNEL))));
+    resetNotifyRows();
     motionTouched = true;   // a reset is the user's own pick: it ends a skin's session override
     support::clearMotionOverride();
     applyLive();

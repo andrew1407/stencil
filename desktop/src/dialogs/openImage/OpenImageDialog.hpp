@@ -59,9 +59,9 @@ namespace stencil::gui {
     bool getIncognito() const;
     bool getRename() const;
     bool keepAnnotations() const;
-    // The browser's "Save to" row (base.js fillTargetSelect): the connected servers a
-    // file/URL open can create on — shown only with servers, never incognito. Empty = local.
-    void setServerTargets(const QStringList& urls);
+    // The browser's "Save to" row (base.js fillTargetSelect): the connected servers a file/URL open can
+    // create on, shown as `labels` (default: the urls), starting on `pick`; never incognito. Empty = local.
+    void setServerTargets(const QStringList& urls, const QStringList& labels = {}, const QString& pick = {});
     QString serverTarget() const;
     // Asked when Create blank is pressed, over this still-open dialog (browser create-blank): false stays.
     void setBlankGate(std::function<bool()> gate) { blankGate = std::move(gate); }

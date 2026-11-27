@@ -37,6 +37,9 @@
     user-select: none;
     -webkit-touch-callout: none;
 }
+/* With no picture there is no gesture of ours to keep (core/touch/input.js returns), so a swipe scrolls the page
+   as it does everywhere else (user report). */
+body.canvas-empty .canvas-viewport { touch-action: auto; }
 .canvas-container {
     position: relative;
     /* `margin: auto` collapses to 0 when there is no free space, so a zoomed canvas still scrolls to its
@@ -58,6 +61,8 @@
     border-color: var(--remote-gold);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--remote-gold) 25%, transparent);
 }
+/* A paired host's project: two thin gold lines, as its row in the Projects list, where a server's is one. */
+:root .canvas-viewport.remote-editing.pair-editing { border: 3px double var(--remote-gold); box-shadow: none; }
 .coord-status {
     margin-top: 8px;
     font-family: monospace;

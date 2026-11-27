@@ -188,7 +188,7 @@ namespace stencil::gui {
         {"%BORDER_CANVAS%", c(p.borderCanvas)},
         {"%BORDER%", c(p.borderMain)},
         {"%SB_THUMB%", c(sbThumb)},
-        {"%TEXT%", c(p.textMain)},
+        {"%TEXT%", c(p.textMain)}, {"%SETTINGS_TITLE%", c(themeToken("--settings-title", dark))}, {"%SETTINGS_LABEL%", c(themeToken("--settings-label", dark))},
         {"%CARET_DIM%", caretImagePath(caretDim)},
         {"%CARET%", caretImagePath(p.textMuted)},
         {"%MUTED%", c(p.textMuted)},

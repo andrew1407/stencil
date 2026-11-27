@@ -9,6 +9,10 @@
 #include "../support/tip/SnappyTooltipStyle.hpp"
 #include "../support/vsync/AnimationDriver.hpp"
 #include "pointerCursor.hpp"
+#ifdef STENCIL_PAIR_WEBRTC
+#include "RtcInvite.hpp"
+#endif
+#include <QProcess>
 #include <QStringList>
 #include <QUrl>
 
@@ -45,10 +49,11 @@ namespace {
       if (e->type() == QEvent::KeyPress) {
         auto* ke = static_cast<QKeyEvent*>(e);
         // Every window, held ones included; the last accepted close quits (SiblingWindows).
-        if (ke->matches(QKeySequence::Quit)) {
+        if (stencil::gui::SiblingWindows::isQuitKey(ke)) {
           stencil::gui::SiblingWindows::closeAll();
           return true;
         }
+        if (stencil::gui::SiblingWindows::closedDialogOn(ke)) return true;
       }
       return QApplication::notify(receiver, e);
     }
@@ -110,6 +115,9 @@ int main(int argc, char** argv) {
   stencil::gui::installPointerCursor(&app);
   // Qt's animations on the display's refresh, beside every hand-stepped motion (support/vsync).
   stencil::support::AnimationDriver::installForApp();
+#ifdef STENCIL_PAIR_WEBRTC
+  stencil::net::pair::installRtcSignaling();
+#endif
   // Parse before the window so --help/bad args exit cleanly; apply after show() (resolution is async).
   const stencil::gui::LaunchOptions opts = stencil::gui::parseLaunchOptions(app);
   // An incognito launch starts empty — no session restore.
@@ -121,5 +129,12 @@ int main(int argc, char** argv) {
   window.applyLaunchOptions(opts);
   const int code = app.exec();
   stencil::gui::deferredWrite::flush();   // nothing debounced leaves the app unwritten
+  // The child inherits this environment, STENCIL_STATE_DIR included, and only the launch's theme: a file,
+  // link or --src it was opened with is not opened a second time.
+  if (stencil::gui::SiblingWindows::relaunchRequested()) {
+    const bool flagTheme = opts.hasTheme && (opts.theme == QLatin1String("dark") || opts.theme == QLatin1String("light"));
+    QProcess::startDetached(QCoreApplication::applicationFilePath(),
+                            flagTheme ? QStringList{QStringLiteral("--theme"), opts.theme} : QStringList());
+  }
   return code;
 }

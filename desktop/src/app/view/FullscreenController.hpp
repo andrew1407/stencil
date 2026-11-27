@@ -51,7 +51,7 @@ namespace stencil::gui {
     // The revealed panel's tab row sits inside the band, and the rows would push it out from under the cursor
     // (the browser's strip is an overlay): from over the panel, the rows never start to reveal.
     // `canvasLeft..canvasRight`: the canvas's own columns (window px); a docked chat beside them or
-    // the revealed panel never starts a reveal (browser fullscreen/panels.js canvasSpan).
+    // the revealed panel never starts a reveal (browser fullscreen/triggers.js canvasSpan).
     bool wantBars(const QPoint& p, int toolbarBottom, bool isOverPanel = false,
                   int canvasLeft = INT_MIN, int canvasRight = INT_MAX) const {
       if (!barsShown && (isOverPanel || p.x() < canvasLeft || p.x() > canvasRight)) return false;

@@ -3,6 +3,7 @@
 // dialog whose rows appear and vanish (an Assistant provider switch) reads as a flicker.
 // Browser twin: js/ui/motion/easeBoxHeight.js, on the same clock.
 #include "motionPrefs.hpp"
+#include "modal/hoverResync.hpp"
 
 #include <QCoreApplication>
 #include <QEasingCurve>
@@ -16,6 +17,8 @@
 namespace stencil::support {
 
   inline constexpr int WINDOW_RESIZE_MS = 380;   // openImageDialogParts.hpp OI_RESIZE_MS
+  // The object name of a window's one height ease, a direct child of the window.
+  inline constexpr const char* WINDOW_HEIGHT_EASE = "stencilWindowHeightEase";
 
   // The height a window's content wants at the width it HAS. A wrapped label's own hints are
   // taken at the layout's narrowest width, which leaves a fixed-width window too tall.
@@ -48,7 +51,13 @@ namespace stencil::support {
   // A shown top-level keeps its middle, as the browser's flex-centred .app-modal does, inside the
   // screen. `midY` is the top plus half the height, exec()'s own centring sum, fixed for the flight.
   inline void setHeightAbout(QWidget* w, int h, int midY) {
-    if (!w->isWindow() || !w->isVisible()) { w->resize(w->width(), h); return; }
+    if (!w->isWindow() || !w->isVisible()) {
+      w->resize(w->width(), h);
+      // A popover sits in an overlay of its own height (execMaybePopover): the two move as one.
+      QWidget* frame = w->isWindow() ? nullptr : w->parentWidget();
+      if (frame && frame->objectName() == QLatin1String("popoverOverlay")) frame->resize(frame->width(), w->height());
+      return;
+    }
     int top = midY - h / 2;
     if (const QScreen* s = w->screen()) {
       const QRect avail = s->availableGeometry();
@@ -70,13 +79,22 @@ namespace stencil::support {
       setHeightAbout(w, to, midY);
       return;
     }
-    if (start == to) return;
+    static constexpr const char* ANIM = WINDOW_HEIGHT_EASE;
+    // Already there: an ease still heading elsewhere stops, or it lands after this and undoes it.
+    if (start == to) {
+      auto* running = w->findChild<QVariantAnimation*>(QLatin1String(ANIM), Qt::FindDirectChildrenOnly);
+      if (running && running->state() == QAbstractAnimation::Running) {
+        running->stop();
+        pinWidthMinimum(w);
+        if (QLayout* l = w->layout()) l->setSizeConstraint(QLayout::SetDefaultConstraint);
+      }
+      return;
+    }
     // A window cannot be resized under its layout's own minimum, and Qt has ALREADY jumped it to the
     // new one, so both stand down for the flight. Mid-flight clipping IS the reveal (.app-modal too).
     if (QLayout* l = w->layout()) l->setSizeConstraint(QLayout::SetNoConstraint);
     w->setMinimumHeight(0);
     if (start != w->height()) w->resize(w->width(), start);
-    static constexpr const char* ANIM = "stencilWindowHeightEase";
     static constexpr const char* MID_Y = "stencilWindowHeightMidY";
     auto* anim = w->findChild<QVariantAnimation*>(QLatin1String(ANIM),
                                                   Qt::FindDirectChildrenOnly);
@@ -90,6 +108,8 @@ namespace stencil::support {
       QObject::connect(anim, &QVariantAnimation::finished, w, [w] {
         pinWidthMinimum(w);
         if (QLayout* l = w->layout()) l->setSizeConstraint(QLayout::SetDefaultConstraint);
+        // It re-centred under a still pointer, which Qt hears no Leave from (a tab's pill stayed lit).
+        dropStaleHovers(w);
       });
     }
     anim->stop();

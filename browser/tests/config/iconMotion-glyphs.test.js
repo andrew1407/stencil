@@ -165,3 +165,23 @@ test('the close cross is struck out one stroke at a time', () => {
   assert.ok(total >= 450 && total <= 570, `${total}ms is out of the cross's slowed range`);
   assert.match(SECTION, /\.ic-x \.ic-stroke:nth-of-type\(2\) \{ --ic-delay: 0\.27s; \}/);
 });
+
+
+test('whenDisabled "still": only the tick holds its rest glyph on a greyed control', () => {
+  assert.deepEqual(Object.keys(MOTION.icons).filter((n) => MOTION.icons[n].whenDisabled), ['check']);
+  // A greyed Select all draws no tick it cannot give.
+  assert.match(SECTION, /:is\(:disabled, \[aria-disabled="true"\]\) \.ic-check \.ic-tick \{ --ic-play: none; \}/);
+});
+
+test('pairing: nodes in opposite corners, curved arrows round them; on hover the nodes swell and the arrows draw', () => {
+  assert.match(ICONS.peers, /^(<circle class="ic-node" [^>]*\/>){2}(<path class="ic-arrow" d="M[^"]*A[^"]*"\/>){2}$/, 'two nodes, then two arcs');
+  const [tl, br] = [...ICONS.peers.matchAll(/cx="([\d.]+)" cy="([\d.]+)"/g)].map((m) => [+m[1], +m[2]]);
+  assert.ok(tl[0] < 12 && tl[1] < 12 && br[0] > 12 && br[1] > 12, 'top-left and bottom-right');
+  const [node, arrow] = MOTION.icons.peers.parts;
+  assert.ok(node.keyframes.find((k) => k.at === 45).scale > 1.1, 'the nodes visibly swell');
+  assert.ok(arrow.stagger > 0 && arrow.keyframes[0].dashOffset === arrow.dashArray && arrow.keyframes.at(-1).dashOffset === 0,
+    'each arrow draws itself, one after the other');
+  assert.ok(SECTION.includes(`.ic-peers .ic-arrow:nth-of-type(2) { --ic-delay: ${arrow.stagger / 1000}s; }`), 'the second arrow waits the stagger');
+  assert.ok(SECTION.includes(`.ic-peers .ic-arrow   { --ic-ms: ${arrow.durationMs / 1000}s;`) && SECTION.includes(`.ic-peers .ic-node    { --ic-ms: ${node.durationMs / 1000}s;`),
+    'the CSS plays the table\'s clocks (1.5x the first cut, user report)');
+});

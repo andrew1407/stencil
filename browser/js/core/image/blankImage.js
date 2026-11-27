@@ -7,7 +7,8 @@ import { cropAspect, centeredCrop, isAlbumOrientation } from '../parse/cropGeome
 import { requireConnection } from '../../net/remoteSync.js';
 import { PROJECT_ACTION } from '../../worker/messages.js';
 import { pageNaturalSize } from '../settings/units.js';
-import { loadImageFromFile } from './loadFlow.js';
+import { loadImageFromFile, loadOverCurrent, onHostAsGuest } from './loadFlow.js';
+import { viewerLocked, viewerRefuses, assertHostWritable } from '../app/viewerLock.js';
 
 const blankFillBlob = (w, h, color) => {
   const cnv = document.createElement('canvas');
@@ -24,7 +25,7 @@ const blankFillBlob = (w, h, color) => {
 // creates+links the project on that server.
 export const createBlankImage = (app, { color = '#ffffff', width, height, address } = {}) => {
   if (app.storage.incognito) address = undefined;   // incognito never creates on a server
-  if (address) requireConnection(app.connections, address);
+  if (address) { requireConnection(app.connections, address); assertHostWritable(app, address); }
   const page = pageNaturalSize(app);
   const dims = (width != null && height != null) ? { width, height } : defaultBlankSizePx(page);
   const rw = Math.max(1, Math.min(8192, Math.round(dims.width)));
@@ -35,12 +36,18 @@ export const createBlankImage = (app, { color = '#ffffff', width, height, addres
   const w = Math.max(1, Math.round(fit.width));
   const h = Math.max(1, Math.round(fit.height));
   const fill = normalizeHex(color) || '#ffffff';
-// A filter left over from the previous image would repaint the fill, so start clean.
-  if (app.imageFilter !== 'none') app.settings.setImageFilter('none');
+// A filter left over from the previous image would repaint the fill, so start clean; a guest's host project
+// keeps its own (§6a/§6b), so that blank starts clean once loadOverCurrent has moved the editor off it.
+  const clean = () => { if (app.imageFilter !== 'none') app.settings.setImageFilter('none'); };
+  const onHost = () => viewerLocked(app) || onHostAsGuest(app);
+  const leavesHost = onHost();
+  if (!leavesHost) clean();
 // blankColor marks a recolourable blank; persisted into project meta.
   return blankFillBlob(w, h, fill).then(blob => {
-    loadImageFromFile(app, new File([blob], `blank-${w}x${h}.png`, { type: 'image/png' }),
-      { address: address || undefined, blankColor: fill });
+    const file = new File([blob], `blank-${w}x${h}.png`, { type: 'image/png' });
+    if (address) loadImageFromFile(app, file, { address, blankColor: fill });
+    else loadOverCurrent(app, file, { blankColor: fill });
+    if (leavesHost && !onHost()) clean();
     return { width: w, height: h };
   });
 };
@@ -58,7 +65,17 @@ export const previewBlankColor = (app, color) => {
 // fill stays on screen until the recoloured image replaces it.
 export const setBlankColor = (app, color) => {
   if (!activeIsBlank(app) || !app.image) return;
+  if (viewerRefuses(app)) { app.renderer.previewFill(null); return; }
   const next = normalizeHex(color);
+  // On a host's blank only the colour goes: the host redraws its picture (§6a, redrawSharedBlank), and
+  // the trial fill stands until that picture arrives.
+  const pair = app.pairing?.state;
+  if (pair?.role === 'guest' && app.remoteLink?.address === pair.address) {
+    if (!next || next === app.blankColor) { app.renderer.previewFill(null); return; }
+    app.renderer.previewFill(next);
+    app.projectTransfer.pushProjectFieldToServer(app.activeProjectId, { blankColor: next }, 'Could not set the blank\'s colour on the host');
+    return;
+  }
   if (!next || next === app.blankColor) { app.renderer.previewFill(null); return; }
   const w = app.canvas.width, h = app.canvas.height;
   blankFillBlob(w, h, next).then(blob => {
@@ -67,7 +84,8 @@ export const setBlankColor = (app, color) => {
     if (app.activeProjectId != null) {
       app.storage.store.setBlankColor(app.activeProjectId, next);
       app.tabs.projectsChanged({ id: app.activeProjectId, action: PROJECT_ACTION.UPDATED });
-      app.projectTransfer.pushProjectFieldToServer(app.activeProjectId, { blankColor: next }, 'Could not set blank color on the server');
+      // A linked project's colour follows its new picture (settle.js): sent first, its echo reloaded the old one.
+      if (!app.remoteLink) app.projectTransfer.pushProjectFieldToServer(app.activeProjectId, { blankColor: next }, 'Could not set blank color on the server');
     }
     app.updateButtons();
   }).catch(() => {
@@ -77,3 +95,15 @@ export const setBlankColor = (app, color) => {
   });
 };
 
+
+// A guest recoloured a shared blank (§6a): the host redraws it from the colour, never from a guest's
+// bytes, in its open editor or, shut, at the size it stores; `write(bytes, w, h)` stores the picture.
+export const redrawSharedBlank = async (app, rec, write) => {
+  const next = normalizeHex(rec.blankColor);
+  if (!next) return;
+  if (String(rec.id) === String(app.activeProjectId) && app.image) { setBlankColor(app, next); return; }
+  app.storage.store.setBlankColor(rec.id, next);
+  if (!(rec.imageW > 0 && rec.imageH > 0)) return;
+  const blob = await blankFillBlob(rec.imageW, rec.imageH, next);
+  await write(new Uint8Array(await blob.arrayBuffer()), rec.imageW, rec.imageH);
+};

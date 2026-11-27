@@ -13,6 +13,7 @@
 #include <QVector>
 #include <functional>
 #include <memory>
+#include <optional>
 
 class MainWindowGuiTest;
 class QWidgetAction;
@@ -76,8 +77,35 @@ namespace stencil::gui {
                     const QString& retryText = QString(), const QStringList& notes = {},
                     bool configure = false);
     void chatMirrorLateNote(const QString& text);
+    // A "You" row someone else sent: a paired peer's shared-chat entry, under its name (§6c).
+    void chatMirrorFrom(const QString& by, const QString& text) { turnBy = by; chatMirror(QStringLiteral("You"), text, false); }
     QJsonObject buildActiveChatDoc() const;
     void restoreChatFromDoc(const QJsonObject& doc);
+
+    // §6c: a paired guest's turn on this host — its message by `by`, judged as it is sent and again as its answer
+    // lands (a plan naming an op outside the ops refused whole with the note), the editor's picture sent only while
+    // `shownShared` — and, as guest, where a send goes while the host's chat shows (true: taken).
+    struct Judged { QString note; QStringList ops; };
+    void onChatSendAs(const QString& text, const QString& by, std::function<Judged()> judge, bool shownShared,
+                      const QList<QImage>& images = {});
+    bool turnBusy() const { return (chatDock && chatDock->isBusy()) || planRunning; }
+    bool guestTurn() const { return bool(turnJudge); }   // the last turn sent was a guest's
+    std::function<bool(const QString& text)> sendElsewhere;
+    // Why this editor's own turns may change nothing now ('' when they may: a viewer guest's, §6b).
+    std::function<QString()> editGuard;
+    // While a chat is shared (§6c), this editor's own is held: saved and reloaded as `heldDoc`, the shared one stored nowhere.
+    bool holdOwnChat = false;
+    QJsonObject heldDoc;
+    // `images`: what the dock shows on the row — a message's attached pictures, an answer's results.
+    struct SharedRow { QString role; QString text; QString by; qint64 serial = 0; QList<QImage> images; };
+    QVector<SharedRow> sharedRows() const;
+    bool pendingShown() const { return pendingOn; }
+    // §6c: while a host's chat shows, its assistant answers here: `ok` unknown until the host says. Its status
+    // stands in for this editor's own, whose settings are locked (`assistantLock`, '' when they are not).
+    struct SharedAssistant { QString host; std::optional<bool> ok; };
+    std::optional<SharedAssistant> sharedAssistant;
+    QString assistantLock() const;
+    std::function<void(bool ok)> ownProbed;   // each of this editor's own probes, for a sharing host to tell
 
     // True for the whole of an op plan, which an op waiting on I/O spreads across event-loop turns.
     bool planRunning = false;
@@ -94,6 +122,10 @@ namespace stencil::gui {
     QWidgetAction* chatMenuAction = nullptr;
     QWidget* chatMenuPanel = nullptr;
     QWidget* chatMenuInput = nullptr;
+
+   signals:
+    // A row recorded, the pending dots shown or hidden, or the log cleared.
+    void mirrorChanged();
 
    private:
     friend class ::MainWindowGuiTest;
@@ -145,7 +177,11 @@ namespace stencil::gui {
       QString retryText;
       QStringList notes;
       bool muted = false;
+      QString by;   // a paired guest's name on its message (§6c)
+      qint64 serial = 0;   // this row for the life of the window, whatever the log's bound trims before it
+      QList<QImage> images;
     };
+    qint64 mirrorSerial = 0;
     QVector<MirrorRow> chatMirrorLog;
     // Short-TTL probe cache (browser chatSession cacheProbe), keyed by the effective settings.
     QString llmProbeKey;
@@ -159,10 +195,22 @@ namespace stencil::gui {
     QWidget* chatToast = nullptr;
     bool chatStopRequested = false;
     bool chatContinued = false;
+    bool chatPeerTurn = false;   // the turn in flight is a guest's: its wire replays no earlier picture (§6c)
     bool chatReplyHeld = false;
     QString chatHeldReply;
     QStringList chatHeldWarnings;
     QStringList chatHeldNotes;
+    bool routedElsewhere(const QString& text);
+    bool showSharedStatus();
+    bool ownProbeTaken(bool ok);
+    QString turnBy;       // the next "You" row's sender, consumed by it
+    QList<QImage> rowImages;   // the next row's pictures, consumed by it
+    QList<QImage> turnImages;  // a guest's turn: its own pictures, never the host's staged ones
+    QString turnRefuse;   // why this turn's plan may not run ('' when it may)
+    std::optional<QStringList> turnOps;   // a guest's turn: the only ops its plan may name (§6c)
+    std::function<Judged()> turnJudge;    // a guest's turn, asked again as its answer lands
+    bool turnPicture = true;              // the editor's picture may ride this turn
+    bool pendingOn = false;
   };
 
 }  // namespace stencil::gui

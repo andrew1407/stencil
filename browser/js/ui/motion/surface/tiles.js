@@ -130,6 +130,22 @@ export function cancelDust(el) {
   el.__dustHost = null;
 }
 
+// `el`'s forming cloud re-cut each frame for `ms`: `cut(host)` names its clip-path, or null to put back the
+// clip the first cut replaced (a caller's own: a toast's free-area edge). Ends with the cloud.
+export const clipDustHost = (el, ms, cut) => {
+  const host = el.__dustHost;
+  if (!host?.style || typeof requestAnimationFrame !== 'function') return;
+  const end = Date.now() + motionMs(ms);
+  let under = null;
+  const step = () => {
+    if (!host.parentNode || el.__dustHost !== host || Date.now() > end) return;
+    const clip = cut(host);
+    if (clip) { under ??= host.style.clipPath || ''; host.style.clipPath = clip; } else if (under !== null) { host.style.clipPath = under; under = null; }
+    requestAnimationFrame(step);
+  };
+  step();
+};
+
 // Take down every cloud that came out of `scope` (a modal overlay): clouds are parented
 // to <body>, so closing the window otherwise leaves them flying with nothing behind them.
 export function sweepDust(scope) {

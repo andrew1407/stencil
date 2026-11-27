@@ -23,7 +23,10 @@ namespace stencil::gui {
 
 
 
-  void MainWindow::applyImageFilter(const QString& mode, bool asUndoStep) {
+  void MainWindow::applyImageFilter(const QString& asked, bool asUndoStep) {
+    // A pick this editor refuses (a viewer's, pair §6b) puts the controls back on the filter that stands.
+    const bool refused = asUndoStep && !viewerRefusal(true).isEmpty();
+    const QString mode = refused ? settings.imageFilter : asked;
     settings.imageFilter = mode;
     if (tools.imageFilter) {  // sync toolbar combo by canonical data value
       const int idx = tools.imageFilter->findData(mode);
@@ -43,6 +46,7 @@ namespace stencil::gui {
     if (tools.filterColorBtn) tools.filterColorBtn->setVisible(mode == "custom");
     // Re-gate the export rows live so "Filter Only" shows/hides at once.
     parts.exportMenus.syncExportActions();
+    if (refused) return;
     if (asUndoStep) canvas->commitFilter(mode, tools.filterColorValue);
     else canvas->setImageFilter(mode, tools.filterColorValue);
     persistSettings();
@@ -51,6 +55,7 @@ namespace stencil::gui {
   }
 
   void MainWindow::applyTintColor(const QColor& color, bool asUndoStep) {
+    if (asUndoStep && !viewerRefusal(true).isEmpty()) return;
     tools.filterColorValue = color;
     settings.filterColor = color.name(QColor::HexRgb);
     if (tools.filterColorBtn) updateColorSwatch(tools.filterColorBtn, color);

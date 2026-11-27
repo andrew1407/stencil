@@ -55,7 +55,7 @@ HTTP/2 — over plain HTTP/1.1 the modules queue on six connections.
 
 | Tag | |
 |---|---|
-| `1.0.0` | this release |
+| `1.1.0` | this release |
 | `latest` | the newest release |
 
 Every tag is built for **linux/amd64** and **linux/arm64**.

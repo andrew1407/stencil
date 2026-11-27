@@ -1,7 +1,8 @@
 #pragma once
 // The aqua skin's still pointer (browser css/aqua/chrome.css "Nothing sweeps, glows, lifts…"): a
 // sheet with its hover selectors taken out, so a hovered control keeps its rest face. Menu and
-// popup-list rows keep theirs: the gel bar under the pointer is the era's own.
+// popup-list rows keep theirs, the gel bar under the pointer being the era's own, and so does the
+// about row's link, recoloured and never moved, as the browser's aqua keeps it.
 #include "../skinPrefs.hpp"
 
 #include <QRegularExpression>
@@ -12,7 +13,7 @@ namespace stencil::support {
 
   inline bool isHoverSelector(const QString& sel) {
     if (!sel.contains(QLatin1String(":hover")) && !sel.contains(QLatin1String("[hovered=\"true\"]"))) return false;
-    for (const char* row : {"QMenu", "QAbstractItemView::item", "searchComboList::item"})
+    for (const char* row : {"QMenu", "QAbstractItemView::item", "searchComboList::item", "#modalAbout"})
       if (sel.contains(QLatin1String(row))) return false;
     return true;
   }

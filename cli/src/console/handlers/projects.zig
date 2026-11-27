@@ -6,6 +6,7 @@ const server = @import("../../server/client.zig");
 const logo = @import("../../app/logo.zig");
 const msg = @import("../../app/messages.zig");
 const ui = @import("../ui.zig");
+const inert = @import("../render/inert.zig");
 const Session = @import("../session.zig").Session;
 const projectsTable = @import("../render/projectsTable.zig");
 const remoteEvents = @import("../remoteEvents.zig");
@@ -84,15 +85,21 @@ pub fn doFetch(session: *Session, io: std.Io, arg: []const u8) !void {
         logo.err(msg.fetch_needs_url, .{name});
         return;
     }
+    return fetchFrom(session, client, name);
+}
 
+/// The project `name` (its name or id) on `client`, adopted as the working image under the name its
+/// server gives it. `name` may be a peer's word (a host's focus), so it is one argument, never a command line.
+pub fn fetchFrom(session: *Session, client: *server.Client, name: []const u8) !void {
+    var nb: inert.Buf = undefined;
     const ref = (client.findProjectRef(name) catch |e| {
         logo.err(msg.server_lookup_failed, .{@errorName(e)});
         return;
     }) orelse {
-        logo.err(msg.no_project_named_on, .{ name, client.base });
+        logo.err(msg.no_project_named_on, .{ inert.name(&nb, name), client.base });
         return;
     };
-    defer session.gpa.free(ref.id);
+    defer ref.deinit(session.gpa);
 
     const bytes = client.downloadFile(ref.id, "original") catch |e| {
         logo.err(msg.could_not_download_image, .{@errorName(e)});
@@ -103,7 +110,7 @@ pub fn doFetch(session: *Session, io: std.Io, arg: []const u8) !void {
         logo.err(msg.could_not_decode_image, .{@errorName(e)});
         return;
     };
-    try session.loadImage(img, name, true, .png, null);
+    try session.loadImage(img, ref.name, true, .png, null);
     try session.setRemote(client.base, ref.id);
     session.remote_version = ref.version; // seed the LWW guard for live auto-pull
     // Adopt the project's custom name colour so the status header paints "<name>" in it.
@@ -119,5 +126,5 @@ pub fn doFetch(session: *Session, io: std.Io, arg: []const u8) !void {
     // change updates the header even with sync off; sync only gates auto-pulling layout edits.
     session.openEvents(client);
     ui.redraw(session);
-    logo.print(msg.fetched_sync, .{ name, client.base, if (session.sync) "on" else "off" });
+    logo.print(msg.fetched_sync, .{ inert.name(&nb, ref.name), client.base, if (session.sync) "on" else "off" });
 }

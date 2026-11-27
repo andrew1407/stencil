@@ -12,6 +12,7 @@ const remoteEvents = @import("../remoteEvents.zig");
 const edits = @import("edits.zig");
 const settings = @import("settings.zig");
 const variants = @import("variants.zig");
+const pairChat = @import("../handlers/pair/chat.zig");
 const renderVariants = variants.renderVariants;
 
 /// True when the plan loaded a picture it could not yet trace, so the turn goes once more (§7).
@@ -39,7 +40,7 @@ pub fn runPlanOutcome(session: *Session, io: std.Io, raw: []const u8, user_text:
             defer reply.free(gpa);
             logo.print("{s}\n", .{reply.text});
             if (session.chat_on) {
-                session.appendChatTurn(.user, user_text) catch {};
+                (if (pairChat.byGuest(session)) session.appendGuestTurn(user_text, pairChat.guestName(session)) else session.appendChatTurn(.user, user_text)) catch {};
                 session.appendChatTurn(.assistant, plan.reply) catch {};
             }
             for (plan.warnings) |w| {
@@ -49,8 +50,8 @@ pub fn runPlanOutcome(session: *Session, io: std.Io, raw: []const u8, user_text:
             }
             // §11: a plan may also ASK. Printed after the reply and remembered, so the next
             // /prompt can answer it by number. A chat-only turn can carry one too.
-            if (plan.ask) |ask| try showAsk(session, ask);
-            if (plan.chat_only) return .done;
+            if (plan.ask) |ask| if (!pairChat.byGuest(session)) try showAsk(session, ask); // §6c: never the host's card
+            if (pairChat.turnReply(session, &plan) or plan.chat_only) return .done;
             // The console's working input is never a video, so a frame op anywhere is a
             // plan-level error: nothing executes (contract §2).
             if (plan.hasFrameOp()) {
@@ -61,19 +62,19 @@ pub fn runPlanOutcome(session: *Session, io: std.Io, raw: []const u8, user_text:
             // user's own messages this conversation fails the whole plan, nothing executes.
             const user_turns: []const llm.Turn = if (session.chat_on) session.chat_history.items else &.{};
             for (plan.actions) |a| switch (a) {
-                .open_url => |o| if (!llm.urlEchoedByUser(user_turns, user_text, o.url)) {
+                .open_url => |o| if (!llm.urlEchoedByUser(user_turns, pairChat.ownWords(session, user_text), o.url)) {
                     var b: inert.Buf = undefined;
                     logo.err("openUrl blocked: \"{s}\" is not a URL you gave in this conversation\n", .{inert.name(&b, o.url)});
                     return .failed;
                 },
                 // The assistant may read and write only where the user themselves pointed it, so a plan can never
                 // go looking through the disk or drop results somewhere the user never named.
-                .open_file => |f| if (!llm.pathEchoedByUser(user_turns, user_text, f.path)) {
+                .open_file => |f| if (!llm.pathEchoedByUser(user_turns, pairChat.ownWords(session, user_text), f.path)) {
                     var b: inert.Buf = undefined;
                     logo.err("openFile blocked: \"{s}\" is not a path you gave in this conversation\n", .{inert.name(&b, f.path)});
                     return .failed;
                 },
-                .save => |s| if (s.path.len != 0 and !llm.pathEchoedByUser(user_turns, user_text, s.path)) {
+                .save => |s| if (s.path.len != 0 and !llm.pathEchoedByUser(user_turns, pairChat.ownWords(session, user_text), s.path)) {
                     var b: inert.Buf = undefined;
                     logo.err("save blocked: \"{s}\" is not a path you gave in this conversation\n", .{inert.name(&b, s.path)});
                     return .failed;

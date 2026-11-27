@@ -19,6 +19,7 @@ namespace stencil::gui {
     void setupOverlaysAndStatus();
     void setupPageAndZoomControls();
     void setupSyncControllers();
+    void setupChatShare();
     void wireSignals();
     void wireLineRows();
     void restorePersistedState(bool restoreLast);

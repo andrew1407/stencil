@@ -23,7 +23,17 @@
       }
       QFrame#modalDivider { background: %AQ_EDGE%; min-height: 1px; max-height: 1px; }
       QLabel#modalSection { color: %AQ_INK%; letter-spacing: 0px; font-weight: bold; }
-      QLabel#modalFooterHint, QLabel#llmStatus, QLabel#llmKeyStatus, QLabel#modalEmpty { color: %AQ_MUTED%; }
+      QLabel#modalFooterHint, QLabel#modalAbout, QToolButton#modalAboutCopy,
+      QLabel#llmStatus, QLabel#llmKeyStatus, QLabel#modalEmpty, QLabel#pairHint, QLabel#pairShareCount,
+      QLabel#pairGuestsHint, QLabel#pairNote, QLabel#pairPeers, QLabel#pairCardCaption { color: %AQ_MUTED%; }
+      /* The about row's ecosystem and hovered link wear the accent, as the browser's do under this skin. */
+      QLabel#modalAboutLink { color: %AQ_INK%; }
+      QLabel#modalAboutEco, QLabel#modalAboutLink[hovered="true"], QToolButton#modalAboutCopy[hovered="true"] { color: %AQ_SELECT%; }
+      QFrame#pairInviteCard { border: none; }
+      QLabel#pairPeerName, QLabel#pairPeerCode { color: %AQ_INK%; }
+      QFrame#pairPeerRow { border: 1px solid %AQ_EDGE%; border-radius: 6px; background: %AQ_WINDOW%; }
+      QLabel#pairPeerCode { background: %AQ_FACE%; border: 1px solid %AQ_EDGE%; border-radius: 4px; padding: 1px 6px; }
+      QPushButton#pairRemoveGuest { padding: 3px 8px; border-radius: 9px; min-width: 15px; max-width: 15px; min-height: 15px; max-height: 15px; }
       /* The rows in the field's own 13px, never the app list's page-sized 16px (browser css/aqua/menus.css). */
       QListView#searchComboList, QLabel#searchComboNoMatch { font-size: %AQ_FONT_PX%px; }
       QListView#searchComboList::item { color: %AQ_INK%; padding: 3px 12px; border-radius: 0; }

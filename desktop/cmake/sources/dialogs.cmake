@@ -23,6 +23,7 @@ set(STENCIL_PROJECTS_DIALOG_SOURCES
   src/dialogs/projects/row/projectsRowChrome.cpp
   src/dialogs/projects/row/ProjectsRowIcons.cpp
   src/dialogs/projects/row/ProjectsRowMenu.cpp
+  src/dialogs/projects/row/ProjectsRowHost.cpp
   src/dialogs/projects/row/ProjectsRowShare.cpp
   src/dialogs/projects/row/ProjectsRows.cpp
   src/dialogs/projects/row/ProjectsThumbs.cpp
@@ -38,6 +39,20 @@ set(STENCIL_CONNECTDIALOG_SOURCES
   src/dialogs/connect/ConnectDialogFilter.cpp
   src/dialogs/connect/ConnectDialogActions.cpp
   src/dialogs/connect/ConnectDialogAuth.cpp)
+
+# The Pairing window (dialogs/pair/): the band and the tabs.
+set(STENCIL_PAIRDIALOG_SOURCES
+  src/dialogs/pair/PairDialog.cpp
+  src/dialogs/pair/PairDialogInvites.cpp
+  src/dialogs/pair/PairDialogGuests.cpp
+  src/dialogs/pair/PairDialogCodes.cpp
+  src/dialogs/pair/PairDialogAccess.cpp
+  src/dialogs/pair/PairDialogPeers.cpp
+  src/dialogs/pair/PairDialogShares.cpp
+  src/dialogs/pair/PairDialogTabs.cpp
+  src/dialogs/pair/PairDialogRoles.cpp
+  src/dialogs/pair/PairAdvancedTab.cpp
+  src/dialogs/pair/FoldSection.cpp)
 
 # The links dialog (dialogs/LinksDialog.hpp) is a TU family: the shell, two constructor build
 # stages, the preview/scrub player and the show path.
@@ -63,7 +78,6 @@ set(STENCIL_OPENIMAGE_SOURCES
   src/dialogs/openImage/dust/OpenImageDialogDust.cpp
   src/dialogs/openImage/dust/OpenImageDialogSizeDust.cpp
   src/dialogs/openImage/dust/OpenImageDialogAlbumDust.cpp
-  src/dialogs/meta/keywords/chipDust.cpp
   src/dialogs/openImage/preview/OpenImageDialogCache.cpp
   src/dialogs/openImage/OpenImageDialogState.cpp
   src/dialogs/openImage/preview/OpenImageDialogCropStage.cpp
@@ -99,6 +113,7 @@ list(APPEND STENCIL_GUI_SOURCES
   src/dialogs/meta/InfoDialog.cpp
   src/dialogs/settings/ShortcutsDialog.cpp
   src/dialogs/settings/ShortcutsDialogRows.cpp
+  ${STENCIL_PAIRDIALOG_SOURCES}
   ${STENCIL_CONNECTDIALOG_SOURCES}
   src/dialogs/meta/OpenInDialog.cpp
   src/dialogs/meta/OpenInTargetsDialog.cpp

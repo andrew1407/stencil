@@ -16,7 +16,8 @@ export interface SegmentHit { lineIdx: number; ptIdx1: number; ptIdx2: number; }
 export interface DragPoint { lineIdx: number; ptIdx: number; point?: Point; }
 export interface DragSegment {
   lineIdx: number; ptIdx1: number; ptIdx2: number;
-  startX: number; startY: number; origPt1: Point; origPt2: Point;
+  startX: number; startY: number; lastX: number; lastY: number; origPt1: Point; origPt2: Point;
+  origPoints: Point[]; shifted: boolean;
 }
 export interface DragLine { lineIdx: number; startX: number; startY: number; origPoints: Point[]; }
 export interface RectAnchor { imgX: number; imgY: number; cssX: number; cssY: number; }

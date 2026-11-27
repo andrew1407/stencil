@@ -59,6 +59,7 @@
 :root[data-skin="webcore"] .incognito-frame .ig-edge { background: var(--wc-select); }
 :root[data-skin="webcore"] .logo-stage { background: rgba(0, 0, 0, 0.5); }
 :root[data-skin="webcore"] .canvas-viewport.remote-editing { box-shadow: var(--wc-sunken), inset 0 0 0 2px #d4a017; }
+:root[data-skin="webcore"] .canvas-viewport.remote-editing.pair-editing { border: 3px double #d4a017; box-shadow: var(--wc-sunken); }
 :root[data-skin="webcore"] .project-remote-badge,
 :root[data-skin="webcore"] .project-file-badge,
 :root[data-skin="webcore"] .project-local-badge,

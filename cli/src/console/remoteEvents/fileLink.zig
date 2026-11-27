@@ -9,6 +9,7 @@ const project = @import("../../project.zig");
 const codec = @import("../../project/codec.zig");
 const session_mod = @import("../session.zig");
 const ui = @import("../ui.zig");
+const lock = @import("../handlers/pair/lock.zig");
 
 const Session = session_mod.Session;
 
@@ -74,7 +75,7 @@ pub fn poll(session: *Session, io: std.Io) bool {
             return true;
         },
         .reload => {
-            reload(session, io, l) catch |e| logo.print(msg.filelink_reload_failed, .{ l.path, @errorName(e) });
+            if (!lock.refuses(session)) reload(session, io, l) catch |e| logo.print(msg.filelink_reload_failed, .{ l.path, @errorName(e) });
             stat(l, io);
             return true;
         },

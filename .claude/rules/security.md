@@ -57,6 +57,13 @@ its own. The browser's guard judges no address — it cannot resolve a name.
 
 Also:
 
+- **A paired peer is untrusted** (`contracts/pair/pair-contract.md` §9). Its bytes pass the
+  frame caps (`browser/js/net/pair/frames.js`, `desktop/src/net/pair/`, `cli/src/pair/wire/`) before anything parses
+  them; the host answers only the §6 routes over the projects the user ticked; a pairing starts
+  from a user gesture, with codes the user chose — never from fetched or scanned
+  content. A pair address (`https://<linkId>.pair.invalid`, `isPairAddress`) is never saved,
+  invited, linked or offered to the assistant, and no saved server, token, key or setting crosses
+  a link.
 - **Secrets live in env, never in a file the app writes and never in a URL query.**
   Connection tokens go in the existing 0600 store (`desktop/src/net/connectionStore.*`), not
   plaintext `QSettings`. `STENCIL_LLM_*` is scrubbed from child process environments

@@ -21,6 +21,7 @@ import { StencilKeywordsModal } from './meta/keywordsModal.js';
 import { StencilScriptModal } from './script/modal.js';
 import { StencilCopyProjectModal } from './modal/copyProjectModal.js';
 import { StencilConsoleModal } from './console/modal.js';
+import { StencilPairModal } from './pair/modal.js';
 // Importing the modules registers every customElements.define; layout() concatenates each
 // region's template() in this order, which is LOAD-BEARING (document body order).
 const REGIONS = [
@@ -48,5 +49,6 @@ const REGIONS = [
   StencilScriptModal,
   StencilCopyProjectModal,
   StencilConsoleModal,
+  StencilPairModal,
 ];
 export const layout = () => REGIONS.map((r) => r.template()).join('');

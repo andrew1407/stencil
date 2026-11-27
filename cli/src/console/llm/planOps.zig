@@ -2,6 +2,7 @@
 //! server pool (§2/§10), and the pure helpers that turn a plan's fields into the arguments
 //! the console's existing operations take.
 const std = @import("std");
+const pair = @import("../../pair/pair.zig");
 const image = @import("../../media/image.zig");
 const pipeline = @import("../../pipeline.zig");
 const logo = @import("../../app/logo.zig");
@@ -34,7 +35,7 @@ pub fn planDisconnect(session: *Session, want: []const u8) void {
     const gpa = session.gpa;
     var urls: std.ArrayList([]const u8) = .empty;
     defer urls.deinit(gpa);
-    for (session.servers.items) |*c| urls.append(gpa, c.base) catch return;
+    for (session.servers.items) |*c| if (!pair.isPairAddress(c.base)) urls.append(gpa, c.base) catch return;
     switch (llm.resolveServer(urls.items, want)) {
         .index => |i| {
             // Resolve to the base COPY first — doDisconnect frees the client it drops.

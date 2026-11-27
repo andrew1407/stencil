@@ -73,6 +73,17 @@ test('disconnect resolves against LIVE connections the same way', async () => {
     /Unknown server "gamma"/);
 });
 
+test('disconnect never reaches a pairing: its address is not among the assistant\'s servers', async () => {
+  const { stub, calls } = makeStub();
+  stub.connections = ['http://alpha:8090', 'https://abcd1234.pair.invalid'];
+  for (const server of ['https://abcd1234.pair.invalid', 'abcd1234.pair.invalid']) {
+    await assert.rejects(
+      () => executeOpPlan(parseOpPlan(plan({ actions: [{ op: 'disconnect', server }] })), stub, {}),
+      /Unknown server/);
+  }
+  assert.deepStrictEqual(calls, []);
+});
+
 test('resolveServer: exact match beats host match; entries may be strings or objects', () => {
   const entries = [{ url: 'http://a:1', token: 'x' }, 'http://b:2'];
   assert.strictEqual(resolveServer('http://a:1', entries, 'saved servers'), entries[0]);

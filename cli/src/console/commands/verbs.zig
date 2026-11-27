@@ -3,7 +3,7 @@
 //! help text to this list and `tests/console/ui_test.zig` the Tab-completions.
 const std = @import("std");
 
-pub const Verb = enum { browser, desktop, desktopsync, script, script_run, upload, source_upload, blank, save, delete, layout, formula, format, exec, undo, redo, reset, drop, clear, copy, paste, unpaste, images, theme, mouse, reveal_speed, status, help, quit, connect, disconnect, reconnect, connections, projects, project_color, blank_color, project_description, rename, expire, fetch, sync, keywords, keywords_search, keywords_add, keywords_del, prompt, llm, chat };
+pub const Verb = enum { browser, desktop, desktopsync, pair, script, script_run, upload, source_upload, blank, save, delete, layout, formula, format, exec, undo, redo, reset, drop, clear, copy, paste, unpaste, images, theme, mouse, reveal_speed, status, help, quit, connect, disconnect, reconnect, connections, projects, project_color, blank_color, project_description, rename, expire, fetch, sync, keywords, keywords_search, keywords_add, keywords_del, prompt, llm, chat };
 
 // Session-level verbs (everything that is not an image transform). Returns null for words
 // that name a transform (crop/rotate/flip/filter/apply) or are unknown.
@@ -65,6 +65,8 @@ pub fn verbOf(w: []const u8) ?Verb {
     if (eq(w, "browser") or eq(w, "web")) return .browser;
     if (eq(w, "desktop") or eq(w, "app")) return .desktop;
     if (eq(w, "desktopsync") or eq(w, "desktop-sync") or eq(w, "link")) return .desktopsync;
+    // Direct pairing with another Stencil session (contracts/pair/).
+    if (eq(w, "pair")) return .pair;
     return null;
 }
 

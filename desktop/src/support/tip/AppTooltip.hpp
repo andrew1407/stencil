@@ -97,6 +97,8 @@ namespace stencil::gui {
     // controls is crossed with it up, and one just left comes back at once, unanimated. ms.
     static constexpr int LEAVE_GRACE_MS = 140;
     static constexpr int WARM_MS = 500;
+    // A control crossed before the last tip landed takes it as it stands; the caps nudge once the pointer rests this long. ms.
+    static constexpr int REST_MS = 250;
 
     explicit AppTooltip(QWidget* parent = nullptr);
 
@@ -123,6 +125,7 @@ namespace stencil::gui {
     bool fadingOut() const { return closing; }
     bool isRepointable() const { return isVisible() && !closing; }
     bool isWarm() const { return !warm.hasExpired(); }
+    bool isRushing() const { return !settling.hasExpired(); }   // mid-sweep, faster than an entrance
     void warmFor(int ms) { warm.setRemainingTime(ms); }
 
    private:
@@ -144,6 +147,7 @@ namespace stencil::gui {
     QDeadlineTimer placeHold{0};   // moveTo is refused until this lapses (the gather)
     QRect origin;   // global; invalid = the owner's centre
     QDeadlineTimer warm{0};   // a tip just left: the next one lands with no flight until this lapses
+    QDeadlineTimer settling{0};   // the entrance still flying, or a rushed re-point's rest: a switch now is a rush
   };
 
   class AppTooltipFilter : public QObject {

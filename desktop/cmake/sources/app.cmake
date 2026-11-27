@@ -88,6 +88,9 @@ set(STENCIL_GUI_SOURCES
   src/app/open/MainWindowBlank.cpp
   src/app/open/source/SourceOpenerBlank.cpp
   src/app/chat/MainWindowChatDock.cpp
+  src/app/chat/ChatShare.cpp
+  src/app/chat/ChatSharePictures.cpp
+  src/app/chat/ChatShareGuest.cpp
   src/app/chrome/DockChromePlace.cpp
   src/app/chrome/DockChromeCompact.cpp
   src/app/chrome/DockChromeShow.cpp
@@ -134,6 +137,7 @@ set(STENCIL_GUI_SOURCES
   src/model/ScriptBuffer.cpp
   src/model/ScriptDoc.cpp
   src/app/open/source/SourceOpenerReplace.cpp
+  src/app/open/source/SourceOpenerPair.cpp
   src/app/project/flows/ProjectFlowsServer.cpp
   src/app/project/flows/ProjectFlowsLayoutMeta.cpp
   src/app/project/flows/ProjectFlowsPublish.cpp
@@ -187,6 +191,15 @@ set(STENCIL_GUI_SOURCES
   src/app/remote/RemoteSession.cpp
   src/app/remote/RemoteSyncController.cpp
   src/app/remote/RemoteSyncControllerResult.cpp
+  src/app/pair/PairController.cpp
+  src/app/pair/MainWindowPair.cpp
+  src/app/pair/MainWindowPairBacking.cpp
+  src/app/pair/PairControllerInvites.cpp
+  src/app/pair/PairControllerNotices.cpp
+  src/app/pair/PairControllerFollow.cpp
+  src/app/pair/PairFollow.cpp
+  src/app/pair/PairTarget.cpp
+  src/app/pair/TurnLogin.cpp
   src/app/project/ProjectTransferController.cpp
   src/app/project/ProjectTransferImport.cpp
   src/app/open/launchOptions.cpp

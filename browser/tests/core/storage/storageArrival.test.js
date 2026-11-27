@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mountStorage } from '../../helpers/storageRig.js';
 import { ASSEMBLING_CLASS } from '../../../js/ui/motion.js';
+import { HOLDING_CLASS } from '../../../js/ui/motion/control/canvasLeave.js';
 
 // The decode lands the moment src is set: onload is always assigned first.
 class InstantImage {
@@ -85,4 +86,99 @@ test('opening a project with lines lists its last line\'s points', (t) => {
   r.storage.loadPayloadIntoApp({ image: 'data:image/png;base64,AAAA', layout: { lines: [{ points: [] }, { points: pts }] } });
   assert.equal(r.app.coordTable.shown, pts);
   assert.equal(r.app.coordTable.line, 1, 'listed against the line that owns them');
+});
+
+// An emptied editor (its project removed or closed) lets the selected-line bar leave through the app's own
+// hide, its exit motion and easing space, never a bare display:none (user report: it vanished at once).
+test('emptying the editor hides the selected-line bar through the app\'s animated hide', (t) => {
+  let hides = 0;
+  const { storage } = mountStorage(t, { app: { hideSelectionPanels() { hides++; } } });
+  storage.newTemporary();
+  assert.equal(hides, 1);
+});
+
+// With the bar's space still shutting, the picture holds and leaves only once the page is still (user report: the
+// dust was cut where the space closed under it); the state is empty at once.
+test('the emptied picture waits for the selected-line bar\'s space to shut, then collapses', async (t) => {
+  let shut;
+  const finished = new Promise((r) => { shut = r; });
+  const { storage, app, canvas, viewport } = mountStorage(t, { app: { hideSelectionPanels: () => ({ finished }) } });
+  storage.newTemporary();
+  assert.equal(app.image, null, 'the editor is empty at once');
+  assert.equal(canvas.width, 200, 'the picture holds while the bar leaves');
+  assert.ok(viewport.classList.contains(HOLDING_CLASS));
+  shut();
+  await finished;
+  await Promise.resolve();
+  assert.equal(canvas.width, 0, 'then it leaves and the canvas collapses');
+  assert.ok(!viewport.classList.contains(HOLDING_CLASS), 'and the card it held is free to show');
+});
+
+// A different server project loaded over this one empties the editor with its picture already decoded: the wait
+// ends with that picture on the canvas, so no copy of the old one is taken (loadFlow.js beginLoad).
+test('emptying for a decoded picture that replaces it at once copies no layer', async (t) => {
+  let shut;
+  const finished = new Promise((r) => { shut = r; });
+  const { storage, app, doc } = mountStorage(t, { app: { hideSelectionPanels: () => ({ finished }) } });
+  const made = [];
+  const create = doc.createElement;
+  doc.createElement = (tag) => { made.push(tag); return create(tag); };
+  storage.newTemporary({ replacing: true });
+  app.image = {};
+  shut();
+  await finished;
+  await Promise.resolve();
+  assert.deepEqual(made.filter((tag) => tag === 'canvas'), []);
+});
+
+// A project opened within the hold (a switch) has the canvas when the bar's space shuts: the old picture's exit
+// is dropped, and so is the hold, which nothing else would lift off the viewport.
+test('a picture that lands while the emptied one waits takes the canvas: nothing plays, the hold is lifted', async (t) => {
+  let shut;
+  const finished = new Promise((r) => { shut = r; });
+  const { storage, app, canvas, viewport } = mountStorage(t, { app: { hideSelectionPanels: () => ({ finished }) } });
+  storage.newTemporary();
+  assert.ok(viewport.classList.contains(HOLDING_CLASS), 'the card is held out of sight while the picture waits');
+  app.image = {};
+  shut();
+  await finished;
+  await Promise.resolve();
+  assert.equal(canvas.width, 200, 'the new picture\'s canvas is not collapsed under it');
+  assert.ok(!viewport.classList.contains(HOLDING_CLASS), 'and the hold does not outlive the wait');
+});
+
+test('an emptying that waits is superseded by a later one: its exit never plays over the settled editor', async (t) => {
+  let shut;
+  const finished = new Promise((r) => { shut = r; });
+  let bar = { finished };
+  let redraws = 0;
+  const { storage, rearm, canvas } = mountStorage(t, { app: { hideSelectionPanels: () => bar } });
+  storage.app.renderer.redraw = () => { redraws++; };
+  storage.newTemporary();
+  rearm();
+  bar = null;   // the bar already gone: the second emptying plays at once
+  storage.newTemporary();
+  assert.deepEqual([canvas.width, redraws], [0, 1], 'the later emptying settled the canvas');
+  rearm();   // a picture opened and closed since would be on the canvas the stale exit paints over
+  storage.app.image = null;
+  shut();
+  await finished;
+  await Promise.resolve();
+  assert.deepEqual([canvas.width, redraws], [200, 1], 'the older one, its turn passed, touches nothing');
+});
+
+// The view's state is reset at the clear, its paint deferred: a picture landing within the hold (a recolour
+// keeping its zoom among them) never takes the emptied one's stale scale.
+test('emptying resets the view\'s scale at once; a picture landing in the hold keeps the scale it set', async (t) => {
+  let shut;
+  const finished = new Promise((r) => { shut = r; });
+  const { storage, app } = mountStorage(t, { app: { hideSelectionPanels: () => ({ finished }) } });
+  Object.assign(app, { scale: 3, renderedScale: 3 });
+  storage.newTemporary();
+  assert.deepEqual([app.scale, app.renderedScale], [1, null], 'reset as the editor empties');
+  Object.assign(app, { image: {}, scale: 2 });   // the new picture's own fit
+  shut();
+  await finished;
+  await Promise.resolve();
+  assert.equal(app.scale, 2, 'the landed picture\'s scale is not reset under it');
 });

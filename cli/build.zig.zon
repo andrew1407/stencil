@@ -1,6 +1,6 @@
 .{
     .name = .stencil_cli,
-    .version = "1.0.0",
+    .version = "1.1.0",
     .minimum_zig_version = "0.17.0",
     .fingerprint = 0xcdced3e2e8ddcad5,
     .dependencies = .{
@@ -11,10 +11,40 @@
             .url = "git+https://github.com/nothings/stb.git#31c1ad37456438565541f4919958214b6e762fb4",
             .hash = "N-V-__8AAN1DTgAKvlSQnjJwSg4ZY2JP5OHmzKOcA4BewA4Y",
         },
+        // Pairing over WebRTC (`-Dpair`, build/pair.zig), fetched only when it is on:
+        // libdatachannel v0.24.8 with the libjuice (v1.7.5), usrsctp and plog it pins,
+        // and mbedTLS 3.6 LTS (3.6.6+ re-assembles the fragmented DTLS ClientHello Chrome sends) for
+        // its DTLS, so every binary stays static.
+        .libdatachannel = .{
+            .url = "https://github.com/paullouisageneau/libdatachannel/archive/6c50b6d88fd691957f1d7df0d80875e9cd57606b.tar.gz",
+            .hash = "N-V-__8AAOP4NwNByd1xJOBAD0SFvgdC2JgQMlH75X3Kje4g",
+            .lazy = true,
+        },
+        .libjuice = .{
+            .url = "https://github.com/paullouisageneau/libjuice/archive/4fa015bb029c254443e01f1ead24360df40ceb2e.tar.gz",
+            .hash = "N-V-__8AAFGoCAChDSUl8MtHs9F9AW-TpM9beh4QMMaGh_i7",
+            .lazy = true,
+        },
+        .usrsctp = .{
+            .url = "https://github.com/paullouisageneau/usrsctp/archive/6a768c4618ca2442cfda21064075f84ff94c1863.tar.gz",
+            .hash = "N-V-__8AAE5yWACixug_HOfr2ZVFj8zmJ2IphRtcMPmo8vqk",
+            .lazy = true,
+        },
+        .plog = .{
+            .url = "https://github.com/SergiusTheBest/plog/archive/94899e0b926ac1b0f4750bfbd495167b4a6ae9ef.tar.gz",
+            .hash = "N-V-__8AAHtdDQDis4xbVP81BKAWxzs139lkmIgHT9HpIdfP",
+            .lazy = true,
+        },
+        .mbedtls = .{
+            .url = "https://github.com/Mbed-TLS/mbedtls/archive/refs/tags/v3.6.8.tar.gz",
+            .hash = "N-V-__8AAJiVmgK8m52FlgB-3nQfNv4JiOPOA4rdnbtfFuq8",
+            .lazy = true,
+        },
     },
     .paths = .{
         "build.zig",
         "build.zig.zon",
+        "build",
         "src",
     },
 }

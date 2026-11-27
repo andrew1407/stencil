@@ -3,7 +3,7 @@
 // flush. The controller owns the state this is handed; nothing here is persisted.
 import type { Stencil } from '../../console/stencilApi.js';
 import type { ChatImage, ChatMessage, LlmClient } from '../client.js';
-import type { Attachment, ChatCapabilities, TurnResult } from './controller.js';
+import type { Attachment, ChatCapabilities, PeerTurn, TurnRefusal, TurnResult } from './controller.js';
 import type { SavedServerEntry } from '../plan/opPlan.js';
 import type { EditorHistory } from '../plan/sandbox.js';
 
@@ -45,4 +45,8 @@ export declare const createResponder: (opts: ResponderOptions) => (round: {
   continued: boolean;
   edgeImage?: ChatImage | null;
   deferred?: Array<{ op: string }>;
+  /** What the round may change; a paired guest's (§6c) replays earlier answers without their plans. */
+  refuseEdits?: string | TurnRefusal | PeerTurn;
 }) => Promise<TurnResult>;
+/** The warning a paired guest's turn gives in place of the question its plan asked (§6c, §11). */
+export declare const GUEST_ASK_NOTE: string;

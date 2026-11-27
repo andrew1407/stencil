@@ -24,7 +24,7 @@ dependency-free end.
   `src/lib/` (`vscode`-free) → `src/*.js` → `src/extension.js`.
 - **desktop** — the core seam (`core/` includes the layer lint allows) → controllers → `net/`, `io/` →
   `support/` (motion, theme, widgets, platform) → `canvas/`, `dialogs/`, `llm/` → `app/`.
-- **cli** — `core.zig` → `args.zig` → `net.zig` → ops (`pipeline`, `media`) → `llm/` →
+- **cli** — `core.zig` → `args.zig` → `net.zig` + `pair/` → ops (`pipeline`, `media`) → `llm/` →
   `console/` → `app/` → `main.zig`. **`console/` and `app/` are the only layers allowed to
   write to a terminal**; lower layers return values and errors.
 - **server** — `protocol`, `clock`, `ratelimit`, `transport` → `validate`, `auth`, `eventbus`,

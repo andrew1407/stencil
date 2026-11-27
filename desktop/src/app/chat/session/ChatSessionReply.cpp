@@ -1,7 +1,11 @@
 #include "ChatSessionController.hpp"
 #include "mainWindowChatParts.hpp"
 #include "CanvasWidget.hpp"
+#include "opRegistry.hpp"
 #include "planExecutor.hpp"
+#include "planRefusal.hpp"
+
+#include <algorithm>
 
 // A reply landing: the §7 edge map it was asked with, its plan run, and the ways a turn ends
 // before one. What a parsed plan posts is in ChatSessionCards.cpp.
@@ -38,9 +42,32 @@ namespace stencil::gui {
       chatTurnSettled();
       return;
     }
-    const llm::OpPlan& plan = parsed.plan;
+    llm::OpPlan plan = parsed.plan;
+    if (turnJudge) {   // §6c: a guest's turn is judged as its answer lands — its access, the editor, the guest still there
+      const Judged now = turnJudge();
+      turnRefuse = now.note;
+      turnOps = now.ops;
+    }
+    // A guest's message raises no question on the host's dock (§6c, §11): the reply says so instead.
+    if (turnOps && !plan.ask.options.isEmpty()) {
+      plan.ask = llm::AskCard{};
+      plan.warnings << QStringLiteral("Its question was left out — a guest's message asks the host nothing");
+    }
     const bool hasWork = !plan.actions.isEmpty() || !plan.variants.isEmpty();
-    const bool adoptAttachment = hasWork && !canvas->hasImage() &&
+    // A turn that may change nothing: the answer, none of its plan, and why.
+    if (const QString refusal = llm::planRefusal(plan, turnRefuse, turnOps); !refusal.isEmpty()) {
+      llm::OpPlan said = plan;
+      said.actions.clear();
+      said.variants.clear();
+      said.warnings << refusal;
+      postChatReplyBubble(said, false, false);
+      // Replayed with the fact first, or the model trusts its own words and its next answer builds on edits never made.
+      chatHistory.back().text = QStringLiteral("[Not applied: %1] My reply, none of it done: %2").arg(refusal, plan.reply);
+      chatTurnSettled();
+      return;
+    }
+    // A guest's turn adopts none of the host's attachments (§6c).
+    const bool adoptAttachment = hasWork && !canvas->hasImage() && !turnOps &&
                                  !chatTurnAttachments.isEmpty() &&
                                  llm::planTouchesTheImage(plan);
     postChatReplyBubble(plan, hasWork, adoptAttachment);
@@ -56,7 +83,7 @@ namespace stencil::gui {
       return;
     }
     // §2.1: with exactly one attachment an unnamed `save` names itself after it; with several, only an `image` op decides.
-    chatActiveAttachment = chatTurnAttachments.size() == 1 ? 1 : 0;
+    chatActiveAttachment = !turnOps && chatTurnAttachments.size() == 1 ? 1 : 0;
     // An awaited op answers from the event loop, so the sync timers and Send stand down until the plan's own answer.
     planRunning = true;
     QPointer<ChatSessionController> self(this);

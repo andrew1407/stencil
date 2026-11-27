@@ -1,18 +1,20 @@
 import { StencilElement, hostTag, define } from '../base.js';
 import { wirePanelResizer, onWindowResize, notify } from '../../utils.js';
 import { motionMs } from '../motion/motionPrefs.js';
-import { glideFrom, FLIP_MS } from '../motion/flip.js';
+import { glideFrom, endGlide, FLIP_MS } from '../motion/flip.js';
 import { canvasOrigin } from '../../core/zoom/pan.js';
 import { publish, EVENTS } from '../../eventBus/appBus.js';
 import { fullscreenLayerInner } from './markup.js';
-import { populateFsControls, clearFsControls, populateFsPoints, followCoordBody } from './clones.js';
+import { populateFsControls, clearFsControls, populateFsPoints, followCoordBody, dropTypingHolds } from './clones.js';
 import { createFsPanels } from './panels.js';
+import { wireLinesList } from '../panel/lines/events.js';
+import { fsBarSettle } from './selectionBar.js';
 import { syncFsSelectionPanel } from '../panel/selectionPanel.js';
 import { windowTookEscape } from '../modal/registry.js';
 import { afterIconDrag } from '../drag/iconDrag.js';
 import { wireCloneDrags } from '../bindings/controls/toolbarDrags.js';
 import { wireFullscreenButton, syncFsButton } from './button.js';
-import { enterScreen, exitScreen, isScreenFull, onScreenChange, screenRefusal } from './screen.js';
+import { enterScreen, exitScreen, isScreenFull, onScreenExit, screenRefusal } from './screen.js';
 
 // How long after an OS switch its resize keeps the zoom rather than refitting (ms).
 const SCREEN_SETTLE_MS = 1200;
@@ -46,6 +48,17 @@ const captureView = (app, vp) => {
     }
   };
 };
+
+// Back from the tab switch that ended the screen: a glide or slide left mid-way lands, the frame and the panel take the
+// window's real height again, the page is back at its top and the view where it was.
+const settleOnReturn = (app, restore) => requestAnimationFrame(() => {
+  endGlide(viewport());
+  for (const a of viewport()?.getAnimations?.() ?? []) { try { a.finish(); } catch { /* an endless one cannot finish */ } }
+  app?.zoomPan?.syncViewportHeight();
+  app?.zoomPan?.syncCoordPanelHeight();
+  window.scrollTo(0, 0);
+  restore();
+});
 
 // The hover bands that slide each panel in, and the points panel's resize handle.
 const wireTriggerZones = ({ fsTopTrigger, fsRightTrigger, fsControlsPanel, fsPointsPanel }, {
@@ -91,7 +104,13 @@ export class StencilFullscreenLayer extends StencilElement {
 
     let mode = null;   // null | 'screen' | 'window' (button.js FS_KINDS)
 
-    const showPoints = () => populateFsPoints(fsPointsPanel);
+    // The copy's rows answer as the live ones do: a point's delete and edits, a line's swatches, name and bin.
+    const wireCopy = (copy) => {
+      app?.coordTable?.wireCopy?.(copy.querySelector('#fs-clone-coordinates-body'));
+      const lines = copy.querySelector('#fs-clone-lines-body');
+      if (lines && app) wireLinesList(lines, app.coordinatesBody?.closest?.('#coord-body') ?? fsPointsPanel, app);
+    };
+    const showPoints = () => populateFsPoints(fsPointsPanel, wireCopy);
     const {
       showControlsPanel, hideControlsPanel, showPointsPanel, hidePointsPanel,
       pauseControlsHide, pausePointsHide, reset: resetFsPanels,
@@ -147,14 +166,16 @@ export class StencilFullscreenLayer extends StencilElement {
           vp.style.maxWidth = '';
         }
         const fsSel = document.getElementById('fs-selection-panel');
-        if (fsSel) fsSel.style.display = 'none';
+        if (fsSel) fsBarSettle(fsSel);
         resetFsPanels();   // after the overlay is gone, so the band it measures is the bare one
         clearFsControls(fsControlsPanel);
+        dropTypingHolds();
         app?.updateButtons?.();   // the gates fed the copy while it held the ids
         restoreView();
       }
-// Measured last, after both branches settled the viewport's box. Transform-only.
-      glideFrom(vp, flipFromRect);
+// Measured last, after both branches settled the viewport's box. Transform-only; a hidden tab has no
+// real layout to measure nor frames to play it on, so it settles on its return instead.
+      if (!document.hidden) glideFrom(vp, flipFromRect);
     };
 
     // The OS switch resizes the window after the layer settled: hold the zoom across it, as the
@@ -188,8 +209,9 @@ export class StencilFullscreenLayer extends StencilElement {
     app.fullscreenKind = () => mode;
     const fsMenu = wireFullscreenButton(fsBtn, { getMode: () => mode, choose });
     syncFsButton(fsBtn, mode);
-    // The browser's own way out (Escape, F11, the system UI) leaves the layer with it.
-    onScreenChange((full) => { if (!full && mode === 'screen') leave(); });
+    // The browser's own way out (Escape, F11, the system UI, a tab switch) leaves the layer with it.
+    onScreenExit({ isOurs: () => mode === 'screen', capture: () => captureView(app, viewport()), leave,
+      onReturn: (restore) => settleOnReturn(app, restore) });
 
     document.addEventListener('keydown', e => {
       // An open window owns Escape first, whichever listener runs first.

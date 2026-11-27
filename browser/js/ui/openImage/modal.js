@@ -13,8 +13,9 @@ import { createOpenImageTabs } from './tabs.js';
 import { wireOpenActions } from './actions.js';
 import { openImageAnchorRect, openImageConfirmAnchorsOver } from '../modal/imageAnchor.js';
 import { notify } from '../../utils.js';
-import { waitForImage } from '../../core/image/loadFlow.js';
+import { waitForImage, replaceQuestion } from '../../core/image/loadFlow.js';
 import { createBlankImage } from '../../core/image/blankImage.js';
+import { placeNewImage, hostOwns, pickerOf } from '../pair/guest/target.js';
 
 // The single way to get an image into the editor. The three tabs are their own elements under
 // sources/ and speak up on the bubbling `source-change` / `preview-request` / `create-blank`;
@@ -53,7 +54,7 @@ export class StencilOpenImageModal extends StencilElement {
     const boxEase = modalBoxEase(overlay);   // the box eases between its content heights
 
     // Only a saved local or server-linked project — not a blank / incognito session.
-    const canReplace = () => !!(app.image && !app.storage.incognito
+    const canReplace = () => !!(app.image && !app.storage.incognito && !hostOwns(app)
       && (app.activeProjectId != null || app.remoteLink));
 
     const urlVal = () => urlSrc.url;
@@ -144,7 +145,7 @@ export class StencilOpenImageModal extends StencilElement {
         newTabBtn.disabled = true;
         replaceBtn.disabled = true;
         // Incognito content isn't created on a server.
-        fillTargetSelect(targetEl, targetRow, app.connections, !incog.checked);
+        fillTargetSelect(targetEl, targetRow, app.connections, !incog.checked, pickerOf(app));
         tabs.select(openTab);   // before the window is measured and photographed for its flight
         boxEase.start();
       },
@@ -197,8 +198,8 @@ export class StencilOpenImageModal extends StencilElement {
     this.addEventListener('create-blank', async (e) => {
       const { color, width, height } = e.detail;
       // Over Projects the window pours back into Projects' Blank image, not the toolbar under it.
-      if (app.image && !(await app.confirm('Replace the current image with a new blank image?', replaceAsk(overProjects)))) return;
-      createBlankImage(app, { color, width, height, address: target() || undefined })
+      const placed = await placeNewImage(app, { address: target(), answered: true, confirmReplace: () => app.confirm(replaceQuestion(app, 'Replace the current image with a new blank image?', { address: target() }), replaceAsk(overProjects)) });
+      if (placed) createBlankImage(app, { color, width, height, address: placed.address || undefined })
         .then(() => (overProjects ? close() : closeIntoOpen()))
         .then(() => { if (overProjects) closeProjectsUnder(); overProjects = false; })
         .then(() => notify(`Blank ${width}×${height} image created`, 'ok'))
@@ -208,7 +209,7 @@ export class StencilOpenImageModal extends StencilElement {
 
     // Incognito and a server target are mutually exclusive.
     incog.addEventListener('change', () => {
-      fillTargetSelect(targetEl, targetRow, app.connections, !incog.checked);
+      fillTargetSelect(targetEl, targetRow, app.connections, !incog.checked, pickerOf(app));
     });
 
     cropToggle.addEventListener('change', () => {

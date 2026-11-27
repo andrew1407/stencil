@@ -7,7 +7,8 @@ from outside: the served `browser/` app in a real Chromium, the unpacked MV3 `br
 the Zig `cli/` binary as a subprocess, and the Go `server/` over its REST/WS/TCP wire. It
 imports no app code, never links or recompiles `core/`, and reaches no real LLM: every model
 call ends at its own stub. The desktop app's GUI e2e is a QtTest target in `desktop/tests/`,
-not here.
+not here; the one desktop artifact this harness runs is the test-only pairing driver
+(`desktop/tests/driver/`), the desktop's seat in a pairing across the apps.
 
 ```mermaid
 graph TD
@@ -52,14 +53,15 @@ imports a spec. `playwright.config.js` sits above all three, reading `config.js`
 | `helpers/boot.js` | `gotoApp(page, { motion })`: clear `localStorage`, navigate, await `window.stencil` | every browser spec boots through it |
 | `helpers/extension.js` | the persistent-context launch + extension-id resolution | headed; CI wraps in xvfb |
 | `helpers/cli/` | one run of the Zig binary read by its argv/outcome contract; lines piped into `stencil --console` | the stderr grammar mcp and bot parse; the console spawns async so the in-process stub stays reachable |
+| `helpers/desktop/`, `helpers/pairing/` | the desktop pairing driver as a child answering JSON lines; one face over a browser tab, a desktop window and a CLI console as peers of a pairing, the gate on their binaries, an invite code rewritten by the harness, two browser tabs paired by codes (`pairing/tabs.js`), and `test` for a spec that opens browser contexts of its own | a peer opened is a peer closed: `close()` resolves on the child's exit, a peer that fails to open closes those before it, and every context a test opened is closed as it ends |
 | `helpers/stcCases.js` | reads the shared `.stc` corpus (`common/fixtures/script/cases.txt`) | script inputs come from the corpus, so the cli and the browser run what the core is proved on |
 | `helpers/server/` | REST helpers; WS + raw-TCP clients for the events feed | |
 | `helpers/chat.js`, `drag.js`, `uiPin.js`, `openImage.js` | the chat readers and gestures; the touch driver; the pin recorder; the Open Image driver | |
 | `helpers/png.js` | a real PNG encoded with Node's own `zlib` | the picture a spec hands a file input |
 | `helpers/llm-stub.js` | the scriptable stub LLM for every wire shape | **all model traffic ends here** |
-| `fixtures/` | host pages the extension scanner loads, `project.stencil`, `cli-layout.json` | `project.stencil` is opened by both the browser and the cli specs |
+| `fixtures/` | host pages the extension scanner loads, `project.stencil`, `cli-layout.json`, a stand-in for the desktop pairing driver | `project.stencil` is opened by both the browser and the cli specs; the stand-in plays only what the real driver never does (no start, no answer, no quit) |
 | `pins/common/`, `pins/<platform>/` | the UI-pin baselines, one JSON per pinned state: the platform-stable half (`commonOf`: no box metrics, no UA-inked input colours) and the whole capture | the common half runs everywhere; a platform without its own baselines checks only that half |
-| `tests/specGuard.test.js` | the test-count floor, and that every spec is claimed by a project | a `node --test` lint; `npm test` runs it before Playwright |
+| `tests/specGuard.test.js` | the test-count floor, that every spec is claimed by a project, and that no UI pin holds a literal app version | a `node --test` lint; `npm test` runs it before Playwright |
 | `tests/<project>/` | one representative flow per surface, named by what it proves | a spec drives the real artifact through its public contract — never an internal |
 
 ## Entities
@@ -197,12 +199,18 @@ The pin file the harness owns:
 ```
 
 `style` holds only `PIN_PROPS` values outside the `DROPPED` defaults; `text` appears on leaves
-only; `<svg>` children are not walked.
+only, an about line's version held as `v<version>` so a release bump moves no pin; `<svg>` children
+are not walked.
 - **Serial-vs-parallel project split.** `playwright.config.js` — projects sharing one server and
   stub port run serially; the rest are `fullyParallel`.
 - **Capability gate (self-skip).** `stackEnabled` (`server/api.js`), `cliAvailable` (`cli/run.js`),
-  the `PINS_DIR` check in `expectPin`, `GET /llm/info` in the LLM specs — a missing prerequisite is
-  a reported skip, never a pass.
+  `needsApps` (`pairing/setup.js`), the `PINS_DIR` check in `expectPin`, `GET /llm/info` in the LLM
+  specs — a missing prerequisite is a reported skip, never a pass; `E2E_REQUIRE_PINS` and
+  `E2E_REQUIRE_PAIRING` turn the pin and the pairing skip into a failure where both must run.
+- **A pairing spec.** `openPeers` opens a browser tab, a desktop driver and a console as peers with
+  one set of verbs; one hosts, the others join by invite and answer codes, and the spec asserts what
+  each app shows of the other's lines, access, removal and chat. A refusal is asserted by what the
+  refused app says, then by the host's unchanged count.
 - **Lifecycle hook.** `globalSetup` (`compose/setup.js`), `globalTeardown` (`compose/teardown.js`),
   `webServer` in the config — compose up + `/healthz` poll before any project; the static server for
   every project.
@@ -221,6 +229,7 @@ running beside each other. Every project shares the one static server, which onl
 | `browser-app` tests | up to four workers | the static server on `APP_URL` | a fresh `BrowserContext` per test, the app service worker blocked | the context closes with the test |
 | `browser-extension` suites | up to four workers | one persistent profile per describe in each worker that runs it: `chrome.storage`, the app origin's storage and service worker | a describe's tests that land in one worker run in order over one profile | the `afterAll` closes the context; its temporary profile goes with it |
 | `cli` tests | up to four workers | the static server, for the URL-input case | each run is its own child process with its own output directory | the child exits with its run |
+| `pairing` tests | one worker | the static server; this machine's network interfaces for WebRTC, and loopback for the STUN and TURN responders (`helpers/ice.js`) | each peer is its own browser context, driver process (with a state folder of its own) or console process | as the test ends, passed, failed or timed out, `hold` closes every peer handed to it and `ownContexts` every context the test opened (`helpers/pairing/contexts.js`): the child is awaited, killed after a grace period, its state folder removed |
 | `fullstack`, `server-protocol` | one worker each, one in all under `E2E_STACK=1` | the compose server, its database, and `LLM_STUB_PORT` | the global `workers: 1` of a stack run | `globalTeardown` takes the stack down under `E2E_STACK_DOWN=1` |
 | LLM stub (`helpers/llm-stub.js`) | the worker that starts it | its port: fixed for the stack specs, ephemeral for the rest | one stub per spec that needs it | closed by the spec that started it |
 
@@ -245,7 +254,11 @@ running beside each other. Every project shares the one static server, which onl
 6. **Server auth is always admin-gated** (`ADMIN_TOKEN`), so the LLM proxy enables and the
    llm-proxy spec runs instead of self-skipping.
 7. **Stack-dependent specs self-skip** without `E2E_STACK=1`; the `cli` project self-skips
-   without a binary. A skip is reported as a skip, not as a pass.
+   without a binary, the `pairing` project without the CLI or the desktop driver. A skip is
+   reported as a skip, not as a pass.
+8. **A check that nothing happened follows a signal that something did.** A refused write is
+   asserted by the refusal the app shows, or by a later accepted edit arriving, before the
+   unchanged state is polled; a fixed sleep proves nothing.
 
 ## Tests
 
@@ -255,10 +268,11 @@ drives the facade, deep links, `.stencil` files, the chat panel, drag gestures a
 clients through one server and the browser-to-server-to-stub LLM round trip; `server-protocol`
 the REST lifecycle, the handshake and the events feed over both transports, with no browser; `cli` the argv
 and stderr grammar against the written PNG's real dimensions, and the `.stc` flags over the
-shared corpus.
+shared corpus; `pairing` the browser, desktop and CLI co-editing over WebRTC with each kind as
+host, a guest removed or turned away, and the shared chat between a tab and a console.
 
 `tests/specGuard.test.js` drives nothing: it holds the spec tree at its floor and fails on a
-spec no project's `testMatch` claims. The LLM specs skip when the server reports its proxy
+spec no project's `testMatch` claims, or a pin holding a literal app version. The LLM specs skip when the server reports its proxy
 disabled, and the pin specs on a platform with no baselines, since font metrics differ by OS.
 All model traffic ends at the stub, so the suite needs no network beyond loopback and the
 compose network.

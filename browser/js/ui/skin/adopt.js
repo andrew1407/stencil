@@ -22,11 +22,12 @@ export const adoptLook = (app, look) => {
   };
   if (!sameMotion(look.motion)) setMotionPrefs(look.motion);
   if (before.custom || before.accent !== look.accent) app.accents?.setAccent?.(look.accent);
+  // The accent goes back first, under the skin's still motion, so it repaints as desktop's does: no wipe, no dust.
   return () => {
     const back = motionBack(look.motion, before.motion);
+    const ownAccent = app.customAccent || app.accent !== look.accent;   // the user's own pick stands
+    if (!ownAccent && before.custom) app.accents?.setCustomAccent?.(before.custom);
+    else if (!ownAccent && before.accent !== look.accent) app.accents?.setAccent?.(before.accent);
     if (Object.keys(back).length) setMotionPrefs(back);
-    if (app.customAccent || app.accent !== look.accent) return;   // the user's own pick stands
-    if (before.custom) app.accents?.setCustomAccent?.(before.custom);
-    else if (before.accent !== look.accent) app.accents?.setAccent?.(before.accent);
   };
 };

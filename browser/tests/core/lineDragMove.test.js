@@ -1,11 +1,12 @@
 // The whole-line move (dragMove, js/core/touch/dragGestures.js): a LINE drag translates ALL points by the
-// drag delta whatever the live Shift state, while a SEGMENT drag keeps its Shift upgrade (held → whole line).
+// drag delta whatever the live Shift state, while a SEGMENT drag keeps its Shift upgrade (held → whole line),
+// each switch re-based on the line as it stands.
 // The gesture naturally ends with Shift released a beat before the button, so reading `shiftKey` then snapped
 // every point but the grabbed segment's endpoints back to the snapshot.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dragMove } from '../../js/core/touch/dragGestures.js';
+import { dragMove, beginSegmentDrag } from '../../js/core/touch/dragGestures.js';
 
 // Stand-in with just the collaborators dragMove touches (the removeSelectedLines.test.js
 // approach): a plain object, no DOM; its canvas sits at the origin at 1:1, so client px are image px.
@@ -62,31 +63,26 @@ test('a multi-select line drag translates every selected line fully', () => {
     'the second selected line moves whole too — no partial iteration');
 });
 
-test('a segment drag still upgrades to the whole line only while Shift is held', () => {
+test('a segment drag upgrades to the whole line while Shift is held, each switch carrying on from where it is', () => {
   const line = { points: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 0 }] };
   const app = makeApp([line]);
-  app.isDraggingSegment = true;
-  app.draggingSegment = {
-    lineIdx: 0, ptIdx1: 0, ptIdx2: 1, startX: 0, startY: 0,
-    origPt1: { x: 0, y: 0 }, origPt2: { x: 10, y: 0 },
-    origPoints: snapshot(line),
-  };
+  beginSegmentDrag(app, { lineIdx: 0, ptIdx1: 0, ptIdx2: 1 }, 0, 0);
 
   dragMove(app, 3, 2, false);
   assert.deepEqual(line.points, [{ x: 3, y: 2 }, { x: 13, y: 2 }, { x: 20, y: 0 }],
     'without Shift only the grabbed segment endpoints move');
 
-  dragMove(app, 3, 2, true);
-  assert.deepEqual(line.points, [{ x: 3, y: 2 }, { x: 13, y: 2 }, { x: 23, y: 2 }],
-    'with Shift the whole line translates from the snapshot');
-
   const rows = [];
   app.coordLineIdx = 0;
   app.coordTable.refreshRows = (pts) => rows.push(pts.length);
-  dragMove(app, 4, 1, false);
-  assert.deepEqual(line.points, [{ x: 4, y: 1 }, { x: 14, y: 1 }, { x: 20, y: 0 }],
-    'Shift released: the rest of the line is back at its snapshot');
+  dragMove(app, 5, 2, true);
+  assert.deepEqual(line.points, [{ x: 5, y: 2 }, { x: 15, y: 2 }, { x: 22, y: 0 }],
+    'with Shift the line moves as it stands, the segment already moved going along (user report)');
   assert.deepEqual(rows, [3], '…and its coordinate rows say so');
+
+  dragMove(app, 6, 3, false);
+  assert.deepEqual(line.points, [{ x: 6, y: 3 }, { x: 16, y: 3 }, { x: 22, y: 0 }],
+    'Shift released: the segment carries on, the rest stays where the line was moved to');
 });
 
 test('a segment move without Shift writes the grabbed endpoints only, not every point', () => {

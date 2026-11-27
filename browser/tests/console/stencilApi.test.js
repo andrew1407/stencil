@@ -189,3 +189,23 @@ test('blank() over an existing image waits for the swap, not for "an image exist
     assert.deepEqual(stencil.imageSize, { width: 800, height: 600 });
   } finally { decode.restore(); }
 });
+
+// Over a server project the blank replaces its picture for every peer, so it asks as the UI does.
+test('blank() over a server project asks first; declined, nothing loads; confirm: false skips the ask', async () => {
+  const app = makeApp({ image: { width: 10, height: 10 }, pageSize: 'custom', customPageWidth: 800, customPageHeight: 600 });
+  app.remoteLink = { address: 'https://s.example', remoteId: 'r1', version: 1 };
+  const asked = [];
+  let answer = false;
+  app.confirm = async (msg) => { asked.push(msg); return answer; };
+  const decode = installImageDecode((file) => { app.image = blankDims(file); });
+  const stencil = createStencil(app);
+  try {
+    await assert.rejects(stencil.blank('red'), /declined/);
+    assert.deepEqual([asked.length, decode.reads().length], [1, 0]);
+    answer = true;
+    await stencil.blank('red', { size: { width: 800, height: 600 } });
+    assert.equal(asked.length, 2);
+    await stencil.blank('blue', { size: { width: 800, height: 600 }, confirm: false });
+    assert.deepEqual([asked.length, decode.reads().length], [2, 2]);
+  } finally { decode.restore(); }
+});

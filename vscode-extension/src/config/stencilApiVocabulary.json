@@ -38,9 +38,9 @@
     },
     "blank": {
       "group": "session",
-      "signature": "stencil.blank(color?: ColorInput, opts?: { size?: Partial<Size>; address?: string }): Promise<Stencil>",
+      "signature": "stencil.blank(color?: ColorInput, opts?: { size?: Partial<Size>; address?: string; confirm?: boolean }): Promise<Stencil>",
       "summary": "Make a blank page of a colour and a size.",
-      "detail": "Resolves to the facade, so calls chain with `await`.",
+      "detail": "Resolves to the facade, so calls chain with `await`. Over a server project it asks before replacing the picture its peers see; `confirm: false` skips the question.",
       "example": "await stencil.blank('#ffffff', { size: { width: 1200, height: 800 } });"
     },
     "changeShortcut": {
@@ -699,6 +699,14 @@
       "signature": "stencil.prompt(text: string, opts?: { images?: string | string[] }): Promise<ChatTurnResult>",
       "summary": "Ask the assistant for an edit, and let it act.",
       "example": "const { reply } = await stencil.prompt('make it sepia and crop 10%');"
+    },
+    "pair": {
+      "group": "servers",
+      "signature": "stencil.pair: PairFacade",
+      "summary": "Co-edit with another Stencil directly, no server between.",
+      "readOnly": true,
+      "detail": "pair.host() shares the open project; pair.invite() gives a code to hand over and pair.accept(answer) lets that guest in. A guest calls pair.join(code) and sends back the answer it returns. pair.tabs() and pair.inviteTab(id) pair with another tab of this browser. pair.verification is the six-digit code both sides show; a host's pair.setAccess(id, 'view' or 'edit') sets what one guest of pair.peers may do and pair.remove(id) disconnects it alone; pair.leave() ends the pairing.",
+      "example": "const code = await stencil.pair.invite();"
     },
     "publishIncognito": {
       "group": "servers",

@@ -3,6 +3,17 @@
 The version here is the app's own; the release of Stencil as a whole it shipped in, and
 every other app's version at that release, are in the [repository changelog](../CHANGELOG.md).
 
+## [1.0.1]
+
+Shipped in Stencil 1.1.0.
+
+### Changed
+
+- The Docker image bundles the CLI 1.1.0, built without direct pairing (`-Dpair=false`): the bot drives the
+  CLI headless, so the WebRTC libraries are neither fetched nor linked.
+- Runs on .NET 11, with the Microsoft.Extensions 11 packages; the image builds on the .NET 11 SDK and runs on
+  its Alpine runtime.
+
 ## [1.0.0]
 
 Shipped in Stencil 1.0.0, the first release. A .NET bot that drives the CLI and the collaboration server from a chat.

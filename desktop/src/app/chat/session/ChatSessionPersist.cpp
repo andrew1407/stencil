@@ -8,6 +8,7 @@ namespace stencil::gui {
 
   // §12.1: the persisted document is the DISPLAYED conversation, not chatHistory (the model's view); it travels to every surface.
   QJsonObject ChatSessionController::buildActiveChatDoc() const {
+    if (holdOwnChat) return heldDoc;   // §6c: a shared transcript is never saved as this editor's
     QJsonArray messages;
     for (const MirrorRow& r : chatMirrorLog) {
       // Muted rows and in-card notes are not conversation.
@@ -24,6 +25,7 @@ namespace stencil::gui {
   }
 
   void ChatSessionController::restoreChatFromDoc(const QJsonObject& doc) {
+    if (holdOwnChat) { heldDoc = doc; return; }   // a shared chat shows: this project's waits (§6c)
     resetChatState();
     if (chatDock) chatDock->clearConversation();
     // parseChatDoc launders the machinery on read (§12.1); both surfaces are fed from this loop (browser chatPersistence seedHistory parity).

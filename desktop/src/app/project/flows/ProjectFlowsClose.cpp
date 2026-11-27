@@ -35,7 +35,7 @@ namespace stencil::gui {
     if (host.activeProjectId != id || (!serverId.isEmpty() && w.remote.session->getLink().id != serverId)) return;
     // The work on screen stays with the project, as when a fresh editor replaces it.
     if (!host.incognito && host.findProject(id.toStdString())) host.saveToActiveProject();
-    resetToBlankEditor();
+    leaveToBlankEditor();
     w.notify->success(QStringLiteral("Closed \"%1\"").arg(name));
   }
 

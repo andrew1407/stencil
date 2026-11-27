@@ -61,6 +61,13 @@
     white-space: nowrap;
     cursor: pointer;
 }
+/* Greyed as every control is while it cannot act (a viewer guest's host project, contracts/pair §6b). */
+.controls .blank-color-btn:disabled {
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
+    cursor: not-allowed;
+}
+.controls .blank-color-btn:disabled .blank-color-swatch { opacity: 0.5; }
 .blank-color-swatch {
     width: 30px;
     height: 22px;
@@ -68,4 +75,9 @@
     border: 1px solid var(--border-main);
     display: inline-block;
     flex: 0 0 auto;
+}
+
+/* A finger needs a taller target than a pointer: a toolbar checkbox's label is 16 px tall (user report). */
+@media (hover: none) and (pointer: coarse) {
+    #controls-body .ctrl-section-row > label:has(> input[type="checkbox"]) { min-height: 32px; }
 }

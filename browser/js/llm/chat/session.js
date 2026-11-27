@@ -12,9 +12,10 @@ import { mediaAdapters } from '../adapters/media.js';
 import { projectAdapters } from '../adapters/project.js';
 import { dialogAdapters } from '../adapters/dialog.js';
 import { editorAdapters } from '../adapters/editor.js';
+import { chatClearLock } from './hostAssistant.js';
 export { uniqueProjectName, resolveProjectByName } from '../projectNames.js';
-export { replyWithWarnings, EMPTY_REPLY_TEXT, settledReplyText, unreachableText, describeChatError }
-  from './reply.js';
+export { replyWithWarnings, EMPTY_REPLY_TEXT, settledReplyText, unreachableText, describeChatError, CHAT_TOAST_CHARS,
+  SPOKEN_ECHO_CHARS, truncateForToast, spokenEcho, closedTurnToast } from './reply.js';
 
 const CONTROLLERS = new WeakMap();
 
@@ -69,27 +70,52 @@ export const updateChatRow = (id, patch) => {
   emitChatLog();
   return row;
 };
+// One row leaves, the rest stay as they are (a shared transcript's oldest, past its cap); false when it is not there.
+export const removeChatRow = (id) => {
+  const at = chatRows.findIndex((r) => r.id === id);
+  if (at < 0) return false;
+  chatRows.splice(at, 1);
+  emitChatLog();
+  return true;
+};
 // A fresh conversation (the panel's Clear) empties the visible transcript everywhere.
 export const clearChatLog = () => {
   chatRows.length = 0;
   emitChatLog();
 };
-// The ONE clear-conversation path every entry point shares: controller state, the visible
-// transcript (emptying it deletes the §12 persisted copy), and the composer chips.
+// The ONE clear-conversation path: controller state, the transcript (its §12 saved copy with it) and the composer
+// chips. '' once cleared; while a paired host's transcript shows (contracts/pair §6c), why it was not.
 export const clearSharedConversation = (app) => {
+  const why = chatClearLock();
+  if (why) return why;
   peekChatController(app)?.clearConversation();
   clearChatLog();
   publish(CHAT_ATTACHMENTS_EVENT);
+  return '';
 };
 // Test seam: drop the rows AND the subscribers.
 export const resetChatLog = () => {
-  chatRows.length = 0; chatRowListeners.clear(); chatRowSeq = 0; turnInFlight = false;
+  chatRows.length = 0; chatRowListeners.clear(); turnEnds.clear(); chatRowSeq = 0; turnInFlight = false;
+  peerTurn = false; turnStop = null;
 };
+
+// Why this editor's own turns may change nothing now ('' when they may, contracts/pair §6b), and where a paired
+// guest's turns go instead while a host's shared chat shows (§6c) — both set by llm/chat/pairChat.js.
+let editGuard = () => '';
+let sendElsewhere = null;
+export const setChatEditGuard = (fn) => { editGuard = typeof fn === 'function' ? fn : () => ''; };
+export const setChatSendElsewhere = (fn) => { sendElsewhere = typeof fn === 'function' ? fn : null; };
 
 // One conversation, one turn: runLoggedChatTurn owns this single flag, so every entry point
 // reads the same truth and cannot start a second turn on the same log.
 let turnInFlight = false;
+// The running turn's Stop, and whether it answers a paired guest (§6c): no surface began that one, so its Stop is here.
+let turnStop = null, peerTurn = false;
 export const chatTurnInFlight = () => turnInFlight;
+export const peerTurnInFlight = () => turnInFlight && peerTurn;
+export const stopChatTurn = () => { const had = !!turnStop; turnStop?.abort(); return had; };
+const turnEnds = new Set();
+export const onChatTurnEnd = (fn) => { turnEnds.add(fn); return () => turnEnds.delete(fn); };
 
 // Each failure is reported separately so one bad file doesn't lose the rest. Files past the
 // §7 cap are counted, not thrown — `onCapped` fires ONCE per batch.
@@ -131,62 +157,24 @@ export const requeueRowAttachments = (controller, attachments = []) => {
   return n;
 };
 
-// Shared provider-status probe: the panel gear and the context-menu gear show the same dot.
-// The last probe is cached, keyed by the settings that produced it, with a short TTL.
-export const PROBE_TTL_MS = 15_000;
-const settingsKey = (s) => [s?.provider, s?.baseUrl, s?.model, s?.serverUrl].join('|');
-let probeEntry = null;
-export const cacheProbe = (settings, probe) => {
-  probeEntry = { key: settingsKey(settings), at: Date.now(), probe };
-};
-export const cachedProbe = (settings, now = Date.now()) => {
-  if (!probeEntry || probeEntry.key !== settingsKey(settings) || now - probeEntry.at > PROBE_TTL_MS) return null;
-  return probeEntry.probe;
-};
-export const forgetProbe = () => { probeEntry = null; };
-// probe → the .conn-status class suffix (null/in-flight = amber "connecting"). Pure.
-export const probeStatusClass = (probe) => (!probe ? 'connecting' : probe.ok ? 'connected' : 'error');
-
-
 // Only shapes the result ({ ok, kind, text, entry, error }), so the panel and the
 // context-menu chat can't drift apart.
-export const runChatTurn = async (controller, text, { signal, settings } = {}) => {
+export const runChatTurn = async (controller, text, { signal, settings, refuseEdits = '', attachments } = {}) => {
   try {
-    const entry = await controller.send(text, { signal });
+    const entry = await controller.send(text, { signal, refuseEdits, attachments });
     return { ok: true, text: settledReplyText(entry), entry };
   } catch (err) {
     return { ok: false, error: err, ...describeChatError(err, settings) };
   }
 };
 
-// A turn's outcome shortened for a notification balloon (a turn that lands while
-// the surface is closed must not vanish silently — both surfaces toast it).
-export const CHAT_TOAST_CHARS = 90;
-// A SPOKEN prompt is echoed back far shorter: 90 characters of a dictated paragraph made the
-// balloon a wall of text over the canvas (user report).
-export const SPOKEN_ECHO_CHARS = 34;
-export const truncateForToast = (text, max = CHAT_TOAST_CHARS) =>
-  (text.length > max ? `${text.slice(0, max - 1)}…` : text);
-// What the "Sent" balloon shows of a spoken prompt: its opening words, on ONE line
-// (dictation carries no newlines of its own, but a composer's typed prefix can).
-export const spokenEcho = (text) =>
-  truncateForToast(String(text ?? '').replace(/\s+/g, ' ').trim(), SPOKEN_ECHO_CHARS);
-
-// Returns null when nothing should be said — an abort is the user's own doing.
-export const closedTurnToast = (res) => {
-  if (!res || res.kind === 'abort') return null;
-  if (res.kind === 'busy') return { text: res.text, type: 'info' };
-  if (!res.ok) return { text: truncateForToast(`Assistant failed — ${res.error?.message ?? res.text ?? ''}`), type: 'fail' };
-  const made = res.entry?.results?.length || 0;
-  const images = made ? ` (${made} image${made === 1 ? '' : 's'})` : '';
-  // The reply as the transcript shows it, so a wordless turn says something here too.
-  return { text: truncateForToast(`Assistant finished${images} — ${settledReplyText(res.entry)}`), type: 'ok' };
-};
-
 // One LOGGED turn, shared by both chat surfaces: the user row plus a pending row, an
 // AbortController for Stop, the patch, then cleanup. Never throws; hooks carry the deltas.
 // A turn already running refuses this one before it logs a row; begin and cleanup never run.
-export const runLoggedChatTurn = async (controller, text, { settings, begin, onResult, cleanup } = {}) => {
+// `by` names a paired guest's message in a shared chat, `attachments` its pictures (its row shows each `thumb`), and
+// no Retry re-runs it as this user's own; `refuseEdits` (else the edit guard's) keeps the plan from running.
+export const runLoggedChatTurn = async (controller, text, { settings, begin, onResult, cleanup, by = '', attachments = [], refuseEdits = editGuard() } = {}) => {
+  if (sendElsewhere && !by) return sendElsewhere(text, { onResult, cleanup, controller });
   if (turnInFlight || controller?.busy) {
     const error = chatBusyError();
     const res = { ok: false, error, kind: 'busy', text: error.message };
@@ -194,27 +182,32 @@ export const runLoggedChatTurn = async (controller, text, { settings, begin, onR
     return res;
   }
   turnInFlight = true;
+  peerTurn = !!by;
   // The queue is read BEFORE the send drains it, so the images ride the user's own
   // row (they are the user's, not the assistant's).
-  appendChatRow({ role: 'user', text, attachments: attachmentPreviews(controller) });
+  appendChatRow({ role: 'user', text, attachments: by ? attachments.map(({ name, thumb, dataUrl }) => ({ name, kind: 'image', dataUrl: thumb || dataUrl })) : attachmentPreviews(controller), ...(by ? { by } : {}) });
   const pending = appendChatRow({ role: 'assistant', text: '…', pending: true });
   const abort = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  turnStop = abort;
   begin?.(abort);
   try {
-    const res = await runChatTurn(controller, text, { signal: abort?.signal, settings });
+    const res = await runChatTurn(controller, text, { signal: abort?.signal, settings, refuseEdits, attachments });
     updateChatRow(pending.id, res.ok
       ? { pending: false, text: res.text, results: res.entry.results, ask: res.entry.ask || null, askPreviews: res.entry.askPreviews || [] }
-      : { pending: false, text: res.text, error: true, retryText: text,
+      : { pending: false, text: res.text, error: true, retryText: by ? '' : text,
         card: res.kind === 'unreachable' || res.kind === 'expired',
         reconnect: res.kind === 'expired' ? (res.serverUrl || '') : null });
     onResult?.(res);
     return res;
   } finally {
     turnInFlight = false;   // cleared BEFORE cleanup: a surface may send again from it
+    peerTurn = false;
+    turnStop = null;
+    for (const fn of [...turnEnds]) fn();
     // Belt and braces: NO row may be left spinning — a forever-pending bubble is the one
     // outcome the user cannot recover from (they cannot even retry).
     if (chatLog().some((r) => r.id === pending.id && r.pending)) {
-      updateChatRow(pending.id, { pending: false, error: true, retryText: text,
+      updateChatRow(pending.id, { pending: false, error: true, retryText: by ? '' : text,
         text: 'Error: the turn ended without an answer.' });
     }
     cleanup?.();

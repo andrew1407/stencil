@@ -2548,6 +2548,102 @@
         "font-family": "system-ui, sans-serif"
       },
       "text": "No pinned images yet. Open the popup on any page and pin an image with the 📌 button."
+    },
+    {
+      "path": ":root/footer[1]",
+      "tag": "footer",
+      "classes": "about",
+      "style": {
+        "display": "grid",
+        "color": "rgb(107, 113, 128)",
+        "border-color": "rgb(212, 216, 226) rgb(107, 113, 128) rgb(107, 113, 128)",
+        "border-width": "1px 0px 0px",
+        "font-size": "11px",
+        "font-family": "system-ui, sans-serif",
+        "align-items": "center"
+      }
+    },
+    {
+      "path": ":root/footer[1]/span[1]",
+      "tag": "span",
+      "classes": "about-version",
+      "style": {
+        "display": "block",
+        "color": "rgb(107, 113, 128)",
+        "border-color": "rgb(107, 113, 128)",
+        "font-size": "11px",
+        "font-family": "system-ui, sans-serif"
+      },
+      "text": "v<version>"
+    },
+    {
+      "path": ":root/footer[1]/span[2]",
+      "tag": "span",
+      "classes": "about-eco",
+      "style": {
+        "display": "block",
+        "color": "rgb(124, 58, 237)",
+        "border-color": "rgb(124, 58, 237)",
+        "font-size": "13px",
+        "font-weight": "700",
+        "font-family": "system-ui, sans-serif"
+      },
+      "text": "DichES"
+    },
+    {
+      "path": ":root/footer[1]/span[3]",
+      "tag": "span",
+      "classes": "about-repo",
+      "style": {
+        "display": "flex",
+        "color": "rgb(107, 113, 128)",
+        "border-color": "rgb(107, 113, 128)",
+        "font-size": "11px",
+        "font-family": "system-ui, sans-serif",
+        "align-items": "center"
+      }
+    },
+    {
+      "path": ":root/footer[1]/span[3]/a[1]",
+      "tag": "a",
+      "classes": "about-link",
+      "style": {
+        "display": "block",
+        "color": "rgb(107, 113, 128)",
+        "border-color": "rgb(107, 113, 128)",
+        "font-size": "12px",
+        "font-family": "system-ui, sans-serif"
+      },
+      "text": "source code"
+    },
+    {
+      "path": ":root/footer[1]/span[3]/button[1]",
+      "tag": "button",
+      "classes": "about-copy",
+      "style": {
+        "display": "flex",
+        "color": "rgb(107, 113, 128)",
+        "border-color": "rgb(107, 113, 128)",
+        "border-radius": "4px",
+        "font-size": "14px",
+        "font-family": "Arial",
+        "text-align": "center",
+        "justify-content": "center",
+        "align-items": "center"
+      }
+    },
+    {
+      "path": ":root/footer[1]/span[3]/button[1]/svg[1]",
+      "tag": "svg",
+      "classes": "ic ic-link",
+      "style": {
+        "display": "block",
+        "color": "rgb(107, 113, 128)",
+        "border-color": "rgb(107, 113, 128)",
+        "font-size": "14px",
+        "font-family": "Arial",
+        "text-align": "center"
+      }
     }
   ]
 }

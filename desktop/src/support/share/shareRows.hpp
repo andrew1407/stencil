@@ -2,6 +2,7 @@
 // A project's "Copy entries ›" — its name, stencil:// links, layout and whole project — and "Copy image ›"
 // — Current / No lines / Original — (browser ui/share/projectMenu.js copyMenuItems). The projects
 // row menu and the name chip's menu build their rows here, so labels, icons and order agree.
+#include "PairConfig.hpp"
 #include "deepLink.hpp"
 #include "iconSet.hpp"
 #include "menuReveal.hpp"
@@ -55,7 +56,7 @@ namespace stencil::support {
   inline QHash<ShareItem, QString> projectShareTexts(const QString& name, const QString& source,
                                                      const QString& serverUrl, const QString& remoteId) {
     static constexpr ShareItem LINK_ITEMS[] = {ShareItem::LINK_NAME, ShareItem::LINK_SOURCE, ShareItem::LINK_SERVER};
-    const bool onServer = !serverUrl.isEmpty() && !remoteId.isEmpty();
+    const bool onServer = !serverUrl.isEmpty() && !remoteId.isEmpty() && !stencil::net::pair::isPairAddress(serverUrl);
     QHash<ShareItem, QString> text;
     if (!name.trimmed().isEmpty()) text.insert(ShareItem::NAME, name.trimmed());
     for (const auto& link : gui::deepLink::projectShareLinks(onServer ? QString() : name, source, serverUrl, remoteId))

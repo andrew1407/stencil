@@ -47,8 +47,9 @@ COPY cli/ ./cli/
 # and the LLM prompt/registry/providers), so those files must be in the build context too.
 COPY common/config/ ./common/config/
 # Zig fetches the pinned stb_image dependency on demand (needs network). A musl target links
-# statically, as the release archives do.
-RUN cd cli && zig build -Doptimize=ReleaseFast -Dstrip=true -Dtarget="$(cat /zig-arch)-linux-musl"
+# statically, as the release archives do. -Dpair=false: this image drives the CLI headless, so the
+# console's WebRTC pairing (libdatachannel, usrsctp, libjuice, mbedTLS) is neither fetched nor linked.
+RUN cd cli && zig build -Doptimize=ReleaseFast -Dstrip=true -Dpair=false -Dtarget="$(cat /zig-arch)-linux-musl"
 
 # ---- Stage 2: build the Rust MCP server ------------------------------------
 # On Alpine the target is musl, so the server links statically too.

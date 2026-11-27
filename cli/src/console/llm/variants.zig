@@ -9,6 +9,7 @@ const llm = @import("../../llm.zig");
 const layout_mod = @import("../../media/layout.zig");
 const Session = @import("../session.zig").Session;
 const planOps = @import("planOps.zig");
+const pairPictures = @import("../handlers/pair/pictures.zig");
 const resolvePlanCrop = planOps.resolvePlanCrop;
 const rotateQuarters = planOps.rotateQuarters;
 const filterArg = planOps.filterArg;
@@ -152,13 +153,13 @@ pub fn renderVariant(session: *Session, io: std.Io, v: llm.Variant, stem: []cons
     for (pending.items) |p| {
         rasterizeVariantLines(gpa, rendered, p.json, steps.items[@min(p.steps_start, steps.items.len)..]);
     }
-    const out = rendered.*;
     // The same page-label derivation the session header / wrote lines share.
-    const label = pipeline.pageLabelAlloc(gpa, page_size, page_w, page_h, out.width, out.height) catch return;
+    const label = pipeline.pageLabelAlloc(gpa, page_size, page_w, page_h, rendered.width, rendered.height) catch return;
     defer gpa.free(label);
     const path = gpa.print("variant-{s}.png", .{stem}) catch return;
     defer gpa.free(path);
-    pipeline.writeOutputLabeled(gpa, io, out, path, .png, label) catch return;
+    pipeline.writeOutputLabeled(gpa, io, rendered.*, path, .png, label) catch return;
+    pairPictures.wrote(session, io, path); // §6c: a shared answer shows what it made
 }
 
 /// The variant's working image, or a printed error when no image exists yet.

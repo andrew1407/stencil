@@ -197,6 +197,26 @@ class MainWindowGuiTest : public QObject {
     open("drawn");
     checkPanels(win, "and back");
   }
+
+  // The bar's first opening, wrapped in a narrow window, shows its controls where they stand: the fill group a
+  // never-shown bar started with goes at once, not by a shrink that slid Deselect along its row (user report).
+  void theBarsFirstOpeningSlidesNoControl() {
+    const auto motion = withMotion();
+    MainWindow win(nullptr, false);
+    win.resize(1000, 800);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    CanvasWidget* canvas = openLoaded(win);
+    canvas->setLines({lineOf(20)});
+    canvas->selectLineByIndex(0);
+    QPushButton* deselect = nullptr;
+    for (auto* b : win.selectedLineBar->findChildren<QPushButton*>()) if (b->text().contains("Deselect")) deselect = b;
+    QVERIFY(deselect);
+    QTest::qWait(20);
+    const QPoint first = deselect->mapTo(win.selectedLineBar, QPoint());
+    QTest::qWait(500);
+    QCOMPARE(deselect->mapTo(win.selectedLineBar, QPoint()), first);
+  }
 };
 
 QTEST_MAIN(MainWindowGuiTest)

@@ -12,6 +12,7 @@ import { wireSelectionPanelControls } from './selectionPanel.js';
 import { wirePageAndDisplayControls } from './controls/pageAndDisplay.js';
 import { wireFormulaControls } from './controls/formula.js';
 import { wireToolbarButtons } from './controls/toolbarButtons.js';
+import { wireAssistantLock } from './controls/assistantLock.js';
 import { wireZoomControls } from './viewport/zoom.js';
 import { wireScrollPersist } from './viewport/scrollPersist.js';
 import { wireTheme } from './theme.js';
@@ -19,6 +20,7 @@ import { wireKeyboard } from './keys/keyboard.js';
 import { wireArrowPan } from './viewport/arrowPan.js';
 import { wireDropPaste } from './dropPaste.js';
 import { wireCanvasPointer } from './canvasPointer.js';
+import { wireViewerOvertake } from './pointer/viewerOvertake.js';
 import { wireSmoothZoom } from './viewport/smoothZoom.js';
 import { wireTypedWords } from './keys/typedWords.js';
 import { wireDrawDoublePress } from './keys/drawDoublePress.js';
@@ -37,6 +39,7 @@ export function wireControls(app) {
   wirePageAndDisplayControls(app);
   wireFormulaControls(app);
   wireToolbarButtons(app);
+  wireAssistantLock();
   wireZoomControls(app);
   wireScrollPersist(app);
   wireTheme(app);
@@ -49,6 +52,7 @@ export function wireControls(app) {
   wireCanvasScrollbars(document.getElementById('canvas-viewport'));
   wireScrollbarHover();
   wireCanvasPointer(app);
+  wireViewerOvertake(app);
   wireSmoothZoom(app);
   wireTypedWords(app);
   // Both orientation flights run on the quarter turn's clock, the canvas's zoom ease held off.

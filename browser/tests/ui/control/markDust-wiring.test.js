@@ -40,13 +40,15 @@ test('the veil hides the MARK, never the control around it', () => {
   const rule = animCss.slice(animCss.indexOf('.mark-forming {'));
   assert.match(rule, /@keyframes markForm \{ 0%, 6\d% \{ opacity: 0; \} 100% \{ opacity: 1; \} \}/,
     'the real mark waits until the motes have very nearly landed');
-  // A checkbox keeps its outline throughout: only the accent fill and the tick are the
-  // mark, so the veil suppresses those instead of the whole control's opacity.
+  // A checkbox keeps its outline throughout: only the accent fill and the tick are the mark. They fill in as
+  // the motes land (markFill), as the desktop's box swaps cell by cell, rather than fading the whole control
+  // (that would blink the border) or holding the box bare until a pop at the end.
   const box = rule.slice(rule.indexOf('input[type=checkbox].mark-forming'));
   const body = box.slice(0, box.indexOf('}'));
-  assert.match(body, /animation: none;/, 'no opacity fade — that would blink the border');
-  assert.match(body, /background-color: transparent;/);
-  assert.match(body, /background-image: none;/);
+  assert.match(body, /animation: markFill /, 'the fill comes in with the motes');
+  assert.doesNotMatch(body, /opacity/, 'no opacity fade — that would blink the border');
+  assert.match(animCss, /@keyframes markFill \{ 0%, \d+% \{ background-color: transparent; background-image: none; \} \}/,
+    'held back only at the start, then the box\'s own checked paint');
   assert.match(animCss.slice(animCss.indexOf('.mark-forming {')),
     /@media \(prefers-reduced-motion: reduce\) \{\s*\n\s*\.mark-forming \{ animation: none; \}/);
 });

@@ -25,7 +25,7 @@ export function createRowPlan(ctx) {
     const showServer = showsServer();
     const items = [];
     const opened = projectOpenedTable();
-    const all = store.list()
+    const all = store.list().map((m) => app.pairing?.links.withLink(m) ?? m)
       .filter((m) => !applySearch || prefs.matchRow(m.name, m.keywords, q))
       .filter((m) => filterMode() !== 'peer-open' || isPeerOpen(m))
       .filter((m) => filterMode() !== 'peer-closed' || !isPeerOpen(m));

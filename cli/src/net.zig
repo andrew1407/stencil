@@ -10,6 +10,7 @@ const job = @import("net/job.zig");
 const jobCall = @import("net/jobCall.zig");
 const pin = @import("net/pin.zig");
 const shown = @import("net/shown.zig");
+const pair_address = @import("pair/address.zig");
 
 // The host/authority split + SSRF guard live in host.zig; these are the names callers use.
 pub const Authority = host_guard.Authority;
@@ -58,6 +59,7 @@ fn guardHost(io: std.Io, url: []const u8, strict: bool) Error!void {
         report.err("could not parse a host from URL '{s}'\n", .{shown.of(&sb, url)});
         return Error.BlockedHost;
     };
+    try refusePair(host);
     if (isBlockedFetchHost(host, strict)) {
         report.err("refusing to fetch internal/blocked host '{s}'\n", .{host});
         return Error.BlockedHost;
@@ -69,10 +71,18 @@ fn guardHost(io: std.Io, url: []const u8, strict: bool) Error!void {
     }
 }
 
+/// A pair address (contracts/pair §7) is reached only through its pairing: never resolved or dialled.
+fn refusePair(host: []const u8) Error!void {
+    if (!pair_address.isPairHost(host)) return;
+    report.err("refusing to resolve '{s}' — a pair address is reached only through its pairing\n", .{host});
+    return Error.BlockedHost;
+}
+
 /// Refuse a collaboration server `serverTarget` (private admitted) blocks: the host as written, then
 /// EVERY address it resolves to — a literal to itself, a name once. The addresses returned are the
 /// ones to dial, so the address judged is the address reached.
 fn guardServer(io: std.Io, host: []const u8, out: []std.Io.net.IpAddress) Error!pin.Resolved {
+    try refusePair(host);
     if (isBlockedServerHost(host)) {
         report.err("refusing to connect to '{s}' — a link-local, metadata, multicast or reserved address is no server\n", .{host});
         return Error.BlockedHost;

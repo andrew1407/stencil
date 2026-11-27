@@ -101,17 +101,18 @@
    through the cloud (user report). */
 .mark-leaving { opacity: 0 !important; }
 @keyframes markForm { 0%, 62% { opacity: 0; } 100% { opacity: 1; } }
+/* A tick fills in as its motes land, as the desktop's box swaps cell by cell: held empty to the end, the
+   box blinked bare and then popped full (user report). */
 input[type=checkbox].mark-forming:checked, input[type=radio].mark-forming:checked,
-.ctx-check.mark-forming {
-    animation: none;
-    background-color: transparent;
-    background-image: none;
-}
+.ctx-check.mark-forming { animation: markFill var(--mark-ms, 213ms) linear both; }
+@keyframes markFill { 0%, 20% { background-color: transparent; background-image: none; } }
 @media (prefers-reduced-motion: reduce) {
     .mark-forming { animation: none; }
 }
 
-/* The cleared editor stays hidden while the dust falls, or the idle state reads as a second clear. */
+/* The cleared editor stays hidden while the dust falls, or the idle state reads as a second clear; held while the
+   selected-line bar leaves first (ui/motion/control/canvasLeave.js), the picture stays and only the card waits. */
+.canvas-viewport.canvas-holding .idle-create,
 .canvas-viewport.canvas-clearing .idle-create,
 .canvas-viewport.canvas-clearing #canvas,
 .canvas-viewport.canvas-clearing #canvas-overlay { opacity: 0; }

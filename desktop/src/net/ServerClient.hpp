@@ -3,6 +3,7 @@
 #include "connectionStore.hpp"
 #include "blockedRanges.hpp"
 #include "httpStatus.hpp"
+#include "RequestTransport.hpp"
 #include <QHostAddress>
 #include <QList>
 #include <QByteArray>
@@ -14,9 +15,7 @@
 #include <QStringList>
 #include <QVector>
 #include <functional>
-
-class QNetworkAccessManager;
-class QNetworkRequest;
+#include <memory>
 
 namespace stencil::net {
 
@@ -53,13 +52,13 @@ namespace stencil::net {
    public:
     // Expired (401/403) is deliberately not Error: the server is fine and the saved row is kept for re-sign-in.
     enum class Status { CONNECTING, CONNECTED, EXPIRED, ERROR };
-
     enum class GuardOutcome { COMMITTED, CONFLICT, FAILED };
-
     // Browser parity: ServerConnection.credentialKind. Admin has proven it can mint a session token.
     enum class CredentialKind { NONE, SESSION, ADMIN };
 
     explicit ServerClient(const QString& url);
+    // A client whose requests leave through `transport` (a pairing's tunnel) instead of QNAM.
+    ServerClient(const QString& url, std::unique_ptr<RequestTransport> transport);
     ~ServerClient();
 
     bool needsReauth() const { return status == Status::EXPIRED; }
@@ -75,6 +74,8 @@ namespace stencil::net {
     // blockedRanges `serverTarget` with allowPrivate on a literal host: a user may name a LAN or local
     // server, never a link-local, metadata, unspecified, multicast or reserved address.
     static bool isRefusedTarget(const QString& base);
+    // `https://<linkId>.pair.invalid` (net/pair/PairConfig.hpp): refused, never saved, never invited to.
+    static bool isPairAddress(const QString& base);
     // A server named by a name is judged by every address the name resolved to, as the CLI and the bot judge it.
     static bool refusesResolved(const QList<QHostAddress>& addresses) {
       for (const QHostAddress& a : addresses)
@@ -83,6 +84,7 @@ namespace stencil::net {
     }
 
     const QString& getBase() const { return base; }
+    TransportFeed* transportFeed() const { return transport->feed(); }
     const QString& getToken() const { return token; }
     // Outlives server restarts (a minted session token does not), so snapshot() persists it.
     const QString& getCredential() const { return credential; }
@@ -95,7 +97,7 @@ namespace stencil::net {
     static CredentialKind kindFromTag(const QString& tag);
 
     // Completions run on the GUI thread; callers guard captures with QPointer. After the client
-    // dies the reply is a no-op — the connection is bound to nam.
+    // dies the reply is a no-op — the connection is bound to its transport.
     void connectAsync(const QString& token, std::function<void(bool ok)> done,
                       CredentialKind hint = CredentialKind::NONE);
     void reconnectAsync(std::function<void(bool ok)> done);
@@ -116,17 +118,17 @@ namespace stencil::net {
                             std::function<void(bool ok, qint64 newVersion, bool conflict)> done);
     void updateProjectColorAsync(const QString& id, const QString& color, qint64 version,
                                  std::function<void(bool ok, qint64 newVersion, bool conflict)> done);
+    void updateProjectFieldsAsync(const QString& id, const QJsonObject& fields, qint64 version,
+                                  std::function<void(bool ok, qint64 newVersion, bool conflict)> done) {
+      putGuarded(id, fields, version, std::move(done));
+    }
     void updateProjectDescriptionAsync(const QString& id, const QString& description, qint64 version,
                                        std::function<void(bool ok, qint64 newVersion, bool conflict)> done) {
-      QJsonObject obj;
-      obj.insert("description", description);
-      putGuarded(id, obj, version, done);
+      updateProjectFieldsAsync(id, QJsonObject{{"description", description}}, version, std::move(done));
     }
     void updateProjectKeywordsAsync(const QString& id, const QStringList& keywords, qint64 version,
                                     std::function<void(bool ok, qint64 newVersion, bool conflict)> done) {
-      QJsonObject obj;
-      obj.insert("keywords", QJsonArray::fromStringList(keywords));
-      putGuarded(id, obj, version, done);
+      updateProjectFieldsAsync(id, QJsonObject{{"keywords", QJsonArray::fromStringList(keywords)}}, version, std::move(done));
     }
     void updateProjectNameAsync(const QString& id, const QString& name, qint64 version,
                                 std::function<void(bool ok, qint64 newVersion, bool conflict)> done);
@@ -150,8 +152,8 @@ namespace stencil::net {
 
    private:
     // `bearer` overrides the session token (invite mint); empty = token.
-    QNetworkRequest buildRequest(const QString& path, const QString& contentType,
-                                 const QString& bearer = QString()) const;
+    TransportRequest buildRequest(const QByteArray& method, const QString& path, const QByteArray& body,
+                                  const QString& contentType, const QString& bearer = QString()) const;
     // `retried` marks the one credential re-mint retry, so a refusal never mints twice.
     // `ifNoneMatch`: an ETag to revalidate against (a 304 answers unchanged); a re-minted retry drops it.
     void requestAsync(const QByteArray& method, const QString& path, const QByteArray& body,
@@ -162,7 +164,7 @@ namespace stencil::net {
     void putGuarded(const QString& id, QJsonObject obj, qint64 version,
                     std::function<void(bool, qint64, bool)> done);
 
-    QNetworkAccessManager* nam;
+    std::unique_ptr<RequestTransport> transport;
     QString base;
     QString token;
     QString credential;
@@ -186,6 +188,8 @@ namespace stencil::net {
     void connectSessionOnlyAsync(const QString& url, const QString& token, const SavedServer& saved,
                                  std::function<void(bool ok, QString err)> done);
     void disconnectFrom(const QString& url = QString());
+    // A client connected over its own transport; false (and it is deleted) when its base is live.
+    bool adopt(ServerClient* client);
     // QList::move semantics; emits changed() so the order persists. Browser: ConnectionManager.reorder().
     void reorder(int from, int to);
     // Callers guard `done`'s captures for their own lifetime.
@@ -219,7 +223,7 @@ namespace stencil::net {
     QStringList forgotten;
     // base → the saved credential snapshot() writes in place of a session-only one.
     QHash<QString, SavedServer> sessionOnly;
-    // Held so this manager's destruction takes their nam with them, severing the in-flight callback.
+    // Held so this manager's destruction takes their transport with them, severing the in-flight callback.
     QVector<ServerClient*> pending;
   };
 

@@ -3,6 +3,11 @@ import { rowLeave } from './rowMotion.js';
 import { rowLeaveDust, ITEM_DUST_MS } from '../../motion/surface/tiles.js';
 import { deleteRemoteProject as removeRemoteProject } from '../../../net/remoteSync.js';
 import { clearedToast } from '../../../core/project/transferController.js';
+import { isPairAddress } from '../../../net/urlRules.js';
+
+// A paired host's project is copied: only the host moves or deletes it.
+const toLocal = (app, meta) => (isPairAddress(meta.serverUrl)
+  ? app.projectTransfer.copyServerProjectToLocal(meta) : app.projectTransfer.moveProjectToLocal(meta));
 
 // The batch-select toolbar's actions, each through runBatch, which names partial failures —
 // a failed row comes back on the settle render and would otherwise look silently dropped.
@@ -83,7 +88,7 @@ export function wireBatchActions(deps) {
   batchBtns.moveLocal.addEventListener('click', async () => {
     if (!selected.size) return;
     if (!(await app.confirm(`Move ${selected.size} server project(s) to local? They will be removed from the server.`, { title: 'Move to local', confirmLabel: 'Move', confirmIcon: 'download' }))) return;
-    await runBatch(s => app.projectTransfer.moveProjectToLocal(s.meta), 'Moved to local', 'Could not move');
+    await runBatch(s => toLocal(app, s.meta), 'Moved to local', 'Could not move');
   });
   batchBtns.copyLocal.addEventListener('click', async () => {
     await runBatch(s => app.projectTransfer.copyServerProjectToLocal(s.meta), 'Copied to local', 'Could not copy');

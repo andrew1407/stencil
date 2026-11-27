@@ -1,38 +1,8 @@
-// Copying and opening (js/ui/chat/view.js): the exact text to the clipboard with an
-// execCommand fallback, the native menu kept where it belongs, and the surface hooks.
+// The row menu (js/ui/chat/view.js): Copy message hands the row's exact text to the clipboard helper
+// (its fallbacks are tests/ui/clipboard/), the native menu kept where it belongs, and the surface hooks.
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { docListeners, stubDom, menuOn, itemLabels, clickItem, wiredRow } from '../../helpers/chatRowMenuRig.js';
-
-// ── Copy ──
-test('copyChatText hands the EXACT text to the async clipboard API', async () => {
-  stubDom();
-  const { copyChatText } = await import('../../../js/ui/chat/view.js?rowmenu-copy');
-  const writes = [];
-  const nav = { clipboard: { writeText: async (t) => writes.push(t) } };
-  const text = 'multi\nline — reply © exact';
-  assert.strictEqual(await copyChatText(text, globalThis.document, nav), true);
-  assert.deepStrictEqual(writes, [text]);
-});
-
-test('copyChatText falls back to execCommand, and reports failure instead of lying', async () => {
-  const { body } = stubDom();
-  const { copyChatText } = await import('../../../js/ui/chat/view.js?rowmenu-copy2');
-  // No async API at all → the hidden-textarea path, with the exact text in it.
-  const cmds = [];
-  globalThis.document.execCommand = (c) => { cmds.push({ c, v: body.children.at(-1)?.value }); return true; };
-  assert.strictEqual(await copyChatText('fallback text', globalThis.document, {}), true);
-  assert.deepStrictEqual(cmds, [{ c: 'copy', v: 'fallback text' }]);
-  assert.strictEqual(body.children.length, 0, 'the scratch textarea is removed again');
-  // A rejecting writeText ALSO falls through to execCommand…
-  cmds.length = 0;
-  const nav = { clipboard: { writeText: async () => { throw new Error('denied'); } } };
-  assert.strictEqual(await copyChatText('second try', globalThis.document, nav), true);
-  assert.strictEqual(cmds[0].v, 'second try');
-  // …and when even that refuses, the caller hears `false` (that is what toasts).
-  globalThis.document.execCommand = () => false;
-  assert.strictEqual(await copyChatText('nope', globalThis.document, {}), false);
-});
 
 // ── Opening / gating ──
 test('right-click on a settled row opens the menu; Copy message copies that row\'s text', async () => {

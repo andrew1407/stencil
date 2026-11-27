@@ -2,6 +2,7 @@
 // The projects dialog's own furniture, grouped as plain value-type bags held by value — the batch
 // bar, the hover preview with its kebab shimmer, the press state a click/drag is decided from, and
 // the server listing's poll with the thumbnails fetched for its rows.
+#include <QHash>
 #include "LruCache.hpp"
 #include <QPixmap>
 #include <QPoint>
@@ -68,6 +69,18 @@ namespace stencil::gui {
     QString openServerId;
   };
 
+  // The pairing as this window lists it (contracts/pair §6a): a guest's host by address and name, the
+  // guest's local projects standing for a host project (local id → host id; the host row shows them),
+  // and a host's own pair address, whose listing is its own projects again.
+  struct ProjectsPairParts {
+    QString host, hostName, own;
+    QHash<QString, QString> linked;
+    bool viewer = false;   // the guest views (pair §6b): nothing it has goes to the host
+    bool operator==(const ProjectsPairParts& o) const {
+      return host == o.host && hostName == o.hostName && own == o.own && linked == o.linked && viewer == o.viewer;
+    }
+  };
+
   struct ProjectsListingParts {
     QTimer* remoteTimer = nullptr;
     bool remoteBusy = false;
@@ -76,6 +89,7 @@ namespace stencil::gui {
     // Keyed "serverUrl|id|version"; bounded because every edit anywhere bumps a version.
     LruCache<QString, QPixmap> remoteThumbs{128};
     QSet<QString> thumbInFlight;
+    ProjectsPairParts pair;
   };
 
 }  // namespace stencil::gui

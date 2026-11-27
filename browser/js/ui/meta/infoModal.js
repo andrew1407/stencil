@@ -2,6 +2,7 @@ import { StencilElement, hostTag, define, wireModalShell } from '../base.js';
 import INFO from '../../../../common/config/infoConfig.json' with { type: 'json' };
 import { icon } from '../icons.js';
 import { isKeyCombo, keysHtml, escapeHtml } from '../tip/content.js';
+import { aboutFooterHtml, wireAboutFooter } from '../about/footer.js';
 export class StencilInfoModal extends StencilElement {
   static inner() {
     return `
@@ -11,9 +12,9 @@ export class StencilInfoModal extends StencilElement {
                 <button class="app-modal-close btn-icon-text" id="info-close">${icon('x', { size: 14 })}<span>Close</span></button>
             </div>
             <div style="padding:12px 18px 6px;">
-                <input type="text" id="info-search" placeholder="Search controls…" style="width:100%;padding:8px 10px;border:1px solid var(--border-main);border-radius:6px;background:var(--input-bg);color:var(--input-text);font-size:13px;">
+                <input type="text" id="info-search" placeholder="Search controls…" style="width:100%;padding:8px 10px;border:1px solid var(--border-main);border-radius:6px;background-color:var(--input-bg);color:var(--input-text);font-size:13px;">
             </div>
-            <div class="settings-body" id="info-body"><!-- filled by JS --></div>
+            <div class="settings-body about-scroll" id="info-body"><div class="info-list"><!-- filled by JS --></div>${aboutFooterHtml()}</div>
         </div>
     `;
   }
@@ -25,6 +26,8 @@ export class StencilInfoModal extends StencilElement {
     const closeBtn = document.getElementById('info-close');
     const search = document.getElementById('info-search');
     const body = document.getElementById('info-body');
+    const list = body.querySelector('.info-list');
+    wireAboutFooter(body);
 
 // Every key-combo token becomes a keycap, the rest stays prose (mirrored by the desktop info dialog).
     const keyTermHtml = term => String(term).replace(/\s*\+\s*/g, '+')
@@ -46,7 +49,7 @@ export class StencilInfoModal extends StencilElement {
           html += `<div class="info-item shimmer"><span class="info-key">${keyTermHtml(k)}</span><span class="info-desc">${escapeHtml(d)}</span></div>`;
         });
       });
-      body.innerHTML = anyVisible ? html : '<div class="info-empty">No matching controls.</div>';
+      list.innerHTML = anyVisible ? html : '<div class="info-empty">No matching controls.</div>';
     }
 
     search.addEventListener('input', () => render(search.value));

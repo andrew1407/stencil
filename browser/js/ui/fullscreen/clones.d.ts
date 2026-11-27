@@ -8,8 +8,10 @@ export declare const clearFsControls: (fsControlsPanel: HTMLElement | null) => v
 /** Relay every interaction on a cloned control to its original, and mirror back; returns the unbind of the mirror listeners. */
 export declare function bindClonedControls(cloneRoot: HTMLElement, srcRoot: HTMLElement): () => void;
 
+/** Releases a points copy kept while one of its fields was typed in, refreshing nothing. */
+export declare const dropTypingHolds: () => void;
 /** Rebuild the fullscreen points list from the live `#coord-panel`, with re-prefixed ids. */
-export declare function populateFsPoints(fsPointsPanel: HTMLElement): void;
+export declare function populateFsPoints(fsPointsPanel: HTMLElement, wire?: ((copy: HTMLElement) => void) | null): void;
 
 /** Re-runs `refresh` at most once a frame while `isOn()`, after any row change under `body` (both coordinate-panel tabs). */
 export declare const followCoordBody: (body: Element | null, isOn: () => boolean, refresh: () => void) => void;

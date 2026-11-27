@@ -3,10 +3,11 @@ import { icon } from '../icons.js';
 import { fillState } from '../../core/layout.js';
 import { pointColorOf } from '../../core/draw/renderer.js';
 import { notify, cssColorParts, cssWithAlpha, writeColorPair, fillFromPair, NO_FILL } from '../../utils.js';
-import { dockAwayPoint } from '../motion/surface/motion.js';
-import { surfaceIn, surfaceOut, settleSurface } from '../motion/surface/surfaces.js';
 import { revealControls } from '../motion/control/revealControls.js';
-import { syncFsTriggers } from '../fullscreen/panels.js';
+import { dockAwayPoint } from '../motion/surface/motion.js';
+import { barIn, barOut } from './selectionBarMotion.js';
+import { syncFsTriggers } from '../fullscreen/triggers.js';
+import { fsBarIn, fsBarOut, fsBarSettle, fsBarShown } from '../fullscreen/selectionBar.js';
 import { THICKNESS_RANGE, POINT_SIZE_RANGE } from '../../core/settings/limits.js';
 import { applySelectionChange } from '../../core/line/selection.js';
 import { renderLinesList } from './lines/list.js';
@@ -118,25 +119,19 @@ export function showSelectionPanel(app, line) {
   const panel = document.getElementById('selection-panel');
   // Only on the hidden -> visible edge: re-populating an already-open bar (switching the
   // selected line) must not replay the gather.
-  const wasHidden = panel.style.display !== 'block';
-  panel.style.display = 'block';
-  if (wasHidden && !surfaceIn(panel, barDustPoint(panel), { belowChat: true })) settleSurface(panel);
+  barIn(panel, (closing) => barDustPoint(panel, closing));
   syncFsSelectionPanel(app, line);
   renderLinesList(app);
 }
 
-// Hide the selection panel and its fullscreen mirror.
+// Hide the selection panel and its fullscreen mirror; the docked bar's closing run while its space shuts, else null.
 export function hideSelectionPanels() {
   const selPanel = document.getElementById('selection-panel');
-  if (selPanel) {
-    if (selPanel.style.display === 'block') {
-      if (!surfaceOut(selPanel, barDustPoint(selPanel, /* closing */ true), { belowChat: true })) settleSurface(selPanel);
-    } else settleSurface(selPanel);
-    selPanel.style.display = 'none';
-  }
+  const run = selPanel ? barOut(selPanel, (closing) => barDustPoint(selPanel, closing)) : null;
   const fsPanel = document.getElementById('fs-selection-panel');
-  if (fsPanel) fsPanel.style.display = 'none';
+  if (fsPanel) fsBarOut(fsPanel);
   syncFsTriggers();
+  return run;
 }
 
 // Apply the locked-area fill from the selection panel controls; `commit:false` only previews.
@@ -149,7 +144,9 @@ export function syncFsSelectionPanel(app, line) {
   const fsPanel = document.getElementById('fs-selection-panel');
   if (!fsPanel) return;
   const isFS = document.body.classList.contains('fullscreen-mode');
-  if (!isFS || !line) { fsPanel.style.display = 'none'; return; }
+  if (!isFS) { fsBarSettle(fsPanel); return; }
+  if (!line) { fsBarOut(fsPanel); return; }
+  const wasHidden = !fsBarShown(fsPanel);
   // Always start at top:0; updateFsSelectionTop (called from show/hideControlsPanel) handles offset
   const fsCtrls = document.getElementById('fs-controls-panel');
   const ctrlsVisible = fsCtrls && fsCtrls.classList.contains('fs-panel-visible');
@@ -216,4 +213,7 @@ export function syncFsSelectionPanel(app, line) {
     });
   }
   fsPanel.querySelector('#fs-sel-deselect').addEventListener('click', () => app.deselectLine());
+  if (!wasHidden) return;
+  syncFsTriggers();   // placed over the canvas's columns before its entrance measures it
+  fsBarIn(fsPanel);
 }

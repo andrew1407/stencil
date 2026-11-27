@@ -78,3 +78,5 @@
     background: var(--msg-fill);
     border-bottom-left-radius: 0;   /* the tail's corner — see .chat-msg-user */
 }
+/* A paired guest's message in a host's shared chat: its sender above its words (contracts/pair §6c). */
+.chat-msg-by { font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 2px; }

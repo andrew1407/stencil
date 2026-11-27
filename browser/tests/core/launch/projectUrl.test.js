@@ -46,6 +46,9 @@ test('openProjectRef: a saved project by name, a server-only one by its link, el
     'a project not yet saved goes by its picture, as the title does');
   assert.equal(openProjectRef({ activeProjectId: 'p2', storage: { store }, remoteLink: null }), null);
   assert.equal(openProjectRef({ activeProjectId: null, storage: { store } }), null);
+  const pair = { address: 'https://abcd1234.pair.invalid', remoteId: 'r9' };
+  assert.equal(openProjectRef({ activeProjectId: null, storage: { store }, remoteLink: pair }), null,
+    'a host\'s project is never linked by its pair address');
 });
 
 // A window whose URL the writer reads and rewrites; `parent` is itself unless framed.

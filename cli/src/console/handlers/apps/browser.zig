@@ -1,6 +1,7 @@
 //! `/browser [url] [incognito]`: open the session in the browser app through the OS opener —
 //! a server project by reference, else the picture and its layout inline in the launch link.
 const std = @import("std");
+const pair = @import("../../../pair/pair.zig");
 const logo = @import("../../../app/logo.zig");
 const msg = @import("../../../app/messages.zig");
 const net = @import("../../../net.zig");
@@ -40,9 +41,10 @@ pub fn doBrowserWith(session: *Session, io: std.Io, arg: []const u8, launcher: L
 }
 
 /// The session as a launch payload: the active server project by reference, else the original
-/// picture (its source bytes, or a re-encode) with the current layout.
+/// picture (its source bytes, or a re-encode) with the current layout. A paired host's project
+/// goes inline: a pair address is never put in a link (contracts/pair §7).
 pub fn payloadJson(session: *Session, incognito: bool) ![]u8 {
-    if (session.hasRemote()) {
+    if (session.hasRemote() and !pair.isPairAddress(session.remote_url.?)) {
         return launch.payloadJson(session.gpa, .{
             .server = .{ .url = session.remote_url.?, .id = session.remote_id.?, .version = session.remote_version },
             .incognito = incognito,

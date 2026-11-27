@@ -290,7 +290,7 @@ up, **With Compare**.
 
 ![the download choices](img/export-menu.png)
 
-**Save Project** (`Ctrl+Shift+S`) writes the picture, its lines and its settings to one
+**Download Project** (`Ctrl+Shift+S`) writes the picture, its lines and its settings to one
 `.stencil` file — Shift+click leaves the theme out — and **Open Project** (`Ctrl+Shift+F`) reads
 one back. Once a project is tied to a file, the refresh button beside them keeps the two in step,
 saving each edit and picking up changes made to the file. The **Data** section copies, downloads
@@ -352,6 +352,34 @@ Everyone who has a server project open edits the same picture, and each person's
 on the others' screens by themselves.
 
 ![two people on one server project: a line drawn on the left appears on the right, a rectangle on the right appears on the left](img/coedit.gif)
+
+## Work together without a server
+
+**Pairing** (`Ctrl+Alt+P`) connects two Stencils directly. **Start hosting** shares the open
+project, or the ones you tick. Another tab of this browser is invited with one click on
+**Invite**; anyone else gets the code **Copy invite code** makes, pastes it under **Join**, and
+sends back the answer code their Stencil gives them, which you paste into **Let in**. Both
+windows show the same six-digit code, and from then on each person's changes appear on the
+other's screen, as on a server. **Disconnect** ends it, and each side keeps the project as its own.
+
+![the Pairing window hosting one guest, with the code both sides show](img/pair-modal.png)
+
+From then on the guest follows the host's editor: the picture the host shares opens on the guest by
+itself, and a line drawn on either side lands on the other.
+
+![two browsers paired: a line drawn on the left appears on the right, a rectangle on the right appears on the left](img/pair-coedit.gif)
+
+A guest joins as an **Editor** or a **Viewer**, as the host picks on the invite and can change in
+the guest's row at any time. A viewer sees everything the host does, but every control that would
+change the picture greys, its tip saying why, and the Pairing button names the role.
+
+![a viewer guest: the editing controls greyed, the Pairing button's tip saying it is connected as a viewer](img/pair-viewer.png)
+
+**Share the assistant chat** in the host's Pairing window hands its assistant to the guests: their own
+chat steps aside for the host's, and a request a guest sends is answered by the host's assistant. A
+viewer's request is answered without changing anything.
+
+![a viewer guest asking the host's assistant to turn the picture, answered with nothing changed](img/pair-chat.png)
 
 ## Describe the project
 

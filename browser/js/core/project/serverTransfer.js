@@ -6,11 +6,14 @@ import { buildExternalLaunchUrl } from '../launch/deepLink.js';
 import { requireConnection, createRemoteProject, saveRemoteProject } from '../../net/remoteSync.js';
 import { keptSource, storedSource } from './store/projectSources.js';
 import { dataUrlOfBlob } from './store/imageBlobs.js';
+import { isPairAddress } from '../../net/urlRules.js';
+import { assertHostWritable } from '../app/viewerLock.js';
 
 // A NEW server project from a local project's content under `name`; shared by move
 // (then links the local) and copy. Returns { link, proj, meta }.
 export async function createServerFromLocal(c, id, address, name = null) {
   const conn = requireConnection(c.getConnections(), address);
+  assertHostWritable(c.host, address);
   if (id === c.host.activeProjectId && !c.storage.temporary) c.storage.save();
   const proj = c.storage.store.get(id);
   if (!proj) throw new Error('Project not found');
@@ -61,8 +64,9 @@ export async function createServerFromLocal(c, id, address, name = null) {
 // Local → server: create on `address`, then LINK the local copy (editor + row stay). Returns the remote id.
 export async function moveProjectToServer(c, id, address) {
   const { link, proj, meta } = await createServerFromLocal(c, id, address);
-  const linkedMeta = { ...meta, id, address: link.address, remoteId: link.remoteId, remoteVersion: link.version };
-  c.storage.store.upsert(linkedMeta, proj.payload || {});
+  // A pairing's link lives in memory only (pair contract §7): the stored row keeps none.
+  if (isPairAddress(link.address)) c.host.pairing?.links.note(id, link, { own: true });
+  else c.storage.store.upsert({ ...meta, id, address: link.address, remoteId: link.remoteId, remoteVersion: link.version }, proj.payload || {});
   if (id === c.host.activeProjectId) {
     c.host.remoteLink = { address: link.address, remoteId: link.remoteId, version: link.version };
     c.host.updateProjectTitle();

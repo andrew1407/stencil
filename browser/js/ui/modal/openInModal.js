@@ -1,6 +1,8 @@
+import { isPairAddress } from '../../net/urlRules.js';
 import { StencilElement, hostTag, define, wireModalShell } from '../base.js';
 import { notify, openExternalUrl } from '../../utils.js';
 import { icon } from '../icons.js';
+import { copyText } from '../clipboard/text.js';
 import { OPEN_IN_DEFAULTS, loadOpenInConfig } from '../../config/openInConfig.js';
 import { encodeTelegramStartPayload, buildTelegramLink } from '../../core/launch/deepLink.js';
 import { openInLaunchPayloadResolved } from '../../core/launch/payload.js';
@@ -75,7 +77,7 @@ export class StencilOpenInModal extends StencilElement {
     // null = the live session, an id = a row of the projects list. Cleared on close.
     let targetId = null;
     const targetRemote = () => {
-      if (targetId == null) return app.remoteLink
+      if (targetId == null) return app.remoteLink && !isPairAddress(app.remoteLink.address)   // §7: a pairing is no server to hand off
         ? { address: app.remoteLink.address, remoteId: app.remoteLink.remoteId } : null;
       const meta = app.storage.store.getMeta(targetId);
       return (meta?.remoteId && meta?.address)
@@ -140,12 +142,8 @@ export class StencilOpenInModal extends StencilElement {
     });
 
     fallbackCopy?.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(fallbackCmds.textContent);
-        notify('Commands copied', 'ok');
-      } catch {
-        notify('Could not copy — select the text manually', 'fail');
-      }
+      if (await copyText(fallbackCmds.textContent)) notify('Commands copied', 'ok');
+      else notify('Could not copy — select the text manually', 'fail');
     });
 
     return { open, close };

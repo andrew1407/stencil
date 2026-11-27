@@ -1,5 +1,6 @@
 // The Assistant flyout's chat wiring. The flyout is not a list of .ctx-items: typing,
 // sending and executing a plan leave the menu open. `host` is the menu's own state.
+import { sharedProbe } from '../../llm/chat/hostAssistant.js';
 import { notify } from '../../utils.js';
 import { attachVoiceDust } from '../dust/voiceDust.js';
 import { loadLlmSettings, serverBearerToken, withSessionKey } from '../../llm/settings.js';
@@ -7,16 +8,17 @@ import { probeProvider } from '../../llm/client.js';
 import { MAX_ATTACHMENTS, chatBusyError } from '../../llm/chat/controller.js';
 import {
   sharedChatController, peekChatController, runLoggedChatTurn, closedTurnToast, queueAttachments,
-  ATTACHMENT_CAP_NOTICE, cacheProbe, cachedProbe, probeStatusClass, chatLog, onChatLog,
-  clearSharedConversation, requeueRowAttachments, chatTurnInFlight,
+  ATTACHMENT_CAP_NOTICE, chatLog, onChatLog,
+  requeueRowAttachments, chatTurnInFlight,
 } from '../../llm/chat/session.js';
+import { cacheProbe, cachedProbe, probeStatusClass } from '../../llm/chat/probeCache.js';
 import {
   renderChatLog, chatAttachmentChips, wireInputSizer, wireChatSuggestions, wireChatMoreMenu,
   wireChatSideToggle, syncComposerControls, wireChatComposer, wireComposerVoice,
-  notifyAttachmentsChanged, CHAT_ATTACHMENTS_EVENT, wireChatRowMenu, chatRowMenuOpen,
+  notifyAttachmentsChanged, CHAT_ATTACHMENTS_EVENT, wireChatRowMenu, chatRowMenuOpen, clearTranscript,
 } from '../chat/view.js';
 import { subscribe } from '../../eventBus/appBus.js';
-import { wireStatusTip } from '../chat/statusTip.js';
+import { wireStatusTip, paintStatusRow } from '../chat/statusTip.js';
 
 export const wireCtxAssistantChat = (app, host, openChatPanel) => {
   const item = document.getElementById('ctx-assist-menu');
@@ -44,19 +46,19 @@ export const wireCtxAssistantChat = (app, host, openChatPanel) => {
   subscribe(CHAT_ATTACHMENTS_EVENT, renderAttachments);
   renderAttachments();
 
-  // The gear opens the panel's settings modal and closes the menu first (a modal behind a
-  // popup is unusable). Its dot mirrors the shared probe.
-  // The "…" shows the same status table on hover as the panel's (chat/statusTip.js).
+  // The gear closes the menu before opening the panel's settings modal (a modal behind a popup is unusable);
+  // the dot mirrors the shared probe, the "…" shows the panel's status table on hover (chat/statusTip.js).
   let lastProbe = null;
   const tip = wireStatusTip(item.querySelector('.ctx-assist-config'), () => lastProbe);
   const setDot = (probe) => {
     statusDot.className = `conn-status conn-status-${probeStatusClass(probe)}`;
     lastProbe = probe;
+    paintStatusRow(item.querySelector('.chat-more-status'), probe);
     tip.refresh();
   };
   const refreshDot = () => {
     const settings = loadLlmSettings();
-    const known = cachedProbe(settings);
+    const known = sharedProbe() || cachedProbe(settings);   // a paired host's assistant first (§6c)
     if (known) { setDot(known); return; }
     setDot(null);
     probeProvider(withSessionKey(settings), { getToken: (url) => serverBearerToken(app, url) })
@@ -156,7 +158,7 @@ export const wireCtxAssistantChat = (app, host, openChatPanel) => {
   // One controller, one log: both surfaces repaint.
   document.getElementById('ctx-assist-clear')?.addEventListener('click', () => {
     if (host.sending() || chatTurnInFlight()) return;
-    clearSharedConversation(app);
+    clearTranscript(app);
   });
   const voiceHooks = {
     isOn: () => !!voiceCtl?.isOn(),

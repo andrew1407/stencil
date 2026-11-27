@@ -7,11 +7,12 @@
 
 namespace stencil::gui {
 
-  void OpenImageDialog::setServerTargets(const QStringList& urls) {
+  void OpenImageDialog::setServerTargets(const QStringList& urls, const QStringList& labels, const QString& pick) {
     serverUrls = urls;
     target->clear();
     target->addItem(tr("Local (this computer)"), QString());
-    for (const QString& u : urls) target->addItem(u, u);
+    for (qsizetype i = 0; i < urls.size(); ++i) target->addItem(labels.value(i, urls[i]), urls[i]);
+    if (const int at = target->findData(pick); !pick.isEmpty() && at >= 0) target->setCurrentIndex(at);
     refreshTargetRow();
   }
 

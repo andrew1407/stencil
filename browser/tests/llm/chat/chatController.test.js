@@ -86,3 +86,16 @@ test('system prompt appends the §10 editor-settings block inside the op list (b
   assert.ok(sys.indexOf('{"op":"frame"') < sys.indexOf('{"op":"theme"'));
   assert.ok(sys.indexOf('{"op":"theme"') < sys.indexOf('If the user is only chatting'));
 });
+
+test('a turn whose edits are refused (a viewer\'s, contracts/pair §6b) runs none of its plan and says why', async () => {
+  const { controller, calls, exported } = makeController(makeClient(variantPlan));
+  const entry = await controller.send('make variants', { refuseEdits: 'You joined as a viewer.' });
+  assert.strictEqual(entry.reply, 'Two takes for you.', 'the answer still shows');
+  assert.deepStrictEqual(entry.results, []);
+  assert.deepStrictEqual(exported, [], 'no variant was exported');
+  assert.deepStrictEqual(calls.filter((c) => ['rotateLeft', 'crop', 'apply', 'load'].includes(c[0])), [], 'no op ran');
+  assert.ok(entry.warnings.includes('You joined as a viewer.'), 'the reason joins the reply');
+  const replayed = JSON.parse(controller.history.at(-1).text);
+  assert.deepStrictEqual([replayed.actions, replayed.variants], [[], []], 'the model is replayed no plan, so it never builds on edits not made');
+  assert.equal(replayed.reply, '[Not applied: You joined as a viewer.] My reply, none of it done: Two takes for you.', 'the fact leads, or the model trusts its own words');
+});

@@ -1,4 +1,6 @@
 #include "MainWindow.hpp"
+#include "PairController.hpp"
+#include "PairTarget.hpp"
 #include "SharedState.hpp"
 #include "ProjectTitleController.hpp"
 #include "CanvasWidget.hpp"
@@ -6,11 +8,13 @@
 #include "ServerClient.hpp"
 #include "ProjectFlows.hpp"
 #include "RemoteSession.hpp"
+#include <QJsonObject>
 #include <QToolButton>
 #include "menuReveal.hpp"
 #include "MenuShimmer.hpp"
 #include "iconSet.hpp"
 #include "SiblingWindows.hpp"
+#include "SourceOpener.hpp"
 
 // Picking a project's colour.
 
@@ -101,6 +105,7 @@ namespace stencil::gui {
 
   void ProjectFlows::setActiveBlankColor() {
     if (host.docSource.blankColor.isEmpty() || !w.canvas->hasImage()) return;  // blanks only
+    if (w.viewerRefused && w.viewerRefused()) return;   // before the picker opens for nothing
     QColor init(host.docSource.blankColor);
     if (!init.isValid()) init = QColor("#ffffff");
     // Qt's own dialog, anchored on the Blank swatch button.
@@ -113,6 +118,10 @@ namespace stencil::gui {
   // Dialog-free; shared with the assistant's §10 blankColor op.
   void ProjectFlows::applyBlankColor(const QColor& c) {
     if (host.docSource.blankColor.isEmpty() || !w.canvas->hasImage() || !c.isValid()) return;  // blanks only
+    if (QColor(host.docSource.blankColor).name() == c.name()) return;   // its colour already: nothing to redraw or send
+    if (w.viewerRefused && w.viewerRefused()) return;
+    // On a host's blank only the colour goes: the host redraws its own picture (§6a, PairHostStore).
+    const bool guest = pairTarget::hostOwns(w.pairing.get(), w.remote.session->getLink().address);
     // KEEPING the drawn lines (a separate overlay).
     const core::Lines keep = w.canvas->getLines();
     QImage img(w.canvas->imageWidth(), w.canvas->imageHeight(), QImage::Format_RGB32);
@@ -122,7 +131,6 @@ namespace stencil::gui {
     if (!keep.empty()) w.canvas->setLines(keep);
     host.docSource.blankColor = c.name();
     w.canvas->setBlankPage(true);  // loadFromImage reset the flag; still a blank
-    // Persist into the local project's meta + raster; a server-linked session pushes on the next Save.
     if (Project* pr = host.findProject(host.activeProjectId.toStdString())) {
       pr->meta.blankColor = host.docSource.blankColor.toStdString();
       pr->meta.blank = true;
@@ -130,6 +138,19 @@ namespace stencil::gui {
       SharedState::instance().saveProjects(w.window);
     }
     w.refreshActions();
+    // A linked project's picture is replaced in place, a paired host's through its own guest (§6a).
+    const RemoteLink& link = w.remote.session->getLink();
+    stencil::net::ServerClient* hostConn = guest && w.remote.conns() ? w.remote.conns()->find(link.address) : nullptr;
+    QPointer<QWidget> self(w.window);
+    if (hostConn) {
+      const QString id = link.id, n = c.name();
+      w.remote.session->putMetaAsync(hostConn, link.address, id,
+          [hostConn, id, n](qint64 version, std::function<void(bool, qint64, bool)> cb) {
+            hostConn->updateProjectFieldsAsync(id, QJsonObject{{"blankColor", n}}, version, std::move(cb));
+          }, {}, [this, self](bool ok, qint64) { if (self && !ok) w.notify->error("Could not set the blank's colour on the host"); });
+    } else if (!guest && !link.address.isEmpty()) {
+      w.parts.sourceOpener.replaceServerOriginal([this, self] { if (self) host.saveToActiveProject(); }, c.name());
+    }
   }
 
   void ProjectFlows::setProjectColorById(const QString& id, const QString& serverUrl,
@@ -156,6 +177,7 @@ namespace stencil::gui {
     if (!pr) { if (done) done(false); return; }
     pr->meta.color = norm->toStdString();
     SharedState::instance().saveProjects(w.window);
+    if (w.pairing) w.pairing->localMetaChanged(id);
     SiblingWindows::refreshDockMenu(host.projectList);
     w.notify->success(norm->isEmpty() ? QStringLiteral("Color reset to theme default")
                                      : QString("Color set to %1").arg(*norm));

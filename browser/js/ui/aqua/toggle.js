@@ -9,8 +9,8 @@ import { swapAquaLogo, aquaFavicon } from './logo.js';
 import { setAquaIcons } from './icons.js';
 import { paintAquaImage } from './image.js';
 
-// The preset the word sets, as webcore's sets Gray: the user may pick another while it is on.
-export const AQUA_ACCENT = 'blue';
+// The preset the word sets, as webcore's sets Gray: the user may pick another while it is on (config/aqua.json `look`).
+export const AQUA_ACCENT = AQUA.look.accent;
 
 const GEL_NAMES = Object.freeze(Object.keys(gelTokens(null)));
 const paintGel = (doc, { hex, dark }) => {
@@ -22,7 +22,7 @@ const paintGel = (doc, { hex, dark }) => {
 export const aquaSkin = createSkinSession({
   name: SKIN_NAME,
   // Sliding and Blue: the user's own once the word is typed (desktop toggleSkin).
-  look: { motion: { mode: 'slide' }, accent: AQUA_ACCENT },
+  look: AQUA.look,
   offToast: OFF_TOAST,
   favicon: aquaFavicon,
   scene: { imageName: IMAGE_NAME, projectName: PROJECT_NAME, image: AQUA.image, wordLines,

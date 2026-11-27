@@ -1,4 +1,6 @@
 #include "MainWindow.hpp"
+#include "PairController.hpp"
+#include "PairTarget.hpp"
 #include "SharedState.hpp"
 #include "DescriptionDialog.hpp"
 #include "KeywordsDialog.hpp"
@@ -72,12 +74,19 @@ namespace stencil::gui {
     }
     if (!applyLocal()) return;
     SharedState::instance().saveProjects(w.window);
+    if (w.pairing) w.pairing->localMetaChanged(id);   // a hosted project's guests see it too
     w.notify->success(what + (cleared ? QStringLiteral(" cleared") : QStringLiteral(" saved")));
   }
 
   // The linked project adopts only its own version bump, so a peer's edit meanwhile still reloads.
   void ProjectFlows::putServerMeta(const QString& serverUrl, const QString& id, const QString& what,
                                    MetaPut put, const QString& saved, MetaLanded landed) {
+    // A viewer guest's host answers 403: nothing is sent, and the row says why (contracts/pair §6b).
+    if (const QString why = pairTarget::viewerRefusal(w.pairing.get(), serverUrl); !why.isEmpty()) {
+      w.notify->info(why);
+      if (landed) landed(false, 0);
+      return;
+    }
     stencil::net::ServerClient* c = w.remote.session->requireClient(serverUrl);
     if (!c) {
       if (landed) landed(false, 0);
@@ -109,6 +118,7 @@ namespace stencil::gui {
     // Downloads use projectBaseName(), so there is no separate image name.
     SharedState::instance().saveProjects(w.window);
     SiblingWindows::refreshDockMenu(host.projectList);
+    if (w.pairing) w.pairing->localMetaChanged(id);
     if (host.activeProjectId == id) w.projectTitle->updateProjectTitle();
     w.notify->success(QString("Renamed to \"%1\"").arg(support::shortName(name)));
     return true;

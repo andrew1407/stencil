@@ -54,6 +54,8 @@ namespace stencil::gui {
     void buildConnectBatchBar(QVBoxLayout* root);
     void buildConnectionList(QVBoxLayout* root);
     void rebuildList();
+    // The manager's servers in order, its pairing links left out: a pairing has its own window.
+    QStringList serverUrls() const;
     // `rowIndex` is the drag-reorder slot.
     void addConnectionRow(const QString& url, int rowIndex);
     void addConnectionRowActions(QHBoxLayout* h, const QString& url,

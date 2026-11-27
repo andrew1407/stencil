@@ -20,7 +20,7 @@ namespace stencil::gui {
       return;
     }
     const QString suggested = w.projectHost.projectBaseName() + ".stencil";
-    const QString path = showSaveDialog(&w, "Save project", suggested,
+    const QString path = showSaveDialog(&w, "Download project", suggested,
                                         "Stencil project (*.stencil)");
     if (path.isEmpty()) return;
     const QByteArray out = w.buildStencilBytes();

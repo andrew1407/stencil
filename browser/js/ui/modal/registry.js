@@ -37,6 +37,12 @@ export const shellFor = (overlayId) => {
   return null;
 };
 
+// A window's opener living in another region (a toolbar button) is offered here by the region that
+// owns it, keyed by the window's overlay id; regions wire in document order, the toolbar first.
+const openers = new Map();
+export const offerOpener = (overlayId, btn) => { if (overlayId && btn) openers.set(overlayId, btn); };
+export const openerOf = (overlayId) => openers.get(overlayId) || null;
+
 // Close every open modal (optionally sparing one); returns the first shell closed. A
 // `stacked` window means two can be up at once; an `aside` one stays beside whatever opens.
 export const closeOpenModal = (except = null) => {

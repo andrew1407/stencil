@@ -161,6 +161,7 @@ export const DOCUMENTED = [
   'llm/sessionKey.d.ts',
   'llm/settings.d.ts',
   'llm/surface.d.ts',
+  'options/about.d.ts',
   'options/confirmDialog.d.ts',
   'options/pinRow.d.ts',
   'options/pins.d.ts',

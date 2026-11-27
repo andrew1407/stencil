@@ -13,6 +13,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QImage>
+#include <QLabel>
 #include <QLineEdit>
 #include <QScrollArea>
 #include <QToolButton>
@@ -35,6 +36,7 @@ int main(int argc, char** argv) {
   nameBar.accept = new QToolButton(&host);
   nameBar.cancel = new QToolButton(&host);
   nameBar.colorBtn = new QToolButton(&host);
+  nameBar.remoteBadge = new QLabel(&host);
   WindowActions acts;
   for (QAction** a : {&acts.projectColor, &acts.projectColorClear, &acts.description, &acts.keywords, &acts.links})
     *a = new QAction(&host);
@@ -66,6 +68,8 @@ int main(int argc, char** argv) {
           [](QToolButton*, const QColor&) {},
           [] { return false; },
           [&infoChanges] { ++infoChanges; },
+          {},
+          [](const QString&) { return QStringLiteral("Host · Mac"); },
       });
 
   title.updateProjectTitle();
@@ -120,18 +124,31 @@ int main(int argc, char** argv) {
                                  QStringLiteral("Shared"), QString(), 3);
   title.updateProjectTitle();
   check(host.windowTitle() == QString::fromUtf8("Shared — Stencil"), "a server link names the window");
-  check(nameBar.field->isEnabled() && scroll->property("remoteEditing").toBool(),
-        "…is renameable, and frames the canvas as a server session");
+  check(nameBar.field->isEnabled() && !scroll->property("remoteEditing").toBool(),
+        "…is renameable, and frames no canvas while it holds no picture");
   check(!acts.description->isEnabled(), "…but is not a saved local project");
 
-  remote.session->getLink().unbind();
   QImage page(40, 30, QImage::Format_RGB32);
   page.fill(Qt::white);
   canvas->loadFromImage(page);
   title.updateProjectTitle();
+  check(scroll->property("remoteEditing").toBool() && !scroll->property("pairEditing").toBool(),
+        "a server picture wears the one gold line");
+  check(!nameBar.remoteBadge->isHidden() && nameBar.remoteBadge->toolTip() == QLatin1String("Editing a project stored on http://127.0.0.1:1"),
+        "…and the gold badge names its server");
+  remote.session->getLink().bind(QStringLiteral("https://abcd1234.pair.invalid"), QStringLiteral("s1"),
+                                 QStringLiteral("Shared"), QString(), 3);
+  title.updateProjectTitle();
+  check(scroll->property("remoteEditing").toBool() && scroll->property("pairEditing").toBool(),
+        "a host's picture wears the double one");
+  check(!nameBar.remoteBadge->isHidden() && nameBar.remoteBadge->toolTip() == QString::fromUtf8("Editing a project shared by Host · Mac"),
+        "…and the badge names the host");
+
+  remote.session->getLink().unbind();
+  title.updateProjectTitle();
   check(host.windowTitle() == QString::fromUtf8("image — Stencil"), "an unsaved picture lends its name");
-  check(!nameBar.field->isEnabled() && !scroll->property("remoteEditing").toBool(),
-        "…read-only, and the server frame is gone");
+  check(!nameBar.field->isEnabled() && !scroll->property("remoteEditing").toBool() && nameBar.remoteBadge->isHidden(),
+        "…read-only, and the server frame and badge are gone");
 
   std::printf("\n%s (%d failure%s)\n", failures ? "FAILURE" : "SUCCESS", failures, failures == 1 ? "" : "s");
   return failures ? 1 : 0;

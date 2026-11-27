@@ -23,6 +23,11 @@ pub fn captureEnv(map: *const std.process.Environ.Map) void {
     parent_env = map;
 }
 
+/// One variable of the captured parent environment, null before main() captured it.
+pub fn parentVar(key: []const u8) ?[]const u8 {
+    return if (parent_env) |m| m.get(key) else null;
+}
+
 pub const RunError = std.process.RunError || std.mem.Allocator.Error || error{TimedOut};
 
 /// `std.process.run`, with the credentials taken out of the child's environment and the child

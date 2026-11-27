@@ -29,14 +29,20 @@ export declare const DOCK_SIDES: readonly ('left' | 'right' | 'top' | 'bottom')[
 export declare const dockZoneAt: (x: number, y: number, vw: number, vh: number, band?: number) => string | null;
 
 export interface GearProbe {
-  provider: string;
+  provider?: string;
   url?: string;
   model?: string;
-  ok: boolean;
+  /** null while a paired host has not yet said whether its assistant answers. */
+  ok: boolean | null;
   detail?: string;
+  /** Set while a paired host's assistant answers here (contracts/pair §6c), with that host's name. */
+  shared?: boolean;
+  host?: string;
 }
 
 export interface GearStatusRow { label: string; value: string; state?: string; }
 
 export declare const gearStatusRows: (probe: GearProbe | null | undefined) => GearStatusRow[];
 export declare const gearTipFootText: (probe: GearProbe | null | undefined) => string;
+/** The tooltip's facts in one line for the "…" menu on a touch screen; `note` is why Settings is greyed while shared. */
+export declare const statusLine: (probe: GearProbe | null | undefined) => { text: string; state: 'ok' | 'error' | 'connecting'; note: string };

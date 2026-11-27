@@ -22,6 +22,7 @@ export const chatComposerActionsHtml = ({ prefix, actionsClass, gearClass, trail
                 <span class="chat-more-wrap">
                     <button id="${prefix}-more-btn" class="btn-icon ${prefix}-abtn ${gearClass}" aria-haspopup="true" aria-expanded="false" aria-label="More actions">${icon('dots', { size: 14 })}<span id="${prefix}-status-dot" class="conn-status conn-status-connecting"></span></button>
                     <span class="chat-more-menu" id="${prefix}-more-menu" hidden>
+                        <span class="chat-more-status" role="status"></span>
                         <button id="${prefix}-voice" class="chat-more-item">${icon('mic', { size: 14 })}<span>Use voice input</span></button>
                         <button id="${prefix}-attach-btn" class="chat-more-item">${icon('image', { size: 14 })}<span>Add image</span></button>
                         <button id="${prefix}-clear" class="chat-more-item">${icon('trash', { size: 14 })}<span>Clear history</span></button>

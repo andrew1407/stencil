@@ -4,8 +4,8 @@
 import { createEditorState } from '../../../core/editorState.js';
 import { DEFAULT_PERIOD } from '../../../core/project/meta/projectPeriods.js';
 import { defaultSettings as llmDefaults } from '../../../llm/settings.js';
-import { DEFAULT_CONSOLE_SPEED, DEFAULT_DRAWING_ANIMATIONS, DEFAULT_MOTION_MODE, DEFAULT_MOTION_SPEED,
-  DEFAULT_MULTI_WINDOW } from '../../motion/motionPrefs.js';
+import { DEFAULT_CONSOLE_SPEED, DEFAULT_MOTION_SPEED, DEFAULT_MULTI_WINDOW } from '../../motion/motionPrefs.js';
+import { defaultMotionMode, defaultDrawing } from '../../skin/defaults.js';
 import { DEFAULT_SORT_MODE } from '../../projects/window/projectSort.js';
 import { SILENCE_MS_DEFAULT } from '../../../llm/voice/settings.js';
 import { DEFAULT_NOTIFY_CHANNEL } from '../../../core/settings/notifyChannel.js';
@@ -22,8 +22,8 @@ export const DEFAULTS = Object.freeze({
   'page-size': editor('pageSize'), 'unit-select': editor('unit'), 'image-filter': editor('imageFilter'),
   'line-style': editor('style'), 'compare-mode': editor('compareMode'), 'show-points': editor('showPoints'),
   'show-lines': editor('showLines'), 'allow-formulas': editor('allowFormulas'),
-  'vs-appearance': () => 'system', 'vs-style': editor('style'), 'vs-motion-mode': () => DEFAULT_MOTION_MODE,
-  'vs-draw-anim': () => DEFAULT_DRAWING_ANIMATIONS,
+  'vs-appearance': () => 'system', 'vs-style': editor('style'), 'vs-motion-mode': (el) => defaultMotionMode(el.ownerDocument),
+  'vs-draw-anim': (el) => defaultDrawing(el.ownerDocument),
   'vs-notify-channel': () => DEFAULT_NOTIFY_CHANNEL, 'vs-multi-window': () => DEFAULT_MULTI_WINDOW,
   'vs-motion-speed-value': () => DEFAULT_MOTION_SPEED.toFixed(2), 'vs-motion-speed': () => DEFAULT_MOTION_SPEED,
   'vs-console-speed-value': () => DEFAULT_CONSOLE_SPEED.toFixed(2), 'vs-console-speed': () => DEFAULT_CONSOLE_SPEED,

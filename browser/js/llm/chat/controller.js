@@ -14,6 +14,11 @@ export { CHAT_ATTACHMENTS_EVENT, EDGE_MAP_SENTENCE, HISTORY_LIMIT, MAX_ATTACHMEN
 // One turn at a time per conversation: a second send while one runs is refused, never queued.
 export const CHAT_BUSY_MESSAGE = 'The assistant is already answering — wait for the current turn';
 export const chatBusyError = () => Object.assign(new Error(CHAT_BUSY_MESSAGE), { busy: true });
+// What the model reads before a paired guest's words (§6c): never the host's answer to a card it holds open.
+export const GUEST_TURN_MARK = '[A paired guest\'s message, not the host\'s: a new request, never an answer to a question asked of the host] ';
+// A paired guest's pictures (§6c), `{ name, dataUrl }` already downscaled for the model (llm/chat/pairTurns.js), as
+// its own turn's attachments. `send`'s `attachments` carry them; the host's staged ones stay staged.
+const peerImages = (theirs) => theirs.slice(0, MAX_ATTACHMENTS).map((at) => splitDataUrl(at.dataUrl)).filter(Boolean);
 
 // getClient is re-read per send so settings changes take effect; savedServers is the §10 `connect` pool.
 export const createChatController = ({
@@ -154,14 +159,14 @@ export const createChatController = ({
     },
 
     // Typed LlmErrors and invalid-plan errors propagate as chat errors, never parsed as plans.
-    async send(text, { signal } = {}) {
+    async send(text, { signal, refuseEdits = '', attachments: theirs = [] } = {}) {
       if (inFlight) throw chatBusyError();
       inFlight = true;
-      try { return await turn(text, signal); } finally { inFlight = false; }
+      try { return await turn(text, signal, refuseEdits, theirs); } finally { inFlight = false; }
     },
   };
 
-  const turn = async (text, signal) => {
+  const turn = async (text, signal, refuseEdits, theirs) => {
     const client = getClient();
 
     const images = [];
@@ -170,7 +175,7 @@ export const createChatController = ({
     // The §7 edge map of this turn's snapshot. Wire-only: it rides the request
     // directly after the snapshot but never enters history (see respond).
     let edgeImage = null;
-    if (snapshot && !state.textOnlyModel && stencil?.imageSize) {
+    if (snapshot && !state.textOnlyModel && stencil?.imageSize && (!refuseEdits?.peer || refuseEdits.shown?.())) {
       try {
         const url = await snapshot();
         const img = splitDataUrl(url);
@@ -183,12 +188,13 @@ export const createChatController = ({
       }
     }
     const autoAttached = images.length > 0;
+    const peer = !!refuseEdits?.peer;   // a paired guest's message (§6c): it sees the picture of a shared project alone
     // THIS turn's attachments, kept past the queue drain and across turns that queue nothing new:
     // an ask-card answer arrives attachment-less, and its editing plan must still adopt the image.
-    if (attachments.length) state.turnAttachments = [];
+    if (attachments.length && !peer) state.turnAttachments = [];
 
     // 'working' images load into the editor; every image and sampled frame attaches to this turn.
-    for (const at of attachments) {
+    for (const at of peer ? [] : attachments) {
       if (at.kind === 'image') {
         if (at.use === 'working') await loadImage(at.dataUrl, at.name);
         else state.turnAttachments.push({ dataUrl: at.dataUrl, name: at.name });
@@ -202,13 +208,12 @@ export const createChatController = ({
         }
       }
     }
-    attachments.length = 0;
-    onAttachmentsChanged?.();
+    if (!peer) { attachments.length = 0; onAttachmentsChanged?.(); } else images.push(...peerImages(theirs));
 
-    const userMsg = { role: 'user', text: String(text ?? '') };
+    const userMsg = { role: 'user', text: `${peer ? GUEST_TURN_MARK : ''}${String(text ?? '')}`, ...(peer ? { peer } : {}) };
     if (images.length) userMsg.images = images;
     pushHistory(userMsg);
-    return respond({ signal, preWarnings, autoAttached, continued: false, edgeImage, deferred: [] });
+    return respond({ signal, preWarnings, autoAttached, continued: false, edgeImage, deferred: [], refuseEdits });
   };
 
   return controller;

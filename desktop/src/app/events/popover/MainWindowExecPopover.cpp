@@ -29,7 +29,9 @@ namespace stencil::gui {
 
   int MainWindow::execMaybePopover(QDialog& dlg, QAction* opener) {
     if (support::multiWindow() && !pop.anchor) return parts.popoverGestures.runSideBySide(dlg);
-    wireWindowSwitching(dlg, pop.dialogActions, opener);
+    const QList<QPointer<QShortcut>> chords = wireWindowSwitching(dlg, pop.dialogActions, opener);
+    // A dialog kept for another run (the console) carries none of this one's.
+    const QScopeGuard drop([&chords] { for (const QPointer<QShortcut>& sc : chords) delete sc; });
     // Park the originals while the dialog owns those chords.
     QList<QPair<QAction*, Qt::ShortcutContext>> parked;
     for (QAction* a : pop.dialogActions) {

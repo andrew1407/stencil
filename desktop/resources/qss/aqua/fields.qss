@@ -11,6 +11,10 @@
       QLineEdit#modalSearch { border-radius: 15px; padding: 7px 12px; }
       QLineEdit#modalSearch:focus { padding: 6px 11px; }
       QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QPlainTextEdit:focus { border: 2px solid %AQ_FOCUS%; }
+      /* A code to copy, never to type: the window's face, not a white well, and no focus halo. */
+      QLineEdit[codeDisplay="true"], QLineEdit[codeDisplay="true"]:focus {
+        background: %AQ_FACE%; color: %AQ_INK%; border: 1px solid %AQ_EDGE%; border-top-color: %AQ_TILE_EDGE%; padding: 1px 12px;
+      }
       QComboBox {
         color: %AQ_INK%; border: 1px solid %AQ_EDGE%; border-radius: 6px; padding: 1px 24px 1px 8px;
         background: %AQ_GLASS_FILL%;
@@ -29,10 +33,11 @@
       QCheckBox::indicator { image: url(%AQ_BOX%); }
       QCheckBox::indicator:checked { image: url(%AQ_BOX_ON%); }
       /* A list row's box is the same painted image (browser .project-row input[type=checkbox]). */
-      QAbstractItemView::indicator, QListWidget#projectsList::indicator {
+      QAbstractItemView::indicator, QListWidget#projectsList::indicator, QListWidget#pairShareList::indicator {
         width: 18px; height: 18px; border: none; border-radius: 0; background: transparent; image: url(%AQ_BOX%);
       }
-      QAbstractItemView::indicator:checked, QListWidget#projectsList::indicator:checked { background: transparent; image: url(%AQ_BOX_ON%); }
+      QAbstractItemView::indicator:checked, QListWidget#projectsList::indicator:checked,
+      QListWidget#pairShareList::indicator:checked { background: transparent; image: url(%AQ_BOX_ON%); }
       QCheckBox::indicator:checked:disabled { image: url(%AQ_BOX_DEAD_ON%); }
       QRadioButton::indicator { image: url(%AQ_RADIO%); }
       QRadioButton::indicator:checked { image: url(%AQ_RADIO_ON%); }

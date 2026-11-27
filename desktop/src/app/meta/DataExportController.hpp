@@ -26,6 +26,8 @@ namespace stencil::gui {
     void pasteLayout();
     // Confirm-replace + dimension-mismatch guard; shared with MainWindow's applyLayoutFromSource (--layout).
     void applyLayoutJson(const QJsonObject& obj);
+    // The owner's refusal of a layout over this picture, already said (a viewer guest's host project, pair §6b).
+    std::function<bool()> refused;
     // variant: "current" (tint + lines/points) | "original" | "tint" | "split" (needs a split compare view; no divider baked in).
     void saveImageFile(const QString& variant = "current");
     // Same four variants, same meaning (browser/desktop parity): "current" is always the plain edited image, compare or not.

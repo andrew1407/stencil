@@ -52,6 +52,8 @@ namespace stencil::gui {
   inline constexpr int META_ROLE = Qt::UserRole + 10;
   // UserRole+11: the synthetic "Temporary (unsaved)" row (browser `project-temp`); its UserRole stays null.
   inline constexpr int TEMP_ROLE = Qt::UserRole + 11;
+  // UserRole+12: a paired host's project — its badge ("Host · name"), drawn with two thin gold lines.
+  inline constexpr int PAIRED_ROLE = Qt::UserRole + 12;
 
   // Qt maps macOS ⌘ to ControlModifier; Meta is accepted too for a remapped keyboard.
   bool isNewWindowMod(Qt::KeyboardModifiers m);

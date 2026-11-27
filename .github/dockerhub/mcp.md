@@ -84,7 +84,7 @@ flags are in the image under `/usr/share/licenses`; the build script is
 
 | Tag | |
 |---|---|
-| `1.0.0` | this release |
+| `1.0.1` | this release |
 | `latest` | the newest release |
 
 Every tag is built for **linux/amd64** and **linux/arm64**.

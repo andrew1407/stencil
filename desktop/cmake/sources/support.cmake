@@ -24,13 +24,17 @@ if(APPLE)
   list(APPEND STENCIL_NOTIFY_LIBS ${STENCIL_USERNOTIFICATIONS_LIBRARY} ${STENCIL_FOUNDATION_LIBRARY})
 endif()
 
-# The shared modal shell (support/modalChrome.hpp) is four TUs: the parts, the install
-# and confirm path, the prompt/choose dialogs and the footer.
+# The shared modal shell (support/modalChrome.hpp) is five TUs: the parts, the install
+# and confirm path, the prompt/choose dialogs, the footer and the about row.
 set(STENCIL_MODALCHROME_SOURCES
   src/support/modal/modalChrome.cpp
   src/support/modal/modalChromeInstall.cpp
   src/support/modal/modalChromePrompt.cpp
-  src/support/modal/modalChromeFooter.cpp)
+  src/support/modal/modalChromeFooter.cpp
+  src/support/modal/about/footer.cpp)
+# The about row names this app's version: the one project(stencil VERSION) declares.
+set_source_files_properties(src/support/modal/about/footer.cpp
+  PROPERTIES COMPILE_DEFINITIONS "STENCIL_DESKTOP_VERSION=\"${PROJECT_VERSION}\"")
 
 # Motion and widget support split out of their headers: each group is several TUs
 # defining one header's members, so every target that uses the header needs the group.
@@ -49,6 +53,7 @@ set(STENCIL_CONTROLREVEAL_SOURCES
   src/support/control/reveal/controlRevealShow.cpp
   src/support/control/reveal/modeGhost.cpp
   src/support/control/reveal/edgeFlight.cpp
+  src/support/control/reveal/controlMotion.cpp
   src/support/control/reveal/controlRevealBar.cpp)
 
 set(STENCIL_DUSTKIT_SOURCES
@@ -103,6 +108,11 @@ set(STENCIL_THEMESWAP_SOURCES
   src/support/dust/ThemeSwapOverlay.cpp
   src/support/dust/ThemeSwapOverlayPaint.cpp)
 
+# A row's and a keyword chip's own cloud and height slide (support/dust/rowDust.hpp over chipDust.hpp).
+set(STENCIL_ROWDUST_SOURCES
+  src/support/dust/chipDust.cpp
+  src/support/dust/rowDust.cpp)
+
 # Form-control state swaps (support/controlSwap.hpp) are split across three TUs: the
 # checkbox/combo pixmaps and bookkeeping, the value-swap cloud overlay, and the app-wide
 # event filter. They define one header's members, so they travel together — with the menu
@@ -130,13 +140,14 @@ set(STENCIL_DISINTEGRATE_SOURCES
   src/support/motion/DisintegratePaint.cpp
   src/support/motion/DisintegrateMotes.cpp)
 
-# Per-icon hover motion (support/icon/iconMotion.hpp) is split across four TUs: the spec
-# table read off the glyph canon, the pose maths and markup, the two runners, and the
-# app-wide event filter. Every target that hovers an icon needs the set.
+# Per-icon hover motion (support/icon/iconMotion.hpp) is split across five TUs: the spec
+# table read off the glyph canon, the pose maths and markup, the two runners, a painted
+# glyph's clock (tab strips), and the app-wide event filter. Every target that hovers an icon needs the set.
 set(STENCIL_ICONMOTION_SOURCES
   src/support/icon/iconMotion.cpp
   src/support/icon/iconMotionPose.cpp
   src/support/icon/iconMotionRunner.cpp
+  src/support/icon/iconMotionPainted.cpp
   src/support/icon/iconMotionFilter.cpp)
 
 # The per-widget sheets the chat, the window and the dialogs wear (support/sheets/).
@@ -175,6 +186,7 @@ list(APPEND STENCIL_GUI_SOURCES
   ${STENCIL_CONSOLETEXT_SOURCES}
   ${STENCIL_FILTERFADE_SOURCES}
   ${STENCIL_THEMESWAP_SOURCES}
+  ${STENCIL_ROWDUST_SOURCES}
   ${STENCIL_SKIN_SOURCES}
   ${STENCIL_WEBCORE_SOURCES}
   ${STENCIL_AQUA_SOURCES}
@@ -186,6 +198,7 @@ list(APPEND STENCIL_GUI_SOURCES
   src/support/icon/motionIcons.cpp
   src/support/control/UnderlineTabBar.cpp
   src/support/aqua/UnderlineTabBarAqua.cpp
+  src/support/webcore/UnderlineTabBarWebcore.cpp
   src/support/control/numericInput.cpp
   src/support/drag/iconDrag.cpp
   src/support/drag/iconDragMachine.cpp
@@ -194,4 +207,5 @@ list(APPEND STENCIL_GUI_SOURCES
   src/support/drag/colorDragCells.cpp
   src/support/share/exportPreview.cpp
   src/support/share/menuDoubleClick.cpp
+  src/support/session/SessionLease.cpp
   resources/app.qrc)

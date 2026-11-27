@@ -1,6 +1,25 @@
 #include "iconMotion.hpp"
 
+#include <QIconEngine>
+#include <QPainter>
+
 namespace stencil::gui {
+
+  // A posed frame behind one fixed QIcon: the frame changes, the icon (and so the button's size hint) never does.
+  class FrameIconEngine : public QIconEngine {
+   public:
+    explicit FrameIconEngine(const QIcon& frame) : frame(frame) {}
+    void paint(QPainter* p, const QRect& r, QIcon::Mode mode, QIcon::State state) override { frame.paint(p, r, Qt::AlignCenter, mode, state); }
+    QPixmap pixmap(const QSize& size, QIcon::Mode mode, QIcon::State state) override { return frame.pixmap(size, mode, state); }
+    QPixmap scaledPixmap(const QSize& size, QIcon::Mode mode, QIcon::State state, qreal scale) override {
+      return frame.pixmap(size, scale, mode, state);
+    }
+    QSize actualSize(const QSize& size, QIcon::Mode mode, QIcon::State state) override { return frame.actualSize(size, mode, state); }
+    QList<QSize> availableSizes(QIcon::Mode mode, QIcon::State state) override { return frame.availableSizes(mode, state); }
+    QIconEngine* clone() const override { return new FrameIconEngine(frame); }
+    QString key() const override { return QStringLiteral("stencilFrame"); }
+    QIcon frame;
+  };
 
   IconMotionRunner::IconMotionRunner(QAbstractButton* btn, const IconRequest& req,
                                      const IconMotionSpec* spec,
@@ -54,6 +73,14 @@ namespace stencil::gui {
   void IconMotionRunner::rest() {
     spent = false;
     restPaint();
+  }
+
+  // A posed frame carries no greyed variant (paint builds it only while disabled), so a button
+  // greyed under a held pose, or after a click spin put a frame back, would keep live ink.
+  void IconMotionRunner::refresh() {
+    if (running()) return;   // the next frame is drawn in the new state anyway
+    if (spec->hold && elapsed > 0.0) paint(elapsed);
+    else restPaint();
   }
 
   void ActionIconMotionRunner::rest() {
@@ -120,8 +147,15 @@ namespace stencil::gui {
     if (faceSwapping(btn) || hasTakenOver()) { anim->stop(); return; }
     const QString posed = iconMotionMarkup(req.name, *spec, *parts, elapsed);
     // A disabled control renders the Disabled variant, so only then is it built.
-    btn->setIcon(iconFromMarkup(posed, req.color, req.size, req.dpr,
-                                 /*withDisabled=*/!btn->isEnabled(), req.gap));
+    const QIcon frame = iconFromMarkup(posed, req.color, req.size, req.dpr, /*withDisabled=*/!btn->isEnabled(), req.gap);
+    if (frames && btn->icon().cacheKey() == framesKey) {
+      frames->frame = frame;
+      btn->update();
+      return;
+    }
+    frames = new FrameIconEngine(frame);
+    btn->setIcon(QIcon(frames));
+    framesKey = btn->icon().cacheKey();
   }
 
   void ActionIconMotionRunner::paint(double elapsed) {

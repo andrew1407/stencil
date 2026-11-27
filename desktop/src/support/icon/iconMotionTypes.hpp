@@ -35,6 +35,8 @@ namespace stencil::gui {
     double skewX = 0;     // degrees
     double dashOffset = 0;
     bool hasDashOffset = false;
+    double opacity = 1;   // the stroke's, 0–1
+    bool hasOpacity = false;
   };
 
   struct IconMotionKey {
@@ -60,6 +62,7 @@ namespace stencil::gui {
     QVector<IconMotionPart> parts;
     QVector<IconMotionPart> activeParts;   // variants.active, empty when there is none
     int totalMs = 0;                       // longest delay+stagger+duration over the parts
+    bool stillWhenDisabled = false;        // `whenDisabled: "still"`: a greyed control does not mime
   };
 
   namespace icm {

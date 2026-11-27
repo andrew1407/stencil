@@ -112,7 +112,11 @@ export function makeClipSteps({ config, runner, browser, pages }) {
       // Nothing selected now, so the clicks start a new line instead of extending the rectangle.
       await page.locator('#draw-mode-toggle').click();
       await page.evaluate(() => window.stencil.startDrawing());
-      for (const point of [...look.area, look.area[0]]) await clickAt(page, box, point, look);
+      // The selected-line bar's space eases shut and moves the canvas: the clicks wait for it to settle.
+      await page.locator('#sel-fill-group').waitFor({ state: 'hidden' });
+      await waitForAnimations(page);
+      const after = await page.locator('#canvas').boundingBox();
+      for (const point of [...look.area, look.area[0]]) await clickAt(page, after, point, look);
       await page.locator('#coord-tab-lines').click();
       await page.locator('#lines-list .lines-row').nth(1).locator('td').first().click();
       await fillSelected(look.fills[1]);

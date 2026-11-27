@@ -5,12 +5,19 @@ import { PROJECT_ACTION } from '../../../worker/messages.js';
 import { normalizeHex } from '../../settings/accents.js';
 import { requireConnection } from '../../../net/remoteSync.js';
 import { getSyncToServer } from '../../../net/connectionStore.js';
+import { viewerLocked, viewerRefuses } from '../../app/viewerLock.js';
+
+// Project `id`'s server link: the open project's live one, else its stored row's (a pairing's stand-in included).
+const linkOf = (c, id) => (id === c.host.activeProjectId && c.host.remoteLink ? c.host.remoteLink
+  : c.host.pairing?.links.withLink(c.storage.store.getMeta(id) || { id }) || c.storage.store.getMeta(id));
+// A viewer guest's write to its host's project (pair contract §6b): refused, and said.
+const viewerMetaRefused = (c, id) => viewerRefuses(c.host, linkOf(c, id));
 
 // Registry meta is the source of truth for the name, and save() prefers it over
 // imageBaseName. Returns updated meta (null for unknown id).
 export function renameProject(c, id, name) {
   const clean = String(name || '').trim();
-  if (!clean) return null;
+  if (!clean || viewerMetaRefused(c, id)) return null;
   // Names are unique; null reads as "kept old name" in the UI (the console checks nameExists first).
   if (c.storage.store.nameExists(clean, id)) {
     notify(`A project named “${clean}” already exists`, 'fail');
@@ -35,10 +42,10 @@ export async function pushProjectFieldToServer(c, id, fields, failMsg) {
   if (!getSyncToServer()) return;
   const host = c.host;
   const active = id === host.activeProjectId && !!host.remoteLink;
-  const meta = c.storage.store.getMeta(id) || {};
+  const meta = host.pairing?.links.withLink(c.storage.store.getMeta(id) || { id }) || c.storage.store.getMeta(id) || {};
   const address = active ? host.remoteLink.address : meta.address;
   const remoteId = active ? host.remoteLink.remoteId : meta.remoteId;
-  if (!address || !remoteId) return;
+  if (!address || !remoteId || viewerLocked(host, { address })) return;   // a viewer sends no write (§6b)
   let conn;
   try {
     conn = requireConnection(c.getConnections(), address);
@@ -83,6 +90,7 @@ export async function currentRemoteVersion(c, conn, remoteId, fallback) {
 // The custom colour the project's NAME is painted in. Empty clears it (theme accent);
 // invalid hex is rejected. Returns updated meta (null for unknown id).
 export function setProjectColor(c, id, color, { local = false } = {}) {
+  if (!local && viewerMetaRefused(c, id)) return null;
   const raw = String(color == null ? '' : color).trim();
   let next = '';
   if (raw) {
@@ -102,6 +110,7 @@ export function setProjectColor(c, id, color, { local = false } = {}) {
 
 // Keywords are normalized by the store. Null on unknown id. `local` keeps any of these three off the server.
 export function setProjectKeywords(c, id, keywords, { local = false } = {}) {
+  if (!local && viewerMetaRefused(c, id)) return null;
   const meta = c.storage.store.setKeywords(id, keywords);
   if (!meta) return null;
   c.tabs.projectsChanged({ id, action: PROJECT_ACTION.UPDATED });
@@ -111,6 +120,7 @@ export function setProjectKeywords(c, id, keywords, { local = false } = {}) {
 
 // Trimmed by the store; '' clears. Null on unknown id.
 export function setProjectDescription(c, id, description, { local = false } = {}) {
+  if (!local && viewerMetaRefused(c, id)) return null;
   const meta = c.storage.store.setDescription(id, description);
   if (!meta) return null;
   c.tabs.projectsChanged({ id, action: PROJECT_ACTION.UPDATED });
@@ -122,7 +132,7 @@ export function setProjectDescription(c, id, description, { local = false } = {}
 // otherwise stored meta + peers + server.
 export function setProjectBlankColor(c, id, color) {
   const cur = c.storage.store.getMeta(id);
-  if (!cur || !cur.blank) return null;
+  if (!cur || !cur.blank || viewerMetaRefused(c, id)) return null;
   const next = normalizeHex(color);
   if (!next) return null;
   if (id === c.host.activeProjectId) { c.host.setBlankColor(next); return c.storage.store.getMeta(id); }

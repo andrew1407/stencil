@@ -2,6 +2,8 @@
 #include "modalChromeShared.hpp"
 #include "../aqua/AquaCheckDelegate.hpp"
 
+#include <QEvent>
+#include <QAbstractSpinBox>
 #include <QComboBox>
 #include <QDialog>
 #include <QFileDialog>
@@ -157,6 +159,33 @@ namespace stencil::gui {
     spec.title = title;
     spec.message = text;
     return confirmModal(parent, spec);
+  }
+
+  namespace {
+    // The stylesheet's polish of a spin box's editor zeroes its text margins (user report: the text sat on the
+    // border), so the inset goes back on every polish, restyle and show.
+    class SpinInset : public QObject {
+     public:
+      using QObject::QObject;
+      bool eventFilter(QObject* o, QEvent* e) override {
+        const QEvent::Type t = e->type();
+        if (t == QEvent::Polish || t == QEvent::StyleChange || t == QEvent::Show)
+          if (auto* edit = qobject_cast<QLineEdit*>(o); edit && edit->textMargins().left() != SPIN_TEXT_INSET_PX)
+            edit->setTextMargins(SPIN_TEXT_INSET_PX, 0, 0, 0);
+        return false;
+      }
+    };
+  }  // namespace
+
+  void insetModalSpinText(QWidget* root) {
+    if (!root) return;
+    for (QAbstractSpinBox* spin : root->findChildren<QAbstractSpinBox*>())
+      if (auto* edit = spin->findChild<QLineEdit*>(QString(), Qt::FindDirectChildrenOnly)) {
+        edit->setTextMargins(SPIN_TEXT_INSET_PX, 0, 0, 0);
+        if (edit->property("spinInset").toBool()) continue;   // one keeper per editor
+        edit->setProperty("spinInset", true);
+        edit->installEventFilter(new SpinInset(edit));
+      }
   }
 }  // namespace stencil::gui
 

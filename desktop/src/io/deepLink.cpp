@@ -64,7 +64,8 @@ namespace stencil::gui::deepLink {
     std::vector<ShareLink> out;
     if (!named.isEmpty()) out.push_back({ShareLinkKind::NAME, open + QStringLiteral("project=") + formValue(named)});
     if (isWebUrl(from)) out.push_back({ShareLinkKind::SOURCE, open + QStringLiteral("source=") + formValue(from)});
-    if (!serverUrl.isEmpty() && !remoteId.isEmpty())
+    // A pairing's address dies with the pairing: it is never a link (contracts/pair §7).
+    if (!serverUrl.isEmpty() && !remoteId.isEmpty() && !stencil::net::ServerClient::isPairAddress(serverUrl))
       out.push_back({ShareLinkKind::SERVER, open + QStringLiteral("server=") + formValue(serverUrl) + QStringLiteral("&id=") + formValue(remoteId)});
     return out;
   }

@@ -1,0 +1,266 @@
+{
+  "$doc": "Invite/answer code vectors and verification codes for contracts/pair/pair-contract.md §8. Schema: _schema.md.",
+  "decode": [
+    {
+      "name": "offer",
+      "kind": "offer",
+      "code": "STENCIL-OFFER-1:AAACBHicRZFRa9swFIX_ivDznOpKsh1f8INdOxBoQ1jaPYzCUGUl0RbLmi0vbKP_fXIcGHqQ-M459wjpbzS2LsLoV0HfhjfbFzERKUDGQVAqOKUJcJ4SRrY7st0LAixb0bBgdo9FPG--oOSWlsVp6CeH1euufmoW1hXSuYtR0pvekpy81vuH-uXp8HB4fNmTq34fvIpb6aU6S2v1Zc6o4t5Gb1332Ura1gSnRiBAptYRBoyxlDLGCeRsBel6BStGSSI4A-J_O3LuR7-kjdLxdBzkCeW7av8zd22RAuMiSbN1Pmv6eDqb7z8unV1cR2NPenCDsR7Hs4xZkhJRYlljlWMFyDe4Zghr5BUmAmk4M6w3yBtMahQ5phVCjk2C2SOWFfIa03o2lxxZhRuBZYI8Q9pg1mCZI2yW4lH78JhSeSfHcUGdCbe9q4HHrh88JpTeWPQpGrUatA__WVaNeaafv3y1etvJn9mfHZ--XYPDyk4H_eCn1vTkWaro4x_NJpqX",
+      "payload": {
+        "sdp": "v=0\r\no=- 4611731400430051336 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host\r\na=ice-ufrag:abcd\r\na=ice-pwd:0123456789abcdefghijklmn\r\na=fingerprint:sha-256 4A:AD:B9:B1:3F:82:18:3B:54:02:12:DF:3E:5D:49:6B:19:E5:7C:AB:3D:6D:3B:A3:2B:F4:A5:37:0E:7E:A9:1F\r\na=setup:actpass\r\na=mid:0\r\na=sctp-port:5000\r\n",
+        "secret": "ABEiM0RVZneImaq7zN3u_w",
+        "name": "Studio Mac"
+      }
+    },
+    {
+      "name": "offer-wrapped",
+      "kind": "offer",
+      "code": "STENCIL-OFFER-1:AAACBHicRZFRa9swFIX_ivDznOpKsh1f8INdOxBoQ1ja\n  PYzCUGUl0RbLmi0vbKP_fXIcGHqQ-M459wjpbzS2LsLoV0HfhjfbFzERKUDG\n  QVAqOKUJcJ4SRrY7st0LAixb0bBgdo9FPG--oOSWlsVp6CeH1euufmoW1hXS\n  uYtR0pvekpy81vuH-uXp8HB4fNmTq34fvIpb6aU6S2v1Zc6o4t5Gb1332Ura\n  1gSnRiBAptYRBoyxlDLGCeRsBel6BStGSSI4A-J_O3LuR7-kjdLxdBzkCeW7\n  av8zd22RAuMiSbN1Pmv6eDqb7z8unV1cR2NPenCDsR7Hs4xZkhJRYlljlWMF\n  yDe4Zghr5BUmAmk4M6w3yBtMahQ5phVCjk2C2SOWFfIa03o2lxxZhRuBZYI8\n  Q9pg1mCZI2yW4lH78JhSeSfHcUGdCbe9q4HHrh88JpTeWPQpGrUatA__WVaN\n  eaafv3y1etvJn9mfHZ--XYPDyk4H_eCn1vTkWaro4x_NJpqX",
+      "payload": {
+        "sdp": "v=0\r\no=- 4611731400430051336 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host\r\na=ice-ufrag:abcd\r\na=ice-pwd:0123456789abcdefghijklmn\r\na=fingerprint:sha-256 4A:AD:B9:B1:3F:82:18:3B:54:02:12:DF:3E:5D:49:6B:19:E5:7C:AB:3D:6D:3B:A3:2B:F4:A5:37:0E:7E:A9:1F\r\na=setup:actpass\r\na=mid:0\r\na=sctp-port:5000\r\n",
+        "secret": "ABEiM0RVZneImaq7zN3u_w",
+        "name": "Studio Mac"
+      }
+    },
+    {
+      "name": "answer",
+      "kind": "answer",
+      "code": "STENCIL-ANSWER-1:AAAB3XicRZFPa-MwEMW_yuDzOtXojx0P-LC7WdhCKIG0t17GkpyoTWThKC3Lst997ThQdBD83nt6w-hvcXGpoOKjFa_jaxzaEnSFWCvUQmglhEGlKpDw-ASPOw0o65WYDs7uS1vOV24F3NLcHsbhmujHy9Nm-2th55ZTOgXLOQwRGnjZ7B42z9v9w_7n8w4-fTdmWzrObI8coz_NGdve28St6_625ejC5PSEgHB1CSRKKSshpQJs5Aqr9QpXUoDRSiLkPwmOwyUv6WB9ee1HPhB31n2x9OlIoFTaVPW6mTXfH47h7f10jourD_HgxzSGmGn_-3spTQXYEzdUexKeVE1sqNckO2JFqqPKkXJTD9WWvCFsqOpIN2Qm7sn1hJKEJKNnM65pLUn11CF1DbEjzUvxxedpmWxz-PALOYdp2LtocyrTMGYyQtxY8a2IfPbTZ2455SEV__4DiFuQ7w",
+      "payload": {
+        "sdp": "v=0\r\no=- 4611731400430051336 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host\r\na=ice-ufrag:abcd\r\na=ice-pwd:0123456789abcdefghijklmn\r\na=fingerprint:SHA-256 1f:a9:7e:0e:37:a5:f4:2b:a3:3b:6d:3d:ab:7c:e5:19:6b:49:5d:3e:df:12:02:54:3b:18:82:3f:b1:b9:ad:4a\r\na=setup:active\r\na=mid:0\r\na=sctp-port:5000\r\n",
+        "name": "Laptop"
+      }
+    },
+    {
+      "name": "answer-extra-fields-kept-out",
+      "kind": "answer",
+      "code": "STENCIL-ANSWER-1:AAAB6XicRZFLa-swEIX_yuB1nWr0sOMBL9qbC7cQSiDtrhtZkhPdJrJwlD4o_e-V40DRYtA358wRmq_iZGNBxVvLXsaXMLQlyAqxFigZk4IxhUJUwOHhER42EpDXC5YPTupTW04ltQwubt3uxuEc6f75cbX-O7Njq2M8eKOTHwI08Lza3K6e1tvb7Z-nDby7bkymtDpps9chuMPkMe01jV2yrrONDtZnpSMEhLONwJFzXjHOBWDDF1gtF7jgDJQUHCF9RtgPpzS7vXHluR_1jnRn7C-L75YYciFVVS-bqef63d7_fz0cw6zqfdi5MY4-JNr-uyu5qgB70g3VjpgjUZNW1EviHWlBoqPKkrA5h2pDThE2VHUkG1KZO7I9ISfGSclJjEtachI9dUhdQ9qS1HPwyaX8mdok_-ZmcvT5sdemSbGMw5hIMXZhxU0R9NHlZa51TEPM9zS8upDBR_H9A2lRlHY",
+      "payload": {
+        "sdp": "v=0\r\no=- 4611731400430051336 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host\r\na=ice-ufrag:abcd\r\na=ice-pwd:0123456789abcdefghijklmn\r\na=fingerprint:SHA-256 1f:a9:7e:0e:37:a5:f4:2b:a3:3b:6d:3d:ab:7c:e5:19:6b:49:5d:3e:df:12:02:54:3b:18:82:3f:b1:b9:ad:4a\r\na=setup:active\r\na=mid:0\r\na=sctp-port:5000\r\n",
+        "name": "Laptop"
+      }
+    },
+    {
+      "name": "offer-named-candidates-dropped",
+      "kind": "offer",
+      "code": "STENCIL-OFFER-1:AAAFonicjZRNb5tAEIb_yspSb4Xs7C5fI3EAY6uWnCZR0lPTw3pZbFoMCHCdqOp_74IT9QPjFA6g2XmfmZ134cesTesZzr6H9LF5LKvQIsIF8DgISgWn1AHOXcLI6iNZ3QoCzLOpuaHPbkOrf3QhJYN6H8q6LnIlu7wqSUA-JbdXycP6_up-_nBLjnrTdMpKZSfVTpalLnqNCl_IdOAOHBkqWaa5ydQIBMghrQkDxphLGeMEAmaD69tgM0ocwRmQ7rkmu6rt_lV7Y3XbHUpbP8l9XWhbVfuB4A2EtsmKJ9LING1e2yFNXTUdGbXFxmBGKWC68dH03DPZZFf-WFxUShZ97iD1J6X8zDgy4QFLN5aW4FliozJLOoFrQe9dkGapv8nsgT-w-SQ7GLMpnOZw2lEwKQV6Zh6OayyCFy2d1IqxFDEzF_5VXEwXP3dGbGbzNw4HXDYRjcmXfXTG-uvna6ns9c08Wg9iZ7r6GSv_yyY4M7BM-9S0_E6X9K1hvTYNoxV3zP1soF8GojtJPCNjlPe-AbeDP8SNLuTzpc8rV9o6ZI3cotyo9HesPqZIgXHhuJ4f9Gs62-7yr9-KfXnKyvJyq5u6ycsO2520zNkjIsIowTjAGJAv0WcIPvIYHYHUvDNMlsgX6CQoAnRjhAAXDnpzjGLkCbpJnxxxZDEuBUYOcg_pAr0FRgHC8lS41d2hRqm6WrbtKbTPTbcvqyZu9TtEh9IhNns_a7VqdGf-uVG0mEfHu2W8Vav5XbVOInqTHE1GKffarH8ww579_AVlH6Xs",
+      "payload": {
+        "sdp": "v=0\r\no=- 4611731400430051336 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host\r\na=candidate:2 1 udp 2122260223 2001:db8::1 54322 typ host\r\na=candidate:3 1 udp 2122260223 1f4712db-ea17-4bcf-a596-105139dfd8bf.local 54323 typ host\r\na=candidate:4 1 udp 2122260223 ::ffff:10.0.0.1 54324 typ host\r\na=candidate:5 1 udp 2122260223 MyMac.LOCAL 54325 typ host\r\na=candidate:6 1 udp 2122260223 203.0.113.9 54326 typ relay raddr 0.0.0.0 rport 0\r\na=ice-ufrag:abcd\r\na=ice-pwd:0123456789abcdefghijklmn\r\na=fingerprint:sha-256 4A:AD:B9:B1:3F:82:18:3B:54:02:12:DF:3E:5D:49:6B:19:E5:7C:AB:3D:6D:3B:A3:2B:F4:A5:37:0E:7E:A9:1F\r\na=setup:actpass\r\na=mid:0\r\na=sctp-port:5000\r\n",
+        "secret": "AAECAwQFBgcICQoLDA0ODw",
+        "name": "Host"
+      }
+    },
+    {
+      "name": "answer-only-named-candidate-dropped",
+      "kind": "answer",
+      "code": "STENCIL-ANSWER-1:AAAB4nicRZFPa-MwEMW_yuBzneqvHT_wwa4TKCxLoO2tF9VWEu_aipCVbUvZ7752krLMQcN7b34joa9k6nyC5E_JXsOrO5UpqYzzXHLFmJKMaS5lRoIef9LjThEX-YrNxZf0VKbLEUtGl-mxNN4PfWtif3JU0Euzu2-efzzdPz087-jdvoXYpp2Jpj0a5-ywzLTljcwu3AvHlK1xXT8nLXLidO48CS6EyJgQkqZ4div7YUY_2FV7GkkrKXKKn56msB8-KJiuC99ACv4UIt3AfWvT8z6YA8xb2_3X_HsHxoVUOsvXxeLZ_eHY__o9jO6a2vfuYIMPvYuYjiYVOiNVoWpQF6g55BZrAb6GrKEV2NwLNFvIDXQDVSCrwQtsNPIHVDVkg6xZwpWEqLFVqDRkDrZBvkFVgG-viycbzx6mjd5M01Ua-_m2N3fW0-WF0IxdtOQucWa086dWziV__wH3bZEc",
+      "payload": {
+        "sdp": "v=0\r\no=- 4611731400430051336 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=ice-ufrag:abcd\r\na=ice-pwd:0123456789abcdefghijklmn\r\na=fingerprint:sha-256 4A:AD:B9:B1:3F:82:18:3B:54:02:12:DF:3E:5D:49:6B:19:E5:7C:AB:3D:6D:3B:A3:2B:F4:A5:37:0E:7E:A9:1F\r\na=setup:actpass\r\na=mid:0\r\na=sctp-port:5000\r\n",
+        "name": "Ann"
+      }
+    },
+    {
+      "name": "json-at-default-depth",
+      "kind": "answer",
+      "code": "STENCIL-ANSWER-1:AAACSnicpVFNT-tADPwrVs4vZb0fSTNSDglpJST0VAneiXJYkrQNtNtVsoWHEP-dpEXiB2Af1h7PjC3tRzQ0PkL0mot1v3bHPCadMKeKtRBaCWFYqYQk3fylm5UmlulMjMkTe8jj6Qm5oLP6kFvv911tQ3d0lNG_anVV3d_eXd1d36_orX3qQx03Nth6Z51r95Omzr-dxdn37GPz2rqmG5ktmJhOjSfJUspESKmIMznjZD7jmRRktJJM4d3T7jiEi7qr2_i06e0W9qlufjD_1kCwVNok6TybZu1mu-ueX_YHd2FtOrdte993LmDY2ViahHSBokKZoWSoJeYSPIcqYTTEWEtUS6gFTAWdISnBGRYG6TWKEqpCUk3kQkGWWGoUBiqFWCBdoMjAy8vioQ0nD1sHb4fhAh268drv6YjH_tgHGCHOWPQncvbQjj9XuKn5H-Hhd_H4u_j8At1rtNI",
+      "payload": {
+        "sdp": "v=0\r\no=- 4611731400430051336 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host\r\na=ice-ufrag:abcd\r\na=ice-pwd:0123456789abcdefghijklmn\r\na=fingerprint:sha-256 4A:AD:B9:B1:3F:82:18:3B:54:02:12:DF:3E:5D:49:6B:19:E5:7C:AB:3D:6D:3B:A3:2B:F4:A5:37:0E:7E:A9:1F\r\na=setup:actpass\r\na=mid:0\r\na=sctp-port:5000\r\n",
+        "name": "Ann"
+      }
+    }
+  ],
+  "roundTrip": [
+    {
+      "kind": "offer",
+      "payload": {
+        "sdp": "v=0\r\no=- 4611731400430051336 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host\r\na=ice-ufrag:abcd\r\na=ice-pwd:0123456789abcdefghijklmn\r\na=fingerprint:sha-256 4A:AD:B9:B1:3F:82:18:3B:54:02:12:DF:3E:5D:49:6B:19:E5:7C:AB:3D:6D:3B:A3:2B:F4:A5:37:0E:7E:A9:1F\r\na=setup:actpass\r\na=mid:0\r\na=sctp-port:5000\r\n",
+        "secret": "ABEiM0RVZneImaq7zN3u_w",
+        "name": "Studio Mac"
+      }
+    },
+    {
+      "kind": "answer",
+      "payload": {
+        "sdp": "v=0\r\no=- 4611731400430051336 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host\r\na=ice-ufrag:abcd\r\na=ice-pwd:0123456789abcdefghijklmn\r\na=fingerprint:SHA-256 1f:a9:7e:0e:37:a5:f4:2b:a3:3b:6d:3d:ab:7c:e5:19:6b:49:5d:3e:df:12:02:54:3b:18:82:3f:b1:b9:ad:4a\r\na=setup:active\r\na=mid:0\r\na=sctp-port:5000\r\n",
+        "name": "Laptop"
+      }
+    },
+    {
+      "kind": "answer",
+      "payload": {
+        "sdp": "v=0\r\no=- 4611731400430051336 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host\r\na=ice-ufrag:abcd\r\na=ice-pwd:0123456789abcdefghijklmn\r\na=fingerprint:SHA-256 1f:a9:7e:0e:37:a5:f4:2b:a3:3b:6d:3d:ab:7c:e5:19:6b:49:5d:3e:df:12:02:54:3b:18:82:3f:b1:b9:ad:4a\r\na=setup:active\r\na=mid:0\r\na=sctp-port:5000\r\n",
+        "name": ""
+      }
+    }
+  ],
+  "malformed": [
+    {
+      "name": "wrong-prefix",
+      "kind": "offer",
+      "code": "STENCIL-ANSWER-1:AAACBHicRZFRa9swFIX_ivDznOpKsh1f8INdOxBoQ1jaPYzCUGUl0RbLmi0vbKP_fXIcGHqQ-M459wjpbzS2LsLoV0HfhjfbFzERKUDGQVAqOKUJcJ4SRrY7st0LAixb0bBgdo9FPG--oOSWlsVp6CeH1euufmoW1hXSuYtR0pvekpy81vuH-uXp8HB4fNmTq34fvIpb6aU6S2v1Zc6o4t5Gb1332Ura1gSnRiBAptYRBoyxlDLGCeRsBel6BStGSSI4A-J_O3LuR7-kjdLxdBzkCeW7av8zd22RAuMiSbN1Pmv6eDqb7z8unV1cR2NPenCDsR7Hs4xZkhJRYlljlWMFyDe4Zghr5BUmAmk4M6w3yBtMahQ5phVCjk2C2SOWFfIa03o2lxxZhRuBZYI8Q9pg1mCZI2yW4lH78JhSeSfHcUGdCbe9q4HHrh88JpTeWPQpGrUatA__WVaNeaafv3y1etvJn9mfHZ--XYPDyk4H_eCn1vTkWaro4x_NJpqX",
+      "error": "prefix"
+    },
+    {
+      "name": "no-prefix",
+      "kind": "answer",
+      "code": "AAAB3XicRZFPa-MwEMW_yuDzOtXojx0P-LC7WdhCKIG0t17GkpyoTWThKC3Lst997ThQdBD83nt6w-hvcXGpoOKjFa_jaxzaEnSFWCvUQmglhEGlKpDw-ASPOw0o65WYDs7uS1vOV24F3NLcHsbhmujHy9Nm-2th55ZTOgXLOQwRGnjZ7B42z9v9w_7n8w4-fTdmWzrObI8coz_NGdve28St6_625ejC5PSEgHB1CSRKKSshpQJs5Aqr9QpXUoDRSiLkPwmOwyUv6WB9ee1HPhB31n2x9OlIoFTaVPW6mTXfH47h7f10jourD_HgxzSGmGn_-3spTQXYEzdUexKeVE1sqNckO2JFqqPKkXJTD9WWvCFsqOpIN2Qm7sn1hJKEJKNnM65pLUn11CF1DbEjzUvxxedpmWxz-PALOYdp2LtocyrTMGYyQtxY8a2IfPbTZ2455SEV__4DiFuQ7w",
+      "error": "prefix"
+    },
+    {
+      "name": "bad-base64",
+      "kind": "offer",
+      "code": "STENCIL-OFFER-1:abc$def",
+      "error": "base64"
+    },
+    {
+      "name": "too-short",
+      "kind": "offer",
+      "code": "STENCIL-OFFER-1:AAA",
+      "error": "truncated"
+    },
+    {
+      "name": "too-long",
+      "kind": "offer",
+      "fill": 32768,
+      "error": "tooLong"
+    },
+    {
+      "name": "declared-over-cap",
+      "kind": "offer",
+      "code": "STENCIL-OFFER-1:AAEAAXicRZFRa9swFIX_ivDznOpKsh1f8INdOxBoQ1jaPYzCUGUl0RbLmi0vbKP_fXIcGHqQ-M459wjpbzS2LsLoV0HfhjfbFzERKUDGQVAqOKUJcJ4SRrY7st0LAixb0bBgdo9FPG--oOSWlsVp6CeH1euufmoW1hXSuYtR0pvekpy81vuH-uXp8HB4fNmTq34fvIpb6aU6S2v1Zc6o4t5Gb1332Ura1gSnRiBAptYRBoyxlDLGCeRsBel6BStGSSI4A-J_O3LuR7-kjdLxdBzkCeW7av8zd22RAuMiSbN1Pmv6eDqb7z8unV1cR2NPenCDsR7Hs4xZkhJRYlljlWMFyDe4Zghr5BUmAmk4M6w3yBtMahQ5phVCjk2C2SOWFfIa03o2lxxZhRuBZYI8Q9pg1mCZI2yW4lH78JhSeSfHcUGdCbe9q4HHrh88JpTeWPQpGrUatA__WVaNeaafv3y1etvJn9mfHZ--XYPDyk4H_eCn1vTkWaro4x_NJpqX",
+      "error": "tooLarge"
+    },
+    {
+      "name": "declared-mismatch",
+      "kind": "offer",
+      "code": "STENCIL-OFFER-1:AAAADHicRZFRa9swFIX_ivDznOpKsh1f8INdOxBoQ1jaPYzCUGUl0RbLmi0vbKP_fXIcGHqQ-M459wjpbzS2LsLoV0HfhjfbFzERKUDGQVAqOKUJcJ4SRrY7st0LAixb0bBgdo9FPG--oOSWlsVp6CeH1euufmoW1hXSuYtR0pvekpy81vuH-uXp8HB4fNmTq34fvIpb6aU6S2v1Zc6o4t5Gb1332Ura1gSnRiBAptYRBoyxlDLGCeRsBel6BStGSSI4A-J_O3LuR7-kjdLxdBzkCeW7av8zd22RAuMiSbN1Pmv6eDqb7z8unV1cR2NPenCDsR7Hs4xZkhJRYlljlWMFyDe4Zghr5BUmAmk4M6w3yBtMahQ5phVCjk2C2SOWFfIa03o2lxxZhRuBZYI8Q9pg1mCZI2yW4lH78JhSeSfHcUGdCbe9q4HHrh88JpTeWPQpGrUatA__WVaNeaafv3y1etvJn9mfHZ--XYPDyk4H_eCn1vTkWaro4x_NJpqX",
+      "error": "length"
+    },
+    {
+      "name": "not-deflate",
+      "kind": "offer",
+      "code": "STENCIL-OFFER-1:AAAABAECAwQFBg",
+      "error": "inflate"
+    },
+    {
+      "name": "incomplete-huffman",
+      "kind": "answer",
+      "code": "STENCIL-ANSWER-1:AAAB3XgBBWAABMj_________________________________________f7wRcWbCAREuRNzwYqDDiQ479njRIsCCDSNG7JgxYsGAAQtmDBiwYsSMGRsCTAhIkkNAkgIWBBgxYUeHAR0GdBjpcKLDjjNetHQ40WHHBS8GBBjocKLDjiFe5pzYc-WAixBVckTIEEWAgQ4nOuzY4mXIgQMblowZcmHJnh0CnAioEqGAnggVMpTRUyZMhQIC7kwZceLCGC0ThlwYMmbBkB07pmzocKLDjjFekuQQkKSABQEGdBjQYUCHgQ4nOuwY4mXMkB0TlkwYcmGKCyMCjAi4MuGAABNGTJgwYcOACRNmBBhxYkKHERsOdBjRYcKAACsWzJgwIuDCkwMCFuw5c6HDiQ47hnhZMmaKliszTgyZ42LIiDETOpzosGOIlyVjpmg5cGeCCwNGTJixYMWGHQdOhowYM2HKjDkLlqxYs2HLjg4nOuwY4mXGkh1zppw4cGLJjgsuyiQIosWEFRsCjMxwMcSJCztTXBiY4sKMHRdDrLiYYcGFiREuhphxYWaECxsTXJiZ4GLICBd2xriYYsWFEScubIxwYcGJCysTXJiZ4mLCDBdGTLgwYMKFFQsuzIxwYcSBCwcmXJiZ4WKEERcjnLgYMsGFhSEdTnTYMcTLmSkXrhxwMWTMhSU3pnQ40WHHEC9blkxwYaDDiQ47hng5M-bCAS0H9py44MKKAQMGOpzosEOEBhE7hmyZIsKFiAxDDlzYc0DENwCIW5Dv",
+      "error": "inflate"
+    },
+    {
+      "name": "inflates-past-cap",
+      "kind": "offer",
+      "code": "STENCIL-OFFER-1:AAAAEHic7cGBAAAAAMMglflT3uAEVQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB8A4wlDwE",
+      "error": "tooLarge"
+    },
+    {
+      "name": "not-json",
+      "kind": "offer",
+      "code": "STENCIL-OFFER-1:AAAABXicqy5OKbACAAZ-Af0",
+      "error": "json"
+    },
+    {
+      "name": "not-object",
+      "kind": "answer",
+      "code": "STENCIL-ANSWER-1:AAAAA3icizaMBQAB0wDq",
+      "error": "json"
+    },
+    {
+      "name": "no-sdp",
+      "kind": "answer",
+      "code": "STENCIL-ANSWER-1:AAAADHicq1bKS8xNVbJSqlCqBQAZxQPU",
+      "error": "sdp"
+    },
+    {
+      "name": "sdp-not-v0",
+      "kind": "answer",
+      "code": "STENCIL-ANSWER-1:AAAAGnicq1YqTilQslLKSM3JyVfSUcpLzE0FciuUagFwEAgd",
+      "error": "sdp"
+    },
+    {
+      "name": "offer-no-secret",
+      "kind": "offer",
+      "code": "STENCIL-OFFER-1:AAAB2XicRZFPb5tAEMW_yohzcXb2D5gncYCApUhRZCnJLZcNYJvWXlawblpV_e4FY6naw6x-89681c6faGp9hOhnLj7GDzfkMemEOVWshdBKCMNKJSTp6YWe9ppYphsxH17UUx4vJeSCbm6bH8fh6lG-v1TP9couufX-3Dc29IOjjN6r_UP19vz68Pr4tqev7nMMTdzaYJuTda47L54mv6eJW9Z9dmNd28_KDkxM19aTZCllIqRUxJnccLLd8EYKMlpJpvDb02mYwurumy6-HkZ7hP1s2v_Mf7UQLJU2SbrNll53OJ767z_OF7eqDr07dqMfexcwnWwsTUK6QFGhzFAy1A5bCd5ClTAaYr5LVDuoGqaCzpCU4Ay1QfqIooSqkFSLuFCQJXYahYFKIWqkNYoMvFuDpy7Mn2mb4O00rejSz6-9d2ce-2EMMELcWPQtcvbSzdv8Ff39B_tcjGo",
+      "error": "secret"
+    },
+    {
+      "name": "offer-short-secret",
+      "kind": "offer",
+      "code": "STENCIL-OFFER-1:AAAB8HicRZHNTuswEIVfZZQ1KR7_JM1IWSQklZAQqgTs2BjHbQOtYyUu3CvEu-M0lfAsbH1zjs_I_k6mzieUfJbsdXx1Q5mCzBBzgZIxKRhTKEQGHO4f4X4rAXm-YrFwVk9lOm-hZHBx63I_DmdP9ctj89Au7FRq74-90aEfHBTw0mxvm-eHp9unu-ctfNm3MZi000Gbg3bOHmePKa9p7JJ1vdto1_VRaQkB4dx54Mg5zxjnArDgK8zWK1xxBkoKjhD-ezgMU1jcvbHpeTfqPek30_0x_9URQy6kyvJ1Mffsbn_o3z-OJ7eodr3b29GPvQs0HXTKVQayoqqhuqAaSWxozQnXJGpSklg8c2o2JFpSDcmCspqwoFZRfkdVTaKhrJnFlSBe00ZSpUjkxFrKW6oKws0SPNkQH1Ob4PU0LejUx2mv3chTP4yBFGMXltwkkzWjDfE_q78VsdMnG-G_5OcX49WSqQ",
+      "error": "secret"
+    },
+    {
+      "name": "two-fingerprints",
+      "kind": "answer",
+      "code": "STENCIL-ANSWER-1:AAACWHjadZJPb6MwEMW_isV5ST3-A2EkDlCDVKlbRWp768UFktASY4GzVbXa774DRNrTigPo-b15vwF-R3PrI4x-5fxtenNjHjOVAKQSFOdKcq5ByoQJ9vDEHg6KgUh3nC5Y3HMeL7eQc7ambX6axqvH8vXJPFabdsmt90Pf2NCPjmXs1RzuzMvj893z_cuBfXXvU2ji1gbbnK1z3bBkmvzWxteu2-zGurYnZ4fAgF1bzwQIIRIuhGSQiR0k-x3sBGdaSQEsfHt2Huewpfumi6_HyZ7QvjftP81_tchBSKWTdJ8tZ93xdO4_PoeL21zH3p26yU-9CzifbSx0wlSBhcEywxJQ1rgXCHuUJWqFnJ4FmhplhdqgyjApETKsNKb3WJQoDSZmMRcSRYm1wkKjTJFXmFZYZAj1_4uhXhzkIzdlKEl5sc6iictcs3RQE_XB2k0ExEE0xERkxEeUZCZi4iZ62oE2oX1UsRXPXaCvaJvg7Txv0qWn13Q7JT324xRQc75q0Y_I2UtHv9FPOwzj9B39-QtpH624",
+      "error": "sdp"
+    },
+    {
+      "name": "json-too-deep",
+      "kind": "answer",
+      "code": "STENCIL-ANSWER-1:AAACTHicpVFNT-tADPwrVs4vZb0fSTNSDglpJST0VAneiXJYkrQNtNtVsoWHEP-dpEXiB2Af1h7PjC3tRzQ0PkL0mot1v3bHPCadMKeKtRBaCWFYqYQk3fylm5UmlulMjMkTe8jj6Qm5oLP6kFvv911tQ3d0lNG_anVV3d_eXd1d36_orX3qQx03Nth6Z51r95Omzr-dxdn37GPz2rqmG5ktmJhOjSfJUspESKmIMznjZD7jmRRktJJM4d3T7jiEi7qr2_i06e0W9qlufjD_1kCwVNok6TybZu1mu-ueX_YHd2FtOrdte993LmDY2ViahHSBokKZoWSoJeYSPIcqYTTEWEtUS6gFTAWdISnBGRYG6TWKEqpCUk3kQkGWWGoUBiqFWCBdoMjAy8vioQ0nD1sHb4fhAh268drv6YjH_tgHGCHOWPQncvbQjj9XuKn5H-Hhl_H4y_j8AkeAtYo",
+      "error": "json"
+    },
+    {
+      "name": "fingerprint-malformed",
+      "kind": "answer",
+      "code": "STENCIL-ANSWER-1:AAABZ3icRZDLasMwEEV_ZfC6dmYk20kEWpRmEyjFkHSXjSIrsdpYFpbcUEr_vX4EihaCc-89i_lJQu0TkXxJPPUn18kU8pJozSlHzDliQZyXwGD_BvsqB2LrDMdHUzvIdPqiRJjXrVTe36xW0XYOtvC-q1a74-thdXg5VnA35z7qtFZR6UY5Z27TRsuHGWfv7FFSK1fbsWkEAcFQe2DEGCuRMQ60ZRmVm4wyhlDknBHEbw9NF-Kyttqkw6VXV6HOuv5n_l4LJMbzolxvtlNmLtfGfnzeWre0LtZdTe9766IIjUpZUS5BMHHwQunoVQgLau1oe6QjT33XR1Egzix5SpxqzXjZZ-eS3z9BhnCg",
+      "error": "sdp"
+    },
+    {
+      "name": "fingerprint-second-malformed",
+      "kind": "answer",
+      "code": "STENCIL-ANSWER-1:AAAB5nicdVFLS8NAEP4rQ86m7uwjaT7IITEtCCIF9VK8rEnaRtvtkmwVEf-7SSt4kjnM8L2GYb6iofERovdcPPfP7pjHpBPmVLEWQishDCuVkKTbe7pdaWKZzsRYPKmHPJ5ayAWd3Yfcer_vahu6o6OMnqrVdfV493D9cPO4oo_2pQ913Nhg6511rt1Pnjr_TRbn3HOOzWvrmm5UtmBiOjWeJEspEyGlIs7kjJP5jGdSkNFKMoVPT7vjEC7urm7j06a3W9iXuvnD_EcDwVJpk6TzbOLazXbXvb7tD-6i2nRu2_a-71zAsLOxNAnpAkWFMkPJUEvMJXgOVcJoiHGWqJZQC5gKOkNSgjMsDNIbFCVUhaSaxIWCLLHUKAxUCrFAukCRgZf_L16vwXyhhzacPGwdvB2GC3ToxmN-2RGP_bEPMEKcsegqcvbQjo8tnIu-fwBRbpD2",
+      "error": "sdp"
+    }
+  ],
+  "fingerprints": [
+    {
+      "name": "upper",
+      "sdp": "v=0\r\no=- 4611731400430051336 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host\r\na=ice-ufrag:abcd\r\na=ice-pwd:0123456789abcdefghijklmn\r\na=fingerprint:sha-256 4A:AD:B9:B1:3F:82:18:3B:54:02:12:DF:3E:5D:49:6B:19:E5:7C:AB:3D:6D:3B:A3:2B:F4:A5:37:0E:7E:A9:1F\r\na=setup:actpass\r\na=mid:0\r\na=sctp-port:5000\r\n",
+      "fingerprint": "sha-256 4A:AD:B9:B1:3F:82:18:3B:54:02:12:DF:3E:5D:49:6B:19:E5:7C:AB:3D:6D:3B:A3:2B:F4:A5:37:0E:7E:A9:1F"
+    },
+    {
+      "name": "lower-folded",
+      "sdp": "v=0\r\no=- 4611731400430051336 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host\r\na=ice-ufrag:abcd\r\na=ice-pwd:0123456789abcdefghijklmn\r\na=fingerprint:SHA-256 1f:a9:7e:0e:37:a5:f4:2b:a3:3b:6d:3d:ab:7c:e5:19:6b:49:5d:3e:df:12:02:54:3b:18:82:3f:b1:b9:ad:4a\r\na=setup:active\r\na=mid:0\r\na=sctp-port:5000\r\n",
+      "fingerprint": "sha-256 1F:A9:7E:0E:37:A5:F4:2B:A3:3B:6D:3D:AB:7C:E5:19:6B:49:5D:3E:DF:12:02:54:3B:18:82:3F:B1:B9:AD:4A"
+    },
+    {
+      "name": "none",
+      "sdp": "v=0\r\ns=-\r\n",
+      "fingerprint": null
+    },
+    {
+      "name": "two-differing",
+      "sdp": "v=0\r\no=- 4611731400430051336 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host\r\na=ice-ufrag:abcd\r\na=ice-pwd:0123456789abcdefghijklmn\r\na=fingerprint:sha-256 4A:AD:B9:B1:3F:82:18:3B:54:02:12:DF:3E:5D:49:6B:19:E5:7C:AB:3D:6D:3B:A3:2B:F4:A5:37:0E:7E:A9:1F\r\na=fingerprint:sha-256 1F:A9:7E:0E:37:A5:F4:2B:A3:3B:6D:3D:AB:7C:E5:19:6B:49:5D:3E:DF:12:02:54:3B:18:82:3F:B1:B9:AD:4A\r\na=setup:actpass\r\na=mid:0\r\na=sctp-port:5000\r\n",
+      "fingerprint": null
+    },
+    {
+      "name": "malformed-line",
+      "sdp": "v=0\r\no=- 4611731400430051336 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host\r\na=ice-ufrag:abcd\r\na=ice-pwd:0123456789abcdefghijklmn\r\na=fingerprint:sha-256 4A:AD:GG\r\na=setup:actpass\r\na=mid:0\r\na=sctp-port:5000\r\n",
+      "fingerprint": null
+    },
+    {
+      "name": "malformed-beside-good",
+      "sdp": "v=0\r\no=- 4611731400430051336 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host\r\na=ice-ufrag:abcd\r\na=ice-pwd:0123456789abcdefghijklmn\r\na=fingerprint:sha-256 4A:AD:B9:B1:3F:82:18:3B:54:02:12:DF:3E:5D:49:6B:19:E5:7C:AB:3D:6D:3B:A3:2B:F4:A5:37:0E:7E:A9:1F\r\na=fingerprint:sha-256\r\na=setup:actpass\r\na=mid:0\r\na=sctp-port:5000\r\n",
+      "fingerprint": null
+    }
+  ],
+  "verify": [
+    {
+      "a": "sha-256 4A:AD:B9:B1:3F:82:18:3B:54:02:12:DF:3E:5D:49:6B:19:E5:7C:AB:3D:6D:3B:A3:2B:F4:A5:37:0E:7E:A9:1F",
+      "b": "sha-256 1F:A9:7E:0E:37:A5:F4:2B:A3:3B:6D:3D:AB:7C:E5:19:6B:49:5D:3E:DF:12:02:54:3B:18:82:3F:B1:B9:AD:4A",
+      "code": "350378"
+    },
+    {
+      "a": "sha-256 1F:A9:7E:0E:37:A5:F4:2B:A3:3B:6D:3D:AB:7C:E5:19:6B:49:5D:3E:DF:12:02:54:3B:18:82:3F:B1:B9:AD:4A",
+      "b": "sha-256 4A:AD:B9:B1:3F:82:18:3B:54:02:12:DF:3E:5D:49:6B:19:E5:7C:AB:3D:6D:3B:A3:2B:F4:A5:37:0E:7E:A9:1F",
+      "code": "350378"
+    },
+    {
+      "a": "sha-256 00",
+      "b": "sha-256 01",
+      "code": "581668"
+    }
+  ]
+}

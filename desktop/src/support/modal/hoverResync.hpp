@@ -25,6 +25,8 @@ namespace stencil::support {
   // Un-hovers `w` when Qt still holds it under a pointer that is no longer over it: the layout slid it out
   // from under a still pointer, or a window mapped over it, and its Leave never came.
   void dropStaleHover(QWidget* w);
+  // The same for every widget inside `w`.
+  void dropStaleHovers(QWidget* w);
   // App-wide: a closed modal dialog resyncs the window it sat over, again once that is active.
   void installHoverResync();
 

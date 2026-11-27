@@ -21,14 +21,21 @@
 namespace stencil::gui {
 
   using namespace chatdock;
-  void ChatDock::appendUser(const QString& text, const QList<QImage>& images) {
+  QWidget* ChatDock::appendUser(const QString& text, const QList<QImage>& images) {
     QVBoxLayout* lay = appendCard("You", text, CardKind::BUBBLE);
+    if (const QString by = property(NEXT_BY_PROPERTY).toString(); !by.isEmpty()) {
+      setProperty(NEXT_BY_PROPERTY, QVariant());
+      auto* name = new QLabel(by, lay->parentWidget());
+      name->setObjectName(QStringLiteral("chatMsgBy"));
+      name->setTextFormat(Qt::PlainText);   // a peer's name is shown, never read
+      lay->insertWidget(0, name);
+    }
     // Sending always lands the view at the very bottom, wherever it was.
     scrollToBottom();
-    if (images.isEmpty()) return;
+    QWidget* card = lay->parentWidget();
+    if (images.isEmpty()) return card;
     // The attached images ARE part of what the user said, so they sit in the user's own bubble as
     // thumbnails - above the text, right-aligned with the bubble.
-    QWidget* card = lay->parentWidget();
     auto* row = new QHBoxLayout;
     row->setSpacing(6);
     row->addStretch(1);
@@ -51,10 +58,11 @@ namespace stencil::gui {
     card->setProperty("chatImages", stored);
     installCardMenu(qobject_cast<QFrame*>(card));
     applyBubbleWidths();
+    return card;
   }
 
-  void ChatDock::appendAssistant(const QString& text, const QStringList& warnings,
-                                 const QStringList& notes) {
+  QWidget* ChatDock::appendAssistant(const QString& text, const QStringList& warnings,
+                                     const QStringList& notes) {
     QString t = text;
     for (const QString& w : warnings) t += QStringLiteral("\n⚠ ") + w;
     QVBoxLayout* lay = appendCard("Assistant", t, CardKind::BUBBLE);
@@ -73,6 +81,7 @@ namespace stencil::gui {
       installCardMenu(qobject_cast<QFrame*>(lay->parentWidget()));  // wire the fresh notes
       applyBubbleWidths();  // re-measure with the extra labels
     }
+    return lay->parentWidget();
   }
 
   void ChatDock::appendAsk(const stencil::llm::AskCard& ask, const QVector<QImage>& previews) {

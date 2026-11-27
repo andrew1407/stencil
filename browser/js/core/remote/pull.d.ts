@@ -13,6 +13,8 @@ export declare class RemotePull {
   reloadPicture(conn: ServerConnection, link: RemoteLink, full: RemoteProjectFull, live: () => boolean): Promise<boolean>;
   /** A peer's rename lands in the store directly, so it is not echoed back. */
   adoptPeerName(peerName: string | null | undefined): void;
+  /** A peer's name, colour, description and keywords, adopted through the store without an echo. */
+  adoptPeerMeta(project: { name?: string; color?: string; description?: string; keywords?: string[] } | null | undefined): void;
   /** After a feed drop: the linked project's record, handed to `judge` as an `updated` event. */
   resumed(conn: ServerConnection | null | undefined, judge: (msg: ProjectEventMessage) => void): Promise<void>;
   /** The server's original bytes, else the http(s) source (CORS); null when neither. */

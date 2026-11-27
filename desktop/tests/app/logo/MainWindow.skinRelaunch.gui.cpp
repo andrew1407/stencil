@@ -3,7 +3,7 @@
 // Sliding and Blue) until the user picks others; no picture. Browser twin: ui/webcore/toggle.test.js restoreSkin.
 #include "../../MainWindow.gui.hpp"
 #include "skinPrefs.hpp"
-#include "../../../src/support/aqua/look.hpp"
+#include "../../../src/support/skin/skinDefaults.hpp"
 #include "../../../src/support/motionPrefs.hpp"
 #include "../../../src/support/skin/skinAppliers.hpp"
 
@@ -77,7 +77,7 @@ class MainWindowGuiTest : public QObject {
       QVERIFY(shown(win));
       seed(win);
       QVERIFY(win.parts.theme.toggleAqua(/*entered=*/true));
-      QCOMPARE(win.settings.accentColor, QString::fromLatin1(support::AQUA_ACCENT));
+      QCOMPARE(win.settings.accentColor, support::skinLook(support::Skin::AQUA).accent);
     }
     forgetProcess();
     MainWindow next(nullptr, /*restoreLast=*/false);

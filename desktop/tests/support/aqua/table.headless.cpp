@@ -101,7 +101,7 @@ int main(int argc, char** argv) {
       bool still = true;
       // next() on every pass: a short-circuited call never advanced the iterator, and a failure hung.
       for (auto it = hovered.globalMatch(sheet); it.hasNext();) still = !isHoverSelector(it.next().captured(0).trimmed()) && still;
-      check(still, "no hover selector is left but a menu or popup-list row's");
+      check(still, "no hover selector is left but a menu or popup-list row's, or the about row's link");
     }
     check(aquaOverlay(false).contains("#719af2") && aquaOverlay(true).contains("#467aee"), "the overlay wears the theme's gel");
     check(aquaOverlay(false, "violet").contains("#aa7ff3") && !aquaOverlay(false, "violet").contains("#719af2"),

@@ -3,6 +3,7 @@
 import { notify } from '../../utils.js';
 import { fetchUrlToFile, toFrameIfVideo } from '../../core/image/sourceLoader.js';
 import { openImageHere, replaceProjectImage } from '../../core/launch/openFlow.js';
+import { placeNewImage } from '../pair/guest/target.js';
 
 export function wireOpenActions({ app, els, preview, src, frameSeconds, openOpts, target, canReplace, close }) {
   const { hereBtn, newTabBtn, replaceBtn, incog, renameEl, keepEl } = els;
@@ -23,11 +24,12 @@ export function wireOpenActions({ app, els, preview, src, frameSeconds, openOpts
 
   hereBtn.addEventListener('click', async () => {
     if (!src.hasSource()) return;
-    const address = target() || null;
     const opts = openOpts();
     const resolved = await resolveSource();
     if (!resolved) return;
-    openImageHere(app, resolved, incog.checked, address, opts);
+    const placed = incog.checked ? { address: null } : await placeNewImage(app, { address: target(), answered: true });
+    if (!placed) return;
+    openImageHere(app, resolved, incog.checked, placed.address, opts);
     close();
   });
   newTabBtn.addEventListener('click', async () => {

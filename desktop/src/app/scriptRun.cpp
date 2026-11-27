@@ -128,6 +128,11 @@ namespace stencil::gui {
   void runScriptThen(const model::ScriptDoc& program, llm::PlanTarget& target,
                      std::function<void(const ScriptRunResult&)> done, ScriptRunRules rules) {
     ScriptRunResult out;
+    if (const QString why = target.editRefusal(); !why.isEmpty()) {
+      out.isOk = false;
+      out.error = why;
+      return done(out);
+    }
     for (const model::ScriptDiagnostic& d : program.getDiagnostics()) {
       if (!d.isError) continue;
       out.isOk = false;

@@ -5,7 +5,7 @@ import { projectShareLinks, projectNameLink } from '../../core/launch/shareLinks
 import { readShareLayout, readShareProjectText, readShareRenderSource } from '../../core/project/share/read.js';
 import { renderProject, pngOf } from './renderProject.js';
 import { currentLayoutPayload } from '../../core/project/meta/projectMeta.js';
-import { copyText, copyImage, shareLink, shareImage } from './deliver.js';
+import { copyWithNotice, copyImage, shareLink, shareImage } from './deliver.js';
 import { VARIANT_META } from '../../core/image/variants.js';
 
 export const LINK_LABELS = Object.freeze({ name: 'Project link', source: 'Image link (source URL)', server: 'Server project link' });
@@ -44,14 +44,14 @@ const readers = (app, { meta = null, remote = false } = {}) => {
 
 // The name as an item: a click copies it; with `shares`, a double click shares its link.
 export const nameItem = (facts, shares = false) => (facts.name ? {
-  icon: 'clipboard', label: 'Project name', onClick: () => copyText(facts.name, 'Project name copied'),
+  icon: 'clipboard', label: 'Project name', onClick: () => copyWithNotice(facts.name, 'Project name copied'),
   ...(shares ? { onDoubleClick: () => shareLink(projectNameLink(pageUrl(), facts.name), facts.name) } : {}),
 } : null);
 
 // The links a project has, as items: a click copies and a double click shares, or — `shareFirst`,
 // the share button's menu — the other way round.
 export const linkItems = (facts, shareFirst = false) => projectShareLinks(pageUrl(), facts).map(({ kind, url }) => {
-  const copy = () => copyText(url, `${LINK_LABELS[kind]} copied`);
+  const copy = () => copyWithNotice(url, `${LINK_LABELS[kind]} copied`);
   const share = () => shareLink(url, titleOf(facts));
   return { icon: LINK_ICONS[kind], label: LINK_LABELS[kind], onClick: shareFirst ? share : copy, onDoubleClick: shareFirst ? copy : share };
 });
@@ -83,8 +83,8 @@ export const copyMenuItems = (app, { meta = null, remote = false } = {}) => {
   const copy = [
     nameItem(facts),
     ...linkItems(facts),
-    { icon: 'file-text', label: 'Layout (JSON)', onClick: () => copyText(read.layout().then(json), 'Layout copied') },
-    hasImage ? { icon: 'save', label: 'Project (.stencil)', onClick: () => copyText(read.project(), 'Project copied') } : null,
+    { icon: 'file-text', label: 'Layout (JSON)', onClick: () => copyWithNotice(read.layout().then(json), 'Layout copied') },
+    hasImage ? { icon: 'save', label: 'Project (.stencil)', onClick: () => copyWithNotice(read.project(), 'Project copied') } : null,
   ].filter(Boolean);
   const image = hasImage ? { icon: 'image', label: 'Copy image',
     items: imageItems((v) => ({ onClick: () => copyImage(read.image(v), imageCopied(v)) })) } : null;

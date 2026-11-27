@@ -11,6 +11,8 @@
 @keyframes icmDrawCurve   { from { stroke-dashoffset: 17.5; } to { stroke-dashoffset: 0; } }
 @keyframes icmDrawBar     { from { stroke-dashoffset: 7; } to { stroke-dashoffset: 0; } }
 @keyframes icmDrawPlus    { from { stroke-dashoffset: 14; } to { stroke-dashoffset: 0; } }
+@keyframes icmDrawArc     { from { stroke-dashoffset: 18; } to { stroke-dashoffset: 0; } }
+@keyframes icmNodeSwell   { 0%, 100% { transform: scale(1); }  45% { transform: scale(1.2); } }
 @keyframes icmShrink      { 0%, 100% { transform: scale(1); }  45% { transform: scale(0.68); } }
 @keyframes icmDotPulse    { 0%, 100% { transform: scale(1); }  45% { transform: scale(1.5); } }
 @keyframes icmDrawText    { 0% { stroke-dashoffset: 8; } 100% { stroke-dashoffset: 0; } }
@@ -66,6 +68,8 @@
 .ic-rotate-cw         { --ic-ms: 0.413s; --ic-ease: cubic-bezier(0.33, 1, 0.68, 1); --ic-play: icmTurnCw; }
 .ic-refresh-cw        { --ic-ms: 0.62s; --ic-ease: cubic-bezier(0.33, 1, 0.68, 1); --ic-play: icmTurnCw; }
 .ic-check .ic-tick    { --ic-ms: 0.64s; --ic-ease: cubic-bezier(0.33, 1, 0.68, 1); stroke-dasharray: 26; --ic-play: icmTick; }
+/* whenDisabled "still": a greyed Select all draws no tick it cannot give (iconMotion.json). */
+:is(:disabled, [aria-disabled="true"]) .ic-check .ic-tick { --ic-play: none; }
 /* 12√2 ≈ 16.97 units per stroke; 1.5× the base 0.18s draw-on. */
 .ic-x .ic-stroke      { --ic-ms: 0.27s; --ic-ease: cubic-bezier(0.33, 1, 0.68, 1); stroke-dasharray: 17; --ic-play: icmDrawSlash; }
 .ic-x .ic-stroke:nth-of-type(2) { --ic-delay: 0.27s; }
@@ -128,6 +132,9 @@
                      transform-box: fill-box; transform-origin: center; }
 .ic-share .ic-node:nth-of-type(2) { --ic-delay: 0.12s; }
 .ic-share .ic-node:nth-of-type(3) { --ic-delay: 0.24s; }
+.ic-peers .ic-arrow   { --ic-ms: 0.6s; --ic-ease: cubic-bezier(0.33, 1, 0.68, 1); stroke-dasharray: 18; --ic-play: icmDrawArc; }
+.ic-peers .ic-arrow:nth-of-type(2) { --ic-delay: 0.167s; }
+.ic-peers .ic-node    { --ic-ms: 0.4s; --ic-ease: cubic-bezier(0.4, 0, 0.2, 1); --ic-play: icmNodeSwell; transform-box: fill-box; transform-origin: center; }
 /* 1.2 units was half a pixel at toolbar size: no motion at all. */
 .ic-monitor .ic-screen { --ic-ms: 0.38s; --ic-play: icmLiftOff; }
 .ic-server .ic-led    { --ic-ms: 0.36s; --ic-play: icmLedBlink; }

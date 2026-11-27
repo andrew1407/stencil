@@ -14,6 +14,11 @@
       }
       /* Rows are cards (browser .project-row), the list frameless. */
       QListWidget#projectsList { border: none; background: transparent; }
+      /* Plain checkbox rows, as the browser's .pair-share labels: no frame, no hover or selected fill (a filled
+         row swallowed its accent tick box). */
+      QListWidget#pairShareList { border: none; background: transparent; }
+      QListWidget#pairShareList::item, QListWidget#pairShareList::item:hover, QListWidget#pairShareList::item:selected,
+      QListWidget#pairShareList::item:selected:hover { background: transparent; color: %TEXT%; padding: 3px 0; }
       /* The bar keeps the shared 8px handle, 6px clear of the row cards. */
       QListWidget#projectsList QScrollBar:vertical, QListWidget#connList QScrollBar:vertical {
         width: 16px; margin: 1px 1px 1px 7px;

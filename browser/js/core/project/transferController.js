@@ -37,7 +37,7 @@ export class ProjectTransferController {
       const meta = this.storage.store.getMeta(id);
       host.remoteLink = (meta && meta.remoteId && meta.address)
         ? { address: meta.address, remoteId: meta.remoteId, version: meta.remoteVersion || 0 }
-        : null;
+        : (host.pairing?.links.linkOf(id) ?? null);
       host.blankColor = (meta && meta.blank && meta.blankColor) ? meta.blankColor : '';
       this.tabs.reportActive(id);
       host.updateProjectTitle();
@@ -45,6 +45,7 @@ export class ProjectTransferController {
       if (host.remoteLink && getSyncToServer()) this.remoteSync.reloadRemoteActive();
       // Chat persistence (§12): swap in this project's saved chat.
       host.chatPersistence?.projectOpened(id);
+      host.pairing?.projectOpened(id);
       return true;
     }
     return false;
@@ -72,7 +73,8 @@ export class ProjectTransferController {
   // Load a remote project into the editor, linking the session for live co-edit. A local
   // project already linked to it is switched to instead — never a duplicate local copy.
   async openRemoteProject(meta) {
-    const linked = this.storage.store.list().find(m => m.remoteId === meta.id && m.address === meta.serverUrl);
+    const linked = this.storage.store.list().find(m => m.remoteId === meta.id && m.address === meta.serverUrl)
+      ?? this.storage.store.getMeta(this.host.pairing?.links.localOf(meta.serverUrl, meta.id));
     if (linked) { this.switchToProject(linked.id); return; }
     const conn = requireConnection(this.getConnections(), meta.serverUrl);
     const full = await conn.getProject(meta.id);
@@ -87,6 +89,7 @@ export class ProjectTransferController {
       source: src,
       resource: full.project?.resource || '',
       color: full.project?.color || '',
+      blankColor: full.project?.blankColor || '',
       address: meta.serverUrl,
       remoteId: meta.id,
       version: full.project?.version || 0,
@@ -125,6 +128,7 @@ export class ProjectTransferController {
   }
 
   removeProject(id) {
+    this.host.pairing?.unshare(String(id));   // a host's shared project leaves its guests too (pair §7)
     if (id === this.host.activeProjectId) {
       this.storage.store.remove(id);
       this.storage.newTemporary();

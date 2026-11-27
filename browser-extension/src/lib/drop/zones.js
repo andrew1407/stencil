@@ -20,8 +20,8 @@ export const mountDropZones = (accent = '#7c3aed', editor = false, mode = 'syste
 
   const host = document.createElement('div');
   host.id = ID;
-  host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:none;opacity:0;transition:opacity .12s ease;';
-  const root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
+  host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;opacity:0;transition:opacity .12s ease;';
+  const root = host.attachShadow ? host.attachShadow({ mode: 'closed' }) : host;
 
   let prefersDark = false;
   try { prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { /* no matchMedia */ }
@@ -36,6 +36,7 @@ export const mountDropZones = (accent = '#7c3aed', editor = false, mode = 'syste
 
   const style = document.createElement('style');
   style.textContent = `
+    .grid{all:initial;direction:ltr;}
     .grid{position:fixed;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;
       gap:14px;padding:14px;box-sizing:border-box;background:${scrim};backdrop-filter:blur(2px);}
     .cell{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;

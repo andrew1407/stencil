@@ -61,7 +61,7 @@ namespace stencil::gui {
     set(w.acts.links, "link");
     set(w.acts.description, "description");
     set(w.acts.keywords, "keywords");
-    set(w.acts.connect, "server");
+    set(w.acts.connect, "server"), set(w.acts.pair, "peers");
     set(w.acts.openIn, "monitor");
     set(w.acts.copyProject, "duplicate");
     set(w.acts.crop, "crop");
@@ -124,7 +124,7 @@ namespace stencil::gui {
     set(w.acts.projects, "layers");          // browser projects-btn glyph (layers, not folder)
     set(w.acts.newProject, "file-text");
     set(w.acts.saveProject, "save");
-    set(w.acts.saveProjectFile, "save");     // Projects toolbar: Save Project (.stencil)
+    set(w.acts.saveProjectFile, "save");     // Projects toolbar: Download Project (.stencil)
     set(w.acts.openProjectFile, "folder");   // Projects toolbar: Open Project (.stencil)
     set(w.acts.stencilLiveSync, "refresh-cw");  // Projects toolbar: live sync to file
     // The two destructive ones keep the danger tint; a plain set() here would repaint them neutral.
@@ -157,7 +157,7 @@ namespace stencil::gui {
     // Browser pair: the gear opens Shortcuts, the question mark opens Help (browser/js/ui/toolbar/toolbar.js).
     set(w.acts.info, "help");
     set(w.acts.shortcuts, "gear");
-    set(w.acts.quit, "power");
+    set(w.acts.quit, "power"), set(w.acts.closeWindow, "x");
     set(w.ctxMenu.drawLineNow, "line");
     set(w.ctxMenu.drawRectNow, "rect");
     set(w.acts.theme, dark ? "sun" : "moon");

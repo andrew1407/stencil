@@ -6,6 +6,7 @@ const net = @import("../net.zig");
 const report = @import("../app/report.zig");
 const Error = @import("errors.zig").Error;
 const urls = @import("urls.zig");
+const pair = @import("../pair/pair.zig");
 const hostAndPort = urls.hostAndPort;
 const editPort = urls.editPort;
 
@@ -81,10 +82,13 @@ pub const EditConn = struct {
     head: usize = 0, // rbuf[0..head] is already consumed
     partial: usize = 0, // bytes after the last '\n' in rbuf
     closed: bool = false,
+    /// A paired host's address (contracts/pair §1): its events come over the tunnel, no socket.
+    pair_base: ?[]u8 = null,
 
     /// Connect to the edit port, authenticate with a hello (empty projectId = global feed),
     /// and set the receive timeout that backs the non-blocking drain below.
     pub fn open(gpa: std.mem.Allocator, io: std.Io, base: []const u8, token: []const u8, client_id: []const u8) !EditConn {
+        if (pair.isPairAddress(base)) return .{ .gpa = gpa, .io = io, .stream = undefined, .pair_base = try gpa.dupe(u8, base) };
         // The events feed is a plaintext TCP socket and cannot speak TLS, so over https we skip the live feed
         // rather than dial the wrong port. REST and sync still work over TLS.
         if (std.ascii.startsWithIgnoreCase(base, "https://")) return Error.TlsNotSupported;
@@ -106,7 +110,7 @@ pub const EditConn = struct {
     }
 
     pub fn deinit(self: *EditConn) void {
-        self.stream.close(self.io);
+        if (self.pair_base) |b| self.gpa.free(b) else self.stream.close(self.io);
         self.rbuf.deinit(self.gpa);
     }
 
@@ -115,6 +119,7 @@ pub const EditConn = struct {
     /// It NEVER blocks — the console calls it at every prompt boundary, piped runs included.
     pub fn poll(self: *EditConn) !?Event {
         if (self.closed) return null;
+        if (self.pair_base) |b| return self.pollPair(b);
         if (self.partial == self.rbuf.items.len - self.head) {
             if (!readable(self.stream.socket.handle)) return null; // nothing pending right now
             var tmp: [4096]u8 = undefined;
@@ -135,6 +140,18 @@ pub const EditConn = struct {
             };
         }
         return self.nextEvent();
+    }
+
+    fn pollPair(self: *EditConn, base: []const u8) !?Event {
+        while (true) {
+            const json = (pair.exchange.takeEvent(self.gpa, base) catch |e| {
+                if (e == error.OutOfMemory) return e;
+                self.closed = true;
+                return null;
+            }) orelse return null;
+            defer self.gpa.free(json);
+            if (try parseEvent(self.gpa, json)) |ev| return ev;
+        }
     }
 
     /// Whether a read would return at once. Windows has no posix poll(), so there the

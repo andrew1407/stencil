@@ -1,6 +1,7 @@
 import { notify } from '../../utils.js';
 import { settleLoadedImage } from './settle.js';
 import { imageTooLarge, IMAGE_TOO_LARGE } from './decodeLimit.js';
+import { viewerRefuses } from '../app/viewerLock.js';
 
 // Loading a picture into the editor: the decode, then the session bookkeeping a load does, then
 // what the decoded image settles (settle.js).
@@ -35,7 +36,7 @@ const beginLoad = (app, file, opts, fileLink) => {
   if (switchingRemote && !app.storage.temporary && app.activeProjectId != null
       && !app.storage.incognito) {
     app.storage.save();
-    app.storage.newTemporary();
+    app.storage.newTemporary({ replacing: true });
     app.activeProjectId = null;
   }
 // A temporary editor receiving its first image becomes a real project; incognito editors
@@ -67,6 +68,7 @@ const beginLoad = (app, file, opts, fileLink) => {
     app.remoteLink = (opts.address && opts.remoteId)
       ? { address: opts.address, remoteId: opts.remoteId, version: opts.version || 0 }
       : null;
+    app.pairing?.links.note(app.activeProjectId, app.remoteLink);
   }
 // The create target is explicit (opts.address) or armed by a prior newEditor({ address }).
 // Incognito never creates on a server; a reopen links an existing project, never creates.
@@ -82,6 +84,7 @@ const beginLoad = (app, file, opts, fileLink) => {
 const latestLoad = new WeakMap();
 
 export const loadImageFromFile = (app, file, opts = {}) => {
+  if (opts.replaceInPlace && viewerRefuses(app)) return;
   const token = {};
   latestLoad.set(app, token);
   const fileLink = app.stencilSync?.handle ?? null;
@@ -104,4 +107,30 @@ export const loadImageFromFile = (app, file, opts = {}) => {
     img.src = event.target.result;
   };
   reader.readAsDataURL(file);
+};
+
+// A guest never replaces its host's picture (pair contract §6a): the image starts a local project.
+export const onHostAsGuest = (app) => {
+  const s = app.pairing?.state;
+  return s?.role === 'guest' && !!app.remoteLink && app.remoteLink.address === s.address;
+};
+
+// True when loadOverCurrent would write over a server project's picture, which its peers then see.
+export const replacesServerPicture = (app) => !!app.image && !!app.remoteLink && !onHostAsGuest(app);
+
+// What a replace question adds when the picture it asks about is a server project's, replaced for everyone on it;
+// an `address` chosen for the new picture starts a project there instead.
+export const SHARED_REPLACE_NOTE = 'Everyone sharing this project will see the new image.';
+export const replaceQuestion = (app, question, { address = null } = {}) =>
+  (!address && replacesServerPicture(app) ? `${question} ${SHARED_REPLACE_NOTE}` : question);
+
+// A picture laid over the open project: a server-linked one (a paired host's own editor included) takes it in
+// place, under the name it has, and uploads it, so its peers see it; a local one takes a plain load.
+export const loadOverCurrent = (app, file, opts = {}) => {
+  if (onHostAsGuest(app)) {
+    app.pairing.leaveHostProject();
+    return loadImageFromFile(app, file, opts);
+  }
+  return loadImageFromFile(app, file, replacesServerPicture(app)
+    ? { ...opts, replaceInPlace: true, rename: false, keepAnnotations: false, blankColor: opts.blankColor ?? '' } : opts);
 };

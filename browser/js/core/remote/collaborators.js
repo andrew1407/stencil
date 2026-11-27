@@ -30,6 +30,7 @@ const transferHost = (app) => ({
   set blankColor(color) { app.blankColor = color; },
   set imageBaseName(name) { app.imageBaseName = name; },
   get chatPersistence() { return app.chatPersistence; },
+  get pairing() { return app.pairing; },
   updateProjectTitle: (force) => app.updateProjectTitle(force),
   updateIncognitoUI: () => app.updateIncognitoUI(),
   newEditor: (opts) => newEditor(app, opts),

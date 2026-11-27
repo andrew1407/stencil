@@ -15,8 +15,10 @@ pub const max_chat_messages = 32;
 pub const ChatRole = enum { user, assistant };
 
 /// One text-only conversation turn: replayed before the current prompt (§7) and persisted
-/// in the §12.1 chat document. Assistant texts are the DISPLAYED reply, never a raw plan.
-pub const Turn = struct { role: ChatRole, text: []const u8 };
+/// in the §12.1 chat document. Assistant texts are the DISPLAYED reply, never a raw plan. `peer` marks
+/// a paired guest's words (pair-contract §6c), which the §10 echo guards never read as the user's.
+/// `by`: a paired guest's name on its own turn (owned, as `text`), else "".
+pub const Turn = struct { role: ChatRole, text: []const u8, peer: bool = false, by: []const u8 = "" };
 
 /// The most recent ≤ 32 turns of `history` (the §7/§12 bound, applied on write AND read).
 pub fn boundedHistory(history: []const Turn) []const Turn {

@@ -154,13 +154,14 @@
     {
       "path": ":root/div[1]/div[3]",
       "tag": "div",
-      "classes": "settings-body",
+      "classes": "about-scroll settings-body",
       "style": {
-        "display": "block",
+        "display": "flex",
         "color": "rgb(0, 0, 0)",
         "border-color": "rgb(0, 0, 0)",
         "font-size": "16px",
-        "font-family": "Arial, sans-serif"
+        "font-family": "Arial, sans-serif",
+        "flex-direction": "column"
       }
     },
     {
@@ -1282,6 +1283,103 @@
       "classes": "ic ic-rotate-ccw",
       "style": {
         "display": "inline-block",
+        "color": "rgb(136, 136, 136)",
+        "border-color": "rgb(136, 136, 136)",
+        "font-size": "14px",
+        "font-family": "Arial",
+        "text-align": "center"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[2]",
+      "tag": "div",
+      "classes": "app-about",
+      "style": {
+        "display": "grid",
+        "color": "rgb(136, 136, 136)",
+        "border-color": "rgb(136, 136, 136)",
+        "font-size": "11px",
+        "font-family": "Arial, sans-serif",
+        "align-items": "center"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[2]/span[1]",
+      "tag": "span",
+      "classes": "app-about-version",
+      "style": {
+        "display": "block",
+        "color": "rgb(136, 136, 136)",
+        "border-color": "rgb(136, 136, 136)",
+        "font-size": "11px",
+        "font-family": "Arial, sans-serif"
+      },
+      "text": "v<version>"
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[2]/span[2]",
+      "tag": "span",
+      "classes": "app-about-eco",
+      "style": {
+        "display": "block",
+        "color": "rgb(124, 58, 237)",
+        "border-color": "rgb(124, 58, 237)",
+        "font-size": "13px",
+        "font-weight": "700",
+        "font-family": "Arial, sans-serif"
+      },
+      "text": "DichES"
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[2]/span[3]",
+      "tag": "span",
+      "classes": "app-about-repo",
+      "style": {
+        "display": "flex",
+        "color": "rgb(136, 136, 136)",
+        "border-color": "rgb(136, 136, 136)",
+        "font-size": "11px",
+        "font-family": "Arial, sans-serif",
+        "align-items": "center"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[2]/span[3]/a[1]",
+      "tag": "a",
+      "classes": "app-about-link",
+      "style": {
+        "display": "block",
+        "color": "rgb(136, 136, 136)",
+        "border-color": "rgb(136, 136, 136)",
+        "font-size": "12px",
+        "font-family": "Arial, sans-serif"
+      },
+      "text": "source code"
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[2]/span[3]/button[1]",
+      "tag": "button",
+      "classes": "app-about-copy",
+      "style": {
+        "display": "flex",
+        "position": "relative",
+        "color": "rgb(136, 136, 136)",
+        "border-color": "rgb(136, 136, 136)",
+        "border-radius": "4px",
+        "font-size": "14px",
+        "font-family": "Arial",
+        "text-align": "center",
+        "justify-content": "center",
+        "align-items": "center",
+        "overflow": "hidden"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[2]/span[3]/button[1]/svg[1]",
+      "tag": "svg",
+      "classes": "ic ic-link",
+      "style": {
+        "display": "block",
         "color": "rgb(136, 136, 136)",
         "border-color": "rgb(136, 136, 136)",
         "font-size": "14px",

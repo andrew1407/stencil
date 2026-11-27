@@ -1,13 +1,14 @@
 //! A project's metadata fields over the REST client: each getter reads the project
 //! document, each setter PUTs that one key version-guarded (a stale version =
 //! Error.Conflict), leaving name/colour/layout untouched so the EventUpdated fan-out
-//! carries just the change. Bound into `Client` by rest.zig.
+//! carries just the change, plus the parsers of those fields. Bound into `Client` by rest.zig.
+const std = @import("std");
 const parse = @import("parse.zig");
 const payload_mod = @import("payload.zig");
 
 const Client = @import("rest.zig").Client;
-const parseProjectStringField = parse.parseProjectStringField;
-const parseProjectKeywords = parse.parseProjectKeywords;
+const Error = @import("errors.zig").Error;
+const dupeStrList = parse.dupeStrList;
 const jsonBody = payload_mod.body;
 
 /// Read the active project's current custom name colour ("" = none/theme accent).
@@ -102,4 +103,25 @@ pub fn updateProjectExpiry(self: *Client, id: []const u8, expires_at: i64, versi
     defer self.gpa.free(payload);
     const body = try self.request(.PUT, path, payload, "application/json");
     self.gpa.free(body);
+}
+
+/// Parse a single-project body ({ "project": { ..., "keywords": [...] } }) into an owned
+/// [][]u8 (free with freeStrList). "" / absent → empty. Pure — unit-tested without a socket.
+pub fn parseProjectKeywords(gpa: std.mem.Allocator, body: []const u8) ![][]u8 {
+    const T = struct { project: struct { keywords: []const []const u8 = &.{} } };
+    var p = std.json.parseFromSlice(T, gpa, body, .{ .ignore_unknown_fields = true }) catch return Error.BadResponse;
+    defer p.deinit();
+    return dupeStrList(gpa, p.value.project.keywords);
+}
+
+/// Parse one string field out of a single-project body — "color", "blankColor" ("" = not a blank
+/// project), "description". "" when absent, empty or non-string. Caller owns the returned slice.
+pub fn parseProjectStringField(gpa: std.mem.Allocator, body: []const u8, key: []const u8) ![]u8 {
+    var p = std.json.parseFromSlice(std.json.Value, gpa, body, .{}) catch return Error.BadResponse;
+    defer p.deinit();
+    if (p.value != .object) return Error.BadResponse;
+    const proj = p.value.object.get("project") orelse return Error.BadResponse;
+    if (proj != .object) return Error.BadResponse;
+    const v = proj.object.get(key) orelse return gpa.dupe(u8, "");
+    return gpa.dupe(u8, if (v == .string) v.string else "");
 }

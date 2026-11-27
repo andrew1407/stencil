@@ -77,6 +77,26 @@ forward, and `/save` writes the result.
 
 ![a blank page, a script drawn on it, and one /undo](img/term-blank.gif)
 
+## Work together without a server
+
+`/pair join <code>` pastes the invite code another Stencil made — the browser app, the desktop
+app or another console — and prints the answer code to send back, with the six-digit code both
+sides show. Once let in, the console follows the host's open picture, and edits go both ways: a
+`/script` line lands on the host, and the host's own drawing is pulled in. `/pair invite` and
+`/pair accept <answer>` host the open picture instead.
+
+![the console joining a browser host by codes, its line reaching the host and the host's line pulled back](img/term-pair.gif)
+
+A host's invite makes a viewer unless it says otherwise. A viewer's console follows the host's picture
+but changes nothing on it: `/rotate`, `/script` and every other edit say you joined as a viewer.
+
+![a viewer's console refusing /rotate on the host's picture](img/term-pair-viewer.png)
+
+`/pair chat on` shares the console's assistant with its guests: a guest's message prints with its
+sender's name and is answered here in turn, editing only the shared picture.
+
+![a browser guest's request printed on the hosting console, answered, and the turned picture synced back](img/term-pair-chat.gif)
+
 ## Ask the assistant
 
 With `STENCIL_LLM_*` pointing at a model, `/prompt` describes an edit in words. The plan runs on

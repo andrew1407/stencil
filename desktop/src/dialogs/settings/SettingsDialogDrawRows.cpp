@@ -34,7 +34,7 @@ namespace stencil::gui {
     addRow(r, tr("Point size"), pointSize);
     connect(pointSize, &QAbstractSpinBox::editingFinished, this, [this] { applyLive(); });
 
-    style = addCombo(r, "Default stroke style for new lines");
+    style = addCombo(r, tr("Default stroke style for new lines"));
     style->addItem("Solid", "solid");
     style->addItem("Dashed", "dashed");
     style->addItem("Dotted", "dotted");

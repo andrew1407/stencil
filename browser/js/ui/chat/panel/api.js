@@ -55,7 +55,8 @@ export function createPanelApi(deps) {
 // The trash button's shared path (§12: the persisted copy clears too); refused mid-turn.
     clear: () => {
       if (turn.isSending || chatTurnInFlight()) throw new Error('The assistant is answering — stop the turn before clearing');
-      clearSharedConversation(app);
+      const why = clearSharedConversation(app);
+      if (why) throw new Error(why);
       updateControls();
     },
     get isSending() { return turn.isSending; },

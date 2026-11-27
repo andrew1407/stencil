@@ -3,6 +3,7 @@
 #include "MainWindow.hpp"
 #include "ChatSessionController.hpp"
 #include "ProjectTitleController.hpp"
+#include "PairController.hpp"
 #include "ArrowPanner.hpp"
 #include "DataExportController.hpp"
 #include "RemoteSyncController.hpp"
@@ -36,6 +37,7 @@ namespace stencil::gui {
     parts.assembly.setupPageAndZoomControls();
 
     parts.assembly.setupSyncControllers();
+    parts.assembly.setupChatShare();
 
     parts.actionsBuilder.buildActions();
     parts.canvasMenu.buildContextActions();  // nested context-menu submenu actions

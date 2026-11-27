@@ -40,9 +40,9 @@ namespace stencil::gui {
 
     // Dialog icons answer dblclick / right-click with the compact popover; a plain click is
     // deferred one double-click interval because exec() blocks.
-    w.pop.dialogActions = {w.acts.open, w.acts.openAnother, w.acts.openIn, w.acts.projects, w.acts.connect, w.acts.links,
+    w.pop.dialogActions = {w.acts.open, w.acts.openAnother, w.acts.openIn, w.acts.projects, w.acts.connect, w.acts.pair, w.acts.links,
                              w.acts.description, w.acts.keywords, w.acts.chat, w.acts.assistantSettings, w.acts.shortcuts,
-                             w.acts.settings, w.acts.info, w.acts.script};
+                             w.acts.settings, w.acts.info, w.acts.script, w.acts.console};
     w.pop.clickTimer = new QTimer(&w);
     w.pop.clickTimer->setSingleShot(true);
     w.pop.clickTimer->setInterval(support::uiTimings().doubleClickMs);
@@ -80,7 +80,7 @@ namespace stencil::gui {
     addWrappedSeparator(tb);
     addWrapped(tb, makeToolSection("Projects", {w.acts.projects, w.acts.saveProjectFile, w.acts.openProjectFile, w.acts.stencilLiveSync, w.acts.deleteProjectFile}));
     addWrappedSeparator(tb);
-    w.tools.connectionsSection = makeToolSection("Connections & chat", {w.acts.connect, w.acts.chat});
+    w.tools.connectionsSection = makeToolSection("Connections & chat", {w.acts.connect, w.acts.pair, w.acts.chat});
     addWrapped(tb, w.tools.connectionsSection);
     addWrappedSeparator(tb);
     // Filter combo + tint swatch are built here, wired in buildStyleToolbar; data carries the

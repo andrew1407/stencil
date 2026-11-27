@@ -51,6 +51,7 @@ namespace stencil::gui {
 
   void ProjectTitleController::enterNameEdit() {
     if (!nameBar.field || !nameBar.field->isEnabled() || nameBar.editing) return;
+    if (h.viewerRefused && h.viewerRefused()) return;
     nameBar.editing = true;
     nameBar.field->setReadOnly(false);
     applyProjectNameStyle(true);  // show the accent-outlined input look
@@ -64,7 +65,7 @@ namespace stencil::gui {
     // Server-linked session: push the rename to the server, version-guarded (mirrors setActiveProjectColor); else rename locally.
     if (!remote.session->getLink().id.isEmpty()) {
       stencil::net::ServerClient* c = remote.conns() ? remote.conns()->find(remote.session->getLink().address) : nullptr;
-      if (!newName.isEmpty() && newName != remote.session->getLink().name && c) {
+      if (!newName.isEmpty() && newName != remote.session->getLink().name && c && !(h.viewerRefused && h.viewerRefused())) {
         QPointer<ProjectTitleController> self(this);
         const QString id = remote.session->getLink().id;
         remote.session->putMetaAsync(

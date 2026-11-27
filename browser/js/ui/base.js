@@ -52,8 +52,9 @@ export const rowMatches = (text, query) => {
 
 // "Local" (value "") plus one option per connected server; `allow` false (incognito)
 // suppresses every server target.
-export const fillTargetSelect = (selectEl, rowEl, connMgr, allow = true) => {
-  const urls = (allow && connMgr) ? connMgr.urls : [];
+// `urls`/`label` narrow and name the choices (a paired host by name); `pick` preselects one.
+export const fillTargetSelect = (selectEl, rowEl, connMgr, allow = true, { urls: only = null, label = (u) => u, pick = '' } = {}) => {
+  const urls = (allow && connMgr) ? (only || connMgr.urls) : [];
   selectEl.innerHTML = '';
   const local = document.createElement('option');
   local.value = '';
@@ -62,9 +63,10 @@ export const fillTargetSelect = (selectEl, rowEl, connMgr, allow = true) => {
   for (const url of urls) {
     const opt = document.createElement('option');
     opt.value = url;
-    opt.textContent = url;
+    opt.textContent = label(url);
     selectEl.appendChild(opt);
   }
+  if (pick && urls.includes(pick)) selectEl.value = pick;
   if (rowEl) rowEl.style.display = urls.length ? '' : 'none';
   return urls.length > 0;
 };

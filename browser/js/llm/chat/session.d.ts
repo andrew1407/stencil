@@ -4,12 +4,13 @@
 // flight at a time. Nothing here touches the DOM.
 import type { DrawingApp } from '../../core/drawingApp.js';
 import type { LlmSettings } from '../settings.js';
-import type { ProbeResult } from '../client.js';
 import type { AskPreview, PlanAsk, VariantResult } from '../plan/opPlan.js';
-import type { ChatController, ChatControllerOptions, TurnResult } from './controller.js';
+import type { ChatController, ChatControllerOptions, PeerAttachment, PeerTurn, TurnRefusal, TurnResult } from './controller.js';
 import type { ChatErrorDescription } from './reply.js';
 export { uniqueProjectName, resolveProjectByName } from '../projectNames.js';
-export { replyWithWarnings, EMPTY_REPLY_TEXT, settledReplyText, unreachableText, describeChatError } from './reply.js';
+export { replyWithWarnings, EMPTY_REPLY_TEXT, settledReplyText, unreachableText, describeChatError, CHAT_TOAST_CHARS,
+  SPOKEN_ECHO_CHARS, truncateForToast, spokenEcho, closedTurnToast } from './reply.js';
+export type { TurnToast } from './reply.js';
 
 /** What a transcript can show of a queued attachment (a video: its first frame). */
 export interface AttachmentPreview { name: string; kind: 'image' | 'video'; dataUrl: string; }
@@ -36,7 +37,7 @@ export interface ChatRow {
 
 /** runChatTurn's outcome — never thrown, so both surfaces render the same thing. */
 export type ChatTurnResult =
-  | { ok: true; text: string; entry: TurnResult }
+  | { ok: true; text: string; entry: TurnResult; kind?: 'shared' }
   | ({ ok: false; error: unknown } & ChatErrorDescription);
 
 export interface LoggedTurnHooks {
@@ -45,10 +46,13 @@ export interface LoggedTurnHooks {
   begin?: (abort: AbortController | null) => void;
   onResult?: (res: ChatTurnResult) => void;
   cleanup?: () => void;
+  /** A paired guest's name: the user row is theirs, in a shared chat (contracts/pair §6c), and no Retry re-runs it. */
+  by?: string;
+  /** Why the turn may change nothing (a guest's turn: the ops it may run); defaults to the edit guard's reason. */
+  refuseEdits?: string | TurnRefusal | PeerTurn;
+  /** A paired guest's pictures: its turn's attachments, its user row showing each `thumb`. */
+  attachments?: PeerAttachment[];
 }
-
-/** A notification balloon for a turn that landed while the surface was closed. */
-export interface TurnToast { text: string; type: 'ok' | 'fail' | 'info'; }
 
 /** Created on FIRST USE (so it captures the frozen facade); `create` is a test seam. */
 export declare const sharedChatController: (app: DrawingApp, opts?: { create?: (opts: ChatControllerOptions) => ChatController }) => ChatController;
@@ -61,12 +65,21 @@ export declare const chatLog: () => ChatRow[];
 export declare const onChatLog: (fn: (rows: ChatRow[]) => void) => () => void;
 export declare const appendChatRow: (row: Omit<ChatRow, 'id'>) => ChatRow;
 export declare const updateChatRow: (id: number, patch: Partial<ChatRow>) => ChatRow | undefined;
+/** Drops one row and tells every view; false when no row has that id. */
+export declare const removeChatRow: (id: number) => boolean;
 export declare const clearChatLog: () => void;
-/** THE clear-conversation path: controller state, the transcript, and the composer chips. */
-export declare const clearSharedConversation: (app: DrawingApp) => void;
+/** THE clear-conversation path: controller state, the transcript, and the composer chips.
+ *  Returns '' once cleared, else why not (a paired host's shared transcript is the host's to clear). */
+export declare const clearSharedConversation: (app: DrawingApp) => string;
 /** Test seam: drops the rows AND the subscribers. */
 export declare const resetChatLog: () => void;
 export declare const chatTurnInFlight: () => boolean;
+/** A paired guest's turn is running (contracts/pair §6c): no surface began it, so `stopChatTurn` is its Stop. */
+export declare const peerTurnInFlight: () => boolean;
+/** Stops the running logged turn, whoever began it; false when none runs. */
+export declare const stopChatTurn: () => boolean;
+/** `fn()` as each logged turn ends; returns the unsubscribe. */
+export declare const onChatTurnEnd: (fn: () => void) => () => void;
 
 export declare const ATTACHMENT_CAP_NOTICE: string;
 /** Queue Files onto the controller; resolves to how many landed. `onCapped` fires once per batch. */
@@ -78,23 +91,12 @@ export declare const attachmentPreviews: (controller: ChatController | null | un
 /** Re-queue a logged row's previews into an EMPTY queue, as analyze-images; returns how many. */
 export declare const requeueRowAttachments: (controller: ChatController | null | undefined, attachments?: ReadonlyArray<Partial<AttachmentPreview>>) => number;
 
-export declare const PROBE_TTL_MS: number;
-export declare const cacheProbe: (settings: Partial<LlmSettings>, probe: ProbeResult) => void;
-/** The cached probe for these settings while younger than PROBE_TTL_MS, else null. */
-export declare const cachedProbe: (settings: Partial<LlmSettings>, now?: number) => ProbeResult | null;
-export declare const forgetProbe: () => void;
-/** The .conn-status class suffix: 'connecting' (no probe yet), 'connected', or 'error'. */
-export declare const probeStatusClass: (probe: ProbeResult | null | undefined) => 'connecting' | 'connected' | 'error';
+export declare const runChatTurn: (controller: ChatController, text: string, opts?: { signal?: AbortSignal; settings?: LlmSettings; refuseEdits?: string | TurnRefusal | PeerTurn; attachments?: PeerAttachment[] }) => Promise<ChatTurnResult>;
+/** Why this editor's own turns may change nothing right now ('' when they may). */
+export declare const setChatEditGuard: (fn: (() => string) | null) => void;
+/** While a paired host's shared chat shows, where this editor's turns go instead (contracts/pair §6c); null: its own assistant. */
+export declare const setChatSendElsewhere: (fn: ((text: string, hooks: { onResult?: (res: ChatTurnResult) => void; cleanup?: () => void; controller?: ChatController }) => Promise<ChatTurnResult>) | null) => void;
 
-export declare const runChatTurn: (controller: ChatController, text: string, opts?: { signal?: AbortSignal; settings?: LlmSettings }) => Promise<ChatTurnResult>;
-
-export declare const CHAT_TOAST_CHARS: number;
-export declare const SPOKEN_ECHO_CHARS: number;
-export declare const truncateForToast: (text: string, max?: number) => string;
-/** A spoken prompt's opening words, on one line, for the "Sent" balloon. */
-export declare const spokenEcho: (text: unknown) => string;
-/** The balloon a landed turn deserves, or null when nothing should be said (an abort). */
-export declare const closedTurnToast: (res: ChatTurnResult | null | undefined) => TurnToast | null;
 /** One LOGGED turn: user row + pending row, Stop wiring, the outcome patched in; never throws.
  *  While another turn runs it logs nothing and resolves `kind: 'busy'`. */
 export declare const runLoggedChatTurn: (controller: ChatController, text: string, hooks?: LoggedTurnHooks) => Promise<ChatTurnResult>;

@@ -349,8 +349,8 @@
       "classes": "",
       "style": {
         "display": "block",
-        "color": "rgb(0, 0, 0)",
-        "border-color": "rgb(0, 0, 0)",
+        "color": "rgb(58, 58, 58)",
+        "border-color": "rgb(58, 58, 58)",
         "font-size": "14px",
         "font-family": "Arial, sans-serif"
       },
@@ -476,8 +476,8 @@
       "classes": "",
       "style": {
         "display": "block",
-        "color": "rgb(0, 0, 0)",
-        "border-color": "rgb(0, 0, 0)",
+        "color": "rgb(58, 58, 58)",
+        "border-color": "rgb(58, 58, 58)",
         "font-size": "14px",
         "font-family": "Arial, sans-serif"
       },

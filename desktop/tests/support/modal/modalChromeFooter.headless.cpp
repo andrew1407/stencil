@@ -1,6 +1,8 @@
 // confirmModal's own glyph, OpenInDialog's Telegram fallback, and addModalFooter's wrap.
 #include "modalChromeParts.hpp"
 
+#include <QFontMetrics>
+
 namespace modalchrome {
 
   void checkIconsAndFooter(QWidget& host) {
@@ -112,6 +114,20 @@ namespace modalchrome {
           "wrap: the buttons sit on one line under the hint");
     check(inDlg(c).right() == inDlg(hint).right() && inDlg(a).left() > inDlg(hint).left(),
           "wrap: …packed to the right edge");
+    {
+      // On its own line the hint starts at its x-height under the divider, the font's leading above it trimmed.
+      QFrame* rule = nullptr;
+      for (QFrame* f : dlg.findChildren<QFrame*>(QStringLiteral("modalDivider"))) rule = f;
+      const QFontMetrics fm(hint->font());
+      check(rule && inDlg(hint).top() - inDlg(rule).bottom() - 1 == 12 - (fm.ascent() - fm.xHeight()),
+            "wrap: the space above the hint's letters matches the buttons' bottom one (user report)");
+      // A resize wraps at once: a window's open flight photographs it before any posted layout pass.
+      dlg.resize(pads + buttons + gap + 400, 200);
+      pumpFor(60);
+      dlg.resize(pads + buttons + gap + 60, 200);
+      check(inDlg(a).top() > inDlg(hint).bottom(), "wrap: laid out by the resize itself, nothing left for the event loop");
+      pumpFor(60);
+    }
 
     // Narrower than the buttons themselves (the popover shape): they wrap onto further
     // right-packed lines in their order, none cut off.

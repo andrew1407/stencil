@@ -2,17 +2,18 @@
 // saved one, its server link for a server-only one, no `project` once it closes. Incognito, a framed
 // editor and a launch not yet applied leave the URL as it is.
 import { withOpenProject } from '../../../core/launch/query.js';
+import { isPairAddress } from '../../../net/urlRules.js';
 
 const framed = (win) => { try { return win.parent != null && win.parent !== win; } catch { return true; } };
 
 // A saved project by its name — the picture's until the first save names it, as the title reads —
-// else a server project by `<server>/projects/<id>`; else none.
+// else a server project by `<server>/projects/<id>`, never a pair address (contracts/pair §9); else none.
 export const openProjectRef = (app) => {
   const id = app.activeProjectId;
   const name = id != null ? String(app.storage?.store?.getMeta?.(id)?.name || app.imageBaseName || '').trim() : '';
   if (name) return name;
   const link = app.remoteLink;
-  return link?.address && link?.remoteId ? `${String(link.address).replace(/\/+$/, '')}/projects/${link.remoteId}` : null;
+  return link?.address && link?.remoteId && !isPairAddress(link.address) ? `${String(link.address).replace(/\/+$/, '')}/projects/${link.remoteId}` : null;
 };
 
 // True when the URL was rewritten. `launchQuery` is undefined until boot reads the URL, a query until

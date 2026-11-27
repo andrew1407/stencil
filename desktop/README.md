@@ -1,6 +1,6 @@
 # Stencil — Desktop app (C++ / Qt)
 
-[![Desktop version](https://img.shields.io/badge/desktop-1.0.0-41cd52?logo=qt&logoColor=white)](CHANGELOG.md)
+[![Desktop version](https://img.shields.io/badge/desktop-1.1.0-41cd52?logo=qt&logoColor=white)](CHANGELOG.md)
 
 The desktop front-end of Stencil: a C++17 + Qt 6 app that shares its logic with the
 browser app through the C++ [`core/`](../core/). For the project overview see the
@@ -18,6 +18,9 @@ brew install cmake qt
 # Linux / Windows: Qt 6.12 from the Qt Online Installer, then name it to CMake
 cmake -S . -B build -DCMAKE_PREFIX_PATH=$HOME/Qt/6.12.0/gcc_64
 ```
+
+The first configure downloads the pinned WebRTC library (libdatachannel) and the TLS library it
+uses (mbedTLS), both built into the app. `-DSTENCIL_PAIR_WEBRTC=OFF` builds without pairing.
 
 ```bash
 # from this directory (desktop/)
@@ -66,7 +69,7 @@ size) work as in the browser app, with the same keyboard shortcuts.
 - **Light / dark theme** — `Ctrl+D` or Settings; a per-project accent colour can be set from
   the swatch next to the project name.
 - **Dialogs** — **Visuals & Settings** (`Alt+V`: theme, motion, notifications, drawing
-  defaults and highlight colours, the same rows as the browser app), **Projects** (save / open / delete, one-week
+  defaults and highlight colours, the same rows as the browser app, plus the menu bar), **Projects** (save / open / delete, one-week
   expiry; a dragged row offers its menu from a ⋯ by the title, and the open project dropped on
   Close — or **Project ▸ Close Project**, `Alt+Shift+W` — closes it here and stays saved),
   **Controls & Shortcuts Info** (`Alt+H`), and the **Keyboard Shortcuts** editor (`Alt+K`: click
@@ -78,8 +81,10 @@ size) work as in the browser app, with the same keyboard shortcuts.
 - **Notifications** — Settings → Notifications: *In the app* (the corner toasts, the default) or
   *System notifications* (the OS notification centre, through a tray icon shown while chosen).
   Where the OS offers none, the toasts stay.
-- **Menu bar** — **View ▸ Use System Menu Bar** (default on) puts the menus where the platform
-  does; turn it off to keep them in the window (takes effect on restart).
+- **Menu bar** — Settings → Notifications → *Menu bar*, or **View ▸ Use System Menu Bar**
+  (default on): *System menu bar* puts the menus where the platform does, *In the window* keeps
+  them atop each window. macOS moves the bar at once in every window; on Linux the move offers
+  **Relaunch now** or **Later**. Windows always keeps the bar in the window, so neither shows there.
 - **Project actions** — `Ctrl+Alt+R` removes the current project from the editor,
   `Ctrl+Alt+N` renames it.
 - **Autosave** — **File ▸ Autosave** (default on): the in-progress drawing is restored on next
@@ -117,7 +122,7 @@ is written up in [`contracts/stc/stc-contract.md`](../contracts/stc/stc-contract
 
 ### Project files (`.stencil`)
 
-**Data ▸ Open Project…** (`Ctrl+Shift+F`) and **Save Project As…** (`Ctrl+Shift+S`) read and
+**Data ▸ Open Project…** (`Ctrl+Shift+F`) and **Download Project…** (`Ctrl+Shift+S`) read and
 write the portable `.stencil` file — the original image, the layout, project metadata and the
 current colour theme in one document that opens on any Stencil surface. A `.stencil`
 double-click, drag or file argument opens it the same way once the app is installed.
@@ -131,6 +136,20 @@ Server projects appear in the **Projects** dialog as golden rows; **Open** downl
 original image + layout, and **New Project / Save** offers this computer or a server as the
 target (a version conflict surfaces as "edited elsewhere"). The desktop talks REST only;
 live co-editing over the TCP channel is not implemented here.
+
+### Pairing (no server)
+
+**Pairing…** (`Ctrl+Alt+P`, on the toolbar beside Servers and under **Project**) co-edits with
+another Stencil — this app or the browser app — directly, with no server between you. On
+**Host**, tick the projects to share and press **New invite** for each guest: the code is copied
+for you to send, and that guest's card takes the answer code they send back — press **Let in**.
+Up to eight guests and open invites at once; an invite left unanswered for ten minutes, or whose
+connection fails, is withdrawn, and its card offers **New invite for guest N**. On **Join**,
+paste a host's invite code and send back the answer code shown. The guest's window and the
+host's guest list then show the same six-digit verification code for that guest — compare them
+before you edit. **Advanced** takes a STUN address for pairing across networks;
+on one network none is needed. The shared projects open from **Projects** like server projects,
+and when either side leaves they stay as plain local projects.
 
 ### AI assistant
 

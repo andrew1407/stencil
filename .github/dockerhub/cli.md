@@ -67,11 +67,19 @@ AV1, holding only the formats Stencil reads. Their licences, the exact unmodifie
 flags are in the image under `/usr/share/licenses`; the build script is
 [`common/docker/buildFfmpeg.sh`](https://github.com/andrew1407/stencil/blob/main/common/docker/buildFfmpeg.sh).
 
+The console's direct pairing links, unmodified and statically,
+[libdatachannel](https://github.com/paullouisageneau/libdatachannel) 0.24.8 and
+[libjuice](https://github.com/paullouisageneau/libjuice) 1.7.5 (both MPL-2.0),
+[usrsctp](https://github.com/paullouisageneau/usrsctp) (BSD-3-Clause), [plog](https://github.com/SergiusTheBest/plog)
+(MIT) and [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) 3.6.8 (Apache-2.0); images are read with
+[stb](https://github.com/nothings/stb) (public domain or MIT). Each one's licence, and the exact source
+archive it was built from, is under `/usr/share/licenses/<name>/`.
+
 ## Tags
 
 | Tag | |
 |---|---|
-| `1.0.0` | this release |
+| `1.1.0` | this release |
 | `latest` | the newest release |
 
 Every tag is built for **linux/amd64** and **linux/arm64**. Static binaries for macOS, Windows and

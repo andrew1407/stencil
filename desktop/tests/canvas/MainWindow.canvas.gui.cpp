@@ -33,6 +33,23 @@ class MainWindowGuiTest : public QObject {
              "the cleared canvas must fit its viewport, or the idle hint is scrolled away");
   }
 
+  // The bar's dock stands at the bar's own height as the window narrows it to two rows and widens it back to one:
+  // never cut short, never a gap under it (user report).
+  void theBarsDockFollowsTheBarAsItRewraps() {
+    const auto motion = withMotion();
+    MainWindow win(nullptr, false);
+    CanvasWidget* canvas = openLoaded(win);
+    stencil::core::Line line;
+    line.points = {{20, 20}, {80, 80}};
+    canvas->setLines({line});
+    canvas->selectLineByIndex(0);
+    for (int width : {1000, 1900, 1000}) {
+      win.resize(width, 800);
+      QTRY_COMPARE_WITH_TIMEOUT(win.selectedLineDock->height(), win.selectedLineBar->height(), 2000);
+    }
+    QVERIFY2(win.selectedLineBar->height() > 80, "narrow, it wraps to two rows");
+  }
+
   void loadsImageAndEnablesActions() {
     MainWindow win(nullptr, /*restoreLast=*/false);
     CanvasWidget* canvas = openLoaded(win);

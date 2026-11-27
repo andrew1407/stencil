@@ -1,8 +1,9 @@
 #pragma once
+#include "SessionLease.hpp"
+
 #include <QDateTime>
 #include <QObject>
 #include <QString>
-#include <QTimer>
 #include <functional>
 
 // The anthropic session key (llm-providers.md §5): the user's own key in this process's memory only
@@ -34,13 +35,8 @@ namespace stencil::llm {
     void changed();
 
    private:
-    void arm();
-
-    qint64 ttlMs;
-    std::function<QDateTime()> clock;
+    support::SessionLease lease;
     QString value;
-    QDateTime expiry;
-    QTimer expireTimer;
   };
 
 }  // namespace stencil::llm

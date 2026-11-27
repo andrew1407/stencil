@@ -141,3 +141,15 @@ test('a variant holding a settings op is dropped — the turn still runs and rep
   assert.ok(calls.some(([op, a]) => op === 'apply' && a.filter === 'bw'), 'the top-level action ran');
   assert.ok(out.warnings.some((w) => /Dropped variant 1 \("start over"\)/.test(w)), JSON.stringify(out.warnings));
 });
+
+test('a paired guest\'s turn stays guarded into its continuation: the second round\'s edit outside its ops never runs', async () => {
+  const client = makeClient([
+    JSON.stringify({ version: 1, reply: 'A blank.', actions: [{ op: 'blank', color: '#ffffff' }] }),
+    JSON.stringify({ version: 1, reply: 'Turned it.', actions: [{ op: 'rotate', dir: 'left' }] }),
+  ]);
+  const { controller, calls } = makeController(client);
+  const out = await controller.send('a blank, then turn it', { refuseEdits: { peer: true, ops: ['blank'], note: 'not yours to turn' } });
+  assert.strictEqual(client.calls.length, 2, 'the load continued');
+  assert.ok(!calls.some(([op]) => op === 'rotateLeft'), 'the continuation\'s rotate was refused');
+  assert.ok(out.warnings.includes('not yours to turn'));
+});

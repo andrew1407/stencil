@@ -192,11 +192,9 @@ class ShotSet {
  private:
   QSet<QString> names;
 };
-
 namespace stencil::gui { class OpenImageDialog; }
 
-// The capture driver; the name is the friend MainWindow.hpp / ChatDock.hpp / OpenImageDialog.hpp
-// declare — so only ITS members may reach their privates, never a free helper.
+// The capture driver, named as the friend MainWindow.hpp and its parts declare: only its members reach their privates.
 class MainWindowGuiTest {
  public:
   static void windowStates(const QString& theme, const ShotSet& shots);
@@ -205,6 +203,9 @@ class MainWindowGuiTest {
   static void assistantShots(stencil::gui::MainWindow& win, const ShotSet& shots);
   static void dialogShots(stencil::gui::MainWindow& win, const ShotSet& shots);
   static void videoShots(stencil::gui::MainWindow& win, const ShotSet& shots);
+  static void pairShots(stencil::gui::MainWindow& win, const ShotSet& shots);
+  static void pairGuestShots(stencil::gui::MainWindow& host, stencil::gui::MainWindow& guest, const ShotSet& shots);
+  static void accentShot(stencil::gui::MainWindow& win, const ShotSet& shots);
   // The file-drop overlay mid-drag: the save/incognito split, and the one layout zone.
   static void dropShots(stencil::gui::MainWindow& win, const ShotSet& shots);
   // The Make a copy flyouts and dialog, and the swatch picker.
@@ -225,6 +226,5 @@ class MainWindowGuiTest {
   static void useProject(stencil::gui::MainWindow& win, const char* id, const char* name, const QImage& picture);
   // `load` fills a tab as that tab's own control does; `crop` also ticks the quick-crop box.
   static void grabVideoDialog(stencil::gui::MainWindow& win, const QString& name,
-                              const std::function<void(stencil::gui::OpenImageDialog*)>& load,
-                              bool crop);
+                              const std::function<void(stencil::gui::OpenImageDialog*)>& load, bool crop);
 };

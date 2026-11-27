@@ -17,14 +17,15 @@
 
 namespace stencil::gui {
 
-  void ProjectFlows::openProjects() {
-    // Expiry sweep (one week).
+  // Expiry sweep (one week): the expired leave a pairing's share too.
+  void ProjectFlows::sweepExpiredProjects() {
     host.projectsStore.clearAll();
     std::vector<core::ProjectMeta> metas;
     for (const auto& pr : host.projectList) metas.push_back(pr.meta);
     host.projectsStore.load(metas);
     const auto expired = host.projectsStore.sweepExpired(nowMs());
     if (!expired.empty()) {
+      for (const std::string& id : expired) unshareLocal(QString::fromStdString(id));
       host.projectList.erase(
           std::remove_if(host.projectList.begin(), host.projectList.end(),
                          [&](const Project& p) {
@@ -35,6 +36,10 @@ namespace stencil::gui {
       // Not gated by incognito: other saved projects, not the incognito editor's content.
       SharedState::instance().saveProjects(w.window);
     }
+  }
+
+  void ProjectFlows::openProjects() {
+    sweepExpiredProjects();
 
     // Cached thumbnails show at once; the rest arrive row by row, the open project's among them.
     projectThumbs::Look look{resolveDark(w.settings.themeMode), w.settings.accentColor,
@@ -83,12 +88,13 @@ namespace stencil::gui {
       openServerProject(dlg.getSelectedServerUrl(), dlg.getSelectedId());
     } else if (dlg.getAction() == Action::OPEN_IN_NEW_WINDOW) {
       openProjectInNewWindow(dlg.getSelectedId());
-    } else if (dlg.getAction() == Action::MOVE_TO_SERVER) {
+    } else if (dlg.getAction() == Action::MOVE_TO_SERVER || dlg.getAction() == Action::SAVE_TO_SERVER) {
       if (host.projectOpenInOtherWindow(dlg.getSelectedId())) {
         w.notify->error("That project is open in another window — close it there first");
         return;
       }
-      w.projectTransfer->moveLocalProjectToServer(dlg.getSelectedServerUrl(), dlg.getSelectedId());
+      w.projectTransfer->moveLocalProjectToServer(dlg.getSelectedServerUrl(), dlg.getSelectedId(),
+                                                  dlg.getAction() == Action::SAVE_TO_SERVER);   // Save keeps it here
     } else if (dlg.getAction() == Action::COPY_TO_SERVER) {
       w.projectTransfer->copyLocalProjectToServer(dlg.getSelectedServerUrl(), dlg.getSelectedId(), dlg.getNewName());
     } else if (dlg.getAction() == Action::MOVE_TO_LOCAL) {

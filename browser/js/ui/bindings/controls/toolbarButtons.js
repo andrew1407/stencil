@@ -9,6 +9,7 @@ import { wireToolbarDrags } from './toolbarDrags.js';
 import { emptiedControlRect } from '../../modal/imageAnchor.js';
 import { startDrawingMode, setDrawMode, stopDrawingMode } from '../../../core/draw/mode.js';
 import { canToggleIncognito } from '../../../core/launch/incognitoFlow.js';
+import { isPairAddress } from '../../../net/urlRules.js';
 export function wireToolbarButtons(app) {
   wireProjectNameField(app);
   wireProjectColorButton(app);
@@ -54,9 +55,9 @@ export function wireToolbarButtons(app) {
       }
       return;
     }
-    // A server-linked project only clears its LOCAL copy — the server keeps it.
-    // Say so up front, and confirm the user really wants to drop the open project.
-    const server = app.remoteLink?.address;
+    // A server-linked project only clears its LOCAL copy, the server keeping it; a host's own pair
+    // address is its pairing, not a server, so that project is its own to remove.
+    const server = isPairAddress(app.remoteLink?.address) ? null : app.remoteLink?.address;
     const msg = server
       ? `Remove the local copy of this project? It is stored on the server ${server} and will stay there.`
       : 'Clear this project (image + lines) from storage?';

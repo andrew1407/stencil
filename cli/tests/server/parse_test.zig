@@ -9,7 +9,7 @@ const freeProjectList = parse.freeProjectList;
 const parseErrorMessage = parse.parseErrorMessage;
 const parseProjectId = parse.parseProjectId;
 const parseProjectList = parse.parseProjectList;
-const parseProjectStringField = parse.parseProjectStringField;
+const parseProjectStringField = @import("../../src/server/meta.zig").parseProjectStringField;
 const parseProjectVersion = parse.parseProjectVersion;
 const parseToken = parse.parseToken;
 const testing = std.testing;
@@ -35,13 +35,14 @@ test "parseErrorMessage reads the server's error body, null for other shapes" {
     try testing.expect(parseErrorMessage(a, "{\"code\":\"x\"}") == null); // no message field
 }
 
-test "findProjectByRef captures id + version; parseProjectVersion reads a single project" {
+test "findProjectByRef captures id, name + version; parseProjectVersion reads a single project" {
     const a = testing.allocator;
     const list =
         "{\"projects\":[{\"id\":\"p_1_a\",\"name\":\"Alpha\",\"version\":4},{\"id\":\"p_2_b\",\"name\":\"Beta\",\"version\":9}]}";
     const ref = (try findProjectByRef(a, list, "beta")).?;
-    defer a.free(ref.id);
+    defer ref.deinit(a);
     try testing.expectEqualStrings("p_2_b", ref.id);
+    try testing.expectEqualStrings("Beta", ref.name);
     try testing.expectEqual(@as(i64, 9), ref.version);
     try testing.expect((try findProjectByRef(a, list, "missing")) == null);
 

@@ -9,7 +9,8 @@ import { readFileSync } from 'node:fs';
 import * as api from '../../../src/lib/vocab/apiVocabulary.js';
 import TABLE from '../../../src/config/stencilApiVocabulary.json' with { type: 'json' };
 
-const DTS = readFileSync(new URL('../../../../browser/js/console/stencilApi.d.ts', import.meta.url), 'utf8');
+const DTS = readFileSync(new URL('../../../../browser/js/console/stencilApi.d.ts', import.meta.url), 'utf8')
+  + readFileSync(new URL('../../../../browser/js/console/apiShapes.d.ts', import.meta.url), 'utf8');
 
 // The body of one interface: from its declaration to the first line that closes it.
 const body = (pattern) => {
@@ -36,6 +37,7 @@ const membersOf = (text) => {
 const facade = new Map([
   ...membersOf(body(/export interface StencilSettings/g)),
   ...membersOf(body(/export interface Stencil extends/g)),
+  ...membersOf(body(/export interface StencilServers/g)),
 ]);
 
 test('the .d.ts really is the surface — it parses to a facade, not to nothing', () => {

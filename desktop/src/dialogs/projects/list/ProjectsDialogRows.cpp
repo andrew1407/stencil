@@ -75,9 +75,14 @@ namespace stencil::gui {
 
   // One SERVER row: UserRole+1 carries the origin server URL; non-empty marks the row remote.
   void ProjectsDialog::addServerProjectRow(const stencil::net::ServerProject& sp) {
+    // A paired host's project names its host, never the pair address (contracts/pair §7).
+    const bool paired = stencil::net::ServerClient::isPairAddress(sp.serverUrl);
+    const QString where = !paired ? sp.serverUrl
+                          : sp.serverUrl == listing.pair.host ? tr("Host · %1").arg(listing.pair.hostName.isEmpty() ? tr("paired Stencil") : listing.pair.hostName)
+                                                               : tr("Paired host");
     QString label = QString("%1   —   %2")
                         .arg(sp.name.isEmpty() ? QStringLiteral("Untitled") : sp.name)
-                        .arg(sp.serverUrl);
+                        .arg(where);
     const QString spCreated = createdText(sp.createdAt);
     if (!spCreated.isEmpty()) label += QString("   ·   %1").arg(spCreated);
     const QString spExpires = expiresText(sp.expiresAt);
@@ -85,6 +90,7 @@ namespace stencil::gui {
     auto* it = new QListWidgetItem(label, list);
     it->setData(Qt::UserRole, sp.id);
     it->setData(Qt::UserRole + 1, sp.serverUrl);
+    if (paired) it->setData(PAIRED_ROLE, where);
     {
       QStringList metaBits;
       if (!spCreated.isEmpty()) metaBits << spCreated;
@@ -101,7 +107,8 @@ namespace stencil::gui {
                 (!sp.color.isEmpty() && custom.isValid()) ? custom : QColor("#80868f"));
     it->setData(Qt::UserRole + 5, sp.keywords.join(' '));
     it->setToolTip(projectRowTooltip(sp.imageW, sp.imageH, sp.description,
-                              QString("Server project on %1").arg(sp.serverUrl)));
+                              paired ? tr("Shared by a paired Stencil — %1").arg(where)
+                                     : QString("Server project on %1").arg(sp.serverUrl)));
     // `result`, falling back to `original` (browser makeRemoteRow); cached by id+version.
     const QPixmap pm = remoteThumb(sp);
     if (pm.isNull()) {

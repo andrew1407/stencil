@@ -1,22 +1,22 @@
 // One connected server: a token, a live /ws feed and the REST surface
 // (server/internal/protocol); fetch + WebSocket are injected for `node --test`.
 import { Emitter } from '../core/emitter.js';
-import { timeoutSignal } from './abortable.js';
+import { NET_TIMEOUT_MS, timeoutSignal } from './abortable.js';
 import { REMOTE_FLAG, normalizeUrl, buildInviteUrl, wsUrl, isAuthStatus, isRedirect } from './urlRules.js';
 import { MAX_ERROR_BYTES, readJsonCapped, readBlobCapped } from './cappedBody.js';
 import { nextPageCursor } from './listPaging.js';
-import { Redial } from './redial.js';
+import { EventFeed } from './eventFeed.js';
+import PAIR from '../../../common/config/pair.json' with { type: 'json' };
 
 export class ServerConnection {
-  #fetch; #WS;
-  #events = null;       // events-feed socket
+  #fetch;
   #bus = new Emitter(); // 'event' channel: live project-event messages
-  #closing = false;
-  #resumed = false;     // a redial's socket: its open says what the feed missed while down
   // An unexpected drop re-runs the handshake on a capped backoff until it holds or the credential is refused.
-  #redial = new Redial(() => this.#reopen());
-  constructor(url, { token = '', kind = '', fetchImpl, WebSocketImpl, clientId } = {}) {
+  #feed;
+  // `timeoutMs` bounds each request; null leaves that to the transport (a pairing's silence clock, §4).
+  constructor(url, { token = '', kind = '', fetchImpl, WebSocketImpl, clientId, timeoutMs } = {}) {
     this.url = normalizeUrl(url);
+    this.timeoutMs = timeoutMs === null ? null : (timeoutMs ?? NET_TIMEOUT_MS);
     this.token = token;
     // What the user supplied: a session token minted FROM it dies with the server.
     this.credential = token;
@@ -24,7 +24,13 @@ export class ServerConnection {
     // once proven the kind is remembered. '' = not yet known: probe first.
     this.credentialKind = kind === 'admin' ? 'admin' : '';
     this.#fetch = fetchImpl ?? globalThis.fetch?.bind(globalThis);
-    this.#WS = WebSocketImpl ?? globalThis.WebSocket;
+    this.#feed = new EventFeed(WebSocketImpl ?? globalThis.WebSocket, {
+      url: () => wsUrl(this.url),
+      hello: () => ({ type: 'hello', token: this.token, clientId: this.clientId }),
+      event: (msg) => this.#bus.emit('event', msg, this),
+      lost: () => { this.connected = false; this._setStatus('error'); },
+      handshake: () => this.handshake(),
+    });
     this.clientId = clientId || ('c_' + Math.random().toString(36).slice(2, 10));
     this.connected = false;
     // 'expired' is its own state: the server is up, this SESSION is dead — only a new token helps.
@@ -49,7 +55,7 @@ export class ServerConnection {
       headers['Content-Type'] = 'application/json';
       payload = JSON.stringify(body);
     }
-    const resp = await this.#fetch(url, { method, headers, body: payload, signal: timeoutSignal(), redirect: 'manual' });
+    const resp = await this.#fetch(url, { method, headers, body: payload, signal: this.timeoutMs === null ? undefined : timeoutSignal(this.timeoutMs), redirect: 'manual' });
     // Refused, never followed, so the bearer never reaches the host a 30x names.
     if (isRedirect(resp)) throw Object.assign(new Error(`${method} ${path}: the server redirected — connect to its final address`), { status: resp.status });
     if (!resp.ok) {
@@ -123,7 +129,7 @@ export class ServerConnection {
     }
     this.connected = true;
     this._setStatus('connected');
-    this.#openEvents();
+    this.#feed.open();
     return this;
   }
 
@@ -171,6 +177,13 @@ export class ServerConnection {
     return readBlobCapped(resp);
   }
 
+  // A message to a paired host's shared chat (contracts/pair §6c), its pictures `{type, data}`; its entry comes back as an event.
+  async postPairChat(text, images = []) { return this.#req('POST', '/pair/chat', { body: images.length ? { text, images } : { text } }); }
+  async fetchPairChatImage(id) {
+    const resp = await this.#req('GET', `/pair/chat/images/${encodeURIComponent(id)}`, { raw: true });
+    return readBlobCapped(resp, PAIR.caps.maxChatImageBytes);
+  }
+
   // A FRESH session token from this connection's credential, as `<url>#token=<token>`.
   async mintInvite() {
     const r = await this.#req('POST', '/auth/token', {
@@ -183,43 +196,9 @@ export class ServerConnection {
 
   onEvent(cb) { return this.#bus.on('event', cb); }
 
-  #emit(msg) { this.#bus.emit('event', msg, this); }
-
-  #openEvents() {
-    if (!this.#WS) return; // no WebSocket (e.g. some test envs) — REST still works
-    if (this.#closing) return;   // a redial's handshake that settled after close(): nothing owns this socket
-    try {
-      const ws = new this.#WS(wsUrl(this.url));
-      this.#events = ws;
-      ws.addEventListener('open', () => {
-        this.#redial.opened();
-        ws.send(JSON.stringify({ type: 'hello', token: this.token, clientId: this.clientId }));
-        if (this.#resumed) { this.#resumed = false; this.#emit({ type: 'feed-resumed' }); }
-      });
-      ws.addEventListener('message', (ev) => {
-        let msg; try { msg = JSON.parse(ev.data); } catch { return; }
-        if (msg.type === 'project-event') this.#emit(msg);
-      });
-      ws.addEventListener('close', () => {
-        this.#events = null;
-        // An unexpected drop (not a user disconnect) → the live feed is gone; show red.
-        if (!this.#closing) { this.connected = false; this._setStatus('error'); this.#redial.dropped(); }
-      });
-    } catch { /* events are best-effort; REST keeps working */ }
-  }
-
-  #reopen() {
-    if (this.#closing) return;
-    this.#resumed = true;
-    this.handshake().catch((err) => { if (!err?.expired && !this.#closing) this.#redial.dropped(); });
-  }
-
   close() {
-    this.#closing = true;
-    this.#redial.cancel();
+    this.#feed.close();
     this.connected = false;
     this._setStatus('disconnected');
-    try { this.#events?.close(); } catch { /* already closed */ }
-    this.#events = null;
   }
 }

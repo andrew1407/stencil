@@ -130,6 +130,39 @@ class MainWindowGuiTest : public QObject {
     beat();
   }
 
+
+  // A sweep faster than an entrance re-points the one tip as it stands (user report: a flight and a shake per
+  // control crossed lagged it): no new flight, no shake while it moves on, one nudge queued for when it rests.
+  void aRushedSweepReDirectsTheTipWithoutAFlightOrAShake() {
+    const auto motion = withMotion();
+    MainWindow win(nullptr, false);
+    win.resize(1200, 800);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    QList<QToolButton*> caps;
+    for (QToolBar* bar : win.findChildren<QToolBar*>())
+      for (QToolButton* b : bar->findChildren<QToolButton*>())
+        if (b->isVisible() && b->isEnabled() && !b->toolTip().isEmpty() &&
+            stencil::gui::hasKeycaps(stencil::gui::enrichedToolTip(b->toolTip())))
+          caps << b;
+    QVERIFY2(caps.size() >= 3, "fewer than three toolbar buttons wear keycaps");
+    stencil::gui::AppTooltip* tip = stencil::gui::appTooltip();
+    const auto at = [](QWidget* b) { return b->mapToGlobal(b->rect().center()); };
+    tip->showFor(caps[0], caps[0]->toolTip(), at(caps[0]));
+    QVERIFY2(tip->isRushing(), "the first tip's entrance is not in flight");
+    for (int i = 1; i < 3; ++i) {
+      tip->showFor(caps[i], caps[i]->toolTip(), at(caps[i]));
+      QCOMPARE(tip->getOwner(), caps[i]);
+      QVERIFY2(!tip->liveDust() && qFuzzyCompare(tip->windowOpacity(), 1.0), "a rushed tip flew in again");
+      QVERIFY2(!tip->shaking() && tip->shakePending(), "a rushed tip shook, or queued no nudge for its rest");
+    }
+    // Qt's repeat ToolTip while the pointer rests keeps that nudge queued, and it plays.
+    tip->showFor(caps[2], caps[2]->toolTip(), at(caps[2]));
+    QVERIFY2(tip->shakePending() || tip->shaking(), "a repeat tooltip event cancelled the rest's nudge");
+    tip->moveTo(at(caps[2]) + QPoint(30, 0));
+    QVERIFY2(tip->pos().x() > at(caps[2]).x() + 30, "a rushed tip is held in place instead of following the pointer");
+    tip->dropTip();
+  }
 };
 
 QTEST_MAIN(MainWindowGuiTest)

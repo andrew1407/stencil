@@ -73,7 +73,7 @@ test "listProjects: a lookup by name reaches a project past the first page" {
     var c = try client(&.{ page_one, page_two, page_three });
     defer c.deinit();
     const ref = (try c.findProjectRef("four")).?;
-    defer testing.allocator.free(ref.id);
+    defer ref.deinit(testing.allocator);
     try testing.expectEqualStrings("p_4", ref.id);
     try testing.expectEqual(@as(i64, 9), ref.version);
 }

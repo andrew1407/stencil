@@ -33,7 +33,7 @@ test('it is an ambient script, and it declares the global', () => {
   assert.ok(!/^export /m.test(COMMITTED), 'a top-level export would make it a module');
   // `var`, the way lib.dom.d.ts declares `window` — a `const` takes the read-only colour.
   assert.match(COMMITTED, /^declare var stencil: Stencil;$/m);
-  assert.match(COMMITTED, /^interface Stencil extends StencilSettings \{$/m);
+  assert.match(COMMITTED, /^interface Stencil extends StencilSettings, StencilServers \{$/m);
   // The app's own imports become opaque names, so eight more modules are not dragged in.
   assert.match(COMMITTED, /^type DrawingApp = unknown;$/m);
   assert.ok(!/^import /m.test(COMMITTED));

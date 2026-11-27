@@ -5,6 +5,7 @@ import { requireConnection, createRemoteProject, saveRemoteProject } from '../..
 import { currentLayoutPayload } from '../project/meta/projectMeta.js';
 import { newEditor } from './openFlow.js';
 import { CHANGE, changed } from '../app/changes.js';
+import { assertHostWritable } from '../app/viewerLock.js';
 
 // Incognito can be toggled only while the editor is blank, since adding content auto-saves.
 export const canToggleIncognito = (app) =>
@@ -31,6 +32,7 @@ export const adoptIncognitoHere = (app) => {
 // normal server-backed project (incognito off, still no local record). Returns the remote link.
 export const publishIncognitoToServer = async (app, address) => {
   const conn = requireConnection(app.connections, address);
+  assertHostWritable(app, address);
   if (!app.image || !app.imageDataUrl) throw new Error('Open an image first');
 // Raw bytes for the codec-free server.
   const blob = await (await fetch(app.imageDataUrl)).blob();

@@ -4,7 +4,6 @@
 // sibling built before the toggle lose their hover rules the moment it turns on, and get them back.
 #include "../../MainWindow.gui.hpp"
 #include "skinPrefs.hpp"
-#include "../../../src/support/aqua/look.hpp"
 #include "../../../src/support/skin/skinAppliers.hpp"
 
 #include <QFile>

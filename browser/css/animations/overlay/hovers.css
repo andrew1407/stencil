@@ -16,6 +16,24 @@
     from { opacity: 1; transform: none; }
     to   { opacity: 0; transform: translateY(14px) scale(0.94); }
 }
+/* Sliding and Transition: in from the free area's left edge and back out to it, where the dust flies
+   (Sliding's genie pour takes over when it runs: .genie-driven). A show's notice keeps its shine. */
+@media (prefers-reduced-motion: no-preference) {
+    :root:is([data-motion="slide"], [data-motion="transition"]) .notify-toast:not(.notify-shine) {
+        animation: notifySlideIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+    :root:is([data-motion="slide"], [data-motion="transition"]) .notify-toast.notify-leaving:not(.notify-shine) {
+        animation: notifySlideLeave 0.26s cubic-bezier(0.55, 0, 0.75, 0.4) both;
+    }
+}
+@keyframes notifySlideIn {
+    from { opacity: 0; transform: translateX(calc(-100% - 24px)); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes notifySlideLeave {
+    from { opacity: 1; transform: none; }
+    to   { opacity: 0; transform: translateX(calc(-100% - 24px)); }
+}
 @media (prefers-reduced-motion: reduce) {
     .notify-toast { animation: none; }
     .notify-toast.notify-leaving { animation: none; }

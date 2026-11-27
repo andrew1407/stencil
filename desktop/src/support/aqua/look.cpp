@@ -1,5 +1,3 @@
-#include "look.hpp"
-
 #include "icons.hpp"
 #include "sheet.hpp"
 #include "table.hpp"

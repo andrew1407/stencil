@@ -1,6 +1,7 @@
 // MainWindow GUI e2e — The selected-line bar, the idle hint held until the dust lands, and compare.
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../MainWindow.gui.hpp"
+#include <QGraphicsOpacityEffect>
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
@@ -27,6 +28,9 @@ class MainWindowGuiTest : public QObject {
     // Select it: the bar comes up (and, off this platform, dust would gather into it).
     canvas->selectLineByIndex(0);
     QTRY_VERIFY_WITH_TIMEOUT(win.selectedLineDock->isVisible(), 2000);
+    QVERIFY2(win.selectedLineDock->height() < 20, "its space opens from nothing, not the bar's height at once (user report)");
+    // Its space eases open (DockChrome::slideSelectedLineSlot): measured once it stands at its own height.
+    QTRY_COMPARE_WITH_TIMEOUT(win.selectedLineDock->maximumHeight(), win.selectedLineBar->height(), 2000);
     beat();
 
     // selectedLineBarDustPoint() is plain geometry, so it runs fine offscreen even
@@ -67,13 +71,45 @@ class MainWindowGuiTest : public QObject {
 
     // Deselect: the bar goes away (and, off this platform, dust would scatter out of it).
     canvas->deselect();
+    QVERIFY2(win.selectedLineDock->isVisible(), "it holds its space while it shuts");
     QTRY_VERIFY_WITH_TIMEOUT(!win.selectedLineDock->isVisible(), 2000);
     beat();
 
     // Re-selecting after a full hide brings it straight back — nothing latched stuck.
     canvas->selectLineByIndex(0);
     QTRY_VERIFY_WITH_TIMEOUT(win.selectedLineDock->isVisible(), 2000);
+    QVERIFY2(win.selectedLineDock->height() < 20, "its space opens from nothing, not the bar's height at once (user report)");
+    // Its space eases open (DockChrome::slideSelectedLineSlot): measured once it stands at its own height.
+    QTRY_COMPARE_WITH_TIMEOUT(win.selectedLineDock->maximumHeight(), win.selectedLineBar->height(), 2000);
     beat();
+  }
+
+  // Emptying the editor lets the bar go like a deselect: its space eases shut with the bar out of sight throughout,
+  // even let go while its entrance is still landing, whose own unveil must not show it again (user report).
+  void emptyingTheEditorMidEntranceShutsTheBarsSpaceUnseen() {
+    const auto motion = withMotion();
+    MainWindow win(nullptr, false);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    CanvasWidget* canvas = openLoaded(win);
+    QTRY_VERIFY_WITH_TIMEOUT(canvas->hasImage(), 5000);
+    stencil::core::Line line;
+    line.points = {{20, 20}, {80, 80}};
+    canvas->setLines({line});
+    canvas->selectLineByIndex(0);
+    // An entrance still landing (offscreen flies none): its veil, dropped as dustSelectedLineBarIn's unveil does.
+    QPointer<QGraphicsOpacityEffect> landing = new QGraphicsOpacityEffect(win.selectedLineBar);
+    win.selectedLineBar->setGraphicsEffect(landing);
+    win.projectHost.flows.leaveToBlankEditor();
+    if (landing && win.selectedLineBar->graphicsEffect() == landing) win.selectedLineBar->setGraphicsEffect(nullptr);
+    QVERIFY2(win.selectedLineDock->isVisible(), "its space eases shut rather than vanishing");
+    int frames = 0;
+    while (win.selectedLineDock->isVisible() && frames++ < 200) {
+      QVERIFY2(win.selectedLineBar->graphicsEffect(), "the bar stays out of sight while its space shuts");
+      QTest::qWait(10);
+    }
+    QVERIFY2(!win.selectedLineDock->isVisible() && frames > 3, "it shut, and took a while, not a jump");
+    QTRY_VERIFY2(!canvas->hasImage(), "the picture goes once the bar's space has shut");
   }
 
   // Clearing the image scatters it as dust; the empty-canvas invitation must not appear under

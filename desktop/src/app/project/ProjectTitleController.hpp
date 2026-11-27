@@ -42,6 +42,12 @@ namespace stencil::gui {
       std::function<void(QToolButton* btn, const QColor& color)> paintSwatch;
       std::function<bool()> dark;
       std::function<void()> imageInfoChanged;
+      // The editor holds this window's own hosted project: no gold frame, it is local here.
+      std::function<bool()> ownPaired;
+      // Who shares a paired project, as its badge names them ("Host · <name>", else "Paired host").
+      std::function<QString(const QString& url)> hostLabel;
+      // True, and said as a toast, while the editor takes no edit (a viewer guest's host project, pair §6b).
+      std::function<bool()> viewerRefused = {};
     };
 
     ProjectTitleController(QWidget* host, CanvasWidget* canvas, QScrollArea* scroll,

@@ -49,7 +49,7 @@ export const toolbarImageSectionsHtml = () => `            <!-- ── Section: 
                 <div class="ctrl-section-label">Projects</div>
                 <div class="ctrl-section-row">
                     <button id="projects-btn" class="btn-icon" data-hk-title="openProjects" data-title="Projects">${icon('layers')}</button>
-                    <button id="save-project-btn" class="btn-icon" data-hk-title="saveProject" data-title="Save Project (.stencil) — image + layout + settings in one file (Shift+click: without theme)" data-disabled-reason="Open an image first">${icon('save')}</button>
+                    <button id="save-project-btn" class="btn-icon" data-hk-title="saveProject" data-title="Download Project (.stencil) — image + layout + settings in one file (Shift+click: without theme)" data-disabled-reason="Open an image first">${icon('save')}</button>
                     <button id="open-project-btn" class="btn-icon" data-hk-title="openProject" data-title="Open Project (.stencil)">${icon('folder')}</button>
                     <button id="live-sync-btn" class="btn-icon" data-hk-title="toggleLiveSync" data-title="Live sync this project to its .stencil file (auto-save + watch for changes)" data-disabled-reason="Open or save a .stencil file first" disabled>${icon('refresh-cw')}</button>
                     <button id="delete-project-btn" class="btn-icon" data-hk-title="deleteProject" data-title="Delete the linked .stencil file from disk (the project stays open here)" data-disabled-reason="Open or save a .stencil file first" disabled>${icon('trash')}</button>
@@ -61,6 +61,7 @@ export const toolbarImageSectionsHtml = () => `            <!-- ── Section: 
                 <div class="ctrl-section-label">Connections &amp; chat</div>
                 <div class="ctrl-section-row">
                     <button id="connect-btn" class="btn-icon" data-hk-title="openServers" data-title="Servers — connect to share &amp; co-edit projects">${icon('server')}</button>
+                    <button id="pair-rtc-btn" class="btn-icon" data-hk-title="openPair" data-title="Pairing — co-edit directly with another Stencil, no server">${icon('peers')}</button>
                     <button id="chat-btn" class="btn-icon" data-hk-title="toggleChat" data-title="AI assistant — chat to edit the image">${icon('sparkle')}</button>
                     <button id="voice-chat-btn" class="btn-icon" data-hk-title="toggleVoiceChat" data-title="Voice chat — talk to the assistant hands-free, even with the chat closed" data-disabled-reason="Voice input is not supported in this browser">${icon('mic')}</button>
                 </div>

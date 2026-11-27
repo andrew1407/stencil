@@ -11,6 +11,7 @@ const remoteEvents = @import("remoteEvents.zig");
 const llmPrompt = @import("llmPrompt.zig");
 const skin = @import("../app/skin.zig");
 const appearance = @import("handlers/appearance.zig");
+const lock = @import("handlers/pair/lock.zig");
 
 const Session = session_mod.Session;
 const PipedConfirm = @import("hooks.zig").PipedConfirm;
@@ -40,6 +41,7 @@ pub fn handle(session: *Session, io: std.Io, line: []const u8) !bool {
             return false;
         }
     }
+    if (lock.refusesCommand(session, cmd)) return false;
     if (commands.verbOf(cmd.word)) |verb| switch (verb) {
         .quit => return true,
         .help => ui.help(),
@@ -53,12 +55,8 @@ pub fn handle(session: *Session, io: std.Io, line: []const u8) !bool {
         .layout => try handlers.doLayout(session, io, cmd.arg),
         // Formulas / the page format ride the layout, so a real change syncs; the bare listing and
         // rejected-argument paths mutate nothing (marking them dirty would ping every peer).
-        .formula => {
-            if (handlers.doFormula(session, cmd.arg)) remoteEvents.markDirty(session);
-        },
-        .format => {
-            if (handlers.doFormat(session, cmd.arg)) remoteEvents.markDirty(session);
-        },
+        .formula => if (handlers.doFormula(session, cmd.arg)) remoteEvents.markDirty(session),
+        .format => if (handlers.doFormat(session, cmd.arg)) remoteEvents.markDirty(session),
         .exec => {
             // Dirty only on a recorded edit; debounced, flushed at the prompt boundary.
             if (handlers.doExec(session, io, cmd.arg)) remoteEvents.markDirty(session);
@@ -99,6 +97,7 @@ pub fn handle(session: *Session, io: std.Io, line: []const u8) !bool {
         .browser => try handlers.doBrowser(session, io, cmd.arg),
         .desktop => try handlers.doDesktop(session, io, cmd.arg),
         .desktopsync => try handlers.doDesktopSync(session, io, cmd.arg),
+        .pair => handlers.doPair(session, io, cmd.arg),
         // LLM assistant: /prompt executes the returned op-plan through the same handlers
         // above (and queues its own sync marks); /llm shows/sets the provider config.
         .prompt => try llmPrompt.doPrompt(session, io, cmd.arg),

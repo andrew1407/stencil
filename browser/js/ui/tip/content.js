@@ -44,8 +44,18 @@ export const sentenceCase = s => {
     ? t[0].toUpperCase() + t.slice(1) : t;
 };
 
+// A line led by STATUS_MARK is a status (the pairing buttons' "Set up as a host"): bold, in the projects' gold.
+export const STATUS_MARK = '◉ ';
+// A "— reason" line is the note, a STATUS_MARK line the status; any other line, null.
+const markedLine = (raw) => {
+  const note = raw.match(/^[—–-]{1,2}\s+(.*)$/);
+  if (note) return { kind: 'note', text: sentenceCase(note[1]) };
+  const mark = STATUS_MARK.trim();
+  return raw.startsWith(mark) ? { kind: 'status', text: raw.slice(mark.length).trim() } : null;
+};
+
 // Parse a composed `title` into {title, keys, blocks}: title/keys are the heading, blocks are
-// {kind: 'row'|'bullet'|'text'|'hint'|'note', …} in source order.
+// {kind: 'row'|'bullet'|'text'|'hint'|'note'|'status', …} in source order.
 export const parseTip = text => {
   const lines = String(text == null ? '' : text)
     .replace(/\r/g, '')
@@ -94,11 +104,8 @@ export const parseTip = text => {
   else if (tail.length === 1) tip.blocks.push({ kind: 'hint', text: sentenceCase(tail[0]) });
 
   for (const raw of lines.slice(1)) {
-    const note = raw.match(/^[—–-]{1,2}\s+(.*)$/);
-    if (note) {
-      tip.blocks.push({ kind: 'note', text: sentenceCase(note[1]) });
-      continue;
-    }
+    const marked = markedLine(raw);
+    if (marked) { tip.blocks.push(marked); continue; }
     // A fully parenthesised line is a hint (the compare button's "(Alt+O cycles · …)").
     const wrapped = raw.match(/^\(([^()]*)\)$/);
     const line = wrapped ? wrapped[1].trim() : raw;
@@ -160,7 +167,8 @@ export const renderTip = (text, mac = isMacPlatform()) => {
       continue;
     }
     close();
-    const cls = b.kind === 'note' ? 'tip-note' : (b.kind === 'hint' || b.muted ? 'tip-hint' : 'tip-line');
+    const cls = b.kind === 'note' ? 'tip-note' : b.kind === 'status' ? 'tip-status'
+      : (b.kind === 'hint' || b.muted ? 'tip-hint' : 'tip-line');
     html += `<div class="${cls}">${highlightKeys(b.text, mac)}</div>`;
   }
   close();

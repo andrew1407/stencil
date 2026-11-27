@@ -35,6 +35,11 @@ export const seedLlmSettings = async (page, baseUrl) => {
   }, [LLM_SETTINGS_KEY, llmSettings(baseUrl)]);
 };
 
+// The transcript's rows, each `by: text` when it names who wrote it.
+export const chatRows = (page) => page.evaluate(() => [...document.querySelectorAll('#chat-transcript .chat-msg')]
+  .map((el) => (el.querySelector('.chat-msg-by')?.textContent ? `${el.querySelector('.chat-msg-by').textContent}: ` : '')
+    + (el.querySelector('.chat-msg-text')?.textContent || '')));
+
 export const openChatPanel = async (page) => {
   await page.locator('#chat-btn').click();
   await expect(page.locator('#chat-panel')).toHaveClass(/chat-open/);

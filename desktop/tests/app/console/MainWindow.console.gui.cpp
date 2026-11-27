@@ -1,11 +1,13 @@
 // MainWindow GUI e2e — the console window (app/console/ConsoleHost, dialogs/console/ConsoleWindow;
 // browser twin ui/console/modal.js): the Data section's first button and the Data menu's first row
 // open a non-modal, resizable window that blocks nothing and sits beside another window; a typed
-// line answers and /exit closes it. Shared ground: MainWindow.gui.hpp.
+// line answers and /exit closes it; the icon's popover gestures open it compact. Shared ground: MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
 #include "ConsoleWindow.hpp"
 #include "../../../src/support/console/TypewriterReveal.hpp"
 
+#include <QContextMenuEvent>
+#include <QShortcut>
 #include <QSizeGrip>
 
 using stencil::gui::ConsoleWindow;
@@ -82,6 +84,73 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(console->isVisible(), "…and closing it leaves the console too");
     win.parts.console.closeConsole();
     QTRY_VERIFY(!console->isVisible());
+    beat();
+  }
+
+  // The icon's popover gestures (app/events/popover): a double-click or right-click opens the SAME
+  // window as a compact popover under the icon; Escape closes it; a plain click is the full window.
+  void aDoubleClickOpensTheConsoleAsTheIconsPopover() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    win.resize(1100, 760);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    auto* icon = qobject_cast<QToolButton*>(win.buttonForAction(win.acts.console));
+    QVERIFY2(icon && icon->isVisible(), "the Data section carries the console icon");
+    const QPoint hit = icon->rect().center();
+    const auto send = [icon, hit](QEvent::Type t) {
+      QMouseEvent e(t, QPointF(hit), icon->mapToGlobal(hit), Qt::LeftButton,
+                    t == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+      QApplication::sendEvent(icon, &e);
+    };
+    // The popover's open blocks in its nested loop, so the looks run from timers inside it.
+    struct Look { bool popover = false, prompt = false, stillOpen = false, done = false; QSize size; };
+    const auto watch = [&win](Look& look) {
+      QTimer::singleShot(300, &win, [&win, &look] {
+        ConsoleWindow* c = consoleOf(win);
+        look.popover = c && win.pop.active == c && !c->isWindow() && win.pop.overlay;
+        look.size = win.pop.overlay ? win.pop.overlay->size() : QSize();
+        look.prompt = c && QApplication::focusWidget() == c->promptField();
+      });
+      QTimer::singleShot(1500, &win, [&win, &look] {
+        ConsoleWindow* c = consoleOf(win);
+        look.stillOpen = c && win.pop.active == c && c->isVisible();
+        if (c) QTest::keyClick(c->promptField(), Qt::Key_Escape);
+        look.done = true;
+      });
+    };
+    Look dbl;
+    watch(dbl);
+    send(QEvent::MouseButtonPress);
+    send(QEvent::MouseButtonRelease);
+    send(QEvent::MouseButtonDblClick);
+    send(QEvent::MouseButtonRelease);
+    settle([&] { return dbl.done; }, 4000);
+    QVERIFY2(dbl.popover, "a double-click opens the console in the icon's popover shape");
+    QVERIFY2(dbl.size.width() <= 420 && dbl.size.height() <= 560 && !dbl.size.isEmpty(), "inside the popover cap");
+    QVERIFY2(dbl.prompt, "the prompt takes the keys");
+    QVERIFY2(dbl.stillOpen, "and it stays open: the trailing release toggles nothing");
+    ConsoleWindow* console = consoleOf(win);
+    QTRY_VERIFY2(!console->isVisible() && !win.pop.active, "Escape closes the popover");
+    QVERIFY2(console->isWindow(), "the window is its own again once the popover is down");
+    const auto shortcuts = console->findChildren<QShortcut*>().size();   // its own: no run holds the window
+
+    send(QEvent::MouseButtonPress);
+    send(QEvent::MouseButtonRelease);
+    QTRY_VERIFY2_WITH_TIMEOUT(console->isVisible() && console->isWindow() && !win.pop.active, "a single click opens the full window", 3000);
+    QVERIFY2(console->width() >= 420 && console->findChild<QSizeGrip*>()->isVisibleTo(console), "full size, grip back");
+
+    // A popover gesture over the full window re-shapes it, as another icon's does.
+    Look ctx;
+    watch(ctx);
+    QContextMenuEvent menu(QContextMenuEvent::Mouse, hit, icon->mapToGlobal(hit));
+    QApplication::sendEvent(icon, &menu);
+    settle([&] { return ctx.done; }, 4000);
+    QVERIFY2(ctx.popover && ctx.stillOpen, "a right-click with the full window up opens the popover");
+    QTRY_VERIFY(!console->isVisible() && !win.pop.active);
+    QCOMPARE(console->findChildren<QShortcut*>().size(), shortcuts);   // each run's chords leave with it
+    QVERIFY2(console->outputText().startsWith("Console"), "one transcript throughout");
+    // installHoverShimmer marks what it sweeps (ShimmerOverlay has no Q_OBJECT for findChildren).
+    QVERIFY2(!console->promptField()->property("_shimmer").toBool(), "the prompt wears no hover sweep in either shape");
     beat();
   }
 

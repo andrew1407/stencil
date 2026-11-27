@@ -7,7 +7,6 @@
 #include "skinPrefs.hpp"
 #include "theme.hpp"
 #include "../../../src/support/tip/SnappyTooltipStyle.hpp"
-#include "../../../src/support/aqua/look.hpp"
 #include "../../../src/support/skin/skinAppliers.hpp"
 #include "../../../src/support/aqua/table.hpp"
 #include "../../../src/support/aqua/sheet.hpp"

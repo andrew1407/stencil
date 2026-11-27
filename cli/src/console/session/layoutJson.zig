@@ -128,12 +128,12 @@ pub fn parseLayoutInto(gpa: std.mem.Allocator, layout_bytes: []const u8, out: *E
     if (obj.get("mirrored")) |mv| out.mirrored = mv == .bool and mv.bool;
     if (obj.get("cropRect")) |cv| {
         if (cv == .object) {
-            const co = cv.object;
+            const co = cv.object; // canonical {x,y,w,h} wins over the legacy {width,height} (common/fixtures/layout)
             out.crop = .{
                 .x = @intFromFloat(jsonNum(co, "x")),
                 .y = @intFromFloat(jsonNum(co, "y")),
-                .w = @intFromFloat(jsonNum(co, "width")),
-                .h = @intFromFloat(jsonNum(co, "height")),
+                .w = @intFromFloat(jsonNum(co, if (co.contains("w")) "w" else "width")),
+                .h = @intFromFloat(jsonNum(co, if (co.contains("h")) "h" else "height")),
             };
         }
     }

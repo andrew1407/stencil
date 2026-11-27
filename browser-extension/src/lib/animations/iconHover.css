@@ -49,6 +49,8 @@ button:not(.is-loading):not(.swapping):hover :is(.ic, .ic *) {
 /* The arrow travels DOWN into the tray; the same arrow LEAVES the box on `external`. */
 .ic-download .ic-arrow { transform: translateY(calc(var(--ic-on) * 2.2px)); }
 .ic-external .ic-arrow { transform: translate(calc(var(--ic-on) * 1.4px), calc(var(--ic-on) * -1.4px)); }
+.ic-link .ic-link-a { transform: translate(calc(var(--ic-on) * -0.7px), calc(var(--ic-on) * 0.7px)); }
+.ic-link .ic-link-b { transform: translate(calc(var(--ic-on) * 0.7px), calc(var(--ic-on) * -0.7px)); }
 .ic-crop .ic-crop-bl { transform: translate(calc(var(--ic-on) * 1px), calc(var(--ic-on) * -1px)); }
 .ic-crop .ic-crop-tr { transform: translate(calc(var(--ic-on) * -1px), calc(var(--ic-on) * 1px)); }
 .ic-copy .ic-front { transform: translate(calc(var(--ic-on) * 1px), calc(var(--ic-on) * 1px)); }
@@ -79,6 +81,8 @@ button:not(.is-loading):not(.swapping):hover :is(.ic, .ic *) {
 .ic-rotate-cw         { --ic-ms: 0.413s; --ic-ease: cubic-bezier(0.33, 1, 0.68, 1); --ic-play: icmTurnCw; }
 .ic-refresh-cw        { --ic-ms: 0.62s; --ic-ease: cubic-bezier(0.33, 1, 0.68, 1); --ic-play: icmTurnCw; }
 .ic-check .ic-tick    { --ic-ms: 0.64s; --ic-ease: cubic-bezier(0.33, 1, 0.68, 1); stroke-dasharray: 26; --ic-play: icmTick; }
+/* whenDisabled "still": a greyed Select all draws no tick it cannot give (iconMotion.json). */
+:is(:disabled, [aria-disabled="true"]) .ic-check .ic-tick { --ic-play: none; }
 /* One stroke at a time, the second as the first lands (12√2 ≈ 16.97 units each), at 1.5×
    the base 0.18s draw-on. */
 .ic-x .ic-stroke      { --ic-ms: 0.27s; --ic-ease: cubic-bezier(0.33, 1, 0.68, 1); stroke-dasharray: 17; --ic-play: icmDrawSlash; }

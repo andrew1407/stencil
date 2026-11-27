@@ -35,25 +35,30 @@ const paintFavicon = (app) => {
   if (app.customAccent) applyFaviconHex(app.customAccent); else applyAccentFavicon(app.accent);
 };
 
+// Each skin's look by name, so a reset returns to the one on (ui/skin/defaults.js).
+const looks = new Map();
+export const activeLook = (doc = document) => looks.get(activeSkin(doc)) ?? null;
+
 export const createSkinSession = (skin) => {
+  looks.set(skin.name, skin.look);
   let unwatch = [], giveBack = null;
   const active = (doc = document) => activeSkin(doc) === skin.name;
-  const off = (app, doc) => {
+  const off = (app, doc, store) => {
     doc.documentElement.removeAttribute(SKIN_ATTR);
     if (held === skin.name) held = null;
     for (const stop of unwatch) stop();
     unwatch = [];
     setFaviconArt(null);
     skin.shed(app, doc);
-    giveBack?.();
+    if (store) giveBack?.();
     giveBack = null;
     paintFavicon(app);
-    storeSkin(null);
+    if (store) storeSkin(null);
     return false;
   };
-  const on = async (app, doc, openScene, entered) => {
+  const on = async (app, doc, openScene, entered, store) => {
     doc.documentElement.setAttribute(SKIN_ATTR, skin.name);
-    storeSkin(skin.name);
+    if (store) storeSkin(skin.name);
     giveBack = entered ? adoptLook(app, skin.look) : null;
     let painted = currentHex(app);
     const look = () => ({ hex: painted, dark: isDark(doc) });
@@ -74,9 +79,9 @@ export const createSkinSession = (skin) => {
     if (openScene && !app.image) await whileIdleHeld(() => settleSkinScene(app, skin.scene), doc);
     return true;
   };
-  // Resolves to the state the skin is left in; `scene: false` never opens the skin's page, and
-  // `entered: false` wears the skin over the stored settings, adopting nothing (a relaunch).
-  const toggle = (app, doc = document, { scene = true, entered = true } = {}) =>
-    (active(doc) ? Promise.resolve(off(app, doc)) : on(app, doc, scene, entered));
+  // Resolves to the state left: `scene: false` opens no page, `entered: false` adopts no look (a relaunch), and
+  // `store: false` stores nothing, the look given back included (a tab following another's, whose writes count).
+  const toggle = (app, doc = document, { scene = true, entered = true, store = true } = {}) =>
+    (active(doc) ? Promise.resolve(off(app, doc, store)) : on(app, doc, scene, entered, store));
   return { name: skin.name, offToast: skin.offToast, active, toggle };
 };

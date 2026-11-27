@@ -1,14 +1,15 @@
 import { StencilElement, hostTag, define, wireModalShell, attachSearchFilter, rowMatches } from '../base.js';
 import { visualsModalInner } from './markup.js';
 import { setVal, setRadioGroup, notify } from '../../utils.js';
-import { DEFAULT_ACCENT } from '../../core/settings/accents.js';
+import { defaultAccent, defaultMotionMode, defaultDrawing } from '../skin/defaults.js';
 import { buildAccentPicker } from '../accent/picker.js';
 import { motionModeIcon } from '../motion/icons.js';
 import { enhanceSelect } from '../control/customSelect.js';
-import { motionPrefs, MOTION_EVENT, DEFAULT_MOTION_MODE, DEFAULT_DRAWING_ANIMATIONS, DEFAULT_MULTI_WINDOW, DEFAULT_MOTION_SPEED, DEFAULT_CONSOLE_SPEED } from '../motion/motionPrefs.js';
+import { motionPrefs, MOTION_EVENT, DEFAULT_MULTI_WINDOW, DEFAULT_MOTION_SPEED, DEFAULT_CONSOLE_SPEED } from '../motion/motionPrefs.js';
 import { subscribe, EVENTS } from '../../eventBus/appBus.js';
 import { wireSpeedRow, wireVoiceSilenceRow } from './rows.js';
 import { wireNotifyRow } from './notifyRow.js';
+import { wirePairRow } from './pairRow.js';
 import { clampThickness, clampPointSize } from '../../core/settings/limits.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 // ── Component: visual defaults modal ────────────────────────────
@@ -49,8 +50,7 @@ export class StencilVisualsModal extends StencilElement {
     attachSearchFilter(search, applyFilter);
 
     const VIS_DEFAULTS = { ...constants.DEFAULT_VISUALS, holdDrawDelay: constants.HOLD_DRAW.delayMs };
-    const voiceRow = wireVoiceSilenceRow();
-    const notifyRow = wireNotifyRow(app);
+    const ownRows = [wireVoiceSilenceRow(), wireNotifyRow(app), wirePairRow(overlay)];   // each fills and resets itself
 
     // Main theme — a custom colour-swatch dropdown (./picker.js).
     const accentMount = document.getElementById('vs-accent');
@@ -71,7 +71,7 @@ export class StencilVisualsModal extends StencilElement {
     });
     // Its row's title resets it like any other row's (ui/control/reset/dblReset.js), from the picker.
     accentMount.closest('.vs-row')?.querySelector('label')?.addEventListener('dblclick', () =>
-      app.accents.setAccent(DEFAULT_ACCENT, accentMount.querySelector('.accent-dd-trigger') || accentMount));
+      app.accents.setAccent(defaultAccent(), accentMount.querySelector('.accent-dd-trigger') || accentMount));
     // The accent moved elsewhere (another tab) — keep this picker in sync; custom hex first.
     subscribe(EVENTS.accentChanged,
       (e) => accentPicker.set(typeof e.detail === 'string' ? e.detail : (app.customAccent || app.accent)));
@@ -144,8 +144,7 @@ export class StencilVisualsModal extends StencilElement {
       els.point.value = app.pointSize;
       els.style.value = app.style;
       els.holdDelay.value = app.holdDrawDelay ?? VIS_DEFAULTS.holdDrawDelay;
-      voiceRow.populate();
-      notifyRow.populate();
+      for (const row of ownRows) row.populate();
       els.fill.value = app.defaultFillColor || VIS_DEFAULTS.defaultFillColor;
       els.selGlow.value = app.selGlowColor   || VIS_DEFAULTS.selGlowColor;
       els.hoverRing.value = app.hoverRingColor || VIS_DEFAULTS.hoverRingColor;
@@ -189,13 +188,12 @@ export class StencilVisualsModal extends StencilElement {
 
     resetBtn.addEventListener('click', () => {
       Object.assign(app, VIS_DEFAULTS);
-      app.accents.setAccent(DEFAULT_ACCENT);
-      const motionDefaults = [['drawing', DEFAULT_DRAWING_ANIMATIONS],
-        ['multiWindow', DEFAULT_MULTI_WINDOW], ['mode', DEFAULT_MOTION_MODE], ['speed', DEFAULT_MOTION_SPEED],
+      app.accents.setAccent(defaultAccent());
+      const motionDefaults = [['drawing', defaultDrawing()],
+        ['multiWindow', DEFAULT_MULTI_WINDOW], ['mode', defaultMotionMode()], ['speed', DEFAULT_MOTION_SPEED],
         ['consoleSpeed', DEFAULT_CONSOLE_SPEED]];
       for (const [k, v] of motionDefaults) app.settings.setMotion(k, v);
-      voiceRow.reset();
-      notifyRow.reset();
+      for (const row of ownRows) row.reset();
       setVal('line-color', app.color);
       setVal('line-thickness', app.thickness);
       setVal('point-size', app.pointSize);

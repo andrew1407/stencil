@@ -83,6 +83,10 @@
     align-items: center;
 }
 .settings-footer .footer-hint:not(:empty) { flex: 1 1 110px; text-align: left; }
+/* The hint's box starts at its letters' x-height: the line's leading above them read as a taller top gap than
+   the buttons' bottom one once it wraps over them, in the mini popup or a narrow window (user report). */
+.modal-popover .settings-footer .footer-hint { text-box: trim-start ex alphabetic; }
+@media (max-width: 600px) { .settings-footer .footer-hint { text-box: trim-start ex alphabetic; } }
 /* 10px sides, not .btn-icon-text's 12: at full padding three actions squeezed the hint into a
    column of two-word lines; this matches the desktop dialog's wrap. */
 .settings-footer button { padding-left: 10px; padding-right: 10px; }

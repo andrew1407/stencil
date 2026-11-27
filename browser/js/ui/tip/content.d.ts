@@ -22,3 +22,5 @@ export interface ParsedTip { title: string; keys: string[]; blocks: TipBlock[] }
 export declare const parseTip: (text: unknown) => ParsedTip;
 /** Render a composed `title` as the rich tooltip's HTML; '' when there is nothing to show. */
 export declare const renderTip: (text: unknown, mac?: boolean) => string;
+/** Leads a tooltip line that is a status: bold, in the projects' gold. */
+export declare const STATUS_MARK: string;

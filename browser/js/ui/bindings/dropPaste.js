@@ -5,8 +5,10 @@ import { dropKindOfDrag, dropKindOfFile } from '../../core/pointer/dropKind.js';
 import { loadScriptFile } from '../script/modal.js';
 import { openImageConfirmAnchorsOver } from '../modal/imageAnchor.js';
 import { anyWindowOpen } from '../modal/registry.js';
-import { loadImageFromFile } from '../../core/image/loadFlow.js';
+import { pasteOver, placeNewImage } from '../pair/guest/target.js';
 import { openImageHere } from '../../core/launch/openFlow.js';
+import { viewerRefuses } from '../../core/app/viewerLock.js';
+import { replaceQuestion } from '../../core/image/loadFlow.js';
 export function wireDropPaste(app) {
   // Document-wide drag-and-drop overlay, split into LEFT (upload + save) and RIGHT
   // (upload incognito) zones. The cursor's half of the window decides which.
@@ -36,8 +38,11 @@ export function wireDropPaste(app) {
       if (!where) return;                                                    // Cancel / Escape
       if (where === 'alt') { app.openImageNewTab(file, incognito); return; }
     }
+    if (!incognito && viewerRefuses(app)) return;   // in place, the host's project takes no picture (§6b)
+    const placed = incognito ? { address: null } : await placeNewImage(app);
+    if (!placed) return;
     // `landing` = play the canvas reveal — this image arrived by drop, not by dialog.
-    openImageHere(app, file, incognito, null, { landing: true, from });
+    openImageHere(app, file, incognito, placed.address, { landing: true, from });
   };
 
   // Internal row-reorder drags (Servers / Projects modals) carry this flag; the image-drop
@@ -143,17 +148,14 @@ export function wireDropPaste(app) {
     if (hasImageItem) {
       e.preventDefault();
       const file = mediaFilesFromData(cd).find((f) => f.type.startsWith('image/'));
-      if (app.image && !(await app.confirm('Replace current image with pasted image?',
-        { title: 'Replace image', confirmIcon: 'paste', ...openImageConfirmAnchorsOver(anyWindowOpen()) }))) {
+      if (!file) { notify('Could not read pasted image', 'fail'); return; }
+      if (viewerRefuses(app)) return;
+      if (!(await pasteOver(app, file, () => app.confirm(replaceQuestion(app, 'Replace current image with pasted image?'),
+        { title: 'Replace image', confirmIcon: 'paste', ...openImageConfirmAnchorsOver(anyWindowOpen()) })))) {
         notify('Image paste canceled', 'info');   // a declined confirm is a notice, not a failure
         return;
       }
-      if (file) {
-        loadImageFromFile(app, file);
-        notify('Image pasted from clipboard', 'ok');
-      } else {
-        notify('Could not read pasted image', 'fail');
-      }
+      notify('Image pasted from clipboard', 'ok');
       return;
     }
 

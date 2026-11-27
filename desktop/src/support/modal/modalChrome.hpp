@@ -58,6 +58,10 @@ namespace stencil::gui {
     QVBoxLayout* layout = nullptr;
   };
   ModalScrollBody makeModalScrollBody(ModalChrome& chrome, int topPad = 14);
+  // Browser .app-about, the scroll column's last item under a stretch: this app's version, the ecosystem and
+  // the source code link (common/config/about.json, the CMake project version). Long parts elide; `say` takes the
+  // copy button's notice (`fail` for a refused clipboard), as the browser's copyRepoLink toasts it.
+  QWidget* addModalAbout(ModalScrollBody& body, std::function<void(const QString& text, bool fail)> say = {});
 
   // Browser .vs-section.
   QLabel* modalSectionLabel(const QString& text, QWidget* parent = nullptr);

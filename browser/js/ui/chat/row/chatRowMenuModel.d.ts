@@ -31,6 +31,5 @@ export declare const rowMenuLiftPx: (btn: DOMRect | null | undefined, pills?: re
 
 export declare const rowMenuLiftFits: (row: DOMRect | null | undefined, btn: DOMRect | null | undefined, lift: number) => boolean;
 
-export declare const copyChatText: (text: string, doc?: Document, nav?: Navigator | null) => Promise<boolean>;
 
 export declare const selectionCoversRow: (rowEl: Element, win?: Window | null) => boolean;

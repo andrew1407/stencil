@@ -43,6 +43,8 @@ export declare class ConnectionManager {
   isExpired(url: string): boolean;
   /** Persistable view: the ORIGINAL credentials, expired sessions flagged. */
   snapshot(): SavedServer[];
+  /** A connection already shaken hands over its own transport (a pairing's tunnel), made live as is. */
+  adopt(conn: ServerConnection): this;
   adoptExpired(entry?: { url: string; token?: string; kind?: string }): this;
   /** A USABLE connection exists here — an expired one does not count. */
   has(url: string): boolean;

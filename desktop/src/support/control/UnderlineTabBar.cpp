@@ -1,5 +1,7 @@
 #include "UnderlineTabBar.hpp"
 #include "../skinPrefs.hpp"
+#include "tipContent.hpp"
+#include "iconMotionPainted.hpp"
 
 namespace stencil::gui {
 
@@ -14,6 +16,7 @@ namespace stencil::gui {
     // Browser tabs are <button>s and wear the shared shimmer; here the sweep runs per
     // hovered TAB over the strip's own overlay (external-band mode).
     sweep = new ShimmerOverlay(this, nullptr, /*externalBands=*/true);
+    glyphMotion = new PaintedIconMotion(this);
     slide = new QVariantAnimation(this);
     slide->setDuration(SLIDE_MS);
     slide->setEasingCurve(QEasingCurve::OutCubic);
@@ -72,37 +75,13 @@ namespace stencil::gui {
         setHovered(tabAt(static_cast<QHoverEvent*>(e)->position().toPoint()));
         break;
       case QEvent::HoverLeave:
+      case QEvent::Leave:   // also the one support::dropStaleHovers sends when the window slid away
         setHovered(-1);
         break;
       default:
         break;
     }
     return QTabBar::event(e);
-  }
-
-  // Browser webcore .oi-tab: raised, open at the bottom, the picked one lighter and 2px taller.
-  void UnderlineTabBar::paintSkinTabs(QPainter& p) {
-    const support::SkinBevel b = support::skinBevel();
-    QFont f = tabFont();
-    f.setPixelSize(12);
-    for (int i = 0; i < count(); ++i) {
-      const bool on = i == currentIndex();
-      f.setBold(on);   // only the picked tab is bold (browser css/webcore .oi-tab.is-active)
-      p.setFont(f);
-      const QRect r = tabRect(i).adjusted(0, on ? 0 : 2, -2, 0);
-      p.fillRect(r, on ? b.light : b.face);
-      p.fillRect(QRect(r.left(), r.top(), r.width(), 2), b.hilight);
-      p.fillRect(QRect(r.left(), r.top(), 2, r.height()), b.hilight);
-      p.fillRect(QRect(r.right() - 1, r.top(), 2, r.height()), b.dark);
-      int x = r.x() + PAD_X;
-      if (!glyphs.value(i).isEmpty()) {
-        p.drawPixmap(x, r.y() + (r.height() - GLYPH) / 2, themedIcon(glyphs.value(i), b.ink, GLYPH).pixmap(GLYPH, GLYPH));
-        x += GLYPH + GAP;
-      }
-      p.setPen(b.ink);
-      p.drawText(QRect(x, r.y(), r.right() - x, r.height()), Qt::AlignLeft | Qt::AlignVCenter, tabText(i));
-    }
-    p.fillRect(QRect(0, height() - 1, width(), 1), b.shadow);
   }
 
   void UnderlineTabBar::paintEvent(QPaintEvent*) {
@@ -117,7 +96,7 @@ namespace stencil::gui {
     p.setFont(tabFont());
     for (int i = 0; i < count(); ++i) {
       const QRect r = tabRect(i);
-      const double u = hoverVal.value(i, 0.0);
+      const double u = isTabEnabled(i) ? hoverVal.value(i, 0.0) : 0.0;
       if (u > 0.001) {
         QColor pill = accent2;
         pill.setAlphaF(u);
@@ -125,7 +104,7 @@ namespace stencil::gui {
         p.setBrush(pill);
         p.drawRoundedRect(QRectF(r), 4, 4);
       }
-      const QColor base = i == currentIndex() ? accent : muted;
+      const QColor base = !isTabEnabled(i) ? greyed(muted, palette().color(QPalette::Window)) : i == currentIndex() ? accent : muted;
       const QColor c = mix(base, QColor(Qt::white), u);
       int x = r.x() + PAD_X;
       const int contentH = r.height() - UNDERLINE;
@@ -134,11 +113,10 @@ namespace stencil::gui {
         const int gy = r.y() + (contentH - GLYPH) / 2;
         // Cross-fade the two endpoint rasters: themedIcon caches each colour forever, and
         // a hover fade minted ~one per tick.
-        p.drawPixmap(x, gy, themedIcon(glyph, base, GLYPH).pixmap(GLYPH, GLYPH));
+        p.drawPixmap(x, gy, glyphMotion->pixmap(i, glyph, base, GLYPH));
         if (u > 0.001) {
           p.setOpacity(u);
-          p.drawPixmap(x, gy,
-                       themedIcon(glyph, QColor(Qt::white), GLYPH).pixmap(GLYPH, GLYPH));
+          p.drawPixmap(x, gy, glyphMotion->pixmap(i, glyph, QColor(Qt::white), GLYPH));
           p.setOpacity(1.0);
         }
         x += GLYPH + GAP;
@@ -178,15 +156,29 @@ namespace stencil::gui {
   }
 
   // One eased clock per tab, towards hovered (1) or rest (0).
+  // The tab's tip rides the strip's own, the one the app's tooltip reads; a greyed tab never lights.
   void UnderlineTabBar::setHovered(int idx) {
-    if (idx == hoverIdx) return;
-    animateHover(hoverIdx, 0.0);
-    hoverIdx = idx;
-    animateHover(hoverIdx, 1.0);
-    if (idx >= 0) sweep->sweepBand(tabRect(idx)); else sweep->cancel();
-    // Browser .oi-tab: the hand over a tab only, never the bar's slack.
-    if (idx >= 0 && isTabEnabled(idx)) setCursor(Qt::PointingHandCursor);
+    const QString tip = idx >= 0 ? tabToolTip(idx) : QString();
+    // Shown already: as given, or rendered rich from it (PLAIN_TIP_PROPERTY its plain source; never the slack's
+    // ''). A tab's tip may change under a resting pointer, so this one is asked on every move.
+    const bool tipShown = toolTip() == tip
+        || (!tip.isEmpty() && !toolTip().isEmpty() && property(PLAIN_TIP_PROPERTY).toString() == tip);
+    if (!tipShown) setToolTip(tip);
+    const bool dead = idx >= 0 && !isTabEnabled(idx);
+    if (idx == pointedIdx && dead == pointedDead) return;
+    pointedIdx = idx;
+    pointedDead = dead;
+    glyphMotion->hover(idx, glyphs.value(idx), !dead);   // a greyed tab mimes too, a whenDisabled "still" glyph aside
+    // Browser .oi-tab: the hand over a tab only, never the bar's slack; not-allowed over a greyed one.
+    if (dead) setCursor(Qt::ForbiddenCursor);
+    else if (idx >= 0) setCursor(Qt::PointingHandCursor);
     else unsetCursor();
+    const int lit = dead ? -1 : idx;
+    if (lit == hoverIdx) return;
+    animateHover(hoverIdx, 0.0);
+    hoverIdx = lit;
+    animateHover(hoverIdx, 1.0);
+    if (lit >= 0) sweep->sweepBand(tabRect(lit)); else sweep->cancel();
   }
 
   void UnderlineTabBar::animateHover(int i, double to) {

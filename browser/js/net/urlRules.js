@@ -1,4 +1,5 @@
-// The pure half of the connection layer: what a URL or an HTTP status answers on its own.
+// The pure half of the connection layer: what a URL, an HTTP status or a batch of failed connects answers on its own.
+import PAIR from '../../../common/config/pair.json' with { type: 'json' };
 
 // Remote project ids are namespaced so they never collide with local base36 ids; each
 // remote meta carries `serverUrl` with `remote: true`.
@@ -55,3 +56,32 @@ export const isAuthStatus = (status) => status === 401 || status === 403;
 export const isRedirect = (resp) => resp.type === 'opaqueredirect' || (resp.status >= 300 && resp.status < 400 && resp.status !== 304);
 // The same question of a thrown REST error (the chat provider hits it on /llm/chat too).
 export const isExpiredSession = (err) => !!err && (err.expired === true || isAuthStatus(err.status));
+
+// A paired host's pseudo-origin, `https://<linkId>.pair.invalid` (contracts/pair §7): it never
+// resolves, and it is kept out of everything that outlives a pairing or leaves the machine.
+const PAIR_SUFFIX = PAIR.address.suffix;
+const LINK_ID = new RegExp(PAIR.address.linkIdPattern);
+export const pairAddress = (linkId) => {
+  if (!LINK_ID.test(String(linkId))) throw new Error('invalid pairing link id');
+  return `https://${linkId}${PAIR_SUFFIX}`;
+};
+export const isPairAddress = (url) => {
+  try {
+    const u = new URL(String(url ?? ''));
+    return u.protocol === 'https:' && u.hostname.endsWith(PAIR_SUFFIX)
+      && LINK_ID.test(u.hostname.slice(0, -PAIR_SUFFIX.length));
+  } catch { return false; }
+};
+
+// Nothing connected. A lone failure is rethrown as it stands — its `expired`/`status` are
+// what the Servers UI reads; several are joined, and `expired` only if every one was.
+// A pairing's address is reached only through its pairing (contracts/pair §7): asked to dial or drop one, a caller is told so.
+export const pairRefusal = (url) => new Error(`${url} is a pairing's address, reached only through the pairing — it is never connected to as a server`);
+
+export const allFailed = (failures) => {
+  if (failures.length === 1) return failures[0];
+  const err = new Error(failures.map((e) => (e && e.message) || String(e)).join('; '));
+  err.expired = failures.every((e) => e && e.expired);
+  err.errors = failures;
+  return err;
+};

@@ -2,6 +2,7 @@ import { perFrame } from '../../utils.js';
 import { bboxCenterOf, rotatePointsAbout, flipPointsAbout } from '../line/transforms.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 import { selectedIndices } from '../line/selection.js';
+import { viewerRefuses } from '../app/viewerLock.js';
 
 // Rotate / flip / quarter-turn / nudge over the selection: which pivot, which lines, and
 // the one debounced history save a burst collapses into (the point maths is transforms.js).
@@ -27,6 +28,7 @@ const scheduleTransformSave = (app) => {
 // Apply `op(points, cx, cy)` about the selection's bounding-box centre (≥2 selected →
 // combined centre). No-op when empty or a single line has fewer than 2 points.
 const transformSelection = (app, op) => {
+  if (viewerRefuses(app)) return;
   const sel = selectedIndices(app);
   if (sel.length >= 2) {
     const lines = sel.map((i) => app.lines[i]).filter((l) => l && l.points.length);
@@ -44,6 +46,7 @@ const transformSelection = (app, op) => {
 };
 
 export const rotateSelectedLine = (app, angle) => {
+  if (viewerRefuses(app)) return;
   const sel = selectedIndices(app);
   if (sel.length >= 2) {
     transformSelection(app, (pts, cx, cy) => rotatePointsAbout(pts, cx, cy, angle));
@@ -78,7 +81,7 @@ export const rotateSelectedLineQuarter = (app, dir) => {
 
 // The arrow-key nudge, in image-space px; a burst of key-repeats collapses into one undo step.
 export const nudgeSelected = (app, dx, dy) => {
-  if (!dx && !dy) return this;
+  if ((!dx && !dy) || viewerRefuses(app)) return this;
   const sel = selectedIndices(app);
   if (!sel.length) return this;
   for (const li of sel) {

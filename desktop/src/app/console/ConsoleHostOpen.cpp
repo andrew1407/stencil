@@ -7,6 +7,7 @@
 #include "ServerClient.hpp"
 #include "SessionKey.hpp"
 #include "displayName.hpp"
+#include "PairTarget.hpp"
 #include "../../support/localPath.hpp"
 
 #include <QDateTime>
@@ -133,8 +134,8 @@ namespace stencil::gui {
 
   QStringList ConsoleHost::connectionsRows() const {
     QStringList out;
-    if (w.remote.conns())
-      for (const stencil::net::ServerClient* c : w.remote.conns()->getClients()) out << QStringLiteral("  ") + c->getBase();
+    for (const QString& url : pairTarget::serverUrls(w.remote.conns() ? w.remote.conns()->urls() : QStringList()))   // §7
+      out << QStringLiteral("  ") + url;
     return out.isEmpty() ? QStringList{QStringLiteral("(no server connections)")} : out;
   }
 
@@ -147,9 +148,14 @@ namespace stencil::gui {
   }
 
   QString ConsoleHost::disconnect(const QString& url) {
-    if (!w.remote.conns() || w.remote.conns()->getClients().isEmpty()) return QStringLiteral("no server connections");
+    using stencil::net::ServerClient;
+    // The newest SERVER: a pairing's connection ends with the pairing, never from here (§7).
+    const QStringList servers = pairTarget::serverUrls(w.remote.conns() ? w.remote.conns()->urls() : QStringList());
+    const QString last = servers.isEmpty() ? QString() : servers.last();
+    if (ServerClient::isPairAddress(ServerClient::normalizeBase(url))) return QStringLiteral("that is a pairing — leave it from the Pairing window");
+    if (last.isEmpty()) return QStringLiteral("no server connections");
     if (!url.isEmpty() && !w.remote.conns()->find(url)) return QStringLiteral("not connected to %1").arg(url);
-    w.remote.conns()->disconnectFrom(url);
+    w.remote.conns()->disconnectFrom(url.isEmpty() ? last : url);
     return {};
   }
 
@@ -188,6 +194,11 @@ namespace stencil::gui {
       return {};
     }
     if (value.isEmpty()) return {label(k)};
+    // While a paired host shares its assistant, this editor's own settings are not changed from here either (§6c).
+    if (const QString lock = w.chatSession ? w.chatSession->assistantLock() : QString(); !lock.isEmpty()) {
+      *err = lock;
+      return {};
+    }
     // An Anthropic key is a session key (llm-providers.md section 5): in memory, never in the settings file.
     if (k == QLatin1String("key") && w.settings.llmProvider == QLatin1String("anthropic")) {
       if (value.compare(QLatin1String("forget"), Qt::CaseInsensitive) == 0) llm::SessionKey::instance().forget();

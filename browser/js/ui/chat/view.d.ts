@@ -7,10 +7,10 @@ export {
 } from './composer/chatComposer.js';
 export { wireComposerVoice } from './composer/chatComposerVoice.js';
 export { shrinkWrapWidth } from './row/chatRowDom.js';
-export { renderChatLog, stickToBottom, wireChatSuggestions } from './transcript.js';
+export { clearTranscript, renderChatLog, stickToBottom, wireChatSuggestions } from './transcript.js';
 export { trackPointer, wireInputSizer } from '../canvas/pointerTrack.js';
 export { hideThumbPreview, wireThumbPreview } from './composer/chatThumbPreview.js';
 export { chatAskCard, chatAttachmentStrip, chatConfigureButton, chatReconnectButton } from './row/chatCards.js';
 export { CHAT_ATTACHMENTS_EVENT, chatAttachmentChips, notifyAttachmentsChanged } from './composer/chatAttachmentChips.js';
-export { CHAT_ROW_MENU_JUMP_GAP, chatRowMenuButton, chatRowMenuItems, copyChatText, rowMenuLiftFits, rowMenuLiftPx } from './row/chatRowMenuModel.js';
+export { CHAT_ROW_MENU_JUMP_GAP, chatRowMenuButton, chatRowMenuItems, rowMenuLiftFits, rowMenuLiftPx } from './row/chatRowMenuModel.js';
 export { CHAT_POPUP_EVENT, chatPopupOpen, chatRowMenuOpen, touchMenuGesture, wireChatRowMenu } from './row/chatRowMenu.js';

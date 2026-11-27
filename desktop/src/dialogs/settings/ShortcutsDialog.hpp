@@ -38,6 +38,7 @@ namespace stencil::gui {
     void overridesChanged();   // a binding was set, cleared or reset — apply overrides()
     void allReset();           // Reset All was confirmed (the owner toasts it)
     void conflict(const QString& message);   // a taken combo was refused (the owner toasts it)
+    void toast(const QString& text, bool fail);   // the about row's copy (the owner toasts it)
 
    protected:
     bool eventFilter(QObject* watched, QEvent* event) override;

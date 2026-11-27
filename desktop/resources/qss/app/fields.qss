@@ -75,12 +75,12 @@
       QCheckBox#formulaPill:hover { background: %ACCENT_SOFT%; }
       QCheckBox#formulaPill:checked { background: %ACCENT%; color: %ON_ACCENT%; border-color: %ACCENT%; }
       /* Outlined so it reads on a dark row and on the accent selected row. */
-      QListWidget#projectsList::indicator {
+      QListWidget#projectsList::indicator, QListWidget#pairShareList::indicator {
         width: 16px; height: 16px; border-radius: 4px;
         border: 1px solid %ACCENT%; background: %INPUT_BG%;
       }
-      QListWidget#projectsList::indicator:hover { border-color: %ACCENT%; }
-      QListWidget#projectsList::indicator:checked {
+      QListWidget#projectsList::indicator:hover, QListWidget#pairShareList::indicator:hover { border-color: %ACCENT%; }
+      QListWidget#projectsList::indicator:checked, QListWidget#pairShareList::indicator:checked {
         background: %ACCENT%; border-color: %ACCENT%; image: url(%TICK_IMG%);
       }
 

@@ -17,6 +17,9 @@ namespace stencil::gui {
    public:
     explicit InfoDialog(QWidget* parent = nullptr);
 
+   signals:
+    void toast(const QString& text, bool fail);   // the about row's copy (the owner toasts it)
+
    private:
     // `left` is the shortcut/term, `right` its description.
     struct Row {

@@ -7,6 +7,8 @@ import { clearedToast } from '../../../core/project/transferController.js';
 import { copyMenuItem, afterRowCopy } from './copyItem.js';
 import { copyMenuItems } from '../../share/projectMenu.js';
 import { createOpenGesture } from '../../../core/project/openGesture.js';
+import { isPairAddress } from '../../../net/urlRules.js';
+import { hostBadgeLabel } from '../../pair/guest/target.js';
 
 // Thumbnail blobs keyed `serverUrl|id|version`, so the many re-renders (search keystrokes,
 // live events, peer pings) share one fetch per version. Twin: ProjectsDialog::remoteThumbs_.
@@ -50,7 +52,7 @@ export function createRemoteRow(deps) {
     // server into a local editing session.
     const makeRemoteRow = (meta) => {
       const row = document.createElement('div');
-      row.className = 'project-row project-remote';
+      row.className = isPairAddress(meta?.serverUrl) ? 'project-row project-remote project-paired' : 'project-row project-remote';
       if (meta && meta.id != null) row.dataset.id = meta.id;
       // Multi-select checkbox (server projects are the move/copy-to-local batch targets).
       {
@@ -125,7 +127,8 @@ export function createRemoteRow(deps) {
       }
       const badge = document.createElement('span');
       badge.className = 'project-remote-badge';
-      badge.innerHTML = `${icon('server', { size: 12 })}<span>${escapeHtml(meta.serverUrl)}</span>`;
+      const paired = isPairAddress(meta.serverUrl);
+      badge.innerHTML = `${icon(paired ? 'peers' : 'server', { size: 12 })}<span>${escapeHtml(paired ? hostBadgeLabel(app, meta.serverUrl) : meta.serverUrl)}</span>`;
       sub.appendChild(badge);
       info.append(name, sub);
       row.appendChild(info);
@@ -194,14 +197,15 @@ export function createRemoteRow(deps) {
       };
 
       // The "⋯" overflow menu, shared with the row's right-click menu (as local rows).
+      const host = isPairAddress(meta.serverUrl);   // a paired host's: only the host moves or deletes it
       const menuItems = () => [
-        { icon: 'folder', label: 'Open from server', onClick: openFromServer },
+        { icon: 'folder', label: host ? 'Open from host' : 'Open from server', onClick: openFromServer },
         ...copyMenuItems(app, { meta, remote: true }),
         copyMenuItem({ target: { remote: meta }, anchor: menuBtn, onDone: afterRowCopy({ close, render, invalidateRemotes, scrollRowIntoView }) }),
-        { icon: 'copy', label: 'Copy to local', onClick: copyToLocal },
+        { icon: 'copy', label: host ? 'Make a local copy' : 'Copy to local', onClick: copyToLocal },
         { icon: 'incognito', label: 'Copy to incognito', onClick: copyToIncognito },
-        { icon: 'download', label: 'Move to local', onClick: moveToLocal },
-        { icon: 'trash', label: 'Delete from server', danger: true, onClick: deleteFromServer },
+        host ? null : { icon: 'download', label: 'Move to local', onClick: moveToLocal },
+        host ? null : { icon: 'trash', label: 'Delete from server', danger: true, onClick: deleteFromServer },
       ];
       row._menuItems = menuItems;   // this row's menu, reopened by the title while the row is dragged
       const menuBtn = document.createElement('button');

@@ -1,5 +1,5 @@
 // What re-lists the projects modal from outside it: a connections change, another tab's project
-// or peer news, and the one-time open when the page starts alone with saved projects.
+// or peer news, and the one-time open when the page starts empty while a saved project waits.
 import { subscribe, EVENTS } from '../../../eventBus/appBus.js';
 import { getProjectsBackend } from '../../../core/project/store/projectsBackend.js';
 
@@ -27,10 +27,18 @@ export function wireLiveRefresh({ app, store, mayRefresh, render, invalidateRemo
     if (mayRefresh()) render();
   });
 
-  // The count the page OPENED with: one saved while the handshake settles is work in progress.
-  const openedWithSaved = store.list().length > 0;
-  app.tabs.whenReady().then(({ youAreOnly }) => {
+  // The projects the page OPENED with: one saved while the handshake settles is work in progress.
+  const savedAtOpen = store.list().map((m) => m.id);
+  app.tabs.whenReady().then(({ peers = [] }) => {
+    const opening = !!app.pendingOpenProjectId || !!app.hasExternalLaunch;
     // open(null): the page opened it, not the toolbar icon, so it drops in from above.
-    if (youAreOnly && openedWithSaved && !app.pendingOpenProjectId && !app.hasExternalLaunch) open(null);
+    if (!opening && opensAtBoot(savedAtOpen, peers)) open(null);
   });
 }
+
+// An empty page offers the list while a saved project is open in no other tab; with every one
+// already open elsewhere there is nothing to pick (user report).
+export const opensAtBoot = (saved, openInTabs) => {
+  const open = new Set(openInTabs.filter((id) => id != null).map(String));
+  return saved.some((id) => !open.has(String(id)));
+};

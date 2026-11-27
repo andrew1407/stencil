@@ -61,7 +61,7 @@ namespace stencil::gui {
     return s;
   }
 
-  // Only the fields these rows edit: the page, the menu bar, the Open In targets and llm* ride through.
+  // Only the fields these rows edit: the page, the Open In targets and llm* ride through.
   void SettingsDialog::applyTo(Settings& s) const {
     s.themeMode = theme->currentData().toString();
     s.accentColor = accent->currentData().toString();
@@ -82,6 +82,8 @@ namespace stencil::gui {
     s.motionSpeed = support::clampMotionSpeed(motionSpeedSpin->value());
     s.consoleSpeed = support::clampConsoleSpeed(consoleSpeedSpin->value());
     s.notifyChannel = notifyChannel->currentData().toString();
+    s.pairAccess = pairAccess->currentData().toString();
+    if (menuBarPlace) s.nativeMenuBar = menuBarPlace->currentData().toString() == QLatin1String("system");
   }
 }
 

@@ -1,6 +1,7 @@
 import { startDrawingMode, stopDrawingMode } from '../core/draw/mode.js';
 import { flipSelectedLine, rotateSelectedLineQuarter } from '../core/draw/transformOps.js';
 import { cliModeGate } from './shell/gate.js';
+import { assertEditable } from '../core/app/viewerLock.js';
 // ── window.stencil's chainable editor actions ────────────────────────────────
 // Transforms, the draw/voice toggles, viewport pan/zoom, and the bulk apply() that
 // fans one object out over the settings namespace and these same members.
@@ -9,25 +10,25 @@ export const createEditorActions = ({ app }) => {
 
   const api = {
     // ── Editor actions (chainable) ──
-    rotateLeft() { app.imageModel.rotateImage(-1); return stencil; },
-    rotateRight() { app.imageModel.rotateImage(1); return stencil; },
+    rotateLeft() { assertEditable(app); app.imageModel.rotateImage(-1); return stencil; },
+    rotateRight() { assertEditable(app); app.imageModel.rotateImage(1); return stencil; },
     // Mirror the whole picture left↔right; the crop window and every line follow.
-    flipImage() { app.imageModel.flipImage(); return stencil; },
+    flipImage() { assertEditable(app); app.imageModel.flipImage(); return stencil; },
     // Transform the SELECTED line about its bbox centre (same pivot as the per-line rotate) —
     // flip left↔right / top↔bottom, or rotate a quarter turn ±90. No selection is a no-op.
-    flipH() { flipSelectedLine(app, true); return stencil; },
-    flipV() { flipSelectedLine(app, false); return stencil; },
-    rotate90() { rotateSelectedLineQuarter(app, 1); return stencil; },
-    rotateMinus90() { rotateSelectedLineQuarter(app, -1); return stencil; },
-    undo() { app.undo(); return stencil; },
-    redo() { app.redo(); return stencil; },
-    startDrawing() { cliModeGate('drawing'); startDrawingMode(app); return stencil; },
+    flipH() { assertEditable(app); flipSelectedLine(app, true); return stencil; },
+    flipV() { assertEditable(app); flipSelectedLine(app, false); return stencil; },
+    rotate90() { assertEditable(app); rotateSelectedLineQuarter(app, 1); return stencil; },
+    rotateMinus90() { assertEditable(app); rotateSelectedLineQuarter(app, -1); return stencil; },
+    undo() { assertEditable(app); app.undo(); return stencil; },
+    redo() { assertEditable(app); app.redo(); return stencil; },
+    startDrawing() { cliModeGate('drawing'); assertEditable(app); startDrawingMode(app); return stencil; },
     stopDrawing() { stopDrawingMode(app); return stencil; },
     // Point-adding mode as a get/set toggle (mirrors the Start/Stop drawing buttons).
     // Enabling needs a loaded image (matches the toolbar's guard).
     get drawing() { return !!app.isDrawing; },
     set drawing(on) {
-      if (on) { cliModeGate('drawing'); if (app.image && !app.isDrawing) startDrawingMode(app); }
+      if (on) { cliModeGate('drawing'); assertEditable(app); if (app.image && !app.isDrawing) startDrawingMode(app); }
       else if (app.isDrawing) stopDrawingMode(app);
     },
     // Hands-free voice chat (js/llm/voice/modes.js): listens with the chat closed and sends
@@ -38,7 +39,7 @@ export const createEditorActions = ({ app }) => {
       if (!app.voice) throw new Error('Voice input not ready — the editor UI has not wired yet');
       app.voice.voiceChat = !!on;
     },
-    clearLines() { app.clearAllLines(); return stencil; },
+    clearLines() { assertEditable(app); app.clearAllLines(); return stencil; },
 
     // Pan the canvas viewport by pixel deltas (positive x → right, y → down).
     move({ x = 0, y = 0 } = {}) {

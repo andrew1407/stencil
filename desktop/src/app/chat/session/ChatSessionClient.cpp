@@ -5,12 +5,20 @@
 #include "opRegistry.hpp"   // promptText() — the §4 canon
 #include "ServerClient.hpp"
 
+#include <QRegularExpression>
+
 // The provider-status probe both chat views show, the system suffix and the §7 history bound.
 
 namespace stencil::gui {
 
+  namespace {
+    QString hostName(const ChatSessionController::SharedAssistant& shared) {
+      return shared.host.isEmpty() ? QStringLiteral("The host") : shared.host;
+    }
+  }  // namespace
+
   void ChatSessionController::refreshLlmStatus() {
-    if (!chatDock) return;
+    if (!chatDock || showSharedStatus()) return;
     const llm::LlmSettings cfg = h.llmSettings();
     const QString clickHint = QStringLiteral("Click to configure the assistant");
     // "assistant off" (§5): nothing probed or sent; only the Provider + Status rows (browser gearStatusRows parity).
@@ -22,6 +30,7 @@ namespace stencil::gui {
                             QStringLiteral("Assistant turned off — nothing is sent anywhere")));
       chatMirrorProviderStatus(tipPanel(rows, {clickHint}),
                                ChatDock::ProviderStatus::UNREACHABLE);
+      if (ownProbed) ownProbed(false);
       return;
     }
     const QString named = llm::llmProviderDisplayName(cfg.provider);   // the providers.json canon
@@ -33,10 +42,7 @@ namespace stencil::gui {
                    : stencil::net::ServerClient::normalizeBase(cfg.serverUrl))
             : cfg.baseUrl;
     QString endpoint = url;  // Endpoint row drops the scheme (browser parity)
-    if (endpoint.startsWith(QLatin1String("https://"), Qt::CaseInsensitive))
-      endpoint.remove(0, 8);
-    else if (endpoint.startsWith(QLatin1String("http://"), Qt::CaseInsensitive))
-      endpoint.remove(0, 7);
+    endpoint.remove(QRegularExpression(QStringLiteral("^https?://"), QRegularExpression::CaseInsensitiveOption));
     // The desktop rendering of the browser's gearStatusRows / gearTipFootText (chat/panel.js).
     const auto tooltip = [provider, endpoint](const QString& model, const QString& statusHtml,
                                               const QStringList& foot) {
@@ -57,7 +63,7 @@ namespace stencil::gui {
     QPointer<ChatSessionController> self(this);
     const auto applyProbe = [self, tooltip, cfg, url,
                              clickHint](const llm::LlmProbeResult& r) {
-      if (!self || !self->chatDock) return;
+      if (!self || !self->chatDock || self->ownProbeTaken(r.ok)) return;
       const QString model = !r.model.isEmpty() ? r.model : cfg.model;
       QString statusHtml;
       QStringList foot;
@@ -116,8 +122,11 @@ namespace stencil::gui {
 
   QVector<llm::ChatMessage> ChatSessionController::wireChatMessages() const {
     // The most recent 32, with the §7 image replay rule: the current turn keeps its images, one earlier image survives.
+    // A guest's turn (contracts/pair §6c) replays no earlier picture: those are the host's.
     QVector<llm::ChatMessage> wire = chatHistory;
     trimPriorImages(wire, wire.size() - 1);
+    if (chatPeerTurn)
+      for (qsizetype i = 0; i + 1 < wire.size(); ++i) wire[i].images.clear();
     return wire;
   }
 
@@ -127,5 +136,31 @@ namespace stencil::gui {
     chatHistory.append(m);
     while (chatHistory.size() > CHAT_HISTORY_BOUND) chatHistory.removeFirst();
   }
-}  // namespace stencil::gui
 
+  QString ChatSessionController::assistantLock() const {
+    if (!sharedAssistant) return QString();
+    const QString host = hostName(*sharedAssistant);
+    return QStringLiteral("%1 shares its assistant chat, so its assistant answers here — the settings are the host's until it stops").arg(host);
+  }
+
+  // A paired host's assistant answering here (contracts/pair §6c): whose it is and whether it is connected.
+  bool ChatSessionController::showSharedStatus() {
+    if (!sharedAssistant) return false;
+    const QString host = hostName(*sharedAssistant);
+    const std::optional<bool> ok = sharedAssistant->ok;
+    const QString rows =
+        tipRow(QStringLiteral("Assistant"), tipValue(QStringLiteral("%1's — shared over the pairing").arg(host))) +
+        tipRow(QStringLiteral("Status"), !ok ? tipColored(TIP_CONNECTING_COLOR, QStringLiteral("Waiting for the host to say…"))
+                                         : *ok ? tipColored(TIP_OK_COLOR, QStringLiteral("Connected"))
+                                               : tipColored(TIP_ERROR_COLOR, QStringLiteral("The host's assistant is not connected")));
+    chatMirrorProviderStatus(tipPanel(rows, {QStringLiteral("The host's assistant answers here — its settings are the host's until it stops sharing")}),
+                             !ok ? ChatDock::ProviderStatus::UNKNOWN : *ok ? ChatDock::ProviderStatus::OK : ChatDock::ProviderStatus::UNREACHABLE);
+    return true;
+  }
+
+  // This editor's own probe: a sharing host tells its guests; true when the host's assistant shows instead.
+  bool ChatSessionController::ownProbeTaken(bool ok) {
+    if (ownProbed) ownProbed(ok);
+    return sharedAssistant.has_value();
+  }
+}  // namespace stencil::gui

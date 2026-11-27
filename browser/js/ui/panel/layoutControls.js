@@ -41,14 +41,6 @@ export const paintFormulaFields = (app) => {
   }
 };
 
-// Both panels: docked + fullscreen.
-export const hideSelectionPanels = () => {
-  for (const id of ['selection-panel', 'fs-selection-panel']) {
-    const n = el(id);
-    if (n) n.style.display = 'none';
-  }
-};
-
 // A stale scroll leaves the idle card off-screen.
 export const resetViewportScroll = () => scrollViewportTo(0, 0);
 

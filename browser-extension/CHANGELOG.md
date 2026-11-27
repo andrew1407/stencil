@@ -3,6 +3,15 @@
 The version here is the app's own; the release of Stencil as a whole it shipped in, and
 every other app's version at that release, are in the [repository changelog](../CHANGELOG.md).
 
+## [1.1.0]
+
+Shipped in Stencil 1.1.0.
+
+### Added
+
+- The settings page ends with the about footer every Stencil app shows: the extension's version,
+  the DichES ecosystem Stencil belongs to, and a *source code* link with a button that copies it.
+
 ## [1.0.0]
 
 Shipped in Stencil 1.0.0, the first release. A Manifest V3 extension that finds a page's pictures and hands them

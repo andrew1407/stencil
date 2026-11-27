@@ -22,11 +22,14 @@ const classesIn = (markup) => (markup.match(/class="([^"]+)"/g) || [])
 const REST = { translate: [0, 0], rotate: 0, rotateX: 0, scale: 1, scaleX: 1, scaleY: 1, skewX: 0, dashOffset: 0 };
 const isIdentity = (pose) => Object.entries(pose).every(([k, v]) =>
   k === 'at' || (k === 'rotate' ? v % 360 === 0 : JSON.stringify(v) === JSON.stringify(REST[k])));
+// A part hidden at rest (inside the glyph's <g stroke-opacity="0">) rests at opacity 0, not 1.
+const hiddenAtRest = (name, hook) => !!hook &&
+  (ICONS[name].match(/<g stroke-opacity="0">(.*?)<\/g>/)?.[1] ?? '').includes(`class="${hook}"`);
 
 test('every canonical icon has a motion design, and every design an icon', () => {
   assert.deepEqual(Object.keys(MOTION.icons), Object.keys(ICONS),
     'iconMotion.json must cover icons.json exactly, in the same order');
-  assert.equal(Object.keys(ICONS).length, 78);   // + the layout file pair, + minimize, + script, + chat-settings, + duplicate, + code, + flip-horizontal, + terminal
+  assert.equal(Object.keys(ICONS).length, 79);   // + the layout file pair, + minimize, + script, + chat-settings, + duplicate, + code, + flip-horizontal, + terminal, + peers
   // Non-canonical glyphs (the draw-mode pair lives inline in core/drawingApp.js) are
   // designed too, but kept OUT of `icons` so the 1:1 check above stays honest.
   assert.ok(MOTION.extras['draw-mode-icon'], 'the draw-mode faces are designed as an extra');
@@ -51,7 +54,11 @@ test('every design is well formed and says what the action is', () => {
           assert.ok(kf[i].at > kf[i - 1].at, `${name}: keyframe stops must ascend`);
         // A settle motion must RETURN to where it started — that is the whole point of
         // the mode (plus grows and comes back; minus shrinks and comes back).
-        assert.ok(isIdentity(kf.at(-1)), `${name}: a settle must rest at the identity pose`);
+        const { opacity, ...last } = kf.at(-1);
+        if (hiddenAtRest(name, part.hook))
+          assert.equal(opacity, 0, `${name}: .${part.hook} is hidden at rest, so it fades back out`);
+        else if (opacity !== undefined) last.opacity = opacity;
+        assert.ok(isIdentity(last), `${name}: a settle must rest at the identity pose`);
       }
     }
   }
@@ -85,8 +92,7 @@ test('the hooks are inert for every non-CSS consumer', () => {
       assert.match(cls, /^ic-[a-z0-9-]+$/, `${name}: hook "${cls}" is not an ic- hook`);
     assert.ok(!/\b(style|onload|class)="[^"]*[{;]/.test(markup), `${name}: no inline styling`);
     assert.ok(!/<(animate|script|style|set)\b/.test(markup), `${name}: no in-glyph animation`);
-    // The wrappers we added carry a hook and nothing else; the one <g transform> that
-    // predates them (message/sparkle) is left exactly as it was.
+    // The wrappers carry a hook and nothing else, but for message/sparkle's older <g transform>.
     for (const [, attrs] of markup.matchAll(/<g([^>]*)>/g))
       assert.ok(/^ class="ic-[a-z-]+"$/.test(attrs) || attrs === ' transform="translate(0 1.5)"',
         `${name}: a <g> wrapper doing more than grouping: ${attrs}`);
@@ -130,7 +136,7 @@ test('a design plays ONCE, on the element that names it — never again on its c
 });
 
 test('nothing in the icon-motion section can move a box', () => {
-  const SAFE = /^(--[\w-]+|transform|transform-origin|transform-box|transition|overflow|animation-name|animation-duration|animation-delay|animation-timing-function|animation-fill-mode|stroke-dasharray|stroke-dashoffset|background|border-color)$/;
+  const SAFE = /^(--[\w-]+|transform|transform-origin|transform-box|transition|overflow|animation-name|animation-duration|animation-delay|animation-timing-function|animation-fill-mode|stroke-dasharray|stroke-dashoffset|stroke-opacity|background|border-color)$/;
   // `@property` registers a custom property's type; its body declares no style at all.
   const body = SECTION.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@property[^{]*\{[^}]*\}/g, '');
   for (const [, block] of body.matchAll(/\{([^{}]*)\}/g))

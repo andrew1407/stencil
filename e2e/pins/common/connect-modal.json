@@ -141,10 +141,10 @@
       "classes": "vs-section",
       "style": {
         "display": "block",
-        "color": "rgb(136, 136, 136)",
-        "border-color": "rgb(136, 136, 136)",
+        "color": "rgb(0, 0, 0)",
+        "border-color": "rgb(0, 0, 0)",
         "font-size": "12px",
-        "font-weight": "700",
+        "font-weight": "800",
         "font-family": "Arial, sans-serif"
       },
       "text": "Connect a server"
@@ -170,8 +170,8 @@
       "classes": "",
       "style": {
         "display": "block",
-        "color": "rgb(0, 0, 0)",
-        "border-color": "rgb(0, 0, 0)",
+        "color": "rgb(58, 58, 58)",
+        "border-color": "rgb(58, 58, 58)",
         "font-size": "14px",
         "font-family": "Arial, sans-serif"
       },
@@ -213,8 +213,8 @@
       "classes": "",
       "style": {
         "display": "block",
-        "color": "rgb(0, 0, 0)",
-        "border-color": "rgb(0, 0, 0)",
+        "color": "rgb(58, 58, 58)",
+        "border-color": "rgb(58, 58, 58)",
         "font-size": "14px",
         "font-family": "Arial, sans-serif"
       },
@@ -360,8 +360,8 @@
       "classes": "vs-inline-check",
       "style": {
         "display": "flex",
-        "color": "rgb(0, 0, 0)",
-        "border-color": "rgb(0, 0, 0)",
+        "color": "rgb(58, 58, 58)",
+        "border-color": "rgb(58, 58, 58)",
         "font-size": "14px",
         "font-family": "Arial, sans-serif",
         "align-items": "center"
@@ -426,10 +426,10 @@
       "classes": "vs-section",
       "style": {
         "display": "block",
-        "color": "rgb(136, 136, 136)",
-        "border-color": "rgb(136, 136, 136)",
+        "color": "rgb(0, 0, 0)",
+        "border-color": "rgb(0, 0, 0)",
         "font-size": "12px",
-        "font-weight": "700",
+        "font-weight": "800",
         "font-family": "Arial, sans-serif"
       },
       "text": "Connections"

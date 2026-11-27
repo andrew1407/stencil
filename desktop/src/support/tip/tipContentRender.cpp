@@ -53,13 +53,14 @@ namespace stencil::gui {
         continue;
       }
       close();
-      // Browser .tip-note: --warning, 5px above.
-      const bool note = b.kind == TipBlock::Kind::NOTE;
+      // Browser .tip-note: --warning, 5px above; .tip-status: bold, the projects' gold.
+      const bool note = b.kind == TipBlock::Kind::NOTE, status = b.kind == TipBlock::Kind::STATUS;
       const QString colour = note                             ? pal.warning.name()
+                             : status                         ? QStringLiteral("#d4a017")
                              : b.kind == TipBlock::Kind::HINT ? pal.textMuted.name()
                                                               : pal.textMain.name();
-      body += "<div style=\"color:" + colour + "; margin-top:" + (note ? "5" : "3") + "px;\">" +
-              highlightKeys(b.text, pal, mac) + "</div>";
+      body += "<div style=\"color:" + colour + "; margin-top:" + (note || status ? "5" : "3") + "px;" +
+              (status ? " font-weight:700;" : "") + "\">" + highlightKeys(b.text, pal, mac) + "</div>";
     }
     close();
 

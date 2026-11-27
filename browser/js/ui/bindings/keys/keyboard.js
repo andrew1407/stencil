@@ -10,6 +10,7 @@ import { removeSelectedLines } from '../../../core/line/editOps.js';
 import { CHANGE, changed } from '../../../core/app/changes.js';
 import { cliModeOn } from '../../../console/shell/gate.js';
 import { ZOOM_PRESS_STEP, ZOOM_PRESS_STEP_BIG } from '../../../core/zoom/pan.js';
+import { refusesEdit } from '../../../core/app/viewerLock.js';
 export function wireKeyboard(app) {
   const { HK_HANDLERS, EDIT_HOTKEYS, LINE_TRANSFORM_HOTKEYS } = hotkeyActions(app);
   document.addEventListener('keydown', e => {
@@ -42,8 +43,8 @@ export function wireKeyboard(app) {
       if (LINE_TRANSFORM_HOTKEYS.has(def.id) && selectedIndices(app).length === 0) continue;
       // Skip 'paste' here — let the browser fire its native paste event
       if (def.id === 'paste') return;
-      // Compare view is read-only — swallow editing shortcuts (but keep view/nav ones).
-      if (EDIT_HOTKEYS.has(def.id) && app.compareReadOnly()) { e.preventDefault(); return; }
+      // Compare view is read-only — swallow editing shortcuts (but keep view/nav ones); a viewer is told why.
+      if (EDIT_HOTKEYS.has(def.id) && refusesEdit(app)) { e.preventDefault(); return; }
       // With text selected, let the native Ctrl+C variants copy that text instead of hijacking them
       // for copy-image / copy-layout.
       if (['copyImage', 'copyImageOriginal', 'copyImageTint', 'copyLayout'].includes(def.id)

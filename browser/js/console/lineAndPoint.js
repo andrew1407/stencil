@@ -9,6 +9,13 @@ import { setPointCoord, removePoint, removeLine } from '../core/line/editOps.js'
 import { lineNameOf, renameLine, setLineHidden } from '../core/line/selection.js';
 import { CHANGE, changed } from '../core/app/changes.js';
 import { storedSize } from '../core/settings/limits.js';
+import { assertEditable } from '../core/app/viewerLock.js';
+import { gateWrites } from './shell/gate.js';
+
+// The members that write: a viewer guest's script changes nothing on its host's project (§6b).
+const POINT_WRITES = ['x', 'y', 'move', 'remove'];
+const LINE_WRITES = ['color', 'pointColor', 'thickness', 'pointSize', 'style', 'fillColor', 'name', 'hidden', 'hide', 'show',
+  'apply', 'move', 'rotate', 'add', 'remove', 'join'];
 
 export const createLineWrappers = ({ app, guard }) => {
   let stencil;   // the facade, handed over once it is built
@@ -29,10 +36,10 @@ export const createLineWrappers = ({ app, guard }) => {
       set y(v) { setPointCoord(app, lineIdx, ptIdx, 'y', v); },
       // Absolute set of x/y (and optionally the parent line's point size).
       apply({ x, y, size } = {}) {
-        if (x != null) setPointCoord(app, lineIdx, ptIdx, 'x', x);
-        if (y != null) setPointCoord(app, lineIdx, ptIdx, 'y', y);
+        if (x != null) point.x = x;
+        if (y != null) point.y = y;
         if (size != null) {
-          const line = lineIdx === -1 ? app.currentLine : app.lines[lineIdx];
+          assertEditable(app); const line = lineIdx === -1 ? app.currentLine : app.lines[lineIdx];
           if (line) { line.pointSize = storedSize(Number(size)); app.saveHistory(); app.renderer.redraw(); changed(app, CHANGE.lines); }
         }
         return point;
@@ -48,11 +55,11 @@ export const createLineWrappers = ({ app, guard }) => {
       // Remove this point; empties the line → the line is dropped too. Returns the
       // owning line (or the facade if the line is gone) so chaining stays useful.
       remove() {
-        removePoint(app, lineIdx, ptIdx);
+        if (raw()) removePoint(app, lineIdx, ptIdx);
         return (lineIdx === -1 || !app.lines[lineIdx]) ? stencil : makeLine(lineIdx);
       },
     };
-    point = guard(point);   // reassign so chained returns hand back the guarded proxy
+    point = guard(gateWrites(point, POINT_WRITES, () => assertEditable(app)));   // reassign so chained returns hand back the guarded proxy
     return point;
   };
 
@@ -177,7 +184,7 @@ export const createLineWrappers = ({ app, guard }) => {
         return line;
       },
     };
-    line = guard(line);   // reassign so chained returns hand back the guarded proxy
+    line = guard(gateWrites(line, LINE_WRITES, () => assertEditable(app)));   // reassign so chained returns hand back the guarded proxy
     return line;
   };
 

@@ -4,6 +4,7 @@ import { TUNE } from './tune.js';
 const flipTimers = new WeakMap();     // el → the timer that clears its FLIP
 const glideTimers = new WeakMap();    // el → the timer that clears its glide
 const glideSpacers = new WeakMap();   // el → the spacer holding its slot while it glides
+const glideEnds = new WeakMap();      // el → the clear that lands its glide
 
 // transform-origin for a fixed menu popping out of its open point: the click clamped
 // into the placed box, relative to its top-left.
@@ -69,8 +70,7 @@ const GLIDE_PROPS = Object.freeze(['position', 'inset', 'left', 'top', 'width', 
 // its proportions and centring, where a FLIP's uneven scale squashed it. Call AFTER the layout change.
 export function glideFrom(el, from, { ms = FLIP_MS, activeClass = FLIP_ACTIVE_CLASS } = {}) {
   if (!el?.style?.setProperty || typeof requestAnimationFrame === 'undefined') return;
-  clearTimeout(glideTimers.get(el));
-  glideSpacers.get(el)?.remove();
+  endGlide(el);
   const clear = () => {
     for (const p of GLIDE_PROPS) el.style.removeProperty(p);
     el.classList?.remove(activeClass);
@@ -106,4 +106,14 @@ export function glideFrom(el, from, { ms = FLIP_MS, activeClass = FLIP_ACTIVE_CL
     place(to);
   }));
   glideTimers.set(el, setTimeout(clear, dur + 90));
+  glideEnds.set(el, clear);
+}
+
+// A glide cut short where it stands: the box back in flow at once (a tab hidden mid-flight never runs its frames).
+export function endGlide(el) {
+  if (!el) return;
+  clearTimeout(glideTimers.get(el));
+  glideEnds.get(el)?.();
+  glideEnds.delete(el);
+  glideSpacers.get(el)?.remove();
 }

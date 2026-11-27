@@ -39,6 +39,10 @@ namespace stencil::gui {
       p.hasDashOffset = true;
       p.dashOffset = num(o, "dashOffset", 0);
     }
+    if (o.contains(QLatin1String("opacity"))) {
+      p.hasOpacity = true;
+      p.opacity = num(o, "opacity", 1);
+    }
     return p;
   }
 
@@ -177,6 +181,7 @@ namespace stencil::gui {
         if (mode == QLatin1String("none")) continue;
         IconMotionSpec spec;
         spec.hold = mode == QLatin1String("hold");
+        spec.stillWhenDisabled = o.value(QLatin1String("whenDisabled")).toString() == QLatin1String("still");
         const int dMs = spec.hold ? holdMs : settleMs;
         const QEasingCurve::Type dEase = spec.hold ? holdEase : settleEase;
         spec.parts = readParts(o.value(QLatin1String("parts")).toArray(), spec.hold, dMs, dEase);

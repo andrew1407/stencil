@@ -9,6 +9,36 @@ that did not keeps the number it had, so the two can differ from one release to 
 Every release below opens with the table of what each app was at, and each app keeps a
 changelog of its own beside its README — what that app added, changed and fixed.
 
+## [1.1.0]
+
+Direct pairing: two Stencils co-edit with no collaboration server between them, over WebRTC,
+through the same projects and live updates a server connection gives
+(`contracts/pair/pair-contract.md`).
+
+| App (its changelog) | Path | Version |
+|---|---|---|
+| [Core](core/CHANGELOG.md) | `core/` | 1.0.0 |
+| [Browser](browser/CHANGELOG.md) | `browser/` | 1.1.0 |
+| [Desktop](desktop/CHANGELOG.md) | `desktop/` | 1.1.0 |
+| [CLI](cli/CHANGELOG.md) | `cli/` | 1.1.0 |
+| [pystencil](pystencil/CHANGELOG.md) | `pystencil/` | 1.0.0 |
+| [Chrome extension](browser-extension/CHANGELOG.md) | `browser-extension/` | 1.1.0 |
+| [VS Code extension](vscode-extension/CHANGELOG.md) | `vscode-extension/` | 1.1.0 |
+| [MCP server](mcp/CHANGELOG.md) | `mcp/` | 1.0.1 |
+| [Collaboration server](server/CHANGELOG.md) | `server/` | 1.0.0 |
+| [Telegram bot](bot/CHANGELOG.md) | `bot/` | 1.0.1 |
+
+### Across every app
+
+- **The about block.** `common/config/about.json` names the source repository and DichES, the
+  ecosystem of apps Stencil belongs to. The browser's and the desktop's Keyboard Shortcuts and
+  Controls Info windows, the Chrome extension's settings page, `stencil --version` and the VS Code
+  extension's **Stencil: About** show them beside the app's own version; pystencil, the MCP server,
+  the collaboration server and the bot have no about view.
+- **The pairing contract.** One frame format, one route table and one set of caps for a
+  serverless co-edit link, in `common/config/pair.json`, with the frame, signaling-code and
+  responder corpora in `common/fixtures/pair/` that every pairing surface walks.
+
 ## [1.0.0]
 
 The first release: one shared C++ logic core, the editors built on it, and the adapters

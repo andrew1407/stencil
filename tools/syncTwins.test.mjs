@@ -21,6 +21,7 @@ const PORT = 'browser-extension/tests/portParity.test.js';
 const FUNCS = 'browser-extension/tests/portParityFunctions.test.js';
 const DATA = 'browser-extension/tests/dataParity.test.js';
 const PARSER = 'vscode-extension/tests/parserParity.test.js';
+const VSCODE_DATA = 'vscode-extension/tests/dataParity.test.js';
 const LAYERS = 'vscode-extension/tests/layerBoundary.test.js';
 const PY = 'pystencil/tests/test_canonical_drift.py';
 
@@ -80,19 +81,22 @@ const logoCopies = () => {
     .filter((r) => !lstatSync(path.join(ROOT, r.to)).isSymbolicLink());
 };
 
+// A `const DATA = [[name, original, copy], …]` table, as the vscode-extension parity tests write it.
+const dataTable = (file) => [...between(src(file), 'const DATA = [', '];').matchAll(/\['[\w.]+', '([^']+)', '([^']+)'\]/g)]
+  .map(([, a, b]) => ({ from: rel(file, a), to: rel(file, b) }));
+
 const parserCopies = () => {
   const t = src(PARSER);
   const tree = { from: rel(PARSER, /const BROWSER = fileURLToPath\(new URL\('([^']+)'/.exec(t)[1]),
     to: rel(PARSER, /const COPIES = fileURLToPath\(new URL\('([^']+)'/.exec(t)[1]) };
-  const data = [...between(t, 'const DATA = [', '];').matchAll(/\['[\w.]+', '([^']+)', '([^']+)'\]/g)]
-    .map(([, a, b]) => ({ from: rel(PARSER, a), to: rel(PARSER, b) }));
-  return { tree, data };
+  return { tree, data: dataTable(PARSER) };
 };
 
 // ── the manifest is the union of those tables, no more and no less ──
 test('every copy and pick the drift tests pin is in the manifest, and nothing else', () => {
   const d = dataCopies();
-  const tested = [...d.copies, ...pyCopies(), ...goCopies(), ...parserCopies().data, ...logoCopies()].map(key).sort();
+  const tested = [...d.copies, ...pyCopies(), ...goCopies(), ...parserCopies().data, ...dataTable(VSCODE_DATA), ...logoCopies()]
+    .map(key).sort();
   assert.ok(tested.length >= 10, `only ${tested.length} copies parsed — a table's shape changed`);
   assert.deepEqual([...manifest.copies, ...manifest.generated].map(key).sort(), tested);
   assert.deepEqual(manifest.generated.map(key).sort(), [...pyCopies(), ...goCopies()].map(key).sort(),

@@ -2,6 +2,7 @@
 // The ops that act on the SESSION rather than the pixels: turn attachments, project
 // save/rename/remove, and the §10 editor settings. Same facade paths as the toolbar.
 import { resolveServer } from './values.js';
+import { isPairAddress } from '../../net/urlRules.js';
 
 export const SETTINGS_RUN = Object.freeze({
   // ── §2.1 multi-image ops: switch to a turn attachment / persist the result.
@@ -87,7 +88,9 @@ export const SETTINGS_RUN = Object.freeze({
     await stencil.connect(resolveServer(a.server, savedServers ? savedServers() : [], 'saved servers'));
   },
   disconnect: (a, { stencil }) => {
-    stencil.disconnect(resolveServer(a.server, stencil.connections || [], 'connected servers'));
+    // A pairing is never among the assistant's servers (contracts/pair §7).
+    const servers = (stencil.connections || []).filter((u) => !isPairAddress(u));
+    stencil.disconnect(resolveServer(a.server, servers, 'connected servers'));
   },
   copy: async (a, { stencil, copyRendered, copyLayoutRendered, notes }) => {
     // §10 what:"layout": the layout JSON instead of the image — needs drawn lines.

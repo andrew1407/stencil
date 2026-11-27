@@ -2,7 +2,7 @@
 // out of it arms on the page (through the background, as a real drag does), and the crop page in
 // a tab of its own — what Crop opens where the page refuses the in-page window.
 import { applyShellTheme } from '../lib/theme/page.mjs';
-import { waitForAnimations } from '../lib/waits.mjs';
+import { settle, waitForAnimations } from '../lib/waits.mjs';
 import { MIN_ROWS, TIMEOUTS, VIEWS, context, freezeMotion, host, runner } from './session.mjs';
 import { dockBesideSite, popup, surface } from './popup.mjs';
 
@@ -50,10 +50,10 @@ export const makePanelSteps = ({ image }) => Object.freeze([
       window.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt,
         clientX: Math.round(innerWidth * at[0]), clientY: Math.round(innerHeight * at[1]) }));
     }, [HERE, src]);
-    await host.waitForFunction(() => {
-      const el = document.getElementById('stencil-ext-dropzones');
-      return !!el && el.style.opacity === '1' && !!el.shadowRoot?.querySelector('.over');
-    }, null, { timeout: TIMEOUTS.scanMs });
+    // The zones' shadow root is closed, so the lit cell cannot be read: the host fades in (.12s), then holds.
+    await host.waitForFunction(() => document.getElementById('stencil-ext-dropzones')?.style.opacity === '1',
+      null, { timeout: TIMEOUTS.scanMs });
+    await settle(300);
     await runner.shot(host, 'site-dropzones');
     await rowEvent(panel, image, 'dragend');
     await host.locator('#stencil-ext-dropzones').waitFor({ state: 'detached', timeout: TIMEOUTS.scanMs }).catch(() => {});

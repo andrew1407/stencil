@@ -1,6 +1,7 @@
 // MainWindow construction, phase 4 of 4: controllers, then persisted state. Order is pinned; see
 // WindowAssembly.cpp.
 #include "MainWindow.hpp"
+#include "PairController.hpp"
 #include "ProjectTitleController.hpp"
 #include "WindowAssembly.hpp"
 #include "ChatSessionController.hpp"
@@ -9,11 +10,13 @@
 #include "Notifications.hpp"
 #include "RemoteSession.hpp"
 #include "RemoteSyncController.hpp"
+#include "ServerClient.hpp"
 #include "ProjectTransferController.hpp"
 #include "StencilFileSync.hpp"
 #include "SiblingWindows.hpp"
 #include "SharedState.hpp"
 #include "ProjectsDialog.hpp"
+#include "PairTarget.hpp"
 #include <QStyleHints>
 #include <QToolBar>
 
@@ -21,8 +24,7 @@ namespace stencil::gui {
 
   void WindowAssembly::setupSyncControllers() {
     w.projectTitle = std::make_unique<ProjectTitleController>(
-        &w, w.canvas, w.scroll, w.projectHost.incognito, w.projectHost.activeProjectId, w.nameBar, w.acts, w.remote, w.notify,
-        w.settings,
+        &w, w.canvas, w.scroll, w.projectHost.incognito, w.projectHost.activeProjectId, w.nameBar, w.acts, w.remote, w.notify, w.settings,
         ProjectTitleController::Hooks{
             [this] { return w.projectHost.activeProjectName(); },
             [this](const QString& name, const QString& exceptId) {
@@ -35,11 +37,13 @@ namespace stencil::gui {
             [this](QToolButton* btn, const QColor& color) { w.updateColorSwatch(btn, color); },
             [this] { return w.painted.dark; },
             [this] { w.updateImageSizeInfo(); },
+            [this] { return w.pairing && w.pairing->hostsAt(w.remote.session->getLink().address); },
+            [this](const QString& url) { return pairTarget::hostBadgeLabel(w.pairing.get(), url); },
+            [this] { return !w.viewerRefusal(true).isEmpty(); },
         });
     w.session.attach(&w, [this] { w.saveSessionNow(); }, [this] { w.parts.persistence.saveActiveProjectView(); });
 
-    // Owns the debounce/poll/reload timers + the LiveFeed and composes remoteSession; the
-    // reentrancy flags and the async save/open stay here as hooks.
+    // Owns the debounce/poll/reload timers and the LiveFeed; the reentrancy flags and async save/open are hooks.
     w.remoteSync = std::make_unique<RemoteSyncController>(
         &w, w.remote.session, &w.remote.reloading, &w.remote.pushing, &w.chatSession->planRunning,
         RemoteSyncController::Hooks{
@@ -48,12 +52,14 @@ namespace stencil::gui {
             [this] { w.projectHost.flows.saveToServer(); },
             [this](const QString& a, const QString& i, bool s) { w.projectHost.flows.openServerProject(a, i, s); },
             [this] {
+              if (stencil::net::ServerClient::isPairAddress(w.remote.session->getLink().address)) return;   // PairLinks::drop
               w.projectHost.flows.resetToBlankEditor();
               w.projectTitle->updateProjectTitle();
               w.notify->info(QStringLiteral("This server project was deleted"));
             },
             [this](std::function<void()> done) { w.parts.persistence.uploadServerResult(std::move(done)); },
         });
+    w.setupPairing();
     w.projectTransfer = std::make_unique<ProjectTransferController>(
         w.notify, w.canvas, &w.settings, &w.projectHost.projectsStore, &w.projectHost.projectList,
         ProjectTransferController::Hooks{
@@ -66,8 +72,7 @@ namespace stencil::gui {
             [this] { return w.projectHost.activeProjectId; },
             [this] { return w.remote.session->getLink().address; },
             [this] { return w.remote.session->getLink().id; },
-            [this](const QString& serverUrl, const QString& newId, const QString& name,
-                   const QString& color, qint64 version) {
+            [this](const QString& serverUrl, const QString& newId, const QString& name, const QString& color, qint64 version) {
               w.projectHost.activeProjectId.clear();
               w.remote.session->getLink().bind(serverUrl, newId, name, color, version);
               w.remoteSync->startRemotePoll();
@@ -77,6 +82,8 @@ namespace stencil::gui {
               if (!w.projectHost.loadProjectIntoCanvas(id, animate, [then](bool) { then(); })) then();
             },
             [this] { w.refreshActions(); SiblingWindows::refreshDockMenu(w.projectHost.projectList); },
+            [this](const QString& l, const QString& url, const QString& id) { if (w.pairing) w.pairing->links.note(l, url, id); },
+            [this](const QString& url) { return pairTarget::viewerRefusal(w.pairing.get(), url); },
         });
     w.stencilSync = std::make_unique<StencilFileSync>(
         &w, w.notify,

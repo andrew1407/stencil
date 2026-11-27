@@ -6,6 +6,7 @@
 #include "IncognitoOverlay.hpp"
 #include "launchOptions.hpp"
 #include "Notifications.hpp"
+#include "RemoteSession.hpp"
 #include "../../../support/modal/imageAnchor.hpp"
 
 #include <QImageReader>
@@ -16,10 +17,8 @@ namespace stencil::gui {
 
   // Browser newEditor: persist the current content first (unless incognito), then a fresh editor in the requested mode.
   void SourceOpener::freshEditorIn(bool incognito) {
-    if (!w.projectHost.incognito) {
-      if (!w.projectHost.activeProjectId.isEmpty()) w.projectHost.saveToActiveProject();
-      else w.saveSessionNow();
-    }
+    leaveHostProject();
+    keepWhatIsOpen();
     // Drop the project binding and adopt the incognito mode directly, signals blocked so the toggle slot doesn't fire.
     w.projectHost.activeProjectId.clear();
     if (w.projectHost.incognito != incognito) {
@@ -30,6 +29,12 @@ namespace stencil::gui {
       w.acts.incognito->blockSignals(false);
       w.projectTitle->updateProjectTitle();
     }
+  }
+
+  void SourceOpener::keepWhatIsOpen() {
+    if (w.projectHost.incognito) return;
+    if (!w.projectHost.activeProjectId.isEmpty()) w.projectHost.saveToActiveProject();
+    else w.saveSessionNow();
   }
 
   void SourceOpener::openImageHere(const QString& path, bool incognito) {
@@ -60,10 +65,15 @@ namespace stencil::gui {
 
   // The Replace question over the Open dialog still up: out of the canvas when that dialog stands on the
   // editor, out of the press when it was raised over another window (Projects' Blank image).
+  QString SourceOpener::replaceQuestion(const QString& question) const {
+    if (!w.canvas->hasImage() || w.remote.session->getLink().address.isEmpty()) return question;
+    return question + QLatin1Char(' ') + MainWindow::tr("Everyone sharing this project will see the new image.");
+  }
+
   bool SourceOpener::confirmReplaceWithBlank(QWidget* dialog, bool overWindow) {
     ConfirmSpec spec;
     spec.title = MainWindow::tr("Replace image");
-    spec.message = MainWindow::tr("Replace the current image with a new blank image?");
+    spec.message = replaceQuestion(MainWindow::tr("Replace the current image with a new blank image?"));
     spec.confirmLabel = MainWindow::tr("Replace");
     spec.confirmIcon = QStringLiteral("refresh");
     if (!overWindow) spec.flight = openImageConfirmFlight(&w);
@@ -71,7 +81,7 @@ namespace stencil::gui {
   }
 
   // No confirmation: a modal is something an op-plan cannot answer.
-  void SourceOpener::createBlankImage(const QColor& color, int width, int height) {
+  void SourceOpener::createBlankImage(const QColor& color, int width, int height, const QString& address) {
     // A blank's colour IS the page: a leftover filter would repaint the fill, so start clean.
     if (w.settings.imageFilter != QLatin1String("none")) w.applyImageFilter("none", /*asUndoStep=*/false);
     const core::PageSize page = naturalPageCm(w.pageSizeValue(),
@@ -86,6 +96,11 @@ namespace stencil::gui {
     const int fh = qMax(1, qRound(fit.height));
     QImage img(fw, fh, QImage::Format_RGB32);
     img.fill(color);
+    if (address.isEmpty() && loadOverCurrent(img, color.name())) {
+      w.notify->success(QString("Blank %1×%2 image created").arg(fw).arg(fh));
+      return;
+    }
+    w.projectHost.docSource.pendingServerTarget = address;
     w.projectHost.activeProjectId.clear();  // a new blank is a fresh editor, not the old project
     w.canvas->loadFromImage(img);
     w.projectHost.docSource.setBytes({}, {});  // synthetic blank → re-encode from pixels on bundle

@@ -1,6 +1,6 @@
 // Appearance pins for the desktop app — a regression net for refactors that must not change a rendered
 // pixel: the app stylesheet (theme.cpp buildStylesheet) hashed per dark × accent into tests/pins/
-// stylesheets.txt, and twelve states grabbed at devicePixelRatio 1 AND 2 and diffed, with a small
+// stylesheets.txt, and eighteen states grabbed at devicePixelRatio 1 AND 2 and diffed, with a small
 // antialiasing tolerance, against the gitignored tests/pins/<platform>/*.png recorded on the pre-change
 // tree with STENCIL_UPDATE_UI_PINS=1. A platform with no recording SKIPS the image half.
 #include "fileStore.hpp"
@@ -100,7 +100,8 @@ int main(int argc, char** argv) {
     pinWindowStates(png);
     std::printf("\nthe dialogs, at dpr %d:\n", qRound(qApp->devicePixelRatio()));
     pinDialogs(png);
-    check(shotCount == 12, "every pinned state was reached");
+    pinPairDialogs();
+    check(shotCount == 18, "every pinned state was reached");
   }
 
   std::printf("\n%s (%d failure%s)\n", failures ? "FAILURE" : "SUCCESS", failures,

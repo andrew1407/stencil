@@ -43,6 +43,7 @@ namespace stencil::gui {
     QAction* settings = nullptr;
     QAction* projects = nullptr;
     QAction* connect = nullptr;
+    QAction* pair = nullptr;
     QAction* links = nullptr;
     QAction* description = nullptr;
     QAction* keywords = nullptr;
@@ -55,7 +56,7 @@ namespace stencil::gui {
     QAction* projectColorClear = nullptr;
     QAction* saveSession = nullptr;
     QAction* autosave = nullptr;        // File ▸ Autosave (checkable)
-    QAction* nativeMenuBar = nullptr;   // View ▸ Use System Menu Bar (checkable; takes effect on restart)
+    QAction* nativeMenuBar = nullptr;   // View ▸ Use System Menu Bar (checkable; the Visual settings' Menu bar row)
     QAction* info = nullptr;
     QAction* incognito = nullptr;
     QAction* shortcuts = nullptr;
@@ -66,6 +67,7 @@ namespace stencil::gui {
     QAction* chat = nullptr;
     QAction* assistantSettings = nullptr;
     QAction* quit = nullptr;
+    QAction* closeWindow = nullptr;   // Ctrl+W (Cmd+W on macOS): this window; the last one closed ends the app
 
     // Browser toolbar.js Image/Layout buttons and the paste listener.
     QAction* downloadJson = nullptr;

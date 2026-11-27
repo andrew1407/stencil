@@ -1,0 +1,80 @@
+// Slow links and given-up requests: a request times out only after silence, a late answer to a
+// cancelled request is dropped with the link left up, and a host stops sending what was cancelled.
+import { test } from 'node:test';
+import assert from 'node:assert';
+import PAIR from '../../../../common/config/pair.json' with { type: 'json' };
+import { loopbackPair } from '../../../js/net/pair/link.js';
+import { PairHost } from '../../../js/net/pair/host/guests.js';
+import { PairGuest } from '../../../js/net/pair/tunnel.js';
+import { decodeFrame } from '../../../js/net/pair/frames.js';
+import { chunkMessage, jsonBytes } from '../../../js/net/pair/endpoint.js';
+import { ServerConnection } from '../../../js/net/serverConnection.js';
+import { seededStore, streamBody } from '../../helpers/pairRig.js';
+
+const SECRET = 'AAECAwQFBgcICQoLDA0ODw';
+const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
+
+// The host's frames reach the guest `delayMs` apart, in order.
+const slowHost = (link, delayMs) => {
+  const send = link.send.bind(link);
+  let chain = Promise.resolve();
+  link.send = (bytes) => { const copy = bytes.slice(); chain = chain.then(() => tick(delayMs)).then(() => { if (!link.closed) send(copy); }); };
+};
+
+const pairUp = async ({ maxChunk, timing }) => {
+  const host = new PairHost(seededStore(), { name: 'Host' });
+  const [a, b] = loopbackPair({ maxChunk });
+  host.addLink(a, { access: 'edit', secret: SECRET, timing });
+  const guest = new PairGuest(b, { name: 'Ann', clientId: 'c1', secret: SECRET, timing });
+  await guest.open();
+  const conn = new ServerConnection(guest.address, { fetchImpl: guest.fetchImpl, WebSocketImpl: guest.WebSocketImpl });
+  await conn.handshake();
+  return { host, guest, conn, a };
+};
+
+test('an answer that keeps arriving outlasts the request timeout', async (t) => {
+  const { host, guest, conn, a } = await pairUp({ maxChunk: 40, timing: { requestTimeoutMs: 60 } });
+  t.after(() => { conn.close(); guest.close(); host.close(); });
+  slowHost(a, 15);
+  const list = await conn.listProjects();
+  assert.deepEqual(list.map((p) => p.id), ['p1', 'p2'], 'many frames, each well inside the timeout, the whole far past it');
+});
+
+test('a request that times out drops its late answer, and the link carries the next one', async (t) => {
+  const { host, guest, conn, a } = await pairUp({ maxChunk: 40, timing: { requestTimeoutMs: 40 } });
+  t.after(() => { conn.close(); guest.close(); host.close(); });
+  slowHost(a, 60);
+  await assert.rejects(guest.fetchImpl(`${guest.address}/projects`, { headers: { authorization: `Bearer ${conn.token}` } }),
+    (e) => e.name === 'TimeoutError');
+  await tick(400);
+  assert.equal(guest.closed, false, 'the late frames were dropped, not a badStream');
+  a.send = Object.getPrototypeOf(a).send.bind(a);
+  assert.deepEqual((await conn.listProjects()).map((p) => p.id), ['p1', 'p2']);
+  assert.equal(guest.pendingCount, 0);
+});
+
+test('a cancel the host hears before sending ends the stream with one empty FIN frame', async (t) => {
+  const host = new PairHost(seededStore(), { name: 'Host' });
+  t.after(() => host.close());
+  const [a, b] = loopbackPair({ maxChunk: 40 });
+  host.addLink(a, { access: 'edit', secret: SECRET });
+  const seen = [];
+  b.onMessage((bytes) => { const f = decodeFrame(bytes); if (f.stream === 1) seen.push(f); });
+  const raw = (type, stream, bytes) => { for (const f of chunkMessage(type, stream, bytes, b.maxChunk)) b.send(f); };
+  raw('hello', 0, jsonBytes({ v: PAIR.protocolVersion, name: 'Eve', secret: SECRET }));
+  await tick();
+  let release;
+  a.drained = () => new Promise((r) => { release = r; });
+  Object.defineProperty(a, 'bufferedAmount', { configurable: true, get: () => Infinity });
+  raw('request', 1, streamBody({ method: 'GET', path: '/projects', query: '', headers: {} }, new Uint8Array(0)));
+  await tick();
+  raw('cancel', 1, new Uint8Array(0));
+  await tick();
+  Object.defineProperty(a, 'bufferedAmount', { configurable: true, get: () => 0 });
+  release();
+  await tick(20);
+  assert.equal(seen.length, 1, 'nothing of the answer, only the stream closed');
+  assert.equal(seen[0].fin, true);
+  assert.equal(seen[0].payload.byteLength, 0);
+  assert.equal(a.closed, false);
+});

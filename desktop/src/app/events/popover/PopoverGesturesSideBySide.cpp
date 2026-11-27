@@ -10,6 +10,7 @@
 #include <QApplication>
 #include <QDialog>
 #include <QEventLoop>
+#include <QPointer>
 #include <QShortcut>
 #include <QTimer>
 #include <QToolButton>
@@ -63,16 +64,20 @@ namespace stencil::gui {
       }
     // A non-modal window keeps its own focus, so it carries the window chords; each one opens or
     // closes its window through the same toggle as the icon.
+    QList<QPointer<QShortcut>> chords;
     for (QAction* a : w.pop.dialogActions) {
       if (!a || a->shortcut().isEmpty()) continue;
       auto* sc = new QShortcut(a->shortcut(), &dlg);
       sc->setContext(Qt::WidgetWithChildrenShortcut);
       QObject::connect(sc, &QShortcut::activated, a, [a] { QTimer::singleShot(0, a, &QAction::trigger); });
+      chords << sc;
     }
     dlg.setWindowModality(Qt::NonModal);
     support::revealDialog(dlg, w.pop.dialogAnchor.data(), w.pop.dialogAnchorRect, QRect(),
                           std::move(closeRectFor));
-    return holdOpen(dlg);
+    const int result = holdOpen(dlg);
+    for (const QPointer<QShortcut>& sc : chords) delete sc;   // a window kept for another run carries none
+    return result;
   }
 
   int PopoverGestures::runModal(QDialog& dlg) {

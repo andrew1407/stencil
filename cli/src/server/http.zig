@@ -5,6 +5,8 @@ const net = @import("../net.zig");
 const sanitize = @import("../safety/sanitize.zig");
 const errors = @import("errors.zig");
 const parse = @import("parse.zig");
+const report = @import("../app/report.zig");
+const pair = @import("../pair/pair.zig");
 
 const Error = errors.Error;
 const TransportError = errors.TransportError;
@@ -84,6 +86,7 @@ pub fn watchedRequest(
     waiter: ?net.Waiter,
 ) TransportError![]u8 {
     reject_status = 0; // a transport failure below leaves no stale rejection behind
+    if (pair.isPairAddress(url)) return pairRequest(gpa, url, method, payload, headers, waiter);
     const opts: net.RequestOptions = .{ .method = method, .payload = payload, .extra_headers = headers, .server_target = true };
     const res = net.requestWatched(gpa, io, url, opts, waiter) catch |e| return switch (e) {
         error.OutOfMemory => error.OutOfMemory,
@@ -91,16 +94,38 @@ pub fn watchedRequest(
         else => Error.HttpFailed,
     };
 
-    const code = res.status;
+    return judged(gpa, res.status, res.body);
+}
+
+/// A body for a 2xx; any other status parked as the last rejection and named as an error.
+fn judged(gpa: std.mem.Allocator, code: u32, body: []u8) TransportError![]u8 {
     if (code < 200 or code >= 300) {
-        defer gpa.free(res.body);
-        recordReject(gpa, code, res.body);
+        defer gpa.free(body);
+        recordReject(gpa, code, body);
         if (code == 401) return Error.Unauthorized;
         if (code == 404) return Error.NotFound;
         if (code == 409) return Error.Conflict;
         return Error.HttpFailed;
     }
-    return res.body;
+    return body;
+}
+
+/// The exchange with a paired host (contracts/pair §1): over its tunnel, never the network.
+fn pairRequest(gpa: std.mem.Allocator, url: []const u8, method: std.http.Method, payload: ?[]const u8, headers: []const std.http.Header, waiter: ?net.Waiter) TransportError![]u8 {
+    var hs: [8]pair.exchange.Header = undefined;
+    if (headers.len > hs.len) return Error.HttpFailed;
+    for (headers, hs[0..headers.len]) |h, *o| o.* = .{ .name = h.name, .value = h.value };
+    const res = pair.exchange.exchange(gpa, url, @tagName(method), payload orelse "", hs[0..headers.len], waiter) catch |e| return switch (e) {
+        error.OutOfMemory => error.OutOfMemory,
+        error.Cancelled => Error.Cancelled,
+        error.BadReply => Error.BadResponse,
+        error.Timeout => {
+            report.err("no answer from the paired host within {d}s\n", .{@divTrunc((pair.config.Timing{}).requestTimeoutMs, 1000)});
+            return Error.HttpFailed;
+        },
+        else => Error.HttpFailed,
+    };
+    return judged(gpa, res.status, res.body);
 }
 
 const testing = std.testing;

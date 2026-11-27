@@ -46,6 +46,19 @@
       "hotkey": "openServers"
     },
     {
+      "key": "pair",
+      "title": "Pairing",
+      "aliases": [
+        "pair",
+        "peer",
+        "webrtc",
+        "direct"
+      ],
+      "overlay": "pair-modal-overlay",
+      "opener": "pair-rtc-btn",
+      "hotkey": "openPair"
+    },
+    {
       "key": "links",
       "title": "Image links",
       "aliases": [

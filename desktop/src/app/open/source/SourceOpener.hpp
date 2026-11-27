@@ -1,5 +1,6 @@
 #pragma once
 #include "fileStore.hpp"
+#include "PairTarget.hpp"
 #include <QByteArray>
 #include <QString>
 #include <QStringList>
@@ -7,10 +8,12 @@
 
 class QColor;
 class QImage;
+class QWidget;
 
 namespace stencil::gui {
 
   class MainWindow;
+  class OpenImageDialog;
 
   // Opens a picture into the editor or a new window: the Open-Image dialog's outcomes, a local
   // file, a URL or video frame through MediaLoader, a blank page, and replacing the active
@@ -22,7 +25,24 @@ namespace stencil::gui {
     void openImageDialog(bool startBlank);
     // The Open dialog's Create blank over a picture: true = replace it. `overWindow`: raised over another window.
     bool confirmReplaceWithBlank(QWidget* dialog, bool overWindow);
-    void createBlankImage(const QColor& color, int width, int height);
+    // A replace question over a server project's picture, replaced for everyone on it, says so (browser loadFlow.js).
+    QString replaceQuestion(const QString& question) const;
+    // A console or assistant blank over a server project replaces its picture for every peer: asked as
+    // the Open dialog asks (the browser's stencil.blank). False: the user kept the picture.
+    bool confirmBlankOverServer();
+    // `address`: create it on that server (a guest's host included) instead of here.
+    void createBlankImage(const QColor& color, int width, int height, const QString& address = QString());
+    // While joined to a host, where a new image goes (SourceOpenerPair.cpp, pairTarget::placeNewImage);
+    // `over` is the window the question rises over. nullopt: the user backed out.
+    std::optional<pairTarget::Placed> placeNewImage(const QString& address, bool answered, QWidget* over = nullptr);
+    // A picture laid over an open server-linked project (a paired host's own editor included)
+    // replaces its image in place and uploads it; false when the editor holds no such project.
+    bool loadOverCurrent(const QImage& img, const QString& blankColor = QString());
+    // On a guest showing one of its host's projects, the editor starts over as a fresh local one
+    // before anything loads over it (contracts/pair §6a); false when it shows none.
+    bool leaveHostProject();
+    // The editor leaves any pairing's project, the host's own included: for a picture that is no one's work.
+    bool leavePairedProject();
     void openImageHere(const QString& path, bool incognito);
     void openImageInNewWindow(const QString& path, bool incognito);
     // `fallbacks`: the ranked candidates to try after `src` (a linked image's other urls).
@@ -40,7 +60,9 @@ namespace stencil::gui {
                                 const core::CropRect& cropRect = {});
     bool canReplaceActive() const;
     void replaceProjectImage(const QString& path, bool rename, bool keepAnnotations);
-    void replaceServerOriginal(std::function<void()> done = {});
+    // Uploads the canvas as the linked project's picture, then `blankColor` (a blank's fill) when given;
+    // the echoes wait behind it as behind a push, so neither reloads the old picture.
+    void replaceServerOriginal(std::function<void()> done = {}, const QString& blankColor = QString());
     void loadLocalImageReset(const QString& path, std::function<void(bool)> done);
     void onLaunchImageLoaded(const QImage& image, const QString& localPath);
     void applyQuickCrop();
@@ -71,7 +93,13 @@ namespace stencil::gui {
    private:
     void openProjectData(const QString& path, const QByteArray& fetched,
                          std::function<void(bool)> done, bool incognito);
+    // Every load "here" passes it, so a guest leaves its host's project first.
     void freshEditorIn(bool incognito);
+    void newEditor();
+    // What is open is kept before the editor moves on: its project, else the session; nothing of an incognito one.
+    void keepWhatIsOpen();
+    // Fills the Open dialog's Save to picker; the urls it offers.
+    QStringList offerTargets(OpenImageDialog& dlg);
     MainWindow& w;
   };
 

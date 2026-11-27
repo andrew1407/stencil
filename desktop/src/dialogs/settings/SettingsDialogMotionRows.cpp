@@ -1,9 +1,11 @@
 // The Motion section — the three toggles, the interface-animation mode with its glyphs, and its
-// speed — and the Notifications section: where a notice shows.
+// speed — the Notifications section: where a notice shows, and where the menu bar sits — and Pairing: what a
+// new guest may do (browser ui/visuals/notifyRow.js, pairRow.js).
 #include "SettingsDialog.hpp"
 #include "../../support/menu/SearchCombo.hpp"
 #include "../../support/icon/motionIcons.hpp"
 #include "../../support/motionPrefs.hpp"
+#include "../../support/skin/skinDefaults.hpp"
 #include "../../support/console/consolePace.hpp"
 #include "../../support/control/dblReset.hpp"
 #include "../../support/control/scrubBar.hpp"
@@ -28,6 +30,9 @@ namespace stencil::gui {
     constexpr std::pair<const char*, const char*> MOTION_MODE_LABELS[] = {
         {"Dust", "particles"}, {"Water", "water"}, {"Fire", "fire"},
         {"Sliding", "slide"}, {"Transition", "transition"}, {"None", "none"}};
+
+    // The Menu bar row's item for Settings.nativeMenuBar: "system" the platform's own bar, "window" the in-window one.
+    QString menuBarKey(bool native) { return native ? QStringLiteral("system") : QStringLiteral("window"); }
 
     // A number typed past an end is let through and lands on that end (the browser field clamps on change).
     class ClampingSpin : public QDoubleSpinBox {
@@ -140,7 +145,7 @@ namespace stencil::gui {
     spin->setRange(min, max);
     spin->setSingleStep(step);
     spin->setDecimals(2);
-    spin->setFixedWidth(64);
+    spin->setFixedSize(64, 30);   // the column's one control height (SettingsDialog.cpp CTRL_H, browser --vs-ctrl-h)
     slider = new QSlider(Qt::Horizontal, box);
     makeScrubBar(slider, QString::fromLatin1(name) + QStringLiteral("Slider"));
     slider->setRange(qRound(min * 100), qRound(max * 100));
@@ -158,26 +163,56 @@ namespace stencil::gui {
     slider->setValue(qRound(speed * 100));
   }
 
-  // Reset All's motion half, as the browser's reset does.
+  // Reset All's motion half, as the browser's reset does: the mode and drawing the skin's under one.
   void SettingsDialog::resetMotionRows() {
     const Settings d;
-    drawAnim->setChecked(d.drawingAnimations);
+    const support::SkinDefaults look = support::skinDefaults();
+    drawAnim->setChecked(look.drawing);
     multiWindow->setChecked(d.multiWindow);
-    motionMode->setCurrentIndex(qMax(0, motionMode->findData(d.motionMode)));
+    motionMode->setCurrentIndex(qMax(0, motionMode->findData(look.motionMode)));
     setMotionSpeedRow(d.motionSpeed);
     setSpeedPair(consoleSpeedSpin, consoleSpeed, d.consoleSpeed);
   }
 
   void SettingsDialog::buildNotifyRows(Rows& r, const Settings& current) {
     addSection(r, tr("Notifications"));
-    notifyChannel = addCombo(r, "In the app: the notice stack in the window's corner.\n"
-                                "System: the OS notification centre, from a tray icon.");
+    notifyChannel = addCombo(r, tr("In the app: the notice stack in the window's corner.\n"
+                                "System: the OS notification centre, from a tray icon."));
     notifyChannel->setObjectName(QStringLiteral("notifyChannelCombo"));
     notifyChannel->addItem(tr("In the app"), "toast");
     notifyChannel->addItem(tr("System notifications"), "system");
     notifyChannel->setCurrentIndex(qMax(0, notifyChannel->findData(current.notifyChannel)));
     addRow(r, tr("Show notifications"), notifyChannel);
     connect(notifyChannel, &QComboBox::activated, this, &SettingsDialog::applyLive);
+#ifndef Q_OS_WIN   // Windows has no system menu bar, as View ▸ Use System Menu Bar is left out there
+    menuBarPlace = addCombo(r, tr("System: the menu bar goes where your desktop puts it (the macOS menu bar,\n"
+                               "or a GNOME/Unity app menu). In the window: it stays atop each Stencil window."));
+    menuBarPlace->setObjectName(QStringLiteral("menuBarCombo"));
+    menuBarPlace->addItem(tr("System menu bar"), "system");
+    menuBarPlace->addItem(tr("In the window"), "window");
+    menuBarPlace->setCurrentIndex(qMax(0, menuBarPlace->findData(menuBarKey(current.nativeMenuBar))));
+    addRow(r, tr("Menu bar"), menuBarPlace);
+    support::setResetDefault(menuBarPlace, menuBarKey(Settings().nativeMenuBar));
+    connect(menuBarPlace, &QComboBox::activated, this, &SettingsDialog::applyLive);
+#endif
+    addSection(r, tr("Pairing"));
+    pairAccess = addCombo(r, tr("What a guest you let in may do until you change it on its row · "
+                             "Viewer: looks at and opens the shared projects · Editor: also edits them"));
+    pairAccess->setObjectName(QStringLiteral("pairAccessCombo"));
+    pairAccess->addItem(tr("Viewer"), "view");
+    pairAccess->addItem(tr("Editor"), "edit");
+    pairAccess->setCurrentIndex(qMax(0, pairAccess->findData(current.pairAccess)));
+    addRow(r, tr("New guests join as"), pairAccess);
+    support::setResetDefault(pairAccess, Settings().pairAccess);
+    connect(pairAccess, &QComboBox::activated, this, &SettingsDialog::applyLive);
+  }
+
+  // Reset All's notifications, menu bar and pairing half, as the browser's reset does.
+  void SettingsDialog::resetNotifyRows() {
+    const Settings d;
+    notifyChannel->setCurrentIndex(qMax(0, notifyChannel->findData(d.notifyChannel)));
+    if (menuBarPlace) menuBarPlace->setCurrentIndex(qMax(0, menuBarPlace->findData(menuBarKey(d.nativeMenuBar))));
+    pairAccess->setCurrentIndex(qMax(0, pairAccess->findData(d.pairAccess)));
   }
 
 }

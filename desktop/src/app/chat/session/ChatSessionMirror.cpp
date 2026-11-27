@@ -3,6 +3,8 @@
 #include "ChatMenuPanel.hpp"
 #include "Notifications.hpp"
 
+#include <utility>
+
 // The mirror: every row the dock shows, recorded and copied onto the menu panel; the stop, the
 // retry and the completion toast both views share.
 
@@ -58,11 +60,13 @@ namespace stencil::gui {
                               const QString& retryText, const QStringList& notes,
                               bool configure) {
     // Recorded whether or not the lazily-built panel exists: this log is what it replays. One append per dock row.
-    chatMirrorLog.append({role, text, retryText, notes, muted});
+    chatMirrorLog.append({role, text, retryText, notes, muted, role == QLatin1String("You") ? std::exchange(turnBy, QString()) : QString(),
+                          ++mirrorSerial, std::exchange(rowImages, {})});
     while (chatMirrorLog.size() > CHAT_HISTORY_BOUND) chatMirrorLog.removeFirst();
     if (chatMenuPanel)
       asChatMenu(chatMenuPanel)->appendRow(role, text, muted, retryText, false, notes,
                                             configure);
+    emit mirrorChanged();
   }
   // A user-aborted turn becomes "Stopped." instead.
   void ChatSessionController::chatError(const QString& text, const QString& toastError) {
@@ -80,6 +84,7 @@ namespace stencil::gui {
       showChatToast(QStringLiteral("Assistant failed — %1").arg(toastError), false);
   }
   void ChatSessionController::chatMirrorPending(bool show) {
+    if (std::exchange(pendingOn, show) != show) emit mirrorChanged();
     if (!chatMenuPanel) return;
     if (show) asChatMenu(chatMenuPanel)->showPending();
     else asChatMenu(chatMenuPanel)->clearPending();
@@ -116,6 +121,17 @@ namespace stencil::gui {
   void ChatSessionController::chatMirrorClear() {
     chatMirrorLog.clear();
     if (chatMenuPanel) asChatMenu(chatMenuPanel)->clearRows();
+    emit mirrorChanged();
+  }
+
+  QVector<ChatSessionController::SharedRow> ChatSessionController::sharedRows() const {
+    QVector<SharedRow> out;
+    // An error row names this host's provider and endpoint: its words stay here (§6c).
+    for (const MirrorRow& r : chatMirrorLog)
+      out.append({r.role == QLatin1String("You") ? QStringLiteral("user") : QStringLiteral("assistant"),
+                  r.role == QLatin1String("Error") ? tr("The host's assistant could not answer.") : r.text, r.by, r.serial,
+                  r.images});
+    return out;
   }
 }  // namespace stencil::gui
 

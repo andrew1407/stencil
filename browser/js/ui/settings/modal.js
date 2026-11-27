@@ -3,6 +3,7 @@ import { notify, comboFromEvent, formatCombo } from '../../utils.js';
 import { hotkeys } from '../../core/settings/hotkeys.js';
 import { icon } from '../icons.js';
 import { keysHtml } from '../tip/content.js';
+import { aboutFooterHtml, wireAboutFooter } from '../about/footer.js';
 import { markIn } from '../motion/surface/marks.js';
 import HOTKEY_DEFS from '../../../../common/config/hotkeysConfig.json' with { type: 'json' };
 // ── Component: settings modal (hotkey editor) ───────────────────
@@ -17,13 +18,13 @@ export class StencilSettingsModal extends StencilElement {
             <div class="modal-search-bar">
                 <input type="text" id="hotkey-search" class="modal-search" placeholder="Search shortcuts…">
             </div>
-            <div class="settings-body">
+            <div class="settings-body about-scroll">
                 <div class="hotkey-table" id="hotkey-table" role="table">
                     <div class="hotkey-head" role="row">
                         <span role="columnheader">Action</span><span role="columnheader">Current shortcut</span><span role="columnheader">Default</span><span role="columnheader"></span>
                     </div>
                     <div class="hotkey-rows" role="rowgroup"></div>
-                </div>
+                </div>${aboutFooterHtml()}
             </div>
             <div class="settings-footer">
                 <span class="footer-hint">Double-click a shortcut to set a new combination · Esc cancels · reset icon clears one</span>
@@ -41,6 +42,7 @@ export class StencilSettingsModal extends StencilElement {
     const resetAll = document.getElementById('reset-all-hotkeys');
     const search = document.getElementById('hotkey-search');
     const rows = document.querySelector('#hotkey-table .hotkey-rows');
+    wireAboutFooter(rows.closest('.settings-body'));
 
     // {id, cell} of the row currently waiting for a key combination
     let capturing = null;
@@ -50,7 +52,6 @@ export class StencilSettingsModal extends StencilElement {
       ? keysHtml(formatCombo(combo, hotkeys.isMac), hotkeys.isMac)
       : '<span class="hotkey-unset">(unset)</span>';
 
-    // Hide rows that don't match the search query (matches action/shortcut/default).
     const applyFilter = () => {
       let visible = 0;
       rows.querySelectorAll('.hotkey-row').forEach(tr => {

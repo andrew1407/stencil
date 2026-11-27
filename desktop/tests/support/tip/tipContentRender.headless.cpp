@@ -35,6 +35,13 @@ void renderCases(const Palette& pal) {
     check(renderTip(title, pal, false).contains("alt=\"Alt\""), "the hint keeps its keycaps");
   }
 
+  {  // A status line (the pairing actions' side): bold, in the projects' gold (browser .tip-status).
+    const QString html = renderTip("Pairing\n" + stencil::gui::STATUS_MARK + "Connected as a client", pal);
+    check(html.contains("color:#d4a017") && html.contains("font-weight:700") && html.contains("Connected as a client") &&
+              !html.contains(stencil::gui::STATUS_MARK.trimmed()),
+          "a status renders bold and gold, without its mark");
+  }
+
   {  // A secondary line reads as a sentence of its own: "Servers — a saved session
      // A reason beginning lowercase is sentence-cased under the heading, but never when its first token is a
      // value rather than a word. Browser twin: tip/content.js sentenceCase, the same cases in its own test.
@@ -84,7 +91,7 @@ void renderCases(const Palette& pal) {
     const QString chained = renderTip("Undo (Ctrl+Shift+Z)", pal);
     check(chained.count("<img alt=") - chained.count("alt=\"+\"") == 3,
           "a \"+\" chain becomes one cap per key");
-    check(renderTip("Save Project (Shift+click: without theme)", pal).contains("alt=\"click\""),
+    check(renderTip("Download Project (Shift+click: without theme)", pal).contains("alt=\"click\""),
           "a modifier paired with a gesture word is one combo, not a chopped-up key");
     const QString verb = renderTip("Delete every saved project", pal);
     check(!verb.contains("<img"), "the app's own verbs are not keycaps");

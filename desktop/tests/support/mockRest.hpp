@@ -43,6 +43,7 @@ namespace stencil::test {
     QJsonObject lastCreate;   // the body of the last POST /projects
     bool holdOriginals = false;   // GET …/original waits in `heldOriginals` until releaseOriginals()
     bool holdPuts = false;        // every PUT waits there too, until releasePuts()
+    bool holdUploads = false;     // every file POST (…/files/…) waits there too
     struct Held {
       QPointer<QTcpSocket> socket;
       QString line;
@@ -72,7 +73,8 @@ namespace stencil::test {
             const QString line = QString::fromLatin1(buf->left(buf->indexOf("\r\n")));
             if ((holdOriginals && line.startsWith(QLatin1String("GET ")) &&
                  line.contains(QLatin1String("/original "))) ||
-                (holdPuts && line.startsWith(QLatin1String("PUT ")))) {
+                (holdPuts && line.startsWith(QLatin1String("PUT "))) ||
+                (holdUploads && line.startsWith(QLatin1String("POST ")) && line.contains(QLatin1String("/files/")))) {
               heldOriginals.append({s, line, buf->mid(headEnd + 4, len)});
               return;
             }

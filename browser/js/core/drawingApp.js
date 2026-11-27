@@ -24,6 +24,7 @@ import { EVENTS } from '../eventBus/appBus.js';
 import { installGestureFlags } from './pointer/gesture.js';
 import { installDelegates } from './app/delegates.js';
 import { EditingBase } from './app/editing.js';
+import { refusesEdit } from './app/viewerLock.js';
 import { canToggleIncognito, reportIncognitoSession } from './launch/incognitoFlow.js';
 import { CHANGE, changed } from './app/changes.js';
 import { settleReplacedLines } from './line/selection.js';
@@ -192,7 +193,7 @@ export class DrawingApp extends EditingBase {
 
 // `ask` false skips the confirmation, for a gesture that already said "clear"; still one undo step.
   async clearAllLines({ ask = true } = {}) {
-    if (this.compareReadOnly()) return;
+    if (refusesEdit(this)) return;
     if ((!this.lines || this.lines.length === 0) && (!this.currentLine || this.currentLine.points.length === 0)) {
       notify('No lines to clear', 'info');
       return;

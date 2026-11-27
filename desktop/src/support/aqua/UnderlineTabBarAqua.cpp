@@ -4,6 +4,7 @@
 #include "../skinPrefs.hpp"
 #include "theme.hpp"
 #include "iconSet.hpp"
+#include "iconMotionPainted.hpp"
 
 #include <QFontMetrics>
 #include <QLinearGradient>
@@ -24,15 +25,17 @@ namespace stencil::gui {
       const QRectF r = QRectF(tabRect(i)).adjusted(1.5, 3.5, -1.5, -3.5);
       QLinearGradient g(r.topLeft(), r.bottomLeft());
       g.setStops(on ? glass.gelStops : glass.glassStops);
-      p.setPen(QPen(on ? glass.gelEdge : glass.edge, 1));
-      p.setBrush(g);
-      p.drawRoundedRect(r, r.height() / 2, r.height() / 2);
-      const QColor ink = on ? glass.onGel : pal.textMain;
+      if (isTabEnabled(i)) {   // a greyed tab is its words alone: no capsule behind them
+        p.setPen(QPen(on ? glass.gelEdge : glass.edge, 1));
+        p.setBrush(g);
+        p.drawRoundedRect(r, r.height() / 2, r.height() / 2);
+      }
+      const QColor ink = !isTabEnabled(i) ? greyed(pal.textMuted, palette().color(QPalette::Window)) : on ? glass.onGel : pal.textMain;
       const QString glyph = glyphs.value(i);
       const int lead = glyph.isEmpty() ? 0 : GLYPH + GAP;
       const qreal x = r.center().x() - (lead + fm.horizontalAdvance(tabText(i))) / 2.0;
       if (!glyph.isEmpty())
-        p.drawPixmap(QPointF(x, r.center().y() - GLYPH / 2.0), themedIcon(glyph, ink, GLYPH).pixmap(GLYPH, GLYPH));
+        p.drawPixmap(QPointF(x, r.center().y() - GLYPH / 2.0), glyphMotion->pixmap(i, glyph, ink, GLYPH));
       p.setPen(ink);
       p.drawText(QRectF(x + lead, r.top(), r.right() - x - lead, r.height()), Qt::AlignLeft | Qt::AlignVCenter, tabText(i));
     }

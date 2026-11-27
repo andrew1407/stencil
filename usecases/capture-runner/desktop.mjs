@@ -85,6 +85,8 @@ const env = {
   STENCIL_DOCS_COPY_SERVER: collab.url,
   STENCIL_DOCS_REAL_PROMPT: config.prompt('real'),
   STENCIL_DOCS_PLAN: JSON.stringify(config.stubPlan('sepiaOutline')),
+  STENCIL_DOCS_PAIR_PROMPT: config.prompt('pair'),
+  STENCIL_DOCS_PAIR_PLAN: JSON.stringify(config.stubPlan('pairViewer')),
   ...(token ? { STENCIL_DOCS_SERVER_URL: collab.url, STENCIL_DOCS_SERVER_TOKEN: token } : {}),
   STENCIL_DOCS_SERVER_PROJECT: config.get('serverProject').name,
   ...(config.realLlm() ? { STENCIL_DOCS_REAL_LLM: '1' } : {}),

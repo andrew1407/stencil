@@ -25,7 +25,9 @@ namespace stencil::gui {
   // asserts its own on every resize and content change.
   void SelectedLineBar::refitHeight() {
     const int wantHeight = heightForWidth(width());
-    if (wantHeight > 0 && wantHeight != height()) setFixedHeight(wantHeight);
+    if (wantHeight <= 0 || wantHeight == height()) return;
+    setFixedHeight(wantHeight);
+    emit refitted();
   }
 
   void SelectedLineBar::resizeEvent(QResizeEvent* event) {

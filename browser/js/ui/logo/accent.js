@@ -1,4 +1,5 @@
-import { ACCENTS, DEFAULT_ACCENT, accentHex, normalizeHex } from '../../core/settings/accents.js';
+import { ACCENTS, accentHex, normalizeHex } from '../../core/settings/accents.js';
+import { defaultAccent } from '../skin/defaults.js';
 import { wireLogoAccentMenu } from './accentMenu.js';
 import { openColorPicker } from '../bindings/controls/colorTrial.js';
 
@@ -26,10 +27,10 @@ export function wireLogoColorPicker(logo, app) {
 
   const { menuShowing, closeMenu, altPeek, menuKind } = wireLogoAccentMenu(logo, wrap, app);
 
-// Single-click cycles the preset (a custom colour resets to the default), deferred so a
+// Single-click cycles the preset (a custom colour resets to the default, the skin's under one), deferred so a
 // double-click cancels it; the logo is the swap origin (desktop: MainWindow.cpp too).
   const cycleAccent = () => {
-    if (app.customAccent) { app.accents.setAccent(DEFAULT_ACCENT, logo); return; }
+    if (app.customAccent) { app.accents.setAccent(defaultAccent(logo.ownerDocument), logo); return; }
     const keys = ACCENTS.map((a) => a.key);
     const i = keys.indexOf(app.accent);
     app.accents.setAccent(keys[(i + 1) % keys.length], logo);

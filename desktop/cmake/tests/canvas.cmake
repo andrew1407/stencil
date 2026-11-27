@@ -29,7 +29,7 @@ stencil_headless_test(stencil_themeswapease_headless
 
 # The shared window-height ease (support/easeWindowHeight.hpp) the Assistant settings form rides.
 stencil_headless_test(stencil_easewindowheight_headless
-  SOURCES tests/support/easeWindowHeight.headless.cpp
+  SOURCES tests/support/easeWindowHeight.headless.cpp src/support/modal/hoverResync.cpp
   LIBS Qt6::Widgets)
 
 # Rich control tooltips (support/tipContent.cpp), carrying the browser tip/content.js cases.

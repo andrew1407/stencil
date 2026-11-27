@@ -1,9 +1,10 @@
 import { StencilElement, hostTag, define } from '../base.js';
 import { icon } from '../icons.js';
-import { motionMs } from '../motion/motionPrefs.js';
+import { motionMode, motionMs } from '../motion/motionPrefs.js';
 import { retargetDust } from '../motion/surface/tiles.js';
 import { dockAwayPoint, SURFACE_MENU_IN_MS } from '../motion/surface/motion.js';
 import { surfaceIn, surfaceOut } from '../motion/surface/surfaces.js';
+import { genieAway, genieIn, GENIE_HOLD_CLASS, MENU_GENIE_MS } from '../motion/genie/window.js';
 import { attachToastGlow } from '../dust/toastGlow.js';
 import { STAGE } from '../logo/stageRules.js';
 import SVG_ART from '../../../../common/config/svgArt.json' with { type: 'json' };
@@ -49,6 +50,20 @@ const toastDustPoint = (toast) => {
   if (!r || !(r.width > 0)) return dockAwayPoint(r, 'left');
   return { x: freeLeft() - r.width * TOAST_REACH, y: r.top + r.height / 2 };
 };
+// The free area's left edge Sliding pours the toast through (Transition slides along it, hovers.css notifySlide*):
+// its mouth is 80% of the toast's height, not a list row's 16px, through which a toast read as appearing from nothing.
+const TOAST_MOUTH = 0.8;
+const toastEdge = (toast) => {
+  const r = toast.getBoundingClientRect?.();
+  return r && r.height > 0
+    ? { left: freeLeft() + 1, top: r.top + r.height * (1 - TOAST_MOUTH) / 2, width: 2, height: r.height * TOAST_MOUTH }
+    : null;
+};
+// Landed, a toast stays held, or its CSS entrance (notifySlideIn) replays on the spot; a show's notice has none, and its shine runs.
+const pourIn = (toast, shine) => motionMode() === 'slide' && genieIn(toast, toastEdge(toast),
+  { ms: MENU_GENIE_MS, landed: shine ? () => toast.classList.remove(GENIE_HOLD_CLASS) : null });
+const pourOut = (toast) => motionMode() === 'slide' && genieAway(toast, toastEdge(toast), { ms: MENU_GENIE_MS });
+
 // No curve override: one timing function drives travel and alpha, and the default ease-out is
 // the only shape with no tail. Near-zero stagger: at toast size a wave leaves stragglers.
 const TOAST_LEAVE_STAGGER = 0.12;
@@ -126,7 +141,7 @@ export class StencilNotifications extends StencilElement {
     this.appendChild(toast);
     // A new row bumps every sibling still flying; drag their clouds along.
     for (const el of this.children) if (el !== toast) { retargetDust(el); clipDustToFree(el); }
-    surfaceIn(toast, toastDustPoint(toast), { ms: ENTER_DUST_MS });
+    if (!surfaceIn(toast, toastDustPoint(toast), { ms: ENTER_DUST_MS })) pourIn(toast, shine);
     if (shine) toast._glowStop = attachToastGlow(toast);
     clipDustToFree(toast);
     toast._hideTimer = setTimeout(() => this.#dismiss(toast),
@@ -144,8 +159,9 @@ export class StencilNotifications extends StencilElement {
     clearTimeout(toast._hideTimer);
     // .notify-leaving gives the exit its own motion instead of the entrance backwards.
     toast.classList.add('notify-leaving');
-    toast.classList.remove('notify-clickable');
-    surfaceOut(toast, toastDustPoint(toast), { ms: LEAVE_DUST_MS, delayScale: TOAST_LEAVE_STAGGER });
+    toast.classList.remove('notify-clickable', GENIE_HOLD_CLASS);   // a pour's hold would still the exit a mode picked since plays
+    if (!surfaceOut(toast, toastDustPoint(toast), { ms: LEAVE_DUST_MS, delayScale: TOAST_LEAVE_STAGGER })
+        && pourOut(toast)) toast.style.visibility = 'hidden';   // the poured picture is the toast now
     clipDustToFree(toast);
     setTimeout(() => {
       // The halo rides the exit out with the pill, so it leaves when the pill does.

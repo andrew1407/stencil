@@ -36,7 +36,7 @@ export function makeBrowserPages({ config, browser }) {
   };
 
   const blank = (page, color = '#ffffff') =>
-    page.evaluate(([fill, size]) => window.stencil.blank(fill, { size }), [color, blankSize]);
+    page.evaluate(([fill, size]) => window.stencil.blank(fill, { size, confirm: false }), [color, blankSize]);
 
   // The repo picture at its full frame (no page-shape trim), so plan coordinates land as written;
   // load()'s `crop` is a pixel rectangle.

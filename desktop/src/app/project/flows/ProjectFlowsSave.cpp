@@ -8,6 +8,7 @@
 #include "RemoteSyncController.hpp"
 #include "lineUnion.hpp"
 #include "ServerClient.hpp"
+#include "PairTarget.hpp"
 
 // Saving to a server project, including the two-editor layout merge.
 
@@ -18,7 +19,7 @@ namespace stencil::gui {
   void ProjectFlows::saveToServer() {
     // One push at a time: a second waits for the first on the push timer.
     if (w.remote.pushing) { w.remoteSync->scheduleRemotePush(); return; }
-    if (!w.settings.syncToServer) {  // sync off — fetched project stays edit-in-memory only
+    if (!w.settings.syncToServer || !pairTarget::viewerRefusal(w.pairing.get(), w.remote.session->getLink().address).isEmpty()) {   // sync off: kept in memory; a viewer sends nothing (pair §6b)
       w.remoteSync->pushFinished();
       return;
     }

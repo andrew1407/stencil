@@ -568,7 +568,6 @@ interface LlmFacade {
 }
 
 interface ChatTurnResult { reply: string; warnings: string[]; results: VariantResult[]; chatOnly?: boolean; }
-
 interface ChatFacade {
   open(): Stencil;
   close(): Stencil;
@@ -621,7 +620,6 @@ interface ApplyOptions extends Partial<StencilSettings> {
 }
 
 interface LayoutInstallOptions { mode?: 'replace' | 'combine'; history?: boolean; }
-
 /** The extension's editor-page API; the extension owns the shape (browser-extension/README.md). */
 interface ExtensionEditorApi {
   editors(): Promise<unknown[]>;
@@ -633,7 +631,158 @@ interface ExtensionEditorApi {
   [member: string]: unknown;
 }
 
-interface Stencil extends StencilSettings {
+/** stencil.pair — serverless co-editing over WebRTC (contracts/pair). */
+interface PairFacade {
+  /** idle · hosting · joining · joined · ended */
+  readonly status: string;
+  readonly role: '' | 'host' | 'guest';
+  /** The host's pair address, `https://<linkId>.pair.invalid`. */
+  readonly address: string;
+  readonly peers: { id: string; name: string; kind: string; verification: string; tabId: string; access: 'edit' | 'view' }[];
+  readonly shared: string[];
+  /** As host: guests follow this editor — open what it opens, clear when it clears (contract §6a). On unless turned off. */ follow: boolean;
+  /** As host: one assistant chat for every guest, answered here (contract §6c); off unless turned on. */ shareChat: boolean;
+  /** Six digits both sides show; equal codes mean nothing sits between them. */
+  readonly verification: string;
+  /** As guest, what the host lets this tab do (contracts/pair §6b). */
+  readonly access: 'edit' | 'view';
+  /** '' = no STUN (same host and LAN only). */
+  stun: string;
+  /** The TURN relay held for this session (contract §8): its address, username and expiry, never the password. */
+  readonly turn: { url: string; username: string; expiresAt: number } | null;
+  /** Holds a TURN relay's login for this session (`turn:host[:port]`, UDP); never saved, never in a code. */
+  setTurn(url: string, username: string, password: string): PairFacade;
+  forgetTurn(): PairFacade;
+  host(ids?: string | string[]): Promise<PairFacade>;
+  share(id: string): Promise<PairFacade>;
+  unshare(id: string): PairFacade;
+  /** The invite code; its guest joins with `access` (a viewer unless 'edit', pair.json's default). */
+  invite(access?: 'edit' | 'view'): Promise<string>;
+  /** As host, what joined guest `id` may do from now on; false for no such guest. Throws on another word. */
+  setAccess(id: string, access: 'edit' | 'view'): boolean;
+  /** As host, joined guest `id` leaves alone, told it was removed; the others stay. False for no such guest. */
+  remove(id: string): boolean;
+  accept(answerCode: string): Promise<{ peerName: string; verification: string }>;
+  join(offerCode: string): Promise<string>;
+  tabs(): Promise<{ id: string; name: string }[]>;
+  /** Invites another tab of this browser; its guest joins with `access` (a viewer unless 'edit'). */
+  inviteTab(tabId: string, access?: 'edit' | 'view'): Promise<{ peerName: string; verification: string }>;
+  leave(): Stencil;
+}
+
+/** The facade's servers half: connections, server projects and direct pairing. */
+interface StencilServers {
+  /**
+   * Connect to a collaboration server.
+   *
+   * Resolves to the facade, so calls chain with `await`.
+   *
+   * ```js
+   * await stencil.connect('https://stencil.example');
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  connect(urlOrUrls: ConnectSpec | ConnectSpec[]): Promise<Stencil>;
+  /**
+   * Drop one connection, or all of them.
+   *
+   * Hands the facade back, so calls chain.
+   *
+   * ```js
+   * stencil.disconnect('https://stencil.example');   // no argument drops them all
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  disconnect(url?: string): Stencil;
+  /**
+   * Open every saved connection again.
+   *
+   * Resolves to the facade, so calls chain with `await`.
+   *
+   * ```js
+   * await stencil.reconnect();
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  reconnect(): Promise<Stencil>;
+  /**
+   * The servers this editor is talking to.
+   *
+   * ```js
+   * console.log(stencil.connections);
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  readonly connections: string[];
+  /**
+   * Every project the connected servers hold.
+   *
+   * ```js
+   * const remote = await stencil.serverProjects();
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  serverProjects(): Promise<TaggedRemoteProject[]>;
+  /**
+   * Take a server project and keep it here instead.
+   *
+   * ```js
+   * const id = await stencil.moveServerProjectToLocal(remote[0]);
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  moveServerProjectToLocal(meta: RemoteProjectMeta): Promise<string>;
+  /**
+   * Copy a server project into this browser.
+   *
+   * ```js
+   * await stencil.copyServerProjectToLocal(remote[0], { name: 'a copy' });
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  copyServerProjectToLocal(meta: RemoteProjectMeta, opts?: { name?: string }): Promise<string>;
+  /**
+   * Copy a server project into an unlinked incognito editor.
+   *
+   * ```js
+   * await stencil.copyServerProjectToIncognito(remote[0], { newTab: true });
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  copyServerProjectToIncognito(meta: RemoteProjectMeta, opts?: { newTab?: boolean }): Promise<unknown>;
+  /**
+   * Put the incognito project on a server.
+   *
+   * ```js
+   * await stencil.publishIncognito('https://stencil.example');
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  publishIncognito(address: string): Promise<unknown>;
+  /**
+   * Co-edit with another Stencil directly, no server between.
+   *
+   * pair.host() shares the open project; pair.invite() gives a code to hand over and pair.accept(answer) lets that guest in. A guest calls pair.join(code) and sends back the answer it returns. pair.tabs() and pair.inviteTab(id) pair with another tab of this browser. pair.verification is the six-digit code both sides show; a host's pair.setAccess(id, 'view' or 'edit') sets what one guest of pair.peers may do and pair.remove(id) disconnects it alone; pair.leave() ends the pairing.
+   *
+   * ```js
+   * const code = await stencil.pair.invite();
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  readonly pair: PairFacade;
+}
+
+interface Stencil extends StencilSettings, StencilServers {
   /**
    * The browser extension’s editor hooks, or null when none is there.
    *
@@ -878,104 +1027,6 @@ interface Stencil extends StencilSettings {
    * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
    */
   closeProject(opts?: { fully?: boolean }): Stencil;
-
-  // Servers
-  /**
-   * Connect to a collaboration server.
-   *
-   * Resolves to the facade, so calls chain with `await`.
-   *
-   * ```js
-   * await stencil.connect('https://stencil.example');
-   * ```
-   *
-   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
-   */
-  connect(urlOrUrls: ConnectSpec | ConnectSpec[]): Promise<Stencil>;
-  /**
-   * Drop one connection, or all of them.
-   *
-   * Hands the facade back, so calls chain.
-   *
-   * ```js
-   * stencil.disconnect('https://stencil.example');   // no argument drops them all
-   * ```
-   *
-   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
-   */
-  disconnect(url?: string): Stencil;
-  /**
-   * Open every saved connection again.
-   *
-   * Resolves to the facade, so calls chain with `await`.
-   *
-   * ```js
-   * await stencil.reconnect();
-   * ```
-   *
-   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
-   */
-  reconnect(): Promise<Stencil>;
-  /**
-   * The servers this editor is talking to.
-   *
-   * ```js
-   * console.log(stencil.connections);
-   * ```
-   *
-   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
-   */
-  readonly connections: string[];
-  /**
-   * Every project the connected servers hold.
-   *
-   * ```js
-   * const remote = await stencil.serverProjects();
-   * ```
-   *
-   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
-   */
-  serverProjects(): Promise<TaggedRemoteProject[]>;
-  /**
-   * Take a server project and keep it here instead.
-   *
-   * ```js
-   * const id = await stencil.moveServerProjectToLocal(remote[0]);
-   * ```
-   *
-   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
-   */
-  moveServerProjectToLocal(meta: RemoteProjectMeta): Promise<string>;
-  /**
-   * Copy a server project into this browser.
-   *
-   * ```js
-   * await stencil.copyServerProjectToLocal(remote[0], { name: 'a copy' });
-   * ```
-   *
-   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
-   */
-  copyServerProjectToLocal(meta: RemoteProjectMeta, opts?: { name?: string }): Promise<string>;
-  /**
-   * Copy a server project into an unlinked incognito editor.
-   *
-   * ```js
-   * await stencil.copyServerProjectToIncognito(remote[0], { newTab: true });
-   * ```
-   *
-   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
-   */
-  copyServerProjectToIncognito(meta: RemoteProjectMeta, opts?: { newTab?: boolean }): Promise<unknown>;
-  /**
-   * Put the incognito project on a server.
-   *
-   * ```js
-   * await stencil.publishIncognito('https://stencil.example');
-   * ```
-   *
-   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
-   */
-  publishIncognito(address: string): Promise<unknown>;
 
   // Assistant
   /**
@@ -1630,7 +1681,7 @@ interface Stencil extends StencilSettings {
   /**
    * Make a blank page of a colour and a size.
    *
-   * Resolves to the facade, so calls chain with `await`.
+   * Resolves to the facade, so calls chain with `await`. Over a server project it asks before replacing the picture its peers see; `confirm: false` skips the question.
    *
    * ```js
    * await stencil.blank('#ffffff', { size: { width: 1200, height: 800 } });
@@ -1638,7 +1689,7 @@ interface Stencil extends StencilSettings {
    *
    * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
    */
-  blank(color?: ColorInput, opts?: { size?: Partial<Size>; address?: string }): Promise<Stencil>;
+  blank(color?: ColorInput, opts?: { size?: Partial<Size>; address?: string; confirm?: boolean }): Promise<Stencil>;
   /**
    * Save the project as it stands.
    *

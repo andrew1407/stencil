@@ -17,7 +17,9 @@ namespace stencil::gui {
   // pre-show every tab reports the same stale sizeHint.
   void OpenImageDialog::showEvent(QShowEvent* event) {
     QDialog::showEvent(event);
-    // A popover owns neither its size nor its place: the overlay caps it, its body scrolls.
+    // A popover owns neither its size nor its place: the overlay sized it behind the ease's back, so
+    // a flight starts here, never at the stale height a hidden pre-show refit left (user report).
+    if (!isWindow()) size.shownH = height();
     if (measured || !isWindow()) return;
     measured = true;
     measuring = true;   // silent switches — no cross-tab fade for a measurement

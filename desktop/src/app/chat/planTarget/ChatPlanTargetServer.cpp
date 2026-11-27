@@ -11,11 +11,12 @@
 #include "../../../support/displayName.hpp"
 #include "../../../support/notify/Notifications.hpp"
 #include "SiblingWindows.hpp"
+#include "PairTarget.hpp"
 #include <QLineEdit>
 
 namespace stencil::gui {
   bool ChatPlanTarget::disconnectServer(const QString& server, QString* err) {
-    const QStringList live = w.remote.conns() ? w.remote.conns()->urls() : QStringList();
+    const QStringList live = pairTarget::serverUrls(w.remote.conns() ? w.remote.conns()->urls() : QStringList());   // contracts/pair §7
     const QString url = llm::resolveServerRef(server, live);
     if (url.isEmpty()) {
       if (err)

@@ -8,3 +8,5 @@ export declare const screenRefusal: () => string;
 export declare const exitScreen: () => Promise<void>;
 /** Calls `cb(isFull)` on every `fullscreenchange`; returns the unsubscribe. */
 export declare const onScreenChange: (cb: (isFull: boolean) => void) => () => void;
+/** The screen ending without us leaves through `leave`; after a tab switch, `onReturn(capture())` runs once the tab shows. Returns the unsubscribe. */
+export declare const onScreenExit: <T>(hooks: { isOurs: () => boolean; capture: () => T; leave: () => void; onReturn: (held: T) => void }) => () => void;

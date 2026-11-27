@@ -6,6 +6,7 @@
 #include "iconSet.hpp"
 #include "../../support/skinPrefs.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
+#include "../../support/skin/skinDefaults.hpp"
 #include "theme.hpp"
 
 #include <QPushButton>
@@ -88,7 +89,8 @@ namespace stencil::gui {
     int idx = -1;
     for (size_t i = 0; i < presets.size(); ++i)
       if (presets[i].key == w.settings.accentColor) { idx = static_cast<int>(i); break; }
-    commitAccent(idx < 0 ? presets.front().key : presets[(idx + 1) % presets.size()].key);
+    // A custom colour resets to the default, the skin's under one (browser ui/logo/accent.js).
+    commitAccent(idx < 0 ? support::skinDefaults().accent : presets[(idx + 1) % presets.size()].key);
   }
 
   void ThemePainter::commitAccent(const QString& key) {

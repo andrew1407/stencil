@@ -12,6 +12,8 @@ namespace stencil::gui {
     p.skewX = mix(a.skewX, b.skewX, u);
     p.hasDashOffset = a.hasDashOffset || b.hasDashOffset;
     p.dashOffset = mix(a.dashOffset, b.dashOffset, u);
+    p.hasOpacity = a.hasOpacity || b.hasOpacity;
+    p.opacity = mix(a.opacity, b.opacity, u);
     return p;
   }
 
@@ -98,6 +100,10 @@ namespace stencil::gui {
           attrs += QStringLiteral(" stroke-dasharray=\"%1\" stroke-dashoffset=\"%2\"")
                        .arg(part.dashArray)
                        .arg(p.dashOffset);
+        // A landed fade is the canon too: a part hidden at rest inherits its 0 from the glyph's <g>.
+        const double end = part.delayMs + double(part.staggerMs) * index + part.durationMs;
+        if (p.hasOpacity && (spec.hold || elapsed < end))
+          attrs += QStringLiteral(" stroke-opacity=\"%1\"").arg(std::clamp(p.opacity, 0.0, 1.0));
         if (!icm::isIdentity(p)) {
           const QPointF origin = part.originSelf ? icm::selfCentre(t) : part.origin;
           attrs += QStringLiteral(" transform=\"%1\"").arg(icm::transformAttr(p, origin));

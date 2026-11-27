@@ -2,7 +2,7 @@
   "name": "stencil-stc",
   "displayName": "Stencil",
   "description": "Write Stencil .stc scripts with syntax highlighting, live diagnostics from the real engine, and one-key Run \u2014 batch crops, filters, layouts and annotations over whole folders of images without leaving the editor.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "stencil",
   "license": "Apache-2.0",
   "private": true,
@@ -238,6 +238,11 @@
         "title": "Run Python script",
         "category": "Stencil",
         "icon": "$(play)"
+      },
+      {
+        "command": "stencil.about",
+        "title": "About",
+        "category": "Stencil"
       }
     ],
     "configuration": {

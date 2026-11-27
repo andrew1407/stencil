@@ -3,6 +3,257 @@
 The version here is the app's own; the release of Stencil as a whole it shipped in, and
 every other app's version at that release, are in the [repository changelog](../CHANGELOG.md).
 
+## [1.1.0]
+
+Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no server.
+
+### Added
+
+- A viewer guest changes nothing on the host's project by any way in: beyond the greyed controls, a context
+  menu, a layout or picture pasted or dropped onto it, a script and the console all refuse with the same
+  view-only reason, instead of editing locally and failing to save.
+- A long transfer no longer holds a pairing up: an edit, a list or a ping goes out in turn with it rather
+  than after it. A guest told to leave, or turned away, now hears why instead of a dropped connection.
+- Pictures in a shared assistant chat: a guest's attached pictures go with its message and the host's
+  assistant sees them as that message's attachments; every guest sees each message's pictures and each
+  answer's results as the host does. A picture the host no longer holds shows as an empty place saying so.
+  While the host shares, nothing of the shared chat is saved with its project, nor after it stops.
+- A guest's message to a shared assistant chat edits the shared picture and nothing else: crop, rotate,
+  filter, layout, formula, page, undo, redo. An answer that would open a file, a URL or a project, save,
+  connect or change a setting of the host's is refused whole and says so; it changes nothing while the host's
+  editor shows a project it does not share, and a guest's words never count as the host's own. A few
+  messages may wait at once; what still waits when sharing stops is dropped.
+- *Share the assistant chat* in the Pairing window, after *Guests follow my editor* (off by default): one
+  chat for the host and every guest, the host's assistant answering everyone. Each guest's own chat leaves and
+  the host's arrives as the motion mode moves any message, its messages name their sender, and stopping (or the
+  pairing ending) brings the guest's own chat back, never saved over. A viewer may ask; the answer changes
+  nothing and says so. `stencil.pair.shareChat` turns it on or off from the console (contracts/pair §6c).
+  While the host shares, a guest's assistant is the host's: its status dot turns green once the host's
+  assistant answers, its tooltip says whose assistant it is, and the guest's own assistant settings stay
+  greyed — from the menu, the shortcut and `stencil.llm` / `stencil.openWindow` alike — until the host stops.
+- On a touch screen, where no hover shows the status dot's tooltip, the chat's "…" menu opens with the same
+  facts in one line: which assistant answers and whether it is connected, and while a paired host shares,
+  that its settings are the host's.
+- A viewer guest's own assistant changes nothing on the host's project and says why, rather than editing a
+  picture the host would refuse.
+- The Pairing window's Disconnect comes and goes on the motion mode in force: its cloud forms or crumbles,
+  Sliding pours it through the window's right edge, Transition slides it from there. Hidden, it takes no room:
+  in a phone-wide window it no longer leaves an empty line under the status.
+- On a phone or tablet, a window that dims the page holds the page still behind it: scrolling no longer slides the
+  window up or uncovers a strip of page without the dimming and blur.
+- A swipe over the empty canvas scrolls the page on a touch screen (a phone, a tablet, a touch laptop): with no
+  picture loaded the canvas has no gesture of its own to keep. With a picture, pan and pinch stay the canvas's.
+- A window's footer hint starts at its lowercase letters' top: wrapped over its buttons (the Projects mini
+  popup), the space above it now matches the space under the buttons.
+- The Pairing icon's hover plays 1.5x faster: its nodes swell in 400ms and its arrows draw in 600ms, the
+  second 167ms after the first.
+- A window's opening cloud of particles is cut to the window as it now stands: a mini popup whose content
+  settled shorter while it formed no longer gathers motes over the page under it.
+- A connected guest's row comes and goes on the motion mode in force, and when the last guests go (a removal
+  or the host's Disconnect) their rows leave before the Connected guests section folds away.
+- Copy works on a page with no clipboard API (http on a network address, Linux and other devices on the LAN)
+  through the browser's older copy command, from a hidden field, so nothing on show is selected.
+- A host's drawing reaches its guests as lines on the picture they hold: a shared project names its original
+  by hash, so a guest never reloads the picture and its appear animation never replays on an edit.
+- A picture's Sliding arrival flies under an open window and its dimmed backdrop, not over them.
+- A host whose page closes ends the pairing first, so its guests hear it at once; a guest's toast for a host
+  that ended the session says so, and the host's shared projects close in the guest's editor.
+- Pairing works from a page served over plain http on a network address (another device on the LAN):
+  such a page has no `crypto.subtle`, and joining failed on the verification code's hash; the app now
+  hashes without it there. Where the page may not use the clipboard, it says to copy the answer by hand.
+- A pairing code's box never selects itself (on focus, a click or a refused copy): it is selected only by
+  the user's own drag; Copy takes the code whole.
+- The Pairing window keeps nothing once closed, as Open Image does: an invite still waiting is withdrawn,
+  a join still waiting on its host is called off, and the next opening starts on the role's own tab with
+  every section folded and New invite ready. Disconnect wears a cross, host or guest: it ends the link
+  and deletes nothing. An invite card arriving at the bottom of a full window no longer flies over its footer.
+- The Pairing window's Viewer / Editor choices you have not picked yourself (each tab of this browser,
+  each waiting invite card) take Visuals & settings' "New guests join as" from the first frame it opens,
+  and follow it as it changes while the window is open; one you picked stays.
+- Visuals & settings has a Pairing section: "New guests join as" Viewer (the default) or Editor, the
+  start every invite card, tab invite and the console's `pair.invite()` / `pair.inviteTab()` take. An
+  invite card no longer starts at Editor. Section titles in every window are bolder and in the theme's
+  strongest ink (white on dark, black on light), the rows' labels a step softer under them.
+- In the Host tab a connected guest's connection, Viewer / Editor, code and trash line up at the right
+  edge whatever its name, the code beside its access; a guest's row arriving no longer draws its
+  particles over the section below while its slot opens.
+- A field's hover shimmer sweeps across every field again: on the pairing answer code it sat frozen in
+  the middle of the box, and the Controls & shortcuts search had none.
+- A tooltip's bullets no longer jump closer to their words as the tooltip finishes appearing: the
+  picture its motion flies now lays the bullet out exactly as the tooltip does.
+- A Paste button beside Join takes the host's invite code from the clipboard, and one beside Let in on
+  each invite card takes the guest's answer; an empty or unreadable clipboard says why. With guests in,
+  the Pairing window's status reads just "Hosting": the list below names and counts them.
+- The console's `stencil.pair.remove(id)` disconnects one guest of `pair.peers` as the Host tab's trash
+  button does: that guest is told the host removed it, and the pairing and the other guests go on.
+- Pairing says what happens in toasts, with the Pairing window shut too: a guest is told it joined and
+  whether as a viewer or an editor, each time the host changes that, and why a join failed or a link
+  dropped; a host is told each guest coming (with its access and code), being made a viewer or an
+  editor, and leaving. A tab joined from another tab's invite now says so, and its failure too.
+- A host is told when a guest removes a shared project's video, saved chat or variant — no event tells the
+  other guests, as the server tells none. A project a guest created gives its place under
+  `caps.maxGuestProjects` back once the host stops sharing it.
+- A new guest is a viewer unless the host chooses Editor: invite cards, this browser's other tabs and the
+  console's `pair.invite()` / `pair.inviteTab()` all start at Viewer (contracts/pair §6b). Each tab in "Tabs in
+  this browser" has its own Viewer / Editor before its Invite, kept while the list refreshes.
+- The Pairing window (`Ctrl+Alt+P`): host the open project or any ticked ones, invite another
+  tab of this browser in one click, or several guests at once by an invite code each and the
+  answer code they send back (up to eight guests and open invites); each guest's six-digit
+  verification code shows beside its name, matching the one that guest sees. An invite whose
+  guest never connects, or that goes ten minutes unanswered, offers a fresh invite for the same
+  guest. An optional STUN address (`stun:host[:port]`, checked as it is entered) reaches past
+  this network, and a TURN relay (`turn:host[:port]`, its username and password held for this tab's
+  session only, never saved and never in a code) carries the pairing where nothing direct gets
+  through.
+- Both pairing icons and the Console icon open their windows as the other toolbar icons do: a
+  click for the full window, a double-click or right-click for the compact one beside the icon.
+  Invite cards, the status band and the rows that come and go form and leave on the chosen
+  animation style.
+- The Keyboard Shortcuts and Controls Info lists end with an about row that scrolls with them:
+  the app's version, the DichES ecosystem Stencil belongs to, and a *source code* link with a
+  button that copies it.
+- Guests follow the host's editor, on by default ("Guests follow my editor" in the Pairing
+  window): what the host opens or creates is shared and opens on every guest, and a host that
+  clears its editor clears theirs. A guest that joins with work of its own open is asked first.
+- The Pairing window's Host tab opens with "Guests follow my editor"; more than five projects to
+  share fold under a header that counts the ticked ones. An invite card copies with *Copy invite
+  code*, its buttons dropping to icons only when the window is too narrow, and an invite to
+  another tab can be withdrawn while it waits, closing that tab's prompt; a join waiting on the
+  host has a Cancel too. Tabs of this browser are named by the picture they show, not the device,
+  and a code to send back is a read-only box that selects whole on a click. *Select all* / *Clear
+  all* ticks or unticks every project to share.
+- A host's connected guests fold under their own header in the Host tab, each a Connections-style
+  row with its verification code and a trash button that disconnects that guest alone ("the host
+  removed you"); the others stay. Hovering a code says what it is: the same six digits the other
+  side shows, different ones meaning someone sits between. The folds slide open and shut without
+  particles. One pairing at a time: a host's Join tab and a guest's Host and Advanced tabs grey
+  out with the reason, and a tab already pairing declines another tab's invite unasked.
+- What a host does to a shared project reaches its guests whether or not they follow it: a
+  recoloured blank, and a deleted project, which clears a guest's editor and its copy. The editor of a host's project wears two thin gold lines round its canvas, where a
+  server's wears one; neither shows on an empty editor or once the pairing has ended.
+- A guest never replaces or removes the host's picture or video. Its new image, video frame or
+  blank asks whether to keep it on the host or on this device, the server pickers name the host,
+  and its Projects menus save, move or copy a local project to the host, or make a local copy of
+  the host's.
+- A guest's Projects window lists each of the host's projects once, outlined by two thin gold
+  lines and badged with the host's name; following the host back to a project reopens it instead
+  of copying it again. A rename, colour, description or keywords set on either side reaches the
+  other.
+- *Tabs in this browser* folds under a header that counts the other tabs, folded at first past three; open,
+  the list scrolls past about three rows.
+- The Pairing window's rows dust within the window, from just under themselves and in 4px motes, and
+  *Start hosting* dusts its button alone, where its cloud spanned the window's width and fell below it.
+  Under Transition they slide along the list's left edge, as a Projects row does.
+- An invite card's *Let in* rests, saying why, until the guest's answer is pasted, as the desktop's does.
+- `stencil.pair` in the console API: `host()`, `invite()`, `accept()`, `join()`, `tabs()`,
+  `inviteTab()`, `verification`, `leave()`.
+
+### Changed
+
+- Save Project (.stencil) is now Download Project (.stencil) everywhere — the toolbar, its tip and the
+  shortcuts list — since it downloads a file; it keeps its disk icon and that icon's motion.
+- In fullscreen, the points list that slides in from the right works like the docked one: a point's bin
+  and Delete remove it, its numbers edit on a double-click, and the Lines tab's swatches recolour, its names
+  rename and its eye and bin act. It keeps its scroll as it refreshes, and a name or number being typed is
+  never replaced under the cursor. It starts below the selected-line bar, so its tabs stay in reach.
+- The fullscreen selected-line bar forms and leaves on the chosen animation style, from the top edge,
+  where it used to snap in and out.
+- A new, empty tab opens the Projects window whenever a saved project is open in no other tab,
+  not only when it is the sole tab; with every saved project already open somewhere, it stays shut.
+- A paired project saves through the same version guard and merge a server project does; a
+  pairing is never saved as a server, invited, linked or offered to the assistant. When it ends,
+  the host keeps its projects as plain local ones, while a guest's editor clears off the host's
+  picture and the projects that only showed the host's go; a project of its own it saved to the
+  host, and a copy it made, stay local.
+- A blank or a pasted picture laid over an open server project replaces its picture on the
+  server too, instead of the editor and the server parting ways; its confirm says that everyone
+  sharing the project will see the new image.
+- The toolbar's Pairing button is a plain outline until this tab hosts or has joined, then wears the
+  accent; its tooltip then says *Set up as a host* or *Connected as a client*, bold and in the projects' gold.
+- Light or dark, the motion settings and an easter-egg skin (webcore, aqua) with the look it brings
+  (webcore's still motion, aqua's Sliding, each given back when the skin lifts) set in one tab are
+  followed by this browser's other tabs, as its accent already was; a pairing carries none of them, so
+  a guest on another device keeps its own.
+- A connected guest's *tab of this browser* label stays on one line in a narrow window; a long name
+  gives way with an ellipsis instead.
+- Switching tabs (Ctrl+Tab) in full screen leaves it as the tab goes behind, and the page settles when the
+  tab shows again: the frame's glide back into the page lands, the frame and the points panel take the
+  window's height, the page is back at its top and the view where it was. Before, the frame stayed pinned far
+  down the page, over the drop hint, at a size measured from the full-screen window.
+- A paired guest's address bar never names a host's project by its pair address: a host project with no
+  name leaves the URL without one instead.
+- A guest's *Remove selected* greys while a host's project is ticked, its tooltip saying only the host can
+  remove it, where the removal went to the host and failed.
+- `stencil.current.remove()` (and a project's `remove()`) on a guest's host project throws "Only the host can
+  replace or remove the host's image", where it cleared the guest's stand-in.
+- The Pairing window's folds (Projects to share, this browser's other tabs) open twice as fast: the list forms
+  out of its cloud, or pours or slides in, at double pace, while folding it shut keeps its pace.
+- Clearing the editor with the selected-line bar up plays in turn: the bar leaves and its space shuts first, the
+  picture held still meanwhile, then the picture's dust, pour or wipe plays over the settled page, no longer cut
+  off or shifted where the space closed under it.
+- Removing or closing the open project with a line selected lets the selected-line bar leave in the motion mode
+  with its space easing shut, instead of the bar and its space vanishing at once.
+- Visual settings rows are one height whether they hold a check box or a field, so their divider lines are
+  evenly spaced; the number fields (and the Assistant's text fields) keep the column's 10 px text inset, 13 px
+  text and rounded corners instead of a tighter 7 px that put their text against the border.
+- The selected-line bar's space eases open and shut with it in every motion mode, so the Image Size line and
+  the canvas glide down and back up instead of jumping by the bar's height when a line is selected or let go.
+- The selected-line bar comes and goes in every motion mode, from the point its particles use (the bottom
+  centre of the Image Size line): Sliding pours it out of that point and back in, Transition grows it from its
+  bottom edge over 460 ms, eased in and out so it is seen unfolding, and shrinks it away in 180 ms. Before, only Particles moved it and the other modes popped it.
+- A host chooses what each guest may do: **Viewer** (looks at and opens the shared projects) or **Editor**
+  (also edits lines, points, colours, the tint and the picture), on an invite card before its Cancel and
+  on a connected guest's row before its code, at any time. The host refuses a viewer's every write, so
+  nothing a viewer sends changes a project; the guest's editor greys each editing control with "View only
+  — the host lets you look, not edit", and its toolbar tip's gold line reads *Connected as a client ·
+  viewer* (or *· editor*). `stencil.pair.invite('view')`, `stencil.pair.setAccess(id, 'edit')` and
+  `stencil.pair.access` script it.
+- A second answer to an invite already answered is refused and no longer drops the guest that invite let
+  in; a WebRTC connection that fails gives up at once instead of after the 120-second open wait; and a
+  join whose connection never opens ends saying why (*the connection dropped*), where it stayed idle.
+- A project a host removes stops being shared: its guests' Projects windows drop it, where it stayed listed
+  for every guest (a desktop guest kept the row). The host's bin asks *Clear project* for its own hosted
+  project, where it offered to remove a "local copy" kept on the pairing's address as if on a server.
+- A host's bin (*Remove current project*) stays live while it hosts; a guest sees it greyed over the host's
+  project, its tooltip saying only the host can replace or remove the host's image, where it hid.
+- An Alt-drag of a segment that Shift turns into a whole-line move carries the line as it stands: the
+  segment already moved goes along, and letting Shift go carries the segment on from where the line went,
+  where both snapped back to the shape the drag started from.
+- Under a skin, a reset returns to the skin's look: a Visual settings row's double-click, *Reset All* and a
+  logo click on a custom colour give webcore's still interface, no line drawing and Gray, and aqua's Sliding
+  and Blue, where they gave the app's own Dust, line drawing and Violet.
+- Typing *webcore* again to lift the skin gives the accent back without a full-screen dust wipe, as the
+  desktop does: the colour returns while the skin's still motion is in force, then your own motion.
+- A checkbox's tick forms as the desktop's does: in 213ms and fine 2px motes, its fill coming in as they
+  land, where it took 400ms in coarse motes over a box held bare until the fill popped in at the end.
+- The Pairing window's folding sections (*Projects to share*, *Connected guests*, *Tabs in this browser*)
+  open and shut on the motion mode in force, as a row does: dust, an edge slide or a pour, where they only
+  slid their height. Their headers take no focus ring on a click, a list's bottom margin folds with it
+  instead of snapping once it has shut, and *Projects to share* dusts its labels' width, not the window's.
+- *Guests by code* moves 1.5x quicker, and its empty line forms as the last card's slot starts to fold,
+  where under Sliding it waited for the slot to shut: a leave and the line's arrival take about 650ms,
+  from about 1.6s.
+- The Pairing window's rows and folds fall to dust on the desktop's 760ms clock, as they gather, where a
+  fall took 2.1s.
+- A guest can recolour a host's blank: only the colour goes, and the host redraws the picture, so no
+  picture a guest sent replaces the host's. Before, the guest was refused.
+- The Pairing window's codes are one-line fields, as the desktop's; invites and their notes carry no
+  guest number; every *Cancel* is red; *Projects to share* and *Connected guests* headers take no
+  fill, tint, lift or shimmer under the pointer; *Guests follow my editor* sits centred between the
+  tabs and the hairline. Its rows come and go as a Projects row does, leaving a little slower, and
+  gather on Open Image's preview clock; under Sliding they pour out of the list's left edge and back
+  into it, a Projects row's genie; a leave is the arrival played backwards (poured home with its slot
+  held open, then folded), and the empty line forms once it has gone. Enter in the invite code joins, and in a card's answer lets the
+  guest in. One invite at a time: *New
+  invite* rests, saying why, until the open invite's guest is in or the invite is cancelled.
+- The Servers window lists servers only: a pairing's link, on the host or a guest, stays out of it.
+- Under Sliding and Transition a toast comes and goes at the free left edge, where Dust's cloud flies:
+  Sliding pours it out of that edge and back into it, through a mouth 80% of its height so it eases from
+  80% to full size, and Transition slides along it, where both rose from below and dropped away.
+- A greyed *Select all* no longer draws its tick on hover: a disabled control's tick holds still.
+- A window's hotkey now opens it through the windows table, so a new window needs no extra
+  binding.
+
 ## [1.0.0]
 
 Shipped in Stencil 1.0.0, the first release. The editor as a vanilla ES-module web app with no build step.

@@ -17,6 +17,7 @@
 namespace stencil::gui {
 
   bool ChatPlanTarget::hasImage() const { return w.canvas->hasImage(); }
+  QString ChatPlanTarget::editRefusal() const { return w.viewerRefusal(); }
   bool ChatPlanTarget::isVideoInput() const { return !w.chatSession->chatVideoPath.isEmpty(); }
   QSize ChatPlanTarget::effectiveOriginalSize() const {
     return model::turnedSize(w.canvas->getOriginalImage().size(), w.canvas->getRotationQuarters());
@@ -78,13 +79,18 @@ namespace stencil::gui {
   }
   bool ChatPlanTarget::newBlank(const QString& color, const QString& isoName,
                                 double widthCm, double heightCm, QString* err) {
-    if (widthCm > 0 && heightCm > 0) setPageCustom(widthCm, heightCm);
-    else if (!isoName.isEmpty()) setPageFormat(isoName);
     const auto rgba = core::parseColor(color.toStdString());
     if (!rgba) {
       if (err) *err = QStringLiteral("blank: unknown colour \"%1\"").arg(color);
       return false;
     }
+    if (!w.parts.sourceOpener.confirmBlankOverServer()) {
+      if (err) *err = QStringLiteral("blank: left unchanged — the replace was declined");
+      return false;
+    }
+    w.parts.sourceOpener.leaveHostProject();   // the blank's page is its own, never set on the host's project
+    if (widthCm > 0 && heightCm > 0) setPageCustom(widthCm, heightCm);
+    else if (!isoName.isEmpty()) setPageFormat(isoName);
     const core::SizePx px = core::defaultBlankSizePx(pageCm(), 96.0);
     w.parts.sourceOpener.createBlankImage(QColor(rgba->r, rgba->g, rgba->b), px.width, px.height);
     return true;

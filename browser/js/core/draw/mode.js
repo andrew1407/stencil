@@ -1,12 +1,13 @@
 import { notify } from '../../utils.js';
 import { resolveInsertIdx } from '../layout.js';
 import { CHANGE, changed } from '../app/changes.js';
+import { refusesEdit } from '../app/viewerLock.js';
 
 // Start / stop drawing: starting either continues the selected line (adopting its style) or
 // opens a fresh stroke; stopping commits. The button faces are ui/panel/drawToggleUI.js.
 
 export const startDrawingMode = (app, opts = {}) => {
-  if (app.compareReadOnly()) return;
+  if (refusesEdit(app)) return;
   if (!app.image) {
     notify('Please upload an image first', 'fail');
     return;

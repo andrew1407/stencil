@@ -159,6 +159,7 @@ namespace stencil::gui {
     };
     // Through the same appliers a toolbar click and a script op take.
     hooks.pinkVibe = [this] {
+      if (!w.viewerRefusal(true).isEmpty()) return;
       const support::LogoStageConfig& cfg = support::logoStageConfig();
       ChatPlanTarget target(w);
       if (!target.hasImage()) {

@@ -55,6 +55,44 @@ namespace serverauth {
           "…it reports what the transport said instead");
   }
 
+  // ── a SAVED login to a server that is down: unreachable, never "session expired" ──
+  // A launch reconnects every saved server with its token: a stopped one must not read as a refused sign-in.
+  {
+    const QString dead = QStringLiteral("http://127.0.0.1:%1").arg(mock.server.serverPort() + 9);
+    for (const auto kind : {ServerClient::CredentialKind::NONE, ServerClient::CredentialKind::ADMIN}) {
+      ConnectionManager mgr;
+      QString err;
+      const int mintsBefore = mock.tokenRequests;
+      check(!stencil::test::connectNow(mgr, dead, QStringLiteral("saved-token"), err, kind), "a saved login to a dead port does not connect");
+      check(mgr.find(dead) == nullptr, "…and is dropped as unreachable, not kept as an expired row to sign in again");
+      check(!err.isEmpty() && !err.contains(QLatin1String("HTTP 0")), "…saying what the transport said");
+      check(mock.tokenRequests == mintsBefore, "…and mints nowhere");
+    }
+  }
+  // A server that answers but faults (500) on the probe is down too: the token was never judged.
+  {
+    mock.sessionStatus = 500;
+    ConnectionManager mgr;
+    QString err;
+    const int mintsBefore = mock.tokenRequests;
+    check(!stencil::test::connectNow(mgr, mock.url(), QStringLiteral("saved-token"), err), "a faulting server does not connect");
+    check(mgr.find(mock.url()) == nullptr, "…and is not an expired session");
+    check(mock.tokenRequests == mintsBefore, "…and the token is not spent on a doomed mint");
+    mock.sessionStatus = 0;
+  }
+  // A probe answered 404 and its list fallback 404 too judged no token: no mint, as the browser's handshake.
+  {
+    mock.sessionStatus = 404;
+    mock.projectsStatus = 404;
+    ConnectionManager mgr;
+    QString err;
+    const int mintsBefore = mock.tokenRequests;
+    check(!stencil::test::connectNow(mgr, mock.url(), QStringLiteral("saved-token"), err), "a server answering 404 twice does not connect");
+    check(mock.tokenRequests == mintsBefore, "…and mints nothing: a 404 judged no token");
+    mock.sessionStatus = 0;
+    mock.projectsStatus = 200;
+  }
+
   // A REST failure reads exactly as the browser words it (connectionManager.js _req): "<METHOD> <path>:
   // HTTP <status>", or the server's own JSON `message`, which the connect toast then wraps.
   {

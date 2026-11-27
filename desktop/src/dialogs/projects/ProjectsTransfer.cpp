@@ -58,11 +58,11 @@ namespace stencil::gui {
     auto* it = list->currentItem();
     if (!it || it->data(Qt::UserRole).isNull()) return;
     if (!it->data(Qt::UserRole + 1).toString().isEmpty()) return;  // local rows only
-    if (!connections || connections->urls().isEmpty()) return;
+    if (serverUrls().isEmpty()) return;
     // Which server (browser moveToServer): the picker shell, Move as the action.
     const QString nm = support::shortName(it->data(Qt::UserRole + 3).toString());
     const QString target = pickServer(
-        this, connections->urls(),
+        this, serverUrls(),
         tr("Move \"%1\" to which server? It becomes a server-backed project.").arg(nm),
         tr("Move to server"), tr("Move"), QStringLiteral("upload"));
     if (target.isEmpty()) return;
@@ -76,10 +76,10 @@ namespace stencil::gui {
     auto* it = list->currentItem();
     if (!it || it->data(Qt::UserRole).isNull()) return;
     if (!it->data(Qt::UserRole + 1).toString().isEmpty()) return;  // local rows only
-    if (!connections || connections->urls().isEmpty()) return;
+    if (serverUrls().isEmpty()) return;
     const QString nm = support::shortName(it->data(Qt::UserRole + 3).toString());
     const QString target =
-        pickServer(this, connections->urls(), tr("Copy \"%1\" to which server?").arg(nm));
+        pickServer(this, serverUrls(), tr("Copy \"%1\" to which server?").arg(nm));
     if (target.isEmpty()) return;
     const QString id = it->data(Qt::UserRole).toString();
     const auto cur = std::find_if(projects.begin(), projects.end(),
@@ -124,7 +124,7 @@ namespace stencil::gui {
     for (const auto& sp : remote)
       if (sp.id == id && sp.serverUrl == server) { base = sp.name.isEmpty() ? base : sp.name; break; }
     PromptSpec spec;
-    spec.title = tr("Copy to local");
+    spec.title = stencil::net::ServerClient::isPairAddress(server) ? tr("Make a local copy") : tr("Copy to local");
     spec.message = tr("Name for the local copy:");
     spec.confirmLabel = tr("Copy");
     spec.confirmIcon = QStringLiteral("copy");

@@ -107,6 +107,7 @@ namespace stencil::gui {
     if (overlays.dropZones) overlays.dropZones->hideZones();
     if (src.kind == DropSrc::NONE) return;
     event->acceptProposedAction();
+    if (!viewerRefusal(true).isEmpty()) return;   // dropped onto a host's project it only views: nothing lands
 
     // Nothing that crossed names a picture: the failure is the DRAG's, not an unreadable image's.
     if (isLinkOnlyDrag(event->mimeData(), bitmap, native)) {
@@ -132,8 +133,13 @@ namespace stencil::gui {
 
     const DropTarget where = askDropTarget(this, canvas->hasImage());
     if (where == DropTarget::CANCEL) return;
-    if (where == DropTarget::NEW_WINDOW) openNew();
-    else openHere();
+    if (where == DropTarget::NEW_WINDOW) return openNew();
+    // A guest says where the dropped image goes first (contracts/pair §6a).
+    const auto placed = incognito ? std::optional<pairTarget::Placed>(pairTarget::Placed{})
+                                  : parts.sourceOpener.placeNewImage(QString(), false);
+    if (!placed) return;
+    projectHost.docSource.pendingServerTarget = placed->address;
+    openHere();
   }
 
   // A fresh image ASSEMBLES from dust (browser ghostIn). An opacity effect must never stay on a repainting canvas; snapshot BEFORE it goes on.

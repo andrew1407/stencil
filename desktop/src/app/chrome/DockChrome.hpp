@@ -16,6 +16,9 @@ namespace stencil::gui {
 
   class MainWindow;
   class DisintegrateOverlay;
+
+  // The selected-line bar's space easing open or shut, ms (browser easeBoxHeight.js BOX_RESIZE_MS).
+  inline constexpr int SELECTED_BAR_SLOT_MS = 380;
   class DockEdgeOverlay;
 
   class DockChrome {
@@ -34,10 +37,21 @@ namespace stencil::gui {
     // Browser mainContent.js surface flight; panelVeil hides the panel so the motes ARE it.
     QPointer<gui::DisintegrateOverlay> panelSurfaceFlight(bool shouldGather, int ms, int full);
     void releasePanelVeil();
-    // Browser selectionPanel.js surfaceIn/Out.
+    // Browser panel/selectionBarMotion.js barIn/Out: particles, or a slide / growth in Sliding and Transition.
     void dustSelectedLineBarIn();
     void dustSelectedLineBarOut();
     QPoint selectedLineBarDustPoint(const QRect& barPicture, bool isClosing);
+    QRect barHome(const QPoint& editorPoint) const;
+    // The bar's space easing open or shut under it (browser selectionBarMotion.js slot); shut, the dock hides.
+    void slideSelectedLineSlot(bool open);
+    // `done` on `ctx` once the bar's space has shut, at once when none moves; `reopened` instead when a
+    // selection brings the bar back first.
+    void whenSelectedLineSettled(QObject* ctx, std::function<void()> done, std::function<void()> reopened = {});
+    void setInfoGap(bool on);   // the Image Size dock's 8px top margin, dropped while the bar is up
+    bool selectedLineClosing() const { return barSlot && barSlotClosing; }
+    int selectedLineSpace() const;   // the bar's dock height while it is up and not shutting, else 0
+    void fitSelectedLineDock();   // the dock at the bar's own height, unless its space is in motion
+    int selectedLineFit() const;   // that height
     void setChatShown(bool shouldShow, bool shouldAnimate);
     void flyFloatingChat(bool shouldShow);
     void dockChatTo(Qt::DockWidgetArea area);
@@ -84,6 +98,8 @@ namespace stencil::gui {
     QSize chatNaturalMin;
     QPointer<QGraphicsOpacityEffect> chatVeil;
     QPointer<QGraphicsOpacityEffect> panelVeil;
+    QPointer<QVariantAnimation> barSlot;   // the selected-line bar's space in motion
+    bool barSlotClosing = false;
     QPointer<QWidget> chatCover, panelCover;   // Sliding's covers (DockChromePour.cpp), dropped with the veils
     QList<QPointer<QWidget>> barsCovers;
     QPointer<QWidget> chatFrozenBody;   // the chat's body held at its photographed extent under chatCover

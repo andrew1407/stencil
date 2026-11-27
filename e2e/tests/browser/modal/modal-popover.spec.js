@@ -74,3 +74,26 @@ test.describe('modal popovers', () => {
     expect((await overlayState(page, 'settings-modal-overlay')).open).toBe(false);
   });
 });
+
+// Booted under Playwright's clock: runFor fires every timer due in the interval, so the deferred toggle a
+// stray click would have armed has run by the time the popover is read again.
+test('the console icon popovers too, and stays open past the double-click', async ({ page }) => {
+  await page.clock.install();
+  await gotoApp(page);
+  await page.dblclick('#console-btn');
+  await expect.poll(() => overlayState(page, 'console-overlay')).toMatchObject({ open: true, popover: true });
+  await page.clock.runFor(500);   // past the double-click interval a second toggle would have waited for
+  expect(await overlayState(page, 'console-overlay')).toMatchObject({ open: true, popover: true });
+  await page.keyboard.press('Escape');
+  expect((await overlayState(page, 'console-overlay')).open).toBe(false);
+  await page.click('#console-btn');
+  await expect.poll(async () => (await overlayState(page, 'console-overlay')).open).toBe(true);
+  expect((await overlayState(page, 'console-overlay')).popover).toBe(false);
+  // The prompt is a terminal line, not a form field: hovered (and unfocused) it wears no sweep or ring.
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.hover('#console-input');
+  expect(await page.evaluate(() => {
+    const s = getComputedStyle(document.getElementById('console-input'));
+    return [s.animationName, s.backgroundImage, s.boxShadow];
+  })).toEqual(['none', 'none', 'none']);
+});

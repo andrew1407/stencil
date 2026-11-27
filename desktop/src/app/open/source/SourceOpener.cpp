@@ -57,7 +57,7 @@ namespace stencil::gui {
     QWidget* over = QApplication::activeModalWidget();
     OpenImageDialog dlg(over ? over : &w, canReplaceActive(), px.width, px.height, startBlank,
                         w.settings.pageSize);
-    if (w.remote.conns() && !w.projectHost.incognito) dlg.setServerTargets(w.remote.conns()->urls());
+    const QStringList targets = offerTargets(dlg);
     w.projectHost.docSource.pendingServerTarget.clear();
     // Raised by neither toolbar half nor the idle card: the canvas stands in for the opener.
     if (!w.pop.dialogAnchor && !w.pop.dialogAnchorRect.isValid())
@@ -69,17 +69,28 @@ namespace stencil::gui {
         return opened ? openImageAnchorRect(self.data()) : QRect();
       };
     // Asked over this dialog, which stays up when it is declined (browser create-blank; user report).
-    dlg.setBlankGate([this, &dlg, over] { return !w.canvas->hasImage() || confirmReplaceWithBlank(&dlg, over); });
+    QString blankTo;
+    dlg.setBlankGate([this, &dlg, over, &blankTo] {
+      const std::optional<pairTarget::Placed> placed = placeNewImage(QString(), false, &dlg);
+      if (!placed || (!placed->fresh && w.canvas->hasImage() && !confirmReplaceWithBlank(&dlg, over))) return false;
+      blankTo = placed->address;
+      return true;
+    });
     if (w.execMaybePopover(dlg) != QDialog::Accepted) return;
     if (dlg.getOutcome() == OpenImageDialog::Outcome::BLANK) {
-      createBlankImage(dlg.blankColor(), dlg.blankWidth(), dlg.blankHeight());
+      createBlankImage(dlg.blankColor(), dlg.blankWidth(), dlg.blankHeight(), blankTo);
       return;
     }
     const QString src = dlg.source();
     if (src.isEmpty()) return;
     const OpenImageDialog::Outcome outcome = dlg.getOutcome();
     // Consumed by adoptCanvasAsLocalProject once the image lands; a new window has no session to hand it to.
-    if (outcome == OpenImageDialog::Outcome::HERE) w.projectHost.docSource.pendingServerTarget = dlg.serverTarget();
+    if (outcome == OpenImageDialog::Outcome::HERE) {
+      const auto placed = dlg.getIncognito() ? std::optional<pairTarget::Placed>(pairTarget::Placed{})
+                                             : placeNewImage(dlg.serverTarget(), !targets.isEmpty());
+      if (!placed) return;
+      w.projectHost.docSource.pendingServerTarget = placed->address;
+    }
 
     // Preview path: adopt the pixels the dialog already decoded (no re-download/seek) and honour its Crop toggle.
     // Replace keeps its own in-place path; no preview falls back to the async resolve.
@@ -118,22 +129,21 @@ namespace stencil::gui {
     }
   }
 
+  // A guest's picker names its host and starts on it; a pairing's address is never a server.
+  QStringList SourceOpener::offerTargets(OpenImageDialog& dlg) {
+    const QStringList targets = w.remote.conns() && !w.projectHost.incognito
+                                    ? pairTarget::targetUrls(w.pairing.get(), w.remote.conns()->urls()) : QStringList();
+    QStringList labels;
+    for (const QString& u : targets) labels << pairTarget::targetLabel(w.pairing.get(), u);
+    const std::optional<pairTarget::Host> host = pairTarget::joinedHost(w.pairing.get());
+    if (!targets.isEmpty()) dlg.setServerTargets(targets, labels, host && targets.contains(host->address) ? host->address : QString());
+    return targets;
+  }
+
   // "Open here" for a URL / local video: openImageHere's reset, but loaded via the async MediaLoader path.
   void SourceOpener::openSourceHere(const QString& src, int frame, bool incognito,
                                   const QStringList& fallbacks) {
-    if (!w.projectHost.incognito) {
-      if (!w.projectHost.activeProjectId.isEmpty()) w.projectHost.saveToActiveProject();
-      else w.saveSessionNow();
-    }
-    w.projectHost.activeProjectId.clear();
-    if (w.projectHost.incognito != incognito) {
-      w.projectHost.incognito = incognito;
-      w.overlays.incognito->setActive(incognito);
-      w.acts.incognito->blockSignals(true);
-      w.acts.incognito->setChecked(incognito);
-      w.acts.incognito->blockSignals(false);
-      w.projectTitle->updateProjectTitle();
-    }
+    freshEditorIn(incognito);
     openImageSource(src, frame, fallbacks, strictSources);  // async; failure is reported by MediaLoader
   }
 
@@ -174,19 +184,7 @@ namespace stencil::gui {
                                           bool cropToPage, bool cropAlbum,
                                           const QString& cropPage,
                                           const core::CropRect& cropRect) {
-    if (!w.projectHost.incognito) {
-      if (!w.projectHost.activeProjectId.isEmpty()) w.projectHost.saveToActiveProject();
-      else w.saveSessionNow();
-    }
-    w.projectHost.activeProjectId.clear();
-    if (w.projectHost.incognito != incognito) {
-      w.projectHost.incognito = incognito;
-      w.overlays.incognito->setActive(incognito);
-      w.acts.incognito->blockSignals(true);
-      w.acts.incognito->setChecked(incognito);
-      w.acts.incognito->blockSignals(false);
-      w.projectTitle->updateProjectTitle();
-    }
+    freshEditorIn(incognito);
     // Never the default page-aspect auto-crop: what was previewed is what opens.
     if (cropToPage)
       w.projectHost.docSource.pendingCrop = {QuickCropOpts::Mode::PAGE, cropAlbum, cropPage, cropRect};

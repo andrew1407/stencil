@@ -24,6 +24,7 @@ namespace stencil::gui {
   class CanvasWidget;
   class ChatSessionController;
   class Notifications;
+  class PairController;
   class PopoverHost;
   class ProjectNameBar;
   class ProjectTitleController;
@@ -59,10 +60,13 @@ namespace stencil::gui {
     std::unique_ptr<ProjectTitleController>& projectTitle;
     std::unique_ptr<ChatSessionController>& chatSession;
     std::unique_ptr<StencilFileSync>& stencilSync;
+    std::unique_ptr<PairController>& pairing;
 
     std::function<void()> refreshActions, warnInsecureConnections, updateStatusIdle,
         saveSessionNow, playImageArrival, persistSettings, newBlankImage, fitToWindow;
     std::function<QString()> pageSizeValue;
+    // True, and said as a toast, while the editor takes no edit: a viewer guest's on its host's project (pair §6b).
+    std::function<bool()> viewerRefused;
     std::function<fileStore::LayoutMeta()> currentLayoutMeta;
     std::function<double()> unitFactor;   // display units per cm
     std::function<stencil::net::ConnectionManager*()> ensureConnections;

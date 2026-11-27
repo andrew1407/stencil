@@ -57,7 +57,7 @@
       QWidget[vsRow="true"] { background: transparent; border-bottom: 1px solid %BORDER%; }
       /* The last Open Image rows carry no hairline. */
       QWidget#oiNoDivider[vsRow="true"] { border-bottom: none; }
-      QLabel[vsLabel="true"] { background: transparent; font-size: 13px; }
+      QLabel[vsLabel="true"] { background: transparent; font-size: 13px; color: %SETTINGS_LABEL%; }
       /* The copy confirmation (browser .confirm-message 16px over .vs-inline-check 14px). */
       QLabel#copyProjectQuestion { font-size: 16px; }
       QCheckBox#copyProjectLocal, QCheckBox#copyProjectIncognito { font-size: 14px; }
@@ -137,4 +137,31 @@
       }
       QTabBar::tab:hover { color: %TEXT%; }
       QTabBar::tab:selected { color: %ACCENT2%; border-bottom: 2px solid %ACCENT%; }
-
+      /* The Pairing windows (dialogs/pair/): the status band, the six-digit verification code, the codes. */
+      /* Browser .oi-tabs, as the Open Image window: no pane box, only the hairline under the strip. */
+      QTabWidget#pairTabs::pane { border: 0; border-radius: 0; border-top: 1px solid %BORDER%; top: -1px; }
+      QLabel#pairStatus { color: %TEXT%; font-weight: 600; }
+      QLabel#pairPeers, QLabel#pairHint, QLabel#pairGuestsHint, QLabel#pairNote, QLabel#pairShareCount { color: %MUTED%; }
+      /* Guests follow my editor is a plain check: no focus wash behind it (browser .pair-follow). */
+      QCheckBox#pairFollow:focus { background: transparent; }
+      /* A code to copy, never to type (PairDialog::codeDisplay): a quiet well in the text colour, no ring
+         under the pointer and no glow on focus. */
+      QLineEdit[codeDisplay="true"], QLineEdit[codeDisplay="true"]:hover:enabled, QLineEdit[codeDisplay="true"]:focus {
+        background: %BG_INFO%; color: %TEXT%; border: 1px solid %BORDER%; padding: 3px 8px;
+      }
+      QLabel#pairNote[failed="true"] { color: %DANGER%; }
+      QLabel#pairVerify { color: %TEXT%; font-family: "Menlo", "Consolas", monospace; font-size: 20px; letter-spacing: 3px; padding: 0 8px; }
+      /* A host's connected guest, as a Connections row: the card, the name, that guest's own code as a
+         monospace chip, and the icon-only trash that ends that guest alone. */
+      QFrame#pairPeerRow { border: 1px solid %BORDER%; border-radius: 8px; background: %INPUT_BG%; }
+      QLabel#pairPeerName { color: %TEXT%; }
+      QLabel#pairPeerCode {
+        color: %TEXT%; font-family: "Menlo", "Consolas", monospace; font-size: 13px; letter-spacing: 1px;
+        background: %BG_INFO%; border: 1px solid %BORDER%; border-radius: 4px; padding: 1px 6px;
+      }
+      QPushButton#pairRemoveGuest { padding: 5px 8px; border-radius: 4px; min-width: 15px; max-width: 15px; min-height: 15px; max-height: 15px; }
+      QScrollArea#pairGuestScroll, QScrollArea#pairGuestScroll > QWidget > QWidget { background: transparent; }
+      /* One open invite: its guest's caption, answer field and buttons, framed as one card. */
+      QFrame#pairInviteCard { border: none; background: transparent; }
+      QLabel#pairCardCaption { color: %MUTED%; }
+      QScrollArea#pairInviteScroll, QScrollArea#pairInviteScroll > QWidget > QWidget { background: transparent; }

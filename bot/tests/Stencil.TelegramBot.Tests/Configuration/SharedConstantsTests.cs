@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Stencil.TelegramBot.Infrastructure.Configuration;
 
 namespace Stencil.TelegramBot.Tests.Configuration;
@@ -12,6 +12,6 @@ public sealed class SharedConstantsTests
         using JsonDocument constants = JsonDocument.Parse(
             File.ReadAllText(SharedFixtures.PathOf("common", "config", "constants.json")));
         string appUrl = constants.RootElement.GetProperty("NETWORK").GetProperty("appUrl").GetString()!;
-        Assert.Equal(appUrl.TrimEnd('/'), BotOptions.DEFAULT_BROWSER_APP_URL);
+        Assert.Equal(BotOptions.DEFAULT_BROWSER_APP_URL, appUrl.TrimEnd('/'));
     }
 }

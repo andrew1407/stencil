@@ -58,3 +58,13 @@ export interface LoadPlan {
 
 export declare const waitForImage: (app: DrawingApp, opts?: { timeoutMs?: number; previous?: unknown }) => Promise<void>;
 export declare const loadImageFromFile: (app: DrawingApp, file: File, opts?: LoadImageOptions) => void;
+/** True when loadOverCurrent would write over a server project's picture. */
+/** True when the editor is a paired guest's on its host's project: a new picture leaves it (§6a). */
+export declare const onHostAsGuest: (app: DrawingApp) => boolean;
+export declare const replacesServerPicture: (app: DrawingApp) => boolean;
+/** The sentence a replace question gains when the picture is a server project's, which its peers then see. */
+export declare const SHARED_REPLACE_NOTE: string;
+/** `question`, with SHARED_REPLACE_NOTE after it when replacesServerPicture(app) and no other `address` is chosen. */
+export declare const replaceQuestion: (app: DrawingApp, question: string, opts?: { address?: string | null }) => string;
+/** A picture laid over the open project: in place, the project's name kept, and uploaded when it is server-linked, else a plain load. */
+export declare const loadOverCurrent: (app: DrawingApp, file: File, opts?: LoadImageOptions) => void;

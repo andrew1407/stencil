@@ -1,4 +1,5 @@
 import { CHANGE, changed } from '../app/changes.js';
+import { refusesEdit, viewerRefuses } from '../app/viewerLock.js';
 import { clampThickness, clampPointSize } from '../settings/limits.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 // The single/multi selection set and the ways to change it (⌘/Ctrl+Shift+click on the canvas, a
@@ -116,7 +117,7 @@ const CLAMP = Object.freeze({ thickness: clampThickness, pointSize: clampPointSi
 // the line set. A size is clamped to LIMITS, and ignored when it is no number.
 export const applyLineChange = (app, idx, prop, value, { commit = true } = {}) => {
   const line = app.lines[idx];
-  if (!line || app.compareReadOnly()) return false;
+  if (!line || (commit && viewerRefuses(app)) || app.compareReadOnly()) return false;
   const clamp = CLAMP[prop];
   if (clamp && !Number.isFinite(value)) return false;
 // A line still on the inherit fallback ('' pointColor) pins its rendered colour first.
@@ -142,7 +143,7 @@ export const setLineHidden = (app, idx, hidden) =>
 // already wearing it records nothing. '' pointColor follows the line's own colour.
 export const applyToolbarStyle = (app, idx) => {
   const line = app.lines[idx];
-  if (!line || app.compareReadOnly()) return false;
+  if (!line || refusesEdit(app)) return false;
   const want = {
     color: app.color, pointColor: app.pointColor ?? '', thickness: clampThickness(app.thickness),
     pointSize: clampPointSize(app.pointSize), style: app.style,

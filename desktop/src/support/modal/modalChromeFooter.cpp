@@ -2,10 +2,12 @@
 #include "modalChromeShared.hpp"
 
 #include <QEvent>
+#include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <algorithm>
 
 namespace stencil::gui {
 
@@ -39,6 +41,9 @@ namespace stencil::gui {
         }
         setWrapped(lines.size() > 1 || avail - firstLineW - gap < FOOTER_HINT_MIN_W);
         setLines(lines);
+        // At once, not on the next posted pass: a window's open flight photographs it right after a resize, and
+        // caught the hint squeezed into a one-word column beside the buttons (user report).
+        if (QLayout* l = host->layout()) l->activate();
       }
 
      protected:
@@ -64,6 +69,12 @@ namespace stencil::gui {
       void setWrapped(bool on) {
         if (on == wrapped) return;
         wrapped = on;
+        // On its own line the hint starts at its letters' x-height, as the browser's text-box trims it: the font's
+        // leading above them read as a taller top gap than the buttons' bottom one (user report).
+        hint->ensurePolished();
+        const QFontMetrics fm(hint->font());
+        const int lead = std::clamp(fm.ascent() - fm.xHeight(), 0, FOOTER_PAD_Y);
+        stack->setContentsMargins(PAD_X, on ? FOOTER_PAD_Y - lead : FOOTER_PAD_Y, PAD_X, FOOTER_PAD_Y);
         if (on) {
           actions->removeWidget(hint);
           actions->insertStretch(0, 1);   // the buttons pack RIGHT on a line of their own

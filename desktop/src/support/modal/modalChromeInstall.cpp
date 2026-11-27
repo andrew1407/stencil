@@ -152,6 +152,7 @@ namespace stencil::gui {
     ModalChrome chrome = installModalChrome(&dlg, spec.titleIcon, spec.title);
     auto* msg = new QLabel(spec.message, &dlg);
     msg->setObjectName(QStringLiteral("confirmMessage"));
+    msg->setTextFormat(Qt::PlainText);   // it may carry a paired peer's device or project name: data, never markup
     msg->setWordWrap(true);
     msg->setTextInteractionFlags(Qt::NoTextInteraction);
     QSizePolicy wrap(QSizePolicy::Preferred, QSizePolicy::Minimum);

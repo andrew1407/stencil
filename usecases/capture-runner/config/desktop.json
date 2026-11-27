@@ -29,6 +29,9 @@
     "projects-dropzones",
     "connect-dialog",
     "projects-server",
+    "pair-dialog",
+    "pair-viewer",
+    "pair-chat",
     "crop-dialog",
     "filter-menu",
     "compare-split",
@@ -69,7 +72,8 @@
       "drag-logo-clean",
       "theme-lens",
       "drag-color",
-      "fullscreen-strip"
+      "fullscreen-strip",
+      "pair-coedit"
     ],
     "inFps": 10,
     "fps": 10

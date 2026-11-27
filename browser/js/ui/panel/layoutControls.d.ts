@@ -13,8 +13,6 @@ export function paintVisibilityChecks(app: { showPoints: boolean; showLines: boo
 /** Both copies of each formula field: the top bar's and the context menu's. */
 export function paintFormulaFields(app: { formulaX: string; formulaY: string }): void;
 
-/** Hide the docked AND fullscreen selection panels. */
-export function hideSelectionPanels(): void;
 
 /** Put the canvas viewport back to its top-left corner. */
 export function resetViewportScroll(): void;

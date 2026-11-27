@@ -1,4 +1,8 @@
 import type { ChatRow } from './row/chatRowMenuModel.js';
+import type { DrawingApp } from '../../core/drawingApp.js';
+
+/** Either surface's Clear: a fresh conversation, or a notice saying why a paired host's transcript stays. */
+export declare const clearTranscript: (app: DrawingApp) => void;
 
 /** Keyed by row id, incremental; both surfaces call this on every log change. */
 export declare const renderChatLog: (

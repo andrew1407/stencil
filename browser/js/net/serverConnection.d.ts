@@ -51,6 +51,8 @@ export interface ServerConnectionOptions {
   fetchImpl?: typeof fetch;
   WebSocketImpl?: typeof WebSocket;
   clientId?: string;
+  /** ms each request may take (the network default); null leaves it to the transport. */
+  timeoutMs?: number | null;
 }
 
 export declare class ServerConnection {
@@ -64,6 +66,7 @@ export declare class ServerConnection {
   /** The saved credential persisted in place of `credential` (a link's session-only token). */
   persisted?: { token: string; kind: 'admin' | '' };
   clientId: string;
+  readonly timeoutMs: number | null;
   connected: boolean;
   status: ConnectionStatus;
   /** Acquire/validate a token, then verify access by listing projects. Rejects with `expired` set on a refusal. */
@@ -80,6 +83,10 @@ export declare class ServerConnection {
   fileUrl(id: string, kind: FileKind): string;
   deleteFile(id: string, kind: FileKind): Promise<null>;
   fetchFile(id: string, kind: FileKind): Promise<Blob>;
+  /** A message to a paired host's shared chat (contracts/pair §6c), its pictures in base64. */
+  postPairChat(text: string, images?: Array<{ type: string; data: string }>): Promise<unknown>;
+  /** One of a paired host's shared-chat pictures, read under caps.maxChatImageBytes; rejects with `status` 404 once the host no longer holds it. */
+  fetchPairChatImage(id: string): Promise<Blob>;
   /** A fresh session token wrapped as `<url>#token=<token>`. */
   mintInvite(): Promise<string>;
   tagRemote<T extends object>(p: T): T & { remote: true; serverUrl: string };

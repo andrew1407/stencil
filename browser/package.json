@@ -1,6 +1,6 @@
 {
   "name": "stencil",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Browser-based image annotation / drawing tool built with native ES modules and vanilla JS.",
   "type": "module",
   "private": true,
@@ -12,7 +12,7 @@
     "gen-fixtures": "node tools/genOpPlanFixtures.mjs"
   },
   "stencil": {
-    "testFloor": 5000
+    "testFloor": 6000
   },
   "devDependencies": {
     "vite": "8.2.2"

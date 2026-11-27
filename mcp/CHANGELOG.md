@@ -3,6 +3,15 @@
 The version here is the app's own; the release of Stencil as a whole it shipped in, and
 every other app's version at that release, are in the [repository changelog](../CHANGELOG.md).
 
+## [1.0.1]
+
+Shipped in Stencil 1.1.0.
+
+### Changed
+
+- The Docker image bundles the CLI 1.1.0, built without direct pairing (`-Dpair=false`): the mcp server drives the
+  CLI headless, so the WebRTC libraries are neither fetched nor linked.
+
 ## [1.0.0]
 
 Shipped in Stencil 1.0.0, the first release. A Rust Model Context Protocol server over stdio that wraps the CLI.

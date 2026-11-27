@@ -11,6 +11,13 @@ export { CHAT_ATTACHMENTS_EVENT, EDGE_MAP_SENTENCE, HISTORY_LIMIT, MAX_ATTACHMEN
   VIDEO_FRAME_COUNT, contourDataUrl, downscaleImageToDataUrl, planEditsTheImage,
   planLoadsWithoutTracing, replayMessages, splitDataUrl } from './turn.js';
 
+/** What a turn may change: the ops it may run, and what is said when its plan names another. */
+export interface TurnRefusal { note: string; ops: readonly string[]; }
+/** A paired guest's turn in a shared chat (contracts/pair §6c), judged as its answer lands; `shown()`: the editor shows
+ *  a project the host shares, the one picture of the host's the turn may see. */
+export interface PeerTurn { peer: true; judge: () => TurnRefusal; shown?: () => boolean; }
+/** A paired guest's picture (contracts/pair §6c): the model's downscaled copy, and the thumbnail its row shows. */
+export interface PeerAttachment { name: string; dataUrl: string; thumb?: string; }
 /** A queued attachment. Videos are sampled into `frames`; the bytes never reach the model. */
 export interface Attachment {
   name: string;
@@ -98,10 +105,13 @@ export interface ChatController {
   /** Retry: re-queue the drained analyze-attachments into an EMPTY queue. */
   requeueLastTurnAttachments(): void;
   /** One turn: replay → client.chat → parseOpPlan → executeOpPlan (+ the §7 continuation). */
-  send(text: string, opts?: { signal?: AbortSignal }): Promise<TurnResult>;
+  /** `refuseEdits`: why this turn may change nothing; its plan then does not run and the reason joins the reply. A paired guest's turn passes `{ peer, note, ops }`: only `ops` may run, and its text is never the user's own. */
+  send(text: string, opts?: { signal?: AbortSignal; refuseEdits?: string | TurnRefusal | PeerTurn; attachments?: PeerAttachment[] }): Promise<TurnResult>;
 }
 
 export declare const createChatController: (opts: ChatControllerOptions) => ChatController;
 export declare const CHAT_BUSY_MESSAGE: string;
+/** Prefixed to a paired guest's words as the model reads them (§6c): a new request, never an answer to the host's open card. */
+export declare const GUEST_TURN_MARK: string;
 /** The refusal of a send while a turn runs; `busy` is true. */
 export declare const chatBusyError: () => Error & { busy: true };

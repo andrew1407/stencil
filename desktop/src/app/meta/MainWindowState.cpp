@@ -50,28 +50,30 @@ namespace stencil::gui {
     // Dust plays only on the hidden<->visible edge (browser selectionPanel.js wasHidden), never on
     // repopulating.
     const core::Line* editorLine = hasImg ? canvas->selectedLine() : nullptr;
-    const bool wasBarVisible = selectedLineDock->isVisible();
+    // A bar whose space is still shutting counts as gone: a selection back opens it from where it stands.
+    const bool closing = parts.dockChrome.selectedLineClosing();
+    const bool wasBarVisible = selectedLineDock->isVisible() && !closing;
     const bool showBar = editorLine != nullptr;
     selectedLineBar->showLine(editorLine);
-    // The Image Size dock's top margin drops to 0 while the bar is up, or the browser's gap
-    // doubles.
-    if (tools.imageInfoHost)
-      if (auto* hostLay = tools.imageInfoHost->layout()) {
-        QMargins m = hostLay->contentsMargins();
-        m.setTop(showBar ? 0 : 8);
-        hostLay->setContentsMargins(m);
-      }
+    // The Image Size dock's top margin drops to 0 while the bar is up, or the browser's gap doubles; a bar whose
+    // space is shutting gives it back once hidden (DockChrome::slideSelectedLineSlot), or the page steps by it.
+    if (showBar || !selectedLineDock->isVisible()) parts.dockChrome.setInfoGap(!showBar);
     if (showBar && !wasBarVisible) {
-      selectedLineDock->setVisible(true);
-      // splitDockWidget against a hidden dock does not register, so re-affirm the stack once it is
-      // on screen. Idempotent.
-      if (tools.imageInfoDock) editor->splitDockWidget(selectedLineDock, tools.imageInfoDock, Qt::Vertical);
-      if (QLayout* l = editor->layout()) l->activate();   // the grab must see the shown bar, not a stale one
-      parts.dockChrome.dustSelectedLineBarIn();
+      if (closing) {
+        selectedLineBar->setGraphicsEffect(nullptr);
+      } else {
+        selectedLineDock->setVisible(true);
+        // splitDockWidget against a hidden dock does not register, so re-affirm the stack once it is
+        // on screen. Idempotent.
+        if (tools.imageInfoDock) editor->splitDockWidget(selectedLineDock, tools.imageInfoDock, Qt::Vertical);
+        if (QLayout* l = editor->layout()) l->activate();   // the grab must see the shown bar, not a stale one
+        parts.dockChrome.dustSelectedLineBarIn();
+      }
+      parts.dockChrome.slideSelectedLineSlot(true);
     } else if (!showBar && wasBarVisible) {
       parts.dockChrome.dustSelectedLineBarOut();
-      selectedLineDock->setVisible(false);
-    } else {
+      parts.dockChrome.slideSelectedLineSlot(false);   // hides the dock once its space has shut
+    } else if (!closing) {
       selectedLineDock->setVisible(showBar);
     }
     selPanel->setMultiSelectCount(hasImg ? canvas->selectionCount() : 0);

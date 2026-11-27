@@ -1,14 +1,14 @@
-// The two guards on the spec tree, run by `npm test` before Playwright: a test-count floor
-// (Playwright can only be asked what it runs by running it, so this counts titled `test(`
-// declarations — it catches a deleted spec, not an unexecuted one) and the runner's own
-// blind spot — every project sets its own testMatch, so a spec no project names is collected
-// by nothing and reports neither pass nor skip.
+// The guards on the spec tree, run by `npm test` before Playwright: a test-count floor (Playwright
+// can only be asked what it runs by running it, so this counts titled `test(` declarations — it
+// catches a deleted spec, not an unexecuted one), the runner's blind spot — a spec no project's
+// testMatch names reports neither pass nor skip — and a UI pin that would fail the next version bump.
 import test from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import config from '../playwright.config.js';
+import { maskVersion } from '../helpers/uiPin.js';
 
 // A floor, not a pin: raise it when the suite grows a lot; additions must never trip it.
 const TEST_FLOOR = 165;
@@ -36,4 +36,13 @@ test('test-count floor: the spec tree still declares its cases', () => {
 test('every spec is claimed by a playwright project', () => {
   const orphans = specs().filter((rel) => !config.projects.some((p) => p.testMatch.test(rel)));
   assert.deepStrictEqual(orphans, [], 'add a project testMatch in playwright.config.js, or move the spec');
+});
+
+test('no UI pin holds a literal app version, so a release bump moves none', () => {
+  const pins = fs.readdirSync(path.join(E2E, 'pins'), { recursive: true }).filter((f) => f.endsWith('.json'));
+  const nodes = pins.flatMap((f) => JSON.parse(fs.readFileSync(path.join(E2E, 'pins', f), 'utf8')).nodes
+    .map((n) => ({ f, n, masked: maskVersion(n) })));
+  assert.ok(nodes.some(({ n, masked }) => masked !== n), 'no pin holds an about line\'s version: the guard checks nothing');
+  const literal = nodes.filter(({ n, masked }) => masked.text !== n.text).map(({ f, n }) => `${f} ${n.path}: "${n.text}"`);
+  assert.deepStrictEqual(literal, [], 're-record the pins with UPDATE_PINS=1');
 });

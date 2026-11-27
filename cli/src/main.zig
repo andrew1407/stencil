@@ -14,6 +14,7 @@ const project_cli = @import("project/cli.zig");
 const llm = @import("llm.zig");
 const net = @import("net.zig");
 const logo = @import("app/logo.zig");
+const about = @import("app/about.zig");
 const report = @import("app/report.zig");
 const messages = @import("app/messages.zig");
 const child = @import("safety/child.zig");
@@ -46,8 +47,7 @@ pub fn main(init: std.process.Init) !void {
     const cli_args = argv[1..];
 
     var opts = args.parse(cli_args) catch {
-        logo.banner();
-        logo.usage();
+        logo.bannerAndUsage();
         std.process.exit(2);
     };
     // A launch URI given as the input stands for the flags it carries (contracts/launch/).
@@ -63,11 +63,8 @@ pub fn main(init: std.process.Init) !void {
     if (opts.strict_fetch or std.mem.eql(u8, strict_env, "1")) net.setStrictFetch(true);
 
     switch (args.modeOf(opts, cli_args.len, project.isStencilPath)) {
-        .usage => {
-            logo.banner();
-            logo.usage();
-            return;
-        },
+        .usage => return logo.bannerAndUsage(),
+        .version => return about.print(io) catch std.process.exit(1),
         // The console's /prompt + /llm commands seed their provider config from the
         // STENCIL_LLM_* environment (llm-contract.md §5).
         .console => |c| {
@@ -135,7 +132,9 @@ pub fn main(init: std.process.Init) !void {
 test {
     // Pull every module into the test build so their `test` blocks run.
     _ = @import("app/logo.zig");
+    _ = @import("app/about.zig");
     _ = @import("args.zig");
+    _ = @import("pair/pair.zig");
     _ = @import("core.zig");
     _ = @import("script/core.zig");
     _ = @import("core/opplan.zig");

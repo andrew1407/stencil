@@ -15,6 +15,7 @@ const edit = @import("handlers/edit.zig");
 const appearance = @import("handlers/appearance.zig");
 const browser = @import("handlers/apps/browser.zig");
 const desktop = @import("handlers/apps/desktop.zig");
+const pair = @import("handlers/pair/commands.zig");
 
 // source in (handlers/media.zig)
 pub const doUpload = media.doUpload;
@@ -50,6 +51,7 @@ pub const doConnections = connections.doConnections;
 // server projects (handlers/projects.zig, handlers/projectMeta.zig, handlers/keywords.zig)
 pub const doProjects = projects.doProjects;
 pub const doFetch = projects.doFetch;
+pub const fetchFrom = projects.fetchFrom;
 pub const doProjectColor = projectMeta.doProjectColor;
 pub const doProjectBlankColor = projectMeta.doProjectBlankColor;
 pub const doProjectDescription = projectMeta.doProjectDescription;
@@ -86,6 +88,9 @@ pub const doBrowser = browser.doBrowser;
 pub const doDesktop = desktop.doDesktop;
 pub const doDesktopSync = desktop.doDesktopSync;
 
+// direct pairing (handlers/pair/)
+pub const doPair = pair.doPair;
+
 test {
     _ = browser;
     _ = desktop;
@@ -105,4 +110,13 @@ test {
     _ = lifecycle;
     _ = edit;
     _ = appearance;
+    _ = pair;
+    _ = @import("handlers/pair/state.zig");
+    _ = @import("handlers/pair/share.zig");
+    _ = @import("handlers/pair/turn.zig");
+    _ = @import("handlers/pair/boundary.zig");
+    _ = @import("handlers/pair/chat.zig");
+    _ = @import("handlers/pair/guestTurn.zig");
+    _ = @import("handlers/pair/pictures.zig");
+    _ = @import("handlers/pair/lock.zig");
 }

@@ -75,6 +75,7 @@ namespace stencil::gui {
         &w, w.canvas, w.notify, &w.settings,
         [this] { return w.projectHost.projectBaseName(); },
         [this] { return w.currentLayoutMeta(); });
+    w.dataExport->refused = [this] { return !w.viewerRefusal(true).isEmpty(); };
     // Mirrors the browser's body.incognito-mode outline/badge.
     w.overlays.incognito = new IncognitoOverlay(w.scroll->viewport());
     // Hosted by the WINDOW, not the viewport: the browser's #global-drop-overlay covers the

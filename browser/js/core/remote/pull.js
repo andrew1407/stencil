@@ -4,7 +4,9 @@
 import { guardedFetch } from '../../net/fetchGuard.js';
 import { readBlobCapped } from '../../net/cappedBody.js';
 import { keptSource } from '../project/store/projectSources.js';
+import { normalizeKeywords } from '../project/meta/projectNaming.js';
 import { loadImageFromFile } from '../image/loadFlow.js';
+import { PROJECT_ACTION } from '../../worker/messages.js';
 
 export class RemotePull {
   constructor(app) { this.app = app; }
@@ -21,6 +23,7 @@ export class RemotePull {
       source: keptSource(src, app.imageSource),
       resource: full.project?.resource || '',
       color: full.project?.color || '',
+      blankColor: full.project?.blankColor || '',   // a blank stays a recolourable blank
       address: link.address,
       remoteId: link.remoteId,
       version: full.project?.version || link.version,
@@ -37,6 +40,26 @@ export class RemotePull {
     app.storage.store.rename(app.activeProjectId, peerName);
     app.imageBaseName = peerName;
     app.updateProjectTitle();
+  }
+
+  // The rest a peer's PUT can patch (colour, description, keywords), adopted through the store as a
+  // rename is: the record is the truth for each, and nothing is pushed back. Compared as the store keeps them.
+  adoptPeerMeta(project) {
+    this.adoptPeerName(project?.name);
+    const app = this.app;
+    const id = app.activeProjectId;
+    if (!project || id == null) return;
+    const store = app.storage.store;
+    const meta = store.getMeta(id) || {};
+    const description = String(project.description ?? '').trim();
+    const keywords = normalizeKeywords(project.keywords);
+    let changed = false;
+    if ((project.color || '') !== (meta.color || '')) { store.setColor(id, project.color || ''); changed = true; }
+    if (description !== (meta.description || '')) { store.setDescription(id, description); changed = true; }
+    if (keywords.join('\n') !== (meta.keywords || []).join('\n')) { store.setKeywords(id, keywords); changed = true; }
+    if (!changed) return;
+    app.updateProjectTitle();
+    app.tabs?.projectsChanged?.({ id, action: PROJECT_ACTION.UPDATED });
   }
 
   // The feed was down, so a peer's save then sent no event: the linked record is read once and

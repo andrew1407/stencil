@@ -42,6 +42,7 @@ export const makeEl = (tag = 'div') => {
     prepend(c) { c.parentNode = el; el.children.unshift(c); return c; },
     before(node) { const k = el.parentNode.children; k.splice(k.indexOf(el), 0, node); node.parentNode = el.parentNode; },
     after(node) { const k = el.parentNode.children; k.splice(k.indexOf(el) + 1, 0, node); node.parentNode = el.parentNode; },
+    replaceWith(node) { const k = el.parentNode.children; k.splice(k.indexOf(el), 1, node); node.parentNode = el.parentNode; el.parentNode = null; },
     remove() {
       const k = el.parentNode?.children;
       const i = k ? k.indexOf(el) : -1;

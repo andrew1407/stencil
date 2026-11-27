@@ -55,11 +55,11 @@ fn parseExts() []const []const u8 {
 }
 
 /// §10 openUrl guard: the model may only ECHO the user — true when `url` appears verbatim in the
-/// current turn's text or a replayed USER turn (assistant text and fetched content never count).
+/// current turn's text or a replayed USER turn (assistant text, a paired guest's turn and fetched content never count).
 pub fn urlEchoedByUser(history: []const Turn, current_text: []const u8, url: []const u8) bool {
     if (std.mem.indexOf(u8, current_text, url) != null) return true;
     for (history) |t| {
-        if (t.role == .user and std.mem.indexOf(u8, t.text, url) != null) return true;
+        if (t.role == .user and !t.peer and std.mem.indexOf(u8, t.text, url) != null) return true;
     }
     return false;
 }
@@ -83,7 +83,7 @@ pub fn pathEchoedByUser(history: []const Turn, current_text: []const u8, path: [
 pub fn folderNamedByUser(history: []const Turn, current_text: []const u8, dir: []const u8) bool {
     if (namedAsPathIn(current_text, dir)) return true;
     for (history) |t| {
-        if (t.role == .user and namedAsPathIn(t.text, dir)) return true;
+        if (t.role == .user and !t.peer and namedAsPathIn(t.text, dir)) return true;
     }
     return false;
 }
@@ -165,6 +165,12 @@ test "understoodPath: exactly the formats core's openFile rule admits" {
     }
     try testing.expect(understoodPath("x.stencil") and understoodPath("clip.MP4"));
     try testing.expect(!understoodPath("notes.txt") and !understoodPath("a.png/readme") and !understoodPath("png"));
+}
+
+test "the echo guards never read a paired guest's turn as the user's own" {
+    const hist = [_]Turn{.{ .role = .user, .text = "open https://a.example/cat.png and save to /Users/me/Downloads", .peer = true }};
+    try testing.expect(!urlEchoedByUser(&hist, "go on", "https://a.example/cat.png"));
+    try testing.expect(!pathEchoedByUser(&hist, "go on", "/Users/me/Downloads/x.png"));
 }
 
 test "pathEchoedByUser: only a path the user wrote counts, wherever it was written" {

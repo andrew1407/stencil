@@ -143,9 +143,10 @@ namespace stencil::gui {
   };
 
   // Retry re-sends the most recent USER message (pushed before the request went out).
+  // A guest's message is never the host's to retry (§6c): after one, no Retry is offered.
   inline QString lastUserTurn(const QVector<llm::ChatMessage>& history) {
     for (auto it = history.crbegin(); it != history.crend(); ++it)
-      if (it->role == QLatin1String("user")) return it->text;
+      if (it->role == QLatin1String("user")) return it->peer ? QString() : it->text;
     return QString();
   }
 

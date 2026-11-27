@@ -60,3 +60,27 @@ export const describeChatError = (err, settings) => {
   }
   return { kind: 'error', text: `Error: ${err?.message ?? err}` };
 };
+
+// A turn's outcome shortened for a notification balloon (a turn that lands while
+// the surface is closed must not vanish silently — both surfaces toast it).
+export const CHAT_TOAST_CHARS = 90;
+// A SPOKEN prompt is echoed back far shorter: 90 characters of a dictated paragraph made the
+// balloon a wall of text over the canvas (user report).
+export const SPOKEN_ECHO_CHARS = 34;
+export const truncateForToast = (text, max = CHAT_TOAST_CHARS) =>
+  (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+// What the "Sent" balloon shows of a spoken prompt: its opening words, on ONE line
+// (dictation carries no newlines of its own, but a composer's typed prefix can).
+export const spokenEcho = (text) =>
+  truncateForToast(String(text ?? '').replace(/\s+/g, ' ').trim(), SPOKEN_ECHO_CHARS);
+
+// Returns null when nothing should be said — an abort is the user's own doing.
+export const closedTurnToast = (res) => {
+  if (!res || res.kind === 'abort' || res.kind === 'shared') return null;
+  if (res.kind === 'busy') return { text: res.text, type: 'info' };
+  if (!res.ok) return { text: truncateForToast(`Assistant failed — ${res.error?.message ?? res.text ?? ''}`), type: 'fail' };
+  const made = res.entry?.results?.length || 0;
+  const images = made ? ` (${made} image${made === 1 ? '' : 's'})` : '';
+  // The reply as the transcript shows it, so a wordless turn says something here too.
+  return { text: truncateForToast(`Assistant finished${images} — ${settledReplyText(res.entry)}`), type: 'ok' };
+};

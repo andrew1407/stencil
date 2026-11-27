@@ -44,10 +44,10 @@ namespace stencil::gui {
       };
     };
 
-    // The icons a click opens a dialog with: the popover's set, but the chat, and crop. A popover
+    // The icons a click opens a dialog with: the popover's set, but the chat and the console, and crop. A popover
     // still up unwinds first, so the full window opens once its loop has returned.
     QSet<QAction*> dialogs = w.pop.dialogActions;
-    dialogs.remove(w.acts.chat);
+    for (QAction* nonDialog : {w.acts.chat, w.acts.console}) dialogs.remove(nonDialog);
     dialogs.insert(w.acts.crop);
     for (QToolButton* icon : icons) {
       QAction* act = icon->defaultAction();

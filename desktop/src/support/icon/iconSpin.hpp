@@ -3,7 +3,8 @@
 // to a CLICK - the browser twin is css/animations/icon/click.css, and the timing is rotate-cw's.
 // Qt has no CSS animation, so each frame re-renders the pixmap the button already wears, turned
 // about its own centre into a box of the SAME size (QPixmap::transformed would grow it and the
-// glyph would appear to pulse). Q_OBJECT-free so a test target needs no extra source.
+// glyph would appear to pulse). Q_OBJECT-free; its end re-inks through the hover runner (iconMotion.hpp).
+#include "iconMotion.hpp"
 #include "motionPrefs.hpp"
 
 #include <QAbstractButton>
@@ -51,6 +52,9 @@ namespace stencil::support {
       if (!guard) return;
       guard->setIcon(rest);
       guard->setProperty(SPINNING_PROPERTY, false);
+      // `rest` may be a hover pose with no greyed variant and the click may have greyed the button:
+      // the hover runner re-inks the glyph standing, as it does on any enabled change.
+      if (gui::IconMotionRunner* live = gui::icm::runnerOf(guard)) live->refresh();
     });
     turn->start(QAbstractAnimation::DeleteWhenStopped);
   }

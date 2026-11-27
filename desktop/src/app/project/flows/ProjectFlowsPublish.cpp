@@ -9,6 +9,7 @@
 #include "RemoteSession.hpp"
 #include "RemoteSyncController.hpp"
 #include "ServerClient.hpp"
+#include "PairTarget.hpp"
 
 // Publishing to a server: the incognito session, or a new server project (browser remoteSync.js).
 
@@ -49,6 +50,7 @@ namespace stencil::gui {
   // createRemoteProject (remoteSync.js).
   void ProjectFlows::createServerProject(const QString& serverUrl, const QString& name,
                                        std::function<void()> onLinked) {
+    if (const QString why = pairTarget::viewerRefusal(w.pairing.get(), serverUrl); !why.isEmpty()) return w.notify->info(why);
     stencil::net::ServerClient* c = w.remote.session->requireClient(serverUrl);
     if (!c) return;
     const bool hasImage = w.canvas->hasImage();

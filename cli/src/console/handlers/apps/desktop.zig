@@ -2,6 +2,7 @@
 //! the desktop app — a server project by `stencil://` link, else as a `.stencil` file — and link
 //! that file so both apps edit it live (remoteEvents/fileLink.zig).
 const std = @import("std");
+const pair = @import("../../../pair/pair.zig");
 const logo = @import("../../../app/logo.zig");
 const msg = @import("../../../app/messages.zig");
 const child = @import("../../../safety/child.zig");
@@ -31,7 +32,7 @@ pub fn doDesktopWith(session: *Session, io: std.Io, arg: []const u8, launcher: L
         } else return logo.err(msg.desktop_usage, .{word});
     }
     if (!session.hasImage()) return ui.noImage();
-    if (session.hasRemote()) {
+    if (session.hasRemote() and !pair.isPairAddress(session.remote_url.?)) {
         const url = try launch.schemeUrl(session.gpa, .{ .url = session.remote_url.?, .id = session.remote_id.?, .version = session.remote_version }, incognito);
         defer session.gpa.free(url);
         try open(session, io, url, incognito, launcher);

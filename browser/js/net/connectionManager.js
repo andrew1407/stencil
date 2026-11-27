@@ -1,17 +1,7 @@
 // The set of servers one editor session is connected to, plus the expired-credential set
 // the Servers UI shows as rows offering Reconnect. URL + status rules: ./urlRules.js.
-import { normalizeUrl, parseInviteUrl } from './urlRules.js';
+import { normalizeUrl, parseInviteUrl, isPairAddress, allFailed, pairRefusal } from './urlRules.js';
 import { ServerConnection } from './serverConnection.js';
-
-// Nothing connected. A lone failure is rethrown as it stands — its `expired`/`status` are
-// what the Servers UI reads; several are joined, and `expired` only if every one was.
-const allFailed = (failures) => {
-  if (failures.length === 1) return failures[0];
-  const err = new Error(failures.map((e) => (e && e.message) || String(e)).join('; '));
-  err.expired = failures.every((e) => e && e.expired);
-  err.errors = failures;
-  return err;
-};
 
 export class ConnectionManager {
   #fetch; #WS; #onChange;
@@ -29,8 +19,15 @@ export class ConnectionManager {
   // URLs the user disconnected this session: the saved set drops them, and only them.
   #forgotten = new Set();
   constructor({ fetchImpl, WebSocketImpl, onChange } = {}) {
-    this.#fetch = fetchImpl; this.#WS = WebSocketImpl;
+    this.#fetch = fetchImpl;
+    this.#WS = WebSocketImpl;
     this.#onChange = onChange ?? (() => {});
+  }
+
+  // Every status change of `conn` reaches the manager's listener.
+  #watch(conn) {
+    conn._onStatus = () => this.#onChange({ type: 'status', connection: conn });
+    return conn;
   }
 
   get urls() { return Array.from(this.#conns.keys()); }
@@ -47,10 +44,10 @@ export class ConnectionManager {
   get reconnectable() { return this.#conns.size > 0 || this.#expired.size > 0 || this.#lastSet.length > 0; }
   // The ORIGINAL credential persists — a minted session token dies with the server — unless the
   // connection was opened with a `saved` one to keep. Expired sessions are included: the saved URL
-  // must survive a dead token.
+  // must survive a dead token. A pairing's connection dies with its link and is never saved.
   snapshot() {
     return [
-      ...this.connections.map((c) => {
+      ...this.connections.filter((c) => !isPairAddress(c.url)).map((c) => {
         const kept = c.persisted ?? { token: c.credential || '', kind: c.credentialKind };
         return kept.kind === 'admin' ? { url: c.url, token: kept.token, kind: 'admin' } : { url: c.url, token: kept.token };
       }),
@@ -63,11 +60,19 @@ export class ConnectionManager {
   adoptExpired({ url, token = '', kind = '' } = {}) {
     const norm = normalizeUrl(url);
     if (this.#conns.has(norm) || this.#expired.has(norm)) return this;
-    const conn = new ServerConnection(norm, { token, kind, fetchImpl: this.#fetch, WebSocketImpl: this.#WS });
-    conn._onStatus = () => this.#onChange({ type: 'status', connection: conn });
+    const conn = this.#watch(new ServerConnection(norm, { token, kind, fetchImpl: this.#fetch, WebSocketImpl: this.#WS }));
     conn._setStatus('expired');
     this.#expired.set(norm, conn);
     this.#onChange({ type: 'expired', connection: conn });
+    return this;
+  }
+  // A connection already shaken hands over its own transport (a pairing's tunnel), made live as is.
+  adopt(conn) {
+    if (this.#conns.has(conn.url)) return this;
+    this.#watch(conn);
+    conn.onEvent((msg, c) => this.#onChange({ type: 'event', message: msg, connection: c }));
+    this.#conns.set(conn.url, conn);
+    this.#onChange({ type: 'connect' });
     return this;
   }
   // has() answers "is there a USABLE connection here" — an expired one is not.
@@ -79,7 +84,7 @@ export class ConnectionManager {
     return this.#conns.get(norm) || this.#expired.get(norm)
         || this.#reconnecting.get(norm) || null;
   }
-  get last() { const u = this.urls; return u.length ? this.#conns.get(u[u.length - 1]) : null; }
+  get last() { return [...this.#conns.values()].at(-1) ?? null; }
 
   // A URL string, {url, token}, or an array of either; already-connected urls are no-ops.
   // The handshakes run together and each stands alone: only an all-failed batch throws.
@@ -87,24 +92,26 @@ export class ConnectionManager {
     const items = Array.isArray(spec) ? spec : [spec];
     const pending = [];
     const joined = [];
+    const paired = [];
     for (const item of items) {
       const { url, token, kind, saved } = typeof item === 'string' ? { url: item, token: '' } : (item || {});
       // An explicitly supplied token wins over the invite fragment's.
       const inv = parseInviteUrl(url);
       const norm = normalizeUrl(inv.url);
+      if (isPairAddress(norm)) { paired.push(norm); continue; }
       this.#forgotten.delete(norm);
       if (this.#conns.has(norm) || pending.some((p) => p.norm === norm)) continue;
       if (this.#inflight.has(norm)) { joined.push(this.#inflight.get(norm)); continue; }
-      const conn = new ServerConnection(norm, {
+      const conn = this.#watch(new ServerConnection(norm, {
         token: token || inv.token, kind, fetchImpl: this.#fetch, WebSocketImpl: this.#WS,
-      });
-      conn._onStatus = () => this.#onChange({ type: 'status', connection: conn });
+      }));
       // `saved` is the credential to keep on disk: this one lives for the session only.
       if (saved) conn.persisted = { token: saved.token || '', kind: saved.kind || '' };
       const shake = conn.handshake();
       this.#inflight.set(norm, shake);
       pending.push({ norm, conn, shake });
     }
+    if (paired.length && paired.length === items.length) throw pairRefusal(paired[0]);
     const settled = await Promise.allSettled(pending.map((p) => p.shake));
     const failures = [];
     // Adopted in the order asked for, not the order they answered, so the rows keep it.
@@ -141,22 +148,22 @@ export class ConnectionManager {
 
   disconnect(url) {
     let target;
-    if (url == null) { const k = this.knownUrls; target = k[k.length - 1]; }
+    if (url == null) { const k = this.knownUrls.filter((u) => !isPairAddress(u)); target = k[k.length - 1]; }
     else target = normalizeUrl(url);
     this.#inflight.delete(target);
-    if (target) this.#forgotten.add(target);
+    if (target && !isPairAddress(target)) this.#forgotten.add(target);
     const conn = target && (this.#conns.get(target) || this.#expired.get(target));
     if (conn) { conn.close(); this.#conns.delete(target); this.#expired.delete(target); }
     this.#onChange({ type: 'disconnect' });
     return this;
   }
 
+  // A pairing's connection is its session's to close (contracts/pair §7): Reconnect all and a bare disconnect leave it.
   disconnectAll() {
-    for (const url of this.knownUrls) this.#forgotten.add(url);
-    for (const c of this.#conns.values()) c.close();
-    for (const c of this.#expired.values()) c.close();
-    this.#conns.clear();
-    this.#expired.clear();
+    for (const url of this.knownUrls) if (!isPairAddress(url)) this.#forgotten.add(url);
+    for (const held of [this.#conns, this.#expired]) {
+      for (const [url, c] of held) if (!isPairAddress(url)) { c.close(); held.delete(url); }
+    }
     this.#inflight.clear();
     this.#onChange({ type: 'disconnect' });
     return this;

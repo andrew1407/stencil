@@ -4,7 +4,7 @@
   "units": "Lengths and origins are in the 24x24 viewBox user units every glyph is drawn on, so they scale with the rendered icon. Angles are degrees, positive = clockwise on screen (SVG y-down). Durations are milliseconds.",
   "trigger": {
     "on": "pointer hover of the CONTROL that holds the glyph (button, .btn-icon, .btn-icon-text, .idle-create-btn, .coord-tab, .pill-toggle, .accent-dd-trigger, .accent-dd-opt, .name-edit-btn, .project-menu-item, .ctx-item)",
-    "disabled": "INCLUDED. A greyed control still answers the pointer — it shows its tooltip and its disabled reason (browser layout.css keeps pointer-events on it for exactly that) — and the glyph is what the pointer is on. Freezing it made the control read as a dead area rather than as one that cannot act right now: the motion says what it WOULD do, the grey says it cannot yet. Qt: do not gate on isEnabled().",
+    "disabled": "INCLUDED. A greyed control still answers the pointer — it shows its tooltip and its disabled reason (browser layout.css keeps pointer-events on it for exactly that) — and the glyph is what the pointer is on. Freezing it made the control read as a dead area rather than as one that cannot act right now: the motion says what it WOULD do, the grey says it cannot yet. Qt: do not gate on isEnabled(). The exception is a design marked `whenDisabled: \"still\"`, which holds its rest glyph: check, where a tick drawing itself on a greyed Select all claims an accept that cannot happen (user report).",
     "excluded": [
       ".is-loading — the busy spinner already owns the glyph's transform",
       ".swapping — a face mid-swap already owns it",
@@ -47,7 +47,7 @@
     "to": "hold only — the pose held while hovered.",
     "keyframes": "settle only — [{ at: percent, ...pose }], `at` ascending from 0 to 100.",
     "dashArray": "settle only — stroke-dasharray (view-box units) the part needs for a dashOffset draw-on.",
-    "pose": "any of translate [x,y], rotate, scale, scaleX, scaleY, skewX, rotateX (needs `perspective`), dashOffset. Absent = identity."
+    "pose": "any of translate [x,y], rotate, scale, scaleX, scaleY, skewX, rotateX (needs `perspective`), dashOffset, opacity (the stroke's, 0–1; a part hidden at rest sits in a `<g stroke-opacity=\"0\">` and rests at 0). Absent = identity."
   },
   "icons": {
     "chevron-up": {
@@ -140,6 +140,7 @@
     "check": {
       "action": "accept / confirm",
       "mode": "settle",
+      "whenDisabled": "still",
       "note": "the tick draws itself, the way you'd write it — unhurried (2× the old 320ms, user decision)",
       "parts": [
         {
@@ -712,7 +713,7 @@
       ]
     },
     "save": {
-      "action": "save project (.stencil)",
+      "action": "download project (.stencil)",
       "mode": "settle",
       "note": "the disk slides up into place from below, the way a save writes UP into the project list — the one settle that does NOT overshoot: a disk seating itself never bounces",
       "parts": [
@@ -1518,6 +1519,50 @@
             {
               "at": 100,
               "scale": 1
+            }
+          ]
+        }
+      ]
+    },
+    "peers": {
+      "action": "pairing — co-edit directly with another Stencil",
+      "mode": "settle",
+      "note": "the two corner nodes swell while each curved arrow draws itself from its node round to its head, the top one first — the exchange going both ways",
+      "parts": [
+        {
+          "hook": "ic-node",
+          "durationMs": 400,
+          "easing": "cubic-bezier(0.4, 0, 0.2, 1)",
+          "originSelf": true,
+          "keyframes": [
+            {
+              "at": 0,
+              "scale": 1
+            },
+            {
+              "at": 45,
+              "scale": 1.2
+            },
+            {
+              "at": 100,
+              "scale": 1
+            }
+          ]
+        },
+        {
+          "hook": "ic-arrow",
+          "durationMs": 600,
+          "stagger": 167,
+          "easing": "cubic-bezier(0.33, 1, 0.68, 1)",
+          "dashArray": 18,
+          "keyframes": [
+            {
+              "at": 0,
+              "dashOffset": 18
+            },
+            {
+              "at": 100,
+              "dashOffset": 0
             }
           ]
         }

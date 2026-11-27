@@ -17,6 +17,17 @@
 
 namespace stencil::gui {
 
+  namespace {
+    // The gold server / host mark before the name, shown by ProjectTitleController (browser #project-remote-badge).
+    QLabel* remoteBadge(QWidget* parent) {
+      auto* badge = new QLabel(parent);
+      badge->setObjectName("projectRemoteBadge");
+      badge->setFixedSize(13, 13);
+      badge->hide();
+      return badge;
+    }
+  }  // namespace
+
   // Project name field + inline-rename ✓/✗ (browser topbar): ✓ only for a changed, valid (non-
   // empty, ≤80, unique) name.
   void ToolbarBuilder::buildProjectNameGroup(QToolBar* tbName) {
@@ -25,8 +36,8 @@ namespace stencil::gui {
     w.nameBar.group = new QWidget(&w);
     auto* nameLay = new QHBoxLayout(w.nameBar.group);
     nameLay->setContentsMargins(0, 0, 0, 0);
-    // Browser twin: .project-name-field's `gap`.
-    nameLay->setSpacing(8);
+    nameLay->setSpacing(8);   // browser .project-name-field's gap
+    nameLay->addWidget(w.nameBar.remoteBadge = remoteBadge(w.nameBar.group));
     w.nameBar.field = new QLineEdit(w.nameBar.group);
     w.nameBar.field->setObjectName("projectNameField");   // theme.cpp: no hover ring on a title
     w.nameBar.field->setPlaceholderText("No project");

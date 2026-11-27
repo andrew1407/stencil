@@ -26,7 +26,10 @@ namespace stencil::gui {
     int ptIdx1 = -1;    // dragged point (POINT) / grabbed segment endpoint 1
     int ptIdx2 = -1;    // grabbed segment endpoint 2 (SEGMENT / LINE fallback)
     core::Point start;  // image-space cursor at gesture start
-    std::vector<core::Point> orig;  // snapshot of the line's points at start
+    std::vector<core::Point> orig;  // snapshot of the line's points at start (a SEGMENT's: at its last Shift switch)
+    std::vector<core::Point> began; // a SEGMENT's points at its start, which a cancel puts back
+    core::Point last;               // image-space cursor at the last move
+    bool shifted = false;           // SEGMENT: Shift held at the last move, so the whole line went
     std::vector<std::pair<int, std::vector<core::Point>>> multiOrig;
     bool moved = false;             // any motion happened (gate history)
     QPoint lastPanPos;              // last cursor pos during a pan (GLOBAL space)

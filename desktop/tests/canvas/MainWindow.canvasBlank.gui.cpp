@@ -1,4 +1,5 @@
-// MainWindow GUI e2e — The blank image card: its hover shimmer, and that it is the only click target.
+// MainWindow GUI e2e — The blank image card: its hover shimmer, and that it is the only click target; a
+// blank recoloured its own colour is left as it is.
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../MainWindow.gui.hpp"
 
@@ -184,6 +185,22 @@ class MainWindowGuiTest : public QObject {
     beat();
   }
 
+
+  // Picking a blank's own colour again changes nothing: no redraw, and so no picture re-sent to a server.
+  void recolouringABlankItsOwnColourChangesNothing() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    win.resize(1000, 760);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    win.parts.sourceOpener.createBlankImage(QColor("#336699"), 200, 150);
+    QTRY_VERIFY(win.canvas->hasImage());
+    const qint64 shown = win.canvas->getImage().cacheKey();
+    win.projectHost.flows.applyBlankColor(QColor("#336699"));
+    QCOMPARE(win.canvas->getImage().cacheKey(), shown);
+    win.projectHost.flows.applyBlankColor(QColor("#ff0000"));
+    QTRY_VERIFY(win.canvas->getImage().cacheKey() != shown);
+    QCOMPARE(win.canvas->getImage().pixelColor(5, 5), QColor("#ff0000"));
+  }
 };
 
 QTEST_MAIN(MainWindowGuiTest)

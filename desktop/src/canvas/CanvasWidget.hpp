@@ -98,6 +98,8 @@ namespace stencil::gui {
     void setLineHidden(int idx, bool hidden);         // a hidden line is kept, neither painted nor hit
     void deleteSelectedLine();
 
+    // The pointer gesture in flight let go unfinished: a drag's lines back where it took them, nothing to commit.
+    void cancelGesture();
     bool getIsDrawing() const { return isDrawing; }
     void setHoldDrawDelay(int ms);   // the hold-to-draw dwell (browser holdDraw.js)
     int holdDrawDelay() const { return hold.delayMs; }
@@ -123,8 +125,7 @@ namespace stencil::gui {
     void panBy(int dx, int dy, bool fast);          // drag pan, widget-space px
     void fitRequested();                            // double-click fit
     void zoomAtCursor(int dir, const QPoint& posInWidget, bool fast);
-    // Trackpad pinch: a continuous factor about the cursor.
-    void zoomByFactorAt(double factor, const QPoint& posInWidget);
+    void zoomByFactorAt(double factor, const QPoint& posInWidget);   // trackpad pinch, about the cursor
     void zoomToRect(const QRectF& imageRect);       // image-space rect
    public slots:
     void startDrawingMode();
@@ -218,8 +219,7 @@ namespace stencil::gui {
     CanvasGesture gesture;
     HoldGlue hold;
     IdleCard idle{this};
-    // Debounced so a wheel burst is one undo step (browser saveHistory debounce, DEBOUNCE.editCommitMs).
-    QTimer editCommitTimer;
+    QTimer editCommitTimer;   // a wheel burst as one undo step (browser saveHistory, DEBOUNCE.editCommitMs)
     // Every route that adds a point hands it to strokeFx; fxTimer repaints while any is moving.
     stroke::Fx strokeFx;
     mutable LineBounds bounds;

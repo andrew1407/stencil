@@ -13,6 +13,20 @@ stencil_headless_test(stencil_notifications_headless
     resources/app.qrc
   LIBS Qt6::Widgets Qt6::Svg ${STENCIL_NOTIFY_LIBS})
 
+# A toast dismissed while Sliding pours it in: its entrance's picture ends, the exit pours, nothing stays.
+# On the minimal platform, where Sliding plays.
+stencil_headless_test(stencil_toastpour_headless
+  SOURCES ${STENCIL_DUSTKIT_SOURCES}
+    src/support/genie/stripPaint.cpp
+    src/support/genie/GenieGhost.cpp
+    ${STENCIL_DISINTEGRATE_SOURCES}
+    tests/support/notify/toastPour.headless.cpp ${STENCIL_NOTIFY_SOURCES}
+    src/support/logo/logoStageRules.cpp src/support/logo/logoStageConfig.cpp
+    src/support/icon/iconSet.cpp
+    ${STENCIL_MODALREVEAL_SOURCES}
+    resources/app.qrc
+  LIBS Qt6::Widgets Qt6::Svg ${STENCIL_NOTIFY_LIBS})
+
 # The notice channel: toasts by default, the OS sink while it accepts, toasts when it declines.
 stencil_headless_test(stencil_notifychannel_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
@@ -131,10 +145,10 @@ stencil_headless_test(stencil_modalbackdrop_headless
   SOURCES tests/support/modal/modalBackdrop.headless.cpp src/support/modal/ModalBackdrop.cpp
   LIBS stencil_core Qt6::Widgets)
 
-# The keyword chips' clocks (dialogs/meta/keywords/chipClocks.hpp over motion.json's CHIP_DUST_* and
+# The keyword chips' clocks (support/dust/chipClocks.hpp over motion.json's CHIP_DUST_* and
 # CHIP_ENTER_*).
 stencil_headless_test(stencil_chipclocks_headless
-  SOURCES tests/dialogs/meta/keywords/chipClocks.headless.cpp resources/app.qrc
+  SOURCES tests/support/dust/chipClocks.headless.cpp resources/app.qrc
   LIBS Qt6::Core)
 
 # The keywords FIELD (dialogs/KeywordChips), with its browser twin's parse and addTo cases.

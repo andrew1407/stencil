@@ -8,6 +8,7 @@ const ui = @import("../ui.zig");
 const inert = @import("../render/inert.zig");
 const Session = @import("../session.zig").Session;
 const adoptServerLayout = @import("push.zig").adoptServerLayout;
+const pairBoundary = @import("../handlers/pair/boundary.zig");
 
 /// What to do with one incoming project event for the active project. Kept pure (no I/O,
 /// no session) so the live-edit decision is unit-tested without a socket or a server.
@@ -41,7 +42,8 @@ pub const max_events_per_poll = 64;
 /// Drain pending project events and act on ones touching the active project: auto-pull a peer's
 /// newer edit, reflect name/colour changes, or warn rather than clobber unsynced local edits.
 pub fn pollEvents(session: *Session, io: std.Io) bool {
-    if (session.events == null) return false;
+    const paired = pairBoundary.poll(session, io);
+    if (session.events == null) return paired;
     const now = std.Io.Clock.real.now(io).toMilliseconds();
     var printed = false;
     for (0..max_events_per_poll) |_| {
@@ -82,7 +84,7 @@ pub fn pollEvents(session: *Session, io: std.Io) bool {
             },
         }
     }
-    return printed;
+    return printed or paired;
 }
 
 /// Refresh the active project's displayed name + colour from a peer's metadata change; the colour is

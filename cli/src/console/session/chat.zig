@@ -5,20 +5,40 @@ const llm = @import("../../llm.zig");
 
 /// Drop every saved conversation turn (the `/chat clear` local half; §12).
 pub fn clearChat(self: *Session) void {
-    for (self.chat_history.items) |t| self.gpa.free(t.text);
+    for (self.chat_history.items) |t| freeTurn(self, t);
     self.chat_history.clearRetainingCapacity();
+}
+
+/// Whether the conversation rides the project (§12 `/chat on`): never while this console shares it
+/// with paired guests (pair-contract §6c), which stores the shared chat nowhere.
+pub fn chatStored(self: *const Session) bool {
+    return self.chat_on and !self.pair.chat_share;
 }
 
 /// Append one conversation turn (owned copy of `text`), trimming the history to the
 /// most recent 32 turns (the §7/§12 bound) — the same pattern ask_options uses.
 pub fn appendChatTurn(self: *Session, role: llm.ChatRole, text: []const u8) !void {
-    const dup = try self.gpa.dupe(u8, text);
-    errdefer self.gpa.free(dup);
-    try self.chat_history.append(self.gpa, .{ .role = role, .text = dup });
-    while (self.chat_history.items.len > llm.max_chat_messages) {
-        self.gpa.free(self.chat_history.items[0].text);
-        _ = self.chat_history.orderedRemove(0);
-    }
+    return append(self, .{ .role = role, .text = text });
+}
+
+/// A paired guest's message (pair-contract §6c): replayed as a user turn, never the user's own words.
+pub fn appendGuestTurn(self: *Session, text: []const u8, by: []const u8) !void {
+    return append(self, .{ .role = .user, .text = text, .peer = true, .by = by });
+}
+
+fn freeTurn(self: *Session, t: llm.Turn) void {
+    self.gpa.free(t.text);
+    self.gpa.free(t.by);
+}
+
+fn append(self: *Session, turn: llm.Turn) !void {
+    var kept = turn;
+    kept.text = try self.gpa.dupe(u8, turn.text);
+    errdefer self.gpa.free(kept.text);
+    kept.by = try self.gpa.dupe(u8, turn.by);
+    errdefer self.gpa.free(kept.by);
+    try self.chat_history.append(self.gpa, kept);
+    while (self.chat_history.items.len > llm.max_chat_messages) freeTurn(self, self.chat_history.orderedRemove(0));
 }
 
 /// Replace the whole history with `turns` (a §12 restore), taking ownership of the

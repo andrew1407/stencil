@@ -49,7 +49,8 @@ reach into them include them. The document state lives in `CanvasScene` (`core::
 | `src/dialogs/` | a folder per window, one dialog per file, plus `ScriptEditorWidget` and `ScriptMenuPanel` | every prompt and choice goes through `promptModal` / `chooseModal`, never `QInputDialog` / `QMessageBox`; the native file picker (`QFileDialog`) and the non-native `QColorDialog` inside the reveal helper are the exempt pickers; a menu-hosted panel reuses the window's widgets |
 | `src/llm/` | `dock/` and `panel/` (chat surfaces), `client/` (`LlmClient`, `QtLlmTransport`, `SessionKey`), `plan/` (registry, typed plan mapping, executor) | plans validate in `core/opplan` before execution; `plan/` only maps core's result to typed actions; the executor calls the toolbar's appliers |
 | `src/io/` | `fileStore` (settings, projects, autosave, `.stencil`), `mediaLoader`, `mediaTypes` (suffix and header sniffers) | QtCore-only serialization; `MediaLoader` decodes on the pool and answers only from the event loop |
-| `src/net/` | `serverClient` (REST + `ConnectionManager`), `LiveFeed` (the read-only events subscription), `connectionStore`, `fetchGuard`, `blockedRanges`, `httpStatus` | `fetchGuard` is the one SSRF guard, a port of `cli/src/net.zig`, judging every address by `net/blockedRanges.json`; tokens never go in `QSettings` |
+| `src/net/` | `serverClient` (REST + `ConnectionManager`), `RequestTransport` (how its requests leave: `QnamTransport`, or a pairing's tunnel), `LiveFeed` (the read-only events subscription), `connectionStore`, `fetchGuard`, `blockedRanges`, `httpStatus` | `fetchGuard` is the one SSRF guard, a port of `cli/src/net.zig`, judging every address by `net/blockedRanges.json`; tokens never go in `QSettings` |
+| `src/net/pair/` | direct pairing, a port of `browser/js/net/pair/` over `common/config/pair.json`: the wire (`PairFrames`, `PairReassembler`), links (`PairLink`, the loopback pair), `PairEndpoint`, the guest's `PairTunnel`, `PairSession`, and `PairSignaling` (the radio seams); `host/` the host's `PairHostStore`, `PairResponder` and `PairHost`; `rtc/` the codes (`PairCodes`, unpacked by `CappedInflate`) and the WebRTC body (`RtcLink`, `RtcHandshake`, `RtcInvite`, and `RtcThreading`, mbedTLS's locks); `PairController`, `PairFollow` (following the host's editor), `PairTarget` (the host as a place for new work) and `TurnLogin` (the session's TURN login) in `src/app/pair/`, `PairChat` (the §6c entries) here and `ChatShare` (the shared chat over the window's one chat) in `src/app/chat/`, the windows in `src/dialogs/pair/` | no widget; every number and word comes from `pair.json` through `PairConfig.hpp`; libdatachannel is reached only by `rtc/`, which `cmake/StencilPairRadios.cmake` compiles into the app and its own suites alone, everything else through `PairSignaling` |
 | `src/support/` | a folder per shared concern (`theme/`, `skin/` for what every session skin shares, `webcore/`, `aqua/`, `sheets/` for the per-widget style sheets, `process/` for a child's environment), the session switches `motionPrefs.hpp` / `skinPrefs.hpp`, `rowWork.hpp` (the pool helpers), the platform helpers | QSS text lives here only, a caller passing `setStyleSheet` what a `support::…Sheet` returns; a platform helper is one declaration with a body per OS |
 | `resources/` | `app.qrc`: per-feature `.qss` under `qss/app/`, the `qss/webcore/` and `qss/aqua/` overlays, the shared config JSON as aliases | shared tables are aliased from `common/config/`, never copied; sheet pieces load in the one order `stylesheetPieces` (`support/theme/themeStylesheet.cpp`) lists |
 | `packaging/` | plist template, `.desktop`, mime xml, `mkicon.cpp` | nothing binary committed; every icon is rasterised from `common/icons/favicon.svg` |
@@ -92,6 +93,17 @@ classDiagram
     ChatSessionController o-- ChatMessage : chatHistory
     ChatSessionController ..> SessionKey : read per request
     ConnectionManager *-- ServerClient : clients
+    ServerClient *-- RequestTransport : transport
+    RequestTransport <|.. QnamTransport : http(s)
+    PairTunnel ..> RequestTransport : builds the body a paired client sends by
+    MainWindow *-- PairController : pairing
+    PairController o-- PairSession : current
+    PairLink <|-- RtcLink : WebRTC
+    PairController ..> PairSignaling : invites, answers
+    PairController *-- PairFollow : leads or follows
+    PairSession *-- PairHost : as host
+    PairSession *-- PairTunnel : its own or a guest's
+    PairHost --> PairHostStore : answers from
     ServerClient --> ServerProject : lists, gets
     Project --> ProjectFileData : bundles as .stencil
     ChatMessage --> OpPlan : reply parses to
@@ -117,11 +129,19 @@ classDiagram
 | `ScriptBuffer` | The one `.stc` both script hosts edit, and whether a link delivered it (until the user changes it) | Process-wide; never persisted | `ScriptEditorWidget`, `ScriptHost`'s run rules |
 | `LaunchOptions` | Parsed argv or a `stencil://` link | `main.cpp`, consumed once by `applyLaunchOptions` | `MediaLoader`, `openServerLaunch` |
 | `ConnectionManager` | The live `ServerClient`s and the bases the user disconnected; `changed()` persists the live ones plus every saved one not forgotten | `RemoteSession`, created on first use (`ensureConnections`) | `connectionStore`, `RemoteSession` |
-| `ServerClient` | One REST connection: base, bearer token, credential kind, status | `ConnectionManager::clients` | `ServerProject`, `LiveFeed` |
+| `ServerClient` | One REST connection: base, bearer token, credential kind, status, and the `RequestTransport` its requests leave by | `ConnectionManager::clients`; a pairing's is built over its tunnel and adopted (`ConnectionManager::adopt`) | `ServerProject`, `LiveFeed`, `TransportFeed` |
+| `PairSession` | One pairing: as host the store, the host and the own guest's tunnel; as guest the tunnel; either way one connection under the pair address `https://<linkId>.pair.invalid` | `PairController::current`, one at a time; `leave()` deletes everything it took | `ConnectionManager`, `PairHost`, `PairTunnel` |
+| `PairHost` | The host's end: each joining link's hello judged by its invite's secret, requests answered by `PairResponder`, store events fanned out to every guest, and one guest's link ended alone by its id (`remove`, `bye removed`; never the own guest) | `PairSession`, hosting lifetime; it owns each link it took until that link ends | `PairHostStore`, `PairEndpoint` |
+| `PairHostStore` | The shared projects as server records, one version counter each for the pairing's life; every accepted write handed to the `PairBacking` hooks | `PairSession`, hosting lifetime | `PairResponder`; the window's local store through the backing |
+| `PairTunnel` | A guest's end: the hello, `ServerClient`'s requests as request/response streams, the host's events as `TransportFeed::projectUpdated` | `PairSession`; a `ServerClient`'s transport holds it weakly | `PairEndpoint`, `RemoteSyncController` (follows its feed) |
+| `PairFollow` | Following (contract §6a): as host the focus sent for what the editor shows, sharing it first; as guest the host's focus opened, the first one asked when the editor holds work, a focus heard while joining held until joined | `PairController`, the controller's lifetime; reset when a pairing ends | `PairSession` (`focus`, `focused`); the window through the controller's `Hooks` |
+| `PairController` | The window's pairing: one session at a time, the ticked projects shared (the open one relinked through the host's own responder, and back to its local record on leaving), invites by code (several open at once by id, invites and guests together under `caps.maxGuests`, each spent once its answer decodes and withdrawn after `timing.inviteTtlMs`; each guest keeps its own verification code), joining, leaving back to local projects; as host each project the editor moves to relinked when shared and the guests led there through its `PairFollow` | `MainWindow::pairing`, built in `WindowAssembly::setupSyncControllers` with its `Hooks`; not one of `WindowParts` | `PairSession`, `PairSignaling`; the window only through `Hooks`; `PairDialog` |
+| `RtcLink` | One ordered, reliable libdatachannel data channel labelled `rtc.channelLabel` as a `PairLink`, opened by an `RtcHandshake` (the whole SDP after ICE gathering, no trickle) | The session that took it; closing drops its callbacks, then the channel and the connection | `RtcInvite` (the codes and the verification code) |
 | `ServerProject` | A server project record, mirroring `server/internal/protocol` `ProjectRecord` | Transient reply value stamped with `serverUrl` | `RemoteLink`, `ProjectsDialog` rows |
 | `RemoteLink` | The server project (address, id, version) bound to the open editor | `RemoteSession::link`, bound on open, unbound on close | `RemoteSyncController` pushes and polls it |
 | `ChatMessage` | One chat turn with its images, replayed in full each call | `ChatSessionController::chatHistory`, cleared with the conversation | `LlmClient::chat`, `fileStore::buildChatDoc` |
-| `SessionKey` | The user's Anthropic API key (`llm-providers.md` §5), expiring `sessionKey.ttlMinutes` after entry | Process-wide; `forget()`, the TTL or quitting wipes it; never persisted | `LlmSettingsForm` sets and forgets it; the chat reads it per request |
+| `SessionKey` | The user's Anthropic API key (`llm-providers.md` §5), expiring `sessionKey.ttlMinutes` after entry, over a `SessionLease` (`support/session/`: the TTL, one timer, the clock re-read before each use) | Process-wide; `forget()`, the TTL or quitting wipes it; never persisted | `LlmSettingsForm` sets and forgets it; the chat reads it per request |
+| `TurnLogin` | The TURN relay's address, username and password as one record (`contracts/pair/pair-contract.md` §8), expiring `turn.sessionTtlMinutes` after entry, over a `SessionLease` | Process-wide (`src/app/pair/`); `forget()`, the TTL or quitting wipes it; never persisted, never in a code | `PairAdvancedTab` holds and forgets it; `PairController::ice()` reads it per invite and answer |
 | `OpPlan` | A registry-validated assistant reply typed from `core/opplan`'s result; `contracts/llm/llm-contract.md` is canonical | Transient, `parseOpPlan` to the end of its run | `Action`, `Variant`, `AskCard`, `ExecResult` |
 | `Action` | One op of a plan, a tagged union on `OpKind` | Inside `OpPlan` | `PlanTarget` appliers |
 | `PlanAwait` | One plan or `.stc` op waiting on I/O; it settles once (answer, timeout or close) and resumes the run | A child of `MainWindow`, in `PopoverHost::awaits` while unsettled | `PlanTarget`'s `…Then` ops, the close guard |
@@ -142,7 +162,7 @@ classDiagram
 | Observer | Qt signals (`CanvasWidget::changed`, `LiveFeed::projectUpdated`, `MediaLoader::loaded`, …) | Async completions run on the GUI thread, bound to an owning context — a pool job's `QFutureWatcher` is a child of its `ctx`, a reply dies with its `QNetworkAccessManager` — so a completion never outlives its owner; a `QPointer` guards only a callback that crosses to another object |
 | Repository | `fileStore`, `connectionStore`, `core::ProjectsStore` | Callers see typed structs, never JSON or paths |
 | Chain of Responsibility | `fetchGuard::checkAsync` → `request` → `get` | The one guard on every untrusted `http(s)` fetch: blocked hosts, resolution, no redirects, byte cap |
-| Adapter | `LlmTransport` → `QtLlmTransport` or a test mock; `PlanTarget` → `ChatPlanTarget` (live editor) / `CanvasPlanTarget` (offscreen sandbox) | One seam per boundary, so the tests run offline |
+| Adapter | `LlmTransport` → `QtLlmTransport` or a test mock; `PlanTarget` → `ChatPlanTarget` (live editor) / `CanvasPlanTarget` (offscreen sandbox); `RequestTransport` → `QnamTransport` / a `PairTunnel`'s body; `PairLink` → the loopback pair, `RtcLink`; `PairSignaling` → the WebRTC factories `main.cpp` installs, or a suite's fake | One seam per boundary, so the tests run offline; a paired `ServerClient` cannot tell its tunnel from http |
 | Debounced write | `SessionController`, `RemoteSyncController`, `io/deferredWrite`, `StencilFileSync` | Gates (`incognito`, `remoteUnsynced`) are checked at fire time |
 | Guarded write loop | `ServerClient::runGuardedWriteAsync`, `RemoteSession::putVersionGuardedAsync` | Version echoed on PUT; a layout push takes 6 tries, each 409 re-reading and merging (`model::unionLines` over `core::mergeLines`); a meta PUT takes 4, re-reading the version without a merge |
 | Continuation | `executePlanThen`, `runScriptThen` (`app/scriptRun.cpp`) over `PlanTarget`'s `…Then` ops; `PlanAwait` | An op waiting on I/O suspends the run and its answer resumes it at the next op; a window torn down mid-await takes the plan with it |
@@ -196,9 +216,20 @@ classDiagram
   window because macOS's application-modal session starves Qt's video output; it is shown before
   its transient parent is set, or macOS would make it a sheet pinned to the window's top edge. An outside press
   dismisses it (on macOS, an application-modal one through a transparent `Qt::Tool` child).
+  The Keyboard Shortcuts and Controls & Shortcuts Info lists end with `addModalAbout`'s row
+  (`support/modal/about/footer.cpp`), the scrolling column's last item under a stretch: the
+  CMake project version, the ecosystem from `common/config/about.json`, and its repository as a
+  `source code` link with a copy button, each part eliding to its column.
 - **A notice.** Every notice reaches, through `Notifications`, the sink `notifyChannel` names:
   `ToastStack` or `SystemNotifier` (a macOS banner for a signed app, elsewhere a tray message). A
   sink that cannot deliver returns false and the toasts show it.
+- **The menu bar.** `Settings.nativeMenuBar` places it, set from the Visual settings' Menu bar
+  row or **View ▸ Use System Menu Bar** through `applySettings`, which every sibling window
+  re-runs; `MenuBuilder::placeMenuBar` keeps the View check in step and moves the bar live with
+  `QMenuBar::setNativeMenuBar`, re-arming each menu's reveal, before the theme pass retints the
+  icons for it. A Linux bar exported over DBus moves only on a relaunch, which the window that
+  made the change offers; `SiblingWindows::relaunch` closes every window and `main` starts the
+  same binary once the app has quit and flushed. Windows has no system bar, so neither door shows there.
 - **A picture load.** Every picture decodes on the pool, and what follows runs in its completion;
   an overtaken load hears false and the old picture stays up. Bytes `MediaLoader` cannot decode
   reach the video decoder only when their header names no still image.
@@ -244,6 +275,94 @@ classDiagram
   A re-read after our own write — a push, a rename, a colour or a meta edit — adopts only our own
   version bump, and only on the link it started on, so a peer's edit in between still reloads and
   a project opened meanwhile is left alone.
+- **Direct pairing.** A host's `PairSession` shares entries into a `PairHostStore`, starts a
+  `PairHost`, and links its own editor to it through a loopback pair: the own guest's
+  `PairTunnel` carries an ordinary `ServerClient` (empty credential, so it mints a link-scoped
+  token), adopted into the window's `ConnectionManager` under the pair address. A joining link is
+  added with the invite's secret, compared in constant time, or judged by the user's answer by
+  name; a guest's `PairSession::join` sends the hello, then handshakes and adopts its client the
+  same way. Both editors then save through the same guarded PUT, so a host stroke and a guest
+  stroke meet in the responder's version guard (a 409, then the merge). `RemoteSyncController`
+  follows a connection's `TransportFeed` instead of dialling `LiveFeed`, with the poll slowed as
+  for a live feed. Frames are the contract's (`contracts/pair/pair-contract.md`): a 10-byte
+  header, every cap checked as bytes arrive, any violation a `bye` with its close code. The codes
+  are `qCompress`'s layout in base64url behind a prefix, read back by `CappedInflate`, which
+  stops at `code.maxJsonBytes` while it unpacks (`qUncompress` grows to what the stream says);
+  the verification code is SHA-256 over the two sorted DTLS fingerprints. A guest's request or
+  cancel before its welcome closes the link on its first frame (`beforeHello`), and a request
+  holds its stream until the response's last frame leaves the outbox, so `caps.maxStreams` bounds
+  what a guest can queue. `PairHostStore` charges what guests' writes hold against
+  `caps.maxGuestProjects` and `caps.maxGuestBytes` (never the host's own editor), a write past either
+  answered with the server's 507. A request times out after `timing.requestTimeoutMs` of silence,
+  so a slow answer completes; a cancelled request's late frames are dropped, and the host
+  stops sending one and ends its stream with an empty FIN frame. Every accepted write lands in the shared project's local record, the
+  open one's included; when the pairing ends or the window closes, the editor's shared project
+  becomes that local project again at the last accepted state. Over WebRTC the host's `RtcInvite` gathers its offer (plain host
+  candidates; a STUN address and a TURN relay only when the user gave them, the relay as
+  `rtc::IceServer`'s structured UDP entry so its login never sits in a URL, and a code carries the
+  relay's `typ relay` candidate, never the login), the guest's `RtcAnswer` answers it, and
+  the host's Let in applies the answer; a peer's `.local` candidate is resolved by the system
+  resolver.
+- **Following and ownership.** Every `refreshActions` tells the host's `PairController` what the
+  editor shows (the pair link's id, else the open local project); a move relinks a shared project
+  and, with *Guests follow my editor* on (`stateDir()/pairFollow.json`, read once and written through), `PairFollow` shares an
+  unshared one and `PairHost::focus` sends `{type: "focus", projectId, name}` to each guest but the
+  own, and to each later one after its welcome. A guest's `PairTunnel` checks the event with
+  `focusOf` and raises it apart from the live feed; `PairFollow` follows it from the event loop. The
+  responder refuses a guest's `original` over a picture and a guest's video delete (403). While
+  joined, `PairTarget` names the host in the Save to picker, keeps pair addresses out of server
+  pickers, turns Replace image off over the host's project, and has a new image, blank, paste or
+  drop ask between the host and this device unless the picker chose. On a guest every load over the
+  open project (`loadOverCurrent`, `freshEditorIn`, a Replace) first leaves a host's project for a
+  fresh local editor, and `moveServerProjectToLocal` copies a host's project instead of moving it.
+  The Projects window takes `pairTarget::projectsPair`: a host skips its own pair address's listing,
+  a guest's host rows are drawn paired (`PAIRED_ROLE`: two gold lines, `Host · name`), and a local
+  project a Save to host linked (`PairLinks`, in memory for the pairing only) gives way to its host
+  row. When a guest's pairing ends, `PairLinks::guestEnd` decides before the links clear: an editor
+  on the host's work loses its pair link and clears as a null focus does, and the guest's own Save to
+  host takes the canvas back, unlinked. A follow or an open of the host's project reads it from the
+  host and makes no local project, so a desktop guest has no stand-in to delete. A copy of a host's project was never linked and stays; the host keeps
+  everything. The host's backing files a guest's new project and its picture as local ones and adopts a
+  peer's name, colour, description and keywords; a host's own meta edit reaches the guests through
+  `PairController::localMetaChanged`. A guest's blank recolour is refused. A
+  paste, a blank or a blank recolour over an open server-linked project (the host's own included)
+  replaces its picture in place: `SourceOpener::replaceServerOriginal` holds the reloads as a push
+  does, uploads the picture, notes its hash as the one the canvas holds, then puts the blank's fill, so
+  no echo reloads the old picture. A local project leaving the host (`ProjectFlows::unshareLocal`, on
+  every erase path) is unshared, its `deleted` sent to every guest; a guest's `PairSession::dropped`
+  reaches the window through `PairController`'s `hostDropped`, and `PairLinks::drop` decides as
+  `guestEnd` does, for that one project, while the pairing goes on.
+- **A guest's access** (pair-contract §6b). `PairHost::LinkOptions::access` is read as the guest is
+  welcomed (an invite card's pick, kept in `PairController`'s `Invite`), `PairHost::setAccess` sends
+  that guest alone an `access` event, and `respond` refuses a viewer's non-`GET` request before its
+  route and its charge. A guest's `PairTunnel` takes the word from the welcome and those events;
+  while it views the host's project `refreshActions` sets the canvas's `setViewOnly` and
+  `pairTarget::lockForViewer` greys the editing actions with the view-only reason, giving each its
+  own state back first once the lock lifts. Under the controls one predicate,
+  `pairTarget::viewerRefusal`, answers every other door with that reason: a script run from any
+  place (`PlanTarget::editRefusal`), a console edit command, a layout applied from a file, a paste or
+  a drop, a filter or tint pick, a blank's recolour, the project's name, colour and notes, and a
+  picture dropped or pasted over it. As host, `respond` keeps no body of a viewer's refused request:
+  `PairReassembler` drops it once the head is whole.
+- **The shared chat** (pair-contract §6c). `ChatShare` sits over the window's one chat. As host it
+  maps `ChatSessionController::sharedRows` to `chatEntry`s by row serial; a row's pictures (a
+  message's attachments, an answer's variants, carried on the mirror row) are PNG-encoded and
+  registered with `PairHost::addChatImage` the first time the row goes, their ids riding the entry.
+  `PairHost` holds them within `caps.maxChatImageStore`, oldest out, drops each with the last entry
+  naming it and all of them when sharing stops, and `chatRoute`/`chatImageRoute`
+  (`host/PairChatRoute.cpp`) answer `POST /pair/chat` with its pictures and
+  `GET /pair/chat/images/{id}`. A guest's message is queued and run as `onChatSendAs`, its pictures
+  that turn's attachments while the host's staged ones stay staged. As guest, `onEntry` shows each
+  entry and fetches its pictures into places on the card (`llm/dock/card/chatPictures`), a 404
+  leaving the place saying the host no longer holds it; a send goes out with the composer's
+  pictures. Either side holds its own chat while shared (`holdOwnChat`/`heldDoc`): nothing of the
+  shared transcript is saved, and each side's own chat comes back when sharing stops.
+- **The Pairing window.** `PairDialog` is a band (status, a guest's code, Disconnect on one row) over
+  three tabs, each its own height; Advanced is `PairAdvancedTab` (the STUN address, and the TURN
+  login held in `TurnLogin`); the Host tab's *Connected guests* and *Projects to share* are each a `FoldSection`
+  (`dialogs/pair/FoldSection.hpp`), whose body slides its height on Qt's animation clock (so
+  `FramePulse`) while each frame refits the window, never a dust row. The role greys the tabs it rules
+  out (`PairDialogRoles.cpp`), and every control that rests carries its reason through `setTipReason`.
 - **An LLM turn.** `ChatSessionController::onChatSend` appends the `ChatMessage` and calls
   `LlmClient::chat` with the system prompt built from the shared registry. `onChatReply` runs
   `parseOpPlan` (walked by `core/opplan`) and `executePlanThen` over `ChatPlanTarget`; notes,
@@ -278,7 +397,10 @@ classDiagram
   `ConsoleWindow` through `ConsoleHost::openConsole`: a `Qt::Tool` window on the modal shell,
   non-modal, revealed from its icon (`veilForReveal` before it maps, `revealWindow`,
   `dismissWindow` on close) and never under a `ModalBackdrop`, so it sits beside any other window
-  and the editor keeps working behind it. A typed line goes to `runConsoleLine`: the table
+  and the editor keeps working behind it. Its icon is one of `PopoverHost::dialogActions`: a
+  double-click, right-click or Alt peek runs the same window through `execMaybePopover` as the
+  icon's popover, a full window up giving way first, and hands it back its window shape, chords
+  and grip once the popover is down. A typed line goes to `runConsoleLine`: the table
   resolves the word, the handler parses the argument and asks the host for the flow — `/crop`,
   `/filter`, `/apply <url>` and `/script` run a one-line `.stc` through `runScriptThen` over a
   `ChatPlanTarget`, so their grammar and messages are the contract's; `/rotate`, `/flip`,
@@ -402,6 +524,10 @@ in-flight layout push and then for the co-edit result, each up to `RESULT_CLOSE_
 | `dragPasteboardMac` promise reader | an `NSOperationQueue` thread and the GUI thread | the offered promise, the landed path, `generation` | one `std::mutex` | a bounded wait, then the drop goes on; a file landing after `abandon()` bumped the generation is deleted |
 | `canvasPaintCache`, `scenePaint` buffers | whichever thread paints | nothing | `thread_local` | per thread, freed at thread exit |
 | `net/LiveFeed` | GUI thread (socket slots) | nothing; emits `projectUpdated` and `liveChanged` | — | a line over 1 MiB, newline or not, drops the socket, whose read buffer is bounded the same; one reconnect after 3 s per drop, the poll as backstop |
+| `PairEndpoint` | GUI thread (link signals, its timers) | nothing; its lanes are its own (a `request` or `response` stream each one, everything else one) | a frame of each waiting lane leaves in turn; one waits while the link's `bufferedAmount` is over `rtc.bufferedHighBytes`, retried every 10 ms, and frames waiting with none leaving for `idleTimeoutMs` close the link `idle` | pings every `timing.pingIntervalMs`; `idle` after `timing.idleTimeoutMs` of silence; a cap violation sends `bye` and closes; its end stops both timers and drops the outbox |
+| `RtcLink`, `RtcHandshake` | libdatachannel's threads, then the GUI thread | nothing; each callback copies its bytes and posts a queued call to its own object | `resetCallbacks()` waits out a callback in flight before a close or a hand-over, so nothing posts after it; a post that lands after the object's end finds it closed (`done`) | gathering ends at `timing.gatherTimeoutMs`, an unopened channel fails at `timing.helloTimeoutMs`; the channel's own callbacks are replaced one by one, never reset, so a message that arrived first is still handed over |
+| `PairTunnel` requests | GUI thread | the pending table, one timer per stream | a response settles only a stream it awaits | `timing.requestTimeoutMs` cancels the stream and answers status 0; the link's end answers every pending request status 0 |
+| `PairFollow` | GUI thread, a zero-length lead timer; a focus followed from the next turn | the session it reads through its hooks | a newer lead or follow bumps `seq`, so a follow whose question was answered late opens nothing | leads coalesce into one; the guest asks at most once per pairing; `reset()` on the pairing's end stops the timer and drops a held focus |
 | `RemoteSyncController` timers | GUI thread | `RemoteState::reloading` / `pushing`, `planRunning` | push, poll, reload and result each refuse while another holds the canvas; a push waits for the one in flight | feed events coalesce 40 ms into one reload; a push is debounced 350 ms, capped at 1.5 s; a close fires a pending push and waits for it; the result upload is owned by `resultSeq` and cleared when the editor leaves the project |
 | Layout push / meta PUT | GUI thread, async REST chain | the link's version | `runGuardedWriteAsync` | layout: 6 tries, union merge per 409; meta: 4 tries, version re-read, no merge; then a toast |
 | Server reload (`openServerProject`) | GUI thread, async REST chain + pool decode | the canvas | `reloading` held to the landing, owned by `reloadSeq`; a second silent reload is refused | lines drawn meanwhile are union-merged into what lands, then pushed |
@@ -413,10 +539,11 @@ in-flight layout push and then for the co-edit result, each up to `RESULT_CLOSE_
 1. **The core is the logic.** Filters, crop, rotation, page coordinates, history, project expiry and
    op-plan verdicts come from the linked `stencil_core`, matching the browser by construction.
 2. **Shared data is aliased, not copied.** Hotkeys, info text, theme tokens, motion, pointer and
-   highlight tunings, the LLM assets and the SSRF address table are `common/config/` files aliased
-   in the qrc.
-3. **Requests are REST.** Every read and write of server state is a `QNetworkAccessManager` REST
-   request. The one other channel is `net/LiveFeed`: a read-only NDJSON event subscription over plain
+   highlight tunings, the LLM assets, the SSRF address table and the pairing's `pair.json` are
+   `common/config/` files aliased in the qrc.
+3. **Requests are REST.** Every read and write of server state is a REST request through the
+   client's `RequestTransport`: `QNetworkAccessManager`, or a pairing's tunnel carrying the same
+   requests. The one other channel is `net/LiveFeed`: a read-only NDJSON event subscription over plain
    TCP on the REST port + 1, no WebSocket, carrying a project id and version that only trigger a
    REST re-read; the 2 s poll is its backstop, ten times slower while the feed is live (an event the bus
    dropped is still caught), and the Projects dialog polls while open.
@@ -463,6 +590,14 @@ in-flight layout push and then for the co-edit result, each up to `RESULT_CLOSE_
     past a cap, never a bare `QHash` that grows for the session.
 14. **What a drag puts up, its source takes down.** A drag's overlays, its glows and the app-wide
     count `anyIconDragActive` reads end with the drop, the cancel, or the source's destruction.
+15. **A pair address stays inside its pairing.** `ServerClient::isPairAddress` keeps
+    `https://<linkId>.pair.invalid` out of `snapshot()`, `connectToAsync` (never dialled), invite
+    minting and `fetchGuard`; such a connection exists only adopted from a live `PairSession`.
+16. **A radio is reached through its seam.** No unit outside `net/pair/rtc/` and `main.cpp` includes
+    libdatachannel; the GUI and its suites see `PairSignaling`, so no suite links the library unless
+    it is the radio's own.
+17. **A peer's bytes are data.** Every frame is capped and every head validated before anything
+    acts; a guest never deletes a host's project and never reaches an assistant through it.
 
 ## Tests
 
@@ -485,6 +620,46 @@ The console suites prove the grammar and table, the handlers' parity with the ro
 pace over a fake clock and the banner maths; the console and CLI-mode GUI areas drive the real
 window — the window beside another one, the typed word, the logo drop, the hold, the peeks, the
 skins and an edit that outlives leaving.
+The pairing suites walk `common/fixtures/pair/` (frames, codes, routes, addresses) through the
+real wire, codes, responder and both pair-address predicates, hold `CappedInflate` to `qCompress`
+at every level and stop it at its cap (a bomb, a stream cut short, trailing bytes, garbled bytes),
+prove the pair address against every guard, and hold the host to its guards over raw links: a
+request before the welcome, a link dropped while its prompt is up, a welcome whose send fails, a
+stalled outbox past `maxStreams`, a retired token, a cancel heard mid-answer ending the stream with
+one empty FIN, the guests' caps' charges given back on a rewrite, a delete and an unshare; delayed
+links prove the silence timeout and a cancelled request's dropped late answer. A window suite keeps the pair address out of
+Open In, share links, the assistant and a copy, and saves the shared project locally when a
+pairing ends or the window closes while hosting; a guest whose host leaves or removes it ends with
+an empty, unlinked editor, its own saved project open and its copies kept. Following runs between real controllers over loopback links (the focus on each welcome
+and move, one question kept on a no, a clear only over a host project, an unshare, the setting off,
+`focusOf`'s drops), and two paired windows prove the follow, Replace off, the host's Projects rows,
+a guest's paste landing on the host and the host's paste replacing in place; and one Projects row
+per project on each side, drawn paired and never by address, nothing of a pairing on disk, meta
+edits crossing both ways, a follow back and forth making no copies, and a guest's blank recolour
+refused. They also run a host and a guest over
+loopback links through the real `RemoteSyncController`: an edit crossing each way by the event
+feed, a concurrent edit merged through a 409, a wrong secret refused, one guest of two removed (it alone
+ending, with `removed`), and leaving deleting every
+link, endpoint, timer and connection, a refused guest's link included while the host stays. A
+WebRTC suite pairs two real libdatachannel peers on 127.0.0.1 (the codes, equal verification codes,
+the projects listed and an edit crossing, every `RtcLink` gone) and, where the machine has a
+`.local` name, connects to a candidate named by it; a TURN suite runs libjuice's own TURN server
+in-process (the relay's candidate in both codes, never the login; a wrong login falls back direct),
+and `TurnLogin` is held to its TTL on a fake clock with nothing in `QSettings`; the Pairing window
+is driven over two controllers whose codes ride a loopback seam (each guest's row and code, its
+Remove ending that guest alone, the tabs each role greys, a second pairing refused, the "is connecting"
+note cleared on the welcome), a peer's marked-up name shown as text, and both windows over fake hooks:
+the band one centred row with its trash, the Host tab's guest rows rebuilt only when the guests change,
+folding with their count and scrolling past four, a long name elided, every verification code's
+tooltip, the tabs falling back to the role's own, every resting control's and tab's reason in its tip,
+a fold sliding its height with no dust to the window's natural height, a greyed tab its dimmed words
+alone in every skin, *Guests follow my editor* first and unwashed in every skin,
+the answer code a copy-only display in every skin (no ring, no glow, a click taking all of it),
+*Projects to share* folding, its Select all / Clear all, its four-row cap holding the window's height, an invite card's words dropped only when it is too narrow, and every
+wait on the other side (a join, a connecting guest) cancelled with its
+late answer dropped. Real radios are not in the suite. `tests/driver/pairDriver.cpp` builds
+`stencil_pair_driver`, registered as no suite: one offscreen window with its own state dir, driven by
+JSON lines on stdin, which `e2e/tests/pairing/` pairs over real WebRTC with browser tabs and CLI consoles.
 `uiPins.headless.cpp` pins the stylesheet hash per theme and accent (`tests/pins/stylesheets.txt`)
 and the renders at device pixel ratio 1 and 2 against `tests/pins/<platform>/`, a gitignored
 per-platform baseline (a platform without one skips that half). Core's doctest suite runs under

@@ -47,6 +47,12 @@ namespace stencil::gui {
     return active && !spec.activeParts.isEmpty() ? &spec.activeParts : &spec.parts;
   }
 
+  bool icm::heldStill(bool enabled, const QString& glyph) {
+    if (enabled || glyph.isEmpty()) return false;
+    const IconMotionSpec* s = iconMotionFor(glyph);
+    return s && s->stillWhenDisabled;
+  }
+
   IconMotionFilter::IconMotionFilter(QObject* parent) : QObject(parent) {
     setObjectName(QString::fromLatin1(ICON_MOTION_FILTER_NAME));
   }
@@ -78,7 +84,12 @@ namespace stencil::gui {
         return QObject::eventFilter(o, e);
       }
     }
-    // EnabledChange is NOT watched: a control greyed out under the pointer keeps its motion.
+    // A control greyed out under the pointer keeps its motion; only the glyph standing is re-inked.
+    if (type == QEvent::EnabledChange) {
+      if (auto* b = qobject_cast<QAbstractButton*>(o))
+        if (IconMotionRunner* live = icm::runnerOf(b)) live->refresh();
+      return QObject::eventFilter(o, e);
+    }
     if (type != QEvent::Enter && type != QEvent::Leave && type != QEvent::Hide)
       return QObject::eventFilter(o, e);
     auto* btn = qobject_cast<QAbstractButton*>(o);
@@ -88,8 +99,11 @@ namespace stencil::gui {
       if (!icm::eligible(btn)) return QObject::eventFilter(o, e);
       IconMotionRunner* live = icm::runnerOf(btn);
       IconRequest req;
+      const bool traced = iconRequestForKey(btn->icon().cacheKey(), &req);
+      if (icm::heldStill(btn->isEnabled(), traced ? req.name : live ? live->request().name : QString()))
+        return QObject::eventFilter(o, e);
       // A theme flip or face swap replaces the QIcon, so a runner for a DIFFERENT glyph is retired.
-      if (!iconRequestForKey(btn->icon().cacheKey(), &req)) {
+      if (!traced) {
         if (live) live->enter();   // mid-motion re-enter: the icon is our own posed one
         return QObject::eventFilter(o, e);
       }
@@ -124,8 +138,11 @@ namespace stencil::gui {
     if (a->property(NO_ICON_MOTION_PROPERTY).toBool()) return;
     IconRequest req;
     // Same re-trace as the button path.
-    if (!iconRequestForKey(a->icon().cacheKey(), &req)) {
-      if (ActionIconMotionRunner* live = icm::runnerOfAction(a)) live->enter();
+    const bool traced = iconRequestForKey(a->icon().cacheKey(), &req);
+    ActionIconMotionRunner* posed = icm::runnerOfAction(a);
+    if (icm::heldStill(a->isEnabled(), traced ? req.name : posed ? posed->request().name : QString())) return;
+    if (!traced) {
+      if (posed) posed->enter();
       return;
     }
     if (ActionIconMotionRunner* live = icm::runnerOfAction(a)) {

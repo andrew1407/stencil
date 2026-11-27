@@ -50,6 +50,16 @@ export const restoreSkin = (app) => {
   return name && !SKIN[name].active() ? SKIN[name].toggle(app, undefined, { scene: false, entered: false }) : Promise.resolve(false);
 };
 
+// Another tab of this browser put a skin on or took it off: this tab wears the same, quietly and without
+// writing the stored skin back, or two tabs mid-switch (webcore → none → aqua) would undo each other.
+export const followStoredSkin = async (app) => {
+  const name = storedSkin();
+  for (const [key, skin] of Object.entries(SKIN)) {
+    if (key !== name && skin.active()) await skin.toggle(app, undefined, { scene: false, store: false });
+  }
+  if (name && !SKIN[name].active()) await SKIN[name].toggle(app, undefined, { scene: false, entered: false, store: false });
+};
+
 // Pink counts as on while its tint is the page's filter; webcore while the skin is stamped.
 export const showActive = (name, app) => {
   const effect = effectOf(name);

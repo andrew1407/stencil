@@ -4,6 +4,7 @@
 #include <QAction>
 #include <QDialog>
 #include <QObject>
+#include <QPointer>
 #include <QShortcut>
 #include <QTimer>
 
@@ -13,10 +14,12 @@ namespace stencil::gui {
     // A modal dialog runs its own event loop, so the main window's QActions never fire there: it carries copies of those
     // chords while showing and the originals are parked (a live twin with the same chord would be ambiguous).
     template <typename Actions>
-    void wireWindowSwitching(QDialog& dlg, const Actions& actions, QAction* opener) {
+    QList<QPointer<QShortcut>> wireWindowSwitching(QDialog& dlg, const Actions& actions, QAction* opener) {
+      QList<QPointer<QShortcut>> chords;
       for (QAction* a : actions) {
         if (!a || a->shortcut().isEmpty()) continue;
         auto* sc = new QShortcut(a->shortcut(), &dlg);
+        chords << sc;
         sc->setContext(Qt::WidgetWithChildrenShortcut);
         QObject::connect(sc, &QShortcut::activated, &dlg, [&dlg, a, opener] {
           // A different window's chord: close, then open that one once this dialog's loop has unwound.
@@ -24,6 +27,7 @@ namespace stencil::gui {
           dlg.reject();
         });
       }
+      return chords;
     }
     // The popover's motion: the dialog reveal (modalReveal.cpp) ×1.5.
     constexpr int POPOVER_OPEN_MS = 450, POPOVER_CLOSE_MS = 360;

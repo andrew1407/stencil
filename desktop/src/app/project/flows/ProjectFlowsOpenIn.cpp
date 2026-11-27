@@ -7,6 +7,7 @@
 #include "modalReveal.hpp"
 #include "Notifications.hpp"
 #include "RemoteSession.hpp"
+#include "ServerClient.hpp"
 #include "../../../support/rowWork.hpp"
 
 #include <QBuffer>
@@ -23,7 +24,10 @@ namespace stencil::gui {
       w.notify->error("Load an image first");
       return;
     }
-    const bool serverProject = !w.remote.session->getLink().address.isEmpty() && !w.remote.session->getLink().id.isEmpty();
+    // A paired project is local here: its address dies with the pairing (contracts/pair §7).
+    const QString& addr = w.remote.session->getLink().address;
+    const bool serverProject = !addr.isEmpty() && !w.remote.session->getLink().id.isEmpty() &&
+                               !stencil::net::ServerClient::isPairAddress(addr);
     const QString botUsername = w.settings.telegramBotUsername.trimmed();
     const bool browserAvailable = !w.settings.browserBaseUrl.trimmed().isEmpty();
     const bool telegramAvailable = !botUsername.isEmpty() && serverProject;
@@ -42,6 +46,11 @@ namespace stencil::gui {
     src.serverUrl = w.remote.session->getLink().address;
     src.serverId = w.remote.session->getLink().id;
     src.version = w.remote.session->getLink().version;
+    if (stencil::net::ServerClient::isPairAddress(src.serverUrl)) {
+      src.serverUrl.clear();
+      src.serverId.clear();
+      src.version = 0;
+    }
     if (src.serverUrl.isEmpty() || src.serverId.isEmpty()) {
       src.image = w.canvas->getOriginalImage();
       src.name = host.projectBaseName();
@@ -147,6 +156,12 @@ namespace stencil::gui {
   // The projects list's per-row hand-off (browser projectsModal.js); the session's filter and page ride along since a project does not persist them.
   void ProjectFlows::openInAnotherAppFor(const QString& id, const QString& serverUrl,
                                       const QRect& closeRect) {
+    if (stencil::net::ServerClient::isPairAddress(serverUrl)) {
+      const auto& link = w.remote.session->getLink();
+      if (link.address == serverUrl && link.id == id && w.canvas->hasImage()) return openInAnotherApp();
+      w.notify->info("A paired project is handed on from the window that holds it");
+      return;
+    }
     const bool browserAvailable = !w.settings.browserBaseUrl.trimmed().isEmpty();
     const bool serverProject = !serverUrl.isEmpty();
     const bool telegramAvailable = !w.settings.telegramBotUsername.trimmed().isEmpty() && serverProject;

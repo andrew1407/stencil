@@ -3,7 +3,8 @@ import { menuPopOrigin } from '../../motion/flip.js';
 import { SURFACE_MENU_IN_MS, SURFACE_MENU_OUT_MS } from '../../motion/surface/motion.js';
 import { surfaceIn, surfaceOut } from '../../motion/surface/surfaces.js';
 import { menuIn, menuAway, pointBox } from '../../motion/genie/window.js';
-import { chatRowMenuItems, copyChatText, selectionCoversRow } from './chatRowMenuModel.js';
+import { chatRowMenuItems, selectionCoversRow } from './chatRowMenuModel.js';
+import { copyText } from '../../clipboard/text.js';
 import { icon } from '../../icons.js';
 import { notify } from '../../../utils.js';
 import { publish, EVENTS } from '../../../eventBus/appBus.js';
@@ -53,7 +54,7 @@ const openChatRowMenu = (row, x, y, hooks, trigger = null) => {
   const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   const act = {
     copy: async () => {
-      if (!(await copyChatText(row.text))) notify('Could not copy the message', 'fail');
+      if (!(await copyText(row.text))) notify('Could not copy the message', 'fail');
     },
     insert: () => hooks.onInsert?.(row.text),
     resend: () => hooks.onResend?.(row.text, row.attachments || []),

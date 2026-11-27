@@ -2,6 +2,7 @@
 // the removal hold that keeps a wipe from being re-rendered under itself.
 // Desktop twin: dialogs/connect/ConnectDialog.cpp, ConnectDialogAuth.cpp, ConnectDialogFilter.cpp.
 import { setSelectAllFace } from '../icons.js';
+import { isPairAddress } from '../../net/urlRules.js';
 import { createConnectRowDrag } from './rowDrag.js';
 import { connectRow } from './row.js';
 import { matchesConnFilter } from './rules.js';
@@ -94,7 +95,7 @@ export function createConnectList(app, {
     list.innerHTML = '';
     const cm = mgr();
     // Expired sessions keep their row: only a new token is missing.
-    const known = cm ? cm.knownUrls : [];
+    const known = cm ? cm.knownUrls.filter((u) => !isPairAddress(u)) : [];   // a pairing has its own window
     reconnectBtn.disabled = !cm?.reconnectable;
     // Against the known set, not the filtered one: filtering a row out of view must not
     // drop it from a pending batch action.

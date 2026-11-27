@@ -10,6 +10,9 @@ export declare class CoordTable {
   refreshRows(points: readonly Point[], lineIdx: number): void;
   /** Scrolls the row of point `ptIdx` into view, smoothly; a long line's window renders it. */
   revealRow(ptIdx: number): void;
+  /** Wires a copy of the rows (the fullscreen list's) to act on the line the table shows; a keyboard delete made in
+   *  the last copy focuses, in this one, the row that took the deleted one's place. */
+  wireCopy(body: HTMLElement | null): void;
   focusRowAfterRemoval(index: number): void;
   applyRowHighlight(): void;
   refreshCoordRow(ptIdx: number): void;

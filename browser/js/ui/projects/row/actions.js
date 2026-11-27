@@ -8,6 +8,13 @@ import { clearedToast } from '../../../core/project/transferController.js';
 import { publishIncognitoToServer } from '../../../core/launch/incognitoFlow.js';
 import { copyMenuItem, afterRowCopy } from './copyItem.js';
 import { copyMenuItems } from '../../share/projectMenu.js';
+import { hostRowItems } from '../../pair/guest/rowItems.js';
+import { serverUrls, targetUrls, targetLabel } from '../../pair/guest/target.js';
+import { hostReadOnly, viewerRefuses } from '../../../core/app/viewerLock.js';
+
+// A local row's server entries: real servers only, a pairing is the host's own entries.
+const serverItems = (app, linked, move, copy) => (serverUrls(app).length && !linked
+  ? [{ icon: 'server', label: 'Move to server', onClick: move }, { icon: 'copy', label: 'Copy to server', onClick: copy }] : []);
 
 // The active project's row at the top of the list: the pinned temporary row replaces it in place.
 const takesTopSlot = (el, isActive) => isActive && el?.parentElement?.querySelector('.project-row') === el;
@@ -16,7 +23,7 @@ const takesTopSlot = (el, isActive) => isActive && el?.parentElement?.querySelec
 // gestures. Returns the gesture so the rename editor can cancel an open it already armed.
 export function attachRowActions(deps) {
   const {
-    row, name, meta, app, close, render, serverLinked, hasServers, isPeerOpen,
+    row, name, meta, app, close, render, serverLinked, isPeerOpen,
     pickServer, confirmOpen, scrollRowIntoView, openColorPicker,
     beginRemoval, retireKey, localKey, rowById, showMenu, invalidateRemotes,
   } = deps;
@@ -29,7 +36,7 @@ export function attachRowActions(deps) {
 
   const moveToServer = async () => {
     if (openElsewhere()) { notify('Open in another tab — close it there first', 'fail'); return; }
-    const urls = app.connections.urls;
+    const urls = serverUrls(app);
     let address = urls[0];
     if (urls.length > 1) {
       address = await app.choose(
@@ -109,8 +116,8 @@ export function attachRowActions(deps) {
     { icon: 'flag', label: 'Add keywords', onClick: editKeywords },
     { icon: 'file-text', label: 'Add description', onClick: editDescription },
     { icon: 'calendar', label: 'Set expiration', onClick: (at) => document.querySelector('stencil-expiration-modal')?.openFor(meta.id, { from: at, backTo: menuBtn, onSaved: render }) },
-    (hasServers() && !serverLinked) ? { icon: 'server', label: 'Move to server', onClick: moveToServer } : null,
-    (hasServers() && !serverLinked) ? { icon: 'copy', label: 'Copy to server', onClick: copyToServer } : null,
+    ...serverItems(app, serverLinked, moveToServer, copyToServer),
+    ...hostRowItems({ app, meta, serverLinked, render, scrollRowIntoView, menuBtn, openElsewhere }),
     { icon: 'trash', label: 'Remove', danger: true, onClick: removeRow },
   ];
 
@@ -173,11 +180,12 @@ export function attachRowActions(deps) {
 // becomes a normal server-backed project and leaves incognito.
 export function attachIncognitoActions({ row, app, render }) {
   const saveToServer = async () => {
-    const urls = app.connections.urls;
+    const urls = targetUrls(app);
+    if (!urls.length && hostReadOnly(app)) { viewerRefuses(app, { address: app.pairing.state.address }); return; }
     let address = urls[0];
     if (urls.length > 1) {
       address = await app.choose('Save this incognito project to which server?',
-        { title: 'Save to server', confirmLabel: 'Save', confirmIcon: 'upload', options: urls.map(u => ({ value: u, label: u })) });
+        { title: 'Save to server', confirmLabel: 'Save', confirmIcon: 'upload', options: urls.map(u => ({ value: u, label: targetLabel(app, u) })) });
       if (!address) return;
     }
     try { await publishIncognitoToServer(app, address); render(); }

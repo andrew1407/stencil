@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAX_FETCH_BYTES, readBlobCapped } from '../../js/net/cappedBody.js';
 import { ServerConnection } from '../../js/net/serverConnection.js';
+import PAIR from '../../../common/config/pair.json' with { type: 'json' };
 
 const endless = () => new ReadableStream({ pull(c) { c.enqueue(new Uint8Array(1024)); } });
 
@@ -32,4 +33,10 @@ test('fetchFile stops an endless original at the cap', async () => {
     : new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }));
   const conn = new ServerConnection('http://srv:9', { token: 't', fetchImpl });
   await assert.rejects(() => conn.fetchFile('r1', 'original'), /fetch cap/);
+});
+
+test('a paired host\'s chat picture is read under caps.maxChatImageBytes, not the general fetch cap', async () => {
+  const cap = PAIR.caps.maxChatImageBytes;
+  const conn = new ServerConnection('https://abcdefgh.pair.invalid', { token: 't', fetchImpl: async () => new Response(endless(), { headers: { 'content-type': 'image/png' } }) });
+  await assert.rejects(conn.fetchPairChatImage('abcd1234'), new RegExp(`${cap}-byte fetch cap`));
 });

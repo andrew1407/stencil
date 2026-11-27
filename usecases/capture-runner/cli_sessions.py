@@ -21,6 +21,7 @@ import subprocess
 import termios
 import time
 
+from handoff.values import Handoff
 from terminal_renderer import TerminalEmulator
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -182,18 +183,17 @@ def play(scene: dict, spec: dict, root: str, out: str, values: dict) -> None:
 
 def run_step(session: Session, step: dict, out: str, values: dict, delay: float, quiet: float) -> None:
   timeout = step.get("timeout", 30)
-  if "line" in step:
-    session.type(step["line"].format(**values) + "\r", delay)
+  if "await" in step: values[step["await"]]
+  if "line" in step:   # a `typeDelayMs` of 0 is a paste
+    session.type(step["line"].format_map(values) + "\r", step.get("typeDelayMs", delay * 1000) / 1000)
   if "keys" in step:
     session.type(step["keys"], delay)
   if "click" in step:
     session.click(*step["click"])
-  if "until" in step:
-    session.until(step["until"], timeout)
-  if "pauseMs" in step:
-    session.pump(step["pauseMs"] / 1000)
-  else:
-    session.idle(step.get("quietMs", quiet * 1000) / 1000, timeout)
+  if "until" in step: session.until(step["until"], timeout)
+  if "pauseMs" in step: session.pump(step["pauseMs"] / 1000)
+  else: session.idle(step.get("quietMs", quiet * 1000) / 1000, timeout)
+  if "give" in step: values.give(re.search(step["give"], session.text()))   # read once the screen settled
   if "clip" in step:
     session.start_film(os.path.join(out, step["clip"]), step.get("everyMs", 100) / 1000)
   if step.get("cut"):
@@ -217,7 +217,7 @@ def main() -> None:
   prepare(spec, root)
   os.makedirs(out, exist_ok=True)
   with open(os.path.join(HERE, "config", "shared.json")) as src: shared = json.load(src)
-  values = dict(stub=args.stub, server=args.server, repo=REPO, root=root, token=os.environ.get(TOKEN_ENV, ""),
+  values = Handoff(root, stub=args.stub, server=args.server, repo=REPO, root=root, token=os.environ.get(TOKEN_ENV, ""),
                 iconUrl=shared["urls"]["raw"] + shared["urls"]["botIcon"], prompt=shared["prompts"]["stub"])
   only = [o for o in args.only.split(",") if o]
   for scene in spec["scenes"]:

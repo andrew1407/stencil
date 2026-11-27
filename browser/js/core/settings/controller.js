@@ -10,6 +10,7 @@ import {
 import { SETTINGS } from './registry.js';
 import { FilterSteps } from './filterStep.js';
 import { formulaContext } from '../parse/pageMetrics.js';
+import { viewerRefuses } from '../app/viewerLock.js';
 
 export { COMPARE_MODES } from './registry.js';
 // The on/off motion prefs, each with the Visuals checkbox it repaints.
@@ -28,6 +29,8 @@ export class SettingsController {
     const d = SETTINGS[key];
     if (!d) throw new Error(`Unknown setting: ${key}`);
     const app = this.app;
+    // What the shared project carries is the host's to set: the controls snap back to it.
+    if (d.remoteSync && viewerRefuses(app)) { for (const m of d.mirror || []) applyMirror(m, app[d.field]); return; }
     const v = d.parse ? d.parse(value) : value;
     if (v === undefined) return;
     app[d.field] = v;
@@ -95,13 +98,11 @@ export class SettingsController {
 
   // Stored in cm (the model unit); the UI handler converts the typed value first.
   setCustomPageWidth(cm) { this.set('customPageWidth', cm); }
-
   setCustomPageHeight(cm) { this.set('customPageHeight', cm); }
 
   setUnit(u) { this.set('unit', u); }
 
   syncFormulaUI(checked) { paintFormulaToggle(checked); }
-
   showFormulaError(hasError) { paintFormulaError(hasError); }
 
   refreshFormulaCoords() {
@@ -132,7 +133,7 @@ export class SettingsController {
       // Settled and still unparseable → flag it; the last good transform stays in force.
       if (!bothValid()) { this.showFormulaError(true); return; }
       this.showFormulaError(false);
-      if (fx === app.formulaX && fy === app.formulaY) return;
+      if ((fx === app.formulaX && fy === app.formulaY) || viewerRefuses(app)) return;
       app.formulaX = fx;
       app.formulaY = fy;
       setVal(mirrorX, fx);
@@ -161,6 +162,7 @@ export class SettingsController {
     const a = axis === 'y' ? 'y' : 'x';
     const v = String(expr ?? '').trim();
     if (v && !app.formula.validateCtx(v, formulaContext(app))) throw new Error(`Invalid ${a} formula: ${expr}`);
+    if (viewerRefuses(app)) return;
     if (a === 'x') app.formulaX = v; else app.formulaY = v;
     setVal(`formula-${a}`, v);
     setVal(`ctx-formula-${a}`, v);

@@ -12,6 +12,9 @@ const MISSES = 3;
 // port -> { activeId, incognito, missed }   (incognito = { name, updatedAt } or null)
 const ports = new Map();
 let pinger = null;
+// Ports that said BYE: a late word (a save flushed while the tab closes) is relayed, never pinged
+// back in; only the HELLO of a tab back from the bfcache rejoins.
+const parted = new WeakSet();
 
 const tabcountMsg = () => ({
   type: MSG.TABCOUNT,
@@ -85,7 +88,9 @@ self.onconnect = e => {
     if (known) known.missed = 0;
     // HELLO from a tab back from the bfcache, PONG from one thawed after its port was dropped:
     // either rejoins with the state it carries. Any other word from a dropped port asks for that.
+    if (type === MSG.HELLO) parted.delete(port);
     if (type === MSG.HELLO || type === MSG.PONG) {
+      if (!known && parted.has(port)) return;
       if (!known) return join(port, data);
       if (type === MSG.PONG) return;
       post(port, tabcountMsg());
@@ -94,7 +99,7 @@ self.onconnect = e => {
       sendIncognitos();
       return;
     }
-    if (!known && type !== MSG.BYE) post(port, { type: MSG.PING });
+    if (!known && type !== MSG.BYE && !parted.has(port)) post(port, { type: MSG.PING });
     if (type === MSG.ACTIVE) {
       const state = ports.get(port);
       if (state) state.activeId = data.activeId ?? null;
@@ -112,7 +117,7 @@ self.onconnect = e => {
     if (type === MSG.PROJECTS_CHANGED) return broadcast(data, port);
     // Relay an accent change so every other tab repaints its UI live.
     if (type === MSG.ACCENT) return broadcast(data, port);
-    if (type === MSG.BYE) return drop(port);
+    if (type === MSG.BYE) { parted.add(port); return drop(port); }
   };
 
   // Fired when a tab navigates away/closes (browser support varies).

@@ -7,6 +7,7 @@ const core = @import("../../core.zig");
 const msg = @import("../../app/messages.zig");
 const ui = @import("../ui.zig");
 const Session = @import("../session.zig").Session;
+const pairChat = @import("pair/chat.zig");
 const requireActiveProject = @import("projectMeta.zig").requireActiveProject;
 const putProjectField = @import("projectMeta.zig").putProjectField;
 
@@ -122,6 +123,7 @@ pub fn doChat(session: *Session, arg: []const u8) void {
     } else if (eq(a, "clear")) {
         session.clearChat();
         logo.print(msg.chat_history_cleared, .{});
+        if (session.pair.pairing) |p| if (session.pair.chat_share) pairChat.share(session, p); // §6c: every guest's too
         // Clearing the conversation clears the persisted server copy too (idempotent DELETE,
         // best-effort — a miss never surfaces as an error).
         if (session.chat_on and session.hasRemote()) {

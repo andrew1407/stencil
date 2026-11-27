@@ -169,7 +169,7 @@ export function chatIn(el, count = 1, index = 0) {
     const go = () => afterLayout(() => {
       // cols === 0 is the budget's "fade only"; the cloud is the toast's — specks, not clones.
       const isFlying = cols !== 0 && dustFitsScroller(el)
-        && surfaceDust(el, chatArrivalPoint(el), { ms: CHAT_ENTER_MS, gather: true });
+        && surfaceDust(el, chatArrivalPoint(el), { ms: CHAT_ENTER_MS, gather: true, fit: false });   // trackDust drops it on a resize
       if (!isFlying) { unveil(); resolve(); return; }
       clipDustToScroller(el);   // before the first frame paints, not after it
       let wasHandedOver = false;

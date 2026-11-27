@@ -3,6 +3,7 @@
 // actions. Each surface keeps only its own chrome — closing the window, marking the menu busy.
 // The text itself belongs to neither: both read and write the one buffer (buffer.js).
 import { notify } from '../../utils.js';
+import { copyText } from '../clipboard/text.js';
 import { scriptText, setScriptText, subscribeScript } from './buffer.js';
 import { paintInto, showDiagnostic } from './highlight.js';
 
@@ -73,9 +74,7 @@ export const wireScriptEditor = ({ editor, pre, strip, ids, app, onRun, onUpload
   });
   $(ids.clear)?.addEventListener('click', () => { editor.value = ''; schedule(); });
   $(ids.copy)?.addEventListener('click', () => {
-    navigator.clipboard.writeText(scriptText())
-      .then(() => notify('Script copied', 'ok'))
-      .catch((err) => notify(`Copy failed: ${err.message || err}`, 'fail'));
+    copyText(scriptText()).then((ok) => notify(ok ? 'Script copied' : 'Copy failed: the browser refused the clipboard', ok ? 'ok' : 'fail'));
   });
   $(ids.download)?.addEventListener('click', () => {
     const blob = new Blob([scriptText()], { type: 'text/plain' });

@@ -4,6 +4,19 @@ import { opensSoftKeyboard } from '../../utils.js';
 import { gestureAnchorRect } from '../canvas/gesturePoint.js';
 import { injectRow, altButton, choiceSelect, promptField, promptReason } from './confirmFields.js';
 
+// opts.signal takes an ask back (a withdrawn invite): aborted before it was asked, nothing opens and it answers `cancelled`.
+const unlessAborted = (opts, cancelled, open) => new Promise((resolve) => {
+  if (opts.signal?.aborted) resolve(cancelled); else open(resolve);
+});
+// `resolve`, hearing `signal` until it answers: an abort hands `onAbort` the resolver returned here, and any
+// answer through it takes the listener off the signal.
+const heardAbort = (signal, resolve, onAbort) => {
+  const answer = (val) => { signal.removeEventListener('abort', hear); resolve(val); };
+  const hear = () => onAbort(answer);
+  signal.addEventListener('abort', hear, { once: true });
+  return answer;
+};
+
 // The reusable yes/no modal behind app.confirm(): ask(message, opts) → Promise<boolean>,
 // false on Cancel / Close / overlay-click / Escape. `confirmIcon` / `altIcon` name a glyph
 // from ui/icons.js so the button's icon says what it does.
@@ -53,8 +66,7 @@ export class StencilConfirmModal extends StencilElement {
     let promptInput = null;
     // Live validation (desktop twin: modalChrome.hpp PromptSpec::validate): the reason the
     // trimmed text cannot be accepted, '' when it can; a reason disables Confirm and Enter.
-    let promptValidate = null;
-    let promptReasonEl = null;
+    let promptValidate = null, promptReasonEl = null;
     const promptWhyNot = () =>
       (promptInput && promptValidate ? (promptValidate(promptInput.value.trim()) || '') : '');
     const revalidatePrompt = () => {
@@ -124,9 +136,10 @@ export class StencilConfirmModal extends StencilElement {
       flight.finishClose();
       overlay.classList.add('modal-open');
       // Measured after the class applies (no size while display:none); reused by settle().
-      // opts.openAnchor overrides the gesture: the open-image flow flies from the canvas.
-      openAnchor = rectOf(opts.openAnchor) || gestureAnchorRect();
+      // opts.openAnchor overrides the gesture; fromAbove (raised by no gesture here) falls from above.
+      openAnchor = opts.fromAbove ? null : (rectOf(opts.openAnchor) || gestureAnchorRect());
       closeAnchorEl = opts.closeAnchor || null;
+      if (opts.signal) resolveCurrent = heardAbort(opts.signal, resolveCurrent, (mine) => { if (resolveCurrent === mine) settle(false); });
       if (!flight.reducedMotion() && flight.setOrigin(openAnchor)) flight.playDust(true);
       document.addEventListener('keydown', onKey, true);
     };
@@ -148,7 +161,7 @@ export class StencilConfirmModal extends StencilElement {
       clearPromptGate();
       if (altBtn) { altBtn.remove(); altBtn = null; }
     };
-    this.ask = (message, opts = {}) => new Promise(resolve => {
+    this.ask = (message, opts = {}) => unlessAborted(opts, false, resolve => {
       dismissPrevious();
       resolveCurrent = resolve;
       beginDialog(message, opts, 'Confirm');
@@ -157,7 +170,7 @@ export class StencilConfirmModal extends StencilElement {
 
     // Cancel | <altLabel> | <confirmLabel>, resolving 'confirm', 'alt' or null.
     // opts: { title, confirmLabel, altLabel, cancelLabel, confirmIcon, altIcon, danger }.
-    this.askAlt = (message, opts = {}) => new Promise(resolve => {
+    this.askAlt = (message, opts = {}) => unlessAborted(opts, null, resolve => {
       dismissPrevious();
       resolveCurrent = resolve;
       beginDialog(message, opts, 'Confirm');
@@ -169,7 +182,7 @@ export class StencilConfirmModal extends StencilElement {
 
     // A <select> below the message: resolves the chosen value, null on Cancel/Close/Escape.
     // opts: { title, confirmLabel, cancelLabel, options:[{value,label}] }.
-    this.choose = (message, opts = {}) => new Promise(resolve => {
+    this.choose = (message, opts = {}) => unlessAborted(opts, null, resolve => {
       dismissPrevious();
       resolveCurrent = resolve;
       beginDialog(message, opts, 'Choose');
@@ -179,7 +192,7 @@ export class StencilConfirmModal extends StencilElement {
       setTimeout(() => sel.focus(), 30);
     });
 
-    this.prompt = (message, opts = {}) => new Promise(resolve => {
+    this.prompt = (message, opts = {}) => unlessAborted(opts, null, resolve => {
       dismissPrevious();
       resolveCurrent = resolve;
       beginDialog(message, opts, 'Enter a name');

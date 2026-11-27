@@ -35,7 +35,7 @@ export const createEditorState = () => ({
   draggingPoint: null,
   dragJustEnded: false,
 
-  draggingSegment: null, // { lineIdx, ptIdx1, ptIdx2, startX, startY, origPt1, origPt2 }
+  draggingSegment: null, // { lineIdx, ptIdx1, ptIdx2, startX, startY, lastX, lastY, origPt1, origPt2, origPoints, shifted }
 
   draggingLine: null, // { lineIdx, startX, startY, origPoints }
 

@@ -19,7 +19,7 @@ test('every glyph the extension carries with a canonical design has motion', () 
   }
   assert.deepEqual(missing, [], 'glyphs the extension shows but never animates');
   // The subset is a fact worth pinning: a glyph added to lib/icons.js needs motion too.
-  assert.equal(DESIGNED.length, 31);
+  assert.equal(DESIGNED.length, 32);
   assert.equal(Object.keys(ICONS).length, DESIGNED.length + EXTENSION_ONLY.length);
 });
 

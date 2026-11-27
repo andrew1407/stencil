@@ -404,6 +404,150 @@
         ]
       },
       {
+        "name": "term-pair",
+        "rows": 32,
+        "cols": 104,
+        "peer": "host",
+        "steps": [
+          {
+            "line": "stencil --console-full-screen out/console.png",
+            "until": "Console mode",
+            "timeout": 20,
+            "give": "(?P<ready>Console mode)"
+          },
+          {
+            "clip": "term-pair"
+          },
+          {
+            "keys": "/pair join "
+          },
+          {
+            "line": "{offer}",
+            "typeDelayMs": 0,
+            "until": "STENCIL-ANSWER-1:[\\S\\n]+?\\n━",
+            "give": "(?P<answer>STENCIL-ANSWER-1:[\\S\\n]+?)\\n━"
+          },
+          {
+            "until": "sync on",
+            "timeout": 40
+          },
+          {
+            "line": "/script @use line #c81e1e 8px ; @line (80, 72) (432, 72)"
+          },
+          {
+            "await": "drawn",
+            "pauseMs": 1500
+          },
+          {
+            "line": "/status"
+          },
+          {
+            "cut": true
+          }
+        ]
+      },
+      {
+        "name": "term-pair-viewer",
+        "rows": 32,
+        "cols": 104,
+        "peer": "viewer",
+        "steps": [
+          {
+            "line": "stencil --console-full-screen out/console.png",
+            "until": "Console mode",
+            "timeout": 20,
+            "give": "(?P<viewerReady>Console mode)"
+          },
+          {
+            "keys": "/pair join "
+          },
+          {
+            "line": "{viewerOffer}",
+            "typeDelayMs": 0,
+            "until": "STENCIL-ANSWER-1:[\\S\\n]+?\\n━",
+            "give": "(?P<viewerAnswer>STENCIL-ANSWER-1:[\\S\\n]+?)\\n━"
+          },
+          {
+            "until": "as a viewer",
+            "timeout": 40
+          },
+          {
+            "line": "/rotate 1",
+            "until": "so nothing was changed"
+          },
+          {
+            "shot": "term-pair-viewer",
+            "fit": "band"
+          }
+        ]
+      },
+      {
+        "name": "term-pair-chat",
+        "rows": 32,
+        "cols": 120,
+        "peer": "guest",
+        "plans": [
+          "pairViewer"
+        ],
+        "env": {
+          "STENCIL_LLM_PROVIDER": "openai-compat",
+          "STENCIL_LLM_BASE_URL": "{stub}/v1",
+          "STENCIL_LLM_MODEL": "stub"
+        },
+        "steps": [
+          {
+            "line": "stencil --console-full-screen out/console.png",
+            "until": "Console mode",
+            "timeout": 20
+          },
+          {
+            "line": "/upload icon.png",
+            "until": "\\(Y/n\\)"
+          },
+          {
+            "keys": "y",
+            "until": "image:\\s+icon\\.png"
+          },
+          {
+            "line": "/pair invite edit",
+            "until": "STENCIL-OFFER-1:[\\S\\n]+?\\n━",
+            "give": "(?P<chatInvite>STENCIL-OFFER-1:[\\S\\n]+?)\\n━"
+          },
+          {
+            "line": "/pair chat on",
+            "until": "sharing the assistant chat: on"
+          },
+          {
+            "await": "chatAnswer",
+            "keys": "/pair accept "
+          },
+          {
+            "line": "{chatAnswer}",
+            "typeDelayMs": 0,
+            "until": "joined as",
+            "timeout": 40
+          },
+          {
+            "line": "/clear",
+            "give": "(?P<chatGo>image:)",
+            "clip": "term-pair-chat"
+          },
+          {
+            "await": "chatSent",
+            "until": "asks: ",
+            "timeout": 40
+          },
+          {
+            "until": "Turned the picture",
+            "timeout": 60,
+            "pauseMs": 1500
+          },
+          {
+            "cut": true
+          }
+        ]
+      },
+      {
         "name": "term-handoff",
         "rows": 32,
         "cols": 104,
@@ -433,6 +577,25 @@
           }
         ]
       }
-    ]
+    ],
+    "peer": {
+      "picture": "bot/assets/icon.png",
+      "name": "Team logo",
+      "line": {
+        "points": [
+          {
+            "x": 80,
+            "y": 440
+          },
+          {
+            "x": 432,
+            "y": 440
+          }
+        ],
+        "color": "#2563eb",
+        "thickness": 8
+      },
+      "ask": "Turn the picture a quarter to the left"
+    }
   }
 }

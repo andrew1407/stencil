@@ -92,6 +92,7 @@ namespace stencil::gui {
     s.motionSpeed = o.value("motionSpeed").toDouble(s.motionSpeed);
     s.consoleSpeed = o.value("consoleSpeed").toDouble(s.consoleSpeed);
     s.notifyChannel = o.value("notifyChannel").toString(s.notifyChannel);
+    s.pairAccess = o.value("pairAccess").toString(s.pairAccess);
     s.browserBaseUrl = o.value("browserBaseUrl").toString(s.browserBaseUrl);
     s.telegramBotUsername = o.value("telegramBotUsername").toString(s.telegramBotUsername);
     // AI assistant (llm-contract.md §5 persistence keys) + the saved dock state.
@@ -156,6 +157,7 @@ namespace stencil::gui {
     o["motionSpeed"] = s.motionSpeed;
     o["consoleSpeed"] = s.consoleSpeed;
     o["notifyChannel"] = s.notifyChannel;
+    o["pairAccess"] = s.pairAccess;
     o["browserBaseUrl"] = s.browserBaseUrl;
     o["telegramBotUsername"] = s.telegramBotUsername;
     o["llmProvider"] = s.llmProvider;

@@ -5,10 +5,11 @@ import { guardedFetch } from '../../net/fetchGuard.js';
 import { readBlobCapped } from '../../net/cappedBody.js';
 import { requireConnection } from '../../net/remoteSync.js';
 import { videoFrameDataUrl } from '../../core/export/videoFrame.js';
-import { waitForImage as waitForImageOn, loadImageFromFile } from '../../core/image/loadFlow.js';
+import { waitForImage as waitForImageOn, loadImageFromFile, replacesServerPicture, replaceQuestion } from '../../core/image/loadFlow.js';
 import { newEditor, createRemoteBlank } from '../../core/launch/openFlow.js';
 import { adoptIncognitoHere } from '../../core/launch/incognitoFlow.js';
 import { createBlankImage } from '../../core/image/blankImage.js';
+import { assertHostWritable } from '../../core/app/viewerLock.js';
 
 export const createSessionApi = ({ app, connMgr }) => {
   let stencil;   // the frozen facade, handed over by setFacade after the guard
@@ -20,7 +21,7 @@ export const createSessionApi = ({ app, connMgr }) => {
     // creates+links an empty project on that server, so a later save() writes back.
     newEditor(opts = {}) {
       const address = opts.address || null;
-      if (address) requireConnection(connMgr, address);   // validate before resetting
+      if (address) { requireConnection(connMgr, address); assertHostWritable(app, address); }   // validate before resetting
       newEditor(app);
       if (address) return createRemoteBlank(app, address).then(() => stencil);
       return stencil;
@@ -30,7 +31,12 @@ export const createSessionApi = ({ app, connMgr }) => {
     async blank(color = '#ffffff', opts = {}) {
       const size = opts.size || {};
       const address = opts.address || null;
-      if (address) requireConnection(connMgr, address);   // validate before replacing
+      if (address) { requireConnection(connMgr, address); assertHostWritable(app, address); }   // validate before replacing
+      // Over a server project the blank replaces its picture for every peer: asked as the UI asks, unless confirm: false.
+      if (!address && opts.confirm !== false && replacesServerPicture(app) && !(await app.confirm(
+        replaceQuestion(app, 'Replace the current image with a new blank image?'), { title: 'Replace image', confirmLabel: 'Replace', confirmIcon: 'swap' }))) {
+        throw new Error('left unchanged — the replace was declined');
+      }
       const previous = app.image;   // a blank over a blank: wait for the SWAP, not for "an image exists"
       const blankOpts = { color, width: size.width, height: size.height };
       if (address) blankOpts.address = address;
@@ -48,7 +54,7 @@ export const createSessionApi = ({ app, connMgr }) => {
 
     async load(url, opts = {}) {
       const address = opts.address || null;
-      if (address) requireConnection(connMgr, address);   // validate before fetching
+      if (address) { requireConnection(connMgr, address); assertHostWritable(app, address); }   // validate before fetching
       const resp = await guardedFetch(url);
       if (!resp.ok) throw new Error(`Failed to fetch ${url}: HTTP ${resp.status}`);
       const blob = await readBlobCapped(resp);

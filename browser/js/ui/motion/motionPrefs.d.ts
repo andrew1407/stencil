@@ -59,6 +59,8 @@ export declare const drawMotionEnabled: () => boolean;
 export declare const applyMotionAttr: (root?: Element | null) => void;
 /** Persist, restamp <html>, publish MOTION_EVENT; a user's choice ends any override. */
 export declare const setMotionPrefs: (patch?: Partial<MotionPrefs>) => MotionPrefs;
+/** Wear the prefs another tab stored, writing nothing back; ends any session override. */
+export declare const adoptStoredMotionPrefs: () => MotionPrefs;
 /** A session-only layer over the stored prefs (null lifts it); the store is never written. */
 export declare const setMotionOverride: (patch: Partial<MotionPrefs> | null) => MotionPrefs;
 /** Tests only: forget what was loaded and read the store again. */

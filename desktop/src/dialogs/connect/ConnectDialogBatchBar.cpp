@@ -165,11 +165,14 @@ namespace stencil::gui {
     // Drag onto another row reorders (persisted via changed()→saveServers); drag OUT disconnects with the ✕ confirm.
     reList->onReorder = [this](int from, int to) {
       if (!doomed.isEmpty()) return;
-      if (manager) manager->reorder(from, to);
+      // Rows leave the pairing links out; the manager's own order counts them.
+      const QStringList rows = serverUrls(), all = manager ? manager->urls() : QStringList();
+      if (manager && from >= 0 && to >= 0 && from < rows.size() && to < rows.size())
+        manager->reorder(int(all.indexOf(rows[from])), int(all.indexOf(rows[to])));
     };
     reList->onDragOut = [this](int rowIdx) {
       if (!manager || !doomed.isEmpty()) return;
-      const QStringList urls = manager->urls();
+      const QStringList urls = serverUrls();
       if (rowIdx < 0 || rowIdx >= urls.size()) return;
       if (frameGeometry().contains(QCursor::pos())) return;
       confirmDisconnect(urls[rowIdx]);

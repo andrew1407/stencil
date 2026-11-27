@@ -160,6 +160,10 @@ export const setMotionPrefs = (patch = {}) => {
   return announce();
 };
 
+// Another tab stored new prefs (a skin's look, a Visuals pick): wear them, writing nothing back. As a
+// choice made here would, it ends any session override.
+export const adoptStoredMotionPrefs = () => { override = null; prefs = readMotionPrefs(); return announce(); };
+
 // Lay a session-only patch over the stored prefs (null lifts it); the store is never touched.
 export const setMotionOverride = (patch) => {
   override = patch ? mergePatch(effective(), patch) : null;

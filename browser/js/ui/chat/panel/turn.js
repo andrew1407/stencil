@@ -1,8 +1,9 @@
-// The chat panel's turn runner: the one turn in flight, the Stop button's abort, and the
-// toast a turn landing on a closed panel leaves behind.
+// The chat panel's turn runner: the one turn in flight, the Stop button's abort (a paired guest's turn's too,
+// contracts/pair §6c), and the toast a turn landing on a closed panel leaves behind.
 import { notify } from '../../../utils.js';
 import { loadLlmSettings } from '../../../llm/settings.js';
-import { runLoggedChatTurn, closedTurnToast, chatTurnInFlight } from '../../../llm/chat/session.js';
+import { runLoggedChatTurn, closedTurnToast, chatTurnInFlight, onChatLog, onChatTurnEnd, peerTurnInFlight,
+  stopChatTurn } from '../../../llm/chat/session.js';
 import { chatBusyError } from '../../../llm/chat/controller.js';
 import { stickToBottom, notifyAttachmentsChanged } from '../view.js';
 
@@ -14,6 +15,11 @@ export function createPanelTurn(deps) {
 // a time — send() and the facade both guard on `sending`.
   let sending = false;
   let turnAbort = null;
+  // A guest's turn runs here with no send of this panel's: the button is its Stop while it does.
+  let peerShown = false;
+  const followPeer = () => { if (peerTurnInFlight() !== peerShown) { peerShown = !peerShown; updateControls(); } };
+  onChatLog(followPeer);
+  onChatTurnEnd(followPeer);
   const closedToast = (res) => {
     const toast = closedTurnToast(res);
     if (panelIsOpen() || !toast) return;
@@ -53,11 +59,12 @@ export function createPanelTurn(deps) {
   return {
     runTurn,
     get isSending() { return sending; },
+    get stoppable() { return sending || peerTurnInFlight(); },
 // True when a turn was actually running.
     abort: () => {
       const had = !!turnAbort;
       turnAbort?.abort();
-      return had;
+      return had || stopChatTurn();
     },
   };
 }

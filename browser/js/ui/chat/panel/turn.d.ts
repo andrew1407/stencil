@@ -2,7 +2,9 @@ export interface PanelTurn {
   /** Run one logged turn; rejects with the turn's typed error so stencil.prompt sees it. */
   runTurn: (text: string) => Promise<unknown>;
   readonly isSending: boolean;
-  /** Stop the turn in flight; true when one was actually running. */
+  /** This panel's own turn, or a paired guest's (contracts/pair §6c), is running: the send button is Stop. */
+  readonly stoppable: boolean;
+  /** Stop the turn in flight, a guest's too; true when one was actually running. */
   abort: () => boolean;
 }
 

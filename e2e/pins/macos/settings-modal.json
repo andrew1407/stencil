@@ -184,16 +184,17 @@
     {
       "path": ":root/div[1]/div[3]",
       "tag": "div",
-      "classes": "settings-body",
+      "classes": "about-scroll settings-body",
       "style": {
-        "display": "block",
+        "display": "flex",
         "color": "rgb(0, 0, 0)",
         "border-color": "rgb(0, 0, 0)",
         "font-size": "16px",
         "font-family": "Arial, sans-serif",
         "padding": "0px 18px 14px",
         "width": "618px",
-        "height": "435.4px"
+        "height": "435.4px",
+        "flex-direction": "column"
       }
     },
     {
@@ -206,6 +207,7 @@
         "border-color": "rgb(0, 0, 0)",
         "font-size": "13px",
         "font-family": "Arial, sans-serif",
+        "margin": "0px 0px 14px",
         "width": "582px",
         "height": "242px"
       }
@@ -1535,6 +1537,120 @@
         "font-family": "Arial",
         "width": "15px",
         "height": "15px",
+        "text-align": "center"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[2]",
+      "tag": "div",
+      "classes": "app-about",
+      "style": {
+        "display": "grid",
+        "color": "rgb(136, 136, 136)",
+        "border-color": "rgb(136, 136, 136)",
+        "font-size": "11px",
+        "font-family": "Arial, sans-serif",
+        "margin": "145.4px 0px 0px",
+        "gap": "12px",
+        "width": "582px",
+        "height": "20px",
+        "align-items": "center"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[2]/span[1]",
+      "tag": "span",
+      "classes": "app-about-version",
+      "style": {
+        "display": "block",
+        "color": "rgb(136, 136, 136)",
+        "border-color": "rgb(136, 136, 136)",
+        "font-size": "11px",
+        "font-family": "Arial, sans-serif",
+        "width": "30px",
+        "height": "15.4px"
+      },
+      "text": "v<version>"
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[2]/span[2]",
+      "tag": "span",
+      "classes": "app-about-eco",
+      "style": {
+        "display": "block",
+        "color": "rgb(124, 58, 237)",
+        "border-color": "rgb(124, 58, 237)",
+        "font-size": "13px",
+        "font-weight": "700",
+        "font-family": "Arial, sans-serif",
+        "width": "48.6px",
+        "height": "18.2px"
+      },
+      "text": "DichES"
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[2]/span[3]",
+      "tag": "span",
+      "classes": "app-about-repo",
+      "style": {
+        "display": "flex",
+        "color": "rgb(136, 136, 136)",
+        "border-color": "rgb(136, 136, 136)",
+        "font-size": "11px",
+        "font-family": "Arial, sans-serif",
+        "gap": "4px",
+        "width": "89.4px",
+        "height": "20px",
+        "align-items": "center"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[2]/span[3]/a[1]",
+      "tag": "a",
+      "classes": "app-about-link",
+      "style": {
+        "display": "block",
+        "color": "rgb(136, 136, 136)",
+        "border-color": "rgb(136, 136, 136)",
+        "font-size": "12px",
+        "font-family": "Arial, sans-serif",
+        "width": "65.4px",
+        "height": "16.8px"
+      },
+      "text": "source code"
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[2]/span[3]/button[1]",
+      "tag": "button",
+      "classes": "app-about-copy",
+      "style": {
+        "display": "flex",
+        "position": "relative",
+        "color": "rgb(136, 136, 136)",
+        "border-color": "rgb(136, 136, 136)",
+        "border-radius": "4px",
+        "font-size": "14px",
+        "font-family": "Arial",
+        "width": "20px",
+        "height": "20px",
+        "text-align": "center",
+        "justify-content": "center",
+        "align-items": "center",
+        "overflow": "hidden"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[2]/span[3]/button[1]/svg[1]",
+      "tag": "svg",
+      "classes": "ic ic-link",
+      "style": {
+        "display": "block",
+        "color": "rgb(136, 136, 136)",
+        "border-color": "rgb(136, 136, 136)",
+        "font-size": "14px",
+        "font-family": "Arial",
+        "width": "12px",
+        "height": "12px",
         "text-align": "center"
       }
     },

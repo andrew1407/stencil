@@ -52,6 +52,12 @@ const MANIFEST = [
     canonical: () => canonical('../../common/config/mediaTypes.json').surfaces.extension.imageFilter,
   },
   {
+    name: 'about footer: src/config/about.json ↔ config/about.json',
+    mode: 'full',
+    extension: () => canonical('../src/config/about.json'),
+    canonical: () => canonical('../../common/config/about.json'),
+  },
+  {
     name: 'providers: src/config/providers.json ↔ config/llm/providers.json',
     mode: 'full',
     extension: () => canonical('../src/config/providers.json'),
@@ -165,6 +171,10 @@ const source = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 test('the SSRF address table copy is byte-identical to its original', () => {
   assert.equal(source('../src/lib/connection/blockedRanges.json'),
     source('../../common/config/net/blockedRanges.json'));
+});
+
+test('the about footer copy is byte-identical to its original', () => {
+  assert.equal(source('../src/config/about.json'), source('../../common/config/about.json'));
 });
 
 test('every stencil:* literal in src/ is a channel from config/events.json', () => {

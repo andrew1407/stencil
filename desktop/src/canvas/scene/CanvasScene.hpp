@@ -115,8 +115,9 @@ namespace stencil::gui {
     // A blank page's colour IS the page, so compare keeps the tint on the "original" side.
     void setBlankPage(bool on);
     bool getBlankPage() const { return blankPage; }
-    // A compare view is read-only: highlights and editing gestures are suppressed.
-    bool compareReadOnly() const { return effectiveCompareMode() != CompareMode::NONE; }
+    // A compare view, or a viewer guest's host project (pair §6b), is read-only: no highlights or edit gestures.
+    bool compareReadOnly() const { return viewOnly || effectiveCompareMode() != CompareMode::NONE; }
+    void setViewOnly(bool on) { viewOnly = on; }
     // True where the EDITED image shows — the only place the layout is drawn; gates the hover tip.
     bool compareShowsEdited(double imageX, double imageY) const;
     // The logo drag's clean view, a view flag: the live paint shows the bare picture and every
@@ -202,7 +203,7 @@ namespace stencil::gui {
     CompareMode compareMode = CompareMode::NONE;
     double compareSplit = 0.5;           // divider position (0..1) for the split modes
     bool compareHoldOriginal = false;    // Alt+Shift+O momentary "peek original"
-    bool blankPage = false;              // generated solid-fill page (set by the owner)
+    bool blankPage = false, viewOnly = false;   // a generated solid-fill page; a viewer's host project (both owner-set)
     bool cleanPreview = false;
     quint64 pictureGen = 0;
     // A render copy's palette: paintPalette's cache belongs to the GUI thread.

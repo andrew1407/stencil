@@ -165,6 +165,8 @@ namespace stencil::gui {
       return true;
     }
     const bool hadActive = !w.projectHost.activeProjectId.isEmpty();
+    for (const Project& p : std::vector<Project>(w.projectHost.projectList))
+      if (!keeping || QString::fromStdString(p.meta.id) != keepId) w.projectHost.flows.unshareLocal(QString::fromStdString(p.meta.id));
     if (keeping) {
       std::vector<Project> kept;
       for (const Project& p : w.projectHost.projectList)
@@ -213,7 +215,7 @@ namespace stencil::gui {
   QString ChatPlanTarget::userTypedText() const {
     QStringList parts;
     for (const auto& m : w.chatSession->chatHistory)
-      if (m.role == QLatin1String("user")) parts << m.text;
+      if (m.role == QLatin1String("user") && !m.peer) parts << m.text;
     return parts.join(QLatin1Char('\n'));
   }
 

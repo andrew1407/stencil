@@ -1,9 +1,20 @@
 // Chat cards. Every card is built from DOM nodes with textContent — model output is data, never markup.
+import { assistantLock } from '../../../llm/chat/hostAssistant.js';
 import { askAnswerText, sanitizeLabel } from '../../../llm/plan/opPlan.js';
 import { escapeHtml } from '../../base.js';
 import { icon } from '../../icons.js';
 import { notify } from '../../../utils.js';
 import { wireThumbPreview } from '../composer/chatThumbPreview.js';
+
+// A picture a paired host no longer holds (contracts/pair §6c): its place, empty, saying so.
+const gonePicture = (className, said) => {
+  const place = document.createElement('span');
+  place.className = `${className} chat-picture-gone`;
+  place.setAttribute('role', 'img');
+  place.setAttribute('aria-label', said);
+  place.dataset.title = said;
+  return place;
+};
 
 export const chatAttachmentStrip = (attachments) => {
   const strip = document.createElement('div');
@@ -11,6 +22,7 @@ export const chatAttachmentStrip = (attachments) => {
   for (const a of attachments) {
     const fig = document.createElement('span');
     fig.className = 'chat-attached-item';
+    if (a.gone) { fig.appendChild(gonePicture('chat-attached-thumb', a.name)); strip.appendChild(fig); continue; }
 // No native title: the hover preview already shows the name.
     const img = document.createElement('img');
     img.className = 'chat-attached-thumb';
@@ -32,6 +44,13 @@ export const chatAttachmentStrip = (attachments) => {
 export const chatResultCard = (r) => {
   const card = document.createElement('div');
   card.className = 'chat-result';
+  if (r.gone) {
+    const label = document.createElement('span');
+    label.className = 'chat-result-label';
+    label.textContent = r.label;
+    card.append(gonePicture('chat-result-thumb', r.label), label);
+    return card;
+  }
   const img = document.createElement('img');
   img.className = 'chat-result-thumb';
   img.src = r.dataUrl;
@@ -179,6 +198,8 @@ export const chatConfigureButton = (onBeforeOpen) => {
   cfg.className = 'btn-icon-text chat-config-cta';
   cfg.innerHTML = icon('gear', { size: 13 }) + '<span>Configure provider</span>';
   cfg.addEventListener('click', () => {
+    const why = assistantLock();   // a paired host's assistant answers here (§6c)
+    if (why) { notify(why, 'info'); return; }
     const rect = cfg.getBoundingClientRect();
     onBeforeOpen?.();
     document.getElementById('chat-settings-overlay')?.__stencilModal?.open(rect);

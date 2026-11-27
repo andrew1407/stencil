@@ -16,6 +16,7 @@
 
 #include <QApplication>
 #include <QDialog>
+#include <QSizeGrip>
 #include <QTimer>
 
 // The console window and the way the shows and CLI mode clear; browser twin
@@ -42,14 +43,19 @@ namespace stencil::gui {
     h.muted = [this] { return support::isWebcore() ? QColor(0x80, 0x80, 0x80) : themePalette(w.parts.theme.paintingDark(), w.settings.accentColor).textMuted; };
     window = new ConsoleWindow(&w, std::move(h));
     QObject::connect(window.data(), &ConsoleWindow::closing, &w, [this] {
+      if (!window->isWindow()) return;   // the popover flies itself home (execMaybePopover)
       support::dismissWindow(*window, w.buttonForAction(w.acts.console));
       support::resyncHover(&w);
     });
   }
 
   void ConsoleHost::openConsole() {
-    if (cliModeOn()) return;   // the stage is the console while it is up
+    if (cliModeOn()) {   // the stage is the console while it is up
+      w.pop.anchor.clear();
+      return;
+    }
     if (!window) buildWindow();
+    if (w.pop.anchor) return openConsolePopover();
     if (window->isVisible()) {   // the icon toggles, as the browser's consoleToggle does
       closeConsole();
       return;
@@ -65,6 +71,26 @@ namespace stencil::gui {
     window->focusPrompt();
     // A non-modal window is outside the hover resync filter: re-arm its cursor shapes once mapped.
     QTimer::singleShot(0, window.data(), [win = window] { if (win) support::resyncHover(win); });
+  }
+
+  // The icon's popover gesture: the same window and transcript, run as the icon's compact popover,
+  // then handed back its own window shape. Browser twin: ui/modal/shell.js openPopover.
+  void ConsoleHost::openConsolePopover() {
+    if (window->isVisible()) window->reject();   // the full window gives way, as a side-by-side kind does
+    const Qt::WindowFlags flags = window->windowFlags();
+    const QSize minSize = window->minimumSize(), maxSize = window->maximumSize();
+    const QRect full = window->geometry();
+    auto* grip = window->findChild<QSizeGrip*>();
+    if (grip) grip->hide();   // it would resize the editor window the popover sits in
+    QTimer::singleShot(0, window.data(), [win = window] { if (win) win->focusPrompt(); });
+    w.execMaybePopover(*window, w.acts.console);
+    if (!window) return;
+    window->setParent(&w, flags);
+    window->setMinimumSize(minSize);
+    window->setMaximumSize(maxSize);
+    window->setGeometry(full);
+    if (grip) grip->show();
+    if (window->builtForWebcore() != support::isWebcore()) rebuildWindowForSkin();
   }
 
   void ConsoleHost::closeConsole() {

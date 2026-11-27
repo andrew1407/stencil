@@ -118,6 +118,10 @@ Stated in full in `ARCHITECTURE.md` §1–§2; `.claude/rules/core-changes.md` l
     link and the CLI's input take, with the per-surface support table. The words are
     `common/config/launchQuery.json`, the corpus `common/fixtures/deepLink/launchQuery.json`, and
     each surface parses it natively (`browser/js/core/launch/query.js` is the reference).
+  - **`pair/`** — direct pairing: two sessions co-edit over WebRTC with no server,
+    the host answering the server's REST routes through a framed tunnel. The numbers are
+    `common/config/pair.json`, the corpora `common/fixtures/pair/`, walked by
+    `browser/js/net/pair/` (the reference), `desktop/src/net/pair/` and `cli/src/pair/`.
 - **`.claude/rules/`** — auto-loaded agent rules: `security.md`, `no-dependencies.md` and
   `architecture.md` always; the path-scoped `core-changes.md` (`core/`), `desktop-qt.md`
   (`desktop/`), `tests.md` (every test tree) and `docs.md` (the surface docs) with their files.

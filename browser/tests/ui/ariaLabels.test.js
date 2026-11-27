@@ -18,8 +18,8 @@ test('the name is the tooltip heading, without the keycaps or the disabled reaso
   assert.equal(controlLabel(control('button', { tip: 'Crop image (Alt+C)\n— Load an image to crop' })), 'Crop image');
   // A heading with a subtitle after " — " names the control with the heading alone.
   assert.equal(controlLabel(control('button', {
-    tip: 'Save Project (.stencil) — image + layout + settings in one file',
-  })), 'Save Project (.stencil)');
+    tip: 'Download Project (.stencil) — image + layout + settings in one file',
+  })), 'Download Project (.stencil)');
 });
 
 test('data-tip wins over data-title, and a control with neither has no name', () => {

@@ -1,4 +1,5 @@
 const std = @import("std");
+const pair_build = @import("build/pair.zig");
 
 // Source list for the shared C++ core — the CLI recompiles it rather than linking core's CMake
 // static library. Held to STENCIL_CORE_SOURCES in ../core/CMakeLists.txt by tools/repo/coreLists.mjs.
@@ -83,7 +84,7 @@ const core_include_dirs = [_][]const u8{
 
 // Wire the C/C++ sources + include paths shared by the exe and test builds onto a
 // module: the C++ core (codec-free) and the stb single-header image codecs.
-fn wireNative(b: *std.Build, mod: *std.Build.Module, stb: *std.Build.Dependency) void {
+fn wireNative(b: *std.Build, mod: *std.Build.Module, stb: *std.Build.Dependency, pair: ?pair_build.Libs) void {
     mod.link_libcpp = true; // the core's STL (containers, strings) needs the C++ runtime
     // ".." resolves the C ABI header as "core/cliApi.h"; the core group dirs resolve the
     // core's bare cross-group includes; the stb dependency dir resolves "stb_*.h".
@@ -113,6 +114,14 @@ fn wireNative(b: *std.Build, mod: *std.Build.Module, stb: *std.Build.Dependency)
     mod.addAnonymousImport("fx.json", .{ .root_source_file = b.path("../common/config/console/fx.json") });
     mod.addAnonymousImport("motion.json", .{ .root_source_file = b.path("../common/config/motion.json") });
     mod.addAnonymousImport("launchQuery.json", .{ .root_source_file = b.path("../common/config/launchQuery.json") });
+    mod.addAnonymousImport("about.json", .{ .root_source_file = b.path("../common/config/about.json") });
+    mod.addAnonymousImport("pair.json", .{ .root_source_file = b.path("../common/config/pair.json") });
+    // `--version` reads build.zig.zon's own field, the one copy tools/repo/versions.mjs bumps.
+    const about = b.addOptions();
+    about.addOption([]const u8, "version", @import("build.zig.zon").version);
+    about.addOption(bool, "pair", pair != null);
+    mod.addOptions("build_options", about);
+    if (pair) |libs| pair_build.link(mod, libs);
     // stb's DECODER (untrusted input) keeps UBSan on; regex_shim owns the POSIX regex_t for
     // the --source-name filter (Zig can't embed the opaque translated regex_t by value).
     mod.addCSourceFiles(.{
@@ -134,6 +143,8 @@ pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
     // Release packaging passes -Dstrip=true: no debug info in a downloaded binary.
     const strip = b.option(bool, "strip", "Strip debug info from the CLI binary") orelse false;
+    const pair_on = b.option(bool, "pair", "Pair over WebRTC (libdatachannel + mbedTLS); default on") orelse pair_build.default(target.result);
+    const pair = if (pair_on) pair_build.libraries(b, target) else null;
 
     // stb_image / stb_image_write: public-domain single-header C codecs (build.zig.zon).
     const stb = b.dependency("stb", .{});
@@ -144,7 +155,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .strip = strip,
     });
-    wireNative(b, exe_mod, stb);
+    wireNative(b, exe_mod, stb, pair);
 
     const exe = b.addExecutable(.{
         .name = "stencil",
@@ -165,7 +176,7 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     });
-    wireNative(b, test_mod, stb);
+    wireNative(b, test_mod, stb, pair);
     // The 16x12 sample every surface's tests share; read at run time from ../common/samples too.
     test_mod.addAnonymousImport("sample.png", .{ .root_source_file = b.path("../common/samples/sample.png") });
     // `-Dclipboard-live` compiles in the live system-clipboard tests (they need a desktop session and
@@ -182,7 +193,7 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&run_tests.step);
 
     // `zig fmt --check` over every Zig file; `test` depends on it, so CI fails on an unformatted one.
-    const fmt = b.addFmt(.{ .paths = b.pathList(&.{ "build.zig", "test_root.zig", "bench_root.zig", "src", "tests" }), .check = true });
+    const fmt = b.addFmt(.{ .paths = b.pathList(&.{ "build.zig", "build", "test_root.zig", "bench_root.zig", "src", "tests" }), .check = true });
     const fmt_step = b.step("fmt", "Check that every Zig file is zig fmt clean (fix with `zig fmt .`)");
     fmt_step.dependOn(&fmt.step);
     test_step.dependOn(&fmt.step);
@@ -194,7 +205,7 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = .small,
     });
-    wireNative(b, bench_mod, stb);
+    wireNative(b, bench_mod, stb, null);
     const bench_exe = b.addExecutable(.{ .name = "stencil-bench", .root_module = bench_mod });
     const run_bench = b.addRunArtifact(bench_exe);
     run_bench.addPassthruArgs();

@@ -120,7 +120,7 @@ export const wireModalShell = (overlay, openBtn, closeBtn, { onOpen, onClose, es
       if (!multiWindow() || api.isPopover()) return;
       close();
     }
-    if (!stacked) (multiWindow() ? closeOpenPopovers(api) : closeOpenModal(api));
+    if (!stacked && !aside) (multiWindow() ? closeOpenPopovers(api) : closeOpenModal(api));
     finishClose();
     onOpen?.();
     // Unless the anchor is hidden (a gear inside the menu that just closed).

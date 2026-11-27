@@ -1,4 +1,5 @@
 #include "MainWindow.hpp"
+#include "PairTarget.hpp"
 #include "SharedState.hpp"
 #include "ChatSessionController.hpp"
 #include <QScrollBar>
@@ -18,7 +19,7 @@ namespace stencil::gui {
 
   void ProjectHost::saveToActiveProject() {
     if (incognito) {  // no local save while incognito…
-      const QStringList servers = w.remote.conns() ? w.remote.conns()->urls() : QStringList();
+      const QStringList servers = w.remote.conns() ? pairTarget::serverUrls(w.remote.conns()->urls()) : QStringList();
       if (!w.canvas->hasImage()) {
         w.notify->info("Nothing to save yet");
         return;

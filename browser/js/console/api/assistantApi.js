@@ -9,8 +9,11 @@ import {
 import { publish, EVENTS } from '../../eventBus/appBus.js';
 import { str } from '../coerce.js';
 import { cliModeGate } from '../shell/gate.js';
+import { assistantLock } from '../../llm/chat/hostAssistant.js';
 
 const originOf = (url) => { try { return new URL(url).origin; } catch { return ''; } };
+// While a paired host's assistant answers here (contracts/pair §6c), its settings are not this editor's.
+const unlocked = () => { if (assistantLock()) throw new Error(`stencil: ${assistantLock()}`); return loadLlmSettings(); };
 
 export const createAssistantApi = ({ app, guard }) => {
   let stencil;   // the frozen facade, handed over by setFacade after the guard
@@ -18,7 +21,7 @@ export const createAssistantApi = ({ app, guard }) => {
   // Validate + persist a partial LLM-settings update through the SAME store the
   // assistant's gear dialog uses (settings.js), so UI and scripting stay in sync.
   const applyLlmSetup = (opts = {}) => {
-    const cur = loadLlmSettings();
+    const cur = unlocked();
     let next = { ...cur };
     if (opts.provider != null) {
       const p = str(opts.provider).trim();
@@ -87,7 +90,7 @@ export const createAssistantApi = ({ app, guard }) => {
         set apiKey(v) { applyLlmSetup({ apiKey: v }); },
         get keyExpiresAt() { return readSessionKey()?.expiresAt || 0; },
         forgetKey() {
-          forgetSessionKey();
+          unlocked(); forgetSessionKey();
           publish(EVENTS.llmSettingsChanged);
           return stencil;
         },

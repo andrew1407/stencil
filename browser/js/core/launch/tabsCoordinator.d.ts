@@ -17,8 +17,11 @@ export declare class TabsCoordinator {
   onProjectsChanged(cb: (detail: ProjectsChangedDetail) => void): () => void;
   onAccent(cb: (key: string) => void): () => void;
   onIncognitoPeers(cb: (sessions: IncognitoSession[]) => void): () => void;
-  /** Resolves with the first tab count, or after READY_TIMEOUT_MS with the last known one. */
-  whenReady(): Promise<TabCount>;
+  /** This tab's editor switched project (null: none), as reportActive told the coordinator. */
+  onActive(cb: (id: string | number | null) => void): () => void;
+  /** Resolves with the first tab count and the project ids open in the tabs (the roster that follows
+   * it), or after READY_TIMEOUT_MS with the last known ones. */
+  whenReady(): Promise<TabCount & { peers: (string | null)[] }>;
   reportActive(id: string | null | undefined): void;
   reportIncognito(session: IncognitoSession | null): void;
   broadcastAccent(key: string): void;

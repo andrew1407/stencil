@@ -6,6 +6,7 @@
   "fullscreenChanged": "stencil:fullscreen-changed",
   "registryChanged": "stencil:registry-changed",
   "connectionsChanged": "stencil:connections-changed",
+  "pairChanged": "stencil:pair-changed",
   "switchToSource": "stencil:switch-to-source",
   "llmSettingsChanged": "stencil:llm-settings-changed",
   "chatLayoutChanged": "stencil:chat-layout-changed",
@@ -14,6 +15,5 @@
   "voiceStateChanged": "stencil:voice-state-changed",
   "voiceSettingsChanged": "stencil:voice-settings-changed",
   "notifyChannelChanged": "stencil:notify-channel-changed",
-  "consoleToggle": "stencil:console-toggle",
   "cliModeChanged": "stencil:cli-mode-changed"
 }

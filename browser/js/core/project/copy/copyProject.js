@@ -8,6 +8,7 @@ import { copyPayload } from './scope.js';
 import { createLocalCopy } from './local.js';
 import { createServerCopy, serverNames } from './server.js';
 import { openSavedCopy, openIncognitoCopy } from './open.js';
+import { assertHostWritable } from '../../app/viewerLock.js';
 
 // `id` names a stored row (null: the live editor), `remote` a server-only listing row instead.
 // Resolves to the new local id, the server copy's remote id, or null for an unsaved incognito copy.
@@ -15,6 +16,7 @@ export const copyProject = async (c, { id = null, remote = null, what, open = 'n
   local = false, win = null } = {}) => {
   const src = remote ? await readRemoteSource(c, remote) : await readCopySource(c, id);
   const opts = settleCopyOptions({ what, open, incognito, local }, { serverSource: !!src.remote });
+  if (opts.onServer) assertHostWritable(c.host, src.remote.address);
   const taken = [...c.storage.store.list(), ...(opts.onServer ? await serverNames(c, src.remote.address) : [])];
   const name = copySuffixName(taken, src.meta?.name);
   if (opts.incognito) {

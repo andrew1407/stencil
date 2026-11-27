@@ -48,7 +48,8 @@ namespace stencil::gui {
     const QString rowServer = it->data(Qt::UserRole + 1).toString();
     const bool remote = !rowServer.isEmpty();
     const QColor ico = palette().color(QPalette::WindowText);
-    const bool haveServers = connections && !connections->urls().isEmpty();
+    const bool haveServers = !serverUrls().isEmpty();
+    const bool hostRow = stencil::net::ServerClient::isPairAddress(rowServer);   // a paired host's: only it moves one
     std::unique_ptr<QMenu> owned(new QMenu(this));
     QMenu& menu = *owned;
 
@@ -143,16 +144,16 @@ namespace stencil::gui {
     // Same actions, order and flat shape as the browser modal's overflow menu, which
     // groups by order alone and draws no rules (slots act on the current row).
     if (remote) {
-      menu.addAction(themedIcon("folder", ico, 16), "Open from server", this,
+      menu.addAction(themedIcon("folder", ico, 16), hostRow ? "Open from host" : "Open from server", this,
                      &ProjectsDialog::openSelected);
       if (openInServerOk)
         menu.addAction(themedIcon("monitor", ico, 16), "Open in another app", this,
                        [this, rowId, rowServer, kebabGlobal] { emit openInRequested(rowId, rowServer, kebabGlobal); });
       addCopyMenu();
-      menu.addAction(themedIcon("copy", ico, 16), "Copy to local", this,
+      menu.addAction(themedIcon("copy", ico, 16), hostRow ? "Make a local copy" : "Copy to local", this,
                      &ProjectsDialog::makeLocalCopySelected);
-      menu.addAction(themedIcon("download", ico, 16), "Move to local", this,
-                     &ProjectsDialog::moveToLocalSelected);
+      if (!hostRow)
+        menu.addAction(themedIcon("download", ico, 16), "Move to local", this, &ProjectsDialog::moveToLocalSelected);
       menu.addAction(themedIcon("palette", ico, 16), "Set color", this,
                      &ProjectsDialog::setColorSelected);
       if (hasColor)
@@ -185,6 +186,7 @@ namespace stencil::gui {
         menu.addAction(themedIcon("copy", ico, 16), "Copy to server", this,
                        &ProjectsDialog::copyToServerSelected);
       }
+      addHostRowItems(menu, rowId, ico);
       // Destructive: the browser's "Remove" row colours both halves in --danger
       // (.project-menu-item.is-danger), so support/menu/menuDangerRow.hpp inks the label to match.
       dangerColor = themePalette(palette().color(QPalette::Window).lightness() < 128).danger;

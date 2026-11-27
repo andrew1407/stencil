@@ -3,10 +3,10 @@ import { normalizePageSize } from '../settings/units.js';
 import { normalizeCropRect } from '../layout.js';
 import { editorMemento } from '../historyStack.js';
 import { createTrailingSave } from '../zoom/pan.js';
-import { ghostOut, flashLanding, playCanvasArrival, slideCanvasAway, GHOST_MS } from '../../ui/motion.js';
+import { playCanvasArrival, takeCanvasLeave } from '../../ui/motion.js';
 import { showImageMissingBanner as paintImageMissingBanner } from '../../ui/shell/imageMissingBanner.js';
 import { paintPageSize, paintDrawingControls, paintVisibilityChecks, paintFormulaFields,
-         hideSelectionPanels, resetViewportScroll, scrollViewportTo } from '../../ui/panel/layoutControls.js';
+         resetViewportScroll, scrollViewportTo } from '../../ui/panel/layoutControls.js';
 import { createThumbnailScheduler } from '../image/thumbnail.js';
 import { saveBlockedReason, writeActiveProject } from './save.js';
 import { attachProjectsStore, restoreProjects, autoRefreshOnOpen,
@@ -187,9 +187,9 @@ export class Storage {
     }
   }
 
-  // `keepChat`: the assistant resetting MID-TURN keeps the exchange that asked for it.
-  // `incognito`: an emptied incognito editor stays incognito.
-  newTemporary({ keepChat = false, incognito = false } = {}) {
+  // `keepChat`: the assistant resetting MID-TURN keeps the exchange that asked for it. `incognito`: an emptied
+  // incognito editor stays incognito. `replacing`: a decoded picture takes the canvas at once, so none is copied.
+  newTemporary({ keepChat = false, incognito = false, replacing = false } = {}) {
     this.app.remoteSync?.flushResult?.();
     this.app.remoteSync?.detach?.();
     this.saveSoon.flush(); this.thumbs.flush();
@@ -199,30 +199,23 @@ export class Storage {
     this.app.activeProjectId = null;
     // Chat persistence (§12): no project to file a chat under → a fresh scope.
     if (!keepChat) this.app.chatPersistence?.projectOpened(null);
-    // Boot starts blank: no dust/hold when there was nothing on screen; Sliding/Transition copy it away first.
-    const slid = !!this.app.image && slideCanvasAway(this.app.canvas);
-    const hadImage = !!this.app.image && !slid;
-
-    clearEditorState(this.app);
-
-    const ctx = this.app.ctx;
-    if (ctx && hadImage && ghostOut(this.app.canvas, { layers: this.app.renderer.layers() })) {
-      const vp = document.getElementById('canvas-viewport');
-      if (vp) flashLanding(vp, 'canvas-clearing', GHOST_MS);
-    }
-    if (ctx) ctx.clearRect(0, 0, this.app.canvas.width, this.app.canvas.height);
-    collapseCanvas(this.app);   // or the "+ Blank image" card lands off-centre
-    this.app.scale = 1;
-    this.app.renderedScale = null;
+    // The selected-line bar leaves first and the picture after its space has shut (user report: the dust was cut).
+    // Boot starts blank: no dust/hold when there was nothing on screen.
+    const leave = takeCanvasLeave(this.app, !!this.app.image, () => {
+      if (this.app.ctx) this.app.ctx.clearRect(0, 0, this.app.canvas.width, this.app.canvas.height);
+      collapseCanvas(this.app);   // or the "+ Blank image" card lands off-centre
+      resetViewportScroll();
+      this.app.renderer.redraw();
+    }, { after: this.app.hideSelectionPanels?.()?.finished, keep: !replacing });
+    // The view's state now: a picture landing within the wait must not take the emptied one's scale.
+    Object.assign(this.app, { scale: 1, renderedScale: null });
     this.app.zoomPan?.setZoomInputValue(100);
-    resetViewportScroll();
-    hideSelectionPanels();
+    clearEditorState(this.app);
     this.showImageMissingBanner(false);
-
     this.app.updateInfo();
     this.app.updateButtons();
     this.app.coordTable.update();
-    this.app.renderer.redraw();
+    leave();
   }
 
   promoteTemporaryToProject() { return promoteTemporary(this); }

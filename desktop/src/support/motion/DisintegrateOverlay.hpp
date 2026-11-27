@@ -3,6 +3,7 @@
 // The widget is grabbed ONCE and sampled per cell; one clock, one repaint per frame,
 // grains blitted from the dustKit.hpp sprite cache. Q_OBJECT-free, so no MOC.
 #include <QColor>
+#include <QGraphicsOpacityEffect>
 #include <QEasingCurve>
 #include <QElapsedTimer>
 #include <QGuiApplication>
@@ -28,6 +29,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <vector>
 
 class QGraphicsOpacityEffect;
@@ -43,6 +45,12 @@ namespace stencil::gui {
 
   // Hides `surface` while its dust (or a fade) stands in for it; dropping the effect gives it back.
   QGraphicsOpacityEffect* veilBehindDust(QWidget* surface);
+  // What gives `surface` back once its stand-in lands: drops `veil` while it is still the one there.
+  inline std::function<void()> liftVeil(QWidget* surface, QGraphicsOpacityEffect* veil) {
+    return [w = QPointer<QWidget>(surface), veil = QPointer<QGraphicsOpacityEffect>(veil)] {
+      if (w && veil && w->graphicsEffect() == veil) w->setGraphicsEffect(nullptr);
+    };
+  }
 
   class DisintegrateOverlay : public QWidget, public DisintegrateTunings {
    public:
@@ -193,7 +201,8 @@ namespace stencil::gui {
     int pad = 0;
     QRect picture;         // invalid = the whole box
     QPointF target;
-    QPoint shift;          // host coords → this layer's, non-zero only when it escaped the host
+    QPoint shift;          // host coords → this layer's: an escaped layer's, or a child sized to its flight
+    bool cloudLayer = false;   // a child sized to its flight (placeForSurface), moved with retarget
     QRect paintClip;       // invalid = all
     QColor ink;            // invalid = none
     // Captured at build time: a mid-flight settings change never restyles a cloud in the air.

@@ -1,0 +1,447 @@
+{
+  "$doc": "Hello vectors for contracts/pair/pair-contract.md §5: a host holding an invite's `secret` ('' = no invite open) and `guests` already welcomed answers one hello with a welcome naming the guest as it keeps it, or closes with a code. Schema: _schema.md.",
+  "cases": [
+    {
+      "name": "welcomed",
+      "secret": "AAECAwQFBgcICQoLDA0ODw",
+      "guests": 0,
+      "hello": {
+        "v": 1,
+        "name": "Ann",
+        "clientId": "c1",
+        "secret": "AAECAwQFBgcICQoLDA0ODw"
+      },
+      "expect": {
+        "name": "Ann"
+      }
+    },
+    {
+      "name": "version-other",
+      "secret": "AAECAwQFBgcICQoLDA0ODw",
+      "guests": 0,
+      "hello": {
+        "v": 2,
+        "name": "Ann",
+        "clientId": "c1",
+        "secret": "AAECAwQFBgcICQoLDA0ODw"
+      },
+      "expect": {
+        "close": "versionMismatch"
+      }
+    },
+    {
+      "name": "version-missing",
+      "secret": "AAECAwQFBgcICQoLDA0ODw",
+      "guests": 0,
+      "hello": {
+        "name": "Ann",
+        "clientId": "c1",
+        "secret": "AAECAwQFBgcICQoLDA0ODw"
+      },
+      "expect": {
+        "close": "versionMismatch"
+      }
+    },
+    {
+      "name": "version-as-text",
+      "secret": "AAECAwQFBgcICQoLDA0ODw",
+      "guests": 0,
+      "hello": {
+        "v": "1",
+        "name": "Ann",
+        "clientId": "c1",
+        "secret": "AAECAwQFBgcICQoLDA0ODw"
+      },
+      "expect": {
+        "close": "versionMismatch"
+      }
+    },
+    {
+      "name": "secret-wrong",
+      "secret": "AAECAwQFBgcICQoLDA0ODw",
+      "guests": 0,
+      "hello": {
+        "v": 1,
+        "name": "Ann",
+        "clientId": "c1",
+        "secret": "AAECAwQFBgcICQoLDA0ODx"
+      },
+      "expect": {
+        "close": "badSecret"
+      }
+    },
+    {
+      "name": "secret-missing",
+      "secret": "AAECAwQFBgcICQoLDA0ODw",
+      "guests": 0,
+      "hello": {
+        "v": 1,
+        "name": "Ann",
+        "clientId": "c1"
+      },
+      "expect": {
+        "close": "badSecret"
+      }
+    },
+    {
+      "name": "no-invite-refused",
+      "secret": "",
+      "guests": 0,
+      "hello": {
+        "v": 1,
+        "name": "Ann",
+        "clientId": "c1",
+        "secret": "AAECAwQFBgcICQoLDA0ODw"
+      },
+      "expect": {
+        "close": "refused"
+      }
+    },
+    {
+      "name": "refused-before-bad-secret",
+      "secret": "",
+      "guests": 0,
+      "hello": {
+        "v": 1,
+        "name": "Ann",
+        "clientId": "c1",
+        "secret": "x"
+      },
+      "expect": {
+        "close": "refused"
+      }
+    },
+    {
+      "name": "guests-full",
+      "secret": "AAECAwQFBgcICQoLDA0ODw",
+      "guests": 8,
+      "hello": {
+        "v": 1,
+        "name": "Ann",
+        "clientId": "c1",
+        "secret": "AAECAwQFBgcICQoLDA0ODw"
+      },
+      "expect": {
+        "close": "tooManyGuests"
+      }
+    },
+    {
+      "name": "guests-one-short",
+      "secret": "AAECAwQFBgcICQoLDA0ODw",
+      "guests": 7,
+      "hello": {
+        "v": 1,
+        "name": "Ann",
+        "clientId": "c1",
+        "secret": "AAECAwQFBgcICQoLDA0ODw"
+      },
+      "expect": {
+        "name": "Ann"
+      }
+    },
+    {
+      "name": "bad-secret-before-full",
+      "secret": "AAECAwQFBgcICQoLDA0ODw",
+      "guests": 8,
+      "hello": {
+        "v": 1,
+        "name": "Ann",
+        "clientId": "c1",
+        "secret": "x"
+      },
+      "expect": {
+        "close": "badSecret"
+      }
+    },
+    {
+      "name": "version-before-all",
+      "secret": "",
+      "guests": 8,
+      "hello": {
+        "v": 2,
+        "name": "Ann",
+        "clientId": "c1",
+        "secret": "x"
+      },
+      "expect": {
+        "close": "versionMismatch"
+      }
+    },
+    {
+      "name": "name-control-removed",
+      "secret": "AAECAwQFBgcICQoLDA0ODw",
+      "guests": 0,
+      "hello": {
+        "v": 1,
+        "name": "A\u0000n\u0007\u001fn\u007f",
+        "clientId": "c1",
+        "secret": "AAECAwQFBgcICQoLDA0ODw"
+      },
+      "expect": {
+        "name": "Ann"
+      }
+    },
+    {
+      "name": "name-cut-by-code-points",
+      "secret": "AAECAwQFBgcICQoLDA0ODw",
+      "guests": 0,
+      "hello": {
+        "v": 1,
+        "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "clientId": "c1",
+        "secret": "AAECAwQFBgcICQoLDA0ODw"
+      },
+      "expect": {
+        "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+      }
+    },
+    {
+      "name": "name-missing",
+      "secret": "AAECAwQFBgcICQoLDA0ODw",
+      "guests": 0,
+      "hello": {
+        "v": 1,
+        "clientId": "c1",
+        "secret": "AAECAwQFBgcICQoLDA0ODw"
+      },
+      "expect": {
+        "name": ""
+      }
+    },
+    {
+      "name": "name-bidi-removed",
+      "secret": "AAECAwQFBgcICQoLDA0ODw",
+      "guests": 0,
+      "hello": {
+        "v": 1,
+        "name": "A\u202eB\u2066C\u200fD\u061cE\u200eF\u202aG\u2069H",
+        "clientId": "c1",
+        "secret": "AAECAwQFBgcICQoLDA0ODw"
+      },
+      "expect": {
+        "name": "ABCDEFGH"
+      }
+    },
+    {
+      "name": "name-c1-removed",
+      "secret": "AAECAwQFBgcICQoLDA0ODw",
+      "guests": 0,
+      "hello": {
+        "v": 1,
+        "name": "A\u0085n\u009fn\u0080\u007f",
+        "clientId": "c1",
+        "secret": "AAECAwQFBgcICQoLDA0ODw"
+      },
+      "expect": {
+        "name": "Ann"
+      }
+    },
+    {
+      "name": "name-joiner-kept",
+      "secret": "AAECAwQFBgcICQoLDA0ODw",
+      "guests": 0,
+      "hello": {
+        "v": 1,
+        "name": "👩\u200d💻 Ann",
+        "clientId": "c1",
+        "secret": "AAECAwQFBgcICQoLDA0ODw"
+      },
+      "expect": {
+        "name": "👩\u200d💻 Ann"
+      }
+    },
+    {
+      "name": "name-cut-after-controls-removed",
+      "secret": "AAECAwQFBgcICQoLDA0ODw",
+      "guests": 0,
+      "hello": {
+        "v": 1,
+        "name": "\u202e\u0085aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+        "clientId": "c1",
+        "secret": "AAECAwQFBgcICQoLDA0ODw"
+      },
+      "expect": {
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  ],
+  "welcomes": [
+    {
+      "name": "welcome-edit",
+      "welcome": {
+        "v": 1,
+        "name": "Host",
+        "linkId": "abcdefgh1234",
+        "access": "edit"
+      },
+      "expect": {
+        "name": "Host",
+        "linkId": "abcdefgh1234",
+        "access": "edit"
+      }
+    },
+    {
+      "name": "welcome-view",
+      "welcome": {
+        "v": 1,
+        "name": "Host",
+        "linkId": "abcdefgh1234",
+        "access": "view"
+      },
+      "expect": {
+        "name": "Host",
+        "linkId": "abcdefgh1234",
+        "access": "view"
+      }
+    },
+    {
+      "name": "welcome-no-access",
+      "welcome": {
+        "v": 1,
+        "name": "Host",
+        "linkId": "abcdefgh1234"
+      },
+      "expect": {
+        "name": "Host",
+        "linkId": "abcdefgh1234",
+        "access": "edit"
+      }
+    },
+    {
+      "name": "welcome-unknown-access",
+      "welcome": {
+        "v": 1,
+        "name": "Host",
+        "linkId": "abcdefgh1234",
+        "access": "admin"
+      },
+      "expect": {
+        "name": "Host",
+        "linkId": "abcdefgh1234",
+        "access": "edit"
+      }
+    },
+    {
+      "name": "welcome-name-cleaned",
+      "welcome": {
+        "v": 1,
+        "name": "Ho\u202est\u0007\u0085",
+        "linkId": "abcdefgh1234",
+        "access": "edit"
+      },
+      "expect": {
+        "name": "Host",
+        "linkId": "abcdefgh1234",
+        "access": "edit"
+      }
+    },
+    {
+      "name": "welcome-no-name",
+      "welcome": {
+        "v": 1,
+        "linkId": "abcdefgh1234",
+        "access": "edit"
+      },
+      "expect": {
+        "name": "",
+        "linkId": "abcdefgh1234",
+        "access": "edit"
+      }
+    },
+    {
+      "name": "welcome-version-other",
+      "welcome": {
+        "v": 2,
+        "name": "Host",
+        "linkId": "abcdefgh1234",
+        "access": "edit"
+      },
+      "expect": {
+        "close": "versionMismatch"
+      }
+    },
+    {
+      "name": "welcome-version-missing",
+      "welcome": {
+        "name": "Host",
+        "linkId": "abcdefgh1234",
+        "access": "edit"
+      },
+      "expect": {
+        "close": "versionMismatch"
+      }
+    },
+    {
+      "name": "welcome-version-before-link-id",
+      "welcome": {
+        "v": 2,
+        "name": "Host",
+        "linkId": "NOT AN ID",
+        "access": "edit"
+      },
+      "expect": {
+        "close": "versionMismatch"
+      }
+    },
+    {
+      "name": "welcome-link-id-bad",
+      "welcome": {
+        "v": 1,
+        "name": "Host",
+        "linkId": "ABCDEFGH",
+        "access": "edit"
+      },
+      "expect": {
+        "close": "badJson"
+      }
+    },
+    {
+      "name": "welcome-link-id-short",
+      "welcome": {
+        "v": 1,
+        "name": "Host",
+        "linkId": "abc",
+        "access": "edit"
+      },
+      "expect": {
+        "close": "badJson"
+      }
+    },
+    {
+      "name": "welcome-link-id-number",
+      "welcome": {
+        "v": 1,
+        "name": "Host",
+        "linkId": 12345678,
+        "access": "edit"
+      },
+      "expect": {
+        "close": "badJson"
+      }
+    },
+    {
+      "name": "welcome-link-id-missing",
+      "welcome": {
+        "v": 1,
+        "name": "Host",
+        "access": "edit"
+      },
+      "expect": {
+        "close": "badJson"
+      }
+    },
+    {
+      "name": "welcome-twice",
+      "welcome": {
+        "v": 1,
+        "name": "Host",
+        "linkId": "abcdefgh1234",
+        "access": "edit"
+      },
+      "twice": true,
+      "expect": {
+        "close": "badStream"
+      }
+    }
+  ]
+}

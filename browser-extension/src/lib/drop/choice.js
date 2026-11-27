@@ -9,8 +9,8 @@ export const mountDropChoice = (accent = '#7c3aed', mode = 'system') => new Prom
   if (prior) { prior.dispatchEvent(new Event('stencil-teardown')); prior.remove(); }
   const host = document.createElement('div');
   host.id = ID;
-  host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.38);';
-  const root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
+  host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.38);';
+  const root = host.attachShadow ? host.attachShadow({ mode: 'closed' }) : host;
   let prefersDark = false;
   try { prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { /* no matchMedia */ }
   const dark = mode === 'dark' || (mode !== 'light' && prefersDark);
@@ -19,6 +19,7 @@ export const mountDropChoice = (accent = '#7c3aed', mode = 'system') => new Prom
   const cardFg = dark ? '#e8eaf0' : '#1d2230';
   const style = document.createElement('style');
   style.textContent = `
+    .card{all:initial;display:block;direction:ltr;}
     .card{background:${cardBg};color:${cardFg};border:1px solid ${accent};border-radius:12px;
       padding:18px 20px;max-width:340px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5);}
     .card p{margin:0 0 12px;font-weight:600;}

@@ -3,6 +3,8 @@ import { icon } from '../../icons.js';
 import { revealControls } from '../../motion/control/revealControls.js';
 import { activeIsBlank } from '../../../core/image/blankImage.js';
 import { syncProjectUrl } from './projectUrl.js';
+import { isPairAddress } from '../../../net/urlRules.js';
+import { hostBadgeLabel } from '../../pair/guest/target.js';
 
 // The project-colour picker's colour on trial: painted only while the project and its stored
 // colour are the ones it was tried on, so a commit or any other write ends it.
@@ -68,14 +70,20 @@ export const updateProjectTitle = (app, force = false) => {
     if (c) c.style.display = 'none';
   }
   // A golden badge by the name + a golden outline on the canvas.
-  const remote = app.remoteLink;
+  // A host's own project, linked through its own pairing, stays a plain local one to its user.
+  // A pairing's link counts only while the pairing lasts, and an editor with no picture holds no project.
+  const paired = isPairAddress(app.remoteLink?.address);
+  const ended = paired && !app.pairing?.active;
+  const remote = !app.image || ended || (paired && app.pairing?.state.role === 'host') ? null : app.remoteLink;
   const badge = document.getElementById('project-remote-badge');
   if (badge) {
     badge.style.display = remote ? 'inline-flex' : 'none';
-    if (remote) badge.dataset.title = `Editing a project stored on ${remote.address}`;
+    if (remote) badge.dataset.title = paired ? `Editing a project shared by ${hostBadgeLabel(app, remote.address)}` : `Editing a project stored on ${remote.address}`;
+    badge.innerHTML = icon(paired ? 'peers' : 'server', { size: 13 });
   }
   const canvasViewport = document.getElementById('canvas-viewport');
-  if (canvasViewport) canvasViewport.classList.toggle('remote-editing', !!remote);
+  canvasViewport?.classList.toggle('remote-editing', !!remote);
+  canvasViewport?.classList.toggle('pair-editing', !!remote && paired);
 };
 
 // The size text and the incognito pair STAND in the line, hidden rather than rebuilt: a

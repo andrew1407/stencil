@@ -1,7 +1,8 @@
 //! The callbacks the line editor and the pinned logo drive: the idle poll that surfaces a
 //! peer's change while the user sits at the prompt, the logo's click/double-click accent
 //! changes, the pending-image hooks behind Ctrl-V, Ctrl-S's selection copy, and the
-//! session's confirm and hidden-key reads — the editor on a TTY, one piped line otherwise.
+//! session's confirm and hidden-secret reads — the editor on a TTY, one piped line otherwise —
+//! and the masks a line typing a secret is echoed and remembered under.
 const std = @import("std");
 const logo = @import("../app/logo.zig");
 const line_edit = @import("../line_edit/line_edit.zig");
@@ -15,6 +16,8 @@ const screen = @import("screen.zig");
 const skin = @import("../app/skin.zig");
 const reveal = @import("render/logoFx/reveal.zig");
 const terminal = @import("screen/terminal.zig");
+const key = @import("llm/key.zig");
+const turn = @import("handlers/pair/turn.zig");
 
 const Session = session_mod.Session;
 
@@ -135,3 +138,12 @@ pub const PipedConfirm = struct {
         return t.len;
     }
 };
+
+pub const Mask = struct { echo: []const u8, history: []const u8 };
+
+/// A line typing a secret: a key after `/llm key`, or a password after `/pair turn`'s username.
+pub fn maskOf(line: []const u8) ?Mask {
+    if (key.typesKey(line)) return .{ .echo = key.masked_echo, .history = key.masked_history };
+    if (turn.typesPassword(line)) return .{ .echo = turn.masked_echo, .history = turn.masked_history };
+    return null;
+}

@@ -86,7 +86,7 @@ test('a drag moves no control until it lands, then only the undo pair', () => {
   assert.deepEqual(ran, [], 'pointer moves repaint no control');
   endSegmentDrag(app, false);
   off();
-  assert.deepEqual(ran, [['history']]);
+  assert.deepEqual(ran, [['history', 'viewer']]);
   assert.equal(doc.getElementById('undo').disabled, false, 'the drag is one undoable step');
   sameAsFullSweep(app, 'a drag');
 });
@@ -109,7 +109,7 @@ test('an undo repaints the undo pair, the line gates, the project row and the li
   app.undo();
   off();
   assert.equal(app.lines.length, 2, 'the undo really restored the step');
-  assert.deepEqual(ran, [['history', 'project', 'lines', 'list']]);
+  assert.deepEqual(ran, [['history', 'project', 'lines', 'list', 'viewer']]);
   assert.equal(doc.getElementById('redo').disabled, false);
   sameAsFullSweep(app, 'an undo');
 });
@@ -120,7 +120,7 @@ test('a compare peek greys the editing areas, and leaves the image and project a
   app.compareMode = 'original';
   changed(app, CHANGE.compare);
   off();
-  assert.deepEqual(ran, [['history', 'canvas', 'draw', 'lines']]);
+  assert.deepEqual(ran, [['history', 'canvas', 'draw', 'lines', 'viewer']]);
   assert.equal(doc.getElementById('clear-all-lines').disabled, true, 'a comparison cannot be edited');
   assert.ok(doc.body.classes.has('canvas-readonly'));
   sameAsFullSweep(app, 'a compare peek');
@@ -132,7 +132,7 @@ test('one signal naming several channels runs each area once; the full sweep run
   changed(app, CHANGE.lines, CHANGE.selection, CHANGE.lines);
   updateButtons(app);
   off();
-  assert.deepEqual(ran, [['project', 'lines', 'list'], AREAS.map((a) => a.name)]);
+  assert.deepEqual(ran, [['project', 'lines', 'list', 'viewer'], AREAS.map((a) => a.name)]);
 });
 
 test('the idle card arrives once: its class comes off on the end, one listener for every arrival', () => {

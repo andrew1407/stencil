@@ -6,6 +6,7 @@ const console = @import("../../src/console.zig");
 const args = @import("../../src/args.zig");
 const logo = @import("../../src/app/logo.zig");
 const Capture = @import("console_harness.zig").Capture;
+const connections = @import("../../src/console/handlers/connections.zig");
 const testing = std.testing;
 
 /// A server that knows one session token, `good`, and mints for nobody: a connection
@@ -131,4 +132,21 @@ test "a launch link's server never gets STENCIL_SERVER_TOKEN; its own STENCIL_SE
     try testing.expect(!try linkConnects(io, url, .{ .single = Gate.good })); // the unscoped token stays home
     try testing.expect(try linkConnects(io, url, .{ .per_origin = map }));
     try testing.expect(std.mem.indexOf(u8, out.text(), Gate.good) == null);
+}
+
+test "parseConnFilter: blank/all lists everything, admin+session filter, junk = usage" {
+    try testing.expectEqual(connections.ConnFilter.all, connections.parseConnFilter("").?);
+    try testing.expectEqual(connections.ConnFilter.all, connections.parseConnFilter("  ").?);
+    try testing.expectEqual(connections.ConnFilter.all, connections.parseConnFilter("ALL").?);
+    try testing.expectEqual(connections.ConnFilter.admin, connections.parseConnFilter("admin").?);
+    try testing.expectEqual(connections.ConnFilter.session, connections.parseConnFilter(" Session ").?);
+    try testing.expect(connections.parseConnFilter("bogus") == null);
+    try testing.expect(connections.parseConnFilter("adminx") == null);
+
+    // "session" means non-admin, which includes an anonymously-minted connection.
+    try testing.expect(connections.connFilterMatches(.all, .none) and connections.connFilterMatches(.all, .admin));
+    try testing.expect(connections.connFilterMatches(.admin, .admin));
+    try testing.expect(!connections.connFilterMatches(.admin, .session) and !connections.connFilterMatches(.admin, .none));
+    try testing.expect(connections.connFilterMatches(.session, .session) and connections.connFilterMatches(.session, .none));
+    try testing.expect(!connections.connFilterMatches(.session, .admin));
 }

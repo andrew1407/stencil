@@ -40,7 +40,7 @@ namespace stencil::gui {
       // The dock's shape EXACTLY, or the two transcripts drift apart.
       chatMirror(QStringLiteral("Assistant"), withChatWarnings(plan.reply, warnings), false,
                  QString(), notes);
-      h.persist();  // §12: a settled turn updates the saved copy (no-op when off)
+      if (!holdOwnChat) h.persist();  // §12: a settled turn updates the saved copy (no-op when off)
     }
   }
 
@@ -92,6 +92,7 @@ namespace stencil::gui {
       // ONE registry write + dock-menu rebuild for the whole reply.
       if (registryChanged) h.projectsAdded();
       chatDock->appendVariants(cards);
+      for (const auto& v : res.variants) rowImages << v.second;   // a paired guest's card shows them (§6c)
       // The menu row announces the variants compactly; the thumbnails live in the dock.
       chatMirror(QStringLiteral("Assistant"),
                  QStringLiteral("%1 variant(s) created as projects — open the Assistant "

@@ -59,6 +59,8 @@
 /* The word being typed wears its colour, as the Zig line editor paints it. */
 .console-modal .console-prompt-row .console-input[data-word="cmd"] { color: var(--accent); }
 .console-modal .console-prompt-row .console-input[data-word="secret"] { color: var(--console-gold); }
+/* Under the id, over the fields' hover shimmer and ring (layout/shimmer.css), which outrank the class rule. */
+#console-overlay .console-input:hover { animation: none; background-image: none; box-shadow: none !important; }
 /* The prompt is a row of the field, not a form control: nothing the modal's inputs wear applies. */
 .console-modal .console-prompt-row .console-input,
 .console-modal .console-prompt-row .console-input:focus,

@@ -3,6 +3,7 @@
 #include "CanvasWidget.hpp"
 #include "ProjectNameBar.hpp"
 #include "RemoteSession.hpp"
+#include "ServerClient.hpp"
 #include "RemoteState.hpp"
 #include "WindowActions.hpp"
 #include "fileStore.hpp"
@@ -10,7 +11,10 @@
 #include "../../support/control/reveal/controlReveal.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
 
+#include "iconSet.hpp"
+
 #include <QAction>
+#include <QLabel>
 #include <QLineEdit>
 #include <QScrollArea>
 #include <QTimer>
@@ -20,6 +24,10 @@
 // ProjectTitleControllerEdit.cpp.
 
 namespace stencil::gui {
+
+  namespace {
+    constexpr const char* REMOTE_GOLD = "#d4a017";   // browser --remote-gold, shell.qss's frame
+  }
 
   ProjectTitleController::ProjectTitleController(QWidget* host, CanvasWidget* canvas, QScrollArea* scroll,
                                                  const bool& incognito, const QString& activeProjectId,
@@ -48,10 +56,22 @@ namespace stencil::gui {
       name = canvas->imageBaseName();   // show the image name until it's a saved project
     host->setWindowTitle(name.isEmpty() ? QStringLiteral("Stencil")
                                   : QString("%1 — Stencil").arg(name));
-    // Golden frame for a server-backed session (browser badge/outline); a dynamic property
-    // (theme.cpp [remoteEditing="true"]) so it layers on the themed border.
+    // Golden frame for a server-backed picture, doubled for a host's (browser .remote-editing /
+    // .pair-editing); dynamic properties (shell.qss) so it layers on the themed border.
+    const bool framed = remote && canvas && canvas->hasImage() && !(h.ownPaired && h.ownPaired());
+    const QString address = this->remote.session->getLink().address;
+    const bool paired = net::ServerClient::isPairAddress(address);
+    if (QLabel* badge = nameBar.remoteBadge) {
+      if (framed) {
+        badge->setPixmap(themedIcon(paired ? "peers" : "server", QColor(REMOTE_GOLD), 13).pixmap(QSize(13, 13), badge->devicePixelRatioF()));
+        badge->setToolTip(paired ? QStringLiteral("Editing a project shared by %1").arg(h.hostLabel ? h.hostLabel(address) : QStringLiteral("Paired host"))
+                                 : QStringLiteral("Editing a project stored on %1").arg(address));
+      }
+      badge->setVisible(framed);
+    }
     if (scroll) {
-      scroll->setProperty("remoteEditing", remote);
+      scroll->setProperty("remoteEditing", framed);
+      scroll->setProperty("pairEditing", framed && paired);
       scroll->style()->unpolish(scroll);
       scroll->style()->polish(scroll);
     }

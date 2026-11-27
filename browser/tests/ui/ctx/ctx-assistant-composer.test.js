@@ -1,13 +1,11 @@
-// The flyout composer (js/ui/contextMenu/contextMenu.js + js/llm/chat/session.js): the touch rule that
+// The flyout composer (js/ui/contextMenu/contextMenu.js + js/llm/chat/session.js, probeCache.js): the touch rule that
 // hands over to the panel, the action row, queued attachments and the cached provider probe.
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { assistantItemHtml } from '../../../js/ui/contextMenu/contextMenu.js';
 import { isTouchLike, TOUCH_MEDIA } from '../../../js/utils.js';
-import {
-  sharedChatController, queueAttachments, cacheProbe, cachedProbe, forgetProbe, probeStatusClass,
-  PROBE_TTL_MS,
-} from '../../../js/llm/chat/session.js';
+import { sharedChatController, queueAttachments } from '../../../js/llm/chat/session.js';
+import { cacheProbe, cachedProbe, forgetProbe, probeStatusClass, PROBE_TTL_MS } from '../../../js/llm/chat/probeCache.js';
 import { loadLlmSettings } from '../../../js/llm/settings.js';
 import { syncComposerControls, CHAT_ATTACHMENTS_EVENT } from '../../../js/ui/chat/view.js';
 import { publish } from '../../../js/eventBus/appBus.js';

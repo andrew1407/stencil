@@ -2,7 +2,7 @@
 // nothing — it opens beside whatever is up and never dims the page. The commands are the
 // interpreter's (console/shell/); the typewriter reveal is paced by the Console text speed.
 import { StencilElement, define, hostTag, wireModalShell } from '../base.js';
-import { subscribe, EVENTS } from '../../eventBus/appBus.js';
+import { openerOf } from '../modal/registry.js';
 import { createInterpreter } from '../../console/shell/interpreter.js';
 import { toFrameIfVideo } from '../../core/image/sourceLoader.js';
 import { openImageHere } from '../../core/launch/openFlow.js';
@@ -47,12 +47,11 @@ export class StencilConsoleModal extends StencilElement {
       }
     });
     wireConsoleInput(input, interpreter);
-    shell = wireModalShell(overlay, null, this.$('console-close'), {
+    shell = wireModalShell(overlay, openerOf('console-overlay'), this.$('console-close'), {
       aside: true,
       focusOnOpen: () => input,
       onOpen: () => { if (!view.lines().length) view.print(["Console — '/command <args>' (the '/' is optional). '/help' lists commands, Tab completes, Up/Down recall."], 'plain'); },
     });
-    subscribe(EVENTS.consoleToggle, (e) => shell.toggle(e?.detail?.from ?? null));
   }
 }
 

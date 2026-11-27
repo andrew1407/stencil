@@ -831,6 +831,12 @@
     "|.ic-incognito .ic-glasses": {
      "transform": "translateY(calc(var(--ic-on) * 1px))"
     },
+    "|.ic-link .ic-link-a": {
+     "transform": "translate(calc(var(--ic-on) * -0.7px), calc(var(--ic-on) * 0.7px))"
+    },
+    "|.ic-link .ic-link-b": {
+     "transform": "translate(calc(var(--ic-on) * 0.7px), calc(var(--ic-on) * -0.7px))"
+    },
     "|.ic-monitor .ic-screen": {
      "--ic-ms": "0.38s",
      "--ic-play": "icmLiftOff"
@@ -920,6 +926,9 @@
     "|.ic-x .ic-stroke:nth-of-type(2)": {
      "--ic-delay": "0.27s"
     },
+    "|:is(:disabled, [aria-disabled=\"true\"]) .ic-check .ic-tick": {
+     "--ic-play": "none"
+    },
     "|@property --ic-play": {
      "syntax": "\"*\"",
      "inherits": "false"
@@ -949,6 +958,8 @@
     "|.ic-trash .ic-lid",
     "|.ic-download .ic-arrow",
     "|.ic-external .ic-arrow",
+    "|.ic-link .ic-link-a",
+    "|.ic-link .ic-link-b",
     "|.ic-crop .ic-crop-bl",
     "|.ic-crop .ic-crop-tr",
     "|.ic-copy .ic-front",
@@ -995,6 +1006,7 @@
     "|.ic-rotate-cw",
     "|.ic-refresh-cw",
     "|.ic-check .ic-tick",
+    "|:is(:disabled, [aria-disabled=\"true\"]) .ic-check .ic-tick",
     "|.ic-x .ic-stroke",
     "|.ic-x .ic-stroke:nth-of-type(2)",
     "|.ic-file-text .ic-textline",
@@ -4316,6 +4328,60 @@
     "@keyframes statusPulse|50%": {
      "opacity": ".35"
     },
+    "|.about": {
+     "max-width": "560px",
+     "margin": "20px auto 0",
+     "padding": "10px 24px 0 12px",
+     "display": "grid",
+     "grid-template-columns": "minmax(0,1fr) auto minmax(0,1fr)",
+     "gap": "12px",
+     "align-items": "center",
+     "border-top": "1px solid var(--line)",
+     "color": "var(--muted)",
+     "font-size": "11px"
+    },
+    "|.about-copy": {
+     "display": "inline-flex",
+     "align-items": "center",
+     "justify-content": "center",
+     "width": "20px",
+     "height": "20px",
+     "padding": "0",
+     "border": "0",
+     "border-radius": "4px",
+     "background": "none",
+     "color": "inherit",
+     "cursor": "pointer"
+    },
+    "|.about-copy.copied, .about-copy:hover, .about-link:hover": {
+     "color": "var(--accent)"
+    },
+    "|.about-eco": {
+     "justify-self": "center",
+     "color": "var(--accent)",
+     "font-size": "13px",
+     "font-weight": "700",
+     "letter-spacing": ".04em"
+    },
+    "|.about-link": {
+     "font-size": "12px",
+     "color": "inherit",
+     "white-space": "nowrap",
+     "text-decoration": "underline",
+     "text-underline-offset": "2px"
+    },
+    "|.about-repo": {
+     "justify-self": "end",
+     "display": "inline-flex",
+     "align-items": "center",
+     "gap": "4px",
+     "min-width": "0"
+    },
+    "|.about-version": {
+     "justify-self": "start",
+     "white-space": "nowrap",
+     "font-variant-numeric": "tabular-nums"
+    },
     "|.brand": {
      "display": "flex",
      "align-items": "center",
@@ -4855,7 +4921,14 @@
     "|.confirm-btn:hover",
     "|.confirm-btn.danger",
     "|.confirm-btn.danger:hover",
-    "|.pin-empty"
+    "|.pin-empty",
+    "|.about",
+    "|.about-version",
+    "|.about-eco",
+    "|.about-repo",
+    "|.about-link",
+    "|.about-copy.copied, .about-copy:hover, .about-link:hover",
+    "|.about-copy"
    ]
   },
   "src/options/secrets/secrets.css": {

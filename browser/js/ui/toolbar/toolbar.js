@@ -4,7 +4,7 @@ import { icon } from '../icons.js';
 import { wireHoverDust, foldDust, CONTROLS_DUST_IN_MS, CONTROLS_DUST_OUT_MS } from '../motion/control/tips.js';
 import { revealControls } from '../motion/control/revealControls.js';
 import { onWindowResize } from '../../utils.js';
-import { subscribe, publish, EVENTS } from '../../eventBus/appBus.js';
+import { subscribe, EVENTS } from '../../eventBus/appBus.js';
 import { syncWrappedSeparators } from './separators.js';
 import { wireVoiceChatToggle } from '../visuals/voiceToggle.js';
 import { wireLogoColorPicker } from '../logo/accent.js';
@@ -14,6 +14,8 @@ import { toolbarTopbarHtml } from './topbar.js';
 import { toolbarImageSectionsHtml, toolbarStyleSectionsHtml } from './sections.js';
 import { toolbarPageSectionsHtml } from './pageSections.js';
 import { wireCopyProjectMenu } from './copyMenu.js';
+import { wirePairButtons } from '../pair/buttons.js';
+import { offerOpener } from '../modal/registry.js';
 
 // The rows' CSS fold (animations/collapse.css --fold-ms / --fold-out-ms), which Sliding's picture flies on.
 const foldMs = (hidden) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(hidden ? '--fold-out-ms' : '--fold-ms'));
@@ -125,7 +127,8 @@ ${toolbarPageSectionsHtml()}
     new MutationObserver(refresh).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     refresh();
 
-    this.querySelector('#console-btn')?.addEventListener('click', (e) => publish(EVENTS.consoleToggle, { from: e.currentTarget }));
+    offerOpener('console-overlay', this.querySelector('#console-btn'));
+    wirePairButtons(this);
     const logo = this.querySelector('.app-logo');
     wireLogoColorPicker(logo, _app);
     wireLogoDrag(logo, _app, { hold: wireLogoHold(logo, _app) });

@@ -40,10 +40,12 @@ fn ensureConnected(session: *Session, io: std.Io, a: std.mem.Allocator, origin: 
     return base;
 }
 
-/// `/fetch <ref> <base>`: the project by id or name, with the layout, colour, chat and feed it adopts.
+/// The project by id or name on `origin`, as `/fetch` adopts it; `ref` is the link's one argument,
+/// never a command line, and one holding a control byte is refused before anything is dialled.
 fn fetch(session: *Session, io: std.Io, a: std.mem.Allocator, origin: []const u8, ref: []const u8, token: []const u8) !void {
+    for (ref) |c| if (c < 0x20 or c == 0x7f) return logo.err(msg.launch_bad_ref, .{});
     const base = (try ensureConnected(session, io, a, origin, token)) orelse return;
-    try handlers.doFetch(session, io, try std.fmt.allocPrint(a, "{s} {s}", .{ ref, base }));
+    try handlers.fetchFrom(session, session.findServer(base) orelse return, ref);
 }
 
 fn openPicture(session: *Session, io: std.Io, a: std.mem.Allocator, q: uri.LaunchUri) !void {

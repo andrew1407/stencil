@@ -5,6 +5,9 @@ import type {
   XY, Size, ColorInput, LineStyle, ChatDock, StencilSettings, Stencil,
 } from './stencilApi.js';
 import type { CopyProjectRequest } from '../core/project/copy/options.js';
+import type { ConnectSpec } from '../net/connectionManager.js';
+import type { TaggedRemoteProject } from '../net/serverConnection.js';
+import type { RemoteProjectMeta } from '../core/project/transferController.js';
 import type { LayoutPayload } from '../core/layout.js';
 import type { RefreshPeriod } from '../core/project/store/projectsStore.js';
 import type { LlmSettings } from '../llm/settings.js';
@@ -109,7 +112,6 @@ export interface LlmFacade {
 }
 
 export interface ChatTurnResult { reply: string; warnings: string[]; results: VariantResult[]; chatOnly?: boolean; }
-
 export interface ChatFacade {
   open(): Stencil;
   close(): Stencil;
@@ -162,7 +164,6 @@ export interface ApplyOptions extends Partial<StencilSettings> {
 }
 
 export interface LayoutInstallOptions { mode?: 'replace' | 'combine'; history?: boolean; }
-
 /** The extension's editor-page API; the extension owns the shape (browser-extension/README.md). */
 export interface ExtensionEditorApi {
   editors(): Promise<unknown[]>;
@@ -172,4 +173,58 @@ export interface ExtensionEditorApi {
   open(index: number): Promise<unknown>;
   readonly current: Promise<unknown>;
   [member: string]: unknown;
+}
+
+/** stencil.pair — serverless co-editing over WebRTC (contracts/pair). */
+export interface PairFacade {
+  /** idle · hosting · joining · joined · ended */
+  readonly status: string;
+  readonly role: '' | 'host' | 'guest';
+  /** The host's pair address, `https://<linkId>.pair.invalid`. */
+  readonly address: string;
+  readonly peers: { id: string; name: string; kind: string; verification: string; tabId: string; access: 'edit' | 'view' }[];
+  readonly shared: string[];
+  /** As host: guests follow this editor — open what it opens, clear when it clears (contract §6a). On unless turned off. */ follow: boolean;
+  /** As host: one assistant chat for every guest, answered here (contract §6c); off unless turned on. */ shareChat: boolean;
+  /** Six digits both sides show; equal codes mean nothing sits between them. */
+  readonly verification: string;
+  /** As guest, what the host lets this tab do (contracts/pair §6b). */
+  readonly access: 'edit' | 'view';
+  /** '' = no STUN (same host and LAN only). */
+  stun: string;
+  /** The TURN relay held for this session (contract §8): its address, username and expiry, never the password. */
+  readonly turn: { url: string; username: string; expiresAt: number } | null;
+  /** Holds a TURN relay's login for this session (`turn:host[:port]`, UDP); never saved, never in a code. */
+  setTurn(url: string, username: string, password: string): PairFacade;
+  forgetTurn(): PairFacade;
+  host(ids?: string | string[]): Promise<PairFacade>;
+  share(id: string): Promise<PairFacade>;
+  unshare(id: string): PairFacade;
+  /** The invite code; its guest joins with `access` (a viewer unless 'edit', pair.json's default). */
+  invite(access?: 'edit' | 'view'): Promise<string>;
+  /** As host, what joined guest `id` may do from now on; false for no such guest. Throws on another word. */
+  setAccess(id: string, access: 'edit' | 'view'): boolean;
+  /** As host, joined guest `id` leaves alone, told it was removed; the others stay. False for no such guest. */
+  remove(id: string): boolean;
+  accept(answerCode: string): Promise<{ peerName: string; verification: string }>;
+  join(offerCode: string): Promise<string>;
+  tabs(): Promise<{ id: string; name: string }[]>;
+  /** Invites another tab of this browser; its guest joins with `access` (a viewer unless 'edit'). */
+  inviteTab(tabId: string, access?: 'edit' | 'view'): Promise<{ peerName: string; verification: string }>;
+  leave(): Stencil;
+}
+
+/** The facade's servers half: connections, server projects and direct pairing. */
+export interface StencilServers {
+  connect(urlOrUrls: ConnectSpec | ConnectSpec[]): Promise<Stencil>;
+  disconnect(url?: string): Stencil;
+  reconnect(): Promise<Stencil>;
+  readonly connections: string[];
+  serverProjects(): Promise<TaggedRemoteProject[]>;
+  moveServerProjectToLocal(meta: RemoteProjectMeta): Promise<string>;
+  copyServerProjectToLocal(meta: RemoteProjectMeta, opts?: { name?: string }): Promise<string>;
+  copyServerProjectToIncognito(meta: RemoteProjectMeta, opts?: { newTab?: boolean }): Promise<unknown>;
+  publishIncognito(address: string): Promise<unknown>;
+  /** Serverless co-editing: host, invite, join and leave a pairing. */
+  readonly pair: PairFacade;
 }

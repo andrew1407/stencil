@@ -2,6 +2,9 @@
 #include "MainWindow.hpp"
 
 #include <QApplication>
+#include <QDialog>
+#include <QKeyEvent>
+#include <QKeySequence>
 #include <QMenu>
 #include <QSet>
 #include <QTimer>
@@ -17,6 +20,7 @@ namespace stencil::gui {
       return windows;
     }
     bool quitWhenAllClosed = false;
+    bool relaunchAfterQuit = false;
   }  // namespace
 
   void SiblingWindows::noteOpened(MainWindow* w) { openWindows().insert(w); }
@@ -31,6 +35,24 @@ namespace stencil::gui {
   QList<MainWindow*> SiblingWindows::windows() { return QList<MainWindow*>(openWindows().begin(), openWindows().end()); }
 
   void SiblingWindows::setQuitWhenAllClosed(bool on) { quitWhenAllClosed = on; }
+
+  bool SiblingWindows::isQuitKey(const QKeyEvent* e) {
+    return e && QKeySequence(e->keyCombination()) == QKeySequence(Qt::CTRL | Qt::Key_Q);
+  }
+
+  bool SiblingWindows::closedDialogOn(const QKeyEvent* e) {
+    if (!e || QKeySequence(e->keyCombination()) != QKeySequence(Qt::CTRL | Qt::Key_W)) return false;
+    auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+    if (dialog) dialog->reject();
+    return dialog != nullptr;
+  }
+
+  void SiblingWindows::relaunch() {
+    relaunchAfterQuit = true;
+    closeAll();
+  }
+
+  bool SiblingWindows::relaunchRequested() { return relaunchAfterQuit; }
 
   void SiblingWindows::closeAll() {
     if (openWindows().isEmpty()) { if (quitWhenAllClosed) qApp->quit(); return; }

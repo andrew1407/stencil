@@ -13,6 +13,8 @@ import { makeShotRunner } from './lib/shot/runner.mjs';
 import { castToGif, quantizePng } from './lib/gifTools.mjs';
 import { startLlmStub } from './lib/llmStub.mjs';
 import { startCollab } from './lib/collab.mjs';
+import { startAppServer } from './lib/servers.mjs';
+import { startBrowserPeer } from './handoff/browserPeer.mjs';
 
 // The arrow lib/shot/pointer.mjs draws, for a frame just after a click on a terminal cell.
 const ARROW = '<svg width="22" height="30"><path d="M2 2 L2 24 L8 18.5 L12 27.5 L15.5 26 L11.6 17.2 L19.5 17.2 Z" '
@@ -42,16 +44,26 @@ const photograph = async (page, html, png, { opaque = false, pointer = null } = 
 };
 
 // cli_sessions.py records the scenes; the canned assistant answers from this very process, so the
-// recorder runs asynchronously. What a server scene created is deleted again afterwards.
+// recorder runs asynchronously. What a server scene created is deleted again afterwards, and a pairing
+// scene's browser (handoff/browserPeer.mjs, one act per scene) waits beside it and leaves once the recorder is done.
 async function record(app, config, scenes) {
   const stub = await startLlmStub();
   for (const scene of scenes) for (const plan of scene.plans ?? []) stub.queue(config.stubPlan(plan));
   const collab = scenes.some((scene) => scene.server) ? await startCollab(config) : null;
   const token = collab?.mint ? await collab.mint() : '';
+  const paired = scenes.some((scene) => scene.peer);
+  const appServer = paired ? await startAppServer() : null;
+  const browser = paired ? await chromium.launch() : null;
+  const peer = paired ? await startBrowserPeer({ browser, dir: `${config.get('sessions.root')}.handoff`,
+    look: config.get('sessions.peer'), acts: scenes.filter((scene) => scene.peer).map((scene) => scene.peer) }) : null;
+  peer?.done.catch((e) => console.warn(`  pairing peer: ${e.message}`));
   const recorder = spawn('python3', [path.join(CAPTURE, 'cli_sessions.py'), app, '--stub', stub.url,
     '--server', collab?.url ?? '', '--only', scenes.map((scene) => scene.name).join(',')],
   { stdio: 'inherit', env: { ...process.env, STENCIL_DOCS_SESSION_TOKEN: token } });
   const code = await new Promise((resolve) => recorder.on('exit', resolve));
+  await peer?.stop();
+  await browser?.close();
+  appServer?.stop();
   for (const name of token ? config.get('sessions.serverNames') ?? [] : []) {
     const auth = { Authorization: `Bearer ${token}` };
     const { projects } = await (await fetch(`${collab.url}/projects`, { headers: auth })).json();

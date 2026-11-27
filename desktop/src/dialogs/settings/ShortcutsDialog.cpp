@@ -151,7 +151,7 @@ namespace stencil::gui {
     empty = modalEmptyLabel(tr("No matching shortcuts."), body.content);
     empty->hide();
     body.layout->addWidget(empty);
-    body.layout->addStretch(1);
+    addModalAbout(body, [this](const QString& text, bool fail) { emit toast(text, fail); });
 
     // Footer (browser .settings-footer): the how-to hint beside Reset All.
     QHBoxLayout* footer = addModalFooter(
@@ -162,8 +162,7 @@ namespace stencil::gui {
     connect(resetAll, &QPushButton::clicked, this, &ShortcutsDialog::resetAll);
     footer->addWidget(resetAll);
 
-    connect(search, &QLineEdit::textChanged, this,
-            [this](const QString& q) { applyFilter(q); });
+    connect(search, &QLineEdit::textChanged, this, [this](const QString& q) { applyFilter(q); });
     sizeModalTall(this, dialogW);
     // …and the caret lands in the search box, as the browser window does (InfoDialog parity).
     QTimer::singleShot(0, search, [s = search] { s->setFocus(); });

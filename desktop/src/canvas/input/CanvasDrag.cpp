@@ -1,6 +1,6 @@
 #include "CanvasWidget.hpp"
 
-// The drags a press can begin: Alt-drag, pull-out, zoom rect, Ctrl-click.
+// The drags a press can begin (Alt-drag, pull-out, zoom rect, Ctrl-click), and a gesture let go unfinished.
 
 namespace stencil::gui {
 
@@ -8,8 +8,8 @@ namespace stencil::gui {
   void CanvasWidget::beginAltDrag(const core::Point& ip,
                                   Qt::KeyboardModifiers mods,
                                   const QPoint& globalPos) {
-    gesture.start = ip;
-    gesture.moved = false;
+    gesture.start = gesture.last = ip;
+    gesture.moved = gesture.shifted = false;
 
     // Alt+Ctrl pull-out is checked before the plain Alt drags, which would move the point already there.
     if ((mods & Qt::ControlModifier) && !(mods & Qt::ShiftModifier) && beginPullOut(ip)) return;
@@ -50,13 +50,32 @@ namespace stencil::gui {
       gesture.lineIdx = seg->lineIdx;
       gesture.ptIdx1 = seg->ptIdx1;
       gesture.ptIdx2 = seg->ptIdx2;
-      gesture.orig = lines[seg->lineIdx].points;
+      gesture.orig = gesture.began = lines[seg->lineIdx].points;
       setCursor(Qt::SizeAllCursor);
       return;
     }
     gesture.kind = Gesture::PAN;
     gesture.lastPanPos = globalPos;  // global: see middle-button note
     setCursor(Qt::ClosedHandCursor);
+  }
+
+  // A point drag kept no snapshot: its point stays where the pointer left it, uncommitted.
+  void CanvasWidget::cancelGesture() {
+    stopHold();
+    if (gesture.is(Gesture::NONE)) return;
+    const auto put = [this](int li, const std::vector<core::Point>& orig) {
+      if (li >= 0 && li < static_cast<int>(lines.size()) && !orig.empty()) lines[li].points = orig;
+    };
+    if (gesture.is(Gesture::SEGMENT)) put(gesture.lineIdx, gesture.began);
+    else if (gesture.is(Gesture::LINE) && gesture.multiOrig.empty()) put(gesture.lineIdx, gesture.orig);
+    for (const auto& [li, orig] : gesture.multiOrig) put(li, orig);
+    gesture.kind = Gesture::NONE;
+    gesture.lineIdx = gesture.ptIdx1 = gesture.ptIdx2 = -1;
+    gesture.orig.clear();
+    gesture.began.clear();
+    gesture.multiOrig.clear();
+    unsetCursor();
+    sceneChanged();
   }
 
   // A locked area is opened at the grab spot first (core lineChain). False when nothing is under `ip`.

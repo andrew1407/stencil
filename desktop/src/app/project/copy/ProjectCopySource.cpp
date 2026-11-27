@@ -116,7 +116,8 @@ namespace stencil::gui {
     src.quarters = w.canvas->getRotationQuarters();
     src.mirrored = w.canvas->getMirrored();
     src.chat = w.chatSession->buildActiveChatDoc();
-    if (!link.address.isEmpty() && !link.id.isEmpty()) src.server = link.address;
+    if (!link.address.isEmpty() && !link.id.isEmpty() && !net::ServerClient::isPairAddress(link.address))
+      src.server = link.address;
     return src;
   }
 
@@ -141,7 +142,8 @@ namespace stencil::gui {
       return pr ? QString::fromStdString(pr->meta.name) : QStringLiteral("Untitled");
     }
     const auto& link = w.remote.session->getLink();
-    if (!link.address.isEmpty() && !link.id.isEmpty()) *server = link.address;
+    if (!link.address.isEmpty() && !link.id.isEmpty() && !net::ServerClient::isPairAddress(link.address))
+      *server = link.address;
     return liveName();
   }
 

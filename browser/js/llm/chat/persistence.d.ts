@@ -16,6 +16,12 @@ export interface ChatLocation {
 export interface ChatPersistence {
   /** Swap the conversation to project `id` (null = a fresh temporary/blank editor). */
   projectOpened(id: string | null): Promise<void>;
+  /** While a pairing's shared chat shows (contracts/pair §6c): the log is neither saved nor swapped, and the rows it
+   *  added are never saved. Released with another project open, that project's saved chat comes back where chats are
+   *  saved — true when it did. */
+  hold(on: boolean): boolean;
+  /** Whether chats are saved now: only then does `projectOpened` swap a project's own chat in. */
+  saving(): boolean;
   /** Stored chats go with their projects regardless of the toggle. */
   projectRemoved(id: string): Promise<void>;
   allProjectsCleared(): Promise<void>;

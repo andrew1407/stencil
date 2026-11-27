@@ -1,0 +1,86 @@
+/* ── Pairing modal ───────────────────────────────────────────────── */
+/* `hidden` wins over a button's own display (btn-icon-text is inline-flex). */
+.pair-modal [hidden] { display: none !important; }
+/* The status reads as the window's first line over a hairline, as the desktop's band. Its spacing is
+   padding, never margin: a row sliding open or shut (ui/pair/motion.js) folds its padding with it. */
+.pair-status { position: relative; padding: 0 0 23px; }
+.pair-status::after { content: ''; position: absolute; left: 0; right: 0; bottom: 12px; border-top: 1px solid var(--border-main); }
+.pair-status.pair-status-last { padding-bottom: 0; }
+.pair-status.pair-status-last::after { display: none; }
+.pair-status-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-weight: 600; }
+.pair-status-end { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+.pair-peers:empty { display: none; }
+/* A row whose every action is hidden takes no room (the status band's own button replaced it). */
+.pair-actions:not(:has(> :not([hidden]))) { display: none; }
+.pair-peer-code { font-family: ui-monospace, monospace; letter-spacing: 1px; }
+.pair-verify strong { font-family: ui-monospace, monospace; letter-spacing: 2px; font-size: 15px; }
+.pair-peers { list-style: none; margin: 6px 0 0; padding: 0; }
+.pair-peers li { padding: 2px 0; }
+/* The host's connected guests: Connections rows (connect/connections.css), past four they scroll. */
+.pair-guest-list { list-style: none; margin: 0; padding: 0; max-height: 216px; overflow: auto; }
+.pair-guest-list .connect-row { gap: 10px; margin-bottom: 6px; }
+.pair-peer-name { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 600; }
+.pair-guest-row .pair-peer-name { flex: 1 1 auto; }
+/* The code sits close to its access, read as one pair (user report): 4px where the row's gap is 10. */
+.pair-guest-row .pair-peer-code { margin-left: -6px; padding: 1px 6px; border-radius: 4px; background: color-mix(in srgb, var(--text-main) 7%, transparent); cursor: help; }
+/* A tab that cannot be used dims its words and glyph only, well under an idle tab's muted ink. */
+.pair-modal .oi-tabs .oi-tab:disabled, .pair-modal .oi-tabs .oi-tab:disabled:hover {
+    background: transparent; color: color-mix(in srgb, var(--text-muted) 40%, transparent); cursor: not-allowed;
+}
+/* A block row, so no line box adds room under it: even space to the tabs above and the hairline below. */
+.pair-follow { display: flex; width: fit-content; padding-top: 2px; }
+/* Two host switches stacked: the desktop's 10 px between their boxes (PairDialogTabs' column spacing). */
+.pair-follow + .pair-follow { margin-top: 7px; }
+.pair-kind { color: var(--text-muted); font-size: 12px; margin-left: 4px; white-space: nowrap; flex: 0 0 auto; }   /* the name gives way, not this */
+.pair-share-list { display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow: auto; margin-bottom: 8px; }
+.pair-share-list > * { align-self: flex-start; }   /* a label as wide as its box and name: its cloud too */
+/* The projects header folds the list; the chevron turns, the header itself stays put. */
+.pair-fold {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0;
+    background: none; color: inherit; font: inherit; cursor: pointer;
+}
+/* A header, not a button: no fill, lift, tint or shimmer under the pointer. */
+.pair-modal .pair-panel .pair-section-row button.pair-fold:is(:hover, :active, :focus, :focus-visible) { background: none; transform: none; box-shadow: none; outline: none; }
+.pair-fold::after { content: none; }
+.pair-fold > .ic { transition: transform 0.2s ease; }
+.pair-fold[aria-expanded="false"] > .ic { transform: rotate(-90deg); }
+.pair-share-count { color: var(--text-muted); font-size: 12px; }
+.pair-tab-acts { display: inline-flex; align-items: center; gap: 8px; }
+/* Too narrow for the words, the invite and tab buttons keep their icons (and tooltips). */
+@container modal (max-width: 460px) {
+    .pair-invite .pair-actions .btn-icon-text > span, .pair-tab-acts .btn-icon-text > span,
+    #pair-share-all > span { display: none; }
+}
+/* Each Host section after the first stands under a hairline, clear of the one above. */
+.pair-section-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 16px 0 8px; padding-top: 16px; border-top: 1px solid var(--border-main);
+}
+.pair-section-row .vs-section { margin: 0; }
+/* A row of the panel's actions: no settings-row hairlines between a field and its button. */
+.pair-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+#pair-host-actions, #bt-find-row { margin-top: 0; padding-top: 10px; }
+.pair-panel > :last-child, .pair-answer-out > :last-child { margin-bottom: 0; }
+.pair-invites { display: flex; flex-direction: column; gap: 12px; }
+.pair-invite + .pair-invite { padding-top: 12px; border-top: 1px solid var(--border-main); }
+.pair-invite .pair-code-out { margin-top: 8px; }
+.pair-invite-note { color: var(--text-muted); font-size: 12px; margin: 0; }
+.pair-invite[data-state="failed"] .pair-invite-note { color: var(--danger); }
+.pair-field { width: 100%; box-sizing: border-box; }
+/* Past about three rows the open list scrolls. */
+.pair-tabs-list { list-style: none; margin: 0 0 8px; padding: 0; max-height: 138px; overflow: auto; }
+.pair-tabs-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; font-size: 13px; }
+.pair-empty { color: var(--text-muted); font-size: 12px; }
+/* The codes are one-line fields, as the desktop's; a code to send is shown, never typed: a display box,
+   no edit rings, selected only by the user's own drag (user report); Copy takes it whole. */
+.pair-code[readonly] {
+    background-color: color-mix(in srgb, var(--text-main) 5%, transparent); border-style: dashed; cursor: default;
+    font-family: ui-monospace, monospace; font-size: 12px; caret-color: transparent;
+}
+.pair-code[readonly]:is(:hover, :focus):not(:disabled) { border-color: var(--border-main) !important; box-shadow: none !important; }
+.pair-code[readonly]:focus-visible { outline: none; }   /* a display: no focus ring, as the desktop's */
+.pair-note { color: var(--text-muted); font-size: 12px; margin: 10px 0 0; }
+.pair-answer-out .pair-note { margin: 14px 0 6px; }
+/* The relay's username and password side by side, wrapping under each other when narrow. */
+.pair-turn-login { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pair-turn-login .pair-field { flex: 1 1 160px; min-width: 0; }

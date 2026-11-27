@@ -212,6 +212,8 @@ namespace stencil::gui {
     w.selectedLineDock->setWidget(w.selectedLineBar);
     w.editor->addDockWidget(Qt::TopDockWidgetArea, w.selectedLineDock);
     w.selectedLineDock->setVisible(false);   // shown only once a line is actually selected
+    // A top dock keeps the height it was given, so a bar that re-wraps narrower or wider takes its dock along.
+    QObject::connect(w.selectedLineBar, &SelectedLineBar::refitted, &w, [this] { w.parts.dockChrome.fitSelectedLineDock(); });
   }
 
 }  // namespace stencil::gui

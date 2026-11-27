@@ -4,9 +4,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installLinesTab, makeLinesApp } from '../../../helpers/linesTabRig.js';
+import { createStubElement } from '../../../helpers/dom.js';
 
 const { body, table } = installLinesTab();
 const { renderLinesList } = await import('../../../../js/ui/panel/lines/list.js');
+const { wireLinesList } = await import('../../../../js/ui/panel/lines/events.js');
 const { default: constants } = await import('../../../../../common/config/constants.json', { with: { type: 'json' } });
 const { doubleClickMs: DOUBLE_CLICK_MS, doubleTapMs: DOUBLE_TAP_MS } = constants.POPOVER;
 
@@ -199,4 +201,20 @@ test('a double-click on the name opens its field on the name shown; Enter rename
   again.children[0].value = 'Other';
   again.children[0].dispatch('keydown', { key: 'Escape', preventDefault() {}, stopPropagation() {} });
   assert.deepEqual([app.lines[0].name, app.saved, again.textContent], ['Roof ridge', 1, 'Roof ridge']);
+});
+
+test('a copy of the body (the fullscreen list) answers through the same handlers and shares the one picker', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const app = makeLinesApp();
+  renderLinesList(app);
+  const copy = createStubElement('tbody', { querySelector: () => null });
+  wireLinesList(copy, table, app);
+  wireLinesList(copy, table, app);
+  for (const type of ['click', 'dblclick', 'keydown']) assert.equal(copy.listeners[type].length, 1, type);
+  copy.dispatch('click', { target: lineSwatch(1) });
+  t.mock.timers.tick(DOUBLE_CLICK_MS);
+  assert.equal(app.selectedLineIdx, 1, 'the copy\'s swatch selects its line');
+  body.dispatch('click', { target: lineSwatch(2) });
+  t.mock.timers.tick(DOUBLE_CLICK_MS);
+  assert.equal(table.children.filter((c) => c.className === 'lines-color-picker').length, 1, 'one field for the host');
 });

@@ -63,8 +63,8 @@ namespace stencil::gui {
     QString motionMode = "particles";
     double motionSpeed = 0.37;   // motion.json speed.default; clamped where applied (support/motionPrefs.hpp)
     double consoleSpeed = 0.27;   // motion.json consoleSpeed.default; the console text speed (support/console/consolePace.hpp)
-    // "toast" | "system": the in-app stack or the OS notification centre (support/notify).
-    QString notifyChannel = "toast";
+    QString notifyChannel = "toast";   // "toast" | "system": the in-app stack or the OS notification centre (support/notify)
+    QString pairAccess = "view";       // "view" | "edit": what a new pairing guest may do (net/pair/PairConfig.hpp newGuestAccess)
     // Desktop-only "Open in…" targets; the browser keeps its own in browser/js/config/openInConfig.json.
     QString browserBaseUrl = "http://localhost:8080";
     QString telegramBotUsername;

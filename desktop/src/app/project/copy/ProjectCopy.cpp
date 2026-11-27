@@ -4,6 +4,7 @@
 #include "MainWindow.hpp"
 #include "Notifications.hpp"
 #include "ServerClient.hpp"
+#include "PairTarget.hpp"
 
 #include <QPointer>
 #include <QStringList>
@@ -67,7 +68,8 @@ namespace stencil::gui {
       }
       QString note;
       const CopyRequest opts = settle(req, !read->server.isEmpty(), &note);
-      const bool onServer = !read->server.isEmpty() && !opts.local;
+      // A viewer guest's copy of a host project is made here: the host takes no write of its (pair §6b).
+      const bool onServer = !read->server.isEmpty() && !opts.local && pairTarget::viewerRefusal(w.pairing.get(), read->server).isEmpty();
       const auto reply = [done, note](bool ok, const QString& id) { if (done) done(ok, id, note); };
       const auto make = [this, self, opts, onServer, src = *read, reply](const std::vector<core::ProjectMeta>& taken) {
         if (!self) return;

@@ -133,3 +133,16 @@ test('gearStatusRows: probe in flight → a single amber "checking" row, no CTA 
 test('status dot ships in the connecting state on the gear', () => {
   assert.ok(markup.includes('id="chat-status-dot" class="conn-status conn-status-connecting"'), 'dot present, amber until probed');
 });
+
+test('the ⋯ menu\'s touch status line says what the tooltip says, and why Settings is greyed while shared', async () => {
+  const { statusLine } = await import('../../../js/ui/chat/geometry.js');
+  assert.deepStrictEqual(statusLine(null), { text: 'Checking the assistant…', state: 'connecting', note: '' });
+  assert.deepStrictEqual(statusLine({ provider: 'none', ok: false }), { text: 'Assistant turned off', state: 'error', note: '' });
+  assert.strictEqual(statusLine({ provider: 'ollama', ok: true }).state, 'ok');
+  assert.match(statusLine({ provider: 'ollama', ok: false, detail: 'refused' }).text, / — refused$/);
+  const shared = statusLine({ shared: true, host: 'Studio', ok: true });
+  assert.strictEqual(shared.text, "Studio's assistant — connected");
+  assert.match(shared.note, /settings are the host's until it stops sharing/);
+  assert.strictEqual(statusLine({ shared: true, host: '', ok: null }).text, "The host's assistant — waiting for the host to say");
+  assert.strictEqual(statusLine({ shared: true, host: 'Studio', ok: false }).state, 'error');
+});

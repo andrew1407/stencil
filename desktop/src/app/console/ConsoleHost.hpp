@@ -22,7 +22,8 @@ namespace stencil::gui {
    public:
     explicit ConsoleHost(MainWindow& w) : w(w) {}
 
-    // The console window: one per window; the trigger toggles it.
+    // The console window: one per window; the trigger toggles it, and an armed popover gesture
+    // (PopoverHost::anchor) opens it as the icon's compact popover instead.
     void openConsole();
     void closeConsole();
     bool consoleOpen() const;
@@ -52,6 +53,7 @@ namespace stencil::gui {
     };
     Status status() const;
     bool hasImage() const;
+    QString editRefusal() const;   // why the editor takes no edit now ('' = it does): a viewer guest's host project
     double speed() const;
     void runScript(const QString& text, support::ConsoleDone done);
     void rotate(int quarters);
@@ -94,6 +96,7 @@ namespace stencil::gui {
     // A launch link at /open: true when `ref` was one (opened, or refused for naming nothing this app opens).
     bool openLaunchLink(const QString& ref, const support::ConsoleDone& done);
     void buildWindow();
+    void openConsolePopover();
     void buildStage();
     void coverChrome(bool on);
     void rebuildWindowForSkin();   // the shell is built per skin: a switch rebuilds it with its scrollback kept   // the dock edges and the header mark stand down under the stage, as under a show

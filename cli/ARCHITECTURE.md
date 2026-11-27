@@ -26,7 +26,7 @@ owns I/O, codecs (stb_image), video (ffmpeg), HTTP (`std.http`) and JSON.
 
 ## Layers
 
-`core.zig` + `script/core.zig` → `args.zig` (+ `params/`) → `net.zig` (+ `net/`) → ops
+`core.zig` + `script/core.zig` → `args.zig` (+ `params/`) → `net.zig` (+ `net/`, `pair/`) → ops
 (`pipeline/`, `script/`, `media/`, `inspect/`) → `llm/` → `console/` → `app/` → `main.zig`.
 **Only the presentation layer may write to a terminal.** `app/lint.zig` names it: the files
 `main.zig`, `args.zig`, `console.zig` and `project/cli.zig`, and everything under `app/`,
@@ -40,6 +40,7 @@ or import nothing reads.
 | Path | Holds | Rule |
 |---|---|---|
 | `build.zig`, `build.zig.zon` | the build and the pinned stb dependency | the core file list matches `STENCIL_CORE_SOURCES` |
+| `build/pair.zig` | the `-Dpair` build: libdatachannel, its pinned libjuice, usrsctp and plog, and mbedTLS as static libraries | every source is a lazy, hash-pinned `build.zig.zon` dependency; data channels only; on wherever the console runs |
 | `src/main.zig`, `help.txt`, `app/` | the entry point, `--help`, the presentation ring, the report sink and the source lints | the console's strings and skins are named in `app/messages.zig` and `app/skin/`, pinned in `tests/pins/`; a one-shot line is spelled at its call through `app/report.zig` and pinned by `CONTRACT.md` and `common/fixtures/cli/` |
 | `src/args.zig` + `params/` | `Options` + `Mode` and the argv loop; `params/uri.zig` reads a launch URI (`contracts/launch/launch-uri.md`) over the words of `params/uriKeys.zig`, and `params/uriExpand.zig` turns one into the flags it stands for | the flag surface is `CONTRACT.md`; `tests/help_flags_test.zig` scans every parser file; the words are pinned to `common/config/launchQuery.json` and the parser to `common/fixtures/deepLink/launchQuery.json` |
 | `src/pipeline.zig` + `pipeline/` | the one-shot orchestration | headless; reports through `report.zig` |
@@ -53,7 +54,9 @@ or import nothing reads.
 | `src/llm.zig` + `llm/` | the provider `Config`, the embedded `providers.json`, `wire/` (one mapping per provider), the transport, `plan/` and `--plan-check` | the validator is core's; nothing here re-checks a key; a key is never printed and is zeroed when dropped |
 | `src/scrape.zig` + `scrape/` | `--source-site` and `regex_shim.c` for `--source-name` | adapter-only, no `core/` involvement |
 | `src/project.zig` + `project/` | the `.stencil` codec and session bridge; the one-shot front, `--prompt` included | |
-| `src/server/` | the collaboration-server client and `tokens.zig`, which credential a URL is dialled with | follows `server/internal/protocol`; a token is never printed |
+| `src/server/` | the collaboration-server client and `tokens.zig`, which credential a URL is dialled with | follows `server/internal/protocol`; a token is never printed; a pair address goes to its tunnel (`http.zig`, `edit.zig`) |
+| `src/pair/` | direct pairing (`contracts/pair/`): `wire/` frames and caps, `codes/` the signalling codes and verification, `host/` the store, responder and shared chat, `guest/` the tunnel, focus and chat events, `link/` endpoints, loopback and libdatachannel's C API (`rtc.zig`, hand-written), `run/` the pairing and its pump | `config.zig` reads `common/config/pair.json` at compile time (`table.zig`); walks `common/fixtures/pair/`; never writes a terminal |
+| `src/console/handlers/pair/` | `/pair` and what the prompt boundary does with a pairing: join, follow, guests coming and going, the shared chat (`chat.zig`) and a guest's turn in it (`guestTurn.zig`), a viewer's lock (`lock.zig`), the end | a pair address joins `servers` but never `known_servers`, a launch link or the assistant's context, and `/connect` refuses one |
 | `src/inspect.zig` + `inspect/` | `--probe`, the project report modes and `--merge-lines` | one JSON document on stdout, only on success |
 | `src/bench/` | the opt-in `zig build bench` | ratio assertions only |
 | `tests/` | suites and rigs, `config/*_drift_test.zig` cross-checks, `pins/` text goldens, `fixtures/` | a suite sits in the folder of the `src/` area it covers; `test_root.zig` names every `*_test.zig`, and `tests/test_registration_test.zig` fails on one it does not |
@@ -71,6 +74,10 @@ classDiagram
     Session --> Rgba8 : original, working
     Session o-- Client : servers
     Session o-- EditConn : events
+    Session *-- Pairing : pair
+    Pairing *-- Tunnel : guest end
+    Pairing *-- Host : host end
+    Client --> Tunnel : pair address
     Command --> Session : handlers apply
     Plan *-- Action : actions
     Plan --> Session : runPlan
@@ -94,6 +101,9 @@ classDiagram
 | `Action` (`llm/plan/model.zig`) | One normalized op, one union variant per registered op | Its `Plan`'s arena | Pinned 1:1 onto the registry at comptime |
 | `Project` (`project/shape.zig`) | A parsed `.stencil` document: metadata, encoded original, layout, chat | Its own arena | The browser's `.stencil` writer is canonical |
 | `Client` (`server/rest.zig`) | One server connection: origin, session token, what the credential proved to be | `Session.servers` or one one-shot run | Re-mints once on a stale session |
+| `Pairing` (`pair/run/pairing.zig`) | One direct pairing: role, state, the host or guest end, open invites and the WebRTC hand-over, its pump thread | `Session.pair`, created at the first `/pair host`, `invite` or `join`, destroyed with the session | Holds `Host` and `Tunnel`; found by `pair/run/exchange.zig` |
+| `Host` (`pair/host/host.zig`) | The host's end: each guest's endpoint, its hello and tokens, the shared `Store` and the focus it leads to | Its `Pairing`, while hosting | Answers through `pair/host/responder.zig` |
+| `Tunnel` (`pair/guest/tunnel.zig`) | A guest's end: hello, requests as streams, the silence timeout, the host's events and focus | Its `Pairing`, while hosting (the own guest) or joined | What a `Client` at the pair address runs over |
 | `EditConn` (`server/edit.zig`) | The read-only NDJSON events subscription on the raw-TCP edit port | `Session.events`, while a project is synced | `pullAction` decides what a peer's edit means |
 | `FileLink` (`console/remoteEvents/fileLink.zig`) | The `.stencil` file `/desktopsync` shares with the desktop app, and how it looked when last seen | `Session.file_link`, until `/desktopsync off` or the file goes | `project.loadInto` / `saveInto`; `linkAction` decides save or reload |
 | `Edit` (`script/decode.zig`) | One lowered `.stc` op as a union, every length already in pixels | The caller's buffer, until the next decode | How runner, console and planner read core's op stream |
@@ -116,6 +126,7 @@ classDiagram
 | Validator in core | `core/opplan.zig` over `cliApi.h`; `registry/table.zig` | core judges the reply against the embedded `opRegistry.json` and its messages print as they are; a comptime check pins one descriptor per `Action` variant |
 | Traits table | `app/skin.zig` `Traits`, one row per `Skin` | Every consumer reads a field, none switches on the skin |
 | Frame buffer | `console/screen/frame.zig` | A frame is one synchronized `write` |
+| Proxy | `pair/run/exchange.zig` behind `server/http.zig` | A pair address's request rides the tunnel; the `Client` cannot tell it from HTTP |
 
 ## Design
 
@@ -184,6 +195,81 @@ classDiagram
   Ctrl-C is polled; a Ctrl-C stops the worker at its next Io call and waits for it, so nothing
   borrowed outlives the wait. While one thread owns the human channel, another thread's print
   is held whole (`app/logo/deferred.zig`) and landed by the owner.
+- **A pairing** (`contracts/pair/`). `/pair host` starts the responder and the own guest over a
+  loopback link, connects a `Client` at the pair address and shares the open picture as a host
+  project the session syncs with; `/pair invite` gathers an offer and prints its code, `/pair
+  accept` applies the guest's answer. An answer names no invite, so one invite waits unanswered at
+  a time. `/pair join` answers an offer and prints the code to send back; once the host's welcome
+  arrives the prompt boundary connects a `Client`, trying again at each boundary until one holds
+  the address, and each focus the host sends is followed by fetching that project from that
+  `Client` (the first one asks when the session holds a picture of its own). A focus id is one
+  argument to that fetch, never part of a command line. A host leads its guests to the project its editor shows while `lead` is on. When a
+  pairing ends its connection is dropped; a guest showing the host's project clears as a focus to
+  null clears it, and any other picture stays, unlinked. The console keeps no local copy of a host
+  project, so nothing on disk is deleted.
+- **A guest's turn in the shared chat** (pair-contract §6c). `/pair chat on` shares the console's
+  transcript; a guest's `POST /pair/chat` waits in the host's `Chat` — `caps.maxChatPending` at
+  most and `caps.maxChatPendingPerGuest` of one guest's, the one being answered among them, one more answered 429 by the responder's route asking
+  `Chat.waiting`; stopping forgets the queue — and the prompt boundary answers
+  each as this console's own turn (`guestTurn.zig`) with the access its sender has by then; a
+  message whose sender has gone is dropped. A guest's plan runs only `chat.guestOps`, carries no
+  variants and runs only while the editor shows the shared project: any other is refused whole, the
+  answer saying why, as a viewer's is. A guest's turn leaves the host's `/upload`s staged and unsent,
+  and its ask card is dropped rather than shown. Its words join the transcript as a `Turn` marked
+  `peer`, which the §10 echo guards never read as the user's own. While the console shares, its
+  conversation rides no project (`Session.chatStored`): neither `/save` nor a server push carries
+  it, and both do again once sharing stops.
+- **The shared chat's pictures** (pair-contract §6c). The host's `Chat` holds each entry's pictures
+  in a `pictures.Store` under random ids of `chat.imageIdPattern`, `caps.maxChatImageStore` bytes
+  in all, the oldest going first while the entry keeps its id; they go with their entry and all
+  go when sharing stops or the pairing ends. `GET /pair/chat/images/{id}` answers one with its type
+  and `nosniff`, else 404. `POST /pair/chat` takes `{text, images}`: each `{type, data}` is sized
+  (`calcSizeForSlice`) before any byte is decoded, then held to its type's signature and to the size its
+  header declares (`scrape/sniff.zig`, within `caps.maxChatImageSide` and `caps.maxChatImagePixels`),
+  as a guest holds each picture it reads and each upload it sends; the post
+  owns the decoded bytes. A guest's message shows them on its entry and they are that turn's
+  attachments (re-encoded PNG; one the console cannot decode is left out, said so); the host's own
+  message shows its staged `/upload`s, and an answer the files it wrote — a variant, a saved
+  picture — read back within `caps.maxChatImageBytes` and sent with its settled entry at the
+  turn's end (`handlers/pair/pictures.zig`). A guest console reads each entry's pictures over its
+  connection and saves them as `stencil-pair-chat/<entry>-<n>.<ext>` inside the working directory,
+  never through a link that leads out (`safety/confine.zig`); a `/prompt` sends its staged uploads
+  as base64, a type or size the chat refuses stopping the send here.
+- **A guest's access** (pair-contract §6b). Each host-side `Guest` and the responder's `Guest` carry
+  `config.Access`; the responder answers a viewer's non-`GET` request 403 before its route and its
+  charge. `/pair invite view` marks the newest invite, whose guest takes it at its link; `/pair
+  access <n> view|edit` sets guest n of `/pair status` (`host/access.zig`), which alone is sent an
+  `access` event. A guest's `Tunnel` takes the word from its welcome and those events, and `/pair
+  status` names it. On the guest, `handlers/pair/lock.zig` is the one predicate — a `view` guest
+  whose session is linked to its host's project — and the one reason; every way in asks it:
+  `dispatch.zig` before any verb or action that edits (the key chords for paste go through it), a
+  picture pasted into the line (`attachments/pending.zig`), a change the linked `.stencil` brings
+  (`remoteEvents/fileLink.zig`) and the sync push (`remoteEvents/push.zig`, which also marks nothing
+  dirty). What the host sends still loads: a pull and a follow never pass those doors.
+- **A link's outbox and what a host buffers** (pair-contract §3–§4). `link/endpoint.zig` queues
+  messages by lane — a request, its cancel and a response by stream, every other type together —
+  and `flush` puts one frame of each waiting lane on the link in turn while its buffer is under
+  `rtc.bufferedHighBytes`; one pong and one ping wait at most, and frames waiting that the link
+  takes none of for `timing.idleTimeoutMs` end it `idle` at a tick. `wire/reassembler.zig` asks its
+  owner, once a request's head is whole, whether the body is wanted (`host/access.zig` `wanted`,
+  over `responder.viewerMay`): an unwanted one is dropped unbuffered and its message, marked
+  `bodiless`, is answered as a viewer's. Every guest link's unfinished requests share one `Pool` of
+  `caps.maxGuestBytes` (`host/guests.zig`), past which the link holding most is closed `bodyTooLarge`
+  (the crossing link on a tie); a guest's unfinished responses hold as much; a host's link to a guest
+  whose waiting frames pass it ends `idle`; the host's own loopback link has none of these. JSON a
+  peer sends — a message, a head, a request body, a code, a reply — nested past `caps.maxJsonDepth`
+  is refused before anything parses it (`wire/depth.zig`).
+- **The TURN login** (pair-contract §8). `/pair turn turn:host[:port] <username>` reads the
+  password through the session's hidden read (the editor's on a TTY, one stdin line when piped); a
+  password typed on the line is refused, and masked in the echo and the history as a typed key is.
+  The login is the session's `PairState.turn`, in allocator memory only, until `/pair turn off`,
+  `turn.sessionTtlMinutes` (checked at each prompt boundary and each `/pair`) or the session's end;
+  each zeroes it once the pairing has let go of it. A pairing borrows it for the next invite or
+  answer (`Pairing.setOptions`). libdatachannel's C API takes an ICE server only as a URL, so
+  `pair/link/ice.zig` builds `turn:<user>:<password>@<host>[:<port>]`, the login percent-encoded, on
+  the stack and zeroes it once the peer connection is made. What cannot be zeroed: the copies
+  libdatachannel and libjuice keep while that connection lives. A code carries the relay candidate,
+  never the login.
 - **A `.stencil` project.** `project.loadInto` parses a `Project` into a `Session`, keeping the
   encoded source; `saveInto` bundles that source, the current layout and its metadata. The
   shape is `{format: "stencil-project", version: 1, name, image: {dataUrl, ext, w, h}, layout, chat?}`.
@@ -195,7 +281,8 @@ classDiagram
 One thread owns the process: the one-shot run, or the console's input loop with every paint,
 `EditConn` poll and handler. Concurrency comes from `std.Io.Threaded` tasks the Io owns (the
 watched call, each request's deadline, the pinned-dial race, the fetch pool), from plain
-`std.Thread`s that `media/imageRows.zig` joins before returning, and from child processes. Io
+`std.Thread`s that `media/imageRows.zig` joins before returning, from a pairing's pump thread and
+the WebRTC library's own threads, and from child processes. Io
 cancellation interrupts only an Io call (a syscall the Io issued), so a worker stops at its
 next one, and a child process is stopped by its deadline alone. `init.gpa` is thread-safe and
 shared by every task; a fetch-pool job allocates from its own arena. Thread-locals hold
@@ -217,6 +304,8 @@ server rejection (`server/http.zig`, set and read on the caller), stb's allocato
 | `app/logo/deferred.zig` held prints | any thread that does not own the human channel | the held queue | a spinlock; no callback runs inside it | past 1 MiB a print is dropped; the owner lands the rest at its next flush |
 | `console/screen/terminal.zig` signal handlers | the interrupted thread, in signal context | the borrowed terminal state | only `write` and `raise`, which are async-signal-safe | TERM, HUP, INT and QUIT restore the terminal and re-raise under `SA_RESETHAND`; WINCH writes one byte to a non-blocking pipe |
 | `server/edit.zig` `EditConn` | the console thread, at each prompt boundary | its frame buffer | single owner; `poll` never blocks | a line past `max_frame_bytes` (16 MiB, the server's frame cap) closes the feed with a note; one boundary handles at most `max_events_per_poll` (64) events, the rest wait for the next |
+| `pair/run/pairing.zig` pump | a `std.Thread` per pairing | every endpoint, link, invite and timer | the pairing's `mutex`; the console waits on its condition, a beat at a time under the watch | `destroy` tears every link down, stops the pump and joins it |
+| libdatachannel's threads (`pair/link/handshake.zig` callbacks) | the library's own threads | the inbox (`pair/run/inbox.zig`) | the inbox's own lock, never the pairing's; a callback only pushes | past `caps.maxGuestBytes` queued the link holding the most of it (never a loopback's) is closed; deleting a channel ends its callbacks |
 | once-parsed tables (`app/theme.zig`, `llm/plan/guards.zig`) | the first thread to read | a static table | atomic state, the losers spin until it is ready | parsed once, never freed |
 
 ## Rules
@@ -249,7 +338,8 @@ server rejection (`server/http.zig`, set and read on the caller), stb's allocato
    sees its bytes. A collaboration server is dialled at the address judged; any other fetch
    judges a name's resolved addresses and lets `std.http.Client` resolve it again
    (`net/host.zig` `hostResolvesToBlocked`), so a host that rebinds between the two lookups
-   is not caught.
+   is not caught. A pair address is refused by both before any lookup: it is reached only through
+   its pairing's tunnel.
 6. **Every allocation has one owner on every path.** A value a callee takes only on success
    (`pushState`, a list append) is freed by the caller when that call fails, and an `errdefer`
    is the only free on an error path. A `server.Client` is passed by pointer, never copied,
@@ -274,4 +364,9 @@ deadline is proved on a real `sleep`. The clipboard is the one live seam: `tests
 copies an image and a text through the real tools and back, compiled in only under the
 `clipboard-live` build option, which CI sets under X11 and a headless Wayland. `test`
 depends on `fmt`, so every Zig file is `zig fmt` clean. Benchmarks assert only ratios, never a
-wall-clock.
+wall-clock. Pairing is proved against its corpora (`tests/pair/*_fixtures_test.zig` over every
+file in `common/fixtures/pair/`), by a host and a guest pairing joined over a loopback link with
+the ordinary server client on the tunnel, and, with `-Dpair`, by a real libdatachannel data
+channel on 127.0.0.1 opened from the two codes, and by libjuice's own TURN server on 127.0.0.1
+relaying a relay-only link (a wrong password gathers no relay and pairs directly); the browser
+interop is the `e2e/` cli pairing spec.

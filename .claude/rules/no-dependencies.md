@@ -21,8 +21,17 @@ always the wrong move here. Match what each subproject already does:
   `npm run package` only; its lockfile is tracked and the `.vsix` carries no `node_modules`.
 - **core/** — **STL-only, codec-free, GUI-free** C++17 (`core-changes.md` §4); its one exception
   is Doctest, a single pinned header fetched at configure time.
-- **cli/** — Zig, with only the vendored `stb` image headers. **pystencil/** — **stdlib only**
-  over ctypes; no PyPI packages.
+- **desktop/** — Qt 6 and the core. Sanctioned exception, for direct pairing
+  only: **libdatachannel**, pinned by hash (v0.24.8, with its libjuice, usrsctp and plog) through `FetchContent`, static, data channels
+  only, behind `option(STENCIL_PAIR_WEBRTC)` and linked into the app and the WebRTC suite alone
+  (`desktop/cmake/StencilPairRadios.cmake`), over **mbedTLS** (the CLI's 3.6 LTS release, pinned by
+  hash, static) so the build takes no system library.
+- **cli/** — Zig, with only the vendored `stb` image headers. Sanctioned exception, for
+  direct pairing only: **libdatachannel**, pinned by commit (v0.24.8) with the
+  libjuice, usrsctp and plog commits it pins as submodules, data channels only (`NO_MEDIA`,
+  `NO_WEBSOCKET`), over **mbedTLS** (pinned, 3.6 LTS) so every binary stays static — each a lazy,
+  hash-pinned `build.zig.zon` dependency compiled by `cli/build/pair.zig`, on by default off Windows and left out with `-Dpair=false`.
+  **pystencil/** — **stdlib only** over ctypes; no PyPI packages.
 - **server/** (Go), **mcp/** (Rust), **bot/** (.NET) — additions minimal and justified; prefer
   the standard library and what the manifest already has.
 - **e2e/** — the one harness with real dev dependencies (`@playwright/test`, `ws`), because it

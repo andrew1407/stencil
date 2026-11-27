@@ -96,3 +96,4 @@ void tableAgainstTheCanon(const QHash<QString, IconMotionSpec>& table);
 void glyphMeanings();
 void driverOnALiveButton();
 void idleCardGlyph();
+void paintedTabGlyph();

@@ -5,6 +5,7 @@ import { resolveAxisPx } from '../../core/settings/units.js';
 import { cropAspect, scaleCropCentered } from '../../core/parse/cropGeometry.js';
 import { getPageDimensions, pixelToPageCoords } from '../../core/parse/pageMetrics.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
+import { assertEditable } from '../../core/app/viewerLock.js';
 
 // A cm or percent edge's float noise, not a pixel: the slack an edge may pass its bound by
 // (core cropSpec.hpp CROP_EDGE_SLACK_PX).
@@ -17,6 +18,7 @@ export const createCropApi = ({ app }) => {
     // ONE axis alone derives the other's LENGTH from the page proportion; `aspect` ('W:H')
     // then shrinks one dimension about its centre. `{ scale }` excludes the edge tokens.
     crop(spec = {}) {
+      assertEditable(app);
       if (!app.originalImage) throw new Error('No image loaded to crop');
       const dims = app.imageModel.effectiveOriginalDims();   // { width, height } in rotated-original pixels
       const r = app.cropRect || app.imageModel.defaultCropRect();

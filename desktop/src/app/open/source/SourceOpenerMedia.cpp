@@ -11,7 +11,7 @@
 #include "Notifications.hpp"
 #include "DataExportController.hpp"
 #include "planExecutor.hpp"
-#include "../../../support/modal/modalChrome.hpp"   // confirmModal — the browser-styled question
+#include "modalChrome.hpp"   // confirmModal — the browser-styled question
 
 #include <QClipboard>
 #include <QGuiApplication>
@@ -112,13 +112,20 @@ namespace stencil::gui {
 
   // Ctrl+V: an image on the clipboard wins, else layout JSON text — drawingApp.js :563-591.
   void SourceOpener::pasteImage() {
+    if (!w.viewerRefusal(true).isEmpty()) return;   // pasted onto a host's project it only views
     const QClipboard* clip = QGuiApplication::clipboard();
     const QImage img = clip->image();
     if (!img.isNull()) {
-      if (w.canvas->hasImage()) {
+      // A guest says where it goes first; otherwise it lays over the open project once confirmed.
+      const std::optional<pairTarget::Placed> placed = placeNewImage(QString(), false);
+      if (!placed) {
+        w.notify->info("Image paste canceled");
+        return;
+      }
+      if (!placed->fresh && w.canvas->hasImage()) {
         ConfirmSpec spec;
         spec.title = MainWindow::tr("Replace image");
-        spec.message = MainWindow::tr("Replace current image with the pasted image?");
+        spec.message = replaceQuestion(MainWindow::tr("Replace current image with the pasted image?"));
         spec.confirmLabel = MainWindow::tr("Replace");
         spec.confirmIcon = QStringLiteral("refresh");
         QWidget* asker = openImageAsker(&w, spec.flight);
@@ -127,6 +134,11 @@ namespace stencil::gui {
           return;
         }
       }
+      if (!placed->fresh && loadOverCurrent(img)) {
+        w.notify->success("Image pasted from clipboard");
+        return;
+      }
+      w.projectHost.docSource.pendingServerTarget = placed->address;
       w.projectHost.activeProjectId.clear();  // pasted image is a fresh editor (a new project)
       w.canvas->loadFromImage(img);
       w.fitToWindow();   // a small picture magnified to the frame, as the browser's settle fits it

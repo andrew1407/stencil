@@ -42,6 +42,8 @@ namespace stencil::gui {
 
   const IconMotionSpec* iconMotionFor(const QString& glyph);
 
+  class FrameIconEngine;
+
   // One per hovered button, parented to it.
   class IconMotionRunner : public QObject {
    public:
@@ -57,6 +59,9 @@ namespace stencil::gui {
     const IconRequest& request() const { return req; }
 
     void rest();
+
+    // Greyed or live again: the glyph standing now is re-drawn in that state's ink.
+    void refresh();
 
    private:
     void run(double target);
@@ -77,6 +82,10 @@ namespace stencil::gui {
      * with :hover (animations/iconHover.css): re-entering while the pointer never left
      * must not replay it, and leaving cancels it back to rest. */
     bool spent = false;
+    // The button's icon while posed: each frame swaps its picture, never the icon, since setIcon re-laid the whole
+    // window out every frame (user report). Owned by that QIcon; live only while the button still wears `framesKey`.
+    FrameIconEngine* frames = nullptr;
+    qint64 framesKey = 0;
   };
 
   // For a menu row (browser: a .chat-more-item / .ctx-item icon animates on row hover),
@@ -116,6 +125,8 @@ namespace stencil::gui {
                                             const IconMotionSpec& spec);
 
     bool eligible(QAbstractButton* btn);
+
+    bool heldStill(bool enabled, const QString& glyph);
 
     IconMotionRunner* runnerOf(QAbstractButton* btn);
 

@@ -6,6 +6,7 @@
 #include "CanvasWidget.hpp"
 #include "Notifications.hpp"
 #include "ServerClient.hpp"
+#include "PairTarget.hpp"
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
@@ -30,6 +31,12 @@ namespace stencil::gui {
       return nullptr;
     }
     return c;
+  }
+
+  bool ProjectTransferController::refused(const QString& url) {
+    const QString why = this->h.refusal ? this->h.refusal(url) : QString();
+    if (!why.isEmpty()) notify->info(why);
+    return !why.isEmpty();
   }
 
   void ProjectTransferController::localProjectOriginal(const Project& pr,
@@ -111,15 +118,15 @@ namespace stencil::gui {
   }
 
   // Mirrors the browser's moveProjectToServer().
-  void ProjectTransferController::moveLocalProjectToServer(const QString& serverUrl,
-                                                           const QString& id) {
-    if (!requireClient(serverUrl)) return;
+  void ProjectTransferController::moveLocalProjectToServer(const QString& serverUrl, const QString& id,
+                                                           bool keepLocal) {
+    if (refused(serverUrl) || !requireClient(serverUrl)) return;
     Project* found = this->h.findProject(id.toStdString());
     if (!found) {
       notify->error("Project not found");
       return;
     }
-    localProjectOriginal(*found, [this, serverUrl, id](const Original& o) {
+    localProjectOriginal(*found, [this, serverUrl, id, keepLocal](const Original& o) {
       stencil::net::ServerClient* c = requireClient(serverUrl);
       Project* pr = c ? this->h.findProject(id.toStdString()) : nullptr;
       if (!pr) return;   // disconnected, or removed while its picture was read
@@ -128,18 +135,21 @@ namespace stencil::gui {
       const QString localColor = QString::fromStdString(pr->meta.color);
       const std::string sid = id.toStdString();
       const bool wasActive = (this->h.activeProjectId() == id);
-      auto finish = [this, sid, name, serverUrl, localColor, wasActive](const QString& newId,
-                                                                        qint64 newVersion) {
-        projectList->erase(
-            std::remove_if(projectList->begin(), projectList->end(),
-                           [&](const Project& p) { return p.meta.id == sid; }),
-            projectList->end());
-        SharedState::instance().saveProjects(nullptr);
+      auto finish = [this, sid, name, serverUrl, localColor, wasActive, keepLocal](const QString& newId,
+                                                                                   qint64 newVersion) {
+        if (!keepLocal) {
+          projectList->erase(
+              std::remove_if(projectList->begin(), projectList->end(),
+                             [&](const Project& p) { return p.meta.id == sid; }),
+              projectList->end());
+          SharedState::instance().saveProjects(nullptr);
+        }
         // Keep the editor open and link the live session to the new server project instead of
         // orphaning the canvas.
+        if (keepLocal && this->h.keptLinked) this->h.keptLinked(QString::fromStdString(sid), serverUrl, newId);
         if (wasActive) this->h.relinkActiveToServer(serverUrl, newId, name, localColor, newVersion);
         this->h.afterChange();
-        notify->success(QString("Moved \"%1\" to %2").arg(name, serverUrl));
+        notify->success(QString(keepLocal ? "Saved \"%1\" to %2" : "Moved \"%1\" to %2").arg(name, pairTarget::spokenPlace(serverUrl)));
       };
       createServerFromLocal(c, *pr, name, o.bytes, o.ext, o.w, o.h,
                             [this, c, localColor, finish](bool ok, QString newId, qint64 newVersion) {

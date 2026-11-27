@@ -38,6 +38,10 @@ namespace stencil::gui {
     if (!toast || toast->property(LEAVING_PROPERTY).toBool()) return;
     toast->setProperty(LEAVING_PROPERTY, true);
     entering.remove(toast);   // no longer entering — reflow() must not chase it anymore
+    if (QPointer<QWidget> ghost = pouring.take(toast)) {
+      ghost->hide();
+      ghost->deleteLater();
+    }
     auto* fx = qobject_cast<QGraphicsOpacityEffect*>(toast->graphicsEffect());
     if (!fx) {   // no effect to animate (defensive): drop it straight away
       stack.removeAll(QPointer<QLabel>(toast));
@@ -46,16 +50,21 @@ namespace stencil::gui {
       return;
     }
     const bool dusted = dustToastOut(toast, host, leftInset);
+    // Sliding pours it into the free left edge; Transition slides it out there, where the dust flies.
+    const bool poured = !dusted && pourToast(toast, host, toast->geometry(), false, leftInset, {});
+    if (poured) fx->setOpacity(0.0);   // the picture is the toast now
+    const bool edge = !dusted && !poured && slidesToEdge();
+    const int outMs = support::motionMs(edge ? TOAST_LEAVE_MS : FADE_OUT_MS);
     auto* fadeOut = new QPropertyAnimation(fx, "opacity", toast);
-    fadeOut->setDuration(support::motionMs(FADE_OUT_MS));
+    fadeOut->setDuration(outMs);
     fadeOut->setStartValue(fx->opacity());
     fadeOut->setEndValue(0.0);
     fadeOut->setEasingCurve(QEasingCurve::InCubic);
-    if (!dusted) {
+    if (!dusted && !poured) {
       auto* dropOut = new QPropertyAnimation(toast, "geometry", toast);
-      dropOut->setDuration(support::motionMs(FADE_OUT_MS));
+      dropOut->setDuration(outMs);
       dropOut->setStartValue(toast->geometry());
-      dropOut->setEndValue(toast->geometry().translated(0, SLIDE_PX));
+      dropOut->setEndValue(edge ? toastOffEdge(toast->geometry(), leftInset) : toast->geometry().translated(0, SLIDE_PX));
       dropOut->setEasingCurve(QEasingCurve::InCubic);
       dropOut->start(QAbstractAnimation::DeleteWhenStopped);
     }
@@ -81,7 +90,7 @@ namespace stencil::gui {
                        std::max(8, y), t->width(), t->height());
       auto* rise = t->findChild<QPropertyAnimation*>("toastRise");
       if (rise && rise->state() == QAbstractAnimation::Running) {
-        rise->setStartValue(rest.translated(0, SLIDE_PX));
+        rise->setStartValue(rise->property(EDGE_PROPERTY).toBool() ? toastOffEdge(rest, leftInset) : rest.translated(0, SLIDE_PX));
         rise->setEndValue(rest);
       } else {
         // An entrance cloud grabbed at the OLD box is dragged along by the same delta.

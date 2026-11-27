@@ -1,9 +1,11 @@
 import type { Attachment } from '../../../llm/chat/controller.js';
 import type { AskPreview, PlanAsk, VariantResult } from '../../../llm/plan/opPlan.js';
 
-export declare const chatAttachmentStrip: (attachments: readonly Attachment[]) => HTMLElement;
+/** `gone` marks a paired host's picture it no longer holds (contracts/pair §6c): an empty place, `name` saying so. */
+export declare const chatAttachmentStrip: (attachments: readonly (Attachment & { gone?: boolean })[]) => HTMLElement;
 
-export declare const chatResultCard: (r: VariantResult) => HTMLElement;
+/** `gone`: an empty place, `label` saying so, nothing to download or open. */
+export declare const chatResultCard: (r: VariantResult & { gone?: boolean }) => HTMLElement;
 
 /** The model's §11 `ask`; submitting sends the answer as the user's next turn. */
 export declare const chatAskCard: (

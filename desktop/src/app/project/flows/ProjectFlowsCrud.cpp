@@ -1,4 +1,6 @@
 #include "MainWindow.hpp"
+#include "PairController.hpp"
+#include "PairTarget.hpp"
 #include "SharedState.hpp"
 #include "ProjectFlows.hpp"
 #include <QScrollArea>
@@ -14,8 +16,8 @@
 
 namespace stencil::gui {
 
-  // Mirrors the browser #clear-storage handler; hidden for server-linked sessions
-  // (refreshActions).
+  // Mirrors the browser #clear-storage handler; hidden for a real server's sessions, a pairing's
+  // offered to its host (refreshActions).
   void ProjectFlows::clearCurrentProject() {
     const bool hasProject = !host.activeProjectId.isEmpty();
     const QString title = hasProject ? MainWindow::tr("Clear project") : MainWindow::tr("Clear editor");
@@ -36,6 +38,7 @@ namespace stencil::gui {
     };
     if (!confirmModal(w.window, spec)) return;
     if (hasProject) {
+      unshareLocal(host.activeProjectId);
       const std::string id = host.activeProjectId.toStdString();
       host.projectList.erase(
           std::remove_if(host.projectList.begin(), host.projectList.end(),
@@ -43,23 +46,56 @@ namespace stencil::gui {
           host.projectList.end());
       SharedState::instance().saveProjects(w.window);
     }
-    resetToBlankEditor();
+    leaveToBlankEditor();
     SiblingWindows::refreshDockMenu(host.projectList);  // drop the cleared project from the Dock "recent" list
     // A success, not a notice (browser controlsBinder.js shows the same strings in --success).
     w.notify->success(hasProject ? "Project cleared" : "Editor cleared");
   }
 
-  // The browser's storage.newTemporary(); link().unbind() is defensive, the trash button is hidden
-  // for server sessions.
-  void ProjectFlows::resetToBlankEditor() {
+  void ProjectFlows::detachEditor() {
     host.activeProjectId.clear();
-    w.remote.session->getLink().unbind();
+    w.remote.session->getLink().unbind();   // defensive: the trash button is hidden for server sessions
     host.docSource.currentSource.clear();
     host.docSource.currentResource.clear();
     host.docSource.blankColor.clear();
+  }
+
+  void ProjectFlows::resetToBlankEditor() {
+    pendingClear = nullptr;
+    detachEditor();
+    clearCanvasPicture(support::motionReduced());
+  }
+
+  // The browser's storage.newTemporary(): with the selected-line bar up it leaves first and the view re-fits, then the live
+  // picture clears (user report: the dust played a stale, cut frame), unless another was loaded meanwhile.
+  void ProjectFlows::leaveToBlankEditor() {
+    detachEditor();
+    const bool reduced = support::motionReduced();
+    if (reduced || !w.canvas || !w.canvas->hasImage() || w.parts.dockChrome.selectedLineSpace() <= 0) {
+      pendingClear = nullptr;
+      return clearCanvasPicture(reduced);
+    }
+    const qint64 shown = w.canvas->getImage().cacheKey();
+    pendingClear = [this, shown](bool now) {
+      pendingClear = nullptr;
+      if (w.canvas->hasImage() && w.canvas->getImage().cacheKey() == shown && host.activeProjectId.isEmpty())
+        clearCanvasPicture(now);
+    };
+    w.canvas->deselect();
+    w.refreshActions();
+    // A selection back before the bar has gone still clears, undusted under the bar: the project is gone, and the
+    // browser's cancelled barOut lands its clear too.
+    w.parts.dockChrome.whenSelectedLineSettled(w.canvas, [this] { if (pendingClear) pendingClear(false); },
+                                               [this] { if (pendingClear) pendingClear(true); });
+  }
+
+  void ProjectFlows::flushPendingClear() {
+    if (pendingClear) pendingClear(true);
+  }
+
+  void ProjectFlows::clearCanvasPicture(bool reduced) {
     // Snapshot before clearImage repaints (browser ghostOut); hosted on the viewport, or the
     // overlay spills across the docks.
-    const bool reduced = support::motionReduced();
     if (!reduced && w.canvas && w.scroll && w.scroll->viewport()) {
       const QRect vis = w.canvas->visibleRegion().boundingRect();
       if (!vis.isEmpty())
@@ -117,7 +153,12 @@ namespace stencil::gui {
 
   // Resetting the editor when it is the open one (browser removeProject → storage.newTemporary).
   // The caller persists + refreshes.
+  void ProjectFlows::unshareLocal(const QString& id) {
+    if (w.pairing) w.pairing->unshare(id);
+  }
+
   void ProjectFlows::eraseLocalProject(const QString& id) {
+    unshareLocal(id);   // first: the editor relinked to it takes the local project back before it goes
     const std::string sid = id.toStdString();
     host.projectList.erase(
         std::remove_if(host.projectList.begin(), host.projectList.end(),
@@ -129,7 +170,8 @@ namespace stencil::gui {
   // With ≥1 server connected, ask where to save (browser local-vs-server target choice); the
   // incognito guard lives at each call site.
   void ProjectFlows::createProject(const QString& name) {
-    const QStringList servers = w.remote.conns() ? w.remote.conns()->urls() : QStringList();
+    // A guest's host is offered by its name; a pairing's address is never a server (contracts/pair §6a).
+    const QStringList servers = w.remote.conns() ? pairTarget::targetUrls(w.pairing.get(), w.remote.conns()->urls()) : QStringList();
     if (servers.isEmpty()) {
       host.createLocalProject(name);
       return;
@@ -141,7 +183,7 @@ namespace stencil::gui {
     spec.confirmLabel = MainWindow::tr("Save");
     spec.confirmIcon = QStringLiteral("save");
     spec.options.push_back({QString(), MainWindow::tr("Local (this computer)")});
-    for (const QString& s : servers) spec.options.push_back({s, s});
+    for (const QString& s : servers) spec.options.push_back({s, pairTarget::targetLabel(w.pairing.get(), s)});
     const auto choice = chooseModal(w.window, spec);
     if (!choice) return;
     if (choice->isEmpty()) {

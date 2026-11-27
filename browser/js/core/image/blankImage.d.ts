@@ -20,3 +20,6 @@ export declare const activeIsBlank: (app: DrawingApp) => boolean;
 export declare const previewBlankColor: (app: DrawingApp, color: string | null) => void;
 /** Recolour the ACTIVE blank in place, keeping every line; a no-op for a non-blank. The trial fill yields to the result. */
 export declare const setBlankColor: (app: DrawingApp, color: string) => void;
+/** A paired host redraws a shared blank a guest recoloured: in its open editor, else at `rec`'s size through `write`. */
+export declare const redrawSharedBlank: (app: DrawingApp, rec: { id: string; blankColor?: string; imageW?: number; imageH?: number },
+  write: (bytes: Uint8Array, w: number, h: number) => Promise<unknown>) => Promise<void>;

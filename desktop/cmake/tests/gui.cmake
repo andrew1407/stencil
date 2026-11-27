@@ -39,7 +39,8 @@ if(STENCIL_DOCS_CAPTURE)
   add_executable(stencil_docs_capture ${_docs}/captureUseCases.cpp ${_docs}/captureStates.cpp
     ${_docs}/captureAssistant.cpp ${_docs}/captureDialogs.cpp ${_docs}/captureVideo.cpp
     ${_docs}/captureCopyScript.cpp ${_docs}/captureDrops.cpp ${_docs}/captureGestures.cpp
-    ${_docs}/captureEditing.cpp ${_docs}/captureToolbar.cpp)
+    ${_docs}/captureEditing.cpp ${_docs}/captureToolbar.cpp ${_docs}/pairing/shots.cpp
+    ${_docs}/pairing/guest.cpp)
   target_include_directories(stencil_docs_capture PRIVATE ${STENCIL_GUI_DIRS}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests ${_docs})
   target_compile_definitions(stencil_docs_capture PRIVATE
@@ -66,6 +67,12 @@ stencil_headless_test(stencil_popupslide_headless
   SOURCES tests/support/menu/popupSlide.headless.cpp
   LIBS stencil_gui_objs Qt6::Test
   INCLUDE_TESTS)
+
+# A row's own cloud and slide (support/dust/rowDust.hpp): an effect set on an arriving row while its
+# gather waits is left alone.
+stencil_headless_test(stencil_rowdust_headless
+  SOURCES tests/support/dust/rowDust.headless.cpp
+  LIBS stencil_gui_objs Qt6::Test)
 
 # A menu's trigger rules (support/menu/menuReveal.hpp): the ⋯'s own press only closes it; a flyout leaves its ▸.
 stencil_headless_test(stencil_menutrigger_headless
@@ -131,7 +138,7 @@ stencil_headless_test(stencil_chatmenupanel_headless
 # Appearance pins: the app stylesheet hashed per theme x accent, plus the rendered states against
 # tests/pins. Registered TWICE: QT_SCALE_FACTOR (dpr 2) is read once per process.
 stencil_headless_test(stencil_uipins_headless
-  SOURCES tests/uiPins.headless.cpp tests/uiPins.states.cpp
+  SOURCES tests/uiPins.headless.cpp tests/uiPins.states.cpp tests/uiPins.pair.cpp
   DEFS "STENCIL_UI_PINS_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/tests/pins\""
   LIBS stencil_gui_objs Qt6::Test
   ENV STENCIL_NO_ANIM=1)

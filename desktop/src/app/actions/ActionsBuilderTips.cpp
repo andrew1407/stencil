@@ -6,6 +6,7 @@
 #include "CanvasTooltip.hpp"
 #include "IncognitoOverlay.hpp"
 #include "Notifications.hpp"
+#include "SiblingWindows.hpp"
 #include "tipContent.hpp"
 
 namespace stencil::gui {
@@ -88,7 +89,7 @@ namespace stencil::gui {
     w.setActionTip(w.acts.copyProject, "Make a copy — image only, image and layout, or the whole project");
     w.setActionTip(w.acts.projects, "Projects");
     // The browser's twin adds "(Shift+click: without theme)"; Save has no such modifier here.
-    w.setActionTip(w.acts.saveProjectFile, "Save Project (.stencil) — image + layout + settings in one file");
+    w.setActionTip(w.acts.saveProjectFile, "Download Project (.stencil) — image + layout + settings in one file");
     w.setActionTip(w.acts.openProjectFile, "Open Project (.stencil)");
     w.setActionTip(w.acts.connect, "Servers — connect to share & co-edit projects");
     w.setActionTip(w.acts.links, "Source & resource links for the current image");
@@ -150,7 +151,7 @@ namespace stencil::gui {
       if (!on) w.overlays.tooltip->dismiss();
       w.persistSettings();
     });
-    QObject::connect(w.acts.quit, &QAction::triggered, &w, &QWidget::close);
+    QObject::connect(w.acts.quit, &QAction::triggered, &w, [] { SiblingWindows::closeAll(); });   // every window, not this one
   }
 
   // Every action records its own origin when it fires; clearing it for a button-less action stops a dialog flying out of the last icon used.

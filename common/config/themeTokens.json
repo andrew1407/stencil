@@ -126,6 +126,14 @@
       "light": "#888",
       "dark": "#aaaaaa"
     },
+    "--settings-title": {
+      "light": "#000000",
+      "dark": "#ffffff"
+    },
+    "--settings-label": {
+      "light": "#3a3a3a",
+      "dark": "#c4c4c4"
+    },
     "--text-info": {
       "light": "inherit",
       "dark": "#cccccc"

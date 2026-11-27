@@ -3,6 +3,7 @@
 import { requireConnection } from '../../net/remoteSync.js';
 import { loadImageFromFile } from '../image/loadFlow.js';
 import { reportIncognitoSession } from './incognitoFlow.js';
+import { assertHostWritable } from '../app/viewerLock.js';
 
 // An explicit `crop` wins; else `noCrop` imports the whole frame; provenance rides along.
 // Returns the mutated target.
@@ -35,7 +36,7 @@ export const newEditor = (app, { keepChat = false } = {}) => {
 export const openImageHere = (app, file, incognito = false, address = null, opts = {}) => {
   if (!file) return;
   const toServer = !!address && !incognito;
-  if (toServer) requireConnection(app.connections, address);
+  if (toServer) { requireConnection(app.connections, address); assertHostWritable(app, address); }
   if (!app.storage.incognito) app.storage.save();
   newEditor(app);
   if (incognito) { app.storage.incognito = true; app.updateIncognitoUI(); }
@@ -53,6 +54,7 @@ export const replaceProjectImage = (app, file, { rename = false, keepAnnotations
 // real bytes (imageSettle's createRemoteForSession).
 export const createRemoteBlank = async (app, address) => {
   const conn = requireConnection(app.connections, address);
+  assertHostWritable(app, address);
   app.pendingRemoteAddress = conn.url;
   return { address: conn.url };
 };

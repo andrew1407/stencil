@@ -12,6 +12,13 @@ stencil_headless_test(stencil_llmopplan_headless
     ${STENCIL_OPSCHEMA_SOURCES} resources/app.qrc
   LIBS stencil_core Qt6::Core)
 
+# What a plan may run on another's behalf (src/llm/plan/planRefusal.hpp, contracts/pair §6b/§6c): the op filter,
+# variants refused, an empty plan passing.
+stencil_headless_test(stencil_planrefusal_headless
+  SOURCES tests/llm/plan/planRefusal.headless.cpp ${STENCIL_OPPLAN_SOURCES} ${STENCIL_OPREGISTRY_SOURCES}
+    ${STENCIL_OPSCHEMA_SOURCES} resources/app.qrc
+  LIBS stencil_core Qt6::Core)
+
 # The shared fixture corpus + the desktop override map, for the walkers below.
 set(STENCIL_FIXTURE_WALKER_DEFS
   "STENCIL_CORPUS_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/../common/fixtures\""
@@ -60,7 +67,8 @@ stencil_headless_test(stencil_llmclient_headless
 
 # The anthropic session key's holder: the canon TTL, the expiry timer, forget and the quit wipe.
 stencil_headless_test(stencil_sessionkey_headless
-  SOURCES tests/llm/client/sessionKey.headless.cpp src/llm/client/SessionKey.cpp resources/app.qrc
+  SOURCES tests/llm/client/sessionKey.headless.cpp src/llm/client/SessionKey.cpp src/support/session/SessionLease.cpp
+    resources/app.qrc
   LIBS Qt6::Core)
 
 # The shared chatDoc / layout / stencilProject fixtures through the real io/fileStore.

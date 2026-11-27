@@ -26,6 +26,10 @@ namespace stencil::net {
       done(false, QStringLiteral("already connected"));
       return;
     }
+    if (ServerClient::isPairAddress(base)) {
+      done(false, QStringLiteral("a pairing's address is joined from the pairing, never dialled"));
+      return;
+    }
     if (ServerClient::isRefusedTarget(base)) {
       done(false, QStringLiteral("refusing a link-local, metadata or reserved server address"));
       return;
@@ -84,23 +88,31 @@ namespace stencil::net {
 
   void ConnectionManager::disconnectFrom(const QString& url) {
     if (clients.isEmpty()) return;
-    if (url.isEmpty()) {
-      sessionOnly.remove(clients.last()->getBase());
-      forgotten << clients.last()->getBase();
-      delete clients.takeLast();
-      emit changed();
-      return;
-    }
-    const QString base = ServerClient::normalizeBase(url);
+    // A pairing's connection is its session's to close (contracts/pair §7): a bare disconnect leaves it.
+    QString base;
+    for (int i = clients.size() - 1; i >= 0 && url.isEmpty() && base.isEmpty(); --i)
+      if (!ServerClient::isPairAddress(clients[i]->getBase())) base = clients[i]->getBase();
+    if (!url.isEmpty()) base = ServerClient::normalizeBase(url);
+    if (base.isEmpty()) return;
     for (int i = 0; i < clients.size(); ++i) {
       if (clients[i]->getBase() == base) {
         sessionOnly.remove(base);
-        forgotten << base;
+        if (!ServerClient::isPairAddress(base) && !forgotten.contains(base)) forgotten << base;   // a pair address is never saved
         delete clients.takeAt(i);
         emit changed();
         return;
       }
     }
+  }
+
+  bool ConnectionManager::adopt(ServerClient* client) {
+    if (find(client->getBase())) {
+      delete client;
+      return false;
+    }
+    clients.push_back(client);
+    emit changed();
+    return true;
   }
 
   void ConnectionManager::reorder(int from, int to) {
@@ -129,12 +141,15 @@ namespace stencil::net {
   }
 
   void ConnectionManager::reconnectAllAsync() {
-    if (clients.isEmpty()) {
+    QList<ServerClient*> servers;
+    for (auto* c : clients)
+      if (!ServerClient::isPairAddress(c->getBase())) servers << c;
+    if (servers.isEmpty()) {
       emit changed();
       return;
     }
-    auto remaining = std::make_shared<int>(clients.size());
-    for (auto* c : clients) {
+    auto remaining = std::make_shared<int>(servers.size());
+    for (auto* c : servers) {
       c->reconnectAsync([this, remaining](bool) {
         if (--*remaining == 0) emit changed();
       });
@@ -159,6 +174,7 @@ namespace stencil::net {
     out.reserve(clients.size());
     // Persist the CREDENTIAL (a minted session dies with a server restart) and its KIND.
     for (auto* c : clients) {
+      if (ServerClient::isPairAddress(c->getBase())) continue;   // dies with its link, never saved
       const auto kept = sessionOnly.constFind(c->getBase());
       out.push_back(kept != sessionOnly.constEnd()
                         ? *kept

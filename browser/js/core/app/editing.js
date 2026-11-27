@@ -10,6 +10,7 @@ import { editorMemento, sameFilter } from '../historyStack.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 import { updateMultiSelectStatus, keepLineSelection } from '../line/selection.js';
 import { CHANGE, changed } from './changes.js';
+import { refusesEdit, viewerLocked } from './viewerLock.js';
 
 const { HIT } = constants;
 
@@ -22,8 +23,9 @@ export class EditingBase {
 
 // A comparison view (original / split, or the Alt+Shift+O peek) is read-only: hover,
 // selection and every editing gesture are suppressed; only pan/zoom and the divider drag stay live.
+// So is a viewer guest's editor on its host's project (contract §6b).
   compareReadOnly() {
-    return this.renderer.effectiveCompareMode() !== 'none';
+    return this.renderer.effectiveCompareMode() !== 'none' || viewerLocked(this);
   }
 
 // The tooltip is DISPLAY, so it stays live in a comparison for points you can SEE — gated
@@ -105,7 +107,7 @@ export class EditingBase {
 
 // The ✂ in the selection panel.
   unchainSelectedLine() {
-    if (this.compareReadOnly()) return;
+    if (refusesEdit(this)) return;
     const line = this.lines[this.selectedLineIdx];
     if (!dragGestures.unchainLine(line)) { notify('Selected line is not an area', 'info'); return; }
     this.focusedPtIdx = -1;
@@ -135,7 +137,7 @@ export class EditingBase {
   }
 
   undo() {
-    if (this.compareReadOnly()) return;
+    if (refusesEdit(this)) return;
     if (this.isDrawing && this.currentLine) {
       if (this.currentLine.points.length > 0) {
         this.undonePoints.push(this.currentLine.points.pop());
@@ -154,7 +156,7 @@ export class EditingBase {
   }
 
   redo() {
-    if (this.compareReadOnly()) return;
+    if (refusesEdit(this)) return;
     if (this.isDrawing && this.currentLine) {
       if (this.undonePoints?.length > 0) {
         this.currentLine.points.push(this.undonePoints.pop());

@@ -91,6 +91,8 @@
     border: 1px solid var(--border-main);
     background: var(--bg-container);
 }
+/* A paired host's picture it no longer holds: the thumbnail's place, empty. */
+.chat-picture-gone { box-sizing: border-box; display: inline-block; flex: 0 0 auto; border-style: dashed; background: transparent; }
 /* Hover preview on the body (the panel clips its overflow), sized like .project-thumb-zoom img:
    a glance, not a lightbox. */
 .chat-thumb-preview {

@@ -7,6 +7,7 @@
 #include "ServerClient.hpp"
 #include "ChatSessionController.hpp"
 #include "RemoteSession.hpp"
+#include "PairTarget.hpp"
 
 // The window's side of the assistant (llm-contract.md): its LlmClient and the settings it runs
 // with, both derived from the window's Settings and live connections, and where the §12 chat doc
@@ -23,6 +24,7 @@ namespace stencil::gui {
     llmClient = std::make_unique<llm::LlmClient>(llmTransport);
     // Prefer the LIVE connection's token (it may have been re-issued); fall back to the persisted one.
     llmClient->setServerTokenResolver([this](const QString& url) -> QString {
+      if (stencil::net::ServerClient::isPairAddress(url)) return QString();   // a pairing's token stays in it
       if (w.remote.conns())
         if (auto* c = w.remote.conns()->find(url)) return c->getToken();
       return llm::LlmClient::savedServerToken(url);
@@ -41,8 +43,9 @@ namespace stencil::gui {
     cfg.serverUrl = w.settings.llmServerUrl;
     // Contract §5: an empty serverUrl means the first configured connection — live first, then saved.
     if (cfg.provider == QLatin1String("stencil-server") && cfg.serverUrl.isEmpty()) {
-      if (w.remote.conns() && !w.remote.conns()->urls().isEmpty()) {
-        cfg.serverUrl = w.remote.conns()->urls().first();
+      const QStringList live = pairTarget::serverUrls(w.remote.conns() ? w.remote.conns()->urls() : QStringList());   // contracts/pair §7
+      if (!live.isEmpty()) {
+        cfg.serverUrl = live.first();
       } else {
         const auto saved = stencil::net::connectionStore::loadSavedServers();
         if (!saved.isEmpty()) cfg.serverUrl = saved.first().url;

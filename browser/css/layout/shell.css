@@ -74,6 +74,7 @@ input[type="file"],
 input[type="color"],
 input[type="number"],
 input[type="text"],
+input[type="password"],
 select,
 button {
     padding: 8px 12px;
@@ -86,6 +87,7 @@ button {
 input[type="file"],
 input[type="number"],
 input[type="text"],
+input[type="password"],
 select {
     background: var(--input-bg);
     color: var(--input-text);

@@ -24,7 +24,7 @@ pub const completions = [_][]const u8{
     "rename",     "project-color", "blank-color", "project-description", "keywords",    "keywords-search", "keywords-add", "keywords-del",
     "expire",     "fetch",         "sync",        "copy",                "status",      "theme",           "mouse",        "reveal-speed",
     "clear",      "drop",          "prompt",      "llm",                 "chat",        "help",            "exit",         "script",
-    "script-run", "browser",       "desktop",     "desktopsync",
+    "script-run", "browser",       "desktop",     "desktopsync",         "pair",
 };
 
 pub fn setInteractive(v: bool) void {

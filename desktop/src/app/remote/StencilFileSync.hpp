@@ -27,7 +27,7 @@ namespace stencil::gui {
       std::function<void(const QByteArray& text, bool merge)> applyExternal;
       std::function<void(bool linked)> linkChanged;
       // The three-way conflict question; empty asks through confirmModalChoice.
-      std::function<ConfirmChoice(QWidget* host, const ConfirmSpec& spec)> choose;
+      std::function<ConfirmChoice(QWidget* host, const ConfirmSpec& spec)> choose = {};
     };
 
     StencilFileSync(QWidget* host, QPointer<Notifications> notify, Hooks hooks);

@@ -111,6 +111,10 @@ namespace stencil::support {
     w->update();
   }
 
+  void dropStaleHovers(QWidget* w) {
+    for (QWidget* c : w->findChildren<QWidget*>()) dropStaleHover(c);
+  }
+
   void installHoverResync() {
     QCoreApplication* app = QCoreApplication::instance();
     if (!app || app->findChild<QObject*>(QString::fromLatin1(FILTER_NAME), Qt::FindDirectChildrenOnly))

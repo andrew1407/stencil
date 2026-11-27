@@ -60,7 +60,7 @@ namespace stencil::gui {
   void ConnectDialog::scatterRows(const QStringList& urls) {
     if (!manager || !list || urls.isEmpty()) return;
     if (support::motionReduced()) return;        // no dust → removal finalizes at once
-    const QStringList all = manager->urls();   // rows are built in this order
+    const QStringList all = serverUrls();   // rows are built in this order
     // Shared mote budget across the rows leaving together (projectsDialog says why).
     const int budget = std::max<int>(1, DisintegrateOverlay::DUST_MAX_CELLS / int(urls.size()));
     QStringList doomedNow;

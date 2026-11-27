@@ -16,6 +16,7 @@ namespace stencil::gui {
    public:
     explicit ChatPlanTarget(MainWindow& w) : w(w) {}
     bool hasImage() const override;
+    QString editRefusal() const override;
     bool isVideoInput() const override;
     QSize effectiveOriginalSize() const override;
     QSize workingSize() const override;

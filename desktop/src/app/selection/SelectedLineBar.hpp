@@ -45,6 +45,7 @@ namespace stencil::gui {
     // browser #sel-unchain
     void unchainRequested();
     void deselectRequested();
+    void refitted();   // its own height changed with its width or content; its dock follows
 
    private:
     QWidget* card = nullptr;   // the bordered/rounded box; `this` is just its inset wrapper

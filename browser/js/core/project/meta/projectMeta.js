@@ -4,6 +4,7 @@ import { serializeSession, buildLayoutPayload } from '../../layout.js';
 import { layoutLineLengthCm } from '../../settings/units.js';
 import { addPeriod, DEFAULT_PERIOD } from '../store/projectsStore.js';
 import { makeThumbnail } from '../../image/thumbnail.js';
+import { isPairAddress } from '../../../net/urlRules.js';
 
 export const buildLayoutState = (app) => {
   const viewport = document.getElementById('canvas-viewport');
@@ -73,6 +74,13 @@ export const currentLayoutPayload = (app) => buildLayoutPayload({
   formulaY: app.formulaY,
 });
 
+// The server linkage, so the projects list shows this row as the SAME project as its remote row, and its last-known
+// version (LWW guard). A pairing's link dies with the pairing: the row keeps the link it had before.
+const savedLink = (app, prev) => {
+  const l = isPairAddress(app.remoteLink?.address) ? { address: prev.address, remoteId: prev.remoteId, version: prev.remoteVersion } : app.remoteLink;
+  return { address: l?.address || null, remoteId: l?.remoteId || null, remoteVersion: l?.version || 0 };
+};
+
 export const buildProjectMeta = (app, { prev = {}, id, layout, thumbnail = makeThumbnail(app) }) => ({
   id,
   name: prev.name || app.imageBaseName || 'Untitled',
@@ -99,9 +107,5 @@ export const buildProjectMeta = (app, { prev = {}, id, layout, thumbnail = makeT
   // Mirrored so the projects list and the extension "resume" match need no payload.
   source: app.imageSource || null,
   resource: app.imageResource || null,
-  // Server linkage, so the projects list shows this row as the SAME project as its remote row.
-  address: app.remoteLink?.address || null,
-  remoteId: app.remoteLink?.remoteId || null,
-  // Last-known server version (LWW guard), so reopening restores the link without a stale-version conflict.
-  remoteVersion: app.remoteLink?.version || 0,
+  ...savedLink(app, prev),
 });

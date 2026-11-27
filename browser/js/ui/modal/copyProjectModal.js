@@ -3,6 +3,7 @@ import { notify, shortName } from '../../utils.js';
 import { icon } from '../icons.js';
 import { COPY_SCOPE_LABELS } from '../../core/project/copy/options.js';
 import { copySuffixName } from '../../core/project/meta/projectNaming.js';
+import { viewerLocked } from '../../core/app/viewerLock.js';
 
 // "Make a copy": the one confirmation every entry point opens (desktop twin:
 // dialogs/projects/copy/CopyProjectDialog.cpp). A server source copies onto its server unless
@@ -77,7 +78,8 @@ ${row('copy-project-incognito', 'Open in incognito', 'Open the copy without ever
         question.textContent = `Copy “${shortName(name)}” (${scope}) as “${copySuffixName(app.storage.store.list(), name)}”?`;
         localRow.style.display = server ? '' : 'none';
         el('local-label').dataset.title = server ? `Make it in this browser instead of on ${server}.` : '';
-        local.checked = false;
+        // A viewer's copy of its host's project is made here: it writes nothing to the host (§6b).
+        local.checked = local.disabled = !!server && viewerLocked(app, { address: server });
         incognito.checked = false;
         sync();
       },

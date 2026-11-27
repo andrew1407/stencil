@@ -16,6 +16,7 @@ const Ansi = palette.Ansi;
 pub const banner = mark.banner;
 pub const bannerCompact = mark.bannerCompact;
 pub const usage = help.usage;
+pub const bannerAndUsage = help.bannerAndUsage;
 
 var use_color: std.atomic.Value(bool) = .init(true);
 

@@ -86,7 +86,7 @@ pub fn saveInto(session: *Session, io: std.Io, path: []const u8, meta: SaveMeta)
     // (text-only, ≤ 32 turns); off — or empty — the key is omitted entirely.
     var chat_doc: []u8 = &.{};
     defer if (chat_doc.len != 0) session.gpa.free(chat_doc);
-    if (session.chat_on and session.chat_history.items.len != 0) {
+    if (session.chatStored() and session.chat_history.items.len != 0) {
         const saved_at = std.Io.Clock.real.now(io).toMilliseconds();
         chat_doc = llm.chatDocAlloc(session.gpa, session.chat_history.items, saved_at) catch &.{};
     }

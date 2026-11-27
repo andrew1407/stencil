@@ -14,7 +14,7 @@ class QWidget;
 namespace stencil::gui {
 
   struct TipBlock {
-    enum class Kind { ROW, BULLET, TEXT, HINT, NOTE };
+    enum class Kind { ROW, BULLET, TEXT, HINT, NOTE, STATUS };
     Kind kind = Kind::TEXT;
     QString term;  // Row only: the bolded left column
     QString text;  // the description (Row) or the whole line (everything else)
@@ -25,6 +25,9 @@ namespace stencil::gui {
     QStringList keys;  // combos, already display-formatted ("Ctrl+Z", "⇧⌘Z")
     QVector<TipBlock> blocks;
   };
+
+  // Leads a line that is a status (the pairing actions' "Set up as a host"): bold, in the projects' gold.
+  inline const QString STATUS_MARK = QStringLiteral("\u25C9 ");
 
   // A key combo and nothing else — what a trailing "(…)" must be to become keycaps.
   bool isKeyCombo(const QString& s);

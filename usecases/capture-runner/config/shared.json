@@ -37,7 +37,8 @@
     "real": "Frame the S with a dashed red rectangle and warm the picture up with sepia",
     "stub": "Frame the S with a dashed red rectangle, warm the picture up with sepia and show me two more takes",
     "extension": "What pictures are on this page, and which one is the largest?",
-    "botChat": "Make it black and white and put a red rectangle around the arrow"
+    "botChat": "Make it black and white and put a red rectangle around the arrow",
+    "pair": "Turn the picture a quarter to the left"
   },
   "canvas": {
     "blankSize": {
@@ -153,6 +154,17 @@
           ]
         }
       ]
+    },
+    "pairViewer": {
+      "version": 1,
+      "reply": "Turned the picture a quarter to the left.",
+      "actions": [
+        {
+          "op": "rotate",
+          "dir": "left"
+        }
+      ],
+      "variants": []
     }
   },
   "vscode": {

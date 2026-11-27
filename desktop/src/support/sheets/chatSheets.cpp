@@ -54,6 +54,8 @@ namespace stencil::support {
                "#chatInput:focus{border:1px solid %5;}"
                // --text-muted through the STYLESHEET — under QSS a palette colour loses.
                "QLabel#chatNoteLabel{color:%7;background:transparent;}"
+               // A paired guest's name over its message in a host's shared chat (browser .chat-msg-by).
+               "QLabel#chatMsgBy{color:%7;font-size:11px;font-weight:600;background:transparent;}"
                // browser .chat-attach-chip
                "#chatAttachChip{background:%3;border:1px solid %2;border-radius:6px;}"
                "#chatAttachChip QLabel{color:%4;font-size:11px;background:transparent;}"

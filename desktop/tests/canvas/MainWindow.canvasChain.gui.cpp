@@ -198,6 +198,23 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY2(!unchain->isVisible(), "Unchain is still offered on a line that is now open");
   }
 
+  // A plan's CLEAR, a delete or a pairing empties the editor at once, the bar up and motion on: what the same
+  // turn does next (a plan's copy, a quit's session save) sees no picture.
+  void aProgrammaticClearEmptiesAtOnce() {
+    const auto motion = withMotion();
+    MainWindow win(nullptr, false);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    CanvasWidget* canvas = openLoaded(win);
+    QTRY_VERIFY_WITH_TIMEOUT(canvas->hasImage(), 5000);
+    stencil::core::Line line;
+    line.points = {{20, 20}, {80, 80}};
+    canvas->setLines({line});
+    canvas->selectLineByIndex(0);
+    QTRY_VERIFY(win.parts.dockChrome.selectedLineSpace() > 0);
+    win.projectHost.flows.resetToBlankEditor();
+    QVERIFY2(!canvas->hasImage(), "the picture is gone before the call returns");
+  }
 };
 
 QTEST_MAIN(MainWindowGuiTest)

@@ -29,6 +29,7 @@ namespace stencil::gui {
   }  // namespace
 
   bool ConsoleHost::hasImage() const { return w.canvas && w.canvas->hasImage(); }
+  QString ConsoleHost::editRefusal() const { return w.viewerRefusal(); }
 
   // cli/src/console/ui.zig status(): `image: <name> (<w>x<h> px · <page>)  [in-memory, temporary]  [n/m]`.
   ConsoleHost::Status ConsoleHost::status() const {
@@ -98,6 +99,7 @@ namespace stencil::gui {
     if (i != words.size()) return usage;
     if (!isColour(color)) return QStringLiteral("'%1' is not a colour").arg(color);
     if (width > 0) {
+      if (!w.parts.sourceOpener.confirmBlankOverServer()) return QStringLiteral("left unchanged — the replace was declined");
       w.parts.sourceOpener.createBlankImage(QColor(color), width, height);
       return {};
     }

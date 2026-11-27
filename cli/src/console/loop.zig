@@ -11,7 +11,6 @@ const remoteEvents = @import("remoteEvents.zig");
 const screen = @import("screen.zig");
 const skin = @import("../app/skin.zig");
 const netWait = @import("netWait.zig");
-const key = @import("llm/key.zig");
 
 const Session = session_mod.Session;
 const hooks = @import("hooks.zig");
@@ -94,18 +93,17 @@ pub fn runInteractive(gpa: std.mem.Allocator, io: std.Io, session: *Session, ed:
             .copy => { // Ctrl-Alt-C: copy the image to the clipboard
                 if (session.hasImage()) attachments.doCopy(session, io) catch {};
             },
-            .paste => { // Ctrl-Alt-V: load an image from the clipboard
-                attachments.doPaste(session, io) catch |e| logo.err("{s}\n", .{@errorName(e)});
-            },
-            .unpaste => attachments.doUnpaste(session, ""), // Ctrl-Z: take the last one back
+            // Ctrl-Alt-V loads an image from the clipboard, Ctrl-Z takes the last one back: as the commands do.
+            .paste => _ = dispatch(session, io, "/paste"),
+            .unpaste => _ = dispatch(session, io, "/unpaste"),
             .line => |n| {
-                const keyed = key.typesKey(buf[0..n]);
+                const keyed = hooks.maskOf(buf[0..n]) != null;
                 var sbuf: [line_edit.max_line]u8 = undefined;
                 const line = recordLine(session, ed, scr, &hist, buf[0..n], &sbuf);
                 if (attachments.drainPending(session, line)) continue; // the paste WAS the command
                 if (!confirmUpload(ed, session, line)) continue; // guard /upload + /source-upload behind a yes/no prompt
                 const done = dispatch(session, io, line);
-                if (keyed) { // the typed key goes with the line
+                if (keyed) { // the typed secret goes with the line
                     std.crypto.secureZero(u8, &buf);
                     std.crypto.secureZero(u8, &sbuf);
                 }
@@ -116,15 +114,15 @@ pub fn runInteractive(gpa: std.mem.Allocator, io: std.Io, session: *Session, ed:
 }
 
 /// What a submitted line leaves behind before it runs — its echo and its history entry — with a
-/// key typed after `/llm key` masked in both (llm-contract §5). Returns the line to run.
+/// secret typed on it masked in both (llm-contract §5, pair-contract §8). Returns the line to run.
 pub fn recordLine(session: *Session, ed: *line_edit.Editor, scr: ?*screen.Screen, hist: *line_edit.History, typed: []const u8, sbuf: *[line_edit.max_line]u8) []const u8 {
-    const keyed = key.typesKey(typed);
-    if (keyed and scr == null) ed.maskCommitted(ui.promptStr(session), typed.len, key.masked_echo);
-    if (scr) |s| if (typed.len != 0) echoCommand(session, s, if (keyed) key.masked_echo else typed);
+    const mask = hooks.maskOf(typed);
+    if (mask != null and scr == null) ed.maskCommitted(ui.promptStr(session), typed.len, mask.?.echo);
+    if (scr) |s| if (typed.len != 0) echoCommand(session, s, if (mask) |m| m.echo else typed);
     // Images pasted into the line ride it as `[Image #N …]` markers: lift them off before the command
     // is parsed — and before it is remembered, since a recalled marker would name a picture long gone.
     const line = line_edit.stripMarkers(sbuf, typed);
-    hist.add(if (keyed) key.masked_history else line);
+    hist.add(if (mask) |m| m.history else line);
     return line;
 }
 

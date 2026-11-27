@@ -1,6 +1,6 @@
 # Stencil — Browser app
 
-[![Browser version](https://img.shields.io/badge/browser-1.0.0-f1e05a?logo=javascript&logoColor=black)](CHANGELOG.md)
+[![Browser version](https://img.shields.io/badge/browser-1.1.0-f1e05a?logo=javascript&logoColor=black)](CHANGELOG.md)
 
 The browser front-end of Stencil. Built with **vanilla JavaScript and native ES
 modules** — no build step, no bundler, no third-party runtime dependencies. (There is one
@@ -132,6 +132,13 @@ plain HTTP/1.1 every module waits its turn on six connections.
   window to share projects and co-edit live. A connected row offers **Invite**, which copies
   an `<server-url>#token=<token>` link; pasting one into the Connect URL field adopts its
   token.
+- **Pairing** — co-edit with another Stencil directly, with no server between: the Pairing
+  button (Ctrl+Alt+P) shares the open project (tick more under **Host**). Another tab of this
+  browser is invited in one click; anywhere else, **Copy invite code**, send it, and paste the
+  answer code that comes back into **Let in**. The guest pastes the invite under **Join** and
+  sends its answer back. Both sides show the same six-digit code when nothing sits between them.
+  It works on one machine and one network; another network needs a STUN address under
+  **Advanced**. When the pairing ends, each side keeps the shared projects as its own local projects.
 - **Open in…** — the toolbar button next to Share hands the current session to the desktop
   app (a `stencil://` link) or the Telegram bot (server projects only). The bot option
   appears once you configure it: copy `js/config/openInConfig.example.json` to
@@ -270,6 +277,9 @@ Orientation:
 - **Lines & points**: `stencil.lines[i]` → a `Line` (`apply()`, `move()`, `rotate()`, `add()`,
   `join()`); `line.points[j]` → a `Point` (`x`/`y` settable, `move()`, `remove()`).
 - **Servers**: `connect()`, `disconnect()`, `serverProjects()`, `publishIncognito()`;
+  **pairing**: `await stencil.pair.host()`, `pair.invite()` → a code, `pair.accept(answer)`,
+  `pair.join(code)` → the answer, `pair.verification`, `pair.setAccess(id, 'view')` and
+  `pair.remove(id)` for one guest of `pair.peers`, `pair.leave()`;
   **windows**: `openWindow('Projects')` or the named `open*Window()` openers, `closeWindow()`.
 - **Scripts**: `await stencil.execScript(text)` runs a `.stc` against the open project;
   `stencil.checkScript(text)` parses only and returns the diagnostics, one string each.

@@ -128,3 +128,23 @@ body:has(stencil-chat-panel.chat-closing.genie-driven) { transition: background 
 .chat-cors-note code { font-size: 11px; }
 /* The one merged note box (user decision): its lines stack with a small gap. */
 .chat-cors-note > div + div { margin-top: 4px; }
+
+/* The "…" menu's status row: the status dot's tooltip in one line, where a touch screen has no hover. */
+.chat-more-status { display: none; }
+@media (hover: none) and (pointer: coarse) {
+    .chat-more-status {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        max-width: 240px;
+        padding: 6px 8px 8px;
+        margin-bottom: 2px;
+        border-bottom: 1px solid var(--border-main);
+        font-size: 12px;
+        line-height: 1.35;
+    }
+    .chat-more-status-line.chat-status-ok { color: #28a745; }
+    .chat-more-status-line.chat-status-error { color: #dc3545; }
+    .chat-more-status-line.chat-status-connecting { color: #e0a800; }
+    .chat-more-status-note { color: var(--text-muted); }
+}

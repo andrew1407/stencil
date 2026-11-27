@@ -27,3 +27,5 @@ export interface LogoHold {
 /** Hold the header mark to open its show; the release never reaches the accent cycle. */
 export declare const wireLogoHold: (logo: Element | null, app: DrawingApp,
   opts?: { holdMs?: number }) => LogoHold | undefined;
+/** Wear the skin another tab stored (or none), without a scene, a toast, a write of the stored skin or a give-back of its look. */
+export declare const followStoredSkin: (app: DrawingApp) => Promise<void>;

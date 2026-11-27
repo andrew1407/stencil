@@ -23,6 +23,8 @@ export interface ProjectTransferHost {
     /** A local id or a { conn, remoteId } server chat file, on each side. */
     projectCopied?(from: object, to: object): Promise<boolean>;
   } | null;
+  /** The pairing, whose host stops sharing a project it removes (contracts/pair §7). */
+  readonly pairing?: { unshare(id: string): void } | null;
   /** The live editor as a registry row + payload (copy/source.js liveProjectSnapshot). */
   liveProject(): Omit<CopySource, 'remote'>;
   updateProjectTitle(): void;

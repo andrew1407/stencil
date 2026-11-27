@@ -58,7 +58,7 @@ fn applyKeywordChange(session: *Session, name: []const u8, delta: []const []cons
     }
     const cl = client.?;
     const rf = ref.?;
-    defer session.gpa.free(rf.id);
+    defer rf.deinit(session.gpa);
 
     const current = cl.getProjectKeywords(rf.id) catch |e| {
         logo.err(msg.could_not_read_keywords, .{ name, @errorName(e) });
@@ -114,7 +114,7 @@ pub fn doKeywords(session: *Session, arg: []const u8) !void {
         for (session.servers.items) |*c| {
             const r = c.findProjectRef(name) catch continue;
             if (r) |rf| {
-                defer session.gpa.free(rf.id);
+                defer rf.deinit(session.gpa);
                 const kws = c.getProjectKeywords(rf.id) catch |e| {
                     logo.err(msg.could_not_read_keywords, .{ name, @errorName(e) });
                     shown = true;

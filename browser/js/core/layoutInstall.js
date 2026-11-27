@@ -5,6 +5,7 @@ import { arriveFrom } from '../ui/motion/enterLeave.js';
 import { validateLayout, capLayoutPoints } from './layout.js';
 import { CHANGE, changed } from './app/changes.js';
 import { settleReplacedLines } from './line/selection.js';
+import { viewerRefuses } from './app/viewerLock.js';
 
 export const uploadJSON = (app, e) => {
   const file = e.target.files[0];
@@ -40,6 +41,7 @@ export const applyPastedLayout = async (app, data, from = null) => {
 // `source` names the layout's origin in the replace prompt; `cancelMsg` / `successMsg` are
 // the toasts.
 const applyValidatedLayout = async (app, data, { source, cancelMsg, successMsg, from = null }) => {
+  if (viewerRefuses(app)) return;
   const verdict = validateLayout(data, {
     hasImage: !!app.image,
     imgW: app.canvas.width,
@@ -83,6 +85,7 @@ const installLines = (app, lines, { history = true } = {}) => {
 
 // The programmatic path behind `stencil.setLines()`: no prompt, no toast. True when applied.
 export const installLayout = (app, data, opts = {}) => {
+  if (viewerRefuses(app)) return false;
   const verdict = validateLayout(data, {
     hasImage: !!app.image,
     imgW: app.canvas.width,

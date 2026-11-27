@@ -12,6 +12,7 @@ const ui = @import("../ui.zig");
 const Session = @import("../session.zig").Session;
 const Attachment = @import("../session.zig").Attachment;
 const clip = @import("clip.zig");
+const lock = @import("../handlers/pair/lock.zig");
 
 const clipError = clip.clipError;
 
@@ -89,6 +90,10 @@ pub fn drainPending(session: *Session, line: []const u8) bool {
     var taken: [Session.max_pending]Attachment = undefined;
     const n = session.takePending(&taken);
     if (n == 0) return false;
+    if (lock.refuses(session)) { // §6b: a picture pasted onto the host's project changes nothing
+        for (taken[0..n]) |*at| at.deinit(session.gpa);
+        return true;
+    }
     for (taken[0..n]) |at| adoptPending(session, at);
     ui.redraw(session);
     const cmd = commands.parseCommand(line);

@@ -157,12 +157,15 @@ namespace stencil::gui {
         .arg(l.maxSide).arg(qRound64(l.maxPixels / 1e6));
   }
 
+  bool withinDecodeCap(const QSize& size) {
+    const DecodeLimits& l = decodeLimits();
+    return size.width() <= l.maxSide && size.height() <= l.maxSide && qint64(size.width()) * size.height() <= l.maxPixels;
+  }
+
   bool capReader(QImageReader& reader) {
     const DecodeLimits& l = decodeLimits();
     const QSize size = reader.size();
-    if (size.isValid() && (size.width() > l.maxSide || size.height() > l.maxSide ||
-                           qint64(size.width()) * size.height() > l.maxPixels))
-      return false;
+    if (size.isValid() && !withinDecodeCap(size)) return false;
     // MB: the cap's RGBA bytes, plus a margin for a decoder's working rows.
     reader.setAllocationLimit(int(l.maxPixels * 4 / (1024 * 1024)) + 64);
     return true;

@@ -21,8 +21,17 @@
       QLabel#cropDims, QLabel#scriptDiag, QLabel#scriptMenuDiag,
       QLabel#expCalWeekday, QLabel#expLegend, QLabel#hotkeyDefault { color: %WC_INK%; }
       /* Secondary words take the browser's --text-muted (webcore: --wc-muted), as there. */
-      QLabel#modalFooterHint, QLabel#llmStatus, QLabel#llmKeyStatus, QLabel#modalEmpty,
-      QFrame#llmNoteBox QLabel { color: %WC_MUTED%; }
+      QLabel#modalFooterHint, QLabel#modalAbout, QToolButton#modalAboutCopy, QLabel#llmStatus,
+      QLabel#llmKeyStatus, QLabel#modalEmpty, QFrame#llmNoteBox QLabel, QLabel#pairHint, QLabel#pairGuestsHint, QLabel#pairNote, QLabel#pairPeers,
+      QLabel#pairCardCaption, QLabel#pairShareCount { color: %WC_MUTED%; }
+      /* The about row's accent is the chosen one (--wc-focus): the fixed navy select reads nowhere on dark. */
+      QLabel#modalAboutLink { color: %WC_INK%; }
+      QLabel#modalAboutEco, QLabel#modalAboutLink[hovered="true"], QToolButton#modalAboutCopy[hovered="true"] { color: %WC_FOCUS%; }
+      QFrame#pairInviteCard { border: none; }
+      QLabel#pairPeerName, QLabel#pairPeerCode { color: %WC_INK%; }
+      QFrame#pairPeerRow { border: 1px solid %WC_SHADOW%; border-radius: 0; background: %WC_FACE%; }
+      QLabel#pairPeerCode { background: %WC_WINDOW%; border: 1px solid %WC_SHADOW%; border-radius: 0; padding: 1px 6px; }
+      QPushButton#pairRemoveGuest { padding: 3px 6px; min-width: 15px; max-width: 15px; min-height: 15px; max-height: 15px; }
       QLabel#modalPromptReason { color: #800000; }
       QWidget[vsRow="true"], QWidget[infoRow="true"], QWidget[hotkeyRow="true"] { border-bottom: 1px solid %WC_LIGHT%; }
       QWidget[hotkeyRow="true"]:hover, QWidget[infoRow="true"]:hover { background: %WC_LIGHT%; }

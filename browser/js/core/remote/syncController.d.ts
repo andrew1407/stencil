@@ -18,7 +18,7 @@ export declare class RemoteSyncController {
   /** Records the loaded picture's server record; only one with an originalHash lets a peer's layout edit in place. */
   noteServerImage(rec: { hasImage?: boolean; originalHash?: string; blankColor?: string } | null | undefined): void;
   /** Records this editor's own upload as the server's original, keeping the noted blank fill. */
-  noteOwnOriginal(hash: string): void;
+  noteOwnOriginal(hash: string | null, blankColor?: string | null): void;
   /** The layout alone when both records carry the same originalHash and the geometry is unchanged, else a full reload. */
   reloadRemoteActive(): Promise<void>;
   /** Leaving the project: drops the pending push and pull, forgets the picture, and makes every

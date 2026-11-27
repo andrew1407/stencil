@@ -133,6 +133,12 @@ namespace stencil::gui {
   }
 
   void EditorView::onPageSizeChanged() {
+    // A viewer's host project keeps the page its layout carries (pair §6b): the combo goes back to it.
+    if (w.pageSizeValue() != w.settings.pageSize && !w.viewerRefusal(true).isEmpty()) {
+      const QSignalBlocker block(w.units.pageSize);
+      w.units.pageSize->setCurrentIndex(w.units.pageSize->findData(w.settings.pageSize));
+      return;
+    }
     const bool custom = w.pageSizeValue() == "custom";
     revealControls(w.units.customGroup, custom);
     w.settings.pageSize = w.pageSizeValue();
@@ -157,6 +163,12 @@ namespace stencil::gui {
     if (w.tools.formulaCommitTimer) w.tools.formulaCommitTimer->stop();   // a direct call pre-empts the pause
     const QString fx = w.tools.formulaX->text().trimmed();
     const QString fy = w.tools.formulaY->text().trimmed();
+    if ((fx != w.settings.formulaX || fy != w.settings.formulaY) && !w.viewerRefusal(true).isEmpty()) {
+      const QSignalBlocker bx(w.tools.formulaX), by(w.tools.formulaY);   // the host's formulas stand (pair §6b)
+      w.tools.formulaX->setText(w.settings.formulaX);
+      w.tools.formulaY->setText(w.settings.formulaY);
+      return;
+    }
     const core::FormulaContext ctx = formulaContext();
     const bool okX = core::FormulaParser::validate(fx.toStdString(), ctx);
     const bool okY = core::FormulaParser::validate(fy.toStdString(), ctx);

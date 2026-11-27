@@ -11,8 +11,13 @@ import { updateStencilSyncUI } from '../../core/project/fileIO.js';
 import { syncDrawToggleUI, syncDrawModeUI } from '../panel/drawToggleUI.js';
 import { updateProjectTitle } from '../projects/window/projectTitle.js';
 import { renderLinesList } from '../panel/lines/list.js';
+import { hostOwns } from '../pair/guest/target.js';
+import { HOST_OWNS } from '../../net/pair/links.js';
+import { viewerGates } from './viewerGate.js';
+import { isPairAddress } from '../../net/urlRules.js';
 
 const IDLE_ARRIVE_CLASS = 'idle-arriving';
+const NOTHING_TO_REMOVE = 'Open an image first — nothing to remove';
 const IDLE_ARRIVE_ANIMATION = 'idleCardArrive';   // css/animations/overlay/hovers.css
 const followers = new Set();
 
@@ -114,11 +119,15 @@ const imageGates = (app) => {
   // "Open in…" hides entirely when no target is available (see openInAvailable).
   const openInBtn = document.getElementById('open-in-btn');
   if (openInBtn) openInBtn.style.display = (hasImage && app.openInAvailable()) ? '' : 'none';
-  // Hidden for server projects: they are removed from the projects list only.
+  // Hidden for server projects: they are removed from the projects list only. Through a pairing the host removes
+  // its own and a guest sees it greyed, saying the host does; an empty editor has nothing to clear (desktop parity).
   const clearBtn = document.getElementById('clear-storage');
-  if (clearBtn) clearBtn.style.display = app.remoteLink ? 'none' : '';
-  // An empty editor has nothing to clear (desktop parity).
-  setDisabled('clear-storage', !hasImage);
+  const guest = hostOwns(app);
+  if (clearBtn) {
+    clearBtn.style.display = app.remoteLink && !isPairAddress(app.remoteLink.address) ? 'none' : '';
+    clearBtn.dataset.disabledReason = guest ? HOST_OWNS : NOTHING_TO_REMOVE;
+  }
+  setDisabled('clear-storage', !hasImage || guest);
 };
 
 // Description, keywords and links live in a saved project's meta, so the three gate together.
@@ -158,6 +167,9 @@ export const AREAS = Object.freeze([
   { name: 'project', on: [CHANGE.project, CHANGE.lines], gate: projectGates, after: projectFaces },
   { name: 'lines', on: [CHANGE.lines, CHANGE.compare], gate: linesGates },
   { name: 'list', on: [CHANGE.lines, CHANGE.selection], after: renderLinesList },
+  // Last, over every channel the others gate on: a viewer guest's lock wins over each control's own gate.
+  { name: 'viewer', on: [CHANGE.history, CHANGE.drawing, CHANGE.compare, CHANGE.project, CHANGE.lines],
+    gate: (app) => viewerGates(app, () => updateButtons(app)) },
 ]);
 
 const runAreas = (app, areas) => {

@@ -164,7 +164,7 @@ export declare class DrawingApp {
   // ── Selection (ui/panel/selectionPanel.js, ui/panel/lines/list.js) ──
   applyLinesListHover(): void;
   showSelectionPanel(line: Line): void;
-  hideSelectionPanels(): void;
+  hideSelectionPanels(): Animation | null | void;
   deselectLine(redraw?: boolean): void;
   unchainSelectedLine(): void;
 

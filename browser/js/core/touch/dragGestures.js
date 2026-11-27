@@ -63,18 +63,24 @@ export const pullOutPoint = (line, target, x, y) => {
   return at;
 };
 
+// The segment's endpoints and the whole line as they stand, and the pointer there: a drag's base.
+const segmentBase = (ds, line, x, y) => {
+  ds.startX = x; ds.startY = y;
+  ds.origPt1 = { x: line.points[ds.ptIdx1].x, y: line.points[ds.ptIdx1].y };
+  ds.origPt2 = { x: line.points[ds.ptIdx2].x, y: line.points[ds.ptIdx2].y };
+  ds.origPoints = line.points.map((p) => ({ x: p.x, y: p.y }));
+};
+
 // Snapshots the endpoints + the whole line so a mid-drag Shift can translate the shape.
 export function beginSegmentDrag(app, nearSeg, x, y) {
   const line = app.lines[nearSeg.lineIdx];
   app.isDraggingSegment = true;
   app.draggingSegment = {
     lineIdx: nearSeg.lineIdx, ptIdx1: nearSeg.ptIdx1, ptIdx2: nearSeg.ptIdx2,
-    startX: x, startY: y,
-    origPt1: { x: line.points[nearSeg.ptIdx1].x, y: line.points[nearSeg.ptIdx1].y },
-    origPt2: { x: line.points[nearSeg.ptIdx2].x, y: line.points[nearSeg.ptIdx2].y },
-    origPoints: line.points.map(p => ({ x: p.x, y: p.y })),
-    shifted: false,   // the line holds a Shift translation, not its snapshot
+    lastX: x, lastY: y,
+    shifted: false,   // Shift held at the last move: the whole line goes
   };
+  segmentBase(app.draggingSegment, line, x, y);
 }
 
 export function movePointTo(app, dp, x, y) {
@@ -101,8 +107,8 @@ export function endSegmentDrag(app, altKey) {
   finishDragGesture(app, altKey);
 }
 
-// For a SEGMENT drag `shiftKey` upgrades live: held → translate the whole line; released →
-// just the grabbed endpoints. Every mode derives from the snapshot, so toggling never accumulates.
+// A SEGMENT drag: `shiftKey` held moves the whole line, released just the grabbed endpoints; each switch re-bases
+// on the line as it stands, so neither move undoes the other (user report).
 export function dragMove(app, clientX, clientY, shiftKey) {
   const { x, y } = canvasCoords(app, clientX, clientY);
 
@@ -110,19 +116,17 @@ export function dragMove(app, clientX, clientY, shiftKey) {
     const ds = app.draggingSegment;
     const line = app.lines[ds.lineIdx];
     if (!line) return;
+    if (!!shiftKey !== ds.shifted) {
+      segmentBase(ds, line, ds.lastX, ds.lastY);
+      ds.shifted = !!shiftKey;
+    }
+    ds.lastX = x; ds.lastY = y;
     const dx = x - ds.startX;
     const dy = y - ds.startY;
     if (shiftKey) {
       line.points.forEach((p, i) => { p.x = ds.origPoints[i].x + dx; p.y = ds.origPoints[i].y + dy; });
-      ds.shifted = true;
       if (app.coordLineIdx === ds.lineIdx) app.coordTable.refreshRows(line.points, ds.lineIdx);
     } else {
-      // Only the endpoints move, so the rest goes back to the snapshot once, as Shift lifts.
-      if (ds.shifted) {
-        line.points.forEach((p, i) => { p.x = ds.origPoints[i].x; p.y = ds.origPoints[i].y; });
-        ds.shifted = false;
-        if (app.coordLineIdx === ds.lineIdx) app.coordTable.refreshRows(line.points, ds.lineIdx);
-      }
       line.points[ds.ptIdx1].x = ds.origPt1.x + dx;
       line.points[ds.ptIdx1].y = ds.origPt1.y + dy;
       line.points[ds.ptIdx2].x = ds.origPt2.x + dx;

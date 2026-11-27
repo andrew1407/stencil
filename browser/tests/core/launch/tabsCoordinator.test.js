@@ -53,6 +53,18 @@ test('onTabCount fires with the latest count from a TABCOUNT message', () => {
   assert.deepEqual(got, { count: 3, youAreOnly: false });
 });
 
+test('whenReady waits for the roster that follows the count, and carries both', async () => {
+  const tabs = new TabsCoordinator();
+  let ready = null;
+  tabs.whenReady().then((r) => { ready = r; });
+  port().deliver({ type: MSG.TABCOUNT, count: 3, youAreOnly: false });
+  await Promise.resolve();
+  assert.equal(ready, null, 'the count alone does not say which projects the tabs hold');
+  port().deliver({ type: MSG.PEERS, activeIds: ['a', 'b'] });
+  await Promise.resolve();
+  assert.deepEqual(ready, { count: 3, youAreOnly: false, peers: ['a', 'b'] });
+});
+
 test('onPeers / onAccent / onIncognitoPeers each receive their own payload', () => {
   const tabs = new TabsCoordinator();
   let peers;

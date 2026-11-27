@@ -1,11 +1,12 @@
-// The fullscreen panels beside a docked chat (js/ui/fullscreen/panels.js): the strip, the
+// The fullscreen panels beside a docked chat (js/ui/fullscreen/triggers.js): the strip, the
 // selection overlay, the points list and its handle take the canvas's own columns, follow the
 // chat as it opens, closes or docks, and ease there through the stylesheet.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { installDom, createStubElement } from '../../helpers/dom.js';
-import { createFsPanels, syncFsTriggers } from '../../../js/ui/fullscreen/panels.js';
+import { createFsPanels } from '../../../js/ui/fullscreen/panels.js';
+import { syncFsTriggers } from '../../../js/ui/fullscreen/triggers.js';
 import { EVENTS } from '../../../js/eventBus/appBus.js';
 
 // A fixed box, as layoutBox reads one where no getComputedStyle answers; a chat stub is open.
@@ -80,12 +81,30 @@ test('the panels follow the chat\'s layout and the fullscreen switch over the ap
 test('the stylesheet eases the strip, the overlay, the list and its handle to their new columns', () => {
   const css = readFileSync(new URL('../../../css/components/fullscreen.css', import.meta.url), 'utf8');
   assert.match(css, /#fs-controls-panel \{[^}]*transition: transform 0\.25s ease, opacity 0\.25s ease, left 0\.25s ease, width 0\.25s ease;/);
-  assert.match(css, /#fs-points-panel \{[^}]*transition: transform 0\.25s ease, opacity 0\.25s ease, right 0\.25s ease;/);
-  assert.match(css, /#fs-panel-resizer \{[^}]*transition: transform 0\.25s ease, opacity 0\.25s ease, right 0\.25s ease;/);
+  assert.match(css, /#fs-points-panel \{[^}]*transition: transform 0\.25s ease, opacity 0\.25s ease, right 0\.25s ease, top 0\.25s ease;/);
+  assert.match(css, /#fs-panel-resizer \{[^}]*transition: transform 0\.25s ease, opacity 0\.25s ease, right 0\.25s ease, top 0\.25s ease;/);
   assert.match(css, /#fs-selection-panel \{[^}]*transition: top 0\.25s ease, left 0\.25s ease, width 0\.25s ease;/);
   // Under the dust the slide is the motes', but the follow still eases.
   assert.match(css, /#fs-controls-panel\.dust-driven \{ transition: left 0\.25s ease, width 0\.25s ease; \}/);
-  assert.match(css, /#fs-points-panel\.dust-driven \{ transition: right 0\.25s ease; \}/);
+  assert.match(css, /#fs-points-panel\.dust-driven \{ transition: right 0\.25s ease, top 0\.25s ease; \}/);
+});
+
+// The overlay spans the canvas, so a list revealed under it would lose its Points / Lines tabs (user report).
+test('a shown selection overlay pushes the list and its handle down to where its foot is going', (t) => {
+  const { doc } = placementDom(t, () => null);
+  const sel = doc.getElementById('fs-selection-panel');
+  const layer = createStubElement('stencil-fullscreen-layer');
+  doc.getElementById('fs-points-panel').parentElement = layer;
+  const css = readFileSync(new URL('../../../css/components/fullscreen.css', import.meta.url), 'utf8');
+  assert.match(css, /#fs-points-panel \{[^}]*top: var\(--fs-sel-bottom, 0px\);/);
+  assert.match(css, /#fs-panel-resizer \{[^}]*top: var\(--fs-sel-bottom, 0px\);/);
+  syncFsTriggers();
+  assert.equal(layer.style.getPropertyValue('--fs-sel-bottom'), '0px', 'no overlay, the list starts at the top');
+  Object.assign(sel, { offsetHeight: 52, getBoundingClientRect: () => ({ top: 0, bottom: 52, left: 0, right: 1280, width: 1280, height: 52 }) });
+  sel.style.display = 'block';
+  sel.style.top = '64px';   // easing down under a revealed strip
+  syncFsTriggers();
+  assert.equal(layer.style.getPropertyValue('--fs-sel-bottom'), '116px');
 });
 
 test('the stylesheet shifts the list and its handle by --fs-dock-right, the handle past the list\'s own width', () => {

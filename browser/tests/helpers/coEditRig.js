@@ -20,12 +20,13 @@ export const HASH = 'a'.repeat(64);
 export const RECORD = { id: 'r1', hasImage: true, imageW: 4, imageH: 3, originalHash: HASH };
 export const settle = () => new Promise((r) => setImmediate(r));
 
-export const rig = () => {
+// `conn` + `link` put a real connection behind the controller (the pairing suites).
+export const rig = ({ conn: real = null, link = null } = {}) => {
   const calls = { put: [], files: [], fetches: 0, loads: 0, resets: 0, pushes: [], settles: [], gets: 0, conflicts: 0 };
   let version = 1;
   const server = { layout: { lines: [], cropRect: { x: 0, y: 0, w: 4, h: 3 }, rotationQuarters: 0 }, record: { ...RECORD }, gate: null };
   // Versioned as the real server is: a stale PUT 409s, and a write stores the layout it carried.
-  const conn = {
+  const conn = real ?? {
     url: 'http://s',
     updateProject: async (id, body) => {
       if (body.version !== version) { calls.conflicts++; throw Object.assign(new Error('stale'), { status: 409 }); }
@@ -38,7 +39,7 @@ export const rig = () => {
     fetchFile: async () => { calls.fetches++; return new Blob([new Uint8Array([1])], { type: 'image/png' }); },
   };
   const app = {
-    remoteLink: { address: 'http://s', remoteId: 'r1', version: 1 },
+    remoteLink: link ?? { address: 'http://s', remoteId: 'r1', version: 1 },
     connections: { get: () => conn }, activeProjectId: null, imageBaseName: 'img',
     image: {}, originalImage: { width: 4, height: 3 }, canvas: { width: 4, height: 3 },
     cropRect: { x: 0, y: 0, width: 4, height: 3 }, rotationQuarters: 0,

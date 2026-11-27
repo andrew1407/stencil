@@ -1,4 +1,5 @@
 #include "fetchGuard.hpp"
+#include "PairConfig.hpp"
 
 #include <QHostAddress>
 #include <QNetworkAccessManager>
@@ -149,6 +150,7 @@ namespace stencil::net::fetchGuard {
     if (!isWebScheme(url)) return QStringLiteral("only http(s) URLs can be fetched");
     const QString host = url.host();
     if (host.isEmpty()) return QStringLiteral("that URL has no host");
+    if (pair::isPairHost(host)) return QStringLiteral("a pairing's address is never fetched");
     return isBlockedHost(host, strict) ? refusal(host) : QString();
   }
 

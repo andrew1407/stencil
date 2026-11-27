@@ -85,8 +85,12 @@ test('on: stamped, pixel-drawn in the theme it was wearing; still and Gray store
   assert.equal(store.get(SKIN_STORAGE_KEY), 'webcore', 'the skin itself is kept for the next launch');
   assert.match(doc.link.href, /^data:image\/svg\+xml,/);
   assert.equal(app.calls.length, 0, 'an editor with a picture keeps it');
-  // Off: what the word replaced, the line-art, the accent favicon.
+  // Off: what the word replaced, the line-art, the accent favicon; the accent back while still, so no dust wipe (user report).
+  const setAccent = app.accents.setAccent.bind(app.accents);
+  let pouredStill = null;
+  app.accents.setAccent = (...a) => { pouredStill = motionReduced(); return setAccent(...a); };
   assert.equal(await toggleWebcore(app), false);
+  assert.equal(pouredStill, true, 'the accent pours back before the motion returns');
   await tick();
   assert.equal(doc.documentElement.hasAttribute('data-skin'), false);
   assert.equal(doc.documentElement.getAttribute('data-theme'), 'dark');

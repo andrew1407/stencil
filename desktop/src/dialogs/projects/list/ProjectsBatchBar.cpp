@@ -7,6 +7,8 @@
 #include "../../../support/control/reveal/controlReveal.hpp"
 #include "../../../support/theme/filterFade.hpp"
 #include "../../../support/modal/modalChrome.hpp"
+#include "../../../support/tip/tipContent.hpp"
+#include "../../../net/pair/PairConfig.hpp"
 
 namespace stencil::gui {
 
@@ -53,13 +55,21 @@ namespace stencil::gui {
       batch.batchCount->setText(tr("%1 selected").arg(n));
       revealControls(batch.batchCount, n > 0);
     }
-    const bool haveServers = connections && !connections->urls().isEmpty();
+    const bool haveServers = !serverUrls().isEmpty();
     const auto dir = batchDirectionsFor(locals, remotes, haveServers);
     // The GROUP flies; these visibility flips never carry a cloud of their own.
     if (batch.batchToServer) batch.batchToServer->setVisible(dir.toServer);
     if (batch.batchCopyServer) batch.batchCopyServer->setVisible(dir.toServer);
     if (batch.batchToLocal) batch.batchToLocal->setVisible(dir.toLocal);
     if (batch.batchCopyLocal) batch.batchCopyLocal->setVisible(dir.toLocal);
+    // A paired host's project is its to remove: the guest's Remove greys, saying so (browser selection.js).
+    if (batch.batchRemove) {
+      bool hostRow = false;
+      for (const QString& k : batch.checked) hostRow = hostRow || net::pair::isPairAddress(k.section('|', 0, 0));
+      batch.batchRemove->setEnabled(!hostRow);
+      if (batch.batchRemove->property(TIP_REASON_PROPERTY).isNull())
+        setTipReason(batch.batchRemove, QString::fromLatin1(net::pair::HOST_OWNS));
+    }
     // Browser control/revealControls.js revealControls. Laid out first: the flips above have only
     // QUEUED the re-flow, and the swap photographs the group as it stands.
     if (batch.batchSelectedGroup) {
@@ -122,9 +132,9 @@ namespace stencil::gui {
     }
     if (batch.batchItems.isEmpty()) return;
     if (act == Action::BATCH_MOVE_TO_SERVER || act == Action::BATCH_COPY_TO_SERVER) {
-      if (!connections || connections->urls().isEmpty()) return;
+      if (serverUrls().isEmpty()) return;
       const QString target = pickServer(
-          this, connections->urls(),
+          this, serverUrls(),
           act == Action::BATCH_MOVE_TO_SERVER ? tr("Move the selected projects to which server?")
                                            : tr("Copy the selected projects to which server?"));
       if (target.isEmpty()) return;

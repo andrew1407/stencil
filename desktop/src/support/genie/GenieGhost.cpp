@@ -65,7 +65,7 @@ namespace stencil::support::genie {
   }
 
   bool fly(QWidget* host, const QPixmap& shot, const QRect& winGlobal, const QRect& iconGlobal,
-           bool isOpening, bool asWindow, std::function<void()> done, std::optional<int> ms) {
+           bool isOpening, bool asWindow, std::function<void()> done, std::optional<int> ms, QPointer<QWidget>* flown) {
     if (!host || shot.isNull() || !winGlobal.isValid()) return false;
     const QRect sinkGlobal = sinkOf(QRectF(iconGlobal)).toAlignedRect();
     const Side side = sideOf(QRectF(winGlobal), QRectF(sinkGlobal));
@@ -87,6 +87,7 @@ namespace stencil::support::genie {
     if (asWindow || !isOpening) ghost->repaint();
 
     runGhost(ghost, isOpening, ms.value_or(isOpening ? OPEN_MS : CLOSE_MS), std::move(done));
+    if (flown) *flown = ghost;
     return true;
   }
 

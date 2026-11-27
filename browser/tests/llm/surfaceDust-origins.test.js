@@ -85,6 +85,20 @@ test('the confirm dialog forms out of its gesture and returns to the anchor it o
   assert.ok(near(cloudAim(box.__dustHost), { x: 20, y: 710 }), 'the close anchor may be a function of the answer');
 });
 
+// Another tab's invite: no gesture of this page raised it, so it falls from above and leaves back up.
+test('a confirm raised from outside the page falls in from above, whatever was last pressed', async () => {
+  const { box, overlay } = modalBox();
+  doc.register('confirm-modal-overlay', overlay);
+  const modal = new StencilConfirmModal();
+  modal.wire();
+  doc.dispatch('pointerdown', { clientX: 100, clientY: 120 });
+  const asked = modal.ask('Join?', { fromAbove: true });
+  assert.ok(cloudAim(box.__dustHost).y < 0, 'out of a strip above the page, not the last press');
+  doc.getElementById('confirm-modal-cancel').dispatch('click');
+  assert.equal(await asked, false);
+  assert.ok(cloudAim(box.__dustHost).y < 0, 'and back up the way it came');
+});
+
 // The chat panel's open state (ui/chat/panel/openState.js) on a host that measures only while open.
 const chatPanel = (openBtn = null) => {
   const host = doc.register('chat-panel', createStubElement('div', {

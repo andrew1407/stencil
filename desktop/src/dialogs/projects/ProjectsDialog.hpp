@@ -42,13 +42,14 @@ namespace stencil::gui {
     void setDragZones(ProjectDragZones* z) { dragZones = z; }
     void setOpenInAvailable(bool local, bool server) { openInLocalOk = local; openInServerOk = server; }
     void setOpenHere(const QString& id, const QString& serverUrl = QString());
+    bool setPair(const ProjectsPairParts& pair) { const bool moved = !(listing.pair == pair); listing.pair = pair; return moved; }
 
     // Beyond getAction(): OpenRemote → getSelectedServerUrl() + getSelectedId(); transfers add getNewName();
     // Batch* → batchItems(); SetColor → getSelectedColor(). BatchRemove emits removeRequested instead.
     enum class Action { NONE, OPEN, OPEN_IN_NEW_WINDOW, NEW, RENAME,
                         OPEN_REMOTE, MOVE_TO_SERVER, MOVE_TO_LOCAL, MAKE_LOCAL_COPY, COPY_TO_SERVER, SET_COLOR,
                         BATCH_REMOVE, BATCH_MOVE_TO_SERVER, BATCH_COPY_TO_SERVER,
-                        BATCH_MOVE_TO_LOCAL, BATCH_COPY_TO_LOCAL, CLEAR_ALL };
+                        BATCH_MOVE_TO_LOCAL, BATCH_COPY_TO_LOCAL, CLEAR_ALL, SAVE_TO_SERVER };
 
     // `now` (epoch ms) is passed in so the dialog stays free of time sources; `accentColor` is kept for ABI.
     explicit ProjectsDialog(const std::vector<Project>& projects, long long now,
@@ -177,6 +178,8 @@ namespace stencil::gui {
     void emitSetColor(QListWidgetItem* it, const QString& color);
     QString rowColor(const QListWidgetItem* it) const;
     void addRowCopyMenu(QMenu& menu, const QString& rowId, const QString& rowServer, const QColor& ico);
+    void addHostRowItems(QMenu& menu, const QString& rowId, const QColor& ico);   // row/ProjectsRowHost.cpp
+    QStringList serverUrls() const;   // the connected servers, a pairing's address never among them
     QString currentRowColor() const;
     QString rowKeyAt(int i) const;
     // Empty `keys` = every data row.

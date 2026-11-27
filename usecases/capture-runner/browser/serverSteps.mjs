@@ -4,6 +4,50 @@
 import { recordPairGif } from '../lib/shot/shots.mjs';
 import { settle, waitForAnimations } from '../lib/waits.mjs';
 
+const fold = (page) => page.locator('#toggle-controls').click();
+const lineCount = (page) => page.evaluate(() => window.stencil.lines.length);
+const waitForLines = (page, n, timeout) => page.waitForFunction((want) => window.stencil.lines.length >= want, n, { timeout });
+// A new line is selected; the bar's own button lets it go, so both pictures read clean.
+const deselect = async (page) => {
+  const button = page.locator('#sel-deselect');
+  if (await button.isVisible()) await button.click();
+};
+
+// Two people on one picture (a server's, or a pairing's): left clicks a line in, right drags a
+// rectangle, and each waits for the other's edit to land. `look` is config/browser.json's clips.coedit.
+export async function editBothWays(left, right, mark, look, loadMs) {
+  // No coordinate tip over the pictures: they are what this clip is about.
+  // The fit waits for the fold to finish, or it measures the canvas before it has grown.
+  for (const page of [left, right]) {
+    await fold(page);
+    await waitForAnimations(page);
+    await page.evaluate(() => { window.stencil.apply({ showTooltip: false, lineColor: '#e11d48', thickness: 5 }); window.stencil.zoomFit(); });
+    await waitForAnimations(page);
+  }
+  await settle(look.leadMs);
+  await mark();
+  const box = await left.locator('#canvas').boundingBox();
+  await left.evaluate(() => window.stencil.startDrawing());
+  for (const [fx, fy] of look.line) {
+    await left.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+    await settle(look.stepMs);
+  }
+  await left.evaluate(() => window.stencil.stopDrawing());
+  await deselect(left);
+  await waitForLines(right, await lineCount(left), loadMs);
+  await settle(look.stepMs);
+  const rbox = await right.locator('#canvas').boundingBox();
+  await right.evaluate(() => { window.stencil.apply({ drawMode: 'rect', lineColor: '#2563eb' }); });
+  const [[x1, y1], [x2, y2]] = look.rect.map(([fx, fy]) => [rbox.x + rbox.width * fx, rbox.y + rbox.height * fy]);
+  await right.mouse.move(x1, y1);
+  await right.mouse.down();
+  await right.mouse.move(x2, y2, { steps: look.dragSteps });
+  await right.mouse.up();
+  await deselect(right);
+  await waitForLines(left, await lineCount(right), loadMs);
+  await settle(look.holdMs);
+}
+
 export function makeServerSteps({ config, runner, pages, collab, browser }) {
   const { fresh, openModal, closeModal, gotoApp, seedProjects } = pages;
   const loadMs = config.get('timeouts.loadMs');
@@ -32,15 +76,6 @@ export function makeServerSteps({ config, runner, pages, collab, browser }) {
     await page.evaluate((dark) => { window.stencil.darkTheme = dark; }, theme === 'dark');
     await connect(page);
   };
-  const fold = (page) => page.locator('#toggle-controls').click();
-  const lineCount = (page) => page.evaluate(() => window.stencil.lines.length);
-  const waitForLines = (page, n) => page.waitForFunction((want) => window.stencil.lines.length >= want, n, { timeout: loadMs });
-  // A new line is selected; the bar's own button lets it go, so both pictures read clean.
-  const deselect = async (page) => {
-    const button = page.locator('#sel-deselect');
-    if (await button.isVisible()) await button.click();
-  };
-
   return Object.freeze([
     { name: 'connect-modal', run: async (ctx, theme) => {
       const page = await fresh(theme);
@@ -78,36 +113,7 @@ export function makeServerSteps({ config, runner, pages, collab, browser }) {
       await right.locator('.project-row.project-remote', { hasText: 'Shared poster' }).first().click({ timeout: loadMs });
       await right.locator('#confirm-modal-confirm').click({ timeout: loadMs });
       await right.waitForFunction(() => window.stencil?.imageSize?.width > 0, null, { timeout: loadMs });
-      // No coordinate tip over the pictures: they are what this clip is about.
-      // The fit waits for the fold to finish, or it measures the canvas before it has grown.
-      for (const page of [left, right]) {
-        await fold(page);
-        await waitForAnimations(page);
-        await page.evaluate(() => { window.stencil.apply({ showTooltip: false, lineColor: '#e11d48', thickness: 5 }); window.stencil.zoomFit(); });
-        await waitForAnimations(page);
-      }
-      await settle(look.leadMs);
-      await mark();
-      const box = await left.locator('#canvas').boundingBox();
-      await left.evaluate(() => window.stencil.startDrawing());
-      for (const [fx, fy] of look.line) {
-        await left.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
-        await settle(look.stepMs);
-      }
-      await left.evaluate(() => window.stencil.stopDrawing());
-      await deselect(left);
-      await waitForLines(right, await lineCount(left));
-      await settle(look.stepMs);
-      const rbox = await right.locator('#canvas').boundingBox();
-      await right.evaluate(() => { window.stencil.apply({ drawMode: 'rect', lineColor: '#2563eb' }); });
-      const [[x1, y1], [x2, y2]] = look.rect.map(([fx, fy]) => [rbox.x + rbox.width * fx, rbox.y + rbox.height * fy]);
-      await right.mouse.move(x1, y1);
-      await right.mouse.down();
-      await right.mouse.move(x2, y2, { steps: look.dragSteps });
-      await right.mouse.up();
-      await deselect(right);
-      await waitForLines(left, await lineCount(right));
-      await settle(look.holdMs);
+      await editBothWays(left, right, mark, look, loadMs);
     }, { ...config.gifLook, ...look }) },
   ]);
 }

@@ -89,7 +89,7 @@ namespace stencil::gui {
 
   void ChatSessionController::onChatClear() {
     resetChatState();
-    h.clearPersisted();  // §12.2: clearing clears the persisted copy too
+    if (!holdOwnChat) h.clearPersisted();  // §12.2: clearing clears the persisted copy too; a held one is kept (§6c)
   }
 
   // A turn is over once its plan executed and its reply is on screen (§3.0); only a §10 clearChat is left to run here.

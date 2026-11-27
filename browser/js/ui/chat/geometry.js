@@ -62,6 +62,7 @@ export const dockZoneAt = (x, y, vw, vh, band = DOCK_ZONE_BAND) => {
 // The gear's status tooltip is a table (.chat-status-tip); `state` colours the Status cell.
 export const gearStatusRows = (probe) => {
   if (!probe) return [{ label: 'Status', value: 'Checking the configured LLM…', state: 'connecting' }];
+  if (probe.shared) return sharedRows(probe);
   if (probe.provider === 'none') {
     return [
       { label: 'Provider', value: PROVIDER_LABELS.none },
@@ -77,8 +78,31 @@ export const gearStatusRows = (probe) => {
   return rows;
 };
 
+// A paired host's assistant answering here (contracts/pair §6c): whose it is and whether it is connected.
+const sharedRows = ({ host, ok }) => [
+  { label: 'Assistant', value: `${host || 'The host'}'s — shared over the pairing` },
+  ok === null ? { label: 'Status', value: 'Waiting for the host to say…', state: 'connecting' }
+    : ok ? { label: 'Status', value: 'Connected', state: 'ok' }
+      : { label: 'Status', value: "The host's assistant is not connected", state: 'error' },
+];
+
+// The tooltip's facts in one line, for the "…" menu on a touch screen where no hover shows the tooltip;
+// `note` says why Settings is greyed while a paired host's assistant answers here (contracts/pair §6c).
+export const statusLine = (probe) => {
+  if (!probe) return { text: 'Checking the assistant…', state: 'connecting', note: '' };
+  if (probe.shared) {
+    const word = probe.ok === null ? 'waiting for the host to say' : probe.ok ? 'connected' : 'not connected';
+    return { text: `${probe.host || 'The host'}'s assistant — ${word}`, state: probe.ok === null ? 'connecting' : probe.ok ? 'ok' : 'error',
+      note: "Shared over the pairing: its settings are the host's until it stops sharing" };
+  }
+  if (probe.provider === 'none') return { text: 'Assistant turned off', state: 'error', note: '' };
+  const name = PROVIDER_LABELS[probe.provider] || probe.provider || 'Assistant';
+  return { text: `${name} — ${probe.ok ? 'connected' : (probe.detail || 'unreachable')}`, state: probe.ok ? 'ok' : 'error', note: '' };
+};
+
 // The tooltip's footer lines, always ending with the click hint.
 export const gearTipFootText = (probe) => {
+  if (probe?.shared) return "The host's assistant answers here — its settings are the host's until it stops sharing";
   const lines = [];
   if (!probe || probe.provider === 'none' || probe.ok) { /* the table says it all */ }
   else {

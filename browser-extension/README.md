@@ -1,6 +1,6 @@
 # Stencil Image Picker — Chrome extension
 
-[![Chrome extension version](https://img.shields.io/badge/chrome_extension-1.0.0-4285f4?logo=googlechrome&logoColor=white)](CHANGELOG.md)
+[![Chrome extension version](https://img.shields.io/badge/chrome_extension-1.1.0-4285f4?logo=googlechrome&logoColor=white)](CHANGELOG.md)
 
 A Manifest V3 Chrome/Edge extension that lists, searches and filters every image on the
 current page and lets you download it, open it in a tab, or send it to the

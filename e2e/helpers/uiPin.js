@@ -40,6 +40,11 @@ const platformOnly = (tag, k) => METRIC_PROPS.includes(k) || (tag === 'input' &&
 export const commonOf = (pin) => ({ ...pin, nodes: pin.nodes.map((n) => ({ ...n,
   style: Object.fromEntries(Object.entries(n.style).filter(([k]) => !platformOnly(n.tag, k))) })) });
 
+// The about line's version moves with every release (tools/repo/versions.mjs), so a pin holds `v<version>`.
+const VERSION_CLASSES = ['app-about-version', 'about-version'];
+export const maskVersion = (node) => (node.text && node.classes.split(' ').some((c) => VERSION_CLASSES.includes(c))
+  ? { ...node, text: node.text.replace(/\d+\.\d+\.\d+/, '<version>') } : node);
+
 const MAX_NODES = 600;      // a runaway root fails loudly instead of writing a 5 MB pin
 const MAX_DIFFS = 15;       // how many differing paths a failure prints
 
@@ -87,7 +92,7 @@ const readPin = async (page, { root, props }) => {
     { root, props, dropped: DROPPED, maxNodes: MAX_NODES });
   if (out.error) throw new Error(`UI pin: ${out.error}`);
   if (out.truncated) throw new Error(`UI pin: "${root}" has more than ${MAX_NODES} elements — pin a narrower root`);
-  return out.nodes;
+  return out.nodes.map(maskVersion);
 };
 
 // Capture, then re-capture until two consecutive reads agree: the app moves a lot (dust

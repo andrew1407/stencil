@@ -17,6 +17,9 @@ set(STENCIL_GUI_DIRS
   ${CMAKE_CURRENT_SOURCE_DIR}/src/llm
   ${CMAKE_CURRENT_SOURCE_DIR}/src/model
   ${CMAKE_CURRENT_SOURCE_DIR}/src/net
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/net/pair
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/net/pair/host
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/net/pair/rtc
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support
   ${CMAKE_CURRENT_SOURCE_DIR}/src/app/actions
   ${CMAKE_CURRENT_SOURCE_DIR}/src/app/actions/export
@@ -34,6 +37,7 @@ set(STENCIL_GUI_DIRS
   ${CMAKE_CURRENT_SOURCE_DIR}/src/app/meta
   ${CMAKE_CURRENT_SOURCE_DIR}/src/app/open
   ${CMAKE_CURRENT_SOURCE_DIR}/src/app/open/source
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/app/pair
   ${CMAKE_CURRENT_SOURCE_DIR}/src/app/project
   ${CMAKE_CURRENT_SOURCE_DIR}/src/app/project/flows
   ${CMAKE_CURRENT_SOURCE_DIR}/src/app/project/copy
@@ -52,6 +56,7 @@ set(STENCIL_GUI_DIRS
   ${CMAKE_CURRENT_SOURCE_DIR}/src/dialogs/openImage
   ${CMAKE_CURRENT_SOURCE_DIR}/src/dialogs/openImage/preview
   ${CMAKE_CURRENT_SOURCE_DIR}/src/dialogs/openImage/dust
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/dialogs/pair
   ${CMAKE_CURRENT_SOURCE_DIR}/src/dialogs/projects
   ${CMAKE_CURRENT_SOURCE_DIR}/src/dialogs/projects/row
   ${CMAKE_CURRENT_SOURCE_DIR}/src/dialogs/projects/list
@@ -78,6 +83,7 @@ set(STENCIL_GUI_DIRS
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/modal
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/motion
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/notify
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/support/session
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/share
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/sheets
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/theme

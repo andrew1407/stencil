@@ -19,6 +19,11 @@
       QComboBox:hover:enabled, QLineEdit:hover:enabled, QSpinBox:hover:enabled, QDoubleSpinBox:hover:enabled,
       QPlainTextEdit#descriptionText:hover:enabled { border-image: url(%WC_RING%) 2 2 2 2 stretch; }
       QComboBox:disabled, QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled { background: %WC_FACE%; color: %WC_DISABLED%; }
+      /* A code to copy, never to type: the read-only face of the era, sunken, in ink, no hover ring. */
+      QLineEdit[codeDisplay="true"], QLineEdit[codeDisplay="true"]:hover:enabled, QLineEdit[codeDisplay="true"]:focus {
+        background: %WC_FACE%; color: %WC_INK%; padding: 1px 4px;
+        border: 2px solid transparent; border-image: url(%WC_SUNKEN%) 2 2 2 2 stretch;
+      }
       /* One height for every field and selector, 24px (browser webcore/fields.css); QSS heights
          are the CONTENTS: the bevel and padding add 6. */
       QComboBox, QAbstractSpinBox, QLineEdit { min-height: 18px; max-height: 18px; }

@@ -75,7 +75,7 @@ browser-extension/    # the Chrome MV3 extension
 vscode-extension/     # the VS Code .stc/.stcjs/.pystc extension
 bot/                  # the .NET Telegram bot
 e2e/                  # the Playwright smoke harness
-contracts/            # the normative contracts: llm/, stc/, launch/
+contracts/            # the normative contracts: llm/, stc/, launch/, pair/
 ```
 
 ---
@@ -142,9 +142,10 @@ client; mcp's `server/` is its own MCP tool server), `remote` (the co-edit sync 
 
 The checked-in copy rail exists only where neither embedding nor a build step reaches: an MV3
 extension and a `.vsix` ship self-contained. Its drift tests are
-`browser-extension/tests/dataParity.test.js` and `vscode-extension/tests/parserParity.test.js`,
-which pins the copied `src/parser/script/` in **both directions**, byte-equal except the import
-specifiers the `tools/twins.json` entry's `rewrite` declares. The generated copies are compared
+`browser-extension/tests/dataParity.test.js`, `vscode-extension/tests/dataParity.test.js` and
+`vscode-extension/tests/parserParity.test.js`, which pins the copied `src/parser/script/` in **both
+directions**, byte-equal except the import specifiers the `tools/twins.json` entry's `rewrite`
+declares. The generated copies are compared
 against `common/` by `pystencil/tests/test_canonical_drift.py` and the server's asset tests.
 
 A table a surface writes in its own words is held to the canonical list without being a copy:
@@ -167,6 +168,12 @@ diagnostics. The C++ engine, the JS fallback and the VS Code copy walk that one 
 language has a single implementation in `core/script/`. `contracts/stc/stc-contract.md` is the
 normative prose.
 
+The **pairing corpora pin the serverless co-edit link.** `common/config/pair.json` holds the frame
+ids, caps, chunk sizes and code words; `common/fixtures/pair/` holds the frame,
+signaling-code, hello and responder vectors the browser (`browser/js/net/pair/`, the reference), the
+desktop (`desktop/src/net/pair/`) and the cli (`cli/src/pair/`) all walk. `contracts/pair/pair-contract.md` is the normative
+prose.
+
 ---
 
 ## 3. Layer model, per app
@@ -181,7 +188,7 @@ only shrink, and the surface's doc names it.
 | browser-extension | `lib/` → `config/` → `llm/` → `background/` → `content/` → `popup/`, `options/`, `crop/` | `browser-extension/tests/layerBoundary.test.js` |
 | vscode-extension | `src/config/` + `src/parser/` → `src/lib/` → `src/*.js` → `src/extension.js` | `vscode-extension/tests/layerBoundary.test.js` |
 | desktop | core seam → controllers → `net/`, `io/` → `support/` → `canvas/`, `dialogs/`, `llm/` → `app/` | `desktop/tests/layerBoundary.headless.cpp` |
-| cli | `core.zig` → `args.zig` + `params/` → `net.zig` → ops → `llm/` → `console/` → `app/` → `main.zig` | the layer lint in `app/lint.zig` |
+| cli | `core.zig` → `args.zig` + `params/` → `net.zig` + `pair/` → ops → `llm/` → `console/` → `app/` → `main.zig` | the layer lint in `app/lint.zig` |
 | pystencil | `_native` + `core` → `image`, `codecs/`, `layout` → `editor/` → `llm/`, `server/`, `sitesource/` → `cli/` | `pystencil/tests/test_layer_boundary.py` |
 | server | `protocol`, `clock`, `ratelimit`, `transport` → `validate`, `auth`, `eventbus`, `llm` → `store`, `filestore`, `redisbus` → `service`, `hub`, `config` → `httpapi` (transport only) → `cmd/` | the import-edge lint in `internal/lint/` |
 | bot | `Domain` → `Application`, `Infrastructure` → `Bot` (dependencies point inward) | project references + `LayerBoundaryTests.cs` |

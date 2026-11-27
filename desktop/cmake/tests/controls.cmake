@@ -90,3 +90,15 @@ stencil_headless_test(stencil_iconmotion_headless
     ${STENCIL_FACESWAP_SOURCES} resources/app.qrc
   LIBS Qt6::Widgets Qt6::Svg
   INCLUDE_TESTS)
+
+# The tab strip's hover (support/control/UnderlineTabBar): the cursor and tip per tab, greyed or live, acted on as
+# the pointer crosses a tab and as a tab under it changes.
+stencil_headless_test(stencil_underlinetabbar_headless
+  SOURCES tests/support/control/underlineTabBar.headless.cpp
+  LIBS stencil_gui_objs Qt6::Test)
+
+# Transition's grow of a bar (support/control/reveal/modeGhost.hpp playGrowGhost, browser selectionBarMotion.js barGrow):
+# from its bottom edge, centred, landing once; on the minimal platform, where Transition plays.
+stencil_headless_test(stencil_growghost_headless
+  SOURCES tests/support/control/growGhost.headless.cpp
+  LIBS stencil_gui_objs Qt6::Test)

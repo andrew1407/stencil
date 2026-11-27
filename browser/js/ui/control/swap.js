@@ -7,6 +7,10 @@ import { markIn, markOut } from '../motion/surface/marks.js';
 
 // The desktop's NO_CONTROL_SWAP_PROPERTY.
 const NO_SWAP_ATTR = 'data-no-mark-dust';
+// A tick is click feedback: the desktop's CHECK_SWAP_MS (213) and ~2px grains (CHECK_SWAP_CELLS, 7 over a box),
+// where a mark's 400ms and 3px read slow and coarse beside it (user report).
+const CHECK_MS = 213;
+const CHECK_PX = 2;
 
 // An unchecked box paints nothing, so with no cache the look is probed by ticking it for one
 // synchronous style read — no event fires in between.
@@ -31,7 +35,7 @@ function playCheckDust(el, on) {
   const ink = checkedInk(el);
   if (!ink) return false;
   const paint = { fill: ink, edge: ink };
-  return on ? markIn(el, { paint }) : markOut(el, { paint });
+  return on ? markIn(el, { paint, ms: CHECK_MS, px: CHECK_PX }) : markOut(el, { paint, ms: CHECK_MS, px: CHECK_PX });
 }
 
 // Set a checkbox from code and animate the change (core/settings/controller.js writes through here).

@@ -1,6 +1,6 @@
 // The "Selected Line:" bar's entrance/exit (showSelectionPanel/hideSelectionPanels): forms
 // from, and disperses back into, sand like other surfaces (js/ui/motion.js surfaceIn/
-// surfaceOut). Desktop mirrors it via DisintegrateOverlay over SelectedLineBar (MainWindow.cpp).
+// surfaceOut), pours from that point in Sliding, grows there in Transition. Desktop: DockChromeDust.cpp.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDustDom, rect as box, boxEl, cloudKind } from '../../helpers/dustRig.js';
@@ -10,6 +10,7 @@ const dust = installDustDom({ docOpts: { autoCreateById: true } });
 const { barDustPoint, showSelectionPanel, hideSelectionPanels } = await import('../../../js/ui/panel/selectionPanel.js');
 const { setMotionPrefs } = await import('../../../js/ui/motion/motionPrefs.js');
 const { SURFACE_DRIVEN_CLASS, SURFACE_FORMING_CLASS, SURFACE_LEAVING_CLASS } = await import('../../../js/ui/motion.js');
+const { GENIE_DRIVEN_CLASS } = await import('../../../js/ui/motion/genie/window.js');
 
 // The real bar on the stub page: its box, #image-info, and the fill group + separator, each
 // laid out only while displayed.
@@ -137,4 +138,89 @@ test('an unfilled area\'s fill pair shows the default colour at alpha 0', () => 
   assert.deepEqual(pair(), ['#336699', '0']);
   showSelectionPanel(app, { color: '#ff0000', thickness: 2, locked: true, fillColor: '#ff000080' });
   assert.deepEqual(pair(), ['#ff0000', '128'], 'a filled area shows its own fill');
+});
+
+// A bar whose `animate` records each run: the space's (its margin) apart from the bar's own (its look).
+const recording = (panel) => {
+  const runs = [];
+  panel.animate = (frames, opts) => {
+    let land;
+    const f = { frames, opts, finished: new Promise((r) => { land = r; }), cancel() { f.cancelled = true; } };
+    f.land = land;
+    runs.push(f);
+    return f;
+  };
+  panel.getAnimations = () => runs.filter((f) => !f.cancelled);
+  return { slots: () => runs.filter((f) => 'marginBottom' in f.frames[0]), looks: () => runs.filter((f) => 'opacity' in f.frames[0]) };
+};
+const tick = async () => { for (let i = 0; i < 3; i++) await Promise.resolve(); };
+
+// Transition grows the bar from its bottom edge and shrinks it quicker than it grew (user report: the close
+// lagged), holding it laid out meanwhile; a selection coming back mid-exit keeps it.
+test('Transition grows the bar from its bottom edge, shrinks it quicker, and a selection back mid-exit keeps it', async () => {
+  setMotionPrefs({ mode: 'transition' });
+  const { panel, show } = liveBar();
+  const { slots, looks } = recording(panel);
+  show();
+  assert.equal(looks().length, 1, 'it grows in');
+  assert.equal(looks()[0].frames[0].opacity, 0);
+  assert.equal(panel.style.transformOrigin, 'center bottom', 'from its bottom edge, toward the cloud\'s point');
+  assert.ok(!panel.__dustHost, 'no cloud');
+  hideSelectionPanels();
+  assert.equal(looks().length, 2, 'it shrinks out');
+  assert.ok(looks()[1].opts.duration < looks()[0].opts.duration / 1.5, 'the close is quicker than the open');
+  assert.equal(panel.style.display, 'block', 'laid out while its space shuts');
+  slots().at(-1).land();
+  await tick();
+  assert.equal(panel.style.display, 'none', 'gone once its space has shut');
+  show();
+  hideSelectionPanels();
+  show();
+  slots().at(-2).land();
+  await tick();
+  assert.equal(panel.style.display, 'block', 'the selection that came back keeps the bar');
+  setMotionPrefs({ mode: 'particles' });
+});
+
+// In every mode the bar's space eases open and shut instead of the page jumping by its height (user report):
+// its own box stays whole, only the space it takes from what follows grows from nothing and shrinks back.
+test('the space the bar takes eases open and shut, the bar unseen while its copy flies away', async () => {
+  setMotionPrefs({ mode: 'particles' });
+  const { panel, show } = liveBar();
+  const { slots } = recording(panel);
+  show();
+  assert.equal(slots().length, 1, 'its space opens');
+  const [from, to] = slots()[0].frames.map((f) => parseFloat(f.marginBottom));
+  assert.ok(from <= -44 && to === 0, `from the bar's whole height to nothing (${from} → ${to})`);
+  hideSelectionPanels();
+  assert.equal(panel.style.visibility, 'hidden', 'its cloud leaves; the bar itself is out of sight at once');
+  assert.equal(panel.style.display, 'block', 'but holds its space while it shuts');
+  const [shutFrom, shutTo] = slots()[1].frames.map((f) => parseFloat(f.marginBottom));
+  assert.ok(shutFrom === 0 && shutTo <= -44, 'and the space closes back');
+  slots()[1].land();
+  await tick();
+  assert.equal(panel.style.display, 'none');
+  assert.ok(!panel.style.visibility, 'nothing left behind for the next show');
+});
+
+// Sliding pours the bar out of the point its cloud uses (#image-info's bottom centre) and back into it.
+test('Sliding pours the bar out of the cloud\'s point and back into it', async (t) => {
+  const hadImage = globalThis.Image;
+  globalThis.Image = class {};   // the pour photographs the bar: only that there is an Image is read here
+  t.after(() => { globalThis.Image = hadImage; });
+  setMotionPrefs({ mode: 'slide' });
+  const { panel, show } = liveBar();
+  const { slots } = recording(panel);
+  // The pour back flies a copy of the bar where it stood: the stub page clones as a stub.
+  panel.cloneNode = () => boxEl(panel.getBoundingClientRect());
+  show();
+  assert.ok(panel.classes.has(GENIE_DRIVEN_CLASS), 'a pour, not a row slide');
+  assert.ok(!panel.__dustHost, 'no cloud');
+  hideSelectionPanels();
+  assert.equal(panel.style.visibility, 'hidden', 'its copy pours back; the bar itself is out of sight at once');
+  assert.equal(panel.style.display, 'block', 'but holds its space while it shuts');
+  slots().at(-1).land();
+  await tick();
+  assert.equal(panel.style.display, 'none');
+  setMotionPrefs({ mode: 'particles' });
 });

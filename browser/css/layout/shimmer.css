@@ -61,6 +61,10 @@ input[type="password"]:hover:not(:disabled):not(:focus),
 select:hover:not(:disabled) {
     background-image: linear-gradient(115deg, transparent 42%,
         color-mix(in srgb, #ffffff 26%, transparent) 50%, transparent 58%);
+    /* The band's own size, here too: a field whose `background` shorthand reset it to the box's held the band
+       still in its middle, as the moving position meant nothing (user report: the pairing answer code). */
+    background-size: 250% 100%;
+    background-repeat: no-repeat;
     /* 1.5x the ::after's 0.75s: across a field the same clock reads much faster (user report). */
     animation: ui-shimmer-bg 1.125s ease;
 }

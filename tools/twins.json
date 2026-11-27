@@ -2,6 +2,11 @@
   "$doc": "Every copy of a canonical file another surface ships, and the test that pins it. Read by tools/syncTwins.mjs; tools/syncTwins.test.mjs proves it lists exactly the pairs the parity tests check. Paths are repo-relative; `from` is always the original. `generated` rows are written by the build step `by` names and gitignored: they are checked when present, never required.",
   "copies": [
     {
+      "from": "common/config/about.json",
+      "to": "vscode-extension/src/config/about.json",
+      "test": "vscode-extension/tests/dataParity.test.js"
+    },
+    {
       "from": "common/config/colorNames.json",
       "to": "vscode-extension/src/config/colorNames.json",
       "test": "vscode-extension/tests/parserParity.test.js"
@@ -44,6 +49,11 @@
     {
       "from": "common/config/aqua.json",
       "to": "browser-extension/src/lib/aqua/aqua.json",
+      "test": "browser-extension/tests/dataParity.test.js"
+    },
+    {
+      "from": "common/config/about.json",
+      "to": "browser-extension/src/config/about.json",
       "test": "browser-extension/tests/dataParity.test.js"
     },
     {

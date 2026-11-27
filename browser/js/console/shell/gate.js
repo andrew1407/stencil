@@ -18,6 +18,18 @@ export const cliModeGate = (what) => {
   if (on) throw new Error(`stencil: CLI mode is on — ${what} waits until /clioff`);
 };
 
+// Each setter or method of `obj` named in `keys` runs `check(key)` before it writes; returns `obj`.
+export const gateWrites = (obj, keys, check) => {
+  for (const key of keys) {
+    const d = Object.getOwnPropertyDescriptor(obj, key);
+    const fn = d?.set ?? (typeof d?.value === 'function' ? d.value : null);
+    if (!fn) continue;
+    const gated = function gatedWrite(...args) { check(key); return fn.apply(this, args); };
+    Object.defineProperty(obj, key, d.set ? { ...d, set: gated } : { ...d, value: gated });
+  }
+  return obj;
+};
+
 // The settings keys the gate covers: animation, windows, the look and the voice input.
 export const GATED_SETTINGS = Object.freeze([
   'motionMode', 'motionSpeed', 'consoleSpeed', 'drawingAnimations', 'multiWindow', 'notifyChannel',

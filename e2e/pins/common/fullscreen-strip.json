@@ -561,7 +561,7 @@
     {
       "path": ":root/div[1]/div[4]/div[2]/button[2]/svg[1]",
       "tag": "svg",
-      "classes": "ic ic-sparkle",
+      "classes": "ic ic-peers",
       "style": {
         "display": "block",
         "color": "rgb(0, 0, 0)",
@@ -593,6 +593,38 @@
     {
       "path": ":root/div[1]/div[4]/div[2]/button[3]/svg[1]",
       "tag": "svg",
+      "classes": "ic ic-sparkle",
+      "style": {
+        "display": "block",
+        "color": "rgb(0, 0, 0)",
+        "border-color": "rgb(0, 0, 0)",
+        "font-size": "14px",
+        "font-family": "Arial",
+        "text-align": "center"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[4]/div[2]/button[4]",
+      "tag": "button",
+      "classes": "btn-icon",
+      "style": {
+        "display": "flex",
+        "position": "relative",
+        "color": "rgb(0, 0, 0)",
+        "border-color": "rgb(0, 0, 0)",
+        "border-radius": "4px",
+        "font-size": "14px",
+        "font-family": "Arial",
+        "box-shadow": "color(srgb 0 0 0 / 0.25) 0px 0px 0px 1px inset",
+        "text-align": "center",
+        "justify-content": "center",
+        "align-items": "center",
+        "overflow": "hidden"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[4]/div[2]/button[4]/svg[1]",
+      "tag": "svg",
       "classes": "ic ic-mic",
       "style": {
         "display": "block",
@@ -606,7 +638,7 @@
     {
       "path": ":root/div[1]/div[5]",
       "tag": "div",
-      "classes": "ctrl-section",
+      "classes": "ctrl-section ctrl-sep-wrapped",
       "style": {
         "display": "flex",
         "position": "relative",
@@ -928,7 +960,7 @@
     {
       "path": ":root/div[1]/div[6]",
       "tag": "div",
-      "classes": "ctrl-section ctrl-sep-wrapped",
+      "classes": "ctrl-section",
       "style": {
         "display": "flex",
         "position": "relative",
@@ -1329,7 +1361,7 @@
     {
       "path": ":root/div[1]/div[9]",
       "tag": "div",
-      "classes": "ctrl-section",
+      "classes": "ctrl-section ctrl-sep-wrapped",
       "style": {
         "display": "flex",
         "position": "relative",
@@ -1541,7 +1573,7 @@
     {
       "path": ":root/div[1]/div[10]",
       "tag": "div",
-      "classes": "ctrl-section ctrl-sep-wrapped",
+      "classes": "ctrl-section",
       "style": {
         "display": "flex",
         "position": "relative",
@@ -1998,7 +2030,7 @@
     {
       "path": ":root/div[1]/div[13]",
       "tag": "div",
-      "classes": "ctrl-section",
+      "classes": "ctrl-section ctrl-sep-wrapped",
       "style": {
         "display": "flex",
         "position": "relative",

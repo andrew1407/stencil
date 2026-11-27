@@ -2,6 +2,8 @@
 // Toast timings, margins and dust flights, private to the Notifications*.cpp TUs.
 #include "DisintegrateOverlay.hpp"
 #include "modalReveal.hpp"
+#include "../genie/GenieGhost.hpp"
+#include "../menu/popupSlide.hpp"   // POPUP_GENIE_MS, the browser's MENU_GENIE_MS a toast pours on
 
 #include <QEasingCurve>
 #include <QGraphicsOpacityEffect>
@@ -12,6 +14,7 @@
 #include <QWidget>
 
 #include <algorithm>
+#include <functional>
 
 namespace stencil::gui {
 
@@ -86,6 +89,32 @@ namespace stencil::gui {
     // No easing override: one curve drives travel AND alpha, and Linear/InCubic both grew a tail.
     clipToFree(overlay, host, freeLeft);
     return true;
+  }
+
+  // Sliding and Transition's stand-in for the cloud, at the same free left edge: Sliding pours the toast out of
+  // it and back into it (a Projects row's genie), Transition slides along it. Browser twin: notifications.js.
+  inline constexpr int TOAST_SLIDE_MS = 340;   // the entrance: browser hovers.css notifySlideIn 0.34s
+  inline constexpr int TOAST_LEAVE_MS = 260;   // the exit: notifications.js LEAVE_ANIM_MS, notifySlideLeave 0.26s
+  inline constexpr const char* EDGE_PROPERTY = "stencilToastEdge";   // its entrance slides from the edge
+  inline bool slidesToEdge() { return stencil::support::isSlideMotionOk() || stencil::support::isTransitionMotionOk(); }
+  // Just past the free area's left edge, where a sliding toast stands off screen.
+  inline QRect toastOffEdge(const QRect& r, int freeLeft) { return r.translated(freeLeft - r.right() - 1, 0); }
+
+  // Sliding's pour from or to a strip on the free edge, 80% of the toast's height (through a list row's 16px
+  // sliver it read as appearing from nothing); false when declined, and the caller slides. `done` on landing.
+  inline constexpr double TOAST_MOUTH = 0.8;
+  inline bool pourToast(QLabel* toast, QWidget* host, const QRect& at, bool in, int freeLeft, std::function<void()> done,
+                        QPointer<QWidget>* flown = nullptr) {
+    if (!stencil::support::isSlideMotionOk()) return false;
+    auto* fx = qobject_cast<QGraphicsOpacityEffect*>(toast->graphicsEffect());
+    if (fx) fx->setEnabled(false);   // photographed as it shows, not through its fade
+    const QPixmap shot = toast->grab();
+    if (fx) fx->setEnabled(true);
+    if (shot.isNull()) return false;
+    const int mouth = std::max(2, qRound(at.height() * TOAST_MOUTH));
+    const QRect edge(host->mapToGlobal(QPoint(freeLeft + 1, at.top() + (at.height() - mouth) / 2)), QSize(2, mouth));
+    return stencil::support::genie::fly(host, shot, QRect(host->mapToGlobal(at.topLeft()), at.size()), edge, in,
+                                        /*asWindow=*/false, std::move(done), stencil::support::POPUP_GENIE_MS, flown);
   }
 
 }  // namespace stencil::gui

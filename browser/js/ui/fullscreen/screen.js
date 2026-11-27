@@ -35,3 +35,25 @@ export const onScreenChange = (cb) => {
   d.addEventListener('fullscreenchange', fn);
   return () => d.removeEventListener('fullscreenchange', fn);
 };
+
+// An exit this long (ms) before the tab went behind was not the switch's: it settles nothing on the return.
+const TAB_SWITCH_MS = 1000;
+// The screen ending without us (`isOurs()`: the layer was on it), or the tab going behind on it, leaves via `leave`; a tab
+// switch shrinks the window meanwhile, so `onReturn(capture())` settles it once shown (user report: the frame sat far down).
+export const onScreenExit = ({ isOurs, capture, leave, onReturn }) => {
+  const d = doc();
+  let held = null, exitedAt = -Infinity;
+  const out = () => { held = capture(); exitedAt = Date.now(); leave(); };
+  const off = onScreenChange((full) => { if (!full && isOurs()) out(); });
+  const seen = () => {
+    if (d.hidden) {
+      if (isOurs()) out();
+      else if (Date.now() - exitedAt > TAB_SWITCH_MS) held = null;
+      return;
+    }
+    if (held && !isOurs()) onReturn(held);
+    held = null;
+  };
+  d?.addEventListener?.('visibilitychange', seen);
+  return () => { off(); d?.removeEventListener?.('visibilitychange', seen); };
+};

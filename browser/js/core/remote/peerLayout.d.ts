@@ -14,7 +14,7 @@ export declare const samePicture: (knownSig: string, rec: Parameters<typeof imag
 /** The server's originalHash for these bytes (SHA-256, lowercase hex); '' where WebCrypto is unavailable. */
 export declare const originalHashOf: (bytes: BufferSource) => Promise<string>;
 /** The signature with the original swapped for this editor's upload, the noted blank fill kept. */
-export declare const withOriginal: (sig: string, hash: string) => string;
+export declare const withOriginal: (sig: string, hash: string | null, blankColor?: string | null) => string;
 /** Adopts the layout in place — lines, filter, page, formulas, crop and turn — as one undo step when any
  * of them moved; false when it is invalid or names no crop rect (the caller reloads). */
 export declare const applyPeerLayout: (app: DrawingApp, layout: LayoutPayload,

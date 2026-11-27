@@ -116,6 +116,7 @@ namespace stencil::gui {
       notify->error("Load an image first");
       return;
     }
+    if (refused && refused()) return;
     // Existing lines: offer to KEEP them (browser Combine/Replace/Cancel, export/service.js #applyValidatedLayout).
     bool combine = false;
     if (!canvas->allLines().empty()) {

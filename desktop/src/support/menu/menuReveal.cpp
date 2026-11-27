@@ -13,6 +13,8 @@
 namespace stencil::support {
 
   namespace {
+    constexpr const char* MENU_BAR_REVEAL_NAME = "stencilMenuBarReveal";
+
     // A COMBO's motes leave from the caret at its right edge (browser dropdownMenu.js
     // dustPoint parity); everything else keeps its centre.
     // A menu's reveal is installed as it is built and picks dust, the Sliding pour or nothing as it
@@ -106,11 +108,17 @@ namespace stencil::support {
     if (bar.isNativeMenuBar()) return;   // natively drawn: nothing Qt-rendered to grab
     QPointer<QMenuBar> barGuard(&bar);
     QPointer<QMenu> menuGuard(&menu);
-    new MenuReveal(&menu, [barGuard, menuGuard] {
+    auto* reveal = new MenuReveal(&menu, [barGuard, menuGuard] {
       if (!barGuard || !menuGuard) return QCursor::pos();
       const QRect cell = barGuard->actionGeometry(menuGuard->menuAction());
       return cell.isValid() ? barGuard->mapToGlobal(cell.center()) : QCursor::pos();
     }, MENU_POPUP_DUST_MS);
+    reveal->setObjectName(QLatin1String(MENU_BAR_REVEAL_NAME));
+  }
+
+  void rearmMenuBarReveal(QMenu& menu, QMenuBar& bar) {
+    delete menu.findChild<QObject*>(QLatin1String(MENU_BAR_REVEAL_NAME), Qt::FindDirectChildrenOnly);
+    revealMenuBarMenu(menu, bar);
   }
 
   void revealMenuFrom(QMenu& menu, QWidget* anchor) {

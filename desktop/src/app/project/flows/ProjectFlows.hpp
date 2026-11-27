@@ -54,7 +54,13 @@ namespace stencil::gui {
     void wireProjectsRequests(ProjectsDialog& dlg, const std::function<bool()>& unsavedSession);
     void wireProjectsRemoval(ProjectsDialog& dlg, const std::function<bool()>& unsavedSession);
     void wireProjectsBlank(ProjectsDialog& dlg, const std::function<bool()>& unsavedSession);
+    // The editor emptied at once, as every programmatic caller needs (a plan's CLEAR, a delete, a pairing).
     void resetToBlankEditor();
+    // The user's own Clear or Close: the selected-line bar leaves first, then the picture; the window's
+    // close lands a clear still waiting (flushPendingClear).
+    void leaveToBlankEditor();
+    void flushPendingClear();
+    void clearCanvasPicture(bool reduced);   // the picture's exit and the canvas emptied
     // `version` is the one a link named: once the open lands, a newer one on the server reloads.
     void openServerProject(const QString& serverUrl, const QString& id, bool silent = false,
                            bool link = true, qint64 version = 0);
@@ -88,6 +94,9 @@ namespace stencil::gui {
     QString browserLaunchUrl(bool incognito, QString* err) const;
     void adoptServerLayoutMeta(const QJsonObject& layout);
     void eraseLocalProject(const QString& id);
+    // A project leaving this computer leaves a pairing's share with it: every guest is sent `deleted` (§6).
+    void unshareLocal(const QString& id);
+    void sweepExpiredProjects();
 
     // Browser modal.js.
     void openConnections();
@@ -125,8 +134,11 @@ namespace stencil::gui {
     // The server row's PUT, version-guarded with the meta retries; `saved` overrides "<what> saved".
     void putServerMeta(const QString& serverUrl, const QString& id, const QString& what, MetaPut put,
                        const QString& saved = {}, MetaLanded landed = {});
+    void detachEditor();
+
     ProjectHost& host;
     ProjectWindow& w;
+    std::function<void(bool now)> pendingClear;
   };
 
 }  // namespace stencil::gui

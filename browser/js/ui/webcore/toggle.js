@@ -11,15 +11,15 @@ import { paintWebcoreImage } from './image.js';
 // the skin points --accent at its own navy.
 const paintAccent = (doc, hex) => doc.documentElement.style.setProperty('--wc-focus', hex);
 
-// The preset the word sets, as aqua sets Blue.
-export const WEBCORE_ACCENT = 'grey';
+// The preset the word sets, as aqua sets Blue (config/webcore.json `look`).
+export const WEBCORE_ACCENT = WEBCORE.look.accent;
 
 let skinDark = false;
 
 export const webcoreSkin = createSkinSession({
   name: SKIN_NAME,
   // Still lines, a still interface and Gray: the user's own once the word is typed (desktop toggleSkin).
-  look: { motion: { mode: 'none', drawing: false }, accent: WEBCORE_ACCENT },
+  look: WEBCORE.look,
   offToast: OFF_TOAST,
   favicon: (hex) => pixelIconSvg('logo', 16, hex, skinDark),
   scene: { imageName: IMAGE_NAME, projectName: PROJECT_NAME, image: WEBCORE.image, wordLines,

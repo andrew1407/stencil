@@ -3,6 +3,7 @@
 // WebKit drops the activation across an await); a share is the Web Share API, a copy where it has none.
 import { notify } from '../../utils.js';
 import { pngOf } from './renderProject.js';
+import { copyText } from '../clipboard/text.js';
 
 const nav = () => globalThis.navigator ?? {};
 const itemWrites = () => typeof globalThis.ClipboardItem === 'function' && !!nav().clipboard?.write;
@@ -18,13 +19,13 @@ const settle = (work, label, what) => {
 };
 const attempt = (run) => { try { return Promise.resolve(run()); } catch (err) { return Promise.reject(err); } };
 
-export const copyText = (text, label = 'Copied to clipboard') => settle(attempt(() => {
+export const copyWithNotice = (text, label = 'Copied to clipboard') => settle(attempt(() => {
   const t = Promise.resolve(text);
   if (itemWrites()) {
     const blob = t.then((s) => new Blob([String(s)], { type: 'text/plain' }));
     return nav().clipboard.write([new globalThis.ClipboardItem({ 'text/plain': blob })]);
   }
-  return t.then((s) => nav().clipboard.writeText(String(s)));
+  return t.then(async (s) => { if (!(await copyText(String(s)))) throw new Error('the browser refused the clipboard'); });
 }), label, 'Copy');
 
 // The clipboard takes PNG everywhere; anything else is re-encoded through a canvas.
@@ -44,7 +45,7 @@ export const copyImage = (blob, label = 'Image copied to clipboard') => settle(a
   nav().clipboard.write([new globalThis.ClipboardItem({ 'image/png': Promise.resolve(blob).then(asPng) })])), label, 'Copy');
 
 export const shareLink = (url, title = 'Stencil') => {
-  if (typeof nav().share !== 'function') return copyText(url, 'Link copied — this browser has no share sheet');
+  if (typeof nav().share !== 'function') return copyWithNotice(url, 'Link copied — this browser has no share sheet');
   return settle(attempt(() => nav().share({ title, url })), 'Shared', 'Share');
 };
 

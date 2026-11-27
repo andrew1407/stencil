@@ -72,6 +72,7 @@ namespace stencil::gui {
     st->drawControl(QStyle::CE_ItemViewItem, &bg, p, o.widget);
 
     const bool remote = !idx.data(Qt::UserRole + 1).toString().isEmpty();
+    const QString paired = idx.data(PAIRED_ROLE).toString();
     const bool fileOrigin = idx.data(Qt::UserRole + 6).toBool();
     const bool current = idx.data(ACTIVE_ROLE).toBool();
     // Highlight = accent, Link = the accent-2 shade (--text-key) — theme.cpp buildQPalette.
@@ -90,11 +91,17 @@ namespace stencil::gui {
     if (skin) edge = ring = QColor();   // the skin's row is a plain white strip
     p->setRenderHint(QPainter::Antialiasing, true);
     p->setBrush(Qt::NoBrush);
+    // A paired host's: two thin gold lines a pixel apart (browser .project-paired), a server's one and a glow.
+    const bool twoLines = ring.isValid() && !paired.isEmpty();
     if (edge.isValid()) {   // DASHED, as the browser's .project-temp
       p->setPen(QPen(edge, 1, temp ? Qt::DashLine : Qt::SolidLine));
-      p->drawRoundedRect(QRectF(opt.rect).adjusted(1.5, 1.5, -1.5, -1.5), 8, 8);
+      const qreal in = twoLines ? 2.5 : 1.5;
+      p->drawRoundedRect(QRectF(opt.rect).adjusted(in, in, -in, -in), twoLines ? 7 : 8, twoLines ? 7 : 8);
     }
-    if (ring.isValid()) {
+    if (twoLines) {
+      p->setPen(QPen(GOLD_EDGE, 1));
+      p->drawRoundedRect(QRectF(opt.rect).adjusted(0.5, 0.5, -0.5, -0.5), 9, 9);
+    } else if (ring.isValid()) {
       p->setPen(QPen(ring, 1));
       p->drawRoundedRect(QRectF(opt.rect).adjusted(0.5, 0.5, -0.5, -0.5), 9, 9);
     }
@@ -146,11 +153,11 @@ namespace stencil::gui {
       // Origin line: server (gold) / .stencil (bronze) / computer (grey), plus the accent "(Current)".
       // The temporary row has none, and no "⋯" either.
       if (temp) { p->restore(); return; }
-      const QString gname = remote ? QStringLiteral("server")
+      const QString gname = !paired.isEmpty() ? QStringLiteral("peers") : remote ? QStringLiteral("server")
                                    : (fileOrigin ? QStringLiteral("file-text")
                                                  : QStringLiteral("monitor"));
       const QColor gcol = skin ? def : remote ? GOLD_EDGE : (fileOrigin ? BRONZE_EDGE : GREY_ORIGIN);
-      const QString gtext = remote ? idx.data(Qt::UserRole + 1).toString()
+      const QString gtext = !paired.isEmpty() ? paired : remote ? idx.data(Qt::UserRole + 1).toString()
                                    : (fileOrigin ? QStringLiteral(".stencil")
                                                  : QStringLiteral("computer"));
       if (hasIcon(gname)) {

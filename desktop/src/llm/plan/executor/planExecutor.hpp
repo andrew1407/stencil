@@ -25,6 +25,8 @@ namespace stencil::llm {
     virtual ~PlanTarget() = default;
 
     virtual bool hasImage() const = 0;
+    // Why this target takes no edit now, "" while it does: a script against it runs nothing and says so.
+    virtual QString editRefusal() const { return QString(); }
     // Gates the `frame` op (otherwise a plan-level error, §2).
     virtual bool isVideoInput() const { return false; }
     // Rotated-original px — the space crop rects live in.

@@ -27,6 +27,12 @@ export const takeEyeToggled = (i) => {
 
 // The body → the app of its latest render, which every listener reads.
 const appOf = new WeakMap();
+// One picker per host: the fullscreen list's copies of the body come and go, its field stays.
+const pickers = new WeakMap();
+const pickerOf = (host) => {
+  if (!pickers.has(host)) pickers.set(host, createSwatchPicker(host));
+  return pickers.get(host);
+};
 
 const wire = (body, host) => {
   const rowOf = (e) => e.target?.closest?.('tr.lines-row') || null;
@@ -40,7 +46,7 @@ const wire = (body, host) => {
     const again = pending?.idx === i && pending.cls === cls;
     clearTimeout(pending?.timer);
     pending = null;
-    picker ??= createSwatchPicker(host);
+    picker ??= pickerOf(host);
     const selects = prop === 'color';
     if (again) {
       if (selects) selectLineFromList(app, i);

@@ -48,11 +48,12 @@ COPY cli/ ./cli/
 # and the LLM prompt/registry/providers), so those files must be in the build context too.
 COPY common/config/ ./common/config/
 # Zig fetches the pinned stb_image dependency on demand (needs network). A musl target links
-# statically, as the release archives do.
-RUN cd cli && zig build -Doptimize=ReleaseFast -Dstrip=true -Dtarget="$(cat /zig-arch)-linux-musl"
+# statically, as the release archives do. -Dpair=false: this image drives the CLI headless, so the
+# console's WebRTC pairing (libdatachannel, usrsctp, libjuice, mbedTLS) is neither fetched nor linked.
+RUN cd cli && zig build -Doptimize=ReleaseFast -Dstrip=true -Dpair=false -Dtarget="$(cat /zig-arch)-linux-musl"
 
 # ---- Stage 2: build the .NET bot -------------------------------------------
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src/bot
 COPY bot/ ./
 # Separate stage, separate filesystem: the csproj files <EmbeddedResource> the same shared
@@ -71,7 +72,7 @@ RUN sh /buildFfmpeg.sh
 
 # ---- Stage 4: runtime ------------------------------------------------------
 # The published bot is framework-dependent and portable, so the Alpine runtime runs it as is.
-FROM mcr.microsoft.com/dotnet/runtime:10.0-alpine
+FROM mcr.microsoft.com/dotnet/runtime:11.0-alpine
 COPY --from=ffmpeg /opt/ffmpeg/bin/ /usr/local/bin/
 # FFmpeg's and dav1d's licences, sources and build flags (LGPL terms), beside the binaries.
 COPY --from=ffmpeg /opt/ffmpeg/share/licenses/ /usr/share/licenses/

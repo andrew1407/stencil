@@ -41,7 +41,7 @@ namespace stencil::gui {
     QPainter p(this);
     if (paintClip.isValid()) p.setClipRect(paintClip.translated(shift));
     p.setRenderHint(QPainter::SmoothPixmapTransform, true);
-    // `shift` is zero for a child layer; an escaped one draws host coords in its own.
+    // `shift` maps host coords into this layer: zero for a host-sized child.
     const QRectF box = picture.isValid() ? QRectF(picture.translated(shift))
                                           : QRectF(rect()).adjusted(pad, pad, -pad, -pad);
     if (box.width() <= 0 || box.height() <= 0) return;

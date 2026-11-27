@@ -13,6 +13,7 @@ import { createProjectWrapper } from './project.js';
 import { createSettingsFacade } from './settingsFacade.js';
 import { createProjectsApi } from './api/projectsApi.js';
 import { createConnectApi } from './api/connectApi.js';
+import { createPairApi } from './api/pairApi.js';
 import { createAssistantApi } from './api/assistantApi.js';
 import { createWindowsApi } from './api/windowsApi.js';
 import { createEditorActions } from './editorActions.js';
@@ -119,7 +120,7 @@ export const createStencil = (app) => {
   // members plus a setFacade, so their `return stencil` hands back the frozen proxy.
   const parts = [
     createProjectsApi({ app, makeProject, openedIds }),
-    createConnectApi({ app, connMgr }),
+    createConnectApi({ app, connMgr }), createPairApi({ app, guard }),
     createAssistantApi({ app, guard }),
     createWindowsApi(),
     createEditorActions({ app }),

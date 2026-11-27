@@ -57,8 +57,8 @@ namespace stencil::support {
                "QWidget#connRowExpired{border:1px solid %4;background:%5;}"
                "QWidget#connRow[selected=\"true\"],QWidget#connRowAdmin[selected=\"true\"],"
                "QWidget#connRowExpired[selected=\"true\"]{border-color:%6;background:%7;}"
-               "QWidget#connRow[hovered=\"true\"],QWidget#connRowAdmin[hovered=\"true\"],"
-               "QWidget#connRowExpired[hovered=\"true\"]{background:%7;}"
+               // An expired row keeps its amber wash under the pointer (browser .connect-expired outranks :hover).
+               "QWidget#connRow[hovered=\"true\"],QWidget#connRowAdmin[hovered=\"true\"]{background:%7;}"
                // Compact filled chrome: 31x25 matches the browser only BECAUSE the border is none; the content box
                // is pinned to the 15px glyph so the expired row's action is the same size.
                "QPushButton[rowAction=\"true\"]{background:%6;border:none;"

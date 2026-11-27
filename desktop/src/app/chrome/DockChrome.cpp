@@ -1,5 +1,8 @@
 #include "MainWindow.hpp"
 #include "DockChrome.hpp"
+#include <QDockWidget>
+#include <QLayout>
+#include "SelectedLineBar.hpp"
 #include "ToastStack.hpp"
 #include "mainWindowShared.hpp"
 #include "theme.hpp"
@@ -164,4 +167,38 @@ namespace stencil::gui {
     w.notify->toasts()->setBottomInset(bottom);
   }
 
+
+  void DockChrome::whenSelectedLineSettled(QObject* ctx, std::function<void()> done, std::function<void()> reopened) {
+    if (!barSlot) return done();
+    // DeleteWhenStopped: ended (the dock hidden), or cut short by a run of its own.
+    QObject::connect(barSlot, &QObject::destroyed, ctx, [this, ctx, done, reopened] {
+      if (selectedLineClosing()) return whenSelectedLineSettled(ctx, done, reopened);
+      if (!w.selectedLineDock || !w.selectedLineDock->isVisible()) return done();
+      if (reopened) reopened();
+    });
+  }
+
+  int DockChrome::selectedLineSpace() const {
+    QDockWidget* dock = w.selectedLineDock;
+    return dock && dock->isVisible() && !selectedLineClosing() ? dock->height() : 0;
+  }
+
+  void DockChrome::setInfoGap(bool on) {
+    if (QLayout* lay = w.tools.imageInfoHost ? w.tools.imageInfoHost->layout() : nullptr) {
+      const QMargins m = lay->contentsMargins();
+      lay->setContentsMargins(m.left(), on ? 8 : 0, m.right(), m.bottom());
+      lay->activate();   // the row stands at its new place on the frame the dock starts moving
+    }
+  }
+
+  // Qt's dock layout sizes a dock from its bar's hint, not the fixed height the bar asserts: a bar wrapped to two rows
+  // was cut to one, and back to a row left a gap (user report). So an open dock is held at the bar's own height.
+  int DockChrome::selectedLineFit() const { return w.selectedLineBar ? w.selectedLineBar->height() : 0; }
+
+  void DockChrome::fitSelectedLineDock() {
+    QDockWidget* dock = w.selectedLineDock;
+    const int want = selectedLineFit();
+    if (!dock || !dock->isVisible() || barSlot || want <= 0) return;
+    dock->setFixedHeight(want);
+  }
 }  // namespace stencil::gui

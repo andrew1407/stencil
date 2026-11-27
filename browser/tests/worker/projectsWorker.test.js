@@ -56,8 +56,12 @@ test('a tab that stops answering pings is dropped; one that answers stays; a tha
     crashed.deliver({ type: MSG.PONG, activeId: 'back', incognito: null });
     assert.equal(alive.last(MSG.TABCOUNT).count, 2);
     assert.deepEqual(alive.last(MSG.PEERS).activeIds, ['back']);
-    crashed.deliver({ type: MSG.BYE });
-    // Any other word from a dropped port is answered with a ping, so it PONGs its way back.
+    for (let i = 0; i < 4; i++) {
+      mock.timers.tick(10_000);
+      alive.deliver({ type: MSG.PONG, activeId: null, incognito: null });
+    }
+    assert.equal(alive.last(MSG.TABCOUNT).count, 1);
+    // Any other word from a port the sweep dropped is answered with a ping, so it PONGs its way back.
     const pings = crashed.sent.length;
     crashed.deliver({ type: MSG.ACTIVE, activeId: 'x' });
     assert.equal(crashed.sent.length, pings + 1);
@@ -69,4 +73,23 @@ test('a tab that stops answering pings is dropped; one that answers stays; a tha
     live.mock.restore();
     mock.timers.reset();
   }
+});
+
+test('a save a closing tab flushes after BYE is relayed, but the tab is never pinged back in', () => {
+  const closing = connect();
+  const other = connect();
+  closing.deliver({ type: MSG.ACTIVE, activeId: 'p1' });
+  closing.deliver({ type: MSG.BYE });
+  const pings = closing.sent.length;
+  closing.deliver({ type: MSG.PROJECTS_CHANGED, id: 'p1' });
+  assert.equal(closing.sent.length, pings, 'no ping invites the parted tab back');
+  assert.equal(other.last(MSG.PROJECTS_CHANGED).id, 'p1');
+  closing.deliver({ type: MSG.PONG, activeId: 'p1', incognito: null });
+  assert.deepEqual(other.last(MSG.TABCOUNT), { type: MSG.TABCOUNT, count: 1, youAreOnly: true });
+  assert.deepEqual(other.last(MSG.PEERS).activeIds, []);
+  // Back from the bfcache, its HELLO still rejoins.
+  closing.deliver({ type: MSG.HELLO, activeId: 'p1', incognito: null });
+  assert.equal(other.last(MSG.TABCOUNT).count, 2);
+  closing.deliver({ type: MSG.BYE });
+  other.deliver({ type: MSG.BYE });
 });

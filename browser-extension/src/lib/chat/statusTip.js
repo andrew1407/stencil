@@ -24,6 +24,7 @@ export const gearStatusRows = (probe, labels = {}) => {
 };
 
 export const gearTipFootText = (probe) => {
+  if (probe?.shared) return "The host's assistant answers here — its settings are the host's until it stops sharing";
   const lines = [];
   if (!probe || probe.provider === 'none' || probe.ok) { /* the table says it all */ }
   else {

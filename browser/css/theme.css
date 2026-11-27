@@ -42,6 +42,9 @@
     --text-label:     inherit;
     --text-muted:     #888;
     --section-title:  color-mix(in srgb, var(--text-main) 62%, transparent);
+    /* A settings window's section titles stand out over its rows: titles to the theme's far ink, rows a step back (user report). */
+    --settings-title: #000000;
+    --settings-label: #3a3a3a;
     /* A control's border is its own ink at a quarter: full and half read heavy (user report, twice). */
     --ui-outline:     color-mix(in srgb, var(--text-main) 25%, transparent);
     --text-info:      inherit;
@@ -134,6 +137,8 @@
     --text-label:     #cccccc;
     --text-muted:     #aaaaaa;
     --section-title:  color-mix(in srgb, var(--text-main) 62%, transparent);
+    --settings-title: #ffffff;
+    --settings-label: #c4c4c4;
     --text-info:      #cccccc;
     --text-coord-h3:  #cccccc;
     --text-sel-label: #e0b84a;

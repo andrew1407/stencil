@@ -1,5 +1,6 @@
 // The `#stencil=` hand-off payload: a server reference for a linked session (the receiver
 // re-fetches — no bytes, no token), else the inline image plus the full layout.
+import { isPairAddress } from '../../net/urlRules.js';
 import { resolveSource, portableSource } from '../project/store/projectSources.js';
 import { currentLayoutPayload } from '../project/meta/projectMeta.js';
 
@@ -46,7 +47,8 @@ export const openInLaunchPayloadResolved = async (app, opts = {}) => {
 export const openInLaunchPayload = (app, { incognito = false, id = null } = {}) => {
   if (id != null && id !== app.activeProjectId) return storedLaunchPayload(app, id, incognito);
   return launchPayload({
-    remote: app.remoteLink
+    // A pairing's address never leaves the machine (contracts/pair §7): its project goes inline, as a local one does.
+    remote: app.remoteLink && !isPairAddress(app.remoteLink.address)
       && { url: app.remoteLink.address, id: app.remoteLink.remoteId, version: app.remoteLink.version },
     dataUrl: app.imageDataUrl,
     name: `${app.imageBaseName || 'image'}.${app.imageExt || 'png'}`,

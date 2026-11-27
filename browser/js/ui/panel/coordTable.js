@@ -3,20 +3,21 @@ import { leaveThenRemove } from '../motion/enterLeave.js';
 import { buildCoordRow, reuseCoordRows, paintCoordRow, coordSizerRow } from './coordRows.js';
 import { makeTableWindow } from './tableWindow.js';
 import { setPointCoord, removePoint } from '../../core/line/editOps.js';
+// -1 is the stroke in progress; an index past the line set names nothing.
+const lineAt = (app, i) => (i === -1 ? app.currentLine : app.lines[i]);
 // The points table DOM + per-row interactions.
 export class CoordTable {
   #points = null;
   #lineIdx = -1;
-  #wiredBody = null;
+  #wired = new WeakSet();   // the live body and each fullscreen copy, wired once each
   #window = null;   // a long line's rows as a window (rowWindow.js)
+  #copyFocus = -1;   // the row a keyboard delete in the fullscreen copy left, focused once that copy is re-cloned
   // Pointer events land many times a frame; the rows are rewritten once a frame, newest points.
   #refreshSoon = perFrame((points, lineIdx) => {
     if (this.app.coordLineIdx === lineIdx) this.#refreshNow(points, lineIdx);
   });
 
-  constructor(app) {
-    this.app = app;
-  }
+  constructor(app) { this.app = app; }
 
   // A bare update() re-renders the line the table targets; points alone are listed against the
   // line that owns them, so a delete in the table always acts on the line it shows.
@@ -46,8 +47,6 @@ export class CoordTable {
     this.#capPanel();
   }
 
-
-
   #windowOf(body) {
     if (this.#window?.body !== body) {
       this.#window = makeTableWindow(body, { columns: 6, indexAttr: 'data-pt-idx',
@@ -64,11 +63,9 @@ export class CoordTable {
     if (row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
-  // -1 is the stroke in progress; an index past the line set names nothing.
   #target() {
-    const i = this.app.coordLineIdx;
-    const line = i === -1 ? this.app.currentLine : this.app.lines[i];
-    return line ? [line.points, i] : [null, -1];
+    const line = lineAt(this.app, this.app.coordLineIdx);
+    return line ? [line.points, this.app.coordLineIdx] : [null, -1];
   }
 
   #ownerOf(points) {
@@ -90,11 +87,18 @@ export class CoordTable {
     for (const row of rows) paintCoordRow(this.app, row, points[parseInt(row.dataset.ptIdx, 10)]);
   }
 
+  wireCopy(body) {   // the fullscreen list's copy (fullscreen/clones.js), re-cloned a frame after the live rows change
+    this.#wire(body);
+    const at = Math.min(this.#copyFocus, (this.#points?.length ?? 0) - 1);
+    this.#copyFocus = -1;
+    if (at >= 0) body?.querySelector?.(`tr[data-pt-idx="${at}"]`)?.focus?.();
+  }
+
   // One listener per event type on the body, not per row; mouseover/out stand in for the
   // rows' enter/leave, ignoring moves between cells of the same row.
   #wire(body) {
-    if (!body?.addEventListener || this.#wiredBody === body) return;
-    this.#wiredBody = body;
+    if (!body?.addEventListener || this.#wired.has(body)) return;
+    this.#wired.add(body);
     const rowOf = (e) => e.target?.closest?.('tr[data-pt-idx]') || null;
     const indexOf = (row) => parseInt(row.dataset.ptIdx, 10);
     const hover = (idx) => {
@@ -138,7 +142,8 @@ export class CoordTable {
       e.stopPropagation();
       const index = indexOf(row);
       removePoint(this.app, this.#lineIdx, index);
-      this.focusRowAfterRemoval(index);
+      if (body === this.app.coordinatesBody) this.focusRowAfterRemoval(index);
+      else this.#copyFocus = index;
     });
     body.addEventListener('dblclick', e => {
       const cell = e.target?.closest?.('.cell-px-x, .cell-px-y');
@@ -165,25 +170,19 @@ export class CoordTable {
 
     const commit = () => {
       const newVal = parseInt(inp.value, 10);
-      if (!isNaN(newVal)) {
-        setPointCoord(this.app, lineIdx, index, axis, newVal);
-      } else {
-        this.update(
-          lineIdx === -1 ? (this.app.currentLine ? this.app.currentLine.points : null) : (this.app.lines[lineIdx] ? this.app.lines[lineIdx].points : null),
-          lineIdx,
-        );
-      }
+      if (!isNaN(newVal)) { setPointCoord(this.app, lineIdx, index, axis, newVal); return; }
+      const line = lineAt(this.app, lineIdx);
+      this.update(line ? line.points : null, lineIdx);
     };
     inp.addEventListener('blur', commit);
     inp.addEventListener('keydown', ev => {
       if (ev.key === 'Enter') inp.blur();
-      if (ev.key === 'Escape')
-        cell.textContent = curVal;
+      if (ev.key === 'Escape') { ev.stopPropagation(); cell.textContent = curVal; }   // the editor's own: fullscreen stays up
       if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
         ev.preventDefault();
         const step = ev.shiftKey ? 10 : 1;
         inp.value = parseInt(inp.value, 10) + (ev.key === 'ArrowUp' ? step : -step);
-        const line = lineIdx === -1 ? this.app.currentLine : this.app.lines[lineIdx];
+        const line = lineAt(this.app, lineIdx);
         if (line && !isNaN(parseInt(inp.value, 10))) {
           line.points[index][axis] = parseInt(inp.value, 10);
           this.app.renderer.redraw();
@@ -220,8 +219,7 @@ export class CoordTable {
   }
 
   refreshCoordRow(ptIdx) {
-    const lineIdx = this.app.coordLineIdx;
-    const line = lineIdx === -1 ? this.app.currentLine : this.app.lines[lineIdx];
+    const line = lineAt(this.app, this.app.coordLineIdx);
     if (!line || ptIdx >= line.points.length) return;
     const row = this.app.coordinatesBody.querySelector(`tr[data-pt-idx="${ptIdx}"]`);
     if (row) paintCoordRow(this.app, row, line.points[ptIdx]);

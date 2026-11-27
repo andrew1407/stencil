@@ -1,0 +1,5 @@
+{
+  "_doc": "The about footer every app shows (the browser's and the desktop's Keyboard Shortcuts and Controls Info windows, the Chrome extension's settings page, `stencil --version`, the VS Code extension's About): the app's own version, read from that app's manifest, on the left, the DichES ecosystem Stencil belongs to in the middle, and a source code link to the repository, with a button that copies it, on the right.",
+  "ecosystem": "DichES",
+  "repository": "https://github.com/andrew1407/stencil"
+}

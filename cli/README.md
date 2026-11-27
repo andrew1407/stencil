@@ -1,6 +1,6 @@
 # Stencil — CLI (Zig)
 
-[![CLI version](https://img.shields.io/badge/cli-1.0.0-ec915c?logo=zig&logoColor=white)](CHANGELOG.md)
+[![CLI version](https://img.shields.io/badge/cli-1.1.0-ec915c?logo=zig&logoColor=white)](CHANGELOG.md)
 
 A small command-line image tool that wraps Stencil's shared C++ core for quick, headless
 image manipulation: load an image, video frame, or blank page, crop / rotate it, draw a
@@ -37,7 +37,9 @@ zig build bench           # opt-in benchmarks
 
 `scripts/tui_smoke.py` is a manual smoke check for the full-screen TUI in a pseudo-terminal.
 
-The first build fetches the `stb` image headers (network required once; cached afterwards).
+The first build fetches the `stb` image headers, and — for direct pairing — libdatachannel with
+its submodules and mbedTLS (network required once; cached afterwards). `zig build -Dpair=false`
+builds without pairing and fetches none of those.
 
 ### Docker
 
@@ -117,6 +119,7 @@ stencil [options] <output>
 | `--confine-output` | Refuse an output path that leaves the working directory (absolute, `~`-prefixed, or out through a symbolic link; `..` traversal is always refused). Off by default; the mcp and bot adapters pass it when forwarding model-chosen paths. |
 | `--strict-fetch` | Refuse loopback on every fetch of the run, not only on URLs read out of fetched content (also `STENCIL_FETCH_STRICT=1`). Off by default; the mcp and bot adapters set it, since their URLs are not the user's own. |
 | `-h, --help` | Show help |
+| `-v, --version` | Print `stencil <version>`, then the ecosystem and the source repository, on stdout |
 | `<output>` | Result path. A missing/unknown extension is filled in from the input format (`png`, `jpg`, `bmp`, `tga`). |
 
 `--input` and `--blank` are mutually exclusive.
@@ -351,6 +354,7 @@ monochrome.
 | `/disconnect [url]` · `/reconnect [url]` | Close one connection (or the latest) · re-establish one (or all), re-issuing the token and reviving the live feed. |
 | `/fetch <name> [url]` | Load a server project's image to keep editing. Bare lists what there is to fetch. Alias: `pull`. |
 | `/sync [on\|off]` | Live-editing mode for the active fetched project: your edits auto-upload (debounced) and a peer's saves auto-pull over the server's raw-TCP edit channel (skipped for `https://` servers). Local unsynced edits are never clobbered — you get a note to `/save` or `/fetch`. |
+| `/pair <step> [code]` | Co-edit with another Stencil — the browser app, the desktop app or another console — with no server between you (see [Pairing](#pairing)). Steps: `host`, `invite`, `accept <code>`, `join <code>`, `status`, `lead [on\|off]`, `chat [on\|off]`, `stun [url\|off]`, `turn [turn:host[:port] <username>\|off]`, `leave`. |
 | `/browser [url] [incognito]` | Open this session in the [browser app](../browser/README.md): a server project goes by reference, a local picture inline in the launch link (so it has to fit one; a big one is refused with the way round). The URL is the argument, else `STENCIL_BROWSER_URL`, else the app's default. Alias: `web`. |
 | `/desktop [sync] [incognito]` | Open this session in the [desktop app](../desktop/README.md): a server project by `stencil://` link, else written as `<name>.stencil` (the session's own project file when it has one) and opened through the OS, or through `STENCIL_DESKTOP=<binary>` when set (`incognito` for a local file needs it). `sync` links the file so edits here and there meet in it. Alias: `app`. |
 | `/desktopsync [file.stencil\|n\|off]` | Link a `.stencil` file both apps edit live: bare lists the files the desktop app has open (its state dir, or `STENCIL_STATE_DIR`), a number links one of them, a path links that file, `off` unlinks. Your edits are written at each prompt; a change the desktop wrote arrives as one undo step. Alias: `link`. |
@@ -366,6 +370,36 @@ monochrome.
 | `/drop` | Forget the working image entirely. Aliases: `close`, `forget`. |
 | `/help` | List the commands. Aliases: `?`, `h`. |
 | `/exit` | Leave console mode. Aliases: `quit`, `q`, **Ctrl-D**, **Ctrl-C** twice. |
+
+### Pairing
+
+Two sessions pair over WebRTC by trading two codes by hand (chat, mail, a note). One **hosts**:
+
+```text
+/blank 800 600 white      # or /upload a picture — the open one is what you share
+/pair invite              # hosts, then prints STENCIL-OFFER-1:… — send it to your guest
+/pair accept STENCIL-ANSWER-1:…   # their answer code; prints their verification code
+```
+
+One invite waits for its answer at a time; make the next once it is accepted or has expired.
+
+The other **joins**: `/pair join STENCIL-OFFER-1:…` prints the answer code to send back and a
+six-digit verification code. Both sides show the same code when no one sits between you —
+compare them. Once joined, the guest follows the host's open picture, and edits sync both ways as
+with `/sync on`; the host's projects list under `/projects`. A guest never replaces the host's
+picture or removes its video. `/pair leave` ends it, and what each side holds stays a plain local
+picture. Without a STUN server (`/pair stun stun:host:port`) the two must reach each other
+directly, as on one network. Where no direct path works, a TURN relay carries the link:
+`/pair turn turn:host:port <username>` asks for the password with nothing echoed and keeps the
+login in memory only, for this console's session or 12 hours at most; `/pair turn` shows it (never
+the password) and `/pair turn off` forgets it. Each side uses its own relay, if any, and a code
+never carries the login. Pairing needs the console, so the Windows build does not pair.
+
+`/pair chat on` shares the host's assistant chat: every guest sees its messages and answers, and a
+guest's `/prompt` goes to the host's assistant with the pictures it staged with `/upload` (PNG,
+JPEG or WebP). A guest saves each message's pictures in a `stencil-pair-chat` folder in the working
+directory and prints their paths. While the chat is shared, `/chat on` saves none of it with the
+project; it does again once `/pair chat off`.
 
 A bare command that needs arguments lists its options instead of failing. Prompts and
 messages go to **stderr**, so a `/save` to stdout-adjacent tooling stays clean. Before

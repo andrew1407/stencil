@@ -12,6 +12,7 @@ import { motionModeIcon } from '../lib/motionIcons.js';
 import { pinToWidestOption } from '../lib/highlight/fitWidest.js';
 import { wireScrollbarHover } from '../lib/control/scrollbarHover.js';
 import { pinSearchModeEl } from './pinsDom.js';
+import { installAboutFooter } from './about.js';
 import './appearance.js';
 import './general.js';
 import './llm.js';
@@ -24,6 +25,7 @@ installSkins(document);
 wireLogoHold(document.querySelector('.brand .logo-wrap'));
 wireTypedWords(document);
 installStencilFacade(window, document);
+installAboutFooter(document);
 
 // The native `title` waits ~1 s and never shows on a disabled control.
 initTooltips();

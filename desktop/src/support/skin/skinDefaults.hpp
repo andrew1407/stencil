@@ -1,0 +1,48 @@
+#pragma once
+// The look a skin's word stores (common/config/webcore.json, aqua.json `look`), read once from the qrc, and the
+// defaults a reset returns to: under the session skin, that look, else the app's own. Read when the reset lands,
+// so the skin on then decides. Browser twin: ui/skin/defaults.js.
+#include "../skinPrefs.hpp"
+#include "../theme/accentDefaults.hpp"
+
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QString>
+#include <optional>
+
+namespace stencil::support {
+
+  // The app's own (browser ui/motion/motionPrefs.js DEFAULT_MOTION_MODE / DEFAULT_DRAWING_ANIMATIONS).
+  inline constexpr char APP_MOTION[] = "particles";
+  inline constexpr bool APP_DRAWING = true;
+
+  // A word's look: its motion mode, its drawing switch (unset = left alone) and its preset accent.
+  struct SkinLook { QString motionMode; std::optional<bool> drawing; QString accent; };
+
+  inline SkinLook readSkinLook(const QString& path) {
+    QFile f(path);
+    const QJsonObject look = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object().value("look").toObject() : QJsonObject();
+    const QJsonObject motion = look.value("motion").toObject();
+    const QJsonValue drawing = motion.value("drawing");
+    return {motion.value("mode").toString(), drawing.isBool() ? std::optional<bool>(drawing.toBool()) : std::nullopt,
+            look.value("accent").toString()};
+  }
+
+  // WEBCORE's or AQUA's; any other skin stores none.
+  inline const SkinLook& skinLook(Skin s) {
+    static const SkinLook webcore = readSkinLook(QStringLiteral(":/config/webcore.json"));
+    static const SkinLook aqua = readSkinLook(QStringLiteral(":/config/aqua.json"));
+    static const SkinLook none;
+    return s == Skin::WEBCORE ? webcore : s == Skin::AQUA ? aqua : none;
+  }
+
+  struct SkinDefaults { QString motionMode; bool drawing; QString accent; };
+
+  inline SkinDefaults skinDefaults(Skin s = skin()) {
+    if (s == Skin::DEFAULT) return {APP_MOTION, APP_DRAWING, gui::DEFAULT_ACCENT_KEY};
+    const SkinLook& l = skinLook(s);
+    return {l.motionMode, l.drawing.value_or(APP_DRAWING), l.accent};
+  }
+
+}  // namespace stencil::support

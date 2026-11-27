@@ -1,0 +1,4216 @@
+{
+  "$doc": "Responder vectors for contracts/pair/pair-contract.md §6: each case starts from `seed` on a fresh responder with one guest holding a minted token. Schema: _schema.md.",
+  "seed": [
+    {
+      "record": {
+        "id": "p1",
+        "name": "Shared",
+        "createdAt": 1000,
+        "updatedAt": 2000,
+        "version": 3,
+        "hasImage": true,
+        "imageW": 4,
+        "imageH": 3,
+        "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81"
+      },
+      "layout": {
+        "lines": []
+      },
+      "files": {
+        "original": {
+          "ext": "png",
+          "bodyHex": "010203"
+        }
+      }
+    },
+    {
+      "record": {
+        "id": "p2",
+        "name": "Other",
+        "createdAt": 1500,
+        "updatedAt": 1500,
+        "version": 0,
+        "hasImage": false,
+        "imageW": 0,
+        "imageH": 0
+      },
+      "layout": null,
+      "files": {}
+    },
+    {
+      "record": {
+        "id": "p9",
+        "name": "Never shared",
+        "createdAt": 1200,
+        "updatedAt": 1200,
+        "version": 0,
+        "hasImage": true,
+        "imageW": 1,
+        "imageH": 1
+      },
+      "layout": null,
+      "files": {
+        "original": {
+          "ext": "png",
+          "bodyHex": "0a0b0c"
+        }
+      },
+      "shared": false
+    }
+  ],
+  "cases": [
+    {
+      "name": "token-mint",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/auth/token",
+            "auth": "none",
+            "json": {}
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "token": "$token",
+              "expiresAt": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "unauthorized",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects",
+            "auth": "none"
+          },
+          "expect": {
+            "status": 401,
+            "json": {
+              "code": "unauthorized",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects",
+            "auth": "wrong"
+          },
+          "expect": {
+            "status": 401,
+            "json": {
+              "code": "unauthorized"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "list",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "nextCursor": "$absent",
+              "projects": [
+                {
+                  "id": "p1",
+                  "name": "Shared",
+                  "version": 3,
+                  "hasImage": true,
+                  "layout": "$absent"
+                },
+                {
+                  "id": "p2",
+                  "name": "Other",
+                  "version": 0,
+                  "hasImage": false,
+                  "layout": "$absent"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "get",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 200,
+            "headers": {
+              "etag": "\"v3\""
+            },
+            "json": {
+              "project": {
+                "id": "p1",
+                "version": 3,
+                "imageW": 4,
+                "layout": "$absent"
+              },
+              "layout": {
+                "lines": []
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p2"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "project": {
+                "id": "p2",
+                "version": 0
+              },
+              "layout": "$absent"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "if-none-match",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1",
+            "headers": {
+              "if-none-match": "\"v3\""
+            }
+          },
+          "expect": {
+            "status": 304,
+            "headers": {
+              "etag": "\"v3\""
+            },
+            "bodyHex": ""
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1",
+            "headers": {
+              "if-none-match": "W/\"v2\", \"v9\""
+            }
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "project": {
+                "version": 3
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "get-unknown",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/zzz"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/..%2Fp1"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "put",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "layout": {
+                "lines": [
+                  {
+                    "a": 1
+                  }
+                ]
+              },
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "id": "p1",
+              "name": "Shared",
+              "version": 4,
+              "layout": "$absent"
+            }
+          },
+          "events": [
+            {
+              "type": "project-event",
+              "event": "updated",
+              "project": {
+                "id": "p1",
+                "version": 4,
+                "layout": "$absent"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "project": {
+                "version": 4
+              },
+              "layout": {
+                "lines": [
+                  {
+                    "a": 1
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "put-stale",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "layout": {
+                "lines": []
+              },
+              "version": 2
+            }
+          },
+          "expect": {
+            "status": 409,
+            "json": {
+              "code": "conflict"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "name": "x"
+            }
+          },
+          "expect": {
+            "status": 409,
+            "json": {
+              "code": "conflict"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "project": {
+                "version": 3,
+                "name": "Shared"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "put-patch",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "name": "Renamed",
+              "color": "#ff0000",
+              "keywords": [
+                "a"
+              ],
+              "description": "d",
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "name": "Renamed",
+              "color": "#ff0000",
+              "keywords": [
+                "a"
+              ],
+              "description": "d",
+              "version": 4
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "keywords": [],
+              "description": "",
+              "version": 4
+            }
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "name": "Renamed",
+              "keywords": "$absent",
+              "description": "$absent",
+              "version": 5
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "layout": {
+                "lines": []
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "put-bad-body",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "bodyHex": "7b7b",
+            "headers": {
+              "content-type": "application/json"
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/zzz",
+            "json": {
+              "version": 0
+            }
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "create",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "New",
+              "hasImage": false
+            }
+          },
+          "expect": {
+            "status": 201,
+            "json": {
+              "id": "$string",
+              "name": "New",
+              "version": 0,
+              "hasImage": false
+            }
+          },
+          "events": [
+            {
+              "type": "project-event",
+              "event": "created",
+              "project": {
+                "name": "New",
+                "version": 0
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "projects": [
+                {
+                  "name": "New"
+                },
+                {
+                  "id": "p1"
+                },
+                {
+                  "id": "p2"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "delete-refused",
+      "steps": [
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 403,
+            "json": {
+              "code": "forbidden"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 200
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-get",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1/files/original"
+          },
+          "expect": {
+            "status": 200,
+            "headers": {
+              "content-type": "image/png"
+            },
+            "bodyHex": "010203"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1/files/result"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1/files/bogus"
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/zzz/files/original"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-post-original",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p2/files/original",
+            "query": "ext=png&w=5&h=6",
+            "bodyHex": "0a0b"
+          },
+          "expect": {
+            "status": 201,
+            "json": {
+              "path": "$string",
+              "w": 5,
+              "h": 6,
+              "originalHash": "bea0b72e71bfe7f15a88c25305bf96a9681e34d3aabe0c9a1b7093cb32d8ff05"
+            }
+          },
+          "events": [
+            {
+              "type": "project-event",
+              "event": "updated",
+              "project": {
+                "id": "p2",
+                "version": 1,
+                "hasImage": true
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p2"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "project": {
+                "hasImage": true,
+                "imageW": 5,
+                "imageH": 6,
+                "version": 1,
+                "originalHash": "bea0b72e71bfe7f15a88c25305bf96a9681e34d3aabe0c9a1b7093cb32d8ff05"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p2/files/original"
+          },
+          "expect": {
+            "status": 200,
+            "headers": {
+              "content-type": "image/png"
+            },
+            "bodyHex": "0a0b"
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-post-result",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p1/files/result",
+            "query": "ext=jpg&w=4&h=3",
+            "bodyHex": "ff"
+          },
+          "expect": {
+            "status": 201,
+            "json": {
+              "w": 4,
+              "h": 3,
+              "originalHash": "$absent"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "project": {
+                "hasResult": true,
+                "version": 4,
+                "imageW": 4
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1/files/result"
+          },
+          "expect": {
+            "status": 200,
+            "headers": {
+              "content-type": "image/jpeg"
+            },
+            "bodyHex": "ff"
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-bad-size",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p1/files/result",
+            "query": "ext=png&w=x",
+            "bodyHex": "ff"
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p1/files/result",
+            "query": "ext=png&w=70000&h=1",
+            "bodyHex": "ff"
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest"
+            }
+          },
+          "events": []
+        }
+      ]
+    },
+    {
+      "name": "file-bad-ext",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p2/files/original",
+            "query": "ext=svg%2Bxml&w=1&h=1",
+            "bodyHex": "0a"
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p2/files/original",
+            "query": "ext=__proto__",
+            "bodyHex": "0a"
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p2/files/original",
+            "query": "ext=abcdefghi",
+            "bodyHex": "0a"
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p2/files/original",
+            "query": "ext=..%2Fx",
+            "bodyHex": "0a"
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p2/files/result",
+            "query": "ext=.PNG",
+            "bodyHex": "0a"
+          },
+          "expect": {
+            "status": 201,
+            "json": {
+              "path": "p2/result.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "token-max-per-link",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/auth/token",
+            "auth": "none"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "token": "$token"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/auth/token",
+            "auth": "none"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "token": "$token"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/auth/token",
+            "auth": "none"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "token": "$token"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/auth/token",
+            "auth": "none"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "token": "$token"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects"
+          },
+          "expect": {
+            "status": 401,
+            "json": {
+              "code": "unauthorized"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-chat-and-delete",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p1/files/chat",
+            "query": "ext=json",
+            "bodyHex": "7b226d223a317d"
+          },
+          "expect": {
+            "status": 201
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1/files/chat"
+          },
+          "expect": {
+            "status": 200,
+            "headers": {
+              "content-type": "application/json"
+            },
+            "bodyHex": "7b226d223a317d"
+          }
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p1/files/chat"
+          },
+          "expect": {
+            "status": 204,
+            "bodyHex": ""
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1/files/chat"
+          },
+          "expect": {
+            "status": 404
+          }
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p1/files/variant8"
+          },
+          "expect": {
+            "status": 204
+          }
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p1/files/original"
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p1/files/variant9"
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "guest-replace-and-video-refused",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p1/files/original",
+            "query": "ext=png&w=5&h=6",
+            "bodyHex": "0a0b"
+          },
+          "expect": {
+            "status": 403,
+            "json": {
+              "code": "forbidden"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "project": {
+                "version": 3,
+                "imageW": 4,
+                "imageH": 3
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1/files/original"
+          },
+          "expect": {
+            "status": 200,
+            "bodyHex": "010203"
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p1/files/video",
+            "query": "ext=mp4",
+            "bodyHex": "0c0d"
+          },
+          "expect": {
+            "status": 201
+          }
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p1/files/video"
+          },
+          "expect": {
+            "status": 403,
+            "json": {
+              "code": "forbidden"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1/files/video"
+          },
+          "expect": {
+            "status": 200,
+            "bodyHex": "0c0d"
+          }
+        }
+      ]
+    },
+    {
+      "name": "guest-first-picture-on-claimed-image",
+      "seed": [
+        {
+          "record": {
+            "id": "p3",
+            "name": "Claimed",
+            "createdAt": 1000,
+            "updatedAt": 1000,
+            "version": 0,
+            "hasImage": true,
+            "imageW": 5,
+            "imageH": 6
+          },
+          "layout": null,
+          "files": {}
+        }
+      ],
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p3/files/original",
+            "query": "ext=png&w=5&h=6",
+            "bodyHex": "0a0b"
+          },
+          "expect": {
+            "status": 201,
+            "json": {
+              "w": 5,
+              "h": 6
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p3/files/original",
+            "query": "ext=png&w=5&h=6",
+            "bodyHex": "0c0d"
+          },
+          "expect": {
+            "status": 403,
+            "json": {
+              "code": "forbidden"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p3/files/original"
+          },
+          "expect": {
+            "status": 200,
+            "bodyHex": "0a0b"
+          }
+        }
+      ]
+    },
+    {
+      "name": "llm",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/llm/info"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/llm/chat",
+            "json": {
+              "messages": []
+            }
+          },
+          "expect": {
+            "status": 503,
+            "json": {
+              "code": "llmDisabled"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "chat-not-shared",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "hello"
+            }
+          },
+          "expect": {
+            "status": 409,
+            "json": {
+              "code": "chatOff"
+            }
+          },
+          "events": []
+        }
+      ]
+    },
+    {
+      "name": "chat-not-shared-viewer",
+      "access": "view",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "hello"
+            }
+          },
+          "expect": {
+            "status": 409,
+            "json": {
+              "code": "chatOff"
+            }
+          },
+          "events": []
+        }
+      ]
+    },
+    {
+      "name": "unknown-routes",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/auth/session"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/nope"
+          },
+          "expect": {
+            "status": 404
+          }
+        },
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 404
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1/files/original/x"
+          },
+          "expect": {
+            "status": 404
+          }
+        }
+      ]
+    },
+    {
+      "name": "unshare",
+      "steps": [
+        {
+          "unshare": "p1",
+          "events": [
+            {
+              "type": "project-event",
+              "event": "deleted",
+              "project": {
+                "id": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 404
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "projects": [
+                {
+                  "id": "p2"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "guest-projects-capped",
+      "caps": {
+        "maxGuestProjects": 1
+      },
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "First"
+            }
+          },
+          "expect": {
+            "status": 201,
+            "json": {
+              "name": "First",
+              "version": 0
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "Second"
+            }
+          },
+          "expect": {
+            "status": 507,
+            "json": {
+              "code": "internal",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "projects": [
+                {},
+                {},
+                {}
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "guest-file-bytes-capped",
+      "caps": {
+        "maxGuestBytes": 1000
+      },
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p2/files/result",
+            "query": "ext=png&w=1&h=1",
+            "bodyHex": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab"
+          },
+          "expect": {
+            "status": 201
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p2/files/result",
+            "query": "ext=png&w=1&h=1",
+            "bodyHex": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+          },
+          "expect": {
+            "status": 201
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p2/files/variant1",
+            "query": "ext=png",
+            "bodyHex": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"
+          },
+          "expect": {
+            "status": 507,
+            "json": {
+              "code": "internal"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p2/files/variant1"
+          },
+          "expect": {
+            "status": 404
+          }
+        }
+      ]
+    },
+    {
+      "name": "guest-json-bytes-capped",
+      "caps": {
+        "maxGuestBytes": 4096
+      },
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "version": 3,
+              "name": "Renamed"
+            }
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "version": 4,
+              "name": "Renamed"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "version": 4,
+              "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            }
+          },
+          "expect": {
+            "status": 507,
+            "json": {
+              "code": "internal"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "project": {
+                "version": 4,
+                "description": "$absent"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "viewer-reads-only",
+      "access": "view",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "projects": [
+                {
+                  "id": "p1"
+                },
+                {
+                  "id": "p2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "project": {
+                "id": "p1",
+                "version": 3
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1/files/original"
+          },
+          "expect": {
+            "status": 200,
+            "bodyHex": "010203"
+          }
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "name": "Renamed",
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 403,
+            "json": {
+              "code": "forbidden",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "New"
+            }
+          },
+          "expect": {
+            "status": 403,
+            "json": {
+              "code": "forbidden",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p2/files/original",
+            "query": "ext=png&w=4&h=3",
+            "bodyHex": "010203"
+          },
+          "expect": {
+            "status": 403,
+            "json": {
+              "code": "forbidden",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p1/files/chat",
+            "query": "ext=json",
+            "bodyHex": "7b7d"
+          },
+          "expect": {
+            "status": 403,
+            "json": {
+              "code": "forbidden",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p1/files/chat"
+          },
+          "expect": {
+            "status": 403,
+            "json": {
+              "code": "forbidden",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 403,
+            "json": {
+              "code": "forbidden",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "project": {
+                "id": "p1",
+                "name": "Shared",
+                "version": 3
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "access-changes-midway",
+      "steps": [
+        {
+          "access": "view"
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "name": "Viewed",
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 403,
+            "json": {
+              "code": "forbidden",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "access": "edit"
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "name": "Edited",
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "name": "Edited",
+              "version": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "create-wrong-type",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": 5
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "A",
+              "keywords": "x"
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "A",
+              "keywords": [
+                "a",
+                1
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "A",
+              "hasImage": "yes"
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "A",
+              "imageW": 70000
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "A",
+              "imageH": 1.5
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "A",
+              "imageW": -1
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "A",
+              "description": {}
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "projects": [
+                {},
+                {}
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "create-null-field-is-absent",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "N",
+              "description": null,
+              "keywords": null,
+              "imageW": null
+            }
+          },
+          "expect": {
+            "status": 201,
+            "json": {
+              "name": "N",
+              "version": 0,
+              "description": "$absent",
+              "keywords": "$absent",
+              "imageW": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "update-wrong-type",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "description": {},
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "keywords": [
+                1
+              ],
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "name": [
+                "Shared"
+              ],
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "blankColor": 7,
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 200,
+            "headers": {
+              "etag": "\"v3\""
+            },
+            "json": {
+              "project": {
+                "name": "Shared",
+                "version": 3,
+                "description": "$absent",
+                "keywords": "$absent"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "create-record-too-large",
+      "caps": {
+        "maxRecordBytes": 300
+      },
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "A",
+              "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "projects": [
+                {},
+                {}
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "update-record-too-large",
+      "caps": {
+        "maxRecordBytes": 300
+      },
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 200,
+            "headers": {
+              "etag": "\"v3\""
+            },
+            "json": {
+              "project": {
+                "name": "Shared",
+                "version": 3,
+                "description": "$absent",
+                "keywords": "$absent"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "description": "short",
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "version": 4,
+              "description": "short"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "chat-shared-accepts",
+      "steps": [
+        {
+          "chat": true
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "hello"
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "chat": false
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "hello"
+            }
+          },
+          "expect": {
+            "status": 409,
+            "json": {
+              "code": "chatOff",
+              "message": "$string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "chat-viewer-accepts",
+      "access": "view",
+      "steps": [
+        {
+          "chat": true
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "may I?"
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "name": "Mine",
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 403,
+            "json": {
+              "code": "forbidden",
+              "message": "$string"
+            }
+          },
+          "events": []
+        }
+      ]
+    },
+    {
+      "name": "chat-bad-text",
+      "steps": [
+        {
+          "chat": true
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": ""
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "  \t\r\n"
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": 5
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": null
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {}
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "bodyHex": "7b"
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "chat-length-in-code-points",
+      "caps": {
+        "maxChatChars": 4,
+        "maxChatPendingPerGuest": 8
+      },
+      "steps": [
+        {
+          "chat": true
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "😀😀😀😀"
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "😀😀😀😀😀"
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "  abcd \n"
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": " "
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "chat-waits-capped",
+      "caps": {
+        "maxChatPending": 2
+      },
+      "steps": [
+        {
+          "chat": true
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "q"
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "q"
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "q"
+            }
+          },
+          "expect": {
+            "status": 429,
+            "json": {
+              "code": "rateLimited",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "q"
+            }
+          },
+          "expect": {
+            "status": 429,
+            "json": {
+              "code": "rateLimited",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "chat": false
+        },
+        {
+          "chat": true
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "q"
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "expires-at-whole-ms",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "expiresAt": 1.5,
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "expiresAt": 9007199254740992,
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "expiresAt": "soon",
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 200,
+            "headers": {
+              "etag": "\"v3\""
+            },
+            "json": {
+              "project": {
+                "version": 3,
+                "expiresAt": "$absent"
+              }
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "expiresAt": 2000,
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "version": 4,
+              "expiresAt": 2000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "chat-images-accepted",
+      "caps": {
+        "maxChatPendingPerGuest": 8
+      },
+      "steps": [
+        {
+          "chat": true
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+                },
+                {
+                  "type": "image/jpeg",
+                  "data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj//wAARCABkASwDASIAAhEBAxEB"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "  ",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "padded",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCCAA=="
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "chat-images-refused",
+      "steps": [
+        {
+          "chat": true
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "x",
+              "images": [
+                {
+                  "type": "image/gif",
+                  "data": "R0lGODlhAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "x",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "R0lGODlhAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "x",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "***not base64***"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "x",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+                },
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+                },
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+                },
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+                },
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+                },
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+                },
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+                },
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+                },
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+                },
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "x",
+              "images": "pic"
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "x",
+              "images": [
+                {
+                  "type": "image/png"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "",
+              "images": []
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "x",
+              "images": null
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "x",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCCAA"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "chat-image-too-large",
+      "caps": {
+        "maxChatImageBytes": 16
+      },
+      "steps": [
+        {
+          "chat": true
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "x",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "chat-image-route",
+      "access": "view",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/pair/chat/images/abcd1234"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "chat": true
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "a viewer's picture",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/pair/chat/images/abcd1234"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/pair/chat/images/NOT-AN-ID"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/pair/chat/images/x/y"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound",
+              "message": "$string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "never-shared-every-route",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p9"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p9",
+            "headers": {
+              "if-none-match": "\"v0\""
+            }
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p9",
+            "json": {
+              "version": 0,
+              "name": "Taken"
+            }
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p9"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p9/files/original"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p9/files/original",
+            "query": "ext=png&w=1&h=1",
+            "bodyHex": "010203"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p9/files/variant1",
+            "query": "ext=png",
+            "bodyHex": "010203"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p9/files/video"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p9/files/original"
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "projects": [
+                {
+                  "id": "p1"
+                },
+                {
+                  "id": "p2"
+                }
+              ]
+            }
+          },
+          "events": []
+        }
+      ]
+    },
+    {
+      "name": "unshared-every-route",
+      "steps": [
+        {
+          "unshare": "p1",
+          "events": [
+            {
+              "type": "project-event",
+              "event": "deleted",
+              "project": {
+                "id": "p1"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1",
+            "headers": {
+              "if-none-match": "\"v0\""
+            }
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "version": 0,
+              "name": "Taken"
+            }
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p1"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1/files/original"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p1/files/original",
+            "query": "ext=png&w=1&h=1",
+            "bodyHex": "010203"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p1/files/variant1",
+            "query": "ext=png",
+            "bodyHex": "010203"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p1/files/video"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p1/files/original"
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "projects": [
+                {
+                  "id": "p2"
+                }
+              ]
+            }
+          },
+          "events": []
+        }
+      ]
+    },
+    {
+      "name": "never-shared-viewer",
+      "access": "view",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p9"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p9/files/original"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p9",
+            "json": {
+              "version": 0,
+              "name": "Taken"
+            }
+          },
+          "expect": {
+            "status": 403,
+            "json": {
+              "code": "forbidden"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p9/files/original",
+            "query": "ext=png&w=1&h=1",
+            "bodyHex": "010203"
+          },
+          "expect": {
+            "status": 403,
+            "json": {
+              "code": "forbidden"
+            }
+          },
+          "events": []
+        }
+      ]
+    },
+    {
+      "name": "body-depth-capped",
+      "caps": {
+        "maxJsonDepth": 3
+      },
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "Deep",
+              "x": [
+                [
+                  1
+                ]
+              ]
+            }
+          },
+          "expect": {
+            "status": 201,
+            "json": {
+              "name": "Deep"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "Deeper",
+              "x": [
+                [
+                  [
+                    1
+                  ]
+                ]
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "invalid JSON body"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "version": 3,
+              "name": "x",
+              "x": {
+                "a": {
+                  "b": [
+                    1
+                  ]
+                }
+              }
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "invalid JSON body"
+            }
+          },
+          "events": []
+        },
+        {
+          "chat": true
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "q",
+              "x": [
+                [
+                  [
+                    1
+                  ]
+                ]
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "invalid JSON body"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "q",
+              "x": [
+                [
+                  1
+                ]
+              ]
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "body-depth-over-default-cap",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "bodyHex": "7b226e616d65223a2244656570222c2278223a5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d7d",
+            "headers": {
+              "content-type": "application/json"
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "invalid JSON body"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "bodyHex": "7b226e616d65223a2244656570222c2278223a5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d7d",
+            "headers": {
+              "content-type": "application/json"
+            }
+          },
+          "expect": {
+            "status": 201,
+            "json": {
+              "name": "Deep"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "chat-not-json",
+      "steps": [
+        {
+          "chat": true
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "bodyHex": "7b",
+            "headers": {
+              "content-type": "application/json"
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "invalid JSON body"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": []
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "invalid JSON body"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "chat-waits-capped-per-guest",
+      "steps": [
+        {
+          "chat": true
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "q"
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "q"
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "q"
+            }
+          },
+          "expect": {
+            "status": 429,
+            "json": {
+              "code": "rateLimited",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "chat": false
+        },
+        {
+          "chat": true
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "q"
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "chat-image-size",
+      "caps": {
+        "maxChatPendingPerGuest": 8
+      },
+      "steps": [
+        {
+          "chat": true
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAIAAAABgACAYAAAAAAAAA"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAIAEAAAABCAYAAAAAAAAA"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAACABCAYAAAAAAAAA"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAIAAAACAACAYAAAAAAAAA"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAAAAAABCAYAAAAAAAAA"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEWAAAAAEAAAABCAYAAAAAAAAA"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUg=="
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/jpeg",
+                  "data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj//xAATAAAAAAAAAAAAAAAAAAAAAAD/wgARCALQBQADASIAAhEBAxEB"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/jpeg",
+                  "data": "/9j/zAAEABH/wQARCAAJABEDASIAAhEBAxEB"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/jpeg",
+                  "data": "/9j/4AAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/jpeg",
+                  "data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj//2Q=="
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/webp",
+                  "data": "UklGRhkAAABXRUJQVlA4TA0AAAAvP8ALAAAAAAAAAAAA"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/webp",
+                  "data": "UklGRh4AAABXRUJQVlA4IBIAAABQAQCdASpAADAAAAAAAAAAAAA="
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/webp",
+                  "data": "UklGRhYAAABXRUJQVlA4WAoAAAAAAAAA/x8A/xcA"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/webp",
+                  "data": "UklGRhYAAABXRUJQVlA4WAoAAAAAAAAAACAAAAAA"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/webp",
+                  "data": "UklGRh4AAABXRUJQVlA4IBIAAABQAQAAAABAADAAAAAAAAAAAAA="
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/webp",
+                  "data": "UklGRhoAAABXRUJQQUxQSA4AAAAAAAAAAAAAAAAAAAAAAA=="
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "chat-image-size-capped",
+      "caps": {
+        "maxChatImageSide": 2,
+        "maxChatImagePixels": 3
+      },
+      "steps": [
+        {
+          "chat": true
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAACCAYAAAAAAAAA"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 202,
+            "json": {}
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAAAAAAAA"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "look",
+              "images": [
+                {
+                  "type": "image/png",
+                  "data": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAABCAYAAAAAAAAA"
+                }
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "path-escape-malformed",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/%+F"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/%-1"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1%G0"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1%"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1%4"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1%",
+            "json": {
+              "version": 3,
+              "name": "x"
+            }
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/%+F",
+            "auth": "none"
+          },
+          "expect": {
+            "status": 404,
+            "json": {
+              "code": "notFound"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p%31"
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "project": {
+                "id": "p1"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "record-side-capped",
+      "caps": {
+        "maxRecordSide": 100
+      },
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p2/files/original",
+            "query": "ext=png&w=100&h=100",
+            "bodyHex": "010203"
+          },
+          "expect": {
+            "status": 201,
+            "json": {
+              "w": 100,
+              "h": 100
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p2/files/result",
+            "query": "ext=png&w=101&h=1",
+            "bodyHex": "01"
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "Big",
+              "imageW": 101
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "Fits",
+              "imageW": 100,
+              "imageH": 0
+            }
+          },
+          "expect": {
+            "status": 201,
+            "json": {
+              "imageW": 100
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

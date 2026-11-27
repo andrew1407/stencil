@@ -3,6 +3,7 @@
 #include "ModalBackdrop.hpp"
 #include "ChatSessionController.hpp"
 #include "Notifications.hpp"
+#include "PairController.hpp"
 #include "PlanAwait.hpp"
 #include <QCheckBox>
 #include <QComboBox>
@@ -62,6 +63,7 @@ namespace stencil::gui {
     }
     // A linked .stencil save still inside its debounce lands now; a layout push pending or in
     // flight holds the close until its PUT settles, as the baked result does below.
+    projectHost.flows.flushPendingClear();   // a Clear still waiting on the bar's leave is the state to keep
     if (stencilSync && stencilSync->autosavePending()) stencilSync->flushAutosave();
     if (remoteSync && remoteSync->holdCloseForPush([self = QPointer<MainWindow>(this)] {
           if (self) self->close();
@@ -78,6 +80,8 @@ namespace stencil::gui {
       hide();
       return;
     }
+    // A pairing ends first, so the shared project the editor holds is saved locally below.
+    if (pairing) pairing->leave();
     // The chat dock rides along but resets on boot (session-transient); incognito never writes
     // (persistSettings).
     settings.windowState = QString::fromLatin1(editor->saveState(TOOLBAR_LAYOUT_VERSION).toBase64());
@@ -97,27 +101,24 @@ namespace stencil::gui {
       applySettings(pinned, persist);
       return;
     }
-    // Re-probe the provider only when its config moved; the live-apply dialog routes every click
-    // through here.
+    // Re-probe the provider only when its config moved: the live-apply dialog routes every click here.
     const bool llmChanged = settings.llmProvider != s.llmProvider
         || settings.llmBaseUrl != s.llmBaseUrl || settings.llmModel != s.llmModel
         || settings.llmApiKey != s.llmApiKey || settings.llmServerUrl != s.llmServerUrl;
     // A theme the user chooses ends a skin's forced one; a motion switch the user moves ends its override.
     if (s.themeMode != settings.themeMode) support::clearForcedDark();
     const bool channelMoved = s.notifyChannel != settings.notifyChannel;
-    const bool motionMoved = s.motionMode != settings.motionMode
-        || s.drawingAnimations != settings.drawingAnimations;
+    const bool motionMoved = s.motionMode != settings.motionMode || s.drawingAnimations != settings.drawingAnimations;
     settings = s;
     settings.motionSpeed = support::clampMotionSpeed(s.motionSpeed);
     support::setMotionSpeed(settings.motionSpeed);
-    settings.consoleSpeed = support::clampConsoleSpeed(s.consoleSpeed);
-    support::setConsoleSpeed(settings.consoleSpeed);
-    // Motion first: every animation asks these switches (support/modal/modalReveal.hpp), the dialog's
-    // own closing flight included.
+    support::setConsoleSpeed(settings.consoleSpeed = support::clampConsoleSpeed(s.consoleSpeed));
+    if (stencil::net::pair::setNewGuestAccess(s.pairAccess))   // one choice for the process: every window's Pairing follows it
+      for (MainWindow* each : SiblingWindows::windows()) if (each->pairing) emit each->pairing->changed();
+    // Motion first: every animation asks these switches, the dialog's own closing flight included.
     support::setMotionMode(support::motionModeFromKey(s.motionMode));
     support::setDrawingAnimations(s.drawingAnimations);
-    const bool collapse = support::multiWindow() && !s.multiWindow;
-    const bool spread = !support::multiWindow() && s.multiWindow;
+    const bool collapse = support::multiWindow() && !s.multiWindow, spread = !support::multiWindow() && s.multiWindow;
     support::setMultiWindow(s.multiWindow);
     if (collapse) parts.popoverGestures.collapseToOneWindow();
     if (spread) parts.popoverGestures.setWindowsSideBySide(true);
@@ -198,6 +199,7 @@ namespace stencil::gui {
     if (tools.filterColorBtn) tools.filterColorBtn->setVisible(s.imageFilter == "custom");
     canvas->setImageFilter(s.imageFilter, tools.filterColorValue);
     if (chatDock && llmChanged) chatSession->refreshLlmStatus();  // re-describe + re-probe the AI provider
+    parts.menuBuilder.placeMenuBar(persist);   // before the theme pass, whose macOS retint reads it
     applyTheme();
     if (persist) persistSettings();
   }

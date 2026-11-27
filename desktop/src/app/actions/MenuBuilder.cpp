@@ -23,7 +23,7 @@ namespace stencil::gui {
     file->addAction(w.acts.rotateRight);
     file->addAction(w.acts.saveSession);
     file->addSeparator();
-    file->addAction(w.acts.quit);
+    file->addActions({w.acts.closeWindow, w.acts.quit});
     support::revealMenuBarMenu(*file, *w.menuBar());
 
     auto* edit = w.menuBar()->addMenu("&Edit");
@@ -126,7 +126,7 @@ namespace stencil::gui {
 
     auto* project = w.menuBar()->addMenu("P&roject");
     project->addAction(w.acts.projects);
-    project->addAction(w.acts.connect);
+    project->addActions({w.acts.connect, w.acts.pair});
     project->addAction(w.acts.newProject);
     project->addAction(w.acts.saveProject);
     project->addAction(w.acts.clearProject);

@@ -9,6 +9,7 @@
 #include "keySeq.hpp"
 #include "InfoDialog.hpp"
 #include "Notifications.hpp"
+#include "ChatSessionController.hpp"
 #include "ShortcutsDialog.hpp"
 #include "OpenInTargetsDialog.hpp"
 #include "ChatDock.hpp"
@@ -25,6 +26,8 @@ namespace stencil::gui {
   }
 
   void SettingsDialogs::openAssistantSettingsFrom(QWidget* anchor, const QRect& anchorRect) {
+    // While a paired host's assistant answers here (§6c) its settings are the host's: there are none to open.
+    if (const QString why = w.chatSession ? w.chatSession->assistantLock() : QString(); !why.isEmpty()) return w.notify->info(why);
     // The WINDOW, whichever door opened it: exec() centres a dialog on its parent's window, and the
     // outside-press catcher covers only that window, so a floating chat is never the parent.
     AssistantSettingsDialog dlg(w.settings, &w);
@@ -50,6 +53,7 @@ namespace stencil::gui {
 
   void SettingsDialogs::openInfo() {
     InfoDialog dlg(&w);
+    QObject::connect(&dlg, &InfoDialog::toast, &w, [this](const QString& text, bool fail) { fail ? w.notify->error(text) : w.notify->success(text); });
     w.execMaybePopover(dlg, w.acts.info);   // the controls/shortcuts window grows out of its icon too
   }
 
@@ -72,6 +76,7 @@ namespace stencil::gui {
                      [this] { w.notify->success(QStringLiteral("Hotkeys reset to defaults")); });
     QObject::connect(&dlg, &ShortcutsDialog::conflict, &w,
                      [this](const QString& msg) { w.notify->error(msg); });
+    QObject::connect(&dlg, &ShortcutsDialog::toast, &w, [this](const QString& text, bool fail) { fail ? w.notify->error(text) : w.notify->success(text); });
     w.execMaybePopover(dlg, w.acts.shortcuts);   // grows out of its icon too
   }
 

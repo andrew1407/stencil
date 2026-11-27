@@ -21,8 +21,9 @@
 namespace stencil::gui {
 
   namespace {
-    // The pointer reaching or pressing the switch photographs the other theme once the loop is
-    // idle, so the drag that may follow opens its lens at once; leaving drops the photograph.
+    // A rest on the switch, or a press, photographs the other theme so a drag opens its lens at once; not on a pass,
+    // whose restyle and grab stalled a toolbar sweep (user report): a drag before the rest photographs on demand.
+    constexpr int PRIME_REST_MS = 300;
     class LensPrimer : public QObject {
      public:
       LensPrimer(QObject* button, std::function<void()> prime, std::function<void()> forget)
@@ -33,7 +34,8 @@ namespace stencil::gui {
 
      protected:
       bool eventFilter(QObject*, QEvent* e) override {
-        if (e->type() == QEvent::Enter || e->type() == QEvent::MouseButtonPress) idle.start(0);
+        if (e->type() == QEvent::Enter) idle.start(PRIME_REST_MS);
+        if (e->type() == QEvent::MouseButtonPress) idle.start(0);
         if (e->type() == QEvent::Leave) { idle.stop(); forget(); }
         return false;
       }

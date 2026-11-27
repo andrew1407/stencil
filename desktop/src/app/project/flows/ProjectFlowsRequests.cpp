@@ -1,6 +1,8 @@
 // The Projects window's stay-open requests: the dialog confirms in place, the window acts and
 // repaints it — clear all, remove, rename, expiry, "Open in", the copy menu.
 #include "SharedState.hpp"
+#include "PairController.hpp"
+#include "PairTarget.hpp"
 #include "SiblingWindows.hpp"
 #include "MainWindow.hpp"
 #include "displayName.hpp"
@@ -28,6 +30,7 @@ namespace stencil::gui {
     QObject::connect(&dlg, &ProjectsDialog::clearAllRequested, w.window, [this, &dlg, unsavedSession] {
       const int n = static_cast<int>(host.projectList.size());
       const bool hadActive = !host.activeProjectId.isEmpty();
+      for (const Project& p : std::vector<Project>(host.projectList)) unshareLocal(QString::fromStdString(p.meta.id));
       host.projectList.clear();
       if (hadActive) resetToBlankEditor();   // the open one went with them
       SharedState::instance().saveProjects(w.window);
@@ -73,6 +76,14 @@ namespace stencil::gui {
   void ProjectFlows::wireProjectsRequests(ProjectsDialog& dlg,
                                           const std::function<bool()>& unsavedSession) {
     wireProjectsRemoval(dlg, unsavedSession);
+    // A paired guest's rows offer its host (contracts/pair §6a), for as long as it is one: a pairing
+    // that ends or begins under the open list gives each row its own place back.
+    dlg.setPair(pairTarget::projectsPair(w.pairing.get()));
+    if (w.pairing)
+      QObject::connect(w.pairing.get(), &PairController::changed, &dlg, [this, &dlg, unsavedSession] {
+        if (dlg.setPair(pairTarget::projectsPair(w.pairing.get())))
+          dlg.setProjects(host.projectList, unsavedSession(), host.incognito);
+      });
     // Inline rename: same stay-open pattern.
     QObject::connect(&dlg, &ProjectsDialog::renameRequested, w.window,
                      [this, &dlg](const QString& id, const QString& name) {

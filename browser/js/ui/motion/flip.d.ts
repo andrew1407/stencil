@@ -13,3 +13,5 @@ export declare function flipFrom(el: HTMLElement | null | undefined, from: Clien
 /** Glide `el` from `from` by its real geometry, held fixed for the flight; call after the layout change. */
 export declare function glideFrom(el: HTMLElement | null | undefined, from: ClientBox | DOMRect | null | undefined,
   opts?: { ms?: number; activeClass?: string }): void;
+/** Cut a glide short where it stands: the box is back in flow at once. */
+export declare function endGlide(el: HTMLElement | null | undefined): void;

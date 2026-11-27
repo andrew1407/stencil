@@ -125,7 +125,8 @@ namespace stencil::gui {
   }
 
   void ConsoleHost::onThemeApplied() {
-    if (window && window->builtForWebcore() != support::isWebcore()) rebuildWindowForSkin();
+    // A popover holds the window in its loop: it rebuilds once handed back (openConsolePopover).
+    if (window && window->isWindow() && window->builtForWebcore() != support::isWebcore()) rebuildWindowForSkin();
     else if (window) window->repaintAll();
     if (stage && stage->isOpen()) stage->onThemeChanged();
   }

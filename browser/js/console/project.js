@@ -8,6 +8,9 @@ import { parseDuration } from '../core/parse/durationParser.js';
 import { normalizeHex } from '../core/settings/accents.js';
 import { publish, EVENTS } from '../eventBus/appBus.js';
 import { splitKeywords, str } from './coerce.js';
+import { gateWrites } from './shell/gate.js';
+import { HOST_OWNS } from '../net/pair/links.js';
+import { assertEditable } from '../core/app/viewerLock.js';
 
 export const DURATION_HELP = [
   'stencil.expire(spec) — set when the active project expires, from a duration:',
@@ -16,6 +19,19 @@ export const DURATION_HELP = [
   "  keep forever:  'off' · 'never' · 'none'",
   'Called with no argument this prints these formats; with one it applies the expiry.',
 ].join('\n');
+
+// A guest's stand-in for its host's project, or the host's project its editor shows: only the host removes it.
+const hostOwned = (app, id, active) => {
+  const p = app.pairing;
+  if (!p || p.state.role !== 'guest') return false;
+  return p.links.hosts(id) || (active && !!app.remoteLink?.address && app.remoteLink.address === p.state.address);
+};
+
+// The members that write what a shared project carries: a viewer guest's script reaches none of them on its
+// host's project (pair contract §6b), judged by the link that write would ride.
+const SHARED_WRITES = ['name', 'color', 'description', 'keywords', 'blankColor', 'addKeywords', 'removeKeywords'];
+const viewerGated = (app, project, isActive, meta) => gateWrites(project, SHARED_WRITES,
+  () => assertEditable(app, (isActive() && app.remoteLink) || app.pairing?.links?.withLink(meta() || { id: project.id }) || meta()));
 
 export const createProjectWrapper = ({ app, guard, openedIds }) => {
   // ── Project ──
@@ -176,7 +192,7 @@ export const createProjectWrapper = ({ app, guard, openedIds }) => {
       open() { if (id != null) app.projectTransfer.switchToProject(id); return project; },
       // Permanently remove this project (an incognito editor can't be removed — close() it).
       remove() {
-        if (incognito) throw new Error('Cannot remove an incognito editor — use close()');
+        if (incognito || hostOwned(app, id, isActive())) throw new Error(incognito ? 'Cannot remove an incognito editor — use close()' : HOST_OWNS);
         app.projectTransfer.removeProject(id);
         return null;
       },
@@ -197,7 +213,7 @@ export const createProjectWrapper = ({ app, guard, openedIds }) => {
         return app.projectTransfer.copyProjectToServer(id, address, opts);
       },
     };
-    project = guard(project);   // reassign so chained returns hand back the guarded proxy
+    project = guard(viewerGated(app, project, isActive, meta));   // reassign so chained returns hand back the guarded proxy
     return project;
   };
 

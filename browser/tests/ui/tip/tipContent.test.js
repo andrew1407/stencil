@@ -4,7 +4,7 @@
 // bullets, hints and the muted disabled-reason note. The extension's port runs the same cases.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseTip, renderTip, keysHtml, highlightKeys, isKeyCombo } from '../../../js/ui/tip/content.js';
+import { parseTip, renderTip, keysHtml, highlightKeys, isKeyCombo, STATUS_MARK } from '../../../js/ui/tip/content.js';
 import { TIP_SHOW_DELAY_MS } from '../../../js/ui/motion.js';
 import { COMPONENTS_CSS } from '../../helpers/css.js';
 import { installTooltipPage } from '../../helpers/tooltipRig.js';
@@ -121,6 +121,13 @@ test('the disabled-reason line composeControlTitle appends renders as the note',
   assert.deepEqual(tip.keys, ['Alt+R']);
   assert.deepEqual(tip.blocks, [{ kind: 'note', text: 'Add an image first' }]);
   assert.match(renderTip('Crop image\n— add an image first'), /<div class="tip-note">Add an image first<\/div>/);
+});
+
+test('a STATUS_MARK line is a status: bold and gold, its mark gone', () => {
+  const tip = parseTip(`Pairing\n${STATUS_MARK}Set up as a host`);
+  assert.deepEqual(tip.blocks, [{ kind: 'status', text: 'Set up as a host' }]);
+  assert.match(renderTip(`Pairing\n${STATUS_MARK}Connected as a client`), /<div class="tip-status">Connected as a client<\/div>/);
+  assert.match(COMPONENTS_CSS, /\.tip-status \{[^}]*color: var\(--remote-gold[^}]*font-weight: 700/);
 });
 
 test('a combo appended after a multi-line body still becomes the heading\'s keycap', () => {

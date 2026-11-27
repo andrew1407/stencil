@@ -146,6 +146,31 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY(win.fs.active && win.fs.inWindow);
     win.parts.view.toggleFullscreen();
   }
+
+  // In fullscreen the selected-line bar still comes and goes as it does docked: its space eases open from
+  // nothing and shut again (browser fullscreen/selectionBar.js, where the overlay used to snap: user report).
+  void theSelectedLineBarStillEasesInAndOutInFullscreen() {
+    const auto motion = withMotion();
+    MainWindow win(nullptr, false);
+    win.resize(1000, 760);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    CanvasWidget* canvas = openLoaded(win);
+    QTRY_VERIFY_WITH_TIMEOUT(canvas->hasImage(), 5000);
+    stencil::core::Line line;
+    line.points = {{20, 20}, {80, 80}};
+    canvas->setLines({line});
+    win.acts.fullscreenWindow->trigger();
+    QVERIFY(win.fs.active);
+    canvas->selectLineByIndex(0);
+    QTRY_VERIFY_WITH_TIMEOUT(win.selectedLineDock->isVisible(), 2000);
+    QVERIFY2(win.selectedLineDock->height() < 20, "its space opens from nothing");
+    QTRY_COMPARE_WITH_TIMEOUT(win.selectedLineDock->maximumHeight(), win.selectedLineBar->height(), 2000);
+    canvas->deselect();
+    QVERIFY2(win.selectedLineDock->isVisible(), "it holds its space while it shuts");
+    QTRY_VERIFY_WITH_TIMEOUT(!win.selectedLineDock->isVisible(), 2000);
+    win.acts.fullscreenWindow->trigger();
+  }
 };
 
 QTEST_MAIN(MainWindowGuiTest)

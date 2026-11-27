@@ -66,11 +66,16 @@ namespace stencil::gui {
     // Qt re-sends ToolTip while the pointer wanders inside one control; only an
     // appearance (first show, new owner, new content) may re-shake.
     const bool isAppearing = !isVisible() || closing || owner != this->owner || wrapped != body->text();
-    // A sweep hands over: the old tip leaves into its control, the new one enters from its own.
+    // A sweep hands over: the old tip leaves into its control, the new one enters from its own. Faster than an
+    // entrance, a flight and a shake per control piled up and lagged the tip (user report): it re-points as it stands.
     const bool isSwitching = isVisible() && !closing && this->owner && owner != this->owner;
-    if (isSwitching && !support::motionReduced() && !dust(false) && hasNonDustMotion()) support::dismissTip(*this, this->owner);
-    const bool isEntering = isAppearing && (owner != this->owner || (!isRepointable() && !isWarm()));
-    settleShake();
+    const bool isRushed = isSwitching && isRushing();
+    if (isSwitching && !isRushed && !support::motionReduced() && !dust(false) && hasNonDustMotion()) support::dismissTip(*this, this->owner);
+    const bool isEntering = !isRushed && isAppearing && (owner != this->owner || (!isRepointable() && !isWarm()));
+    if (isRushed) placeHold = QDeadlineTimer(0);
+    // Qt re-sends ToolTip while the pointer rests: only an appearance stills the caps, or that repeat cancelled the
+    // nudge a rushed tip queued for its rest (user report).
+    if (isAppearing) settleShake();
     this->owner = owner;
     body->setTip(wrapped);
     setMinimumSize(0, 0);   // sized to this text alone: no earlier tip's flight may leave its size as a floor
@@ -87,7 +92,7 @@ namespace stencil::gui {
       setWindowOpacity(from);
       show();
       raise();
-      if (isAppearing && !isSwitching) {
+      if ((isAppearing && !isSwitching) || isRushed) {
         support::dropPopupGhosts(*this);
         if (!isEntering && dustFx) { dustFx->deleteLater(); dustFx.clear(); }
       }
@@ -109,12 +114,15 @@ namespace stencil::gui {
         fade->setEndValue(1.0);
       }
       if (!wasSlid) fade->start();
+      settling = isRushed ? QDeadlineTimer(support::motionMs(REST_MS)) : isEntering ? placeHold : settling;
     }
     // The keycap nudge waits for the gather, the pour or the grow: a shake on a tip not yet seen is lost.
     if (isEntering && hasKeycaps(rich)) {
       if (wasDusted) getShakeDelay()->start(support::motionMs(DUST_IN_MS));
       else if (wasSlid) getShakeDelay()->start(support::motionMs(flightMs));
       else shakeKeys();
+    } else if (isRushed && hasKeycaps(rich)) {
+      getShakeDelay()->start(support::motionMs(REST_MS));
     }
   }
 

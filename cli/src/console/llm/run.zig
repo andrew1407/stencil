@@ -12,10 +12,13 @@ const config = @import("config.zig");
 const attach = @import("attach.zig");
 const plan = @import("plan.zig");
 const key = @import("key.zig");
+const pairChat = @import("../handlers/pair/chat.zig");
+const guestTurn = @import("../handlers/pair/guestTurn.zig");
+const pictures_only = @import("../handlers/pair/pictures.zig").pictures_only;
 const resolveServerAuth = config.resolveServerAuth;
 const consoleContext = config.consoleContext;
 const promptImageB64 = attach.promptImageB64;
-const attachmentB64 = attach.attachmentB64;
+const uploadsB64 = attach.uploadsB64;
 const edgeMapB64 = attach.edgeMapB64;
 const runPlanOutcome = plan.runPlanOutcome;
 
@@ -26,22 +29,23 @@ pub fn doPrompt(session: *Session, io: std.Io, arg: []const u8) !void {
 /// One `/prompt` turn; true when the model answered and its plan ran (the one-shot's exit status).
 pub fn promptTurn(session: *Session, io: std.Io, arg: []const u8) !bool {
     const typed = std.mem.trim(u8, arg, " \t");
-    if (typed.len == 0) {
+    if (typed.len == 0 and session.pair.turn_pictures.len == 0) {
         logo.err("prompt needs text — e.g. '/prompt rotate this left and make it b&w'\n", .{});
         return false;
     }
+    if (pairChat.turnBegin(session, typed)) return true;
     const gpa = session.gpa;
-    // The turn owns this upload set: whatever happens, the next /upload starts a new one.
-    defer session.consumeAttachments();
-    // §10 clearChat is deferred to the END of the turn: a defer runs on every exit, after
-    // the continuation round has settled.
-    defer finishChatClear(session);
+    // The turn owns this upload set; a guest's (§6c) leaves it staged for the host's own next message.
+    const guest = pairChat.byGuest(session);
+    defer if (!guest) session.consumeAttachments();
+    defer finishChatClear(session); // §10: at the END of the turn, after any continuation round
+    defer pairChat.turnEnd(session); // §6c: an answer that never came settles too
     // Contract §11.4: "2" or "1,3" answers the last ask card by number, expanded to the option LABELS
     // every other surface sends. Anything else is an ordinary prompt and simply drops the card.
     var answer_buf: ?[]u8 = null;
     defer if (answer_buf) |b| gpa.free(b);
     const text = blk: {
-        if (session.ask_options.len == 0) break :blk typed;
+        if (session.ask_options.len == 0 or guest) break :blk if (typed.len == 0) pictures_only else typed; // the host's card is the host's to answer
         const resolved = try llm.resolveAskAnswer(gpa, session.ask_options, session.ask_multi, typed);
         session.clearAsk();
         if (resolved) |r| {
@@ -75,12 +79,15 @@ pub fn promptTurn(session: *Session, io: std.Io, arg: []const u8) !bool {
     // tokens), the active project, and each server's project names (best-effort fetch).
     var ctx_arena = std.heap.ArenaAllocator.init(gpa);
     defer ctx_arena.deinit();
-    const console_ctx: []const u8 = consoleContext(session, ctx_arena.allocator(), true) catch "";
+    const ctx_made = if (guest) config.guestContext(session, ctx_arena.allocator()) else consoleContext(session, ctx_arena.allocator(), true);
+    const console_ctx: []const u8 = ctx_made catch "";
     var round: usize = 0;
     while (round < 2) : (round += 1) {
+        if (guest and guestTurn.stopped(session)) return false; // §6c: nothing more is asked for a sender gone
         // Attach the working image for vision (all three providers take images per the
         // contract); over the cap it is skipped with a note, never downscaled.
-        const b64: ?[]const u8 = if (session.hasImage()) try promptImageB64(session) else null;
+        // §6c: a guest's turn sees no picture of the host's but the shared project open in the editor.
+        const b64: ?[]const u8 = if (session.hasImage() and (!guest or guestTurn.showsShared(session))) try promptImageB64(session) else null;
         // §7 edge map: the working snapshot through the core contour filter rides as a SECOND image,
         // current turn only. Dropped with the snapshot, or alone when only it is over the cap.
         var edge_b64: ?[]u8 = null;
@@ -91,28 +98,13 @@ pub fn promptTurn(session: *Session, io: std.Io, arg: []const u8) !bool {
         defer imgs.deinit(gpa);
         if (b64) |w| try imgs.append(gpa, w);
         if (edge_b64) |e| try imgs.append(gpa, e);
-        // §2.1: this turn's uploads ride after the working snapshot in upload order — what an `image` op
-        // indexes. One that cannot attach drops the whole set rather than shifting that numbering.
         var att_b64: std.ArrayList([]u8) = .empty;
         defer {
             for (att_b64.items) |x| gpa.free(x);
             att_b64.deinit(gpa);
         }
-        if (session.attachments.items.len > 1) {
-            try att_b64.ensureTotalCapacity(gpa, session.attachments.items.len); // an encoded one is always held
-            for (session.attachments.items) |at| {
-                const enc = try attachmentB64(gpa, at, llm.max_image_bytes);
-                if (enc) |e| {
-                    att_b64.appendAssumeCapacity(e);
-                } else {
-                    logo.note("'{s}' could not be attached — sending this turn's uploads as one image\n", .{at.label});
-                    for (att_b64.items) |x| gpa.free(x);
-                    att_b64.clearRetainingCapacity();
-                    break;
-                }
-            }
-            for (att_b64.items) |e| try imgs.append(gpa, e);
-        }
+        try uploadsB64(session, &att_b64); // a guest's turn sends its own pictures, never the host's uploads
+        for (att_b64.items) |e| try imgs.append(gpa, e);
         // The suffix: console context always, plus the §7 edge-map sentence when it rides.
         const suffix: []u8 = if (edge_b64 != null and console_ctx.len != 0)
             try std.mem.join(gpa, "\n\n", &.{ console_ctx, llm.edge_map_suffix })
@@ -136,14 +128,17 @@ pub fn promptTurn(session: *Session, io: std.Io, arg: []const u8) !bool {
         const history: []const llm.Turn = if (session.chat_on) session.chat_history.items else &.{};
         var req = try llm.buildRequestWithSystem(gpa, cfg, llm.consoleSystemPrompt(), turn_text, imgs.items, server_url, server_token, history, suffix);
         defer req.deinit(gpa);
-        const posted = llm.postJson(gpa, io, &req, promptWaiter(session, &spin));
+        var watch = guestTurn.Watch{ .session = session, .io = io, .inner = promptWaiter(session, &spin) };
+        const posted = llm.postJson(gpa, io, &req, if (guest) watch.waiter() else watch.inner);
         spin.stop();
         const body = posted catch |e| {
             // §5: a missing anthropic key fails the turn, and the person is asked for it.
             if (e == error.LlmDisabled and cfg.provider == .anthropic and req.api_key == null) try key.askAgain(session, io, cfg);
+            if (guest) _ = guestTurn.stopped(session);
             return false; // message printed
         };
         defer gpa.free(body);
+        if (guest and guestTurn.stopped(session)) return false;
 
         const extracted = try llm.extractReply(gpa, cfg.provider, body);
         defer extracted.deinit(gpa);

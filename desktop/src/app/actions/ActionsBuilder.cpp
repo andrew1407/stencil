@@ -2,6 +2,8 @@
 #include "ProjectTitleController.hpp"
 #include "ActionsBuilder.hpp"
 #include "keySeq.hpp"
+#include "PairController.hpp"
+#include "tipContent.hpp"
 
 // MainWindow's action set: newAction() and buildActions()'s phase chain; the other phases are the MainWindowActions*.cpp siblings.
 
@@ -22,15 +24,47 @@ namespace stencil::gui {
     createCoreActions();
     createDataActions();
     createFullscreenWindowAction();
+    createCloseWindowAction();
+    createPairActions();
     wireActionHandlers();
     mapHotkeyActions();
     setActionTooltips();
+  }
+
+  // Direct pairing (app/pair/): by code over WebRTC.
+  void ActionsBuilder::createPairActions() {
+    w.acts.pair = newAction("Pairing…", w.keys.value("openPair", "Ctrl+Alt+P"));
+    w.keys.actions["openPair"] = w.acts.pair;
+    // Checked = hosting or joined (browser ui/pair/buttons.js): a ghost until then, and the tip's second line
+    // says which side this device is.
+    w.acts.pair->setCheckable(true);
+    const auto lit = [this] {
+      const PairController::State s = w.pairing ? w.pairing->state() : PairController::State{};
+      const bool host = s.status == QLatin1String("hosting");
+      const bool live = host || s.status == QLatin1String("joined");
+      // A guest's line says what the host lets it do (contracts/pair §6b).
+      const QString guest = QStringLiteral("Connected as a client · ") + (s.access == QLatin1String("view") ? "viewer" : "editor");
+      const QString role = !live ? QString() : QStringLiteral("\n") + STATUS_MARK + (host ? QStringLiteral("Set up as a host") : guest);
+      w.acts.pair->setChecked(live);
+      w.setActionTip(w.acts.pair, QStringLiteral("Pairing — co-edit with another Stencil directly, no server") + role);
+    };
+    // A click toggles a checkable action; the pairing, not the click, decides.
+    QObject::connect(w.acts.pair, &QAction::triggered, &w, [this, lit] { lit(); w.openPairDialog(); });
+    // A guest's access moving (contracts/pair §6b) locks or frees the editor at once.
+    if (w.pairing) QObject::connect(w.pairing.get(), &PairController::changed, &w, [this, lit] { lit(); w.refreshActions(); });
+    lit();
   }
 
   // The second fullscreen kind: the window keeps its frame (EditorView::toggleFullscreenKind).
   void ActionsBuilder::createFullscreenWindowAction() {
     w.acts.fullscreenWindow = newAction("Fullscreen in Window", w.keys.value("fullscreenWindow", "Alt+Shift+F"));
     QObject::connect(w.acts.fullscreenWindow, &QAction::triggered, &w, [this] { w.parts.view.toggleFullscreenKind(true); });
+  }
+
+  // No hotkeysConfig.json entry (the browser's tab is the browser's to close), so the chord is literal.
+  void ActionsBuilder::createCloseWindowAction() {
+    w.acts.closeWindow = newAction("Close Window", "Ctrl+W");
+    QObject::connect(w.acts.closeWindow, &QAction::triggered, &w, &QWidget::close);
   }
 
   void ActionsBuilder::createCoreActions() {
@@ -123,7 +157,7 @@ namespace stencil::gui {
       w.parts.dockChrome.setChatShown(on, /*animate=*/true);
     });
     w.acts.newProject = newAction("New Project", "Ctrl+Shift+N");
-    // No chord: Ctrl+Shift+S is the shared table's Save Project As… (.stencil), and two enabled
+    // No chord: Ctrl+Shift+S is the shared table's Download Project… (.stencil), and two enabled
     // owners of one chord fire neither.
     w.acts.saveProject = newAction("Save to Project", "");
     // Browser's #clear-storage danger button; hidden for server projects (refreshActions).
@@ -143,8 +177,8 @@ namespace stencil::gui {
     // Two-way synced with the toolbar allowFormulas checkbox.
     w.acts.allowFormulas = newAction("Allow Formulas", QString());
     w.acts.allowFormulas->setCheckable(true);
-    w.acts.quit = newAction("Quit", "Ctrl+Q");
-
+    w.acts.quit = newAction("Quit", "Ctrl+Q");   // Cmd+Q on macOS, filed under the app menu there
+    w.acts.quit->setMenuRole(QAction::QuitRole);
   }
 
 }  // namespace stencil::gui

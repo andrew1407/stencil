@@ -3,6 +3,7 @@
 // timer's expiry — distinct texts still stack, and the coalesced toast still auto-dismisses.
 #include "Notifications.hpp"
 #include "toastShine.hpp"
+#include "notificationsParts.hpp"
 
 #include <QApplication>
 #include <QElapsedTimer>
@@ -88,6 +89,18 @@ int main(int argc, char** argv) {
     }
     pill->resize(200, 36);
     check(pinned(), "…and grows with it");
+  }
+
+  {
+    // Sliding and Transition stand a toast just past the free left edge, where the dust flies: the
+    // window's own, or a left-docked chat's right side.
+    using stencil::gui::toastOffEdge, stencil::gui::slidesToEdge, stencil::gui::pourToast;
+    const QRect rest(14, 300, 180, 36);
+    check(toastOffEdge(rest, 0).right() == -1 && toastOffEdge(rest, 0).y() == rest.y(), "a toast slides from just past the window's left edge");
+    check(toastOffEdge(rest, 240).right() == 239 && toastOffEdge(rest, 240).size() == rest.size(), "…or a docked chat's, at its own height and size");
+    QLabel probe(QStringLiteral("a toast"), &host);
+    probe.setGeometry(rest);
+    check(!slidesToEdge() && !pourToast(&probe, &host, rest, true, 0, {}), "offscreen nothing slides or pours: the rise and the dust stay");
   }
 
   std::printf("%s\n", failures ? "FAILED" : "OK");

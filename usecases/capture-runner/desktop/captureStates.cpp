@@ -1,8 +1,8 @@
 // The window states behind usecases/docs/desktop/img, in the order one window passes through
 // them: the empty editor, a picture from a link, a selected line and the context menu here, then
 // the file drops, the assistant, the dialogs, the copy flyouts, the toolbar lists, the video, the
-// logo's accents, the filmed edits and a server last (capture{Drops,Assistant,Dialogs,CopyScript,
-// Toolbar,Video,Gestures,Editing}.cpp); and the theme-swap frames.
+// logo's accents, the filmed edits, a pairing and a server last (capture{Drops,Assistant,Dialogs,
+// CopyScript,Toolbar,Video,Gestures,Editing}.cpp, pairing/shots.cpp); and the theme-swap frames.
 #include "captureStrip.hpp"
 
 #include "CanvasWidget.hpp"
@@ -23,6 +23,36 @@ void MainWindowGuiTest::fit(MainWindow& win) {
   win.acts.fit->trigger();
   pumpFor(150);
   clearToasts(&win);
+}
+
+void MainWindowGuiTest::accentShot(MainWindow& win, const ShotSet& shots) {
+  // The logo's right-click list of accents: a popover INSIDE the window, under the logo, in its own
+  // loop — found as the window's child and cut, with the logo, out of the window's grab.
+  if (!shots.has("accent-picker")) return;
+  const auto popover = [&win] { return win.findChild<QWidget*>(QStringLiteral("popoverOverlay")); };
+  const auto dismiss = [popover] {
+    if (QWidget* pop = popover()) if (auto* dlg = pop->findChild<QDialog*>()) dlg->reject();
+  };
+  bool done = false;
+  QTimer::singleShot(0, [&] {
+    if (waitUntil([&] { return popover() && popover()->isVisible(); }, 4000)) {
+      pumpFor(500);
+      const QRect logo(win.tools.logoBtn->mapTo(&win, QPoint()), win.tools.logoBtn->size());
+      const int pad = MODAL_MARGIN_PX / 2;
+      const QRect box = popover()->geometry().united(logo).adjusted(-pad, -pad, pad, pad) & win.rect();
+      const QImage full = grabLive(&win).toImage();
+      const qreal dpr = full.devicePixelRatio();
+      QImage out = full.copy(QRect(box.topLeft() * dpr, box.size() * dpr));
+      out.setDevicePixelRatio(dpr);
+      save(QStringLiteral("accent-picker"), out);
+    }
+    done = true;
+    dismiss();
+  });
+  QTimer::singleShot(8000, dismiss);
+  emit win.tools.logoBtn->customContextMenuRequested(QPoint(4, 4));
+  waitUntil([&] { return done; }, 9000);
+  pumpFor(300);
 }
 
 void MainWindowGuiTest::windowStates(const QString& theme, const ShotSet& shots) {
@@ -83,36 +113,10 @@ void MainWindowGuiTest::windowStates(const QString& theme, const ShotSet& shots)
   toolbarShots(win, shots);
   videoShots(win, shots);
 
-  // The logo's right-click list of accents: a popover INSIDE the window, under the logo, in its own
-  // loop — found as the window's child and cut, with the logo, out of the window's grab.
-  if (shots.has("accent-picker")) {
-    const auto popover = [&win] { return win.findChild<QWidget*>(QStringLiteral("popoverOverlay")); };
-    const auto dismiss = [popover] {
-      if (QWidget* pop = popover()) if (auto* dlg = pop->findChild<QDialog*>()) dlg->reject();
-    };
-    bool done = false;
-    QTimer::singleShot(0, [&] {
-      if (waitUntil([&] { return popover() && popover()->isVisible(); }, 4000)) {
-        pumpFor(500);
-        const QRect logo(win.tools.logoBtn->mapTo(&win, QPoint()), win.tools.logoBtn->size());
-        const int pad = MODAL_MARGIN_PX / 2;
-        const QRect box = popover()->geometry().united(logo).adjusted(-pad, -pad, pad, pad) & win.rect();
-        const QImage full = grabLive(&win).toImage();
-        const qreal dpr = full.devicePixelRatio();
-        QImage out = full.copy(QRect(box.topLeft() * dpr, box.size() * dpr));
-        out.setDevicePixelRatio(dpr);
-        save(QStringLiteral("accent-picker"), out);
-      }
-      done = true;
-      dismiss();
-    });
-    QTimer::singleShot(8000, dismiss);
-    emit win.tools.logoBtn->customContextMenuRequested(QPoint(4, 4));
-    waitUntil([&] { return done; }, 9000);
-    pumpFor(300);
-  }
+  accentShot(win, shots);
   gestureShots(win, shots);
   editingShots(win, shots);
+  pairShots(win, shots);
   // Last: once a server is connected, every Projects list carries its projects.
   serverShots(win, shots);
 }

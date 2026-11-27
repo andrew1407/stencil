@@ -15,7 +15,7 @@ npm ci
 npx playwright install chromium        # add --with-deps on Linux CI
 
 npm run test:ui                        # browser-app + extension — no Docker needed
-E2E_STACK=1 npm test                   # all five projects (brings up db+redis+server via ../docker-compose.yml)
+E2E_STACK=1 npm test                   # every project (brings up db+redis+server via ../docker-compose.yml)
 npm run test:stack                     # just fullstack + server-protocol
 npm run report                         # open the HTML report after a run
 npm run lint:specs                     # just the spec-tree guards (no browser, no stack)
@@ -28,9 +28,12 @@ npm run lint:specs                     # just the spec-tree guards (no browser, 
 | `fullstack` | **yes** | Browser app + real server (multi-client collaboration) |
 | `server-protocol` | **yes** | REST + WS + TCP against the running server binary |
 | `cli` | no | The Zig CLI binary (self-skips unless built / `STENCIL_CLI` set) |
+| `pairing` | no | Direct pairing across the apps: browser tabs, desktop windows and CLI consoles, each kind taking a turn as host (self-skips unless the CLI and the desktop driver are built; `E2E_REQUIRE_PAIRING=1` fails it instead) |
 
 The stack-dependent projects self-skip unless `E2E_STACK=1` is set. The `cli` project needs
-the built binary — `(cd cli && zig build)` or point `STENCIL_CLI` at one. The static app
+the built binary — `(cd cli && zig build)` or point `STENCIL_CLI` at one. The `pairing` project
+also needs the desktop's test-only driver — `cmake --build desktop/build --target stencil_pair_driver`
+or point `STENCIL_DESKTOP_DRIVER` at one. The static app
 server is started by Playwright's `webServer` on `127.0.0.1:8188` (`helpers/config.js`), so a
 stray `npm run serve` on `:8080` is never silently reused.
 
@@ -74,6 +77,8 @@ intended visual change, re-record both with `UPDATE_PINS=1 npm run test:ui`.
 
 ## CI
 
-The `e2e` job in `.github/workflows/ci.yml` builds the CLI, installs Chromium, brings up
-`db redis server` with compose, and runs `xvfb-run -a npm test` with `E2E_STACK=1` — the
-full run. The Playwright HTML report is uploaded as an artifact on failure.
+The `e2e` job in `.github/workflows/ci.yml` builds the CLI and the desktop's pairing driver,
+installs Chromium, brings up `db redis server` with compose, and runs `xvfb-run -a npm test`
+with `E2E_STACK=1` — the full run — and with `E2E_REQUIRE_PINS=1` and `E2E_REQUIRE_PAIRING=1`,
+so a UI state without its common pin, or a `pairing` project without its apps, fails rather
+than skips. The Playwright HTML report is uploaded as an artifact on failure.

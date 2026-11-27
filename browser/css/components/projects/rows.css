@@ -64,6 +64,13 @@
     border-color: var(--remote-gold);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--remote-gold) 55%, transparent);
 }
+/* A paired host's project: two thin gold lines, the border and an outline a pixel off it, where a
+   server's is one; only what comes in from the host, the host's own rows stay plain local ones. */
+.project-row.project-remote.project-paired {
+    box-shadow: none;
+    outline: 1px solid var(--remote-gold);
+    outline-offset: 1px;
+}
 /* Golden cue lives on the row block only — the thumbnail keeps its neutral border. */
 .project-remote-badge {
     display: inline-flex; align-items: center; gap: 4px;

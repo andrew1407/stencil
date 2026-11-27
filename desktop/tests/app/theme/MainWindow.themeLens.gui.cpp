@@ -162,7 +162,8 @@ class MainWindowGuiTest : public QObject {
     dropIcon(button, iconCentre(button));
     QEvent enter(QEvent::Enter);
     QApplication::sendEvent(button, &enter);
-    QCoreApplication::processEvents();
+    // Only a rest primes it: a sweep crossing the switch paid a restyle and a grab (user report).
+    QTest::qWait(350);
     StyleProbe probe;
     button->installEventFilter(&probe);
     t.restart();

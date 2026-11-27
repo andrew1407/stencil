@@ -14,8 +14,7 @@ export const dialogAdapters = (app) => ({
     const ok = await app.confirm('Clear this conversation? Its chat history will be deleted.',
       { title: 'Clear chat', danger: true, confirmIcon: 'trash' });
     if (!ok) return 'clear canceled';
-    clearSharedConversation(app);
-    return null;
+    return clearSharedConversation(app) || null;
   },
   // §10 dialog: the editor's own windows; null closes whatever is open.
   openDialog: async (name) => {

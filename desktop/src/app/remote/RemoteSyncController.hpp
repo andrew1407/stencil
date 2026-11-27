@@ -1,5 +1,7 @@
 #pragma once
+#include <QList>
 #include <QObject>
+#include <QPointer>
 #include <QString>
 #include <functional>
 
@@ -8,6 +10,7 @@ class QTimer;
 namespace stencil::net {
   class ConnectionManager;
   class LiveFeed;
+  class TransportFeed;
 }
 
 namespace stencil::gui {
@@ -34,6 +37,9 @@ namespace stencil::gui {
                          const bool* remotePushing, const bool* planRunning, Hooks hooks);
 
     void scheduleRemotePush();
+    // The debounced push and the pending result are dropped unsent: the edits they carry are no longer this
+    // editor's to send (a guest made a viewer, contracts/pair §6b).
+    void dropPendingWrites();
     void startRemotePoll();
     void stopRemotePoll();
 
@@ -52,7 +58,10 @@ namespace stencil::gui {
     void setCloseHoldCap(int ms) { closeHoldCapMs = ms; }
     // Every push calls it once it has settled, whatever started it.
     void pushFinished();
+    // `fn` once no push is in flight: at once, or as the one in flight settles, ahead of a debounced push.
+    void whenPushIdle(std::function<void()> fn);
     void setResultTiming(int idleMs, int gapMs) { resultIdleMs = idleMs; resultGapMs = gapMs; }
+    void setPushDelay(int ms) { pushDelayMs = ms; }   // ms of quiet before a push, under the 1.5 s max-wait
 
     // ms, constants.json COEDIT.resultIdleMs / resultMinGapMs and POLL.remoteMs, read once; the
     // constants are what a build without the qrc uses, held equal to the table by the suite.
@@ -65,6 +74,9 @@ namespace stencil::gui {
 
    private:
     void ensureLiveFeed();
+    // A connection whose transport carries the feed itself (a pairing) is followed instead of dialled.
+    void followFeed(stencil::net::TransportFeed* feed);
+    void dropFollowedFeed();
     void firePush();
     void pollRemoteForUpdate();
     void armResultTimer();
@@ -76,7 +88,9 @@ namespace stencil::gui {
     QTimer* reloadTimer;
     QTimer* resultTimer;
     stencil::net::LiveFeed* liveFeed = nullptr;
+    QPointer<stencil::net::TransportFeed> followed;
     qint64 pushBurstStart = 0;   // start of the current debounce burst (max-wait cap)
+    int pushDelayMs = 350;
     bool reloadPending = false;  // a peer change queued during a reload's nested loop
     qint64 reloadVersion = 0;    // the newest peer version queued; our own echo never reloads
     bool resultDirty = false;
@@ -89,6 +103,7 @@ namespace stencil::gui {
     std::function<void()> resultSettled;
     bool closeHeld = false;
     std::function<void()> pushSettled;
+    QList<std::function<void()>> pushIdle;   // writes waiting for the push in flight, oldest first
     bool pushCloseHeld = false;
     int closeHoldCapMs = CLOSE_HOLD_CAP_MS;
     qint64 closeDeadline = 0;   // ms epoch, set by the first hold

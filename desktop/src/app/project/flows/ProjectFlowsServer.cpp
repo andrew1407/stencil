@@ -1,4 +1,7 @@
+#include "EditorView.hpp"
 #include "MediaLoader.hpp"
+#include "PairTarget.hpp"
+#include "PairController.hpp"
 #include "MainWindow.hpp"
 #include "../../../support/control/reveal/controlReveal.hpp"
 #include "ProjectFlows.hpp"
@@ -24,6 +27,20 @@
 // Opening a server-stored project.
 
 namespace stencil::gui {
+
+  namespace {
+    // A peer's new picture keeps the view only at the same size and off the fit; else it refits
+    // (browser settleView), where a silent load left it at 100%.
+    void loadKeepingView(ProjectWindow& w, bool silent, const QImage& img, const QJsonObject& layout) {
+      const EditorView::ViewAnchor view = w.parts.view.viewAnchor();
+      const QSize was(w.canvas->imageWidth(), w.canvas->imageHeight());
+      const bool newPicture = !img.isNull() && w.canvas->hasImage();
+      if (!img.isNull()) w.loadImageWithLayout(img, layout);
+      if (!silent || !newPicture) return;
+      if (view.fit || was != QSize(w.canvas->imageWidth(), w.canvas->imageHeight())) w.fitToWindow();
+      else w.parts.view.restoreAnchor(view);
+    }
+  }  // namespace
 
   // Mirrors the browser projectsModal openRemote(). Async chain: getProject →
   // downloadFile("original") → fetchUrlBytes(source) on empty → decode (pool) → adopt.
@@ -85,17 +102,17 @@ namespace stencil::gui {
       // A null image is the layout-only path: the picture on the canvas IS the server's.
       auto adopt = [this, self, serverUrl, id, silent, link, version, meta, layout, reloadGuard, seq](
                        QImage img, std::optional<core::Lines> local) {
-        if (!self || w.remote.reloadSeq != seq) return;   // a newer open owns the canvas now
-        if (!img.isNull()) w.loadImageWithLayout(img, layout);
+        if (!self || w.remote.reloadSeq != seq || (silent && link && w.remote.session->id() != id)) return;   // a newer open, or the editor left it
+        loadKeepingView(w, silent, img, layout);
         if (local) {
           const model::LineUnion merged = model::unionLines(w.canvas->allLines(), *local);
           if (merged.lines.size() != w.canvas->allLines().size()) w.canvas->commitLines(merged.lines);
         }
         host.docSource.blankColor = meta.blankColor;  // restore blank-fill so the recolour control tracks it
         w.canvas->setBlankPage(!host.docSource.blankColor.isEmpty());
-        // Unlinked (incognito deep-link) opens adopt the content only, mirroring the browser's
-        // copyServerProjectToIncognito.
-        host.activeProjectId.clear();
+        // Opens adopt the content only (browser copyServerProjectToIncognito); a host's own project, reloaded
+        // through its pair address by a guest's edit, stays its local project (its bin and saves name it).
+        if (!(w.pairing && w.pairing->hostsAt(serverUrl))) host.activeProjectId.clear();
         if (link) {
           w.remote.session->getLink().bind(serverUrl, id, meta.name, meta.color, meta.version);
           if (!img.isNull())
@@ -133,7 +150,7 @@ namespace stencil::gui {
         if (!silent)
           w.notify->success(QString("Opened \"%1\" from %2")
                                .arg(support::shortName(meta.name.isEmpty() ? QStringLiteral("Untitled") : meta.name),
-                                    serverUrl));
+                                    pairTarget::hostBadgeLabel(w.pairing.get(), serverUrl)));
         // The merged local edit is the reload's last change; it goes out like any other edit.
         if (local && w.remote.reloadSeq == seq) {
           w.remote.reloading = false;

@@ -8,6 +8,7 @@
 #include <QEasingCurve>
 #include <QImage>
 #include <QPixmap>
+#include <QPointer>
 #include <QRegion>
 #include <QVector>
 #include <QWidget>
@@ -70,9 +71,10 @@ namespace stencil::support::genie {
   // the clock alone so a slow frame never slows the flight; then runs `done` and retires the ghost.
   void runGhost(GenieGhost* ghost, bool isOpening, int ms, std::function<void()> done);
 
-  // Plays the flight on `host` (a child ghost) or as its own frameless window (`asWindow`, rects GLOBAL then); false,
-  // with nothing shown, without a host or picture. Without `ms` the window lengths play, OPEN_MS / CLOSE_MS.
+  // The flight on `host` (a child ghost) or as its own frameless window (`asWindow`, rects GLOBAL); false without a host or
+  // picture. `ms` unset plays OPEN_MS / CLOSE_MS; `flown` takes the ghost, whose deletion ends it, `done` unrun.
   bool fly(QWidget* host, const QPixmap& shot, const QRect& winGlobal, const QRect& iconGlobal,
-           bool isOpening, bool asWindow, std::function<void()> done, std::optional<int> ms = std::nullopt);
+           bool isOpening, bool asWindow, std::function<void()> done, std::optional<int> ms = std::nullopt,
+           QPointer<QWidget>* flown = nullptr);
 
 }  // namespace stencil::support::genie

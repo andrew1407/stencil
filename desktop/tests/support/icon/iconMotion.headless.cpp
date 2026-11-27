@@ -38,6 +38,7 @@ int main(int argc, char** argv) {
   // itself, out of the app-wide hover watcher's reach, so its constants must BE the canon's numbers.
   std::printf("idle card glyph:\n");
   idleCardGlyph();
+  paintedTabGlyph();
 
   std::printf("%s\n", failures ? "FAILED" : "OK");
   return failures ? 1 : 0;

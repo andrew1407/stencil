@@ -44,6 +44,18 @@ namespace stencil::gui {
       return out;
     }
 
+    // A "— reason" line is the note (the disabled reason the app appends), a STATUS_MARK line the status.
+    bool markedLine(const QString& raw, TipBlock& out) {
+      static const QRegularExpression note("^[\u2014\u2013-]{1,2}\\s+(.*)$");
+      if (const auto nm = note.match(raw); nm.hasMatch()) {
+        out = {TipBlock::Kind::NOTE, {}, sentenceCase(nm.captured(1))};
+        return true;
+      }
+      if (!raw.startsWith(STATUS_MARK.trimmed())) return false;
+      out = {TipBlock::Kind::STATUS, {}, raw.mid(STATUS_MARK.trimmed().size()).trimmed()};
+      return true;
+    }
+
     bool isNoteLine(const QString& l) {
       static const QRegularExpression re("^[\u2014\u2013-]{1,2}\\s+");
       return re.match(l).hasMatch();
@@ -101,10 +113,8 @@ namespace stencil::gui {
 
     for (int i = 1; i < lines.size(); i++) {
       const QString raw = lines[i];
-      static const QRegularExpression note("^[\u2014\u2013-]{1,2}\\s+(.*)$");
-      const auto nm = note.match(raw);
-      if (nm.hasMatch()) {  // the disabled-reason line the app appends
-        tip.blocks.push_back({TipBlock::Kind::NOTE, {}, sentenceCase(nm.captured(1))});
+      if (TipBlock marked; markedLine(raw, marked)) {
+        tip.blocks.push_back(marked);
         continue;
       }
       static const QRegularExpression wrapped("^\\(([^()]*)\\)$");

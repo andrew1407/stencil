@@ -65,7 +65,7 @@ namespace stencil::gui {
 
     loadSections();
     build();
-    body.layout->addStretch(1);
+    addModalAbout(body, [this](const QString& text, bool fail) { emit toast(text, fail); });
     connect(search, &QLineEdit::textChanged, this,
             [this](const QString& q) { applyFilter(q); });
     // The browser's max-height: 82vh shell with the list scrolling inside it.

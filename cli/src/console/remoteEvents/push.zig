@@ -8,6 +8,7 @@ const logo = @import("../../app/logo.zig");
 const llm = @import("../../llm.zig");
 const Session = @import("../session.zig").Session;
 const fileLink = @import("fileLink.zig");
+const lock = @import("../handlers/pair/lock.zig");
 
 // Each edit sets a cheap `dirty` flag (markDirty) and the REPL flushes once the input burst
 // settles (flushSync, at the prompt boundary) — one upload per run of edits, not per action.
@@ -15,7 +16,7 @@ const fileLink = @import("fileLink.zig");
 /// Queue a sync upload for the current result. Cheap and synchronous; the actual upload is
 /// deferred to `flushSync`. No-op unless sync is on and a server project is active.
 pub fn markDirty(session: *Session) void {
-    if (session.sync and session.hasRemote()) session.dirty = true;
+    if (session.sync and session.hasRemote() and !lock.locked(session)) session.dirty = true;
     fileLink.markDirty(session);
 }
 
@@ -36,7 +37,7 @@ pub fn flushSync(session: *Session, input_pending: bool) void {
 /// Push the current edit state to the active project: the structured LAYOUT (so CLI edits show live
 /// in GUI editors), then the rendered `result` raster (the projects-list thumbnail).
 pub fn pushResult(session: *Session) void {
-    if (!session.hasImage() or !session.hasRemote()) return;
+    if (!session.hasImage() or !session.hasRemote() or lock.refuses(session)) return;
     const client = session.findServer(session.remote_url.?) orelse return;
     const id = session.remote_id.?;
     pushLayout(session, client, id);
@@ -109,7 +110,7 @@ pub fn restoreServerChat(session: *Session, client: *server.Client, id: []const 
 /// With /chat on and turns saved, upload the §12.1 chat document alongside the pushed
 /// project state (§9 `chat` kind, ext=json). Best-effort — never blocks the image push.
 fn pushChat(session: *Session, client: *server.Client, id: []const u8) void {
-    if (!session.chat_on or session.chat_history.items.len == 0) return;
+    if (!session.chatStored() or session.chat_history.items.len == 0) return;
     const saved_at = std.Io.Clock.real.now(client.io).toMilliseconds();
     const doc = llm.chatDocAlloc(session.gpa, session.chat_history.items, saved_at) catch return;
     defer session.gpa.free(doc);

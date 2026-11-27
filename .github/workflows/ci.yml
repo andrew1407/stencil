@@ -21,7 +21,7 @@ jobs:
   # surface that embeds, copies or tests against the shared data, and so on; the patterns are the
   # inventory). Markdown never feeds a build or a test, so docs-only pushes run
   # nothing. A manual run, a new branch, a force-push whose old tip is gone, or an
-  # edit to this file runs the lot.
+  # edit to this file or to a local action it uses runs the lot.
   changes:
     name: Changed paths
     runs-on: ubuntu-latest
@@ -65,7 +65,7 @@ jobs:
             *) all=true ;;
           esac
           files=$(printf '%s\n' "$files" | grep -Ev '\.md$' || true)
-          printf '%s\n' "$files" | grep -Eq '^\.github/workflows/ci\.yml$' && all=true
+          printf '%s\n' "$files" | grep -Eq '^\.github/(workflows/ci\.yml$|actions/)' && all=true
           echo "== changed (docs dropped) =="; printf '%s\n' "$files"; echo "all=$all"
 
           hit() { $all || printf '%s\n' "$files" | grep -Eq "$1"; }
@@ -88,7 +88,7 @@ jobs:
           flag mcp         "^mcp/|^cli/|^core/|$cfg"
           flag server      "^server/|$cfg"
           flag bot         "^bot/|^cli/|^core/|$cfg"
-          flag e2e         "^e2e/|^browser/|^browser-extension/|^server/|^cli/|^core/|^docker-compose\.yml$|$cfg"
+          flag e2e         "^e2e/|^browser/|^browser-extension/|^server/|^cli/|^desktop/|^core/|^docker-compose\.yml$|$cfg"
           flag guard       '^\.claude/(hooks/|settings\.json$)'
 
           # The image matrix: only the images whose build context changed. Each entry is
@@ -266,21 +266,6 @@ jobs:
       CCACHE_MAXSIZE: 800M
     steps:
       - uses: actions/checkout@v7
-      - name: Install toolchain (g++, cmake, Ninja, ccache)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y g++ cmake ninja-build ccache
-      # The Qt the packages ship (desktop-packages.yml), not the distro's 6.4: the GUI areas pin
-      # pixels and behaviour that differ across Qt releases.
-      - name: Install Qt
-        uses: jurplel/install-qt-action@v4
-        with:
-          version: '6.12.*'
-          # aqtinstall 3.3.0 cannot read Qt 6.12's per-compiler Windows repository; this commit can.
-          aqtsource: git+https://github.com/miurahr/aqtinstall.git@5a49f2b391ae8ee1d3c0dd87f8b33c1d49a4deb7
-          py7zrversion: '==1.1.4'
-          modules: qtimageformats qtmultimedia
-          cache: true
       # The heaviest job in this workflow: the app plus every ctest target over the core.
       # A bigger cache than the core job's, since it holds all of that.
       - name: Restore the compiler cache
@@ -289,9 +274,8 @@ jobs:
           path: ${{ github.workspace }}/.ccache
           key: ccache-ci-desktop-${{ github.sha }}
           restore-keys: ccache-ci-desktop-
-      - name: Configure
-        working-directory: desktop
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSTENCIL_REQUIRE_QT=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_PREFIX_PATH="${{ env.QT_ROOT_DIR }}"
+      - name: Install the toolchain and Qt, and configure
+        uses: ./.github/actions/desktop-toolchain
       - name: Build (core + GUI)
         working-directory: desktop
         run: ccache --zero-stats && cmake --build build -j 4
@@ -500,14 +484,17 @@ jobs:
           TEST_DATABASE_URL: postgres://stencil:stencil@localhost:5432/stencil?sslmode=disable
           REDIS_URL: redis://localhost:6379/0
 
-  # E2E: Playwright smoke tests across every surface (does NOT compile core/). Drives the
-  # browser app + MV3 extension in real Chromium (hence xvfb) and black-boxes the server
-  # binary over REST/WS/TCP; the db+redis+server stack comes up via docker-compose.
+  # E2E: Playwright smoke tests across every surface. Drives the browser app + MV3 extension in
+  # real Chromium (hence xvfb), black-boxes the server binary over REST/WS/TCP (the db+redis+server
+  # stack comes up via docker-compose), and pairs the browser app with the built CLI and desktop driver.
   e2e:
     name: E2E (Playwright + compose)
     runs-on: ubuntu-latest
     needs: changes
     if: needs.changes.outputs.e2e == 'true'
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 800M
     steps:
       - uses: actions/checkout@v7
       - name: Set up Node.js
@@ -523,6 +510,20 @@ jobs:
       - name: Build the Stencil CLI
         working-directory: cli
         run: zig build
+      # The pairing project drives the desktop app through its test-only driver: that one target.
+      # Restore only, from the Desktop job's cache: the driver compiles the same GUI objects, and a second
+      # saved cache per commit would only crowd that one out.
+      - name: Restore the compiler cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: ccache-ci-desktop-${{ github.sha }}
+          restore-keys: ccache-ci-desktop-
+      - name: Install the desktop toolchain and Qt, and configure
+        uses: ./.github/actions/desktop-toolchain
+      - name: Build the desktop pairing driver
+        working-directory: desktop
+        run: cmake --build build -j 4 --target stencil_pair_driver
       - name: Install harness deps
         working-directory: e2e
         run: npm ci
@@ -539,6 +540,8 @@ jobs:
           E2E_STACK: '1'
           # The UI pins' platform-stable half (e2e/pins/common/) binds here; a state without one fails.
           E2E_REQUIRE_PINS: '1'
+          # The cross-app pairing project fails, never skips, without the CLI or the desktop driver.
+          E2E_REQUIRE_PAIRING: '1'
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v7
@@ -566,7 +569,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
       # bot/nuget.config restores into a repo-local bot/packages/ folder; cache it per lockfile.
       - name: Cache NuGet packages
         uses: actions/cache@v6

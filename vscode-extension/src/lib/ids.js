@@ -37,6 +37,7 @@ const COMMANDS = Object.freeze({
   runInWebConsole: 'stencil.runInWebConsole', runSelectionInWebConsole: 'stencil.runSelectionInWebConsole',
   openImageInWeb: 'stencil.openImageInWeb', addTypings: 'stencil.addTypings',
   emitScript: 'stencil.emitScript', runPythonScript: 'stencil.runPythonScript',
+  about: 'stencil.about',
 });
 
 const SETTINGS = Object.freeze({

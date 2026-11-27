@@ -1,5 +1,8 @@
 import { setSelectAllFace } from '../../icons.js';
 import { revealControls, revealBar } from '../../motion/control/revealControls.js';
+import { isPairAddress } from '../../../net/urlRules.js';
+import { HOST_OWNS } from '../../../net/pair/links.js';
+import { gate } from '../../pair/busy.js';
 
 // The list's multi-select: the checked set, the select-all pool and the batch bar that flies
 // with them. `selected` is key -> {kind:'local'|'remote', id, serverUrl, isServer, meta};
@@ -57,6 +60,8 @@ export function createProjectSelection({ batchBar, batchCount, hasServers }) {
     show(batchBtns.copyServer, local && hasServers());
     show(batchBtns.moveLocal, remote);
     show(batchBtns.copyLocal, remote);
+    // A paired host's project is its to remove: the guest's Remove greys, saying so.
+    gate(batchBtns.remove, sel().some((s) => isPairAddress(s.serverUrl || s.meta?.address)), HOST_OWNS);
     // The GROUP comes and goes, not each button: revealControls photographs a control where
     // it sits, and siblings revealed in the same turn are still moving.
     revealControls(batchCount, selected.size > 0);

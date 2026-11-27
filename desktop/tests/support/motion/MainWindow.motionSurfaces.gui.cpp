@@ -138,7 +138,10 @@ class MainWindowGuiTest : public QObject {
     auto* fx = surfaceFlight(&win);
     QVERIFY2(fx, "the floating chat's flight did not play");
     QVERIFY2(!fx->isWindow(), "offscreen has no desktop to escape onto");
-    QCOMPARE(fx->geometry(), win.rect());
+    // Only the flight's room, never the whole window: a window-sized layer repainted all of it every frame (user report).
+    QVERIFY2(win.rect().contains(fx->geometry()) && fx->geometry() != win.rect(), "the child layer is not sized to its flight");
+    QVERIFY2(fx->geometry().contains(fx->surfacePicture()) && fx->geometry().contains(fx->surfaceTarget()),
+             "the child layer crops its own flight");
   }
 
   // A motion mode changed WHILE a window is up governs how that window LEAVES: the close flight asks

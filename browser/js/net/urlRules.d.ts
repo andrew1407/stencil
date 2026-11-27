@@ -25,3 +25,12 @@ export declare function isRedirect(resp: { type?: string; status: number }): boo
 
 /** The same question asked of a thrown REST error. */
 export declare function isExpiredSession(err: unknown): boolean;
+
+/** A paired host's pseudo-origin for its link id; throws on an id outside `address.linkIdPattern`. */
+export declare function pairAddress(linkId: string): string;
+/** True for `https://<linkId>.pair.invalid` — an address no request may leave the machine for. */
+export declare function isPairAddress(url: unknown): boolean;
+/** The one error an all-failed connect throws: a lone failure as it stands, several joined (`expired` only if all were). */
+/** The error a caller gets for dialling or dropping a pairing's address itself (contracts/pair §7). */
+export declare const pairRefusal: (url: string) => Error;
+export declare const allFailed: (failures: unknown[]) => Error & { expired?: boolean; errors?: unknown[] };

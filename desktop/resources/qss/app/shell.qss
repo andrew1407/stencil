@@ -37,6 +37,8 @@
       /* Browser .canvas-viewport border: marks off the bg-page gutter round a zoomed-out page. */
       QScrollArea#canvasViewport { border: 2px solid %BORDER_CANVAS%; }
       QScrollArea#canvasViewport[remoteEditing="true"] { border: 2px solid #d4a017; }
+      /* A paired host's picture: two thin gold lines (browser .pair-editing), where a server's is one. */
+      QScrollArea#canvasViewport[remoteEditing="true"][pairEditing="true"] { border: 3px double #d4a017; }
       /* Fullscreen: no frame. The browser's hairline lies on the screen's own edge and is never seen; here
          the canvas starts under the menu-bar band, where a hairline and its corners showed. */
       QScrollArea#canvasViewport[fsView="true"] { border: none; border-radius: 0px; }

@@ -22,7 +22,12 @@ const lock = (dir) => [
 // that declares its version, and the files that repeat it.
 export const APPS = {
   core: { label: 'core', title: 'Core', source: ['core/CMakeLists.txt', `^project\\(stencil_core VERSION ${V}`] },
-  browser: { label: 'browser', title: 'Browser', source: pkg('browser'), copies: lock('browser') },
+  browser: {
+    label: 'browser',
+    title: 'Browser',
+    source: pkg('browser'),
+    copies: [...lock('browser'), ['browser/js/config/appVersion.js', `^export const APP_VERSION = '${V}';`]],
+  },
   desktop: { label: 'desktop', title: 'Desktop', source: ['desktop/CMakeLists.txt', `^project\\(stencil VERSION ${V}`] },
   cli: { label: 'cli', title: 'CLI', source: ['cli/build.zig.zon', `^ *\\.version = "${V}"`] },
   pystencil: {

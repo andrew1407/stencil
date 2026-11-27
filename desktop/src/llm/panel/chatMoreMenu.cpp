@@ -16,6 +16,7 @@ namespace stencil::gui {
     if (withClear) actions.clear = menu.addAction(QStringLiteral("Clear history"));
     actions.swapSides = menu.addAction(QStringLiteral("Swap message sides"));
     actions.settings = menu.addAction(QStringLiteral("Settings"));
+    actions.settings->setObjectName(QStringLiteral("chatMoreSettings"));
     return actions;
   }
 

@@ -14,20 +14,6 @@ export interface FsPanels {
 /** The points list's gather clock; the stylesheet's handle fade rides the same number. */
 export declare const POINTS_DUST_IN_MS: number;
 
-/** The hover band that reveals a hidden panel, in px (the desktop's PANEL_REVEAL_PX). */
-export declare const FS_TRIGGER_PX: number;
-
-/** The canvas's box less a chat docked over its left or right side; null when either is unmeasured. */
-export declare const canvasSpan: (viewport: Element | null | undefined, chat: Element | null | undefined) =>
-  { left: number; right: number; top: number; width: number; height: number } | null;
-
-/**
- * Size both trigger bands to the panels' current state: wide while away, inside the padding once
- * revealed, the top one spanning a shown selection overlay; and lay the strip, that overlay, the
- * points list and its handle along the canvas's own columns, clear of a chat docked beside it.
- */
-export declare function syncFsTriggers(): void;
-
 /** A panel's flight past its own edge: 'poured' while Sliding's picture flies (`landed` runs as it lands;
  * it pours where `pointer`, client px, crossed the edge),
  * true while the motes fly, false once the reveal is handed back to the panel's own CSS slide. */

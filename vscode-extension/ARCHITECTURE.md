@@ -82,7 +82,7 @@ the only root file that may import a sibling root file. Enforced by
 | `typings/stencil.d.ts` + `tools/genTypings.mjs` | the facade as one ambient script, every member with its summary, example and link | generated, never hand-edited (`tests/typings.test.js`); no top-level `export` |
 | `src/lib/` (+ `spawn/`, `web/`, `vocab/`, `emit/`) | the tree's logic below the editor: ids, the parser host and program cache, span mapping, the `--script-check` grammar; `spawn/` — `cliLocator.js`, `pythonLocator.js` and `terminal.js`; `web/` — the hand-off, the debug console and `target.js`; `vocab/` — vocabularies and token classes; `emit/` — the `@use stencil` marker, emit targets, the typings file | `vscode` is passed in, never imported |
 | `src/parser/` | `script/`, copies of `browser/js/core/script/` byte-equal except the import specifiers `tools/twins.json`'s `rewrite` declares, plus `index.js`, which re-composes `script.js` without the wasm binding | pinned both directions by `tests/parserParity.test.js` |
-| `src/config/` | `colorNames.json`, the table the copies import, and the vocabularies `stcVocabulary.json` and `stencilApiVocabulary.json` | `colorNames.json` is byte-pinned to `common/config/colorNames.json`; vocabulary keys are held to `DIRECTIVES` and `interface Stencil` |
+| `src/config/` | `colorNames.json`, the table the copies import, `about.json`, the About command's, and the vocabularies `stcVocabulary.json` and `stencilApiVocabulary.json` | `colorNames.json` is byte-pinned to `common/config/colorNames.json` by `tests/parserParity.test.js`, `about.json` to `common/config/about.json` by `tests/dataParity.test.js`; vocabulary keys are held to `DIRECTIVES` and `interface Stencil` |
 | `tests/` | `node --test` suites and `helpers/vscodeStub.js` | no editor, no network |
 
 ## Entities
@@ -252,7 +252,8 @@ the semantic-token rows and the terminal lines are asserted from the outside;
 shell family, and a stub CLI proves which exit statuses fall back to the copies. The browser
 routes are asserted without a browser: the fragment is decoded back into its payload, and a
 recording debug session shows which expressions a run sends. Cross-surface drift is pinned:
-`parserParity.test.js` holds `src/parser/` byte-equal to `browser/js/core/` both ways, and
+`parserParity.test.js` holds `src/parser/` byte-equal to `browser/js/core/` both ways,
+`dataParity.test.js` the About command's `src/config/about.json` to its `common/config/` original, and
 `apiVocabulary.test.js` holds the members to `interface Stencil`; the copies are the browser's
 bytes, so the browser's walk of `common/fixtures/script/cases.txt` is theirs. `grammar.test.js`
 compiles every grammar regex and checks scopes and the directive list; `tokenClassify.test.js` and

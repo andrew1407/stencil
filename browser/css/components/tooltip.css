@@ -141,10 +141,14 @@
    the descriptions in one column. The marker rides the term so a wrapped term still lines up. */
 .tip-term::before { content: '•'; color: var(--text-muted); padding-right: 6px; }
 .tip-desc { color: var(--text-info); }
-.tip-bullets { margin: 5px 0 0; padding-left: 15px; }
+.tip-bullets { margin: 5px 0 0; padding-left: 15px; list-style: none; }
 .tip-bullets li { margin: 1px 0; }
+/* The bullet is text, not a ::marker: a list marker in the motion's picture (genie/shot.js) sat 6px
+   further from its words than on the page, and jumped as the tip landed (user report). */
+.tip-bullets li::before { content: '•'; display: inline-block; box-sizing: border-box; width: 15px; margin-left: -15px; padding-right: 5px; text-align: right; transform: scale(1.4); transform-origin: 53% 55%; }
 .tip-line { margin-top: 4px; }
 /* Hints (a parenthesised line, a subtitle) sit back; the disabled reason is a warning. */
 .tip-hint { margin-top: 4px; color: var(--text-muted); }
 .tip-note { margin-top: 5px; color: var(--warning); }
+.tip-status { margin-top: 5px; color: var(--remote-gold, #d4a017); font-weight: 700; }   /* content.js STATUS_MARK */
 .tip-head + .tip-rows, .tip-head + .tip-bullets { margin-top: 5px; }

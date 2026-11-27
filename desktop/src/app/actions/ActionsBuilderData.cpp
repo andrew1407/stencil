@@ -41,7 +41,7 @@ namespace stencil::gui {
     w.acts.uploadJson = newAction("Import Layout JSON…", w.keys.value("uploadJson", "Ctrl+Shift+U"));
     w.acts.console = newAction("Console…", w.keys.value("openConsole", "Alt+Shift+T"));
     w.acts.script = newAction("Stencil Script…", w.keys.value("openScript", "Alt+Shift+S"));
-    w.acts.saveProjectFile = newAction("Save Project As… (.stencil)", w.keys.value("saveProject", "Ctrl+Shift+S"));
+    w.acts.saveProjectFile = newAction("Download Project… (.stencil)", w.keys.value("saveProject", "Ctrl+Shift+S"));
     w.acts.openProjectFile = newAction("Open Project… (.stencil)", w.keys.value("openProject", "Ctrl+Shift+F"));
     // Both must carry the registry's combos, or the Shortcuts window lists chords that do nothing.
     w.acts.stencilLiveSync = newAction("Live Sync with File", w.keys.value("toggleLiveSync", "Ctrl+Shift+Y"));

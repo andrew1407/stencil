@@ -9,13 +9,37 @@ import {
 import { loadLlmSettings } from '../settings.js';
 import { createChatStore, buildChatDoc, rowsToMessages, parseChatDoc, sanitizeChatMessages } from './store.js';
 
+// What a shared chat (contracts/pair §6c) adds while held is never saved, even once the hold is released.
+const sharedRows = (app) => {
+  let before = null;   // the row ids there when the hold began
+  let heldFor = null;  // the project open then
+  const unsaved = new Set();
+  return {
+    get held() { return !!before; },
+    // True when released with another project open than the one the hold began on.
+    hold(on) {
+      const now = app.storage?.activeId ?? null;
+      if (on && !before) { before = new Set(chatLog().map((r) => r.id)); heldFor = now; }
+      else if (!on && before) { for (const r of chatLog()) if (!before.has(r.id)) unsaved.add(r.id); before = null; return now !== heldFor; }
+      return false;
+    },
+    // The rows to save; null while every row left is a shared one, so nothing saved is replaced by it.
+    of(rows) {
+      for (const id of unsaved) if (!rows.some((r) => r.id === id)) unsaved.delete(id);
+      const kept = rows.filter((r) => !unsaved.has(r.id));
+      return kept.length || !rows.length ? kept : null;
+    },
+  };
+};
+
 export const createChatPersistence = ({
   app,
   store = createChatStore(),
   getSettings = loadLlmSettings,
   now = Date.now,
 } = {}) => {
-  let muted = 0;          // >0 while WE mutate the log (restore/clear) — no write-back
+  let muted = 0;   // >0 while WE mutate the log (restore/clear)
+  const shared = sharedRows(app);   // held while a pairing's shared chat shows (§6c)
   let writes = Promise.resolve();   // serialized writes; awaited by the test seam
 
   const enabled = () => getSettings().saveChats === true;
@@ -58,10 +82,10 @@ export const createChatPersistence = ({
 
   // Snapshot NOW, write async (serialized so a clear can't lose to a lagging save).
   const persistSnapshot = () => {
-    if (muted || !enabled()) return;
+    const rows = shared.held ? null : shared.of(chatLog());
     const id = activePersistableId();
-    if (id == null) return;
-    const messages = rowsToMessages(chatLog());
+    if (muted || !rows || !enabled() || id == null) return;
+    const messages = rowsToMessages(rows);
     writes = writes.then(async () => {
       if (!messages.length) {
         await store.remove(id);
@@ -74,10 +98,9 @@ export const createChatPersistence = ({
     });
   };
 
-  // Only meaningful when saving is on: with it off, the session-long conversation deliberately
-  // survives project switches.
+  // Only meaningful when saving is on: with it off, the session-long conversation survives project switches.
   const projectOpened = (id) => {
-    if (!enabled()) return Promise.resolve();
+    if (!enabled() || shared.held) return Promise.resolve();
     muted++;
     const swap = (async () => {
       const ctrl = id != null ? sharedChatController(app) : peekChatController(app);
@@ -117,8 +140,8 @@ export const createChatPersistence = ({
   };
 
   const controller = {
-    projectOpened,
-    projectCopied,
+    projectOpened, projectCopied, saving: enabled,
+    hold: (on) => { if (!shared.hold(!!on) || !enabled()) return false; projectOpened(app.storage?.activeId ?? null); return true; },
     // Stored chats are cleaned up with their projects REGARDLESS of the toggle —
     // a project that no longer exists must not leave its conversation behind.
     projectRemoved: (id) => store.remove(id),

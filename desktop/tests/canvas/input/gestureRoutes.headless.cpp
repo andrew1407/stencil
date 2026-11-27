@@ -1,7 +1,7 @@
 // Every gesture's move and release, driven through real mouse events on an offscreen CanvasWidget:
-// the point, segment (Shift live) and whole-line drags, the pan, the zoom band, the rect sweep and
-// the compare divider each do what the browser's onMove / ON_RELEASE entry does, and a move with
-// no gesture is a hover. Pins the canvas/input/gestureRoutes table the dispatch reads.
+// the point, segment (Shift live, each switch from where the line stands, a cancel back to its start) and whole-line drags, the
+// pan, the zoom band, the rect sweep and the compare divider each do what the browser's onMove /
+// ON_RELEASE entry does, and a move with no gesture is a hover. Pins the gestureRoutes table.
 #include "CanvasWidget.hpp"
 #include "gestureRoutes.hpp"
 #include <QApplication>
@@ -61,12 +61,22 @@ int main(int argc, char** argv) {
   check(at(pts[0], 50, 60) && at(pts[1], 150, 60) && at(pts[2], 150, 150),
         "a segment drag moves the grabbed segment's two endpoints");
   send(c, move, {100, 70}, N, L, Qt::AltModifier | Qt::ShiftModifier);
-  check(at(pts[0], 50, 70) && at(pts[1], 150, 70) && at(pts[2], 150, 170), "…Shift moves the whole line");
+  check(at(pts[0], 50, 70) && at(pts[1], 150, 70) && at(pts[2], 150, 160),
+        "…Shift moves the whole line as it stands, the segment already moved going along (user report)");
   send(c, move, {100, 80}, N, L, Qt::AltModifier);
-  check(at(pts[0], 50, 80) && at(pts[1], 150, 80) && at(pts[2], 150, 150),
-        "…and letting Shift go is measured from the snapshot again");
+  check(at(pts[0], 50, 80) && at(pts[1], 150, 80) && at(pts[2], 150, 160),
+        "…and letting Shift go carries the segment on, the rest staying where the line went");
   send(c, up, {100, 80}, L, N, Qt::AltModifier);
   c.undo();
+
+  send(c, press, {100, 50}, L, L, Qt::AltModifier);
+  send(c, move, {100, 60}, N, L, Qt::AltModifier);
+  send(c, move, {100, 70}, N, L, Qt::AltModifier | Qt::ShiftModifier);
+  c.cancelGesture();
+  const auto& back = c.getLines()[0].points;
+  check(at(back[0], 50, 50) && at(back[1], 150, 50) && at(back[2], 150, 150),
+        "a segment drag cancelled after a Shift switch puts the line back where the drag began");
+  send(c, up, {100, 70}, L, N, Qt::AltModifier);
 
   send(c, press, {150, 100}, L, L, Qt::AltModifier | Qt::ShiftModifier);
   send(c, move, {160, 100}, N, L, Qt::AltModifier);

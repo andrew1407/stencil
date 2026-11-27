@@ -44,6 +44,8 @@ namespace stencil::support {
 
   // No-op for a native (OS-drawn) bar — nothing Qt-rendered to grab.
   void revealMenuBarMenu(QMenu& menu, QMenuBar& bar);
+  // The same once the bar has moved in or out of the window: the reveal it had goes first.
+  void rearmMenuBarReveal(QMenu& menu, QMenuBar& bar);
 
   // For a menu hanging off a CONTROL: survives repeated shows, so wire it once after building.
   // A press on `anchor` while the menu is up only closes it (closeOnTriggerPress).

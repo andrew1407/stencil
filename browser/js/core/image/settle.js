@@ -10,6 +10,7 @@ import { editorMemento } from '../historyStack.js';
 import { portableSource } from '../project/store/projectSources.js';
 import { reportIncognitoSession } from '../launch/incognitoFlow.js';
 import { settleReplacedLines } from '../line/selection.js';
+import { viewerRefuses } from '../app/viewerLock.js';
 
 // The second half of the load flow (loadFlow.js), once the original has decoded;
 // `plan` is what the first half worked out.
@@ -35,10 +36,15 @@ const uploadedHash = async (wrote, bytes) => {
 };
 
 // All-or-nothing on the sync toggle (matches edit-in-memory).
-const replaceServerOriginal = async (app, file) => {
+const replaceServerOriginal = async (app, file, blankColor = '') => {
   if (!app.remoteLink || !getSyncToServer()) return;
   try {
     const conn = requireConnection(app.connections, app.remoteLink.address);
+    // A recolour's fill goes first, known as ours, so neither echo reloads the picture it replaces.
+    if (blankColor && app.activeProjectId != null) {
+      app.remoteSync.noteOwnOriginal(null, blankColor);
+      await app.projectTransfer.pushProjectFieldToServer(app.activeProjectId, { blankColor }, 'Could not set blank color on the server');
+    }
     const bytes = new Uint8Array(await file.arrayBuffer());
     const wrote = await conn.putFile(app.remoteLink.remoteId, 'original', bytes, {
       ext: app.imageExt || 'png',
@@ -64,6 +70,7 @@ const createRemoteForSession = async (app, address, file) => {
     w: app.originalImage ? app.originalImage.width : 0,
     h: app.originalImage ? app.originalImage.height : 0,
   });
+  app.pairing?.links.note(app.activeProjectId, app.remoteLink);
   // The picture uploaded here, never a re-read that could name a peer's replacement in between.
   app.remoteSync.noteServerImage({ hasImage: true, originalHash: await hashing });
   notify(`Saved to ${conn.url}`, 'ok');
@@ -183,11 +190,11 @@ export const settleLoadedImage = async (app, file, opts, plan) => {
       app.updateProjectTitle();
     }
     requestUnpin(oldImageSource, oldImageResource, app.imageBaseName);
-    if (app.remoteLink) await replaceServerOriginal(app, file);
+    if (app.remoteLink) await replaceServerOriginal(app, file, opts.blankColor);
   }
 
 // Best-effort: a failure leaves the project local and surfaces a toast.
-  if (remoteCreateAddress) {
+  if (remoteCreateAddress && !viewerRefuses(app, { address: remoteCreateAddress })) {
     try { await createRemoteForSession(app, remoteCreateAddress, file); }
     catch (err) { notify(`Could not save to server — ${err.message}`, 'fail'); }
   }

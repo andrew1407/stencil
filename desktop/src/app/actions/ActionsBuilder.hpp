@@ -19,6 +19,8 @@ namespace stencil::gui {
     void createCoreActions();
     void createDataActions();
     void createFullscreenWindowAction();
+    void createCloseWindowAction();
+    void createPairActions();
     void wireActionHandlers();
     void mapHotkeyActions();
     void setActionTooltips();

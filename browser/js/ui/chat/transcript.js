@@ -10,8 +10,38 @@ import { chatEmptyState, typingDots } from './empty.js';
 import { chatLeave } from './leave.js';
 import { chatRowMenuButton } from './row/chatRowMenuModel.js';
 import { icon } from '../icons.js';
+import { notify } from '../../utils.js';
+import { clearSharedConversation } from '../../llm/chat/session.js';
+
+// Either surface's Clear: a fresh conversation, or why not, said — a paired host's transcript is the host's (contracts/pair §6c).
+export const clearTranscript = (app) => { const why = clearSharedConversation(app); if (why) notify(why, 'info'); };
 
 // Keyed by row id and incremental; both surfaces call this on every log change.
+// A paired guest's message in a host's shared chat names its sender above its words (contracts/pair §6c); built once.
+const nameSender = (el, row, textEl) => {
+  if (row.by && !el.querySelector('.chat-msg-by')) {
+    el.insertBefore(Object.assign(document.createElement('div'), { className: 'chat-msg-by', textContent: row.by }), textEl);
+  }
+};
+
+const resultCards = (results) => {
+  const cards = document.createElement('div');
+  cards.className = 'chat-results';
+  for (const r of results) cards.appendChild(chatResultCard(r));
+  return cards;
+};
+// A row's pictures, built once (no thumbnail reload) and again only as one becomes an empty place: a paired host's
+// picture this guest no longer holds (contracts/pair §6c). The element `place`d anew, or null.
+const pictureRow = (transcript, id, pics, build, place) => {
+  const had = transcript.querySelector(`[data-row="${id}"]`), gone = pics.filter((p) => p.gone).length;
+  if (had && had._gone === gone) return null;
+  const box = Object.assign(build(pics), { _gone: gone });
+  box.dataset.row = id;
+  if (had) { had.replaceWith(box); return null; }
+  place(box);
+  return box;
+};
+
 export const renderChatLog = (transcript, log, { onConfigure, onAskSubmit, onRetry, onReconnect } = {}) => {
 // Stickiness measured before the mutations: follow only when already near the bottom.
   const stick = transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop < 40;
@@ -23,7 +53,7 @@ export const renderChatLog = (transcript, log, { onConfigure, onAskSubmit, onRet
 // Arrivals are played at the end: the dust is a clone, so the row must be fully built,
 // and the count budgets the burst's mesh. The first paint of a transcript is silent.
   const entering = [];
-  const enters = (el) => { if (transcript._chatPainted) entering.push(el); };
+  const enters = (el) => { if (el && transcript._chatPainted) entering.push(el); };
   const live = new Set();
   for (const row of log) {
     live.add(String(row.id));
@@ -46,9 +76,9 @@ export const renderChatLog = (transcript, log, { onConfigure, onAskSubmit, onRet
       + (row.card ? ' chat-error-card' : '')
       + (retryable ? ' chat-msg-cta' : ''));
     el._chatRow = row;
-// Both land in the row's one text node, only when changed: a rewrite per repaint would
-// tear a held selection out of the user's hands.
+// Into the row's one text node, only when changed: a rewrite per repaint tore a held selection away.
     const textEl = rowTextNode(el);
+    nameSender(el, row, textEl);
     const typing = textEl.querySelector('.chat-typing');
     if (row.pending) {
       if (!typing) { textEl.textContent = ''; textEl.appendChild(typingDots()); }
@@ -83,29 +113,18 @@ export const renderChatLog = (transcript, log, { onConfigure, onAskSubmit, onRet
       const more = chatRowMenuButton(row);
       if (more) el.appendChild(more);
     }
-// Attachments ride in their own row just before the message, built once (no thumbnail reload).
+// Attachments ride in their own row just before the message, results just after it.
     const attachId = `${row.id}-attachments`;
     if (row.attachments && row.attachments.length) {
       live.add(attachId);
-      if (!transcript.querySelector(`[data-row="${attachId}"]`)) {
-        const strip = chatAttachmentStrip(row.attachments);
-        strip.dataset.row = attachId;
-        el.before(strip);
-        enters(strip);
-      }
+      enters(pictureRow(transcript, attachId, row.attachments, chatAttachmentStrip, (strip) => el.before(strip)));
     }
     const resultsId = `${row.id}-results`;
     let cards = transcript.querySelector(`[data-row="${resultsId}"]`);
     if (row.results && row.results.length) {
       live.add(resultsId);
-      if (!cards) {
-        cards = document.createElement('div');
-        cards.dataset.row = resultsId;
-        cards.className = 'chat-results';
-        for (const r of row.results) cards.appendChild(chatResultCard(r));
-        el.after(cards);
-        enters(cards);
-      }
+      enters(pictureRow(transcript, resultsId, row.results, resultCards, (made) => el.after(made)));
+      cards = transcript.querySelector(`[data-row="${resultsId}"]`);
     } else if (cards && !cards.classList.contains(LEAVING_CLASS)) {
       cards.removeAttribute('data-row');
       chatLeave(cards, () => cards.remove());

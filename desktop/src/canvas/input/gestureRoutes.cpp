@@ -47,7 +47,7 @@ namespace stencil::gui {
     emit c.hoverLeft();
   }
 
-  // Shift is read per event and applied to the snapshot, so toggling it never accumulates.
+  // Shift is read per event; a segment drag re-bases on each switch (dragSegment).
   template <GestureRoutes::DragStep step>
   void GestureRoutes::drag(CanvasWidget& c, QMouseEvent* e) {
     const core::Point ip = c.toImageSpace(e->pos().x(), e->pos().y());
@@ -67,12 +67,19 @@ namespace stencil::gui {
       line->points[g.ptIdx1] = at;   // snap point to cursor
   }
 
-  // Shift moves the whole line; without it only the grabbed segment's two endpoints move.
+  // Shift moves the whole line; without it only the grabbed segment's two endpoints move. Each switch re-bases
+  // on the line as it stands, so what one mode moved the other carries on from (browser dragGestures.js dragMove).
   void GestureRoutes::dragSegment(CanvasWidget& c, const core::Point& at, bool shift) {
-    const CanvasGesture& g = c.gesture;
+    CanvasGesture& g = c.gesture;
+    core::Line& line = c.lines[g.lineIdx];
+    if (shift != g.shifted) {
+      g.orig = line.points;
+      g.start = g.last;
+      g.shifted = shift;
+    }
+    g.last = at;
     const double dx = at.x - g.start.x;
     const double dy = at.y - g.start.y;
-    core::Line& line = c.lines[g.lineIdx];
     if (shift) {
       translate(line.points, g.orig, dx, dy);
       return;

@@ -118,6 +118,7 @@ pub fn loadImage(self: *Session, img: image.Rgba8, label: []const u8, temp: bool
         return freeImg(self.gpa, img, e);
     };
     self.original = img;
+    self.original_gen +%= 1;
     self.source_bytes = source_bytes;
     self.label = dup;
     self.temp = temp;

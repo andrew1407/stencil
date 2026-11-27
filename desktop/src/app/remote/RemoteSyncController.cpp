@@ -1,5 +1,6 @@
 #include "RemoteSyncController.hpp"
 #include "LiveFeed.hpp"
+#include "RequestTransport.hpp"
 #include "RemoteSession.hpp"
 #include "ServerClient.hpp"
 #include <QDateTime>
@@ -82,7 +83,7 @@ namespace stencil::gui {
     // Trailing debounce capped by a max-wait, so continuous editing still flushes every ~1.5s.
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     if (pushBurstStart == 0) pushBurstStart = now;
-    const int wait = std::clamp<int>(1500 - static_cast<int>(now - pushBurstStart), 0, 350);
+    const int wait = std::clamp<int>(1500 - static_cast<int>(now - pushBurstStart), 0, pushDelayMs);
     pushTimer->start(wait);
   }
 
@@ -96,6 +97,7 @@ namespace stencil::gui {
     if (pollTimer) pollTimer->stop();
     if (reloadTimer) reloadTimer->stop();
     if (liveFeed) liveFeed->unsubscribe();
+    dropFollowedFeed();
     // The canvas is leaving the project: a result not yet rendered would bake the wrong one, and
     // one in flight answers for a project no longer held.
     resultDirty = false;
@@ -114,6 +116,8 @@ namespace stencil::gui {
     stencil::net::ConnectionManager* mgr = session->getConnections();
     stencil::net::ServerClient* c = mgr ? mgr->find(addr) : nullptr;
     if (!c) return;
+    if (stencil::net::TransportFeed* feed = c->transportFeed()) return followFeed(feed);
+    dropFollowedFeed();
     if (!liveFeed) {
       liveFeed = new stencil::net::LiveFeed(this);
       connect(liveFeed, &stencil::net::LiveFeed::projectUpdated,
@@ -124,6 +128,25 @@ namespace stencil::gui {
               [this, pollMs](bool on) { pollTimer->setInterval(on ? pollMs * LIVE_POLL_FACTOR : pollMs); });
     }
     liveFeed->subscribe(addr, c->getToken());
+  }
+
+  void RemoteSyncController::followFeed(stencil::net::TransportFeed* feed) {
+    if (liveFeed) liveFeed->unsubscribe();
+    if (followed == feed) return;
+    dropFollowedFeed();
+    followed = feed;
+    connect(feed, &stencil::net::TransportFeed::projectUpdated, this, &RemoteSyncController::onRemoteProjectEvent);
+    const int pollMs = tableMs("POLL", "remoteMs", POLL_MS);
+    connect(feed, &stencil::net::TransportFeed::liveChanged, this,
+            [this, pollMs](bool on) { pollTimer->setInterval(on ? pollMs * LIVE_POLL_FACTOR : pollMs); });
+    pollTimer->setInterval(feed->isLive() ? pollMs * LIVE_POLL_FACTOR : pollMs);
+  }
+
+  void RemoteSyncController::dropFollowedFeed() {
+    if (!followed) return;
+    followed->disconnect(this);
+    followed = nullptr;
+    pollTimer->setInterval(tableMs("POLL", "remoteMs", POLL_MS));
   }
 
   // Mirrors the browser's onServerProjectEvent + shouldReloadFromEvent guards; the reload runs

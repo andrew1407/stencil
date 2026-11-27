@@ -72,7 +72,37 @@ export const bindClonedControls = (cloneRoot, srcRoot) => {
   return () => { for (const off of offs) off(); };
 };
 
-export const populateFsPoints = (fsPointsPanel) => {
+// A name or number being typed in the copy keeps it until the field lets go: a blur, or the Enter or Escape
+// its own handler acts on first (captured here, refreshed after); the commit re-renders the live rows.
+const waiting = new Map();   // panel → its hold's release, nothing refreshed
+const typingIn = (panel) => {
+  const el = globalThis.document?.activeElement;
+  return !!el && el.tagName === 'INPUT' && !!panel.contains?.(el);
+};
+const holdWhileTyping = (panel, refresh) => {
+  if (waiting.has(panel)) return;
+  const key = (e) => { if (e.key === 'Enter' || e.key === 'Escape') done(); };
+  const release = () => {
+    panel.removeEventListener('focusout', done);
+    panel.removeEventListener('keydown', key, true);
+    waiting.delete(panel);
+  };
+  const done = () => { release(); setTimeout(refresh, 0); };
+  waiting.set(panel, release);
+  panel.addEventListener('focusout', done);
+  panel.addEventListener('keydown', key, true);
+};
+// The screen left with a copy's field still focused: its hold goes with it, nothing refreshed.
+export const dropTypingHolds = () => { for (const release of [...waiting.values()]) release(); };
+
+// `wire(copy)` hands the copy's rows to the live tables' own handlers: a delete, a pick or a rename acts there.
+export const populateFsPoints = (fsPointsPanel, wire = null) => {
+  if (typingIn(fsPointsPanel)) { holdWhileTyping(fsPointsPanel, () => copyPoints(fsPointsPanel, wire)); return; }
+  copyPoints(fsPointsPanel, wire);
+};
+
+const copyPoints = (fsPointsPanel, wire) => {
+  const scrolled = fsPointsPanel.scrollTop;
   fsPointsPanel.innerHTML = '';
   const src = document.getElementById('coord-panel');
   if (src) {
@@ -93,10 +123,12 @@ export const populateFsPoints = (fsPointsPanel) => {
     for (const tab of ['coord-tab-points', 'coord-tab-lines']) {
       clone.querySelector('#fs-clone-' + tab)?.addEventListener('click', () => {
         document.getElementById(tab)?.click();
-        populateFsPoints(fsPointsPanel);
+        populateFsPoints(fsPointsPanel, wire);
       });
     }
     fsPointsPanel.appendChild(clone);
+    fsPointsPanel.scrollTop = scrolled;
+    wire?.(clone);
     // A windowed table (panel/rowWindow.js) holds the rows its scroller shows: the copy opens on them.
     const from = src.querySelector('#coord-body');
     const to = clone.querySelector('#fs-clone-coord-body');

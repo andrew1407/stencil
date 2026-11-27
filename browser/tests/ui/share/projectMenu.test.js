@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { copyMenuItems, linkItems, shareMenuItems } from '../../../js/ui/share/projectMenu.js';
-import { copyText, shareLink, shareImage } from '../../../js/ui/share/deliver.js';
+import { copyWithNotice, shareLink, shareImage } from '../../../js/ui/share/deliver.js';
 
 const notices = [];
 const writes = [];
@@ -90,5 +90,5 @@ test('with no share sheet a link is copied, and a picture without file sharing i
   await shareImage(Promise.resolve(new Blob(['png'], { type: 'image/png' })), 'a.png');
   assert.deepEqual(writes.map(([type]) => type), ['text/plain', 'image/png']);
   assert.ok(notices.every(([, type]) => type === 'ok'));
-  await copyText('x').catch(() => {});
+  await copyWithNotice('x').catch(() => {});
 });

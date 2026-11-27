@@ -66,7 +66,7 @@ export const buildTypings = ({ source = readFileSync(SOURCE, 'utf8'),
     if (/^export \{ WINDOWS \}/.test(line) || /^export declare const createStencil/.test(line)) continue;
     if (/^\/\*\* Builds the facade once/.test(line)) continue;
 
-    if (/^export interface (Stencil|StencilSettings)\b/.test(line)) inFacade = true;
+    if (/^export interface (Stencil|StencilSettings|StencilServers)\b/.test(line)) inFacade = true;
     else if (inFacade && line === '}') inFacade = false;
 
     if (inFacade) {

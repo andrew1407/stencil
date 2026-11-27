@@ -1,5 +1,5 @@
-//! Reading the server's JSON answers: one project's id/version/metadata, the project
-//! list and its pages, and the error body behind a rejected request. Every returned string is owned.
+//! Reading the server's JSON answers: one project's id/name/version, the project list and its
+//! pages, and the error body behind a rejected request. Every returned string is owned.
 const std = @import("std");
 const Error = @import("errors.zig").Error;
 
@@ -32,9 +32,18 @@ pub fn findIdByName(gpa: std.mem.Allocator, body: []const u8, name: []const u8) 
     return null;
 }
 
-/// A project reference resolved from a list: its id plus the current server version, which seeds the
-/// console's last-writer-wins guard so it knows which incoming events are newer. Caller owns `id`.
-pub const ProjectRef = struct { id: []u8, version: i64 };
+/// A project resolved from a list: its id, the name its server gives it, and its current version, which
+/// seeds the console's last-writer-wins guard so it knows which incoming events are newer. Owns both strings.
+pub const ProjectRef = struct {
+    id: []u8,
+    name: []u8,
+    version: i64,
+
+    pub fn deinit(self: ProjectRef, gpa: std.mem.Allocator) void {
+        gpa.free(self.id);
+        gpa.free(self.name);
+    }
+};
 
 /// Like findIdByName, but by name (case-insensitive) or id, and capturing the project's monotonic edit version.
 pub fn findProjectByRef(gpa: std.mem.Allocator, body: []const u8, ref: []const u8) !?ProjectRef {
@@ -44,8 +53,11 @@ pub fn findProjectByRef(gpa: std.mem.Allocator, body: []const u8, ref: []const u
     var p = std.json.parseFromSlice(T, gpa, body, .{ .ignore_unknown_fields = true }) catch return Error.BadResponse;
     defer p.deinit();
     for (p.value.projects) |proj| {
-        if (std.ascii.eqlIgnoreCase(proj.name, ref) or std.mem.eql(u8, proj.id, ref))
-            return ProjectRef{ .id = try gpa.dupe(u8, proj.id), .version = proj.version };
+        if (std.ascii.eqlIgnoreCase(proj.name, ref) or std.mem.eql(u8, proj.id, ref)) {
+            const id = try gpa.dupe(u8, proj.id);
+            errdefer gpa.free(id);
+            return ProjectRef{ .id = id, .name = try gpa.dupe(u8, proj.name), .version = proj.version };
+        }
     }
     return null;
 }
@@ -193,27 +205,6 @@ fn pagePath(gpa: std.mem.Allocator, cursor: []const u8) ![]u8 {
         } else try path.writer.print("%{X:0>2}", .{b});
     }
     return path.toOwnedSlice();
-}
-
-/// Parse a single-project body ({ "project": { ..., "keywords": [...] } }) into an owned
-/// [][]u8 (free with freeStrList). "" / absent → empty. Pure — unit-tested without a socket.
-pub fn parseProjectKeywords(gpa: std.mem.Allocator, body: []const u8) ![][]u8 {
-    const T = struct { project: struct { keywords: []const []const u8 = &.{} } };
-    var p = std.json.parseFromSlice(T, gpa, body, .{ .ignore_unknown_fields = true }) catch return Error.BadResponse;
-    defer p.deinit();
-    return dupeStrList(gpa, p.value.project.keywords);
-}
-
-/// Parse one string field out of a single-project body — "color", "blankColor" ("" = not a blank
-/// project), "description". "" when absent, empty or non-string. Caller owns the returned slice.
-pub fn parseProjectStringField(gpa: std.mem.Allocator, body: []const u8, key: []const u8) ![]u8 {
-    var p = std.json.parseFromSlice(std.json.Value, gpa, body, .{}) catch return Error.BadResponse;
-    defer p.deinit();
-    if (p.value != .object) return Error.BadResponse;
-    const proj = p.value.object.get("project") orelse return Error.BadResponse;
-    if (proj != .object) return Error.BadResponse;
-    const v = proj.object.get(key) orelse return gpa.dupe(u8, "");
-    return gpa.dupe(u8, if (v == .string) v.string else "");
 }
 
 /// Parse the server's { "code", "message" } error body for its message; null when the

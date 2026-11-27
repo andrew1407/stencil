@@ -2,6 +2,7 @@
 // Download/copy/share, the layout accessors, and the .stencil file round trip —
 // every one routed through app.export so console and toolbar share the path.
 import { cliModeGate } from './shell/gate.js';
+import { assertEditable } from '../core/app/viewerLock.js';
 // A layout argument may be an OBJECT or a raw JSON string — parse the latter so callers can
 // hand over clipboard text directly. A non-object (or bad JSON) throws rather than no-op.
 const toLayoutObject = (data) => {
@@ -30,12 +31,14 @@ export const createExportActions = ({ app }) => {
     get layout() { return stencil.current?.layout; },
     // Accepts a layout OBJECT or a raw JSON string. Routes through the clipboard-paste
     // path, so an existing layout raises the Combine / Replace / Cancel prompt.
-    set layout(data) { app.export.applyPastedLayout(toLayoutObject(data)); },
+    set layout(data) { assertEditable(app); app.export.applyPastedLayout(toLayoutObject(data)); },
     applyLayout(data, opts = {}) {
+      assertEditable(app);
       app.export.installLayout(toLayoutObject(data), opts);
       return stencil;
     },
     setLines(lines, opts = {}) {
+      assertEditable(app);
       const size = stencil.imageSize;
       const list = Array.isArray(lines) ? lines : [];
       app.export.installLayout(

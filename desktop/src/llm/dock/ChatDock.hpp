@@ -49,8 +49,8 @@ namespace stencil::gui {
     explicit ChatDock(QWidget* parent = nullptr);
 
     // `images` are what the USER attached; the working image rides every turn (§7).
-    void appendUser(const QString& text, const QList<QImage>& images = {});
-    void appendAssistant(const QString& text, const QStringList& warnings = {},
+    QWidget* appendUser(const QString& text, const QList<QImage>& images = {});
+    QWidget* appendAssistant(const QString& text, const QStringList& warnings = {},
                          const QStringList& notes = {});
     void appendError(const QString& text, const QString& retryText = QString());
     void appendExpiredSession(const QString& text, const QString& host,
@@ -73,6 +73,8 @@ namespace stencil::gui {
     void appendVariants(const QVector<VariantCard>& variants);
     // The model-side history lives in ChatSessionController, which clears it on clearRequested.
     void clearConversation();
+    // The transcript keeps its newest `keep` cards (the pending one aside): an older one leaves as a cleared one does.
+    void trimCards(int keep);
 
     void setBusy(bool on);
     bool isBusy() const;
@@ -212,8 +214,6 @@ namespace stencil::gui {
     QPlainTextEdit* input = nullptr;
     ChatMoreActions moreRows;   // the "…" overflow's four rows
     QPointer<QWidget> lastAssistantCard;
-    // Not derived from cmp.busy's visibility: turns run while the dock is hidden (context-menu chat).
-
     QElapsedTimer capToastAt;
     bool stickToBottom = true;
     QWidget* pendingCard = nullptr;

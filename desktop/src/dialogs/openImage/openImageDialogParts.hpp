@@ -65,13 +65,8 @@ namespace stencil::gui {
     return vsRow(parent, label, h);
   }
 
-  // QTabWidget::setTabBar is protected — this shim installs the browser-parity
-  // underline tab strip (support/control/UnderlineTabBar.hpp) before any tab is added.
-  struct OiTabWidget : QTabWidget {
-    explicit OiTabWidget(QWidget* parent) : QTabWidget(parent) {
-      setTabBar(new UnderlineTabBar(this));
-    }
-  };
+  // The browser-parity underline tab strip (support/control/UnderlineTabBar.hpp).
+  using OiTabWidget = UnderlineTabWidget;
 
   // Video extensions the loader (MediaLoader) can seek + grab a frame from. A
   // source with one of these — local or in a URL — reveals the frame control.

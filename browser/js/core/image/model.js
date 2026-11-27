@@ -4,6 +4,7 @@ import { keepLineSelection } from '../line/selection.js';
 import { pageNaturalSize } from '../settings/units.js';
 import { cropAspect, centeredCrop, cropChange, isAlbumOrientation, scaleLinePoints, snapCropRect, rotateEditQuarter, mirrorEdit } from '../parse/cropGeometry.js';
 import { context2d } from './decodeLimit.js';
+import { viewerRefuses } from '../app/viewerLock.js';
 
 // Non-destructive crop + mirror + quarter-turn rotation over `originalImage` (never modified);
 // `cropRect` is in rotated-original pixels. Geometry: cropGeometry.js (wasm/JS twin).
@@ -143,6 +144,7 @@ export class ImageModel {
 // `follow` carries the zoom anchor's image point through the same turn, so the zoom survives it.
   #reorient(arm, edit, dir, follow) {
     const app = this.app;
+    if (viewerRefuses(app)) return;
     if (!app.originalImage) {
       notify('Open an image first', 'fail');
       return;
@@ -161,7 +163,7 @@ export class ImageModel {
 // With opts.recalc, lines are cleared on an orientation flip or rescaled to the new size.
   applyCrop(rect, opts = {}) {
     const app = this.app;
-    if (!app.originalImage) return;
+    if (!app.originalImage || viewerRefuses(app)) return;
     const newRect = this.roundRect(rect);
     if (opts.recalc && app.cropRect) {
       const change = cropChange(app.cropRect, newRect);

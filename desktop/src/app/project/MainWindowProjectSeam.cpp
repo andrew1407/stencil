@@ -12,7 +12,7 @@ namespace stencil::gui {
   ProjectWindow MainWindow::projectSeam() {
     ProjectWindow seam{this, canvas, notify, settings, remote, tools, acts, units, nameBar, scroll, overlays,
                        parts, pop, session, tearingDown, remoteSync, projectTransfer, projectTitle, chatSession,
-                       stencilSync};
+                       stencilSync, pairing};
     seam.refreshActions = [this] { refreshActions(); };
     seam.warnInsecureConnections = [this] { warnInsecureConnections(); };
     seam.updateStatusIdle = [this] { updateStatusIdle(); };
@@ -22,6 +22,7 @@ namespace stencil::gui {
     seam.newBlankImage = [this] { newBlankImage(); };
     seam.fitToWindow = [this] { fitToWindow(); };
     seam.pageSizeValue = [this] { return pageSizeValue(); };
+    seam.viewerRefused = [this] { return !viewerRefusal(true).isEmpty(); };
     seam.currentLayoutMeta = [this] { return currentLayoutMeta(); };
     seam.unitFactor = [this] { return unitFormat().factor; };
     seam.ensureConnections = [this] { return ensureConnections(); };

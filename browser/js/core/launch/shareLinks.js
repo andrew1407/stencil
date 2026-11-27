@@ -1,6 +1,7 @@
 // The Stencil links a project or a picture is shared by: the running app's own page URL, its
 // query and fragment dropped, carrying one launch pair (contracts/launch/launch-uri.md), so a link
 // opens in the app it was made in. Pure string work.
+import { isPairAddress } from '../../net/urlRules.js';
 
 const pageBase = (pageUrl) => {
   const u = new URL(String(pageUrl));
@@ -21,6 +22,7 @@ export const projectShareLinks = (pageUrl, { name = '', source = '', serverUrl =
   const out = [];
   if (String(name).trim()) out.push({ kind: 'name', url: projectNameLink(pageUrl, String(name).trim()) });
   if (isWebUrl(source)) out.push({ kind: 'source', url: sourceLink(pageUrl, source) });
-  if (serverUrl && remoteId) out.push({ kind: 'server', url: serverProjectLink(pageUrl, serverUrl, remoteId) });
+  // A pairing's address dies with the pairing: it is never a link (contracts/pair §7).
+  if (serverUrl && remoteId && !isPairAddress(serverUrl)) out.push({ kind: 'server', url: serverProjectLink(pageUrl, serverUrl, remoteId) });
   return out;
 };

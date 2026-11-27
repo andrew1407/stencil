@@ -8,6 +8,10 @@ export interface ConfirmOptions {
   confirmIcon?: string; danger?: boolean;
   /** Overrides the gesture the dialog would otherwise grow out of. */
   openAnchor?: ConfirmAnchor;
+  /** Raised by no gesture of this page (another tab's invite): falls in from above and leaves back up. */
+  fromAbove?: boolean;
+  /** Takes the ask back (a withdrawn invite): it closes and answers as a Cancel would; already aborted, it never opens. */
+  signal?: AbortSignal;
   /** Where the close lands; a function is called with the raw answer. */
   closeAnchor?: ConfirmAnchor | ((answer: unknown) => ConfirmAnchor);
 }

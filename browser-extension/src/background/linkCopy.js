@@ -20,11 +20,11 @@ export const NOTES = Object.freeze({
 // Runs in the page (isolated world): a toast in a closed shadow root, gone after 1.8 s.
 const toast = (text) => {
   const host = document.createElement('div');
-  host.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;pointer-events:none';
+  host.style.cssText = 'all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;pointer-events:none';
   const root = host.attachShadow({ mode: 'closed' });
   const note = document.createElement('div');
   note.textContent = text;
-  note.style.cssText = 'font:13px/1.3 system-ui,sans-serif;color:#fff;background:#1a1a1a;padding:8px 12px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.3)';
+  note.style.cssText = 'all:initial;display:block;direction:ltr;font:13px/1.3 system-ui,sans-serif;color:#fff;background:#1a1a1a;padding:8px 12px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.3)';
   root.appendChild(note);
   document.documentElement.appendChild(host);
   setTimeout(() => host.remove(), 1800);

@@ -9,7 +9,12 @@ import { loadVoiceSettings, saveVoiceSettings, isLanguageTag, clampSilenceMs, SI
 import { validateHexColor } from '../core/parse/validation.js';
 import { splitKeywords, str } from './coerce.js';
 import { setDrawMode } from '../core/draw/mode.js';
-import { cliModeGate, GATED_SETTINGS } from './shell/gate.js';
+import { cliModeGate, gateWrites, GATED_SETTINGS } from './shell/gate.js';
+import { assertEditable } from '../core/app/viewerLock.js';
+
+// What the shared project carries: a viewer guest's script sets none of it (pair contract §6b).
+const PROJECT_SETTINGS = ['filter', 'filterColor', 'pageSize', 'pageWidth', 'pageHeight', 'allowFormulas', 'formulaX', 'formulaY',
+  'projectColor', 'description', 'keywords'];
 
 export const createSettingsFacade = ({ app, guard }) => {
   // ── Settings namespace (fresh object per access; setters close over app) ──
@@ -118,13 +123,8 @@ export const createSettingsFacade = ({ app, guard }) => {
     },
   });
   // The look and animation settings refuse while CLI mode covers the page (shell/gate.js).
-  const gated = (obj) => {
-    for (const key of GATED_SETTINGS) {
-      const d = Object.getOwnPropertyDescriptor(obj, key);
-      if (d?.set) Object.defineProperty(obj, key, { ...d, set(v) { cliModeGate(`the ${key} setting`); d.set.call(this, v); } });
-    }
-    return obj;
-  };
+  const gated = (obj) => gateWrites(gateWrites(obj, GATED_SETTINGS, (key) => cliModeGate(`the ${key} setting`)),
+    PROJECT_SETTINGS, () => assertEditable(app));
   const settings = () => guard(gated(settingsAccessors()));
   return { settingsAccessors: () => gated(settingsAccessors()), settings };
 };

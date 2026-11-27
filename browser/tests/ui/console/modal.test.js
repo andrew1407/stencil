@@ -25,3 +25,10 @@ test('the stylesheet keeps the overlay transparent and pointer-free under every 
   assert.match(css, /#console-overlay \.app-modal \{ pointer-events: auto; \}/);
   assert.doesNotMatch(css, /backdrop-filter: blur/);
 });
+
+test('the touch scroll lock a dimmed window puts on the page leaves the console out', () => {
+  const css = readFileSync(new URL('../../../css/animations/overlay/overlays.css', import.meta.url), 'utf8');
+  const lock = css.match(/:root\[data-modal-backdrop\]:has\(([^{]*)\) \{\s*overflow: hidden;/);
+  assert.ok(lock, 'the rule that holds the page still');
+  assert.match(lock[1], /\.modal-open:not\([^)]*#console-overlay[^)]*\)/, 'the page under an open console still scrolls');
+});

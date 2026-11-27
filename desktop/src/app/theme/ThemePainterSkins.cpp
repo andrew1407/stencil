@@ -10,9 +10,9 @@
 #include "fileStore.hpp"
 #include "SiblingWindows.hpp"
 #include "SharedState.hpp"
-#include "../../support/aqua/look.hpp"
 #include "../../support/motionPrefs.hpp"
 #include "../../support/skin/skinAppliers.hpp"
+#include "../../support/skin/skinDefaults.hpp"
 #include "../../support/aqua/table.hpp"
 #include "../../support/aqua/wallpaper.hpp"
 #include "../../support/skinPrefs.hpp"
@@ -29,9 +29,9 @@ namespace stencil::gui {
   struct SkinShow {
     support::Skin skin;
     QLatin1String name;         // the key fileStore::saveSkin keeps
-    QLatin1String motionMode;   // the look the word stores: motion key, drawing switch (unset = left alone), preset
+    QString motionMode;   // the look the word stores (support::skinLook)
     std::optional<bool> drawing;
-    QLatin1String accent;
+    QString accent;
     void (*applyLook)(bool isOn);
     QString (*projectName)();
     QImage (*paint)();
@@ -59,8 +59,8 @@ namespace stencil::gui {
   void ThemePainter::wearWebcore(bool isOn) { holdAutoRaise(&w, isOn); }
 
   bool ThemePainter::toggleWebcore(bool entered) {
-    static const SkinShow show{support::Skin::WEBCORE, QLatin1String("webcore"), QLatin1String("none"), false,
-                               QLatin1String("grey"),
+    const support::SkinLook& look = support::skinLook(support::Skin::WEBCORE);
+    static const SkinShow show{support::Skin::WEBCORE, QLatin1String("webcore"), look.motionMode, look.drawing, look.accent,
                                &support::applyWebcoreLook,
                                [] { return support::webcoreConfig().projectName; },
                                &support::paintWebcoreImage, &support::wordLines, &ThemePainter::wearWebcore};
@@ -68,8 +68,8 @@ namespace stencil::gui {
   }
 
   bool ThemePainter::toggleAqua(bool entered) {
-    static const SkinShow show{support::Skin::AQUA, QLatin1String("aqua"), QLatin1String("slide"), std::nullopt,
-                               QLatin1String(support::AQUA_ACCENT),
+    const support::SkinLook& look = support::skinLook(support::Skin::AQUA);
+    static const SkinShow show{support::Skin::AQUA, QLatin1String("aqua"), look.motionMode, look.drawing, look.accent,
                                &support::applyAquaLook,
                                [] { return support::aquaConfig().projectName; },
                                &support::paintAquaImage, &support::aquaWordLines, nullptr};
@@ -185,9 +185,10 @@ namespace stencil::gui {
     return false;
   }
 
-  // Mirrors createBlankImage: a synthetic picture with no provenance, the word as one step on
-  // the user's own history, and a local project under the skin's name.
+  // Mirrors createBlankImage: a synthetic picture with no provenance, the word as one step on the user's
+  // own history, and a local project under the skin's name; a guest's editor leaves its host's project first.
   void ThemePainter::skinScene(const SkinShow& show) {
+    w.parts.sourceOpener.leavePairedProject();   // a demo scene never becomes a shared project's picture
     if (w.projectHost.incognito) w.acts.incognito->setChecked(false);
     if (w.settings.imageFilter != QLatin1String("none")) w.applyImageFilter("none", /*asUndoStep=*/false);
     w.projectHost.activeProjectId.clear();

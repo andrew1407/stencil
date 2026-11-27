@@ -1,7 +1,10 @@
 // The context menu's style, filter, view and tooltip rows.
 import { clampThickness, clampPointSize } from '../../core/settings/limits.js';
+import { viewerRefuses } from '../../core/app/viewerLock.js';
 
 const TINT_PREVIEW_MS = 80;
+// A viewer guest's change to what the shared project carries (pair contract §6b): said, and the control put back.
+const unlessViewer = (app, prop, field, fn) => (e) => { if (viewerRefuses(app)) e.target[prop] = app[field]; else fn(e); };
 
 export const wireCtxStyleActions = (app, { menu, closeMenu }) => {
   document.getElementById('ctx-point-size').addEventListener('input', e => {
@@ -54,13 +57,13 @@ export const wireCtxStyleActions = (app, { menu, closeMenu }) => {
   // A tint drag previews (its repaint debounced) and commits on release, as one undo step.
   let ctxTintTimer = null;
   const ctxTint = document.getElementById('ctx-tint-color');
-  ctxTint.addEventListener('input', e => {
+  ctxTint.addEventListener('input', unlessViewer(app, 'value', 'filterColor', e => {
     app.filterColor = e.target.value;
     const mainPicker = document.getElementById('filter-color');
     if (mainPicker) mainPicker.value = e.target.value;
     clearTimeout(ctxTintTimer);
     ctxTintTimer = setTimeout(() => app.settings.setFilterColor(e.target.value, { persist: false }), TINT_PREVIEW_MS);
-  });
+  }));
   ctxTint.addEventListener('change', e => {
     clearTimeout(ctxTintTimer);
     app.settings.setFilterColor(e.target.value);
@@ -96,13 +99,13 @@ export const wireCtxStyleActions = (app, { menu, closeMenu }) => {
 
   // Transformation submenu: formulas — the shared sync (controller.js), so the
   // toolbar pill's .on class stays in step too.
-  document.getElementById('ctx-allow-formulas').addEventListener('change', e => {
+  document.getElementById('ctx-allow-formulas').addEventListener('change', unlessViewer(app, 'checked', 'allowFormulas', e => {
     app.allowFormulas = e.target.checked;
     app.settings.syncFormulaUI(e.target.checked);
     if (!e.target.checked) { app.formulaX = ''; app.formulaY = ''; app.settings.showFormulaError(false); }
     app.settings.refreshFormulaCoords();
     app.storage.saveSoon();
-  });
+  }));
   // Same debounced commit as the toolbar pair, mirroring the other way — one wiring, so
   // both entry points flag errors, persist and sync to peers identically.
   app.settings.wireFormulaInputs({

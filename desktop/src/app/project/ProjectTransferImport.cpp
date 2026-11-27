@@ -6,6 +6,7 @@
 #include "CanvasWidget.hpp"
 #include "Notifications.hpp"
 #include "ServerClient.hpp"
+#include "PairTarget.hpp"
 #include <QDir>
 #include <QImage>
 #include <QJsonObject>
@@ -16,7 +17,7 @@ namespace stencil::gui {
   // Local → server copy, default name "<name>-copy"; mirrors browser copyProjectToServer.
   void ProjectTransferController::copyLocalProjectToServer(const QString& serverUrl,
                                                            const QString& id, const QString& name) {
-    if (!requireClient(serverUrl)) return;
+    if (refused(serverUrl) || !requireClient(serverUrl)) return;
     Project* found = this->h.findProject(id.toStdString());
     if (!found) {
       notify->error("Project not found");
@@ -33,7 +34,7 @@ namespace stencil::gui {
                             [this, copyName, serverUrl](bool ok, QString, qint64) {
         if (!ok) return;
         this->h.afterChange();
-        notify->success(QString("Copied \"%1\" to %2").arg(copyName, serverUrl));
+        notify->success(QString("Copied \"%1\" to %2").arg(copyName, pairTarget::spokenPlace(serverUrl)));
       });
     });
   }
@@ -41,6 +42,15 @@ namespace stencil::gui {
   // Mirrors moveProjectToLocal().
   void ProjectTransferController::moveServerProjectToLocal(const QString& serverUrl,
                                                            const QString& id) {
+    // Only a paired host moves or deletes its projects (contracts/pair §6a): a guest's move copies.
+    if (stencil::net::ServerClient::isPairAddress(serverUrl)) {
+      importServerProjectToLocal(serverUrl, id, /*removeFromServer=*/false, "", [this](bool ok, QString) {
+        if (!ok) return;
+        this->h.afterChange();
+        notify->success("Copied to local storage");
+      });
+      return;
+    }
     // If this is the open remote session, follow it to local so the editor never points at the
     // deleted server id.
     const bool wasOpen = (this->h.remoteId() == id && this->h.remoteAddress() == serverUrl);

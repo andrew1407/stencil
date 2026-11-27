@@ -4,6 +4,7 @@
 import { validateLayout, normalizeCropRect, sanitizeLines } from '../layout.js';
 import { editorMemento } from '../historyStack.js';
 import { CHANGE, changed } from '../app/changes.js';
+import { sha256 } from '../sha256.js';
 
 // What identifies the server's picture: the SHA-256 the server took of its stored original, and a
 // blank's fill. A layout push or a result upload changes neither; a record with no hash names none.
@@ -17,15 +18,17 @@ export const samePicture = (knownSig, rec) => !!knownSig && imageSignature(rec) 
 // missing (an insecure origin), which names no picture, so a peer's edit reloads.
 export const originalHashOf = async (bytes) => {
   try {
-    const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    const sum = await sha256(bytes);
     return Array.from(sum, (b) => b.toString(16).padStart(2, '0')).join('');
   } catch { return ''; }
 };
 
-// The signature once this editor's own upload is the original: a file write leaves the blank fill.
-export const withOriginal = (sig, hash) => imageSignature({
-  hasImage: true, originalHash: hash, blankColor: sig ? JSON.parse(sig)[1] : '',
-});
+// The signature once this editor's own write lands: a file write leaves the blank fill, a recolour the
+// hash (null keeps that part).
+export const withOriginal = (sig, hash, blankColor = null) => {
+  const [was = '', fill = ''] = sig ? JSON.parse(sig) : [];
+  return imageSignature({ hasImage: true, originalHash: hash ?? was, blankColor: blankColor ?? fill });
+};
 
 // The layout's crop, quarter turn and mirror over the original on screen, snapped as a load snaps them; null
 // for a layout without a crop rect, which reloads.

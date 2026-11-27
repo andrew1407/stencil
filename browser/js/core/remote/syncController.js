@@ -89,6 +89,7 @@ export class RemoteSyncController {
   onServerProjectEvent(msg, conn) {
     const app = this.app;
     if (msg?.type === 'feed-resumed') return void this.#pull.resumed(conn, (m) => this.onServerProjectEvent(m, conn));
+    if (msg?.type === 'project-event' && msg.event === 'deleted' && app.pairing?.links.gone(app, conn?.url, msg.project?.id)) return;
     // The linked project was deleted: detach fully, or the golden server cues outlive it.
     // Independent of the sync toggle.
     if (msg?.type === 'project-event' && msg.event === 'deleted' && app.remoteLink
@@ -128,8 +129,8 @@ export class RemoteSyncController {
   // edit (adopted in place) from a new picture (reloaded).
   noteServerImage(rec) { this.#imageSig = imageSignature(rec); }
 
-  // This editor's own upload is now the server's original ('' = its hash is unknown).
-  noteOwnOriginal(hash) { this.#imageSig = withOriginal(this.#imageSig, hash); }
+  // This editor's own upload is now the server's original ('' = its hash is unknown; null keeps it), or its blank's fill.
+  noteOwnOriginal(hash, blankColor = null) { this.#imageSig = withOriginal(this.#imageSig, hash, blankColor); }
 
   // Leaving the project (a switch, a new editor): the pending push and pull are dropped — the
   // edit is saved locally — and every round trip still out answers to the project it started on.
@@ -162,7 +163,7 @@ export class RemoteSyncController {
         app.remoteLink = { ...app.remoteLink, version: full.project?.version ?? link.version };
       } else if (!(await this.#pull.reloadPicture(conn, link, full, live))) return;
       this.#imageSig = imageSignature(full.project);
-      this.#pull.adoptPeerName(full.project?.name);
+      this.#pull.adoptPeerMeta(full.project);
       this.#toast('pull', 'ok', 'Updated from server', 'ok');
     } catch { if (live()) this.#toast('pull', 'failed', "Couldn't refresh from server — showing the last loaded version", 'info'); }
     finally {

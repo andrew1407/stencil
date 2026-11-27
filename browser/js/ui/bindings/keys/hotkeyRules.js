@@ -3,7 +3,7 @@ import { matchHotkey } from '../../../utils.js';
 // input, so a blanket typing guard would make their toggles one-way — able to open the
 // panel but never close it from inside the box, exactly when the shortcut is wanted.
 export const HOTKEYS_WHILE_TYPING = Object.freeze([
-  'toggleChat', 'toggleVoiceChat', 'openHelp', 'openHotkeys', 'openVisuals', 'openProjects', 'openServers', 'openLinks',
+  'toggleChat', 'toggleVoiceChat', 'openHelp', 'openHotkeys', 'openVisuals', 'openProjects', 'openServers', 'openPair', 'openLinks',
   'openDescription', 'openKeywords', 'openAssistantSettings', 'openScript', 'openConsole',
 ]);
 

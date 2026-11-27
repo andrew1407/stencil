@@ -19,11 +19,16 @@
         background: %BORDER%; border: none; min-height: 1px; max-height: 1px;
       }
       QLabel#modalSection {
-        color: %MUTED%; font-weight: bold; font-size: 12px; letter-spacing: 1px;
+        color: %SETTINGS_TITLE%; font-weight: 800; font-size: 12px; letter-spacing: 1px;
         background: transparent;
       }
       /* 11px, not 12: Qt's font tracks wider, and the connect hint must fit one line at 560px. */
-      QLabel#modalFooterHint { color: %MUTED%; font-size: 11px; background: transparent; }
+      QLabel#modalFooterHint, QLabel#modalAbout, QLabel#modalAboutLink, QToolButton#modalAboutCopy, QLabel#modalAboutEco {
+        color: %MUTED%; font-size: 11px; background: transparent;
+      }
+      QLabel#modalAboutLink { color: %TEXT%; text-decoration: underline; }
+      QLabel#modalAboutEco { color: %ACCENT%; font-size: 13px; font-weight: bold; }
+      QLabel#modalAboutLink[hovered="true"], QToolButton#modalAboutCopy[hovered="true"] { color: %ACCENT%; }
       /* The crop dialog's size line under the preview (browser #crop-dims). */
       QLabel#cropDims { color: %MUTED%; font-size: 13px; background: transparent; }
       /* Browser .confirm-prompt-input; the line edit has the shared QLineEdit rule. */

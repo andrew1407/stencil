@@ -30,6 +30,11 @@ export interface ModalShellApi {
 /** The shell wired over `overlayId`, else null. */
 export declare function shellFor(overlayId: string | null | undefined): ModalShellApi | null;
 
+/** A region offers the control in its own subtree that opens the window over `overlayId`. */
+export declare const offerOpener: (overlayId: string, btn: HTMLElement | null | undefined) => void;
+/** The opener offered for `overlayId`, else null. */
+export declare const openerOf: (overlayId: string) => HTMLElement | null;
+
 /** Every wired shell, in wire order. */
 export declare const modalShells: Set<ModalShellApi>;
 

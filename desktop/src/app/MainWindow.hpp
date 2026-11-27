@@ -26,6 +26,7 @@
 #include <QString>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <vector>
 
 class QColor;
@@ -41,6 +42,11 @@ class QVBoxLayout;
 class MainWindowGuiTest;
 
 // Top-level window; browser twin js/ui/layout.js + toolbar.js + the DrawingApp wiring.
+namespace stencil::net::pair {
+  struct PairBacking;
+  struct PairEntry;
+}
+
 namespace stencil::gui {
 
   class ArrowPanner;
@@ -50,6 +56,7 @@ namespace stencil::gui {
   class DataExportController;
   class MediaLoader;
   class Notifications;
+  class PairController;
   class ProjectTitleController;
   class ProjectTransferController;
   class RemoteSyncController;
@@ -123,6 +130,12 @@ namespace stencil::gui {
     // The seam ProjectHost reaches the window through (app/project/MainWindowProjectSeam.cpp).
     ProjectWindow projectSeam();
     void persistSettings();
+    // The pairing (app/pair/MainWindowPair.cpp): its controller, a project as a share entry, the windows.
+    void setupPairing();
+    std::optional<stencil::net::pair::PairEntry> pairEntryOf(const QString& id);
+    stencil::net::pair::PairBacking pairBacking();
+    void openPairDialog();
+    QString viewerRefusal(bool say = false);   // pair §6b: why this editor takes no edit ('' = it does); toasted when `say`
     void setActionTip(QAction* a, const QString& desc);
     void updateStatusIdle();
     void keyPressEvent(QKeyEvent* event) override;
@@ -211,5 +224,7 @@ namespace stencil::gui {
     std::unique_ptr<ChatSessionController> chatSession;
     std::unique_ptr<ProjectTitleController> projectTitle;
     std::unique_ptr<ArrowPanner> arrowPan;
+    std::unique_ptr<PairController> pairing;
+    RemoteLink linkBeforePairing;
   };
 }  // namespace stencil::gui

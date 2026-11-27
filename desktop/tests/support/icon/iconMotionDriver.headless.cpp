@@ -1,6 +1,7 @@
 // The driver on a live control: reduced motion wins, a settle converges, a hold holds until the
-// pointer leaves, the opt-out is honoured and a greyed control still mimes. Then the idle card.
+// pointer leaves, the opt-out is honoured and a greyed control still mimes, a tick aside. Then the idle card.
 #include "iconMotionParts.hpp"
+#include "iconMotionPainted.hpp"
 
 void driverOnALiveButton() {
   installIconMotion();
@@ -64,7 +65,31 @@ void driverOnALiveButton() {
     check(pumpUntil([&] { return btn->icon().cacheKey() == plusKey; }, 2000),
           "…and its settle comes back to the rest glyph");
     hover(btn, false);
+
+    // Greyed while a held pose stands (a click that disables its own button): the pose is re-inked.
     btn->setEnabled(true);
+    btn->setIcon(themedIcon(QStringLiteral("chevron-down"), QColor(Qt::black), 18, 1.0));
+    hover(btn, true);
+    check(pumpUntil([&] { return icm::runnerOf(btn) && !icm::runnerOf(btn)->running() && icm::runnerOf(btn)->elapsedMs() > 0; }, 2000),
+          "a hold glyph settles into its pose");
+    btn->setEnabled(false);
+    check(!btn->icon().availableSizes(QIcon::Disabled).isEmpty(), "…greyed under it, the pose wears a greyed variant");
+    hover(btn, false);
+    pumpFor(300);
+
+    // …but for `whenDisabled: "still"`: a tick drawing itself on a greyed control claims an accept that cannot happen.
+    btn->setIcon(themedIcon(QStringLiteral("check"), QColor(Qt::black), 18, 1.0));
+    const qint64 btKey = btn->icon().cacheKey();
+    hover(btn, true);
+    pumpFor(250);
+    check(btn->icon().cacheKey() == btKey, "a disabled tick holds its glyph still");
+    hover(btn, false);
+    btn->setEnabled(true);
+    hover(btn, true);
+    check(pumpUntil([&] { return btn->icon().cacheKey() != btKey; }, 1000),
+          "…and an enabled one draws itself");
+    check(pumpUntil([&] { return btn->icon().cacheKey() == btKey; }, 2000), "…then rests again");
+    hover(btn, false);
     delete btn;
   }
 }
@@ -101,4 +126,22 @@ void idleCardGlyph() {
       }
     }
   }
+}
+
+// A painted tab's glyph mimes on hover like a button's, and a greyed Select all's tick holds still.
+void paintedTabGlyph() {
+  QWidget host;
+  auto* motion = new PaintedIconMotion(&host);
+  motion->hover(0, QStringLiteral("gear"), true);
+  check(pumpUntil([&] { return motion->posed(0); }, 1000), "a hovered tab's gear turns");
+  const QImage rest = themedIcon(QStringLiteral("gear"), Qt::black, 18).pixmap(18, 18).toImage();
+  check(motion->pixmap(0, QStringLiteral("gear"), Qt::black, 18).toImage() != rest, "…drawn posed");
+  motion->hover(-1, QString(), true);
+  check(pumpUntil([&] { return !motion->posed(0); }, 2000), "…and eases back off the tab");
+  motion->hover(1, QStringLiteral("check"), false);
+  pumpFor(250);
+  check(!motion->posed(1), "a greyed tick holds still (whenDisabled)");
+  motion->hover(-1, QString(), true);
+  motion->hover(1, QStringLiteral("check"), true);
+  check(pumpUntil([&] { return motion->posed(1); }, 1000), "…an enabled one draws itself");
 }

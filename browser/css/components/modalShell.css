@@ -106,11 +106,11 @@
     border-color: color-mix(in srgb, var(--accent) 45%, transparent) !important;
 }
 .vs-section {
-    font-weight: bold;
+    font-weight: 800;
     font-size: 12px;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--text-muted);
+    letter-spacing: 0.05em;
+    color: var(--settings-title);
     margin: 14px 0 6px;
 }
 .vs-section:first-child { margin-top: 0; }
@@ -136,6 +136,9 @@ stencil-visuals-modal, stencil-llm-settings-modal { --vs-ctrl-h: 30px; }
 /* --vs-ctrl-pct is the column's share of the default 522px row, so a widened window grows the
    controls with it (desktop settingsDialog's CTRL_SHARE twin) instead of leaving a gap. */
 stencil-visuals-modal { --vs-ctrl-w: 180px; --vs-ctrl-pct: 34%; }
+/* Every row as tall as one holding a full control (7px padding each side and the 1px rule round --vs-ctrl-h),
+   so a check's row lines up with the rest instead of running shorter (desktop settingsDialog addRow). */
+stencil-visuals-modal .vs-row { min-height: calc(var(--vs-ctrl-h) + 15px); box-sizing: border-box; }
 stencil-llm-settings-modal { --vs-ctrl-w: 320px; --vs-ctrl-pct: 61%; }
 stencil-visuals-modal .vs-row > .vs-ctrl,
 stencil-llm-settings-modal .vs-row > .vs-ctrl {
@@ -162,10 +165,11 @@ stencil-llm-settings-modal .vs-ctrl .accent-dd-trigger {
     min-width: 0;
     box-sizing: border-box;
 }
-stencil-visuals-modal .vs-ctrl > input,
+/* `.vs-row >` outranks connections.css's `.vs-row input[type="text"]` (a typed number field is text, numericInput.js). */
+stencil-visuals-modal .vs-row > .vs-ctrl > input,
 stencil-visuals-modal .vs-ctrl > select,
 stencil-visuals-modal .vs-ctrl .accent-dd-trigger,
-stencil-llm-settings-modal .vs-ctrl > input,
+stencil-llm-settings-modal .vs-row > .vs-ctrl > input,
 stencil-llm-settings-modal .vs-ctrl > select,
 stencil-llm-settings-modal .vs-ctrl .accent-dd-trigger {
     height: var(--vs-ctrl-h);
@@ -174,7 +178,7 @@ stencil-llm-settings-modal .vs-ctrl .accent-dd-trigger {
     border-radius: 6px;
 }
 /* A row's title resets its control on a double-click (ui/control/reset/dblReset.js), so it selects no text. */
-.vs-row > label:first-child { user-select: none; -webkit-user-select: none; }
+.vs-row > label:first-child { color: var(--settings-label); user-select: none; -webkit-user-select: none; }
 /* The Animation speed: its number box, then the frame scrub's bar (.vs-range, components/openImage.css). */
 stencil-visuals-modal .vs-ctrl.vs-speed { gap: 10px; height: var(--vs-ctrl-h); }
 stencil-visuals-modal .vs-ctrl.vs-speed > .vs-speed-num { flex: 0 0 64px; width: 64px; }

@@ -11,6 +11,15 @@
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
 }
+/* A dimmed window holds the page still on a touch screen: scrolled behind it, the address bar's resize slid the
+   window and bared a strip with no scrim and no blur (user report). The window's own lists still scroll.
+   The console dims nothing (components/console/window.css), so the page under it keeps its scroll. */
+@media (hover: none) and (pointer: coarse) {
+    :root[data-modal-backdrop]:has(:is(.app-modal-overlay, #settings-modal-overlay).modal-open:not(.modal-popover, #console-overlay)) {
+        overflow: hidden;
+        overscroll-behavior: none;
+    }
+}
 /* The POPOVER shape keeps the page readable: no dim, no blur. The data-modal-backdrop prefix is needed
    or the blur rule above outranks this. */
 :root[data-modal-backdrop] #settings-modal-overlay.modal-open.modal-popover,

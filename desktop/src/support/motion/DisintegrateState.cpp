@@ -10,6 +10,7 @@ namespace stencil::gui {
     if (delta.isNull()) return;
     picture.translate(delta);
     target += QPointF(delta);
+    if (cloudLayer) { shift -= delta; move(pos() + delta); }   // a flight-sized layer travels with its cloud
     update();
   }
 
@@ -70,7 +71,13 @@ namespace stencil::gui {
     const bool offscreen = QGuiApplication::platformName() == QLatin1String("offscreen");
     if (!escapeHost || (hostBox.contains(need) && !alwaysEscape) || !hostBox.isValid()
         || (offscreen && !alwaysEscape)) {
-      setGeometry(host->rect());
+      // Only the flight's room: a window-sized translucent layer repainted the whole window under it every frame,
+      // and a toolbar sweep's tips lagged (user report).
+      const QRect room = hostBox.isValid() ? need.translated(-hostBox.topLeft()) & host->rect() : QRect();
+      if (room.width() < 8 || room.height() < 8) { setGeometry(host->rect()); return; }
+      shift = -room.topLeft();
+      cloudLayer = true;
+      setGeometry(room);
       return;
     }
     QRect desktop;

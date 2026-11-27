@@ -45,13 +45,14 @@ test('every app has a badge label, a changelog of its own and a row in the root 
 });
 
 test('a drifted lockfile or badge is reported, then rewritten from the manifest', () => inScratch((dir) => {
-  edit(dir, 'mcp/Cargo.lock', 'name = "stencil-mcp"\nversion = "1.0.0"', 'name = "stencil-mcp"\nversion = "0.9.0"');
-  edit(dir, 'browser/package-lock.json', '"version": "1.0.0"', '"version": "1.0.1"');
-  edit(dir, 'README.md', 'badge/cli-1.0.0-', 'badge/cli-1.1.0-');
+  const [mcp, browser, cli] = ['mcp', 'browser', 'cli'].map((app) => versionOf(app, dir));
+  edit(dir, 'mcp/Cargo.lock', `name = "stencil-mcp"\nversion = "${mcp}"`, 'name = "stencil-mcp"\nversion = "0.9.0"');
+  edit(dir, 'browser/package-lock.json', `"version": "${browser}"`, '"version": "0.9.1"');
+  edit(dir, 'README.md', `badge/cli-${cli}-`, 'badge/cli-9.9.9-');
   assert.deepEqual(run({ root: dir }).problems.sort(), [
-    'README.md: cli badge is 1.1.0, cli/build.zig.zon says 1.0.0',
-    'browser/package-lock.json: browser version is 1.0.1, browser/package.json says 1.0.0',
-    'mcp/Cargo.lock: mcp version is 0.9.0, mcp/Cargo.toml says 1.0.0',
+    `README.md: cli badge is 9.9.9, cli/build.zig.zon says ${cli}`,
+    `browser/package-lock.json: browser version is 0.9.1, browser/package.json says ${browser}`,
+    `mcp/Cargo.lock: mcp version is 0.9.0, mcp/Cargo.toml says ${mcp}`,
   ]);
   const fixed = run({ root: dir, write: true });
   assert.deepEqual(fixed.problems, []);
@@ -60,23 +61,26 @@ test('a drifted lockfile or badge is reported, then rewritten from the manifest'
 }));
 
 test('an app moves alone: its badges follow, its changelog entries are asked for', () => inScratch((dir) => {
-  edit(dir, 'cli/build.zig.zon', '.version = "1.0.0"', '.version = "1.2.3"');
+  const cli = versionOf('cli', dir);
+  edit(dir, 'cli/build.zig.zon', `.version = "${cli}"`, '.version = "1.2.3"');
   const lagging = [
-    'CHANGELOG.md: cli row is 1.0.0, cli/build.zig.zon says 1.2.3',
-    'cli/CHANGELOG.md: newest release heading is 1.0.0, cli/build.zig.zon says 1.2.3',
+    `CHANGELOG.md: cli row is ${cli}, cli/build.zig.zon says 1.2.3`,
+    `cli/CHANGELOG.md: newest release heading is ${cli}, cli/build.zig.zon says 1.2.3`,
   ];
   const fixed = run({ root: dir, write: true });
   assert.deepEqual(fixed.written.sort(), ['README.md', 'cli/README.md']);
   assert.deepEqual(fixed.problems.sort(), lagging);
-  assert.match(readFileSync(path.join(dir, 'README.md'), 'utf8'), /badge\/cli-1\.2\.3-.*\n.*badge\/pystencil-1\.0\.0-/);
-  edit(dir, 'cli/CHANGELOG.md', '## [1.0.0]', '## [1.2.3]\n\n## [1.0.0]');
-  edit(dir, CHANGELOG, '| [CLI](cli/CHANGELOG.md) | `cli/` | 1.0.0 |', '| [CLI](cli/CHANGELOG.md) | `cli/` | 1.2.3 |');
+  const py = versionOf('pystencil', dir).replaceAll('.', '\\.');
+  assert.match(readFileSync(path.join(dir, 'README.md'), 'utf8'), new RegExp(`badge/cli-1\\.2\\.3-.*\\n.*badge/pystencil-${py}-`));
+  edit(dir, 'cli/CHANGELOG.md', `## [${cli}]`, `## [1.2.3]\n\n## [${cli}]`);
+  edit(dir, CHANGELOG, `| [CLI](cli/CHANGELOG.md) | \`cli/\` | ${cli} |`, '| [CLI](cli/CHANGELOG.md) | `cli/` | 1.2.3 |');
   assert.deepEqual(run({ root: dir }).problems, []);
 }));
 
 test("Stencil's own version is the root changelog's newest heading", () => inScratch((dir) => {
-  edit(dir, CHANGELOG, '## [1.0.0]', '## [1.1.0]\n\n## [1.0.0]');
-  assert.deepEqual(run({ root: dir }).problems, ['README.md: stencil badge is 1.0.0, CHANGELOG.md says 1.1.0']);
+  const now = versionOf('stencil', dir);
+  edit(dir, CHANGELOG, `## [${now}]`, `## [9.9.9]\n\n## [${now}]`);
+  assert.deepEqual(run({ root: dir }).problems, [`README.md: stencil badge is ${now}, CHANGELOG.md says 9.9.9`]);
   assert.deepEqual(run({ root: dir, write: true }), { problems: [], written: ['README.md'] });
 }));
 
@@ -90,11 +94,12 @@ test('a missing badge or manifest version is reported, never guessed', () => inS
 }));
 
 test('--get reads one version where it is declared, and names no version it cannot find', () => inScratch((dir) => {
-  edit(dir, 'server/cmd/stencil-server/main.go', 'const version = "1.0.0"', 'const version = "2.4.6"');
-  edit(dir, CHANGELOG, '## [1.0.0]', '## [1.1.0]\n\n## [1.0.0]');
+  edit(dir, 'server/cmd/stencil-server/main.go', `const version = "${versionOf('server', dir)}"`, 'const version = "2.4.6"');
+  const now = versionOf('stencil', dir);
+  edit(dir, CHANGELOG, `## [${now}]`, `## [9.9.9]\n\n## [${now}]`);
   assert.equal(versionOf('server', dir), '2.4.6');
-  assert.equal(versionOf('stencil', dir), '1.1.0');
-  assert.equal(versionOf('cli', dir), '1.0.0');
+  assert.equal(versionOf('stencil', dir), '9.9.9');
+  assert.match(versionOf('cli', dir), /^\d+\.\d+\.\d+$/);
   assert.equal(versionOf('desktop-app', dir), null);
   edit(dir, 'bot/src/Stencil.TelegramBot.Bot/Stencil.TelegramBot.Bot.csproj', '<Version>', '<FileVersion>');
   assert.equal(versionOf('bot', dir), null);

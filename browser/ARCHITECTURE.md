@@ -58,7 +58,8 @@ feed a ui area subscribes to (`core/app/changes.js`) and the app's view seam (`V
 | `js/core/script/` (+ `script.js`, `scriptHandles.js`) | the `.stc` engine: lex → parse → templates → lower, plus `dump` | one file per `core/script/*.cpp`; pure — it resolves ops but calls no facade |
 | `js/eventBus/` | `appBus.js`, the app-wide event channel | channel names come from `config/events.json` |
 | `js/net/` | the fetch guard, abortable fetch, the capped body read, the connection store + manager, remote sync | a URL the user or a page names goes through `guardedFetch` (`fetchGuard.js`: http(s)/data:/blob: only, the 30 s `NETWORK.fetchTimeoutMs` deadline); the launch `src` image and a dragged image URL are CORS fetches under the same deadline. `ServerConnection` wraps `globalThis.fetch` itself (`redirect: 'manual'`, the same deadline), and so does the LLM client (`llm/http.js`: `redirect: 'error'`, a turn ended by its Stop signal, a probe by the `providers.json` probe timeout). Every server, provider or fetched-image body is read through `cappedBody.js` (64 MiB; a provider reply 8 MiB) |
-| `js/llm/` | provider client, op-plan parser/executor, chat controller, the session key | every plan is validated against `config/llm/opRegistry.json` before anything runs |
+| `js/net/pair/` | direct pairing (`contracts/pair/pair-contract.md`): the frames and links, the guest's tunnel, the host's store and responder (`host/`), the WebRTC body, codes and tab relay (`rtc/`), the session, the §6c chat entries (`chat.js`) and the app's `PairController` | a peer's bytes are capped and validated by `frames.js` before anything acts; the guest is an unchanged `ServerConnection` over the tunnel's `fetchImpl` / `WebSocketImpl`; a pairing's address (`isPairAddress`) is never saved, linked, invited or offered to the assistant |
+| `js/llm/` | provider client, op-plan parser/executor, chat controller, the session key, and the pairing's shared chat over the app's transcript (`chat/pairChat.js`, contract §6c) | every plan is validated against `config/llm/opRegistry.json` before anything runs |
 | `js/console/` | the `window.stencil` facade, one module per concern | frozen; it calls what the toolbar calls |
 | `js/console/shell/` | the console interpreter over the facade: the line grammar, the command table (`config/console/commands.json`), the handlers, the help and status lines, and the CLI-mode gate | a handler calls the facade first and reaches an app collaborator only for what the facade has no verb for (the project store, the transfers, the sync flag); the one reader of the table is `table.js`; the gate is the one module the desktop's `app/console/ConsoleHost` mirrors |
 | `js/core/format/` | the console logo banner rows (`logoBanner.js`, ports `core/format/logoBanner.cpp`) | wasm-backed with the JS fallback, like every core twin |
@@ -102,6 +103,12 @@ classDiagram
       +ConnectionStatus status }
     class ConnectionManager { +ServerConnection[] connections
       +string[] expiredUrls }
+    class PairSession { +string role
+      +string status
+      +string address }
+    class PairLink { +number maxChunk
+      +send(bytes)
+      +close(code) }
     class Stencil { +apply(opts)
       +Project project
       +ChatFacade chat }
@@ -125,6 +132,8 @@ classDiagram
     DrawingApp "1" --> "0..1" RemoteLink : remoteLink
     DrawingApp "1" o-- "0..1" ConnectionManager : connections
     ConnectionManager "1" *-- "0..*" ServerConnection : connections
+    PairSession "1" *-- "1..*" PairLink : links
+    PairSession --> ConnectionManager : adopt(tunnel connection)
     Stencil --> DrawingApp : wraps
     ChatController --> Stencil : executeOpPlan
     ChatController --> OpPlan : one per turn
@@ -142,6 +151,8 @@ classDiagram
 | `RemoteLink` | The editor's link to a server project; `version` is the save-back guard (`core/remote/syncController.js`) | `DrawingApp.remoteLink` for a server-linked session | `ProjectMeta`, `ServerConnection` |
 | `ServerConnection` | One connected server: session token, REST surface, `/ws` feed (`net/serverConnection.js`); its `RemoteProjectRecord` is the server's `protocol.Project` | Created by `ConnectionManager.connect`, closed on disconnect | `ConnectionManager`, `RemoteLink` |
 | `ConnectionManager` | The servers one session is connected to plus the expired-credential set; `snapshot()`, merged over the saved set by `mergeSaved` (a saved server not reached stays, one the user disconnected goes), is what `net/connectionStore.js` persists | Created lazily by the facade, one per app | `ServerConnection` |
+| `PairSession` | One pairing (`net/pair/session.js`): as host the `PairHostStore` of shared records, its responder and the host's own loopback guest; as guest the tunnel; its connection lives in the `ConnectionManager` under `https://<linkId>.pair.invalid` | Made by `PairController` per pairing, ended by `leave()` or the link's close | `PairLink`, `ServerConnection`, `RemoteLink` |
+| `PairLink` | A reliable, ordered, message-preserving pipe carrying one frame per message (`net/pair/link.js`): loopback or WebRTC data channel (`rtc/link.js`) | Owned by the endpoint over it; closed with a close code | `PairSession` |
 | `Stencil` | The frozen `window.stencil` facade (`console/stencilApi.js`): settings, `Line` / `Point` / `Project` handles, `chat`, `llm` | `createStencil(app)` once at boot | Wraps `DrawingApp`; the executor's only target |
 | `ConsoleInterpreter` | One typed console line to its handler (`console/shell/interpreter.js`): echo, parse, the secret words in CLI mode, the table lookup, the run, the history and the Tab completions | One per console window and one per CLI stage, for as long as it is up | `Stencil`, the `commands.json` table, the host that prints |
 | `OpPlan` | A validated model reply (`llm/plan/parser.js`) | Returned by `parseOpPlan` for one turn | `PlanAction`, `PlanVariant`, `PlanAsk` |
@@ -159,10 +170,10 @@ classDiagram
 | Memento | `HistoryStack.push` / `undo` / `redo` behind `saveHistory()` and `restoreHistoryStep()` | Every undoable edit is one memento, applied and reverted by one code path; a crop or turn step is re-derived from the original by `ImageModel.restoreView` |
 | Strategy | The provider `wire` in `llm/client.js` (`config/llm/providers.json`); `FilterMode` in `core.applyFilterRGBA`; the filter painters in `core/image/filterCanvas.js` over a cached base (`core/draw/baseLayer.js`); the `NotificationSink`s in `ui/shell/notifySinks.js` | Selected by table lookup |
 | Observer | `app.changes` (an `Emitter`, `core/emitter.js`) over the channels of `core/app/changes.js`; `TabsCoordinator`, `ServerConnection.onEvent`; `eventBus/appBus.js` over `config/events.json`; `ui/domWatch.js`, the one page-wide subtree observer | The `stencil:*` window events are the contract the extension's content scripts read |
-| Composite | `StencilElement` (`ui/base.js`): light-DOM custom elements whose `inner()` markup `layout()` concatenates | `$(id)` is scoped to the element's subtree, `emit()` replies upward; light DOM because the extension consumes these modules inside its own shadow roots |
+| Composite | `StencilElement` (`ui/base.js`): light-DOM custom elements whose `inner()` markup `layout()` concatenates | `$(id)` is scoped to the element's subtree, `emit()` replies upward; light DOM so the global theme sheets and every `querySelector` reach each region |
 | Repository | `ProjectsStore` over a `StorageBackend` (`projectsBackend.js`, IndexedDB); `net/connectionStore.js`; `llm/chat/store.js` | Callers see a synchronous `localStorage`-shaped contract; another tab's write reaches this tab through `refresh(id)` |
 | Chain of Responsibility | Any URL: scheme → `timeoutSignal()` (`net/fetchGuard.js`). Every `ServerConnection` request: `normalizeUrl` → `isInsecureRemote` → `timeoutSignal()` → `isAuthStatus` / `isExpiredSession` → `readJsonCapped` | The one browser fetch guard: a `file:` URL never reaches `fetch`, nothing leaves without a deadline, a refused credential lands in `expired` |
-| Adapter | `llm/adapters/` (the `ChatCapabilities` bag), `core/launch/extensionBridge.js`, `core/launch/deepLink.js`, `core/launch/query.js` with `console/launchQuery.js` | Each translates an outside request into the core functions the toolbar calls |
+| Adapter | `net/pair/tunnel.js`: a pairing link presented to `ServerConnection` as its `fetchImpl` and `WebSocketImpl`; the host's responder answers the server's routes over `PairHostStore`; `llm/adapters/` (the `ChatCapabilities` bag), `core/launch/extensionBridge.js`, `core/launch/deepLink.js`, `core/launch/query.js` with `console/launchQuery.js` | Each translates an outside request into the core functions the toolbar calls |
 | State machine | `HoldDrawController` (`core/draw/holdDraw.js`): idle → armed → drawing → idle, or armed → aborted | The host injects time and coordinates; wasm-backed via `coreHandles.js` |
 | State | `DrawingApp.gesture` (`core/pointer/gesture.js`), one drag kind or none | The `is*` drag flags are accessors over it, so two can never both be set |
 | Interpreter | `FormulaEngine` (`core/parse/formulaEngine.js`), recursive descent over `core/parse/formulaContext.js` | Ports `core/parse/formulaParser.cpp`; never `eval` |
@@ -231,6 +242,42 @@ classDiagram
   `HeldSessionKey` to one request; without one, or over plain http off loopback, nothing is sent
   (`keyedInit` in `llm/http.js`), no LLM request follows a redirect, and upstream text echoing
   the key is dropped.
+- **A pairing.** The Pairing window, its hotkey or `stencil.pair` reach the one `PairController`
+  (`net/pair/controller.js`). Hosting shares the ticked projects into a `PairHostStore` (one
+  version counter each for the pairing's life) and links the host's own editor to its responder over
+  a loopback link, so the host's strokes and every guest's meet in the same push → 409 → merge
+  path. A guest's link — a WebRTC data channel from pasted codes or the tab relay — says hello with the
+  invite's secret, then
+  carries `ServerConnection`'s requests and live feed as frames (`contracts/pair`). Until its
+  welcome a guest's request or cancel closes the link on its first frame (`beforeHello`), and a
+  request holds its stream until its response has left the send chain, so `caps.maxStreams` bounds
+  what a guest can make the host queue. What guests' writes hold is charged against
+  `caps.maxGuestProjects` and `caps.maxGuestBytes` (the host's own editor is not charged), and a
+  write past either is the server's 507. A request times out after `timing.requestTimeoutMs` of
+  silence, not of total time, so a slow answer completes; a cancelled request's late
+  frames are dropped, and the host stops sending one and ends its stream with an empty FIN frame.
+  Leaving closes
+  every link and connection; a project's saved row never takes the pair address, so both sides keep
+  plain local projects.
+- **A guest's access** (pair-contract §6b). Each `PairHost` guest holds `edit` or `view`: an invite's
+  (`rtc/inviteHandle.js`, read as its guest is welcomed), or the host's pick on a guest row
+  (`setAccess`, which sends that guest alone an `access` event). The responder refuses a viewer's
+  non-`GET` request before its route and its charge. A guest's tunnel takes the word from the welcome
+  and those events; while it views the host's project `compareReadOnly()` holds and the last control
+  area, `viewerGate.js`, greys every editing control with the view-only reason. Under the controls one
+  predicate, `core/app/viewerLock.js`, is asked at each mutator — lines and points, undo and redo, the
+  picture's turns, crop and replacement, a layout pasted, dropped or uploaded, the project's name, colour
+  and notes, the settings a layout carries — and by every editing member of the console facade, which
+  throws the reason: a context menu, a drop, a script and the assistant all change nothing there.
+- **The shared chat's pictures** (pair-contract §6c). No picture rides an event: the host's app
+  (`llm/chat/pairPictures.js`) puts each row's pictures — a user row's attachments, an assistant row's
+  results — into `PairHost`'s `ChatImageStore` (`net/pair/host/chatImages.js`) once, as the row is sent,
+  and the entry names them by random id. The store holds `caps.maxChatImageStore` bytes, oldest out first;
+  a picture leaves with its entry and all leave when sharing stops. A guest reads each over its tunnel
+  (`GET /pair/chat/images/{id}`) into a data: URL — no object URL to revoke — in entry order, a 404 an
+  empty place saying the host no longer holds it; its staged pictures go as base64 with its message, judged
+  by `net/pair/chat.js` on both ends, and reach the host's assistant as that turn's attachments. While a
+  chat is shared `chatPersistence.hold` saves nothing, and the rows it added are never saved after.
 - **A copy.** Every copy entry point (the UI, `stencil.copyProject`, the `copyProject` op) reaches
   `projectTransfer.copyProject` (`core/project/copy/`): it reads the source, names it with
   `copySuffixName`, saves it locally or on the source's server, then opens it. An incognito copy
@@ -296,9 +343,10 @@ classDiagram
   the accent and theme watches, the favicon art and the scene (`ui/skin/scene.js`) are the session's,
   the art alone the skin's; the skin on at the last close (`ui/skin/stored.js`) is re-worn at boot. A row may name a `theme` as well as a motion mode:
   the aqua hold needs the light face.
-- **A console command.** The Data section's console icon (`EVENTS.consoleToggle`) opens the
-  console window (`ui/console/modal.js`) beside whatever is up; a typed line goes to the
-  `ConsoleInterpreter`, whose handler calls the facade, and the lines it answers type in through
+- **A console command.** The Data section's console icon opens the console window
+  (`ui/console/modal.js`) beside whatever is up, a double-click its compact popover: the toolbar
+  offers the icon to the window's shell (`ui/modal/registry.js` `offerOpener`), as it does the
+  pairing icons. A typed line goes to the `ConsoleInterpreter`, whose handler calls the facade, and the lines it answers type in through
   the reveal (`ui/console/reveal.js`, paced by the Visuals **Console text speed**). A bare
   `/upload` opens the page's own file input; `/desktop` builds the same `stencil://` link the
   Open-in window does.
@@ -385,6 +433,7 @@ debounced saves and the IndexedDB and server writes they start.
 | Server writers outside the queue | `project/meta/projectMetaOps.js` (field sets), `image/settle.js` (original replace), `llm/chat/persistence.js` (the `chat` file) | the server project | a field set re-reads the version on 409, 4 attempts; the original replace then saves through the queue; the chat file is versionless and best-effort | a failure is a notice; the link moves only while it still names that project |
 | Chat turn (the one `ChatController` per app) | main thread | history, attachments, the transcript log | the controller refuses a second `send` while one runs; the panel, the context menu, `stencil.prompt` and voice check `chatTurnInFlight()` first | a refused turn logs nothing and says the assistant is answering; Stop aborts the running one |
 | `HeldSessionKey` (`llm/sessionKey.js`) | this tab's sessionStorage | the Anthropic key and its `expiresAt` | read at each request, its TTL checked at use | an expired record is dropped on read; it goes with the tab |
+| A pairing's endpoints (`net/pair/endpoint.js`) | main-thread timers; one pump per link, a frame of each waiting lane in turn (a `request`/`response` stream each its own, everything else one) | the link and its open streams | every frame capped on arrival, a body the host does not want dropped unbuffered, all guests' unfinished requests one pool and a guest's unfinished responses capped (`caps.maxGuestBytes`), a host's backlog to one guest capped the same; a ping each `pingIntervalMs`, the link closed after `idleTimeoutMs` silent or with frames waiting and none leaving that long; a send waits while the link's buffer is over `rtc.bufferedHighBytes` | `leave()` or the link's close rejects every pending request, closes the tunnel's sockets, clears the timers and drops the connection from the manager |
 | Live `.stencil` file sync (`core/remote/stencilSync.js`) | main-thread timers | the linked file | 800 ms debounced save, polled watch | a conflict prompts mine / theirs / merge |
 
 ## Rules
@@ -449,6 +498,10 @@ debounced saves and the IndexedDB and server writes they start.
    capture's `<video>` is emptied when it settles; a worker `ImageBitmap` is closed once neither
    the frame nor the filter cache holds it, except one `now()` handed to a resting job, which the
    GC reclaims.
+14. **A peer is data.** A pairing's bytes pass `frames.js`'s caps before anything parses them;
+    the host answers only the routes of `contracts/pair` §6 over the projects it ticked; a code or a
+    tab's message still goes through `decodeCode`; a pairing starts only from a user gesture, and its
+    address never leaves the session (`isPairAddress`).
 
 ## Tests
 
@@ -469,4 +522,10 @@ The structural lints assert the design as ratchets: the import direction and the
 name, the retired pass-through calls on the app, every `.d.ts` against its module, and each config table against
 its consumer. An edit runs only its control areas, each flush matching a full sweep. The CSS pin holds every declaration `index.html`
 loads, the markup pin the body ids of `layout()`; the fixture walkers run the shared corpora
-through the real modules.
+through the real modules. The pairing suites (`tests/net/pair/`) walk `common/fixtures/pair/`, run
+two editors' real `RemoteSyncController`s through a loopback pairing, and drive the WebRTC body over
+in-process fakes (`tests/helpers/fakeRtc.js`), counting timers, listeners and
+peer connections back to baseline after `leave()`. Raw peers prove the host's guards (a request
+before the welcome, a stalled outbox flooded past `maxStreams`, the guests' caps' charges), and
+delayed links prove the silence timeout, a cancelled request's dropped late answer and the
+host's empty FIN.
