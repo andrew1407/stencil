@@ -2,7 +2,7 @@ using System.Globalization;
 using Stencil.TelegramBot.Application.Llm.Plan;
 using Stencil.TelegramBot.Domain.Layout;
 using Stencil.TelegramBot.Domain.Sessions;
-using Telegram.Bot;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
 
 namespace Stencil.TelegramBot.Bot.Telegram.Commands;

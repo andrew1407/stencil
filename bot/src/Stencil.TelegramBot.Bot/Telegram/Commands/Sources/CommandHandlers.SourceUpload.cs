@@ -1,7 +1,6 @@
 using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Domain.Editing;
-using Telegram.Bot;
-using Telegram.Bot.Types.Enums;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
 
 namespace Stencil.TelegramBot.Bot.Telegram.Commands;
@@ -27,7 +26,7 @@ public sealed partial class CommandHandlers
         await RemoteImageUrl.ValidateAsync(url, ct, _options.ResolveTimeout);
         string host = Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) ? uri.Host : url;
         ProgressNotice progress = await ProgressNotice.StartAsync(
-            _bot, chatId, Replies.Scraping(host), ChatAction.UploadPhoto, _options.ProgressTick, ct);
+            _bot, chatId, Replies.Scraping(host), ChatAction.UPLOAD_PHOTO, _options.ProgressTick, ct);
         ScrapeResult result;
         try
         {

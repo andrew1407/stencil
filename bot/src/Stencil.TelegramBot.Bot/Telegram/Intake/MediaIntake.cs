@@ -2,7 +2,7 @@ using Stencil.TelegramBot.Infrastructure.Workspace;
 using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Domain.Abstractions;
 using Stencil.TelegramBot.Domain.Configuration;
-using Telegram.Bot;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Commands;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
 

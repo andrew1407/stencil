@@ -5,8 +5,7 @@ using Stencil.TelegramBot.Infrastructure.Configuration;
 using Stencil.TelegramBot.Infrastructure.Sessions;
 using Stencil.TelegramBot.Infrastructure.Workspace;
 using Stencil.TelegramBot.Tests.Doubles;
-using Telegram.Bot.Requests;
-using Telegram.Bot.Types;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Access;
 using Stencil.TelegramBot.Bot.Telegram.Commands;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
@@ -69,10 +68,10 @@ public sealed class AllowlistTests : IDisposable
     private static Message photoFrom(long userId) =>
         new()
         {
-            Id = 1,
+            MessageId = 1,
             Chat = new Chat { Id = _chatId },
             From = new User { Id = userId },
-            Photo = [new PhotoSize { FileId = "f1", FileUniqueId = "f1", Width = 90, Height = 90 }],
+            Photo = [new PhotoSize { FileId = "f1" }],
         };
 
     private static string lastText(MockBotClient bot) =>
@@ -146,7 +145,7 @@ public sealed class AllowlistTests : IDisposable
                 Id = "q1",
                 From = new User { Id = _stranger },
                 Data = "bw",
-                Message = new Message { Id = 2, Chat = new Chat { Id = _chatId } },
+                Message = new Message { MessageId = 2, Chat = new Chat { Id = _chatId } },
             },
         };
 

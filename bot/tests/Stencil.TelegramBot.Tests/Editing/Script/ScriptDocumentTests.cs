@@ -7,8 +7,7 @@ using Stencil.TelegramBot.Infrastructure.Configuration;
 using Stencil.TelegramBot.Infrastructure.Sessions;
 using Stencil.TelegramBot.Infrastructure.Workspace;
 using Stencil.TelegramBot.Tests.Doubles;
-using Telegram.Bot.Requests;
-using Telegram.Bot.Types;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Access;
 using Stencil.TelegramBot.Bot.Telegram.Commands;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
@@ -54,10 +53,10 @@ public sealed class ScriptDocumentTests : IDisposable
     private static Message documentFrom(string fileName) =>
         new()
         {
-            Id = 1,
+            MessageId = 1,
             Chat = new Chat { Id = _chatId },
             From = new User { Id = _userId },
-            Document = new Document { FileId = "d1", FileUniqueId = "d1", FileName = fileName },
+            Document = new Document { FileId = "d1", FileName = fileName },
         };
 
     private string lastText() => _bot.Requests.OfType<SendMessageRequest>().Last().Text;

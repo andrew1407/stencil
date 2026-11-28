@@ -2,8 +2,7 @@ using Microsoft.Extensions.Logging;
 using Stencil.TelegramBot.Application.Llm;
 using Stencil.TelegramBot.Domain.Exceptions;
 using Stencil.TelegramBot.Domain.Sessions;
-using Telegram.Bot;
-using Telegram.Bot.Types.Enums;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
 
 namespace Stencil.TelegramBot.Bot.Telegram.Commands;
@@ -28,7 +27,7 @@ public sealed partial class CommandHandlers
             return;
         }
         ProgressNotice working = await ProgressNotice.StartAsync(
-            _bot, chatId, Replies.ScriptWorking(), ChatAction.Typing, _options.ProgressTick, ct);
+            _bot, chatId, Replies.ScriptWorking(), ChatAction.TYPING, _options.ProgressTick, ct);
         ScriptOutcome outcome;
         try
         {

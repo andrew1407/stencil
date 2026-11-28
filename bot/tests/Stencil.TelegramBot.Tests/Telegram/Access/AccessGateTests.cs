@@ -1,8 +1,7 @@
 using Stencil.TelegramBot.Bot.Telegram.Access;
 using Stencil.TelegramBot.Infrastructure.Configuration;
 using Stencil.TelegramBot.Tests.Doubles;
-using Telegram.Bot.Requests;
-using Telegram.Bot.Requests.Abstractions;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 
 namespace Stencil.TelegramBot.Tests.Telegram.Access;
 
@@ -21,7 +20,7 @@ public sealed class AccessGateTests
 
     private sealed class HangingBot : MockBotClient
     {
-        public override Task<TResponse> SendRequest<TResponse>(IRequest<TResponse> request, CancellationToken ct = default)
+        public override Task<TResponse> SendRequest<TResponse>(RequestBase<TResponse> request, CancellationToken ct = default)
         {
             base.SendRequest(request, ct);
             return new TaskCompletionSource<TResponse>().Task;

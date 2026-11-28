@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Text;
 using Stencil.TelegramBot.Domain.Llm;
-using Telegram.Bot.Types.ReplyMarkups;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Commands;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
 using Stencil.TelegramBot.Domain.Llm.Wire;

@@ -1,6 +1,5 @@
 using Stencil.TelegramBot.Bot.Telegram;
-using Telegram.Bot.Types;
-using Telegram.Bot.Types.Enums;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 
 namespace Stencil.TelegramBot.Bot;
 
@@ -20,10 +19,13 @@ public sealed class UpdateIntake
         router.UseLanes((lane, work) => _pump.EnqueueAsync(lane, work));
     }
 
-    // An edited message is not a new request: re-running an old /delete would delete again.
-    public async Task OnMessageAsync(Message message, UpdateType type = UpdateType.Message)
+    // Only a new message or a button tap is a request; an update carrying neither is dropped.
+    public Task OnReceivedAsync(Update update) =>
+        update.Message is Message message ? OnMessageAsync(message) : OnUpdateAsync(update);
+
+    public async Task OnMessageAsync(Message message)
     {
-        if (type == UpdateType.Message && _router.Admit(message, _shutdown))
+        if (_router.Admit(message, _shutdown))
         {
             await _pump.EnqueueAsync(UpdateRouter.LaneOf(message), () => _router.HandleMessageAsync(message, _shutdown));
         }

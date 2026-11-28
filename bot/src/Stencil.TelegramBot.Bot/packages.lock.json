@@ -42,12 +42,6 @@
           "Microsoft.Extensions.Logging.Configuration": "11.0.0"
         }
       },
-      "Telegram.Bot": {
-        "type": "Direct",
-        "requested": "[22.10.1, )",
-        "resolved": "22.10.1",
-        "contentHash": "EIfHoTGub0/FsSmppEIxdkTJGv0QUFscuiHqPq9SdJPoPbkmc7Dpi35oFrVXBvV26OKNipmX8UkQGWgnnb7YtA=="
-      },
       "Microsoft.Extensions.Configuration": {
         "type": "Transitive",
         "resolved": "11.0.0",

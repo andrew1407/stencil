@@ -61,7 +61,8 @@ forbids `Telegram.Bot`, `System.Net.Http`, `System.Diagnostics.Process` and
 | `Infrastructure/Sessions/`, `Infrastructure/Workspace/` | the in-memory and Redis session stores; `UserWorkspace` | bytes live in the workspace, never in a session |
 | `Infrastructure/Configuration/`, `Links/`, `Media/` | `BotOptions`; deep and desktop links, `LayoutFetcher`; the ffmpeg downscaler | operator environment in, never chat text |
 | `src/Stencil.TelegramBot.Bot/` | `Program` + `BotComposition` (the DI root), `UpdatePump`, `UpdateIntake` | `Program` registers nothing else; it builds the `UpdatePump` and the `UpdateIntake` in front of it itself, outside DI, and loads the dotenv files beside the app (`AppContext.BaseDirectory`), in the CWD, then in `bot/` of the CWD and its parents, real environment variables winning |
-| `Bot/Telegram/` (+ `Commands/`, `Intake/`, `Messaging/`, `Access/`, `Sync/`) | the routers, then a folder per step of an update's path | the only code that sees `Telegram.Bot` |
+| `Bot/Telegram/` (+ `Commands/`, `Intake/`, `Messaging/`, `Access/`, `Sync/`) | the routers, then a folder per step of an update's path | the only code that sees Telegram types |
+| `Bot/Telegram/Api/` | `TelegramBotClient`, the Bot API over the platform's `HttpClient`; one request class per method, the `BotApi` call-site helpers, the update and file types, `UpdatePoller` | every call is a request object through `ITelegramBotClient.SendRequest`; the token lives only in the request URI; a reply is read up to `MAX_REPLY_BYTES`, under the one `Timeout` that covers the call and its whole body |
 | `Bot/Assets/` | `botCommands.json`, `botStrings.json` | `<EmbeddedResource>`s; the dispatch table, the `/` menu and every reply |
 | `tests/` | xUnit, offline: `Doubles/` (mocks and `planChecks.json`, core's recorded verdicts), `Goldens/`, the shared `TempDirs` scratch fixture and `TestHandlers` (the handler graph, a button `Tap`) | no token, server, CLI or Redis unless `BOT_TEST_CLI` names a built CLI |
 
@@ -119,7 +120,8 @@ classDiagram
 
 ## Design
 
-- **An update.** `UpdateIntake` drops an edited message — it is no new request — and asks
+- **An update.** `UpdatePoller` asks Telegram for new messages and button taps only, so an edited
+  message — no new request — never arrives; `UpdateIntake` reads nothing else from an update and asks
   `UpdateRouter.Admit` on the polling loop — the allowlist, unless the command `IsUngated`, and
   the only place it is asked — so an unlisted sender's update never takes a pump slot. `UpdatePump` puts each admitted update in the sender's lane (a `STOP_TOKEN` tap takes
   none, since the turn it cancels heads its own). `UpdateRouter` runs under `ErrorGuard`,
@@ -189,7 +191,7 @@ classDiagram
 
 ## Concurrency
 
-Telegram.Bot's polling loop hands each update to `UpdatePump`, which detaches it onto a fixed
+`UpdatePoller`'s `getUpdates` long poll hands each update to `UpdatePump`, which detaches it onto a fixed
 pool of workers: one serial lane per user, so a user's updates run one at a time in arrival
 order and a waiting lane holds no worker. Handlers are async all the way down; the CLI, ffmpeg
 and the LLM are I/O awaited on the pool. The hosted loops (`SyncWatcher`, `WorkspaceJanitor`)
@@ -199,6 +201,7 @@ and every semaphore below hold for one process only, whichever session store is 
 
 | Owner | Runs on | Shares | Guard | On overflow or teardown |
 |---|---|---|---|---|
+| `UpdatePoller` (`Telegram/Api/UpdatePoller.cs`) | one task `Program` starts and awaits after the host stops | the update offset | awaits each update through `UpdateIntake` in order, so a full pump holds the poll back; a failed poll backs off from 1 s, doubling to 30 s, or for Telegram's `retry_after`; a poll silent past `PollDeadline` (45 s) is abandoned and re-sent, and the client's sockets carry TCP keepalive, so a dead connection never holds updates for the client's 100 s `Timeout` | shutdown cancels the poll and confirms the offset of every update handed over, so none runs again on the next start |
 | `UpdatePump` (`Bot/UpdatePump.cs`) | `STENCIL_BOT_UPDATE_WORKERS` (32) worker tasks; the Stop tap on a task of its own, off every lane | the lanes and the ready channel | `_lanes` lock; `UpdateQueueCapacity` (256) process-wide slots, a full pump holding the poller back, the Stop tap included; `MaxPendingPerUser` (64) per lane; only an update `UpdateIntake` admitted takes a slot | a full lane drops the update and logs it; dispose stops intake and waits up to `ShutdownDrainTimeout` (10 s) |
 | `UserGate` (`Telegram/Access/UserGate.cs`) | the message and callback routers, the album flush, the sync poller | one user's session read-modify-write, a save across all its merge passes | a `SemaphoreSlim(1)` per user, never nested: the album buffer and the Stop tap run outside it; the sync poller only tries it | a gate is forgotten once its last holder leaves |
 | `AlbumCollector` (`Telegram/Intake/`) | a settle task per album group, whose flush is queued on the user's lane | the group's photos | the group lock; a flushed group is marked under it, so a late photo starts a new group | cancellation drops the buffered group unflushed |
@@ -251,9 +254,12 @@ and every semaphore below hold for one process only, whichever session store is 
 
 ## Tests
 
-Offline by construction: the REST client runs against a stub `HttpMessageHandler` and loopback
+Offline by construction: the REST client and the Bot API client run against a stub `HttpMessageHandler` and loopback
 sockets (a 3xx never followed), services against `Doubles/`, the background loops on injected
-clocks, the update pump's lanes on gated handlers. `BenchTests` are opt-in and assert only ratios.
+clocks, the update pump's lanes on gated handlers. The Bot API suites pin each method's URL and
+snake_case body, an upload's multipart parts and raw-UTF-8 file name, the reply envelope's errors, a
+timeout — a stalled reply body included — told apart from a cancellation, the flood-wait retry, and
+the poller's offset, back-off and shutdown confirmation. `BenchTests` are opt-in and assert only ratios.
 
 Plans are judged offline by `MockStencilCli`, which replays core's verdict per reply from
 `Doubles/planChecks.json`; a reply without a recording fails its test. The op-plan walker feeds

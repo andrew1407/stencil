@@ -1,4 +1,4 @@
-using Telegram.Bot.Types;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 
 namespace Stencil.TelegramBot.Bot.Telegram.Intake;
 

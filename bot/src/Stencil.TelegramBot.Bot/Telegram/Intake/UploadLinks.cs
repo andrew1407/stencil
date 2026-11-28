@@ -1,5 +1,5 @@
 using Stencil.TelegramBot.Domain.Abstractions;
-using Telegram.Bot.Types;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Commands;
 
 namespace Stencil.TelegramBot.Bot.Telegram.Intake;

@@ -1,8 +1,6 @@
 using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Domain.Editing;
-using Telegram.Bot;
-using Telegram.Bot.Types;
-using Telegram.Bot.Types.Enums;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
 
 namespace Stencil.TelegramBot.Bot.Telegram.Commands;
@@ -40,7 +38,7 @@ public sealed partial class CommandHandlers
         string host = Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) ? uri.Host : url;
         // The notice clears itself once the results land, whether the scrape succeeded or threw.
         ProgressNotice progress = await ProgressNotice.StartAsync(
-            _bot, chatId, Replies.Scraping(host), ChatAction.UploadPhoto, _options.ProgressTick, ct);
+            _bot, chatId, Replies.Scraping(host), ChatAction.UPLOAD_PHOTO, _options.ProgressTick, ct);
         ScrapeResult result;
         try
         {
@@ -72,12 +70,12 @@ public sealed partial class CommandHandlers
             await using FileStream stream = File.OpenRead(file.Path);
             if (file.Width is int w && file.Height is int h)
             {
-                InputFileStream photo = InputFile.FromStream(stream, name);
+                InputFile photo = InputFile.FromStream(stream, name);
                 await _bot.SendPhoto(chatId, photo, caption: $"{name} — {w}x{h}", cancellationToken: ct);
             }
             else
             {
-                InputFileStream document = InputFile.FromStream(stream, name);
+                InputFile document = InputFile.FromStream(stream, name);
                 await _bot.SendDocument(chatId, document, caption: name, cancellationToken: ct);
             }
         }

@@ -1,5 +1,5 @@
 using Stencil.TelegramBot.Application.Servers;
-using Telegram.Bot.Types.ReplyMarkups;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 
 namespace Stencil.TelegramBot.Bot.Telegram.Messaging;
 

@@ -5,8 +5,7 @@ using Stencil.TelegramBot.Domain.Abstractions;
 using Stencil.TelegramBot.Domain.Layout;
 using Stencil.TelegramBot.Domain.Project;
 using Stencil.TelegramBot.Domain.Sessions;
-using Telegram.Bot;
-using Telegram.Bot.Types;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Commands;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
 

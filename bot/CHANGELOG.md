@@ -13,6 +13,10 @@ Shipped in Stencil 1.1.0.
   CLI headless, so the WebRTC libraries are neither fetched nor linked.
 - Runs on .NET 11, with the Microsoft.Extensions 11 packages; the image builds on the .NET 11 SDK and runs on
   its Alpine runtime.
+- Talks to the Telegram Bot API through its own client over the platform's `HttpClient`, in place of the
+  Telegram.Bot package: the same methods and replies, flood waits up to a minute retried, and the last page of
+  updates confirmed on shutdown so a restart never runs a command twice; a long poll left on a dead connection
+  is dropped after 45 s instead of holding replies for 100 s.
 
 ## [1.0.0]
 

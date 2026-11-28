@@ -2,9 +2,7 @@ using Microsoft.Extensions.Logging;
 using Stencil.TelegramBot.Application.Llm;
 using Stencil.TelegramBot.Domain.Llm;
 using Stencil.TelegramBot.Domain.Sessions;
-using Telegram.Bot;
-using Telegram.Bot.Types;
-using Telegram.Bot.Types.Enums;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Access;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
 using Stencil.TelegramBot.Domain.Llm.Wire;
@@ -37,7 +35,7 @@ public sealed partial class CommandHandlers
         // button can end it.
         using PromptCancellations.Registration turn = _cancellations.Begin(userId, ct);
         ProgressNotice working = await ProgressNotice.StartAsync(
-            _bot, chatId, Replies.PromptWorking(), ChatAction.Typing, _options.ProgressTick, ct,
+            _bot, chatId, Replies.PromptWorking(), ChatAction.TYPING, _options.ProgressTick, ct,
             Keyboards.StopPrompt());
         PromptOutcome outcome;
         try

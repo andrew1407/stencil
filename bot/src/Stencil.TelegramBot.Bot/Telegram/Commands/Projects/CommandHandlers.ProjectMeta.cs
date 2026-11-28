@@ -1,5 +1,5 @@
 using Stencil.TelegramBot.Domain.Sessions;
-using Telegram.Bot;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
 
 namespace Stencil.TelegramBot.Bot.Telegram.Commands;

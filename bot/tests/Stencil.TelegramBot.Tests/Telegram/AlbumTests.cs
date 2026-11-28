@@ -6,8 +6,7 @@ using Stencil.TelegramBot.Infrastructure.Configuration;
 using Stencil.TelegramBot.Infrastructure.Sessions;
 using Stencil.TelegramBot.Infrastructure.Workspace;
 using Stencil.TelegramBot.Tests.Doubles;
-using Telegram.Bot.Requests;
-using Telegram.Bot.Types;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Commands;
 using Stencil.TelegramBot.Bot.Telegram.Intake;
 using Stencil.TelegramBot.Bot.Telegram.Access;
@@ -61,10 +60,10 @@ public sealed class AlbumTests : IDisposable
         _router.HandleMessageAsync(
             new Message
             {
-                Id = messageId,
+                MessageId = messageId,
                 Chat = new Chat { Id = _chatId },
                 From = new User { Id = _userId },
-                Photo = [new PhotoSize { FileId = fileId, FileUniqueId = fileId, Width = 90, Height = 90 }],
+                Photo = [new PhotoSize { FileId = fileId }],
                 MediaGroupId = group,
                 Caption = caption,
             },
@@ -103,7 +102,7 @@ public sealed class AlbumTests : IDisposable
         Assert.Equal("bw", _cli.LastRequest!.Filter);
         // One media group, in order — never per-photo echoes.
         SendMediaGroupRequest album = Assert.Single(_bot.Requests.OfType<SendMediaGroupRequest>());
-        List<string> captions = album.Media.Cast<InputMedia>().Select(m => m.Caption!).ToList();
+        List<string> captions = album.Media.Select(m => m.Caption!).ToList();
         // The lead caption — the only one a collapsed album shows — says how many results are in it.
         Assert.StartsWith("3 results\nphoto 1/3 — ", captions[0]);
         Assert.Equal(["photo 2/3", "photo 3/3"], captions.Skip(1).Select(c => c[..9]));
@@ -185,10 +184,10 @@ public sealed class AlbumTests : IDisposable
         await _router.HandleMessageAsync(
             new Message
             {
-                Id = 9,
+                MessageId = 9,
                 Chat = new Chat { Id = _chatId },
                 From = new User { Id = _userId },
-                Photo = [new PhotoSize { FileId = "solo", FileUniqueId = "solo", Width = 90, Height = 90 }],
+                Photo = [new PhotoSize { FileId = "solo" }],
                 Caption = "make it sepia",
             },
             CancellationToken.None);

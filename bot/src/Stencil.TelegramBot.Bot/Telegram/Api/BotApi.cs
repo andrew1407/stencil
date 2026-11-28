@@ -1,0 +1,68 @@
+namespace Stencil.TelegramBot.Bot.Telegram.Api;
+
+// The call-site spelling of each method: one line that builds its request and sends it through
+// ITelegramBotClient.SendRequest, so a double sees every call as a request object.
+public static class BotApi
+{
+    public static Task<Message> SendMessage(this ITelegramBotClient bot, long chatId, string text,
+        InlineKeyboardMarkup? replyMarkup = null, CancellationToken cancellationToken = default) =>
+        bot.SendRequest(new SendMessageRequest { ChatId = chatId, Text = text, ReplyMarkup = replyMarkup }, cancellationToken);
+
+    public static Task<Message> EditMessageText(this ITelegramBotClient bot, long chatId, int messageId, string text,
+        InlineKeyboardMarkup? replyMarkup = null, CancellationToken cancellationToken = default) =>
+        bot.SendRequest(
+            new EditMessageTextRequest { ChatId = chatId, MessageId = messageId, Text = text, ReplyMarkup = replyMarkup },
+            cancellationToken);
+
+    public static Task<Message> EditMessageReplyMarkup(this ITelegramBotClient bot, long chatId, int messageId,
+        InlineKeyboardMarkup? replyMarkup = null, CancellationToken cancellationToken = default) =>
+        bot.SendRequest(
+            new EditMessageReplyMarkupRequest { ChatId = chatId, MessageId = messageId, ReplyMarkup = replyMarkup },
+            cancellationToken);
+
+    public static Task<bool> DeleteMessage(this ITelegramBotClient bot, long chatId, int messageId,
+        CancellationToken cancellationToken = default) =>
+        bot.SendRequest(new DeleteMessageRequest { ChatId = chatId, MessageId = messageId }, cancellationToken);
+
+    public static Task<bool> SendChatAction(this ITelegramBotClient bot, long chatId, ChatAction action,
+        CancellationToken cancellationToken = default) =>
+        bot.SendRequest(new SendChatActionRequest { ChatId = chatId, Action = action }, cancellationToken);
+
+    public static Task<bool> AnswerCallbackQuery(this ITelegramBotClient bot, string callbackQueryId, string? text = null,
+        CancellationToken cancellationToken = default) =>
+        bot.SendRequest(new AnswerCallbackQueryRequest { CallbackQueryId = callbackQueryId, Text = text }, cancellationToken);
+
+    public static Task<Message> SendPhoto(this ITelegramBotClient bot, long chatId, InputFile photo, string? caption = null,
+        InlineKeyboardMarkup? replyMarkup = null, CancellationToken cancellationToken = default) =>
+        bot.SendRequest(
+            new SendPhotoRequest { ChatId = chatId, File = photo, Caption = caption, ReplyMarkup = replyMarkup },
+            cancellationToken);
+
+    public static Task<Message> SendDocument(this ITelegramBotClient bot, long chatId, InputFile document,
+        string? caption = null, InlineKeyboardMarkup? replyMarkup = null, CancellationToken cancellationToken = default) =>
+        bot.SendRequest(
+            new SendDocumentRequest { ChatId = chatId, File = document, Caption = caption, ReplyMarkup = replyMarkup },
+            cancellationToken);
+
+    public static Task<Message[]> SendMediaGroup(this ITelegramBotClient bot, long chatId,
+        IEnumerable<InputMediaPhoto> media, CancellationToken cancellationToken = default) =>
+        bot.SendRequest(new SendMediaGroupRequest { ChatId = chatId, Media = media.ToArray() }, cancellationToken);
+
+    public static Task<User> GetMe(this ITelegramBotClient bot, CancellationToken cancellationToken = default) =>
+        bot.SendRequest(new GetMeRequest(), cancellationToken);
+
+    public static Task<bool> SetMyCommands(this ITelegramBotClient bot, IEnumerable<MenuCommand> commands,
+        CancellationToken cancellationToken = default) =>
+        bot.SendRequest(new SetMyCommandsRequest { Commands = commands.ToArray() }, cancellationToken);
+
+    public static Task<TGFile> GetFile(this ITelegramBotClient bot, string fileId, CancellationToken cancellationToken = default) =>
+        bot.SendRequest(new GetFileRequest { FileId = fileId }, cancellationToken);
+
+    // getFile then the download; the destination enforces any size cap.
+    public static async Task GetInfoAndDownloadFile(this ITelegramBotClient bot, string fileId, Stream destination,
+        CancellationToken cancellationToken = default)
+    {
+        TGFile file = await bot.GetFile(fileId, cancellationToken).ConfigureAwait(false);
+        await bot.DownloadFile(file.FilePath ?? "", destination, cancellationToken).ConfigureAwait(false);
+    }
+}

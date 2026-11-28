@@ -1,7 +1,6 @@
 using Stencil.TelegramBot.Application.Llm;
 using Stencil.TelegramBot.Domain.Abstractions;
-using Telegram.Bot;
-using Telegram.Bot.Types;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Access;
 using Stencil.TelegramBot.Bot.Telegram.Commands;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
@@ -36,7 +35,7 @@ public sealed class AlbumRouter
 
     public void Buffer(long userId, long chatId, string groupId, Message message, PhotoSize[] album, CancellationToken ct) =>
         _albums.Add(userId, groupId,
-            new AlbumPhoto(message.Id, album[^1].FileId, message.Caption),
+            new AlbumPhoto(message.MessageId, album[^1].FileId, message.Caption),
             photos => Lanes is { } lanes
                 ? lanes(userId, () => flushAsync(userId, chatId, photos, ct))
                 : flushAsync(userId, chatId, photos, ct), ct);

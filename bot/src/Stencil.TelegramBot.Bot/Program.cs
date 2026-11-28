@@ -7,7 +7,7 @@ using Stencil.TelegramBot.Bot.Telegram;
 using Stencil.TelegramBot.Domain.Abstractions;
 using Stencil.TelegramBot.Domain.Exceptions;
 using Stencil.TelegramBot.Infrastructure.Configuration;
-using Telegram.Bot;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Commands;
 
 LoadDotEnvFiles();
@@ -24,7 +24,7 @@ HostApplicationBuilder host = Host.CreateApplicationBuilder(args);
 host.Logging.ClearProviders();
 host.Logging.AddConsole();
 host.Logging.SetMinimumLevel(LogLevel.Information);
-TelegramBotClient client = new(options.BotToken);
+using TelegramBotClient client = new(options.BotToken);
 host.Services.AddStencilBot(options, client);
 
 using IHost app = host.Build();
@@ -37,13 +37,10 @@ CancellationToken shutdown = app.Services.GetRequiredService<IHostApplicationLif
 // Handlers run off the polling loop, one lane per user on the pump — see UpdatePump for why.
 await using UpdatePump pump = new(logger, options);
 UpdateIntake intake = new(pump, router, shutdown);
-bot.OnMessage += intake.OnMessageAsync;
-bot.OnUpdate += intake.OnUpdateAsync;
-bot.OnError += (exception, source) =>
-{
-    logger.LogError(exception, "Telegram polling error ({Source})", source);
-    return Task.CompletedTask;
-};
+Task polling = new UpdatePoller(bot).RunAsync(
+    intake.OnReceivedAsync,
+    (exception, source) => logger.LogError(exception, "Telegram polling error ({Source})", source),
+    shutdown);
 
 await app.StartAsync(); // starts the hosted loops: the sync poller and the scratch sweeper
 
@@ -60,7 +57,7 @@ catch (StencilCliException ex)
     logger.LogWarning("Could not check the CLI's op registry: {Reason}", ex.OperatorDetail ?? ex.Message);
 }
 
-Telegram.Bot.Types.User me = await bot.GetMe(shutdown);
+User me = await bot.GetMe(shutdown);
 logger.LogInformation("@{Username} started", me.Username);
 
 // Register the "/" command menu so it always matches the code (no manual BotFather upkeep).
@@ -74,6 +71,7 @@ catch (Exception ex)
 }
 
 await app.WaitForShutdownAsync();
+await polling;
 logger.LogInformation("Shutting down");
 
 return 0;

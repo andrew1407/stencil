@@ -1,7 +1,6 @@
 using Stencil.TelegramBot.Infrastructure.Configuration;
 using Stencil.TelegramBot.Tests.Doubles;
-using Telegram.Bot.Requests;
-using Telegram.Bot.Types.Enums;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
 
 namespace Stencil.TelegramBot.Tests.Telegram.Messaging;
@@ -19,7 +18,7 @@ public sealed class ProgressNoticeTests
         MockBotClient bot = new();
 
         ProgressNotice notice = await ProgressNotice.StartAsync(
-            bot, _chatId, "Working on your request…", ChatAction.Typing, _tick, CancellationToken.None);
+            bot, _chatId, "Working on your request…", ChatAction.TYPING, _tick, CancellationToken.None);
 
         SendMessageRequest sent = Assert.Single(bot.Requests.OfType<SendMessageRequest>());
         Assert.Equal("◐ Working on your request…", sent.Text);
@@ -36,7 +35,7 @@ public sealed class ProgressNoticeTests
     {
         MockBotClient bot = new();
         ProgressNotice notice = await ProgressNotice.StartAsync(
-            bot, _chatId, "Working…", ChatAction.Typing, _tick, CancellationToken.None);
+            bot, _chatId, "Working…", ChatAction.TYPING, _tick, CancellationToken.None);
 
         await notice.StopAsync();
         await notice.StopAsync(); // a catch path may stop it before the finally does
@@ -50,7 +49,7 @@ public sealed class ProgressNoticeTests
         ThrowingBotClient bot = new();
 
         ProgressNotice notice = await ProgressNotice.StartAsync(
-            bot, _chatId, "Working…", ChatAction.Typing, _tick, CancellationToken.None);
+            bot, _chatId, "Working…", ChatAction.TYPING, _tick, CancellationToken.None);
         await notice.StopAsync();
 
         Assert.Empty(bot.Requests.OfType<DeleteMessageRequest>());
@@ -72,7 +71,7 @@ public sealed class ProgressNoticeTests
     {
         EditSignallingBotClient bot = new();
         ProgressNotice notice = await ProgressNotice.StartAsync(
-            bot, _chatId, "Working…", ChatAction.Typing, TimeSpan.FromMilliseconds(10), CancellationToken.None);
+            bot, _chatId, "Working…", ChatAction.TYPING, TimeSpan.FromMilliseconds(10), CancellationToken.None);
 
         string edited = await bot.Edited.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await notice.StopAsync();
@@ -86,7 +85,7 @@ public sealed class ProgressNoticeTests
         public TaskCompletionSource<string> Edited { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public override Task<TResponse> SendRequest<TResponse>(
-            global::Telegram.Bot.Requests.Abstractions.IRequest<TResponse> request,
+            Stencil.TelegramBot.Bot.Telegram.Api.RequestBase<TResponse> request,
             CancellationToken cancellationToken = default)
         {
             if (request is EditMessageTextRequest edit)
@@ -101,7 +100,7 @@ public sealed class ProgressNoticeTests
     private sealed class ThrowingBotClient : MockBotClient
     {
         public override Task<TResponse> SendRequest<TResponse>(
-            global::Telegram.Bot.Requests.Abstractions.IRequest<TResponse> request,
+            Stencil.TelegramBot.Bot.Telegram.Api.RequestBase<TResponse> request,
             CancellationToken cancellationToken = default)
         {
             if (request is SendMessageRequest)

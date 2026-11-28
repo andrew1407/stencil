@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Stencil.TelegramBot.Domain.Exceptions;
-using Telegram.Bot;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
 
 namespace Stencil.TelegramBot.Bot.Telegram.Access;

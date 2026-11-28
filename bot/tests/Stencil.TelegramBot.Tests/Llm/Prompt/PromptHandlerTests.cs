@@ -1,4 +1,4 @@
-using Telegram.Bot.Requests;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Application.Llm;
 using Stencil.TelegramBot.Domain.Llm.Wire;
 

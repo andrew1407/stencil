@@ -10,10 +10,7 @@ using Stencil.TelegramBot.Domain.Exceptions;
 using Stencil.TelegramBot.Domain.Projects;
 using Stencil.TelegramBot.Domain.Sessions;
 using Stencil.TelegramBot.Infrastructure.Links;
-using Telegram.Bot;
-using Telegram.Bot.Types;
-using Telegram.Bot.Types.Enums;
-using Telegram.Bot.Types.ReplyMarkups;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Access;
 using Stencil.TelegramBot.Bot.Telegram.Sync;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
@@ -71,7 +68,7 @@ public sealed partial class CommandHandlers
         InlineKeyboardMarkup? keyboard, CancellationToken ct)
     {
         await using FileStream stream = File.OpenRead(path);
-        InputFileStream photo = InputFile.FromStream(stream, "result.png");
+        InputFile photo = InputFile.FromStream(stream, "result.png");
         await _bot.SendPhoto(
             chatId,
             photo,
@@ -95,7 +92,7 @@ public sealed partial class CommandHandlers
         byte[] bytes = Encoding.UTF8.GetBytes(json);
         string fileName = $"{safeLabel(session.ImageLabel)}.json";
         using MemoryStream stream = new(bytes);
-        InputFileStream document = InputFile.FromStream(stream, fileName);
+        InputFile document = InputFile.FromStream(stream, fileName);
         await _bot.SendDocument(chatId, document, caption: Replies.ExportLayoutCaption(), cancellationToken: ct);
     }
 
@@ -110,7 +107,7 @@ public sealed partial class CommandHandlers
         byte[] bytes = await _editing.ExportProjectFileAsync(userId, ct);
         string fileName = $"{safeLabel(session.ImageLabel)}.stencil";
         using MemoryStream stream = new(bytes);
-        InputFileStream document = InputFile.FromStream(stream, fileName);
+        InputFile document = InputFile.FromStream(stream, fileName);
         await _bot.SendDocument(chatId, document, caption: Replies.ExportProjectCaption(), cancellationToken: ct);
     }
 
@@ -144,7 +141,7 @@ public sealed partial class CommandHandlers
             captured.Add(new PromptRender(current.ImageLabel ?? "image", buffered));
             return;
         }
-        await _bot.SendChatAction(chatId, ChatAction.UploadPhoto, cancellationToken: ct);
+        await _bot.SendChatAction(chatId, ChatAction.UPLOAD_PHOTO, cancellationToken: ct);
         RenderResult result = await _editing.RenderAsync(userId, ct);
         try
         {

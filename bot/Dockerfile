@@ -60,7 +60,7 @@ COPY bot/ ./
 # JSON (../../../common/config/…), so this stage needs its own copy of it.
 COPY common/config/ /src/common/config/
 # nuget.config (copied above) pins globalPackagesFolder to ./packages, so this restore
-# pulls Telegram.Bot, StackExchange.Redis, … into an image-local bot/packages/ folder
+# pulls StackExchange.Redis, Microsoft.Extensions.*, … into an image-local bot/packages/ folder
 # rather than any global cache. --packages is passed too so it holds even if the config
 # is ever dropped.
 RUN dotnet publish src/Stencil.TelegramBot.Bot/Stencil.TelegramBot.Bot.csproj -c Release -o /app --packages packages

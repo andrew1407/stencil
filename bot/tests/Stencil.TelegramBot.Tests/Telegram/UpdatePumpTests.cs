@@ -1,10 +1,11 @@
+using System.Text.Json;
 using Stencil.TelegramBot.Bot;
 using Stencil.TelegramBot.Bot.Telegram;
 using Stencil.TelegramBot.Infrastructure.Configuration;
 using Stencil.TelegramBot.Infrastructure.Sessions;
 using Stencil.TelegramBot.Tests.Doubles;
 using Stencil.TelegramBot.Tests.Telegram.Access;
-using Telegram.Bot.Types.Enums;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 
 namespace Stencil.TelegramBot.Tests.Telegram;
 
@@ -174,7 +175,11 @@ public sealed class UpdatePumpTests
         UpdatePump pump = new(_logger, new BotOptions());
         UpdateIntake intake = new(pump, router, CancellationToken.None);
 
-        await intake.OnMessageAsync(AccessAdmissionTests.TextFrom(1, "/blank a4 pink"), UpdateType.EditedMessage);
+        Update edited = JsonSerializer.Deserialize<Update>(
+            """{"update_id":1,"edited_message":{"message_id":5,"from":{"id":1},"chat":{"id":1},"text":"/blank a4 pink"}}""",
+            ApiJson.Options)!;
+
+        await intake.OnReceivedAsync(edited);
         await pump.DisposeAsync();
 
         Assert.Equal(0, cli.EditCalls);

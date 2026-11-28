@@ -7,8 +7,7 @@ using Stencil.TelegramBot.Infrastructure.Configuration;
 using Stencil.TelegramBot.Infrastructure.Sessions;
 using Stencil.TelegramBot.Infrastructure.Workspace;
 using Stencil.TelegramBot.Tests.Doubles;
-using Telegram.Bot.Requests;
-using Telegram.Bot.Types;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 
 namespace Stencil.TelegramBot.Tests.Telegram.Access;
 
@@ -91,7 +90,7 @@ public sealed class AccessAdmissionTests : IDisposable
         CallbackQuery tap = new()
         {
             Id = "q1", From = new User { Id = _stranger }, Data = "bw",
-            Message = new Message { Id = 2, Chat = new Chat { Id = _chatId } },
+            Message = new Message { MessageId = 2, Chat = new Chat { Id = _chatId } },
         };
 
         Assert.False(gate.Admit(tap, CancellationToken.None));

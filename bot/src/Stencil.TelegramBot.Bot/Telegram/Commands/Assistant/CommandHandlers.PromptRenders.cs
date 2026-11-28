@@ -2,9 +2,7 @@ using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
 using Stencil.TelegramBot.Application.Llm;
 using Stencil.TelegramBot.Domain.Sessions;
-using Telegram.Bot;
-using Telegram.Bot.Types;
-using Telegram.Bot.Types.Enums;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
 
 namespace Stencil.TelegramBot.Bot.Telegram.Commands;
@@ -17,7 +15,7 @@ public sealed partial class CommandHandlers
     {
         try
         {
-            await _bot.SendChatAction(chatId, ChatAction.UploadPhoto, cancellationToken: ct);
+            await _bot.SendChatAction(chatId, ChatAction.UPLOAD_PHOTO, cancellationToken: ct);
             await sendResultPhotoAsync(chatId, render.Result.Path, promptCaption(render),
                 Keyboards.EditMenu(session.ActiveProjectId is not null), ct);
         }
@@ -61,7 +59,7 @@ public sealed partial class CommandHandlers
         }
         try
         {
-            await _bot.SendChatAction(chatId, ChatAction.UploadPhoto, cancellationToken: ct);
+            await _bot.SendChatAction(chatId, ChatAction.UPLOAD_PHOTO, cancellationToken: ct);
             await sendResultPhotoAsync(chatId, renders[0].Result.Path, promptCaption(renders[0]), keyboard: null, ct);
         }
         finally
@@ -95,11 +93,11 @@ public sealed partial class CommandHandlers
 
     private async Task<bool> trySendMediaGroupAsync(long chatId, IReadOnlyList<PromptRender> renders, CancellationToken ct)
     {
-        await _bot.SendChatAction(chatId, ChatAction.UploadPhoto, cancellationToken: ct);
+        await _bot.SendChatAction(chatId, ChatAction.UPLOAD_PHOTO, cancellationToken: ct);
         List<FileStream> streams = new();
         try
         {
-            List<IAlbumInputMedia> media = new();
+            List<InputMediaPhoto> media = new();
             for (int i = 0; i < renders.Count; i++)
             {
                 FileStream stream = File.OpenRead(renders[i].Result.Path);

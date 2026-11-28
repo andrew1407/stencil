@@ -251,11 +251,6 @@
         "resolved": "10.0.5",
         "contentHash": "8IBJWcCT9+e4Bmevm4T7+fQEiAh133KGiz4oiVTgJckd3Q76OFdR1falgn9lpz7+C4HJvogCDJeAa2QmvbeVtg=="
       },
-      "Telegram.Bot": {
-        "type": "Transitive",
-        "resolved": "22.10.1",
-        "contentHash": "EIfHoTGub0/FsSmppEIxdkTJGv0QUFscuiHqPq9SdJPoPbkmc7Dpi35oFrVXBvV26OKNipmX8UkQGWgnnb7YtA=="
-      },
       "xunit.abstractions": {
         "type": "Transitive",
         "resolved": "2.0.3",
@@ -310,8 +305,7 @@
           "Microsoft.Extensions.Logging.Console": "[11.0.0, )",
           "Stencil.TelegramBot.Application": "[1.0.0, )",
           "Stencil.TelegramBot.Domain": "[1.0.0, )",
-          "Stencil.TelegramBot.Infrastructure": "[1.0.0, )",
-          "Telegram.Bot": "[22.10.1, )"
+          "Stencil.TelegramBot.Infrastructure": "[1.0.0, )"
         }
       },
       "stencil.telegrambot.domain": {
