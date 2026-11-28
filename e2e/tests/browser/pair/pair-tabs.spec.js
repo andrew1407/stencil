@@ -26,6 +26,7 @@ test('a tab that joined stands aside in the host\'s tab list until it leaves', a
   await row.locator('button[data-tab-id]').click();
   const prompt = guest.locator('#confirm-modal-overlay.modal-open');
   await expect(prompt).toBeVisible();
+  await expect(guest.locator('#confirm-modal-cancel-text'), 'the invited tab joins or declines').toHaveText('Decline');
   await guest.locator('#confirm-modal-confirm').click();
   await expect.poll(() => guest.evaluate(() => window.stencil.pair.status)).toBe('joined');
   expect(await guest.evaluate(() => window.stencil.pair.access)).toBe('view');

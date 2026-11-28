@@ -42,6 +42,8 @@ set(STENCIL_PAIR_SOURCES
   src/net/pair/PairSession.cpp
   src/net/pair/PairSignaling.cpp
   src/net/pair/PairChat.cpp
+  src/net/pair/WindowRelay.cpp
+  src/net/pair/WindowRelayDial.cpp
   src/net/pair/host/PairHostStore.cpp
   src/net/pair/host/PairResponder.cpp
   src/net/pair/host/PairChatRoute.cpp

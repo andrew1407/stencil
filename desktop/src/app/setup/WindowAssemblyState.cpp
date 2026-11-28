@@ -17,6 +17,7 @@
 #include "SharedState.hpp"
 #include "ProjectsDialog.hpp"
 #include "PairTarget.hpp"
+#include "PairWindows.hpp"
 #include <QStyleHints>
 #include <QToolBar>
 
@@ -42,7 +43,6 @@ namespace stencil::gui {
             [this] { return !w.viewerRefusal(true).isEmpty(); },
         });
     w.session.attach(&w, [this] { w.saveSessionNow(); }, [this] { w.parts.persistence.saveActiveProjectView(); });
-
     // Owns the debounce/poll/reload timers and the LiveFeed; the reentrancy flags and async save/open are hooks.
     w.remoteSync = std::make_unique<RemoteSyncController>(
         &w, w.remote.session, &w.remote.reloading, &w.remote.pushing, &w.chatSession->planRunning,
@@ -60,6 +60,7 @@ namespace stencil::gui {
             [this](std::function<void()> done) { w.parts.persistence.uploadServerResult(std::move(done)); },
         });
     w.setupPairing();
+    PairWindows::attach(w.pairing.get(), &w, [this] { return w.projectHost.activeProjectName(); });
     w.projectTransfer = std::make_unique<ProjectTransferController>(
         w.notify, w.canvas, &w.settings, &w.projectHost.projectsStore, &w.projectHost.projectList,
         ProjectTransferController::Hooks{

@@ -23,6 +23,8 @@ class MainWindowGuiTest;  // QtTest e2e and the use-case capture
 
 namespace stencil::gui {
 
+  class PairWindows;
+
   class PairController : public QObject {
     Q_OBJECT
    public:
@@ -141,6 +143,8 @@ namespace stencil::gui {
     void localMetaChanged(const QString& id);
     // As guest: its own local projects saved to the host, linked for this pairing only.
     PairLinks links;
+    // The other Stencil windows of this machine this window can invite or be invited by; null without a relay.
+    PairWindows* windows = nullptr;
 
     // §6c: as host, its chat shared with every guest — off again once a pairing ends.
     bool chatShare = false;

@@ -88,6 +88,17 @@ stencil_headless_test(stencil_pairinvites_headless
   LIBS stencil_gui_objs
   ENV STENCIL_NO_ANIM=1)
 
+# The window relay over real local sockets: its roll call, invites, declines, withdrawals, caps and close.
+stencil_headless_test(stencil_pairwindowrelay_headless
+  SOURCES tests/net/pair/pairWindowRelay.headless.cpp ${STENCIL_PAIR_SOURCES} ${STENCIL_SERVERCLIENT_SOURCES} resources/app.qrc
+  LIBS stencil_core Qt6::Core Qt6::Network)
+
+# Pairing with this machine's other windows: two controllers paired through PairWindows and the Host page's section.
+stencil_headless_test(stencil_pairwindows_headless
+  SOURCES tests/dialogs/pair/PairWindows.headless.cpp
+  LIBS stencil_gui_objs
+  ENV STENCIL_NO_ANIM=1)
+
 # The Join page once its join ends: a refused join says why in words and folds its spent answer, and
 # Disconnect while the hello waits cancels the waiting join with no failure line.
 stencil_headless_test(stencil_pairjoin_headless
@@ -99,6 +110,18 @@ stencil_headless_test(stencil_pairjoin_headless
 # Disconnect forms inside its own window.
 stencil_headless_test(stencil_pairmotion_headless
   SOURCES tests/dialogs/pair/PairMotion.headless.cpp
+  LIBS stencil_gui_objs)
+
+# The Host page under the app stylesheet, motion on: a hairline over each section, plain checks under
+# focus, no window moved by the roll call's answer, and a fold moving nothing above it.
+stencil_headless_test(stencil_pairlayout_headless
+  SOURCES tests/dialogs/pair/PairLayout.headless.cpp
+  LIBS stencil_gui_objs)
+
+# Projects to share over a real controller: a tick before hosting is a pick; while hosting it shares or
+# takes back that project at once, as Select all / Clear all do for every row.
+stencil_headless_test(stencil_pairshares_headless
+  SOURCES tests/dialogs/pair/PairShares.headless.cpp
   LIBS stencil_gui_objs)
 
 # Real WebRTC between two peers in this process on 127.0.0.1: the codes, both verification codes,

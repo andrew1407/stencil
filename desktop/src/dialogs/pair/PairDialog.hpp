@@ -4,6 +4,7 @@
 // to share, each folding, Start hosting, one card per open invite), Join (an invite code, then the answer to
 // copy back, Cancel while it waits) and Advanced (a STUN address and a TURN relay); a tab the role rules out greys.
 #include "PairAdvancedTab.hpp"
+#include "PairWindowsSection.hpp"
 #include "modalChrome.hpp"
 #include "rowDust.hpp"
 
@@ -26,8 +27,6 @@ class QTabWidget;
 class QVBoxLayout;
 
 namespace stencil::gui {
-
-  class FoldSection;
 
   class PairDialog : public QDialog {
     Q_OBJECT
@@ -55,6 +54,7 @@ namespace stencil::gui {
       bool full = false;
       bool follow = true, chatShare = false;   // the host leads its guests' editors (§6a), shares its chat (§6c)
       QString endCode{};    // the ended pairing's close code (pair.json closeCodes)
+      QStringList shared{};   // as host, the projects its guests may open (browser state.shared)
     };
     using Done = std::function<void(bool ok, QString result)>;
     using Made = std::function<void(bool ok, int inviteId, QString codeOrWhy)>;
@@ -74,6 +74,8 @@ namespace stencil::gui {
       std::function<void(int guestId)> removeGuest;
       // What a joined guest, or an invite's guest once welcomed, may do (contracts/pair §6b).
       std::function<void(int id, const QString& access)> setGuestAccess, setInviteAccess;
+      std::function<void(const QString& id, bool on)> share;   // as host: a ticked project shared at once, an unticked one taken back
+      PairWindowsSection::Hooks windows = {};   // this machine's other windows; empty: the section is left out
     };
 
     PairDialog(Hooks hooks, const QList<ShareRow>& rows, QWidget* parent = nullptr);
@@ -84,10 +86,8 @@ namespace stencil::gui {
 
     // `dlg` at its tab page's height, eased once shown (support/easeWindowHeight.hpp).
     static void fitToPage(QDialog* dlg, QTabWidget* tabs, bool ease = true);
-    // A card button's words, which it drops to its glyph alone while the card is too narrow for them.
-    static constexpr const char* FULL_TEXT_PROPERTY = "stencilFullText";
-    // The skins' QLineEdit[codeDisplay="true"]: a quiet well, no hover ring, no focus glow.
-    static constexpr const char* CODE_DISPLAY_PROPERTY = "codeDisplay";
+    static constexpr const char* FULL_TEXT_PROPERTY = "stencilFullText";   // a card button's words, its glyph alone while the card is too narrow
+    static constexpr const char* CODE_DISPLAY_PROPERTY = "codeDisplay";   // the skins' QLineEdit[codeDisplay="true"]: a quiet well, no ring or glow
     static constexpr const char* ACCESS_CHOSEN_PROPERTY = "pairAccessChosen";   // picked here: Settings' default no longer moves it
     static QString statusText(const State& s);
     // Why a pairing ended, for a close code that says more than "it ended"; "" otherwise.

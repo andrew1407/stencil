@@ -12,6 +12,8 @@
 
 namespace stencil::net::pair {
 
+  class WindowRelay;
+
   // The host's WebRTC invite: `codeReady` once ICE gathering ends, then accept() of the answer opens the link
   // or `failed` says why — after `answered` the invite is spent (§8 Invites), before it a paste did not decode.
   class PairInvite : public QObject {
@@ -53,6 +55,8 @@ namespace stencil::net::pair {
   struct PairSignaling {
     std::function<PairInvite*(const QString& name, const IceServers& ice, QObject* parent)> invite;
     std::function<PairAnswer*(const QString& offerCode, const QString& name, const IceServers& ice, QObject* parent)> answer;
+    // The relay to this user's other windows on this machine; empty: a window lists no other windows.
+    std::function<WindowRelay*(QObject* parent)> windows;
   };
 
   // The process's factories; main.cpp fills what the build carries.

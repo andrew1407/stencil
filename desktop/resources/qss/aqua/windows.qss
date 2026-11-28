@@ -24,7 +24,7 @@
       QFrame#modalDivider { background: %AQ_EDGE%; min-height: 1px; max-height: 1px; }
       QLabel#modalSection { color: %AQ_INK%; letter-spacing: 0px; font-weight: bold; }
       QLabel#modalFooterHint, QLabel#modalAbout, QToolButton#modalAboutCopy,
-      QLabel#llmStatus, QLabel#llmKeyStatus, QLabel#modalEmpty, QLabel#pairHint, QLabel#pairShareCount,
+      QLabel#llmStatus, QLabel#llmKeyStatus, QLabel#modalEmpty, QLabel#pairHint, QLabel#pairShareCount, QLabel#pairWindowsCount,
       QLabel#pairGuestsHint, QLabel#pairNote, QLabel#pairPeers, QLabel#pairCardCaption { color: %AQ_MUTED%; }
       /* The about row's ecosystem and hovered link wear the accent, as the browser's do under this skin. */
       QLabel#modalAboutLink { color: %AQ_INK%; }

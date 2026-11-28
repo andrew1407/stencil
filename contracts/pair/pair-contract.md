@@ -427,7 +427,10 @@ dot-separated) or an IPv6 address as RFC 4291 writes one (hex groups and colons,
 optional dotted IPv4 tail; no zone, no brackets). An mDNS name is labels of letters, digits and `-`,
 dot-separated, the last one `local` in any case. Nothing resolves a host name a pasted code names
 (`codes.json` `decode`). `iceServers` is empty unless the user configured a
-STUN address; tabs of one browser trade the same two payloads over the tab relay instead of codes.
+STUN address; tabs of one browser trade the same two payloads over the tab relay instead of codes, and
+desktop windows of one user and machine over the window relay: a local socket per window, each named in
+one owner-only folder, one JSON object per line, a line capped at `maxCodeChars` plus room for a name. An
+invite's connection lasts the whole invite: a `withdraw` on it ends the other window's question or join.
 A STUN address is `stun:<host>[:<port>]` (`addresses.json` `stun`). A TURN address is
 `turn:<host>[:<port>]` (`addresses.json` `turn`): a relay over UDP, the one transport every
 surface's ICE speaks, with the user's own username and password. Both are refused when entered,

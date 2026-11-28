@@ -92,9 +92,9 @@ class MainWindowGuiTest : public QObject {
     QCOMPARE(all->text(), QString("Select all"));
     list->item(1)->setCheckState(Qt::Checked);
     QCOMPARE(all->text(), QString("Select all"));
-    s = stateOf("hosting", "host");
+    s = stateOf("joined", "guest");
     dlg.refresh();
-    QVERIFY2(!all->isEnabled(), "greyed with the list while active");
+    QVERIFY2(!all->isEnabled() && !list->isEnabled(), "greyed with the list for a guest: only the host shares");
     QTest::mouseClick(all, Qt::LeftButton);
     QVERIFY2(head->property("expanded").toBool() && list->item(0)->checkState() == Qt::Unchecked,
              "a press on the greyed toggle neither ticks nor folds");

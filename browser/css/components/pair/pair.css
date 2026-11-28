@@ -46,6 +46,7 @@
 .pair-fold[aria-expanded="false"] > .ic { transform: rotate(-90deg); }
 .pair-share-count { color: var(--text-muted); font-size: 12px; }
 .pair-tab-acts { display: inline-flex; align-items: center; gap: 8px; }
+.pair-tab-acts > .btn-icon-text { align-self: stretch; }
 /* Too narrow for the words, the invite and tab buttons keep their icons (and tooltips). */
 @container modal (max-width: 460px) {
     .pair-invite .pair-actions .btn-icon-text > span, .pair-tab-acts .btn-icon-text > span,

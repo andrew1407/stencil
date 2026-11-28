@@ -9,6 +9,10 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Added
 
+- *Other Stencil windows* on the Pairing window's Host page: every other Stencil window of yours on this
+  machine, with its Viewer / Editor and an Invite. The other window asks once whether to join, and the two
+  pair with no code to copy either way; Cancel withdraws the invite and closes that question. A window
+  already pairing is not listed.
 - A viewer guest changes nothing on the host's project by any way in: beyond the greyed controls, a context
   menu, a layout or picture pasted or dropped onto it, a script and the console all refuse with the same
   view-only reason, instead of editing locally and failing to save.
@@ -210,6 +214,9 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Fixed
 
+- *Projects to share* stays open while hosting, as in the browser: a tick shares that project with the
+  guests at once and an untick takes it back, and a project the guests were led to shows ticked. It locked
+  once hosting began before, while following still shared every project the host opened.
 - The host's Pairing window no longer says a guest *is connecting* after that guest is in.
 - A host's blank recolour reaches every guest: the new picture replaces the shared one in place and
   stays a recolourable blank on both sides, where only the host's canvas changed before.

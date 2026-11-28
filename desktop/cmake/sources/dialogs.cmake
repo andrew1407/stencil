@@ -52,6 +52,7 @@ set(STENCIL_PAIRDIALOG_SOURCES
   src/dialogs/pair/PairDialogTabs.cpp
   src/dialogs/pair/PairDialogRoles.cpp
   src/dialogs/pair/PairAdvancedTab.cpp
+  src/dialogs/pair/PairWindowsSection.cpp
   src/dialogs/pair/FoldSection.cpp)
 
 # The links dialog (dialogs/LinksDialog.hpp) is a TU family: the shell, two constructor build

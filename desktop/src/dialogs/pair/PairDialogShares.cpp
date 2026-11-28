@@ -1,6 +1,7 @@
 // The Host page's Projects to share: a folding header (FoldSection.hpp: its chevron, the words and how
 // many are ticked, "2 of 7") with Select all / Clear all at its end, then the list, or the line that
-// stands in for it when there is nothing saved. Browser twin: ui/pair/hostTab.js.
+// stands in for it when there is nothing saved. Before hosting a tick is remembered for Start hosting;
+// while hosting it shares or takes back that project at once. Browser twin: ui/pair/hostTab.js.
 #include "FoldSection.hpp"
 #include "PairDialog.hpp"
 #include "iconSet.hpp"
@@ -16,6 +17,11 @@ namespace stencil::gui {
 
   namespace {
     constexpr int SHARE_ROWS_SHOWN = 4;   // the list scrolls past this many projects
+
+    bool isHosting(const PairDialog::Hooks& h) {
+      const PairDialog::State s = h.state ? h.state() : PairDialog::State();
+      return s.role == QLatin1String("host") && s.status == QLatin1String("hosting");
+    }
   }  // namespace
 
   QWidget* PairDialog::buildShares(QWidget* tab, const QList<ShareRow>& rows) {
@@ -43,7 +49,10 @@ namespace stencil::gui {
     const int shown = std::min<int>(int(rows.size()), SHARE_ROWS_SHOWN);
     if (shown > 0) shareList->setFixedHeight(shown * shareList->sizeHintForRow(0) + 2 * shareList->frameWidth());
     shareList->setVisible(!rows.isEmpty());
-    connect(shareList, &QListWidget::itemChanged, this, &PairDialog::countShares);
+    connect(shareList, &QListWidget::itemChanged, this, [this](QListWidgetItem* item) {
+      countShares();
+      if (h.share && isHosting(h)) h.share(item->data(Qt::UserRole).toString(), item->checkState() == Qt::Checked);
+    });
     shareFold->bodyLayout()->addWidget(shareList);
     if (rows.isEmpty()) {
       auto* empty = new QLabel(tr("No saved projects yet — save a project to share it"), shareFold->body());
@@ -72,9 +81,16 @@ namespace stencil::gui {
   void PairDialog::tickAll() {
     bool every = shareList->count() > 0;
     for (int i = 0; i < shareList->count(); ++i) every &= shareList->item(i)->checkState() == Qt::Checked;
-    {
-      const QSignalBlocker quiet(shareList);
-      for (int i = 0; i < shareList->count(); ++i) shareList->item(i)->setCheckState(every ? Qt::Unchecked : Qt::Checked);
+    const Qt::CheckState to = every ? Qt::Unchecked : Qt::Checked;
+    const bool isLive = h.share && isHosting(h);
+    for (int i = 0; i < shareList->count(); ++i) {
+      QListWidgetItem* item = shareList->item(i);
+      if (item->checkState() == to) continue;
+      {
+        const QSignalBlocker quiet(shareList);
+        item->setCheckState(to);
+      }
+      if (isLive) h.share(item->data(Qt::UserRole).toString(), to == Qt::Checked);
     }
     countShares();
   }

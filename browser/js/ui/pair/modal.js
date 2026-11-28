@@ -98,7 +98,7 @@ export class StencilPairModal extends StencilElement {
     ctl.onTabOffer(async (offer) => {
       if (ctl.active) { offer.decline(true); return; }   // one pairing at a time
       const ok = await app.confirm?.(`“${tabLabel(offer.name)}” invites this tab to co-edit. Join?`,
-        { title: 'Pairing invite', confirmLabel: 'Join', cancelLabel: 'Not now', fromAbove: true, signal: offer.signal });
+        { title: 'Pairing invite', confirmLabel: 'Join', cancelLabel: 'Decline', fromAbove: true, signal: offer.signal });
       if (offer.signal?.aborted) { notify(`“${tabLabel(offer.name)}” withdrew its invite`, 'info'); return; }
       if (!ok) { offer.decline(); return; }
       tabNames.set(HOST_TAB, offer.name);

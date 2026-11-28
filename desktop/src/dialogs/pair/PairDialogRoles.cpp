@@ -10,6 +10,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QTabWidget>
 
 namespace stencil::gui {
@@ -39,10 +40,16 @@ namespace stencil::gui {
     const QString isHosting = tr("This Stencil is hosting; disconnect first");
     const QString busy = guest ? joinedHost : isHosting;
     gate(hostBtn, !active, busy);
-    shareList->setEnabled(!active);
-    gate(shareAll, !active && shareList->count() > 0,
-         guest ? tr("Only the host shares projects") : active ? tr("Hosting has started; disconnect to share other projects")
-                                                     : tr("No saved projects to tick"));
+    shareList->setEnabled(!guest);
+    gate(shareAll, !guest && shareList->count() > 0, guest ? tr("Only the host shares projects") : tr("No saved projects to tick"));
+    if (hosting) {   // the ticks are what the guests may open, a project the editor led them to included
+      const QSignalBlocker quiet(shareList);
+      for (int i = 0; i < shareList->count(); ++i) {
+        QListWidgetItem* item = shareList->item(i);
+        item->setCheckState(s.shared.contains(item->data(Qt::UserRole).toString()) ? Qt::Checked : Qt::Unchecked);
+      }
+      countShares();
+    }
     gate(followBox, !guest, tr("Only the host leads its guests"));
     gate(chatShareBox, !guest, tr("Only the host shares its chat"));
     // One invite at a time: the next waits until this one's guest is in, or it is cancelled or spent.

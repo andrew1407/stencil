@@ -91,7 +91,7 @@ class MainWindowGuiTest : public QObject {
     auto* invite = find<QPushButton>(&dlg, "pairInvite");
     QVERIFY(!invite->isEnabled());
     QVERIFY(says(invite->toolTip(), QStringLiteral("Copies a new invite code"), QStringLiteral("No room for another guest; cancel an invite first")));
-    QVERIFY(says(find<QPushButton>(&dlg, "pairShareAll")->toolTip(), QStringLiteral("Tick every project"), QStringLiteral("Hosting has started")));
+    QVERIFY(says(find<QPushButton>(&dlg, "pairShareAll")->toolTip(), QStringLiteral("Tick every project"), QStringLiteral("No saved projects to tick")));
     s.full = false;
     dlg.refresh();
     QCOMPARE(invite->toolTip(), QString("Copies a new invite code for one more guest"));

@@ -110,6 +110,7 @@ namespace pairfakes {
         [c](int id) { c->removeGuest(id); },
         [c](int id, const QString& access) { c->setGuestAccess(id, access); },
         [c](int id, const QString& access) { c->setInviteAccess(id, access); },
+        [c](const QString& id, bool on) { if (on) c->share(id); else c->unshare(id); },
     };
   }
 

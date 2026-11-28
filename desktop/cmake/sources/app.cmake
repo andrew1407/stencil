@@ -201,6 +201,7 @@ set(STENCIL_GUI_SOURCES
   src/app/pair/PairControllerFollow.cpp
   src/app/pair/PairFollow.cpp
   src/app/pair/PairTarget.cpp
+  src/app/pair/PairWindows.cpp
   src/app/pair/TurnLogin.cpp
   src/app/project/ProjectTransferController.cpp
   src/app/project/ProjectTransferImport.cpp

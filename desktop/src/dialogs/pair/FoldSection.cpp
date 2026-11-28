@@ -24,7 +24,7 @@ namespace stencil::gui {
     constexpr const char* SLIDE_NAME = "stencilFoldSlide";
     constexpr const char* HEADED = "stencilFoldOpen";   // where the widget is headed, not where it stands
     constexpr const char* ROW_SLIDE = "stencilRowDustSlide";   // rowDust.cpp's: the body's own slide
-    constexpr const char* ENDS = "stencilFoldEnds";   // this fold's window height, then body height, at start and end; the window's centre
+    constexpr const char* ENDS = "stencilFoldEnds";   // this fold's window height, then body height, at start and end; the window's centre; the tabs' start height
 
     // Its open height at the width its layout hands it, shown at nothing first when hidden.
     int openHeight(QWidget* w) {
@@ -40,10 +40,7 @@ namespace stencil::gui {
     void release(QWidget* w, bool show) {
       w->setMinimumHeight(0);
       w->setMaximumHeight(QWIDGETSIZE_MAX);
-      if (QLayout* l = w->layout()) {
-        l->setEnabled(true);
-        l->activate();
-      }
+      if (QLayout* l = w->layout()) { l->setEnabled(true); l->activate(); }
       w->setVisible(show);
     }
 
@@ -72,6 +69,7 @@ namespace stencil::gui {
   FoldSection::FoldSection(QDialog* dlg, QTabWidget* tabs, QWidget* parent, const QString& title, const QString& prefix,
                            QWidget* trailing)
       : QObject(parent), dlg(dlg), tabs(tabs), trailing(trailing) {
+    parent->setSizePolicy(parent->sizePolicy().horizontalPolicy(), QSizePolicy::Fixed);   // the page's spare px stay out (a hop down)
     headRow = new QWidget(parent);
     headRow->setObjectName(prefix + QStringLiteral("Head"));
     headRow->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);   // a shutting body's room never stretches it
@@ -119,9 +117,9 @@ namespace stencil::gui {
     const QRect geo = dlg->geometry();
     const int from = bodyBox->isHidden() ? 0 : bodyBox->height(), full = bodyBox->sizeHint().height();
     bodyBox->setProperty(ENDS, QVariantList{geo.height(), geo.height() + (on ? full - from : -std::min(from, full)), from,
-                                            on ? full : 0, geo.y() + geo.height() / 2});
+                                            on ? full : 0, geo.y() + geo.height() / 2, tabs ? tabs->height() : 0});
     const auto step = how.step, done = how.done;
-    how.step = [step, d = QPointer<QDialog>(dlg), b = QPointer<QWidget>(bodyBox)] {
+    how.step = [step, d = QPointer<QDialog>(dlg), b = QPointer<QWidget>(bodyBox), t = QPointer<QTabWidget>(tabs)] {
       if (step) step();
       const QVariantAnimation* run = b ? b->findChild<QVariantAnimation*>(QLatin1String(ROW_SLIDE), Qt::FindDirectChildrenOnly) : nullptr;
       if (!d || !run || run->state() != QAbstractAnimation::Running) return;   // a held slot's setup is no frame
@@ -129,9 +127,11 @@ namespace stencil::gui {
       const int from = e[2].toInt(), to = e[3].toInt(), startH = e[0].toInt();
       const double along = to == from ? 1.0 : std::clamp(double((b->isHidden() ? 0 : b->height()) - from) / (to - from), 0.0, 1.0);
       const int at = startH + qRound((e[1].toInt() - startH) * along);
+      if (t) t->setFixedHeight(e[5].toInt() + at - startH);   // the page's own hint ran a frame behind (user report)
       if (QLayout* l = d->layout()) l->setSizeConstraint(QLayout::SetNoConstraint);
       d->setFixedHeight(at);
       support::setHeightAbout(d, at, e[4].toInt());
+      support::relayout(d);   // the section's own height, queued, came a few ms after the window's
     };
     // Also called as a held close's slot starts folding (rowDust `started`): the window stays pinned until it ends.
     how.done = [done, d = QPointer<QDialog>(dlg), b = QPointer<QWidget>(bodyBox)] {
@@ -141,7 +141,10 @@ namespace stencil::gui {
       if (d) { d->setMinimumHeight(0); d->setMaximumHeight(QWIDGETSIZE_MAX); }
       if (done) done();
     };
-    if (showDustRow(bodyBox, on, how) && dlg->isVisible() && support::motionReduced()) PairDialog::fitToPage(dlg, tabs, false);
+    if (!showDustRow(bodyBox, on, how) || !dlg->isVisible()) return;
+    if (support::motionReduced()) return PairDialog::fitToPage(dlg, tabs, false);
+    bodyBox->setFixedHeight(from);   // the slide stands a turn at its end first: painted, it crushed its header (user report)
+    if (QLayout* l = bodyBox->parentWidget()->layout()) l->activate();
   }
 
   // A click or Space / Enter on the header folds the body; the trailing control's own presses, and a
@@ -191,7 +194,6 @@ namespace stencil::gui {
     // The window ends as far off its start as the body's content: an open body stands taller than its content
     // by the window's slack, which a close gives back; the slide's end refits exactly.
     const int endH = geo.height() + (show ? full - from : -std::min(from, full));
-
     if (!anim) {
       anim = new QVariantAnimation(w);
       anim->setObjectName(QLatin1String(SLIDE_NAME));
@@ -204,8 +206,7 @@ namespace stencil::gui {
       QObject::connect(anim, &QVariantAnimation::finished, w, [w, d, t] {
         release(w, w->property(HEADED).toBool());
         if (!d) return;
-        d->setMinimumHeight(0);
-        d->setMaximumHeight(QWIDGETSIZE_MAX);
+        d->setMinimumHeight(0); d->setMaximumHeight(QWIDGETSIZE_MAX);
         if (QLayout* l = d->layout()) l->setSizeConstraint(QLayout::SetDefaultConstraint);
         PairDialog::fitToPage(d, t, false);
       });

@@ -10,7 +10,9 @@
 #include "../support/vsync/AnimationDriver.hpp"
 #include "pointerCursor.hpp"
 #ifdef STENCIL_PAIR_WEBRTC
+#include "fileStore.hpp"
 #include "RtcInvite.hpp"
+#include "WindowRelay.hpp"
 #endif
 #include <QProcess>
 #include <QStringList>
@@ -117,6 +119,7 @@ int main(int argc, char** argv) {
   stencil::support::AnimationDriver::installForApp();
 #ifdef STENCIL_PAIR_WEBRTC
   stencil::net::pair::installRtcSignaling();
+  stencil::net::pair::installWindowRelay(stencil::gui::fileStore::stateDir() + QStringLiteral("/pairWindows"));
 #endif
   // Parse before the window so --help/bad args exit cleanly; apply after show() (resolution is async).
   const stencil::gui::LaunchOptions opts = stencil::gui::parseLaunchOptions(app);

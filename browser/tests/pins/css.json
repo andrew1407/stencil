@@ -7936,6 +7936,9 @@
     "align-items": "center",
     "gap": "8px"
    },
+   "|.pair-tab-acts > .btn-icon-text": {
+    "align-self": "stretch"
+   },
    "|.pair-tabs-list": {
     "list-style": "none",
     "margin": "0 0 8px",
@@ -12930,6 +12933,7 @@
    "|.pair-fold[aria-expanded=\"false\"] > .ic",
    "|.pair-share-count",
    "|.pair-tab-acts",
+   "|.pair-tab-acts > .btn-icon-text",
    "@container modal (max-width: 460px)|#pair-share-all > span, .pair-invite .pair-actions .btn-icon-text > span, .pair-tab-acts .btn-icon-text > span",
    "|.pair-section-row",
    "|.pair-section-row .vs-section",

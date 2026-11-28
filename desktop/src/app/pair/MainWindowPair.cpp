@@ -8,6 +8,7 @@
 #include "PairController.hpp"
 #include "PairDialog.hpp"
 #include "PairTarget.hpp"
+#include "PairWindows.hpp"
 #include "ProjectTitleController.hpp"
 #include "pairWindowState.hpp"
 #include "RemoteSyncController.hpp"
@@ -201,6 +202,7 @@ namespace stencil::gui {
     PairDialog::Hooks hk;
     hk.state = [c] { return pairWindowState(*c); };
     hk.host = [c](const QStringList& ids, PairDialog::Done done) { c->host(ids, std::move(done)); };
+    hk.share = [c](const QString& id, bool on) { if (on) c->share(id); else c->unshare(id); };
     hk.invite = [c](PairDialog::Made done) { c->invite(std::move(done)); };
     hk.letIn = [c](int id, const QString& code, PairDialog::Done done) { c->letIn(id, code, std::move(done)); };
     hk.cancelInvite = [c](int id) { c->cancelInvite(id); };
@@ -215,6 +217,7 @@ namespace stencil::gui {
     hk.removeGuest = [c](int id) { c->removeGuest(id); };
     hk.setGuestAccess = [c](int id, const QString& access) { c->setGuestAccess(id, access); };
     hk.setInviteAccess = [c](int id, const QString& access) { c->setInviteAccess(id, access); };
+    if (c->windows) hk.windows = c->windows->sectionHooks();
     PairDialog dlg(std::move(hk), rows, this);
     connect(c, &PairController::changed, &dlg, &PairDialog::refresh);
     connect(&dlg, &PairDialog::noticed, this, [this](const QString& text) { notify->success(text); });

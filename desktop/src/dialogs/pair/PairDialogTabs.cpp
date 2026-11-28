@@ -79,8 +79,11 @@ namespace stencil::gui {
     connect(chatShareBox, &QCheckBox::toggled, this, [this](bool on) { if (h.setChatShare) h.setChatShare(on); });
     v->addWidget(followBox);
     v->addWidget(chatShareBox);
-    v->addWidget(buildGuestSection(tab));
+    QWidget* guests = buildGuestSection(tab);
+    static_cast<QVBoxLayout*>(guests->layout())->insertWidget(0, sectionRule(guests));   // comes and goes with its section
+    v->addWidget(guests);
     QVBoxLayout* shares = tight();
+    shares->addWidget(sectionRule(tab));
     shares->addWidget(buildShares(tab, rows));
     hostBtn = new QPushButton(tr("Start hosting"), tab);
     hostBtn->setObjectName(QStringLiteral("pairHost"));
@@ -95,6 +98,11 @@ namespace stencil::gui {
     shares->addWidget(hostRow);
     v->addLayout(shares);
     v->addWidget(sectionRule(tab));
+    if (h.windows.discover)
+      v->addWidget(new PairWindowsSection(
+          h.windows, this, tabs, tab,
+          [this](const QString& a, QWidget* p, std::function<void(const QString&)> picked) { return accessCombo(a, p, std::move(picked)); },
+          [this](const QString& text, bool failed) { say(text, failed); }));
     buildGuests(tab, v);
     return tab;
   }
