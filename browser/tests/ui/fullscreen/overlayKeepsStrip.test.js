@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom } from '../../helpers/dom.js';
 import { createFsPanels } from '../../../js/ui/fullscreen/panels.js';
-import { syncFsTriggers, FS_TRIGGER_PX } from '../../../js/ui/fullscreen/triggers.js';
+import { syncFsTriggers, FS_TOP_TRIGGER_PX } from '../../../js/ui/fullscreen/triggers.js';
 
 const GRACE_MS = 400;
 
@@ -38,7 +38,7 @@ test('the band spans the overlay while the strip is away, and shrinks to its edg
   sel.style.display = 'none';
   panels.hideControlsPanel();
   t.mock.timers.tick(GRACE_MS);
-  assert.equal(band(), `${FS_TRIGGER_PX}px`);
+  assert.equal(band(), `${FS_TOP_TRIGGER_PX}px`);
 });
 
 test('the overlay keeps the revealed strip up, and leaving it lets the strip go', (t) => {

@@ -90,6 +90,16 @@ export async function openBotChat(page, { bot, waits, profile }) {
   return makeChat(page, waits);
 }
 
+// The stilling is for the shot alone: left on, it stalls the list once the bot deletes its
+// progress line. The undo also puts the viewport back.
+const stillFor = async (page, view) => {
+  const tag = await page.addStyleTag({ content: STILL_CSS }).catch(() => null);
+  return async () => {
+    if (page.viewportSize().height !== view.height) await page.setViewportSize(view);
+    await tag?.evaluate((el) => el.remove()).catch(() => {});
+  };
+};
+
 function makeChat(page, waits) {
   const since = () => page.evaluate(newestIncoming, SEL.messages);
   // `expect`: how many messages the bot answers with; `notice`: its progress line, if any.
@@ -178,7 +188,7 @@ function makeChat(page, waits) {
   // hold them for the shot, so a long reply is never cut and the command above it stays in.
   chat.shot = async (runner, name, keep = 2) => {
     const view = page.viewportSize();
-    await page.addStyleTag({ content: STILL_CSS }).catch(() => {});
+    const unstill = await stillFor(page, view);
     const chrome = (await page.locator(SEL.header).boundingBox()).height
       + (await page.locator(SEL.footer).boundingBox()).height + 48;
     let tall = Math.min(waits.maxShotHeight, Math.max(view.height, Math.ceil((await steadySpan(keep)) + chrome)));
@@ -193,7 +203,7 @@ function makeChat(page, waits) {
     const whole = frame.tops.filter((top) => top >= frame.floor);
     const top = Math.max(frame.floor, whole.length ? Math.min(...whole) - 6 : frame.floor);
     await runner.shot(page, name, { clip: { x: frame.column.x, y: top, width: frame.column.width, height: frame.foot.y - top } });
-    if (tall !== view.height) await page.setViewportSize(view);
+    await unstill();
   };
   return chat;
 }

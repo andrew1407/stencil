@@ -84,9 +84,14 @@ test('the Visuals modal wires the row, and Reset All puts it back on the toasts'
   select.value = 'toast';
   select.dispatch('change');
   assert.deepEqual(calls, ['toast'], 'a pick on the row reaches the settings funnel');
+  setNotifyChannel('system');
   calls.length = 0;
   doc.getElementById('vs-reset').dispatch('click');
   assert.deepEqual(calls, [DEFAULT_NOTIFY_CHANNEL], 'Reset All resets the channel too');
+  setNotifyChannel(DEFAULT_NOTIFY_CHANNEL);
+  calls.length = 0;
+  doc.getElementById('vs-reset').dispatch('click');
+  assert.deepEqual(calls, [], 'on its default already, it is left alone');
 });
 
 test('the console facade reads the channel and writes it through the controller', () => {

@@ -2370,6 +2370,12 @@
    "|#expiration-modal-overlay.modal-closing, #expiration-modal-overlay.modal-open": {
     "z-index": "100002"
    },
+   "|#fs-bottom-trigger, #fs-left-trigger, #fs-right-trigger, #fs-top-trigger": {
+    "display": "none",
+    "position": "fixed",
+    "z-index": "10002",
+    "pointer-events": "auto"
+   },
    "|#fs-controls-panel": {
     "top": "0",
     "left": "0",
@@ -2403,11 +2409,14 @@
     "transform": "translateY(0)",
     "opacity": "1"
    },
+   "|#fs-controls-panel:is(:not(.fs-panel-visible), .fs-panel-leaving), #fs-points-panel:is(:not(.fs-panel-visible), .fs-panel-leaving)": {
+    "pointer-events": "none"
+   },
    "|#fs-panel-resizer": {
     "display": "none",
     "position": "fixed",
     "top": "var(--fs-sel-bottom, 0px)",
-    "bottom": "0",
+    "bottom": "var(--fs-dock-bottom, 0px)",
     "right": "calc(clamp(240px, var(--coord-panel-width, var(--coord-panel-default)), 86vw) + var(--fs-dock-right, 0px))",
     "width": "10px",
     "z-index": "10001",
@@ -2435,7 +2444,7 @@
    },
    "|#fs-points-panel": {
     "top": "var(--fs-sel-bottom, 0px)",
-    "bottom": "0",
+    "bottom": "var(--fs-dock-bottom, 0px)",
     "right": "var(--fs-dock-right, 0px)",
     "width": "clamp(240px, var(--coord-panel-width, var(--coord-panel-default)), 86vw)",
     "transform": "translateX(100%)",
@@ -2460,14 +2469,7 @@
     "top": "0",
     "bottom": "0",
     "right": "0",
-    "width": "28px",
-    "z-index": "10002"
-   },
-   "|#fs-right-trigger, #fs-top-trigger": {
-    "display": "none",
-    "position": "fixed",
-    "z-index": "9999",
-    "pointer-events": "auto"
+    "width": "10px"
    },
    "|#fs-selection-panel": {
     "background": "var(--bg-sel-panel)",
@@ -2485,8 +2487,7 @@
     "top": "0",
     "left": "0",
     "right": "0",
-    "height": "28px",
-    "z-index": "10002"
+    "height": "30px"
    },
    "|#fullscreen-toggle": {
     "background": "var(--accent)",
@@ -3980,6 +3981,9 @@
     "border-radius": "2px",
     "background": "var(--border-main)",
     "transition": "background 0.15s, width 0.15s, height 0.15s"
+   },
+   "|.chat-fs-lock[aria-pressed=\"false\"] .ic-shackle": {
+    "transform": "translateY(-3px)"
    },
    "|.chat-grow-in": {
     "animation": "chatGrowIn 0.32s cubic-bezier(0.22, 0.61, 0.36, 1) both",
@@ -6720,6 +6724,11 @@
    "|.icon-drag-ghost": {
     "--ghost-rim": "0 0 0 1.5px color-mix(in srgb, var(--drag-accent, var(--accent)) 90%, transparent), 0 0 12px color-mix(in srgb, var(--drag-accent, var(--accent)) 60%, transparent)",
     "animation": "icon-ghost-shine 1.4s ease-in-out infinite alternate"
+   },
+   "|.icon-drag-ghost.active": {
+    "background": "var(--accent)",
+    "color": "var(--on-accent)",
+    "border-color": "var(--accent)"
    },
    "|.icon-drag-source": {
     "opacity": "0.45",
@@ -10601,6 +10610,10 @@
    "|:root[data-skin=\"webcore\"] .chat-float-handle::before": {
     "background": "var(--resizer-grip)"
    },
+   "|:root[data-skin=\"webcore\"] .chat-hbtn.chat-dock-btn-active": {
+    "background": "var(--wc-light)",
+    "box-shadow": "var(--wc-sunken)"
+   },
    "|:root[data-skin=\"webcore\"] .chat-input-row": {
     "border-top": "1px solid var(--wc-shadow)",
     "box-shadow": "inset 0 1px var(--wc-hilight)"
@@ -11295,6 +11308,9 @@
     "overflow": "hidden",
     "background": "var(--bg-page)"
    },
+   "|body.fullscreen-mode #fs-bottom-trigger, body.fullscreen-mode #fs-left-trigger, body.fullscreen-mode #fs-right-trigger, body.fullscreen-mode #fs-top-trigger": {
+    "display": "block"
+   },
    "|body.fullscreen-mode #fs-controls-panel, body.fullscreen-mode #fs-points-panel": {
     "display": "block"
    },
@@ -11320,9 +11336,6 @@
     "opacity": "0",
     "pointer-events": "none"
    },
-   "|body.fullscreen-mode #fs-right-trigger, body.fullscreen-mode #fs-top-trigger": {
-    "display": "block"
-   },
    "|body.fullscreen-mode #selection-panel, body.fullscreen-mode .controls-wrapper, body.fullscreen-mode .drop-hint, body.fullscreen-mode .info, body.fullscreen-mode .main-content > .coordinates-panel, body.fullscreen-mode .panel-resizer": {
     "display": "none !important"
    },
@@ -11343,7 +11356,8 @@
     "background": "var(--bg-page)",
     "overflow": "auto",
     "display": "flex",
-    "z-index": "0"
+    "z-index": "0",
+    "transition": "inset 0.51s ease"
    },
    "|body.fullscreen-mode .canvas-viewport.remote-editing": {
     "border": "1px solid var(--remote-gold) !important"
@@ -11368,6 +11382,17 @@
    },
    "|body.fullscreen-mode stencil-chat-panel": {
     "z-index": "9990"
+   },
+   "|body.fullscreen-mode stencil-chat-panel.chat-fs-autohide.fs-panel-leaving": {
+    "pointer-events": "none"
+   },
+   "|body.fullscreen-mode stencil-chat-panel.chat-fs-autohide:not(.fs-panel-visible)": {
+    "opacity": "0",
+    "pointer-events": "none",
+    "animation": "none !important"
+   },
+   "|body.hover-stale *": {
+    "pointer-events": "none !important"
    },
    "|body.incognito-mode .ig-b": {
     "--ig-delay": "220ms"
@@ -11402,6 +11427,9 @@
    "|body:has(stencil-chat-panel.chat-open.genie-driven)": {
     "transition": "background 0.3s, color 0.3s, padding 560ms cubic-bezier(0.39, 0.575, 0.565, 1)"
    },
+   "|body:is(:has(#fs-panel-resizer.dragging), :has(stencil-chat-panel.chat-gesturing)) :is(#fs-points-panel, #fs-panel-resizer, #fs-controls-panel, #fs-selection-panel, .canvas-viewport)": {
+    "transition": "none !important"
+   },
    "|body:not(.canvas-empty):not(.canvas-readonly) .canvas-viewport, body:not(.canvas-empty):not(.canvas-readonly) canvas": {
     "cursor": "crosshair"
    },
@@ -11411,8 +11439,11 @@
    "|body:not(.fullscreen-mode) .canvas-viewport.flip-active": {
     "position": "relative",
     "z-index": "10050",
-    "background": "var(--bg-page)",
+    "background": "var(--fs-ground, var(--bg-page))",
     "border-radius": "0"
+   },
+   "|body:not(.fullscreen-mode) .chat-fs-lock": {
+    "display": "none"
    },
    "|button": {
     "background": "var(--accent)",
@@ -11709,7 +11740,7 @@
    "|stencil-chat-panel.chat-open.chat-dock-top": {
     "animation": "chatSlideTop 0.51s cubic-bezier(0.16, 1, 0.3, 1) both"
    },
-   "|stencil-chat-panel.chat-open.chat-motion-settled:not(.chat-closing)": {
+   "|stencil-chat-panel.chat-open.chat-motion-settled:not(.chat-closing, .surface-forming, .surface-leaving)": {
     "animation": "none !important"
    },
    "|stencil-chat-panel:is(.chat-dock-left, .chat-dock-right) .chat-resizer.dragging::before, stencil-chat-panel:is(.chat-dock-left, .chat-dock-right):not(.chat-gesturing) .chat-resizer:hover::before": {
@@ -11976,6 +12007,7 @@
    "|button:disabled, input:disabled, select:disabled",
    "|#theme-toggle",
    "|#theme-toggle:hover",
+   "|body.hover-stale *",
    "|.main-content",
    "|.canvas-section",
    "|.canvas-viewport",
@@ -12187,6 +12219,7 @@
    "|#fs-points-panel.dust-driven",
    "|#fs-points-panel",
    "|#fs-points-panel.fs-panel-visible",
+   "|#fs-controls-panel:is(:not(.fs-panel-visible), .fs-panel-leaving), #fs-points-panel:is(:not(.fs-panel-visible), .fs-panel-leaving)",
    "|#fs-panel-resizer",
    "|body.fullscreen-mode #fs-panel-resizer",
    "|body.fullscreen-mode #fs-points-panel.fs-panel-visible ~ #fs-panel-resizer",
@@ -12197,10 +12230,11 @@
    "|body.fullscreen-mode #fs-points-panel.surface-leaving ~ #fs-panel-resizer",
    "|#fs-panel-resizer::before",
    "|#fs-panel-resizer.dragging::before, #fs-panel-resizer:hover::before",
-   "|#fs-right-trigger, #fs-top-trigger",
+   "|body:is(:has(#fs-panel-resizer.dragging), :has(stencil-chat-panel.chat-gesturing)) :is(#fs-points-panel, #fs-panel-resizer, #fs-controls-panel, #fs-selection-panel, .canvas-viewport)",
+   "|#fs-bottom-trigger, #fs-left-trigger, #fs-right-trigger, #fs-top-trigger",
    "|#fs-top-trigger",
    "|#fs-right-trigger",
-   "|body.fullscreen-mode #fs-right-trigger, body.fullscreen-mode #fs-top-trigger",
+   "|body.fullscreen-mode #fs-bottom-trigger, body.fullscreen-mode #fs-left-trigger, body.fullscreen-mode #fs-right-trigger, body.fullscreen-mode #fs-top-trigger",
    "|body.fullscreen-mode #fs-controls-panel, body.fullscreen-mode #fs-points-panel",
    "|#fs-controls-panel .controls",
    "|#fs-selection-panel",
@@ -13009,6 +13043,10 @@
    "|.chat-retry-cta",
    "|.chat-retry-cta:hover",
    "|.chat-dock-btns",
+   "|body:not(.fullscreen-mode) .chat-fs-lock",
+   "|.chat-fs-lock[aria-pressed=\"false\"] .ic-shackle",
+   "|body.fullscreen-mode stencil-chat-panel.chat-fs-autohide:not(.fs-panel-visible)",
+   "|body.fullscreen-mode stencil-chat-panel.chat-fs-autohide.fs-panel-leaving",
    "|.chat-dock-btn-active, .chat-hbtn.chat-dock-btn-active",
    "|.chat-hbtn:disabled",
    "|.chat-abtn, .ctx-assist-abtn",
@@ -13518,6 +13556,7 @@
    "@media (prefers-reduced-motion: reduce)|.lines-eye-flip::after",
    "|html.icon-dragging, html.icon-dragging *",
    "|.icon-drag-source",
+   "|.icon-drag-ghost.active",
    "|.icon-drag-ghost",
    "|svg.icon-drag-ghost",
    "@keyframes icon-ghost-shine|from",
@@ -13612,7 +13651,7 @@
    "@media (prefers-reduced-motion: reduce)|.menu-grow-in",
    "|.accent-dd-opt",
    "|.accent-dd-opt.dd-hover, .accent-dd-opt:hover",
-   "|stencil-chat-panel.chat-open.chat-motion-settled:not(.chat-closing)",
+   "|stencil-chat-panel.chat-open.chat-motion-settled:not(.chat-closing, .surface-forming, .surface-leaving)",
    "@keyframes chatSlideLeft|from",
    "@keyframes chatSlideLeft|to",
    "@keyframes chatSlideRight|from",
@@ -14120,6 +14159,7 @@
    "|:root[data-skin=\"webcore\"] .chat-title, :root[data-skin=\"webcore\"] .chat-title-text, :root[data-skin=\"webcore\"] .settings-header .ic, :root[data-skin=\"webcore\"] .settings-header h2",
    "|:root[data-skin=\"webcore\"] #settings-close, :root[data-skin=\"webcore\"] .app-modal-close, :root[data-skin=\"webcore\"] .chat-hbtn",
    "|:root[data-skin=\"webcore\"] #settings-close:hover, :root[data-skin=\"webcore\"] .app-modal-close:hover, :root[data-skin=\"webcore\"] .chat-hbtn:hover",
+   "|:root[data-skin=\"webcore\"] .chat-hbtn.chat-dock-btn-active",
    "|:root[data-skin=\"webcore\"] .exp-calendar, :root[data-skin=\"webcore\"] .meta-body, :root[data-skin=\"webcore\"] .settings-body, :root[data-skin=\"webcore\"] .settings-footer",
    "|:root[data-skin=\"webcore\"] .settings-footer",
    "|:root[data-skin=\"webcore\"] .ctx-sub-label, :root[data-skin=\"webcore\"] .info-group-title, :root[data-skin=\"webcore\"] .vs-section",

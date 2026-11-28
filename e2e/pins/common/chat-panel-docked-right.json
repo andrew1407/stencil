@@ -93,37 +93,6 @@
       }
     },
     {
-      "path": ":root/div[1]/span[2]/button[1]",
-      "tag": "button",
-      "classes": "chat-dock-btn chat-hbtn",
-      "style": {
-        "display": "flex",
-        "position": "relative",
-        "color": "rgb(136, 136, 136)",
-        "border-color": "rgb(136, 136, 136)",
-        "border-radius": "5px",
-        "font-size": "14px",
-        "font-family": "Arial",
-        "text-align": "center",
-        "justify-content": "center",
-        "align-items": "center",
-        "overflow": "hidden"
-      }
-    },
-    {
-      "path": ":root/div[1]/span[2]/button[1]/svg[1]",
-      "tag": "svg",
-      "classes": "ic ic-chevron-left",
-      "style": {
-        "display": "block",
-        "color": "rgb(136, 136, 136)",
-        "border-color": "rgb(136, 136, 136)",
-        "font-size": "14px",
-        "font-family": "Arial",
-        "text-align": "center"
-      }
-    },
-    {
       "path": ":root/div[1]/span[2]/button[2]",
       "tag": "button",
       "classes": "chat-dock-btn chat-hbtn",
@@ -144,7 +113,7 @@
     {
       "path": ":root/div[1]/span[2]/button[2]/svg[1]",
       "tag": "svg",
-      "classes": "ic ic-chevron-up",
+      "classes": "ic ic-chevron-left",
       "style": {
         "display": "block",
         "color": "rgb(136, 136, 136)",
@@ -175,7 +144,7 @@
     {
       "path": ":root/div[1]/span[2]/button[3]/svg[1]",
       "tag": "svg",
-      "classes": "ic ic-chevron-down",
+      "classes": "ic ic-chevron-up",
       "style": {
         "display": "block",
         "color": "rgb(136, 136, 136)",
@@ -187,6 +156,37 @@
     },
     {
       "path": ":root/div[1]/span[2]/button[4]",
+      "tag": "button",
+      "classes": "chat-dock-btn chat-hbtn",
+      "style": {
+        "display": "flex",
+        "position": "relative",
+        "color": "rgb(136, 136, 136)",
+        "border-color": "rgb(136, 136, 136)",
+        "border-radius": "5px",
+        "font-size": "14px",
+        "font-family": "Arial",
+        "text-align": "center",
+        "justify-content": "center",
+        "align-items": "center",
+        "overflow": "hidden"
+      }
+    },
+    {
+      "path": ":root/div[1]/span[2]/button[4]/svg[1]",
+      "tag": "svg",
+      "classes": "ic ic-chevron-down",
+      "style": {
+        "display": "block",
+        "color": "rgb(136, 136, 136)",
+        "border-color": "rgb(136, 136, 136)",
+        "font-size": "14px",
+        "font-family": "Arial",
+        "text-align": "center"
+      }
+    },
+    {
+      "path": ":root/div[1]/span[2]/button[5]",
       "tag": "button",
       "classes": "chat-dock-btn chat-dock-btn-active chat-hbtn",
       "style": {
@@ -205,7 +205,7 @@
       }
     },
     {
-      "path": ":root/div[1]/span[2]/button[4]/svg[1]",
+      "path": ":root/div[1]/span[2]/button[5]/svg[1]",
       "tag": "svg",
       "classes": "ic ic-chevron-right",
       "style": {
@@ -218,7 +218,7 @@
       }
     },
     {
-      "path": ":root/div[1]/span[2]/button[5]",
+      "path": ":root/div[1]/span[2]/button[6]",
       "tag": "button",
       "classes": "chat-dock-btn chat-hbtn",
       "style": {
@@ -236,7 +236,7 @@
       }
     },
     {
-      "path": ":root/div[1]/span[2]/button[5]/svg[1]",
+      "path": ":root/div[1]/span[2]/button[6]/svg[1]",
       "tag": "svg",
       "classes": "ic ic-maximize",
       "style": {

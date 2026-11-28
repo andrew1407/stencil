@@ -91,6 +91,8 @@ set(STENCIL_GUI_SOURCES
   src/app/chat/ChatShare.cpp
   src/app/chat/ChatSharePictures.cpp
   src/app/chat/ChatShareGuest.cpp
+  src/app/chat/ChatFullscreen.cpp
+  src/app/chat/ChatFullscreenFlight.cpp
   src/app/chrome/DockChromePlace.cpp
   src/app/chrome/DockChromeCompact.cpp
   src/app/chrome/DockChromeShow.cpp

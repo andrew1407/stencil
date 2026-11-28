@@ -3,6 +3,7 @@
 #include "MainWindow.hpp"
 #include "../../support/control/dblReset.hpp"
 #include "ChatSessionController.hpp"
+#include "ChatFullscreen.hpp"
 #include "CanvasWidget.hpp"
 #include "Notifications.hpp"
 #include "RemoteSyncController.hpp"
@@ -32,7 +33,7 @@ namespace stencil::gui {
     // Dock visibility → toggle sync + provider probe.
     QObject::connect(w.chatDock, &QDockWidget::visibilityChanged, &w, [this](bool visible) {
       if (visible) { w.parts.dockChrome.chatClosing = false; w.chatDock->setClosing(false); }
-      if (w.acts.chat && w.acts.chat->isChecked() != visible) {
+      if (w.acts.chat && w.acts.chat->isChecked() != visible && !(w.fs.chat && w.fs.chat->isAway())) {
         QSignalBlocker b(w.acts.chat);
         w.acts.chat->setChecked(visible);
       }

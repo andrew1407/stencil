@@ -18,20 +18,23 @@ export const wirePanelResizer = (resizer, panel, { maxFactor = 0.7, onStart, onE
 // `track`: re-clamped against the live window on every resize, keeping the preference. A panel
 // never dragged has NO preference and stays on the CSS default, which may span the window.
   const applyDragged = () => { if (Number.isFinite(dragged)) setWidth(dragged); };
-  if (track) onWindowResize(applyDragged);
+  const offResize = track ? onWindowResize(applyDragged) : null;
   let startX = 0, startW = 0, dragging = false;
   const onMove = (e) => { if (dragging) setWidth(startW + (startX - e.clientX)); };
-  const onUp = () => {
-    if (!dragging) return;
+  const release = () => {
     dragging = false;
     resizer.classList.remove('dragging');
     document.body.style.userSelect = '';
     document.removeEventListener('mousemove', onMove);
     document.removeEventListener('mouseup', onUp);
+  };
+  function onUp() {
+    if (!dragging) return;
+    release();
     dragged = Math.round(panel.getBoundingClientRect().width);
     onEnd?.();
-  };
-  resizer.addEventListener('mousedown', (e) => {
+  }
+  const onDown = (e) => {
     e.preventDefault();
     dragging = true;
     startX = e.clientX;
@@ -41,6 +44,22 @@ export const wirePanelResizer = (resizer, panel, { maxFactor = 0.7, onStart, onE
     document.addEventListener('mousemove', onMove);
     document.addEventListener('mouseup', onUp);
     onStart?.();
-  });
-  return { isDragging: () => dragging };
+  };
+  // A double-click gives the width back to the stylesheet's default, both handles' preference with it.
+  const onReset = (e) => {
+    e.preventDefault();
+    dragged = NaN;
+    document.documentElement.style.removeProperty('--coord-panel-width');
+    onEnd?.();
+  };
+  resizer.addEventListener('mousedown', onDown);
+  resizer.addEventListener('dblclick', onReset);
+  // Every listener it added, a drag in flight included (dropped where it stands, no onEnd).
+  const dispose = () => {
+    if (dragging) release();
+    resizer.removeEventListener('mousedown', onDown);
+    resizer.removeEventListener('dblclick', onReset);
+    offResize?.();
+  };
+  return { isDragging: () => dragging, dispose };
 };

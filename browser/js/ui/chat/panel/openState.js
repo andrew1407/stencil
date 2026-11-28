@@ -2,6 +2,7 @@
 // toolbar icon, the compact popover, and every gesture that dismisses it.
 import { PHONE_MEDIA } from '../../../utils.js';
 import { wireModalOpenGestures } from '../../tip/popover.js';
+import { onScreenTwin } from '../../fullscreen/twin.js';
 import { subscribe, EVENTS } from '../../../eventBus/appBus.js';
 import { modalShells } from '../../modal/registry.js';
 import { edgeAbove, toolbarAway } from '../../modal/imageAnchor.js';
@@ -15,6 +16,7 @@ import { rectCenter } from '../../motion/control/tips.js';
 import { CHAT_SURFACE_IN_MS, CHAT_SURFACE_OUT_MS } from '../../motion/control/chatFx.js';
 import { compactChatRect } from '../geometry.js';
 import { createChatDock } from '../dock.js';
+import { wireChatFsLock } from '../fsLock.js';
 
 // Sliding pours every shape (docked, float, mini) out of the chat icon and back, as a window does;
 // a hidden icon leaves a point where the motes would have come from.
@@ -48,14 +50,12 @@ export function wireOpenState(deps) {
   let gestures = null;
 // ui/chat/dock.js; playDust and the pill rects are declared below, so they cross as thunks.
   const chatDock = createChatDock({
-    host,
-    resizer,
-    header,
+    host, resizer, header,
     floatHandles: () => host.querySelectorAll('.chat-float-handle'),
-    playDust: (enter) => playDust(enter),
-    invalidatePillRects: () => invalidatePillRects(),
-    phoneModal: () => phoneModal(),
+    playDust: (enter, at) => playDust(enter, at),
+    invalidatePillRects: () => invalidatePillRects(), phoneModal: () => phoneModal(),
     onAdopt: () => gestures?.notifyClosed(),
+    dropOrigin: () => entranceFrom,   // a float moved by a dropped icon re-forms out of where it was released
   });
   const { setDock, announceLayout, adoptLayout, restoreFromCompact } = chatDock;
 // Closing plays the reverse dust flight: keep .chat-open until it finishes, since
@@ -73,13 +73,7 @@ export function wireOpenState(deps) {
   };
   const fsCloneBtns = () => document.querySelectorAll('#fs-controls-panel #chat-btn');
 // The icon to pin the compact popover to: in fullscreen the original measures 0×0.
-  const anchorBtn = () => {
-    for (const el of fsCloneBtns()) {
-      const r = el.getBoundingClientRect();
-      if (r.width || r.height) return el;
-    }
-    return openBtn;
-  };
+  const anchorBtn = () => onScreenTwin(openBtn);
 // One entrance's origin in place of the icon: the client rect an icon dropped on the page was released on.
   let entranceFrom = null;
 // A float panel flies out of the toolbar icon and back (modalFromIcon/modalToIcon). Fed
@@ -101,22 +95,27 @@ export function wireOpenState(deps) {
     const r = host.getBoundingClientRect();
     return dockAwayPoint(r, chatDock.mode()) || { x: r.left + r.width / 2, y: -Math.max(48, r.height * 0.3) };
   };
-  const playDust = (enter) => {
+  // `at`: where a move's motes come from (the box it left, chat/dock.js), else its icon or edge.
+  const playDust = (enter, at = null) => {
     if (motionReduced()) { settleSurface(host); return false; }
-    return (enter ? surfaceIn : surfaceOut)(host, dustPoint(), { ms: enter ? CHAT_SURFACE_IN_MS : CLOSE_MS });
+    return (enter ? surfaceIn : surfaceOut)(host, at ?? dustPoint(), { ms: enter ? CHAT_SURFACE_IN_MS : CLOSE_MS });
   };
   const genieHome = () => { const at = entranceAnchor(); return homeRect(at?.getBoundingClientRect?.() ?? at, dustPoint()); };
-  let closeTimer = null;
 // A sequel to run once the close animation finishes (float → compact); any later setOpen supersedes it.
-  let afterClose = null;
+  let closeTimer = null, afterClose = null;
   const setOpen = (on) => {
-    clearTimeout(closeTimer);
-    settleGenie(host);
-    afterClose = null;
-    host.classList.remove('chat-closing');
+    clearTimeout(closeTimer); settleGenie(host);
+    afterClose = null; host.classList.remove('chat-closing');
 // Any close resets the gesture machine (popover.js notifyClosed), or a leaked 'sticky'
 // mode lets a later Alt glide close a reopened panel.
     if (!on) gestures?.notifyClosed();
+    // Closed while away at its fullscreen edge (chat/fsLock.js): nothing on screen flies out.
+    const unseen = host.classList.contains('chat-fs-autohide') && !host.classList.contains('fs-panel-visible');
+    if (!on && host.classList.contains('chat-open') && unseen) {
+      host.classList.remove('chat-open', 'chat-closing'); host.removeAttribute('data-drop-owner');
+      restoreFromCompact(); openBtn?.classList.remove('active'); syncFsCloneActive(false); announceLayout();
+      return;
+    }
     if (!on && host.classList.contains('chat-open')) {
       setFloatOriginVars();
       sweepDust(host);
@@ -187,6 +186,7 @@ export function wireOpenState(deps) {
     host.addEventListener('mouseenter', () => gestures.boxEnter());
     host.addEventListener('mouseleave', () => gestures.boxLeave());
   }
+  wireChatFsLock({ host, btn: host.querySelector('#chat-fs-lock-btn'), mode: chatDock.mode, relayout: announceLayout });
 // Entering or leaving fullscreen swaps which toolbar is on screen.
   subscribe(EVENTS.fullscreenChanged, () => {
     restoreFromCompact();

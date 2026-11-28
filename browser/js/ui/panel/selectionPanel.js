@@ -147,11 +147,11 @@ export function syncFsSelectionPanel(app, line) {
   if (!isFS) { fsBarSettle(fsPanel); return; }
   if (!line) { fsBarOut(fsPanel); return; }
   const wasHidden = !fsBarShown(fsPanel);
-  // Always start at top:0; updateFsSelectionTop (called from show/hideControlsPanel) handles offset
+  // At the strip's top (below a chat docked there), or under the strip while it shows.
   const fsCtrls = document.getElementById('fs-controls-panel');
   const ctrlsVisible = fsCtrls && fsCtrls.classList.contains('fs-panel-visible');
   fsPanel.style.transition = 'none'; // no transition on initial placement
-  fsPanel.style.top = ctrlsVisible ? fsCtrls.getBoundingClientRect().height + 'px' : '0px';
+  fsPanel.style.top = ((fsCtrls?.offsetTop || 0) + (ctrlsVisible ? fsCtrls.getBoundingClientRect().height : 0)) + 'px';
   fsPanel.style.display = 'block';
   // Re-enable transition after placement
   requestAnimationFrame(() => { fsPanel.style.transition = ''; });

@@ -58,6 +58,8 @@ namespace stencil::gui {
     QPointer<gui::DisintegrateOverlay> dustFx;
     bool poured = false;   // Sliding: the picture pours from the chevron while the width slides
     if (show) {
+      // Fullscreen: it comes in over the picture, which it wears until its motes or its picture land.
+      parts.dockChrome.fsBefore = fs.active && animate ? grab() : QPixmap();
       selPanel->show();
       // Photographed at the OPEN width; the slide starts from 1px, not 0 - at exactly zero Qt treats
       // the split's anchor pane as vacated and drops the panel out of the layout tree.
@@ -72,10 +74,12 @@ namespace stencil::gui {
       if (animate && !poured) dustFx = parts.dockChrome.panelSurfaceFlight(/*gather=*/false, clocks.dustOutMs, from);
       to = 0;
     }
+    parts.dockChrome.fsBefore = QPixmap();
     if (!animate) { selPanel->setFixedWidth(to); finish(); return; }
+    if (fs.active && dustFx && !show) selPanel->hide();   // its motes are its leaving: the picture under it shows at once
     // Fullscreen, poured: the space opens at once under the ground-coloured cover and shuts as the picture
     // lands, so the canvas beside it is never re-laid per frame.
-    if (fs.active && poured) { from = to = show ? full : from; selPanel->setFixedWidth(from); }
+    if (fs.active && (poured || dustFx)) { from = to = show ? full : from; selPanel->setFixedWidth(from); }
     // The canvas' right inset rides the width, so the canvas lands on the reopen chevron's band rather
     // than running past it and snapping back: shut, the inset stands in for the separator and the sliver.
     const bool right = editor->dockWidgetArea(selPanel) != Qt::LeftDockWidgetArea;
@@ -115,7 +119,7 @@ namespace stencil::gui {
     }
     // Anything else LEAVES first — a compact float that has to move included; teleporting it read as "the chat vanished".
     if (chatDock->isVisible()) {
-      const int outMs = chatDock->isFloating() ? WINDOW_DISMISS_MS : chatCloseMs();
+      const int outMs = chatDock->isFloating() ? WINDOW_DISMISS_MS : int(chatCloseMs() * SIDE_CHAT_CLOSE_PACE);
       parts.dockChrome.setChatCompactPopover(false);   // it is leaving; the next open re-establishes it
       parts.dockChrome.setChatShown(false, /*animate=*/true);
       QPointer<QWidget> pin(anchor);

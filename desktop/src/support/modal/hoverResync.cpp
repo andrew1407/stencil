@@ -36,6 +36,29 @@ namespace stencil::support {
       });
     }
 
+    // Another app or window came over it with the pointer on a control, and no Leave came: hover held as it
+    // stood (user report). It leaves now; the next move, or its activation, enters what the pointer is really on.
+    void leaveWindow(QWidget* w) {
+      QWindow* handle = w->windowHandle();
+      if (!handle || !w->isVisible() || QApplication::activePopupWidget() || QGuiApplication::mouseButtons() != Qt::NoButton) return;
+      QEvent leave(QEvent::Leave);
+      QCoreApplication::sendEvent(handle, &leave);
+      w->setProperty(PENDING_PROPERTY, true);
+    }
+
+    // Fullscreen in or out moved every control under a pointer that may not have moved: now, and once the
+    // system's own flight has ended.
+    constexpr int SYSTEM_FLIGHT_MS = 800;
+    void resyncAfterResize(QWidget* w) {
+      QPointer<QWidget> guard(w);
+      for (const int ms : {0, SYSTEM_FLIGHT_MS})
+        QTimer::singleShot(ms, w, [guard] {
+          if (!guard || !guard->isActiveWindow()) return;
+          dropStaleHovers(guard);
+          resyncHover(guard);
+        });
+    }
+
     class HoverResyncFilter : public QObject {
      public:
       explicit HoverResyncFilter(QObject* parent) : QObject(parent) {
@@ -45,9 +68,18 @@ namespace stencil::support {
      protected:
       bool eventFilter(QObject* o, QEvent* e) override {
         const QEvent::Type t = e->type();
-        if (t != QEvent::Hide && t != QEvent::WindowActivate) return QObject::eventFilter(o, e);
+        if (t != QEvent::Hide && t != QEvent::WindowActivate && t != QEvent::WindowDeactivate && t != QEvent::WindowStateChange)
+          return QObject::eventFilter(o, e);
         auto* w = qobject_cast<QWidget*>(o);
         if (!w || !w->isWindow()) return QObject::eventFilter(o, e);
+        if (t == QEvent::WindowDeactivate) {
+          leaveWindow(w);
+          return QObject::eventFilter(o, e);
+        }
+        if (t == QEvent::WindowStateChange) {
+          resyncAfterResize(w);
+          return QObject::eventFilter(o, e);
+        }
         if (t == QEvent::WindowActivate) {
           // macOS hands the window its key status a beat after the modal session ends.
           if (w->property(PENDING_PROPERTY).toBool()) {

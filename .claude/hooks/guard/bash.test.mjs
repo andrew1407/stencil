@@ -92,6 +92,25 @@ test('redirect outside the repo soft-asks; inside is allowed', () => {
   assert.equal(bash('echo hi > $HOME/notes.txt').decision, 'ask');
 });
 
+test('a < or > inside quotes or a heredoc body is text, not a redirect; a real one after it still counts', () => {
+  for (const c of [
+    "sed -i '' 's/#include <QToolButton>/#include <QToolBar>\\n#include <QToolButton>/' src/a.cpp && cmake --build build",
+    'grep -n "a > /etc/b" src/x.js',
+    "python3 - <<'EOF'\nprint('x > /etc/hosts')\nEOF",
+    'node -e "process.stdout.write(\\"a\\" + \\">\\" + \\"/b\\")"',
+  ]) assert.equal(bash(c).decision, 'allow', c);
+  for (const c of [
+    "sed 's/a>b/c/' in.txt > /etc/out",
+    'echo hi > "/etc/hosts"',
+    "echo hi > '/etc/hosts'",
+    "cat <<'EOF' > /etc/x\nbody\nEOF",
+    'echo ok > out.txt; echo hi >> ~/notes.txt',
+    'echo "$(date > /etc/stamp)"',
+    'echo "`date > /etc/stamp`"',
+    'cat <<EOF\n$(date > /etc/stamp)\nEOF',
+  ]) assert.equal(bash(c).decision, 'ask', c);
+});
+
 test('a copy, move, link, tee or dd out of the repo soft-asks; into the repo or tmp is allowed', () => {
   for (const c of ['cp README.md ~/Desktop/x.md', 'mv out.png /Users/me/x.png', 'tee ~/x.txt < README.md',
     'cat a | tee -a b.txt /etc/x', 'install -m 644 a /usr/local/bin/', 'ln -s ../x ~/link',

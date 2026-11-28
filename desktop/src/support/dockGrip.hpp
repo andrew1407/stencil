@@ -81,6 +81,8 @@ namespace stencil::gui {
       onMove = std::move(move);
       onEnd = std::move(end);
     }
+    // A double-click gives the dock its default size (browser .panel-resizer / .chat-resizer dblclick).
+    void setResetHandler(std::function<void()> reset) { onReset = std::move(reset); }
     bool isDragging() const { return dragging; }
 
    protected:
@@ -97,6 +99,9 @@ namespace stencil::gui {
     }
     void mouseMoveEvent(QMouseEvent* e) override {
       if (dragging && onMove) onMove(e->globalPosition().toPoint() - grab);
+    }
+    void mouseDoubleClickEvent(QMouseEvent* e) override {
+      if (e->button() == Qt::LeftButton && onReset) onReset();
     }
     void mouseReleaseEvent(QMouseEvent* e) override {
       if (e->button() != Qt::LeftButton || !dragging) return;
@@ -120,7 +125,7 @@ namespace stencil::gui {
    private:
     QColor rest;
     QColor accent;
-    std::function<void()> onBegin, onEnd;
+    std::function<void()> onBegin, onEnd, onReset;
     std::function<void(const QPoint&)> onMove;
     QPoint grab;
     bool dragging = false;

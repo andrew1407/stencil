@@ -1,6 +1,6 @@
 // The Motion section — the three toggles, the interface-animation mode with its glyphs, and its
-// speed — the Notifications section: where a notice shows, and where the menu bar sits — and Pairing: what a
-// new guest may do (browser ui/visuals/notifyRow.js, pairRow.js).
+// speed — the Notifications section: where a notice shows, and where the menu bar sits — Fullscreen's edge reveals,
+// and Pairing: what a new guest may do (browser ui/visuals/notifyRow.js, fsRevealRow.js, pairRow.js).
 #include "SettingsDialog.hpp"
 #include "../../support/menu/SearchCombo.hpp"
 #include "../../support/icon/motionIcons.hpp"
@@ -195,6 +195,14 @@ namespace stencil::gui {
     support::setResetDefault(menuBarPlace, menuBarKey(Settings().nativeMenuBar));
     connect(menuBarPlace, &QComboBox::activated, this, &SettingsDialog::applyLive);
 #endif
+    addSection(r, tr("Fullscreen"));
+    addCheck(r, fsEdgeReveal, current.fsEdgeReveal,   // the browser row's data-title, word for word
+             "On: hovering an edge brings in the tool rows, the points list and an unpinned chat. "
+             "Off: nothing comes in, and an open chat stays until you close it");
+    fsEdgeReveal->setObjectName(QStringLiteral("fsEdgeRevealCheck"));
+    addRow(r, tr("Reveal panels at the edges"), fsEdgeReveal, /*column=*/false);
+    support::setResetDefault(fsEdgeReveal, Settings().fsEdgeReveal);
+    connect(fsEdgeReveal, &QCheckBox::clicked, this, &SettingsDialog::applyLive);
     addSection(r, tr("Pairing"));
     pairAccess = addCombo(r, tr("What a guest you let in may do until you change it on its row · "
                              "Viewer: looks at and opens the shared projects · Editor: also edits them"));
@@ -213,6 +221,7 @@ namespace stencil::gui {
     notifyChannel->setCurrentIndex(qMax(0, notifyChannel->findData(d.notifyChannel)));
     if (menuBarPlace) menuBarPlace->setCurrentIndex(qMax(0, menuBarPlace->findData(menuBarKey(d.nativeMenuBar))));
     pairAccess->setCurrentIndex(qMax(0, pairAccess->findData(d.pairAccess)));
+    fsEdgeReveal->setChecked(d.fsEdgeReveal);
   }
 
 }

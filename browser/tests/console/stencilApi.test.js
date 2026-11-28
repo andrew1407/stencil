@@ -146,7 +146,7 @@ test('px2Page / page2Px convert via the app mapping', () => {
   assert.deepEqual(stencil.page2Px({ x: 5, y: 15 }), { x: 50, y: 150 });
 });
 
-test('move pans the viewport; fullscreen get/set toggles via the app', () => {
+test('move pans the viewport; fullscreen get/set its mode via the app', () => {
   const app = makeApp();
   const stencil = createStencil(app);
 
@@ -154,11 +154,14 @@ test('move pans the viewport; fullscreen get/set toggles via the app', () => {
   assert.equal(viewport.scrollLeft, 10);
   assert.equal(viewport.scrollTop, -4);
 
-  assert.equal(stencil.fullscreen, false);
-  stencil.fullscreen = true;
+  assert.equal(stencil.fullscreen, 'none');
+  assert.equal(stencil.isFullscreen, false);
+  stencil.fullscreen = stencil.FullscreenMode.WINDOWED;
   assert.equal(called(app, 'toggleFullscreen').length, 1);
-  assert.equal(stencil.fullscreen, true);
-  stencil.fullscreen = true;                       // already on → no extra toggle
+  assert.equal(stencil.fullscreen, 'windowed');
+  assert.equal(stencil.isFullscreen, true);
+  stencil.fullscreen = 'windowed';                 // already on → no extra toggle
+  assert.throws(() => { stencil.fullscreen = true; }, TypeError, 'only the three words');
   assert.equal(called(app, 'toggleFullscreen').length, 1);
 });
 

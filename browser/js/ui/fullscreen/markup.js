@@ -3,6 +3,8 @@ export const fullscreenLayerInner = () => `
     <!-- Fullscreen hover trigger zones -->
     <div id="fs-top-trigger"></div>
     <div id="fs-right-trigger"></div>
+    <div id="fs-left-trigger"></div>
+    <div id="fs-bottom-trigger"></div>
 
     <!-- Fullscreen slide-in: controls (top) -->
     <!-- No Exit button of its own: the revealed strip IS the toolbar, and the fullscreen

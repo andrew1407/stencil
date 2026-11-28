@@ -4,6 +4,7 @@
 
 #include "../../support/vsync/FramePulse.hpp"
 #include "../../support/motionPrefs.hpp"   // support::motionMs
+#include "PanelSlide.hpp"
 
 #include <QEasingCurve>
 #include <QElapsedTimer>
@@ -15,6 +16,32 @@
 #include <functional>
 
 namespace stencil::gui {
+
+  // How long a fold's exit plays in the current motion, ms: Sliding pours (the rows on their clock, the panel on
+  // its slide's), the particle kinds dust, Transition slides.
+  inline int foldOutMs(bool rows) {
+    const PanelFoldClocks& c = panelFoldClocks();
+    if (support::motionReduced()) return 0;
+    switch (support::motionMode()) {
+      case support::MotionMode::NONE: return 0;
+      case support::MotionMode::SLIDE: return support::motionMs(rows ? c.pourOutMs : c.panelOutMs);
+      case support::MotionMode::TRANSITION: return support::motionMs(rows ? c.slideOutMs : c.panelOutMs);
+      default: return support::motionMs(c.dustOutMs);
+    }
+  }
+
+  // A mini popup's flight (the chat's compact popover) against a window's: the browser's pace (user report).
+  inline constexpr double POPUP_PACE = 1.5;
+  // A side chat's open and close: the popup's pace 1.3× quicker, its open 1.2× and its close 1.5× more (user report).
+  inline constexpr double SIDE_CHAT_OPEN_PACE = POPUP_PACE / 1.3 / 1.2;
+  inline constexpr double SIDE_CHAT_CLOSE_PACE = POPUP_PACE / 1.3 / 1.5;
+  // Lengthens every flight started while it lives by `k` (support::motionScale reads the pace).
+  struct ScopedMotionPace {
+    explicit ScopedMotionPace(double k) : was(support::detail::motionPaceState()) { support::detail::motionPaceState() = was * k; }
+    ~ScopedMotionPace() { support::detail::motionPaceState() = was; }
+    ScopedMotionPace(const ScopedMotionPace&) = delete;
+    const double was;
+  };
 
   // The chat dock's extent as it opens: the one it last had, else the browser's default (px).
   inline int chatOpenExtent(int remembered, bool horiz) { return remembered > 80 ? remembered : (horiz ? 345 : 320); }

@@ -148,11 +148,12 @@ namespace stencil::support {
       static double s = motionSpeedRange().def;
       return s;
     }
+    inline double& motionPaceState() { static double p = 1.0; return p; }
   }  // namespace detail
   inline double motionSpeed() { return detail::motionSpeedState(); }
   inline void setMotionSpeed(double v) { detail::motionSpeedState() = clampMotionSpeed(v); }
   // Duration multiplier: exactly 1 at the default, so every tuned length plays as tuned.
-  inline double motionScale() { return motionSpeedRange().def / motionSpeed(); }
+  inline double motionScale() { return motionSpeedRange().def / motionSpeed() * detail::motionPaceState(); }
   inline int motionMs(int ms) {
     const double k = motionScale();
     if (k == 1.0 || ms <= 0) return ms;

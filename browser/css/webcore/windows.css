@@ -51,6 +51,9 @@
 :root[data-skin="webcore"] .app-modal-close:hover,
 :root[data-skin="webcore"] #settings-close:hover,
 :root[data-skin="webcore"] .chat-hbtn:hover { background: var(--wc-face); color: var(--wc-ink); }
+/* The current placement and the fullscreen pin (js/ui/chat/fsLock.js) pressed in, as chrome.css's other active
+   toggles: the face rule above would raise them like the rest. */
+:root[data-skin="webcore"] .chat-hbtn.chat-dock-btn-active { background: var(--wc-light); box-shadow: var(--wc-sunken); }
 :root[data-skin="webcore"] .settings-body,
 :root[data-skin="webcore"] .settings-footer,
 :root[data-skin="webcore"] .meta-body,

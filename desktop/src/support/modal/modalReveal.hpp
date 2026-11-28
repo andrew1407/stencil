@@ -73,6 +73,8 @@ namespace stencil::support {
     DialogLanding(const DialogLanding&) = delete;
     DialogLanding& operator=(const DialogLanding&) = delete;
   };
+  // A window already up, moved there instead: re-formed out of the cursor at the landing; false when none is pending.
+  bool moveToLanding(QWidget& win);
 
   // The same flight for a non-modal window: dismissWindow() hides it and flies a snapshot back.
   // veilForReveal() goes BEFORE the window maps: shown first, it stood whole for a frame.

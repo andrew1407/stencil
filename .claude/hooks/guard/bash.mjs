@@ -96,12 +96,34 @@ export function bashDecision(cmd, ctx) {
   }
   if (/\b(crontab|launchctl|schtasks|systemctl)\b/.test(c)) return ask('schedules/daemonizes a process');
   // redirected write to a path outside the repo (and not a device/tmp)
-  const redir = c.match(/>>?\s*("?)([^\s"'|;&<>]+)\1/);
-  if (redir && writesOutside(redir[2], ctx)) return ask('redirects output to a path outside the repository');
+  if (redirectTargets(c).some((t) => writesOutside(t, ctx))) return ask('redirects output to a path outside the repository');
   if (copyTargets(c).some((t) => writesOutside(t, ctx))) {
     return ask('copies, moves, links or writes a file to a path outside the repository');
   }
   return allow();
+}
+
+// `cmd` with every literal quoted string and heredoc body blanked (same length): a `<` or `>` there is data, never a
+// redirect. A `$(…)` or backtick in double quotes or an unquoted heredoc still runs, so it is kept.
+const RUNS = /\$\(|`/;
+export function shellMask(cmd) {
+  const blank = (s) => s.replace(/[^\n]/g, ' ');
+  let out = String(cmd).replace(/(<<-?\s*(['"]?)(\w+)\2[^\n]*\n)([\s\S]*?)(\n[ \t]*\3[ \t]*(?:\n|$))/g,
+    (m, head, q, tag, body, tail) => (q || !RUNS.test(body) ? head + blank(body) + tail : m));
+  out = out.replace(/'[^']*'|"(?:\\[\s\S]|[^"\\])*"/g,
+    (m) => (m[0] === '"' && RUNS.test(m) ? m : m[0] + blank(m.slice(1, -1)) + m[m.length - 1]));
+  return out;
+}
+
+// The path of every `>` / `>>` outside quotes, read off the original command (a quoted target keeps its text).
+export function redirectTargets(cmd) {
+  const c = String(cmd);
+  const out = [];
+  for (const m of shellMask(c).matchAll(/>>?/g)) {
+    const t = c.slice(m.index + m[0].length).match(/^\s*(["']?)([^\s"'|;&<>]+)\1/);
+    if (t) out.push(t[2]);
+  }
+  return out;
 }
 
 const writesOutside = (target, ctx) => !/^\/dev\/(null|stdout|stderr|tty)$/.test(target) &&

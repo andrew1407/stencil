@@ -19,7 +19,7 @@ test('the UI members refuse from the one gate; the edits do not', () => {
   assert.throws(() => stencil.chat.open(), refused);
   assert.throws(() => stencil.chat.dock('left'), refused);
   assert.throws(() => { stencil.chat.voiceInput = true; }, refused);
-  assert.throws(() => { stencil.fullscreen = true; }, refused);
+  assert.throws(() => { stencil.fullscreen = 'windowed'; }, refused);
   assert.throws(() => { stencil.tooltip.enabled = false; }, refused);
   assert.throws(() => stencil.startDrawing(), refused);
   assert.throws(() => { stencil.drawing = true; }, refused);

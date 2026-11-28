@@ -32,4 +32,10 @@ export const wireInputSizer = (sizer, input, { host, onDrag, hold } = {}) => {
       onDrag?.();
     });
   });
+  // A double-click gives the composer back its stylesheet height.
+  sizer.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    input.style.height = '';
+    onDrag?.();
+  });
 };

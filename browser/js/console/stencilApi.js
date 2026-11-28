@@ -22,6 +22,7 @@ import { createSessionApi } from './api/sessionApi.js';
 import { createCropApi } from './api/cropApi.js';
 import { createScriptApi } from './api/scriptApi.js';
 import { createEasterEggsApi } from './api/easterEggsApi.js';
+import { createFullscreenApi } from './api/fullscreenApi.js';
 import { promoteIncognitoToLocal } from '../core/launch/incognitoFlow.js';
 import { cliModeGate } from './shell/gate.js';
 
@@ -129,6 +130,7 @@ export const createStencil = (app) => {
     createCropApi({ app }),
     createScriptApi(),
     createEasterEggsApi({ app, guard }),
+    createFullscreenApi({ app, gate: cliModeGate }),
   ];
 
   stencil = {
@@ -138,8 +140,6 @@ export const createStencil = (app) => {
 
     // ── Settings / modes ──
     get settings() { return settings(); },
-    get fullscreen() { return typeof document !== 'undefined' && document.body.classList.contains('fullscreen-mode'); },
-    set fullscreen(v) { if (v) cliModeGate('fullscreen'); if (!!v !== stencil.fullscreen && typeof app.toggleFullscreen === 'function') app.toggleFullscreen(v ? 'window' : undefined); },
     get imageSize() { const img = app.image; return img ? { width: img.width, height: img.height } : undefined; },
     // Current crop rect in rotated-original px — {x,y,w,h} plus legacy width/height
     // aliases; null before an image loads. The LLM plan executor re-maps against it (§1).

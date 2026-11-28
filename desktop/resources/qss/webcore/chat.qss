@@ -14,6 +14,10 @@
         background: %WC_FACE%; border: 2px solid transparent; border-image: url(%WC_RAISED%) 2 2 2 2 stretch;
         padding: 0; min-width: 14px; max-width: 14px; min-height: 12px; max-height: 12px;
       }
+      /* The current placement pressed in, as the browser's .chat-dock-btn-active under css/webcore/windows.css. */
+      QWidget#chatTitleBar QToolButton[placementActive="true"] {
+        background: %WC_LIGHT%; border-image: url(%WC_SUNKEN%) 2 2 2 2 stretch;
+      }
       QWidget#chatBody, QWidget#chatInputArea { background: %WC_FACE%; border: 0; }
       /* A floating dock's frame takes the palette's window colour, the skin's desktop teal: the
          browser's panel is one face-grey box, frame included. */

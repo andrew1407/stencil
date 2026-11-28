@@ -20,7 +20,6 @@ const caretPoint = (r) => (r?.width > 0 && r.height > 0
 export const arrowBox = (p) => p && { left: p.x - 6, top: p.y - 6, width: 12, height: 12 };
 const arrowAt = (r) => arrowBox(caretPoint(r));
 export const menuDustPoint = (trigger) => caretPoint(trigger?.getBoundingClientRect?.());
-
 // The slide entrance (menuFromAnchor) grows a list out of the point its motes fly from. `left`
 // is its laid-out left edge; measured with the entrance held off when not given.
 export const growFrom = (menu, point, { left = null, above = false } = {}) => {
@@ -33,9 +32,12 @@ export const growFrom = (menu, point, { left = null, above = false } = {}) => {
   }
   menu.style.transformOrigin = `${Math.round(point.x - left)}px ${above ? '100%' : '0px'}`;
 };
-
 // Where each portaled menu came from, so it can be put back exactly there.
 const home = new WeakMap();
+// What a trigger is placed against: itself, unless a surface shows a copy of it while it is hidden (the browser's
+// fullscreen strip installs that lookup, fullscreen/twin.js).
+let anchorOf = (el) => el;
+export const setMenuAnchor = (fn) => { anchorOf = typeof fn === 'function' ? fn : (el) => el; };
 
 // Position an already-visible menu (portaled, position: fixed) against its trigger,
 // in viewport coordinates.
@@ -73,10 +75,11 @@ export const placeMenu = (menu, trigger) => {
   growFrom(menu, menuDustPoint(trigger), { left, above: top < a.top });
 };
 
-// Show `menu` under `trigger`: move it to <body>, unhide it, and place it. Re-places on
-// resize and on any scroll, so the list follows a trigger that moves under it.
-export const showMenu = (menu, trigger) => {
+// Show `menu` under `control` (anchorOf's stand-in for it): move it to <body>, unhide it, and place it. Re-places
+// on resize and on any scroll, so the list follows a trigger that moves under it.
+export const showMenu = (menu, control) => {
   if (!menu) return;
+  const trigger = anchorOf(control);
   unfollow(menu);   // a re-open while open (a second right-click) re-wires, never stacks
   if (!home.has(menu)) home.set(menu, { parent: menu.parentElement, next: menu.nextSibling });
   if (typeof document !== 'undefined' && menu.parentElement !== document.body) document.body.appendChild(menu);
@@ -89,8 +92,7 @@ export const showMenu = (menu, trigger) => {
   // the trigger, their `anchor`. (surfaceIn settles the menu itself when it can't fly.)
   const flown = surfaceIn(menu, menuDustPoint(trigger), { ms: MENU_IN_MS, anchor: trigger, anchorBox: menu.__ddAt });
   if (!flown) menuIn(menu, arrowAt(trigger.getBoundingClientRect()));
-  const reflow = () => placeMenu(menu, trigger);
-  menu.__ddReflow = reflow;
+  const reflow = menu.__ddReflow = () => placeMenu(menu, trigger);
   window.addEventListener('resize', reflow);
   window.addEventListener('scroll', reflow, true);
   trackTrigger(menu, trigger);
@@ -177,7 +179,6 @@ export const createDragPick = ({ open, close, isOpen, rowAt, inList, pick, slop 
 };
 
 export const DRAG_PICK_ROW_CLASS = 'dd-hover';
-
 const swallowNextClick = () => {
   const stop = (e) => { e.stopImmediatePropagation(); e.preventDefault(); off(); };
   const off = () => window.removeEventListener('click', stop, true);
@@ -188,7 +189,6 @@ const within = (el, x, y) => {
   const r = el.getBoundingClientRect();
   return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 };
-
 // Rows are hit by their boxes, since a theme flood owns the hit test while it plays. Mouse and pen
 // only: a touch drag scrolls.
 export const wireDragPick = (trigger, menu, { open, close, isOpen = () => !menu.hidden,

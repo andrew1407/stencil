@@ -9,6 +9,13 @@
       "detail": "Each call opens its show over the bare window; Escape or a click on the page ends it, as does EasterEggs.close(). EasterEggs.what() lists the words a keyboard can spell, and EasterEggs.of(word) runs one. EasterEggs.cliMode switches the secret CLI mode on and off; while it is on, the members that open a window, move the chat, go fullscreen or change a look or motion setting throw.",
       "example": "stencil.EasterEggs.neonOn();"
     },
+    "FullscreenMode": {
+      "group": "state",
+      "signature": "stencil.FullscreenMode: Readonly<{ NONE: 'none'; WINDOWED: 'windowed'; FULLSCREEN: 'fullscreen' }>",
+      "summary": "The three fullscreen modes, frozen: NONE, WINDOWED and FULLSCREEN.",
+      "readOnly": true,
+      "example": "stencil.fullscreen = stencil.FullscreenMode.FULLSCREEN;"
+    },
     "allowFormulas": {
       "group": "settings",
       "signature": "stencil.allowFormulas: boolean",
@@ -311,9 +318,10 @@
     },
     "fullscreen": {
       "group": "state",
-      "signature": "stencil.fullscreen: boolean",
-      "summary": "Whether the editor fills the screen.",
-      "example": "stencil.fullscreen = true;"
+      "signature": "stencil.fullscreen: FullscreenModeName",
+      "summary": "The fullscreen mode: 'none', 'windowed' (inside the browser window) or 'fullscreen' (the whole screen).",
+      "detail": "Use stencil.FullscreenMode for the words. Setting a mode enters it, switches between the two, or leaves with 'none'; any other value, true or false included, throws. The whole screen can be refused without a click, and then it shows in the window.",
+      "example": "stencil.fullscreen = stencil.FullscreenMode.WINDOWED;"
     },
     "getProjectByName": {
       "group": "projects",
@@ -359,6 +367,13 @@
       "summary": "Whether this session is kept out of the store.",
       "detail": "Turning on needs a blank editor; turning off with work on screen promotes it to a project.",
       "example": "stencil.incognito = true;   // needs a blank editor"
+    },
+    "isFullscreen": {
+      "group": "state",
+      "signature": "stencil.isFullscreen: boolean",
+      "summary": "Whether any fullscreen mode is on: stencil.fullscreen !== 'none'.",
+      "readOnly": true,
+      "example": "if (stencil.isFullscreen) stencil.fullscreen = 'none';"
     },
     "incognitoProjects": {
       "group": "projects",

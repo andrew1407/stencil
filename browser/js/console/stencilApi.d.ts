@@ -18,6 +18,8 @@ export type ColorInput = string;
 export type LineStyle = 'solid' | 'dashed' | 'dotted';
 export type ImageFilter = 'none' | 'bw' | 'sepia' | 'invert' | 'contour' | 'custom';
 export type CompareMode = 'none' | 'original' | 'vertical' | 'horizontal';
+/** Off, fullscreen inside the browser window, or the whole screen (stencil.FullscreenMode). */
+export type FullscreenModeName = 'none' | 'windowed' | 'fullscreen';
 export type Unit = 'cm' | 'mm' | 'in';
 export type DrawMode = 'line' | 'rect';
 export type MotionMode = 'particles' | 'water' | 'fire' | 'slide' | 'transition' | 'none';
@@ -95,7 +97,12 @@ export type {
 export interface Stencil extends StencilSettings, StencilServers {
   readonly extension: ExtensionEditorApi | null;
   readonly settings: StencilSettings;
-  fullscreen: boolean;
+  /** One of stencil.FullscreenMode's three words; anything else, a boolean included, throws. */
+  fullscreen: FullscreenModeName;
+  /** Any fullscreen mode is on: fullscreen !== 'none'. */
+  readonly isFullscreen: boolean;
+  /** The three modes, frozen: NONE 'none', WINDOWED 'windowed', FULLSCREEN 'fullscreen'. */
+  readonly FullscreenMode: Readonly<{ NONE: 'none'; WINDOWED: 'windowed'; FULLSCREEN: 'fullscreen' }>;
   /** Turning on needs a blank editor; turning off with work on screen promotes it to a project. */
   incognito: boolean;
   readonly imageSize: Size | undefined;

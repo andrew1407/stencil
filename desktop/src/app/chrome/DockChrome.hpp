@@ -53,6 +53,7 @@ namespace stencil::gui {
     void fitSelectedLineDock();   // the dock at the bar's own height, unless its space is in motion
     int selectedLineFit() const;   // that height
     void setChatShown(bool shouldShow, bool shouldAnimate);
+    void setChatShownAtOnce(bool shouldShow);
     void flyFloatingChat(bool shouldShow);
     void dockChatTo(Qt::DockWidgetArea area);
     QPointer<gui::DisintegrateOverlay> chatSurfaceFlight(Qt::DockWidgetArea area, bool shouldGather, int ms,
@@ -94,13 +95,16 @@ namespace stencil::gui {
     DockEdgeOverlay* chatEdge = nullptr;
     int chatEdgeStart = 0;   // the dock's extent when the handle was grabbed
     QVariantAnimation* chatAnim = nullptr;
-    int chatRestoreExtent = 0;
+    int chatRestoreExtent[2] = {0, 0};   // the size it reopens at, per axis: [0] a top/bottom height, [1] a side width
     QSize chatNaturalMin;
     QPointer<QGraphicsOpacityEffect> chatVeil;
     QPointer<QGraphicsOpacityEffect> panelVeil;
     QPointer<QVariantAnimation> barSlot;   // the selected-line bar's space in motion
     bool barSlotClosing = false;
     QPointer<QWidget> chatCover, panelCover;   // Sliding's covers (DockChromePour.cpp), dropped with the veils
+    // The window as it stood before a fullscreen reveal: what lies under the panel or an unpinned chat coming in over
+    // the picture (it keeps its place, OverlayScrollArea), worn by them while their motes or picture land.
+    QPixmap fsBefore;
     QList<QPointer<QWidget>> barsCovers;
     QPointer<QWidget> chatFrozenBody;   // the chat's body held at its photographed extent under chatCover
     // Always through setChatCompactPopover: the dock must hear it too, or it stays undraggable.
@@ -115,6 +119,9 @@ namespace stencil::gui {
     std::function<void(int)> chatExtentPin(bool isHorizontal);
     // The chat's whole space on `area`, its dock and the page gap beside it, as one length (px).
     std::function<void(int)> chatSpacePin(Qt::DockWidgetArea area);
+    int pageGap() const;   // px between a docked chat and the editor: none in fullscreen, as the browser's
+    // Fullscreen with a docked chat shown at `edge`: a surface's motes leave from and land at its foot, never inside it.
+    bool chatStandsAt(Qt::DockWidgetArea edge) const;
     void setChatGapless(bool isOn);
 
     void settleChatHover();

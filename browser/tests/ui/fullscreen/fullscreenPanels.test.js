@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { installDom, createStubElement } from '../../helpers/dom.js';
 import { createFsPanels, panelDust, POINTS_DUST_IN_MS } from '../../../js/ui/fullscreen/panels.js';
-import { syncFsTriggers, FS_TRIGGER_PX } from '../../../js/ui/fullscreen/triggers.js';
+import { syncFsTriggers, FS_TRIGGER_PX, FS_TOP_TRIGGER_PX } from '../../../js/ui/fullscreen/triggers.js';
 import { populateFsPoints } from '../../../js/ui/fullscreen/clones.js';
 import { FOLD_DUST_OUT_MS, SURFACE_IN_MS } from '../../../js/ui/motion.js';
 
@@ -62,15 +62,24 @@ test('with the dust declined the class flips at once after the grace (the CSS sl
   assert.ok(!shown(fsPointsPanel));
 });
 
-test('a cursor back on a dissolving panel brings it back', (t) => {
+// Only its edge brings a panel back: a pointer resting where it stood re-formed it a second after it left (user report).
+test('a cursor over a dissolving or gone panel never brings it back; within the grace it keeps it', (t) => {
   const { panels, fsPointsPanel, calls } = setup(t);
   panels.showPointsPanel();
   panels.hidePointsPanel();
   t.mock.timers.tick(GRACE_MS + 50);
   panels.pausePointsHide();
-  assert.equal(calls.at(-1).hiding, false, 'the list forms again out of its own motes');
+  assert.equal(calls.at(-1).hiding, true, 'the exit runs on');
   t.mock.timers.tick(FOLD_DUST_OUT_MS);
-  assert.ok(shown(fsPointsPanel), 'the cancelled drop never fires');
+  assert.ok(!shown(fsPointsPanel), 'and it is gone');
+  panels.pausePointsHide();
+  assert.ok(!shown(fsPointsPanel), 'a hover where it stood brings nothing');
+  panels.showPointsPanel();
+  panels.hidePointsPanel();
+  t.mock.timers.tick(100);
+  panels.pausePointsHide();
+  t.mock.timers.tick(GRACE_MS + FOLD_DUST_OUT_MS);
+  assert.ok(shown(fsPointsPanel), 'back on it inside the grace, it stays');
 });
 
 test('a show inside the grace only cancels the hide', (t) => {
@@ -132,21 +141,22 @@ test('the cloned points panel drops its collapse chevron and relays a tab click 
   }
 });
 
-test('the reveal band is 28px while a panel is away and shrinks into its padding once revealed', (t) => {
+test('the reveal band is 10px (30px at the top) while a panel is away and shrinks into its padding once revealed', (t) => {
   const { panels, fsControlsPanel, fsPointsPanel } = setup(t);
   const top = document.getElementById('fs-top-trigger');
   const right = document.getElementById('fs-right-trigger');
   // The bands are the ones the stylesheet starts from, so a cold entry and a synced one agree.
-  assert.equal(FS_TRIGGER_PX, 28);
+  assert.equal(FS_TRIGGER_PX, 10);
+  assert.equal(FS_TOP_TRIGGER_PX, 30, 'the top band clears the OS menu bar and the browser UI it would reveal');
   const css = readFileSync(new URL('../../../css/components/fullscreen.css', import.meta.url), 'utf8');
-  assert.match(css, /#fs-top-trigger \{[^}]*height: 28px;/);
-  assert.match(css, /#fs-right-trigger \{[^}]*width: 28px;/);
+  assert.match(css, /#fs-top-trigger \{[^}]*height: 30px;/);
+  assert.match(css, /#fs-right-trigger \{[^}]*width: 10px;/);
   syncFsTriggers();
-  assert.equal(top.style.height, '28px');
-  assert.equal(right.style.width, '28px');
+  assert.equal(top.style.height, '30px');
+  assert.equal(right.style.width, '10px');
   panels.showControlsPanel();
   assert.equal(top.style.height, '8px', 'a revealed strip is its own keep-zone');
-  assert.equal(right.style.width, '28px');
+  assert.equal(right.style.width, '10px');
   panels.showPointsPanel();
   assert.equal(right.style.width, '8px');
   panels.hideControlsPanel();
@@ -154,8 +164,8 @@ test('the reveal band is 28px while a panel is away and shrinks into its padding
   t.mock.timers.tick(GRACE_MS);
   t.mock.timers.tick(FOLD_DUST_OUT_MS);
   assert.ok(!shown(fsControlsPanel) && !shown(fsPointsPanel));
-  assert.equal(top.style.height, '28px');
-  assert.equal(right.style.width, '28px');
+  assert.equal(top.style.height, '30px');
+  assert.equal(right.style.width, '10px');
 });
 
 test('the drag handle forms and leaves with the dusted list, on the list\'s own clock', () => {
@@ -203,7 +213,7 @@ test('a panel the dust declines gets its own CSS slide back, revealed or leaving
 });
 
 // A close bound for a control in the strip reads this (modal/imageAnchor.js toolbarAway) and rises to the top edge.
-test('the strip is marked leaving for its whole exit and unmarked by a return', (t) => {
+test('the strip is marked leaving for its whole exit, a hover over it notwithstanding', (t) => {
   const { panels, fsControlsPanel } = setup(t);
   const leaving = () => fsControlsPanel.classList.contains('fs-panel-leaving');
   panels.showControlsPanel();
@@ -216,5 +226,5 @@ test('the strip is marked leaving for its whole exit and unmarked by a return', 
   panels.hideControlsPanel();
   t.mock.timers.tick(GRACE_MS + 10);
   panels.pauseControlsHide();
-  assert.ok(!leaving(), 'a cursor back on it brings it home');
+  assert.ok(leaving(), 'a cursor over it as it leaves does not call it back');
 });

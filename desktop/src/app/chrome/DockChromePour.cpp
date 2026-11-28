@@ -117,7 +117,8 @@ namespace stencil::gui {
       return QRect(isRight ? at.right() + 1 : at.left() - 2, y, 2, h);
     };
     // In fullscreen the panel hangs over the canvas ground: its opening space wears that ground, so only the picture flies.
-    panelCover = w.fs.active && w.scroll ? support::genie::fillCover(panel, groundOf(w, w.scroll->viewport())) : coverOf(panel, shot);
+    panelCover = !fsBefore.isNull() ? support::genie::besideCover(w.editor, w.scroll, isRight ? Qt::RightDockWidgetArea : Qt::LeftDockWidgetArea, fsBefore)
+               : w.fs.active && w.scroll ? support::genie::fillCover(panel, groundOf(w, w.scroll->viewport())) : coverOf(panel, shot);
     // Under its cover the panel is unseen: it stops repainting under each frame of the picture (30 a flight), back on landing.
     for (QWidget* part : {w.selPanel->titleBarWidget(), w.selPanel->widget()}) if (part) part->setUpdatesEnabled(false);
     const auto land = [this, shouldShow] { if (shouldShow) releasePanelVeil(); };

@@ -1,5 +1,5 @@
 import { StencilElement, hostTag, define } from '../base.js';
-import { wirePanelResizer, onWindowResize, notify } from '../../utils.js';
+import { onWindowResize, notify } from '../../utils.js';
 import { motionMs } from '../motion/motionPrefs.js';
 import { glideFrom, endGlide, FLIP_MS } from '../motion/flip.js';
 import { canvasOrigin } from '../../core/zoom/pan.js';
@@ -7,11 +7,13 @@ import { publish, EVENTS } from '../../eventBus/appBus.js';
 import { fullscreenLayerInner } from './markup.js';
 import { populateFsControls, clearFsControls, populateFsPoints, followCoordBody, dropTypingHolds } from './clones.js';
 import { createFsPanels } from './panels.js';
+import { wireFsZones } from './zones.js';
+import { onScreenTwin } from './twin.js';
+import { setMenuAnchor } from '../control/dropdownMenu.js';
 import { wireLinesList } from '../panel/lines/events.js';
 import { fsBarSettle } from './selectionBar.js';
 import { syncFsSelectionPanel } from '../panel/selectionPanel.js';
 import { windowTookEscape } from '../modal/registry.js';
-import { afterIconDrag } from '../drag/iconDrag.js';
 import { wireCloneDrags } from '../bindings/controls/toolbarDrags.js';
 import { wireFullscreenButton, syncFsButton } from './button.js';
 import { enterScreen, exitScreen, isScreenFull, onScreenExit, screenRefusal } from './screen.js';
@@ -21,9 +23,16 @@ const SCREEN_SETTLE_MS = 1200;
 // Looked up per use, as the frame may be re-mounted.
 const viewport = () => document.getElementById('canvas-viewport');
 
-// A drag out of a panel keeps it up until the drop; it then goes unless the pointer came back.
-const leftUnlessDragging = (panel, hide) => () =>
-  afterIconDrag(() => { if (!panel.matches?.(':hover')) hide(); });
+// The body's padding beside a docked chat eases (components/chat/touch.css): across the switch it moves at once,
+// or the glide measured its landing mid-ease and landed that padding off, then jumped.
+const wearFullscreen = (on) => {
+  const { body } = document, vp = viewport();
+  body.style.transition = 'none';
+  vp?.style.setProperty('transition', 'none');
+  body.classList.toggle('fullscreen-mode', on);
+  void body.offsetHeight;
+  requestAnimationFrame(() => { body.style.removeProperty('transition'); vp?.style.removeProperty('transition'); });
+};
 
 // The image-space point at the viewport centre, and a restore that re-centres on it at the
 // saved zoom once the geometry changed (fitToWindow when nothing was saved).
@@ -60,35 +69,6 @@ const settleOnReturn = (app, restore) => requestAnimationFrame(() => {
   restore();
 });
 
-// The hover bands that slide each panel in, and the points panel's resize handle.
-const wireTriggerZones = ({ fsTopTrigger, fsRightTrigger, fsControlsPanel, fsPointsPanel }, {
-  showControlsPanel, hideControlsPanel, showPointsPanel, hidePointsPanel, pauseControlsHide, pausePointsHide,
-}) => {
-  fsTopTrigger.addEventListener('mouseenter', showControlsPanel);
-  fsTopTrigger.addEventListener('mouseleave', hideControlsPanel);
-  fsControlsPanel.addEventListener('mouseenter', pauseControlsHide);
-  fsControlsPanel.addEventListener('mouseleave', leftUnlessDragging(fsControlsPanel, hideControlsPanel));
-
-  fsRightTrigger.addEventListener('mouseenter', showPointsPanel);
-  fsRightTrigger.addEventListener('mouseleave', hidePointsPanel);
-  fsPointsPanel.addEventListener('mouseenter', pausePointsHide);
-  fsPointsPanel.addEventListener('mouseleave', leftUnlessDragging(fsPointsPanel, hidePointsPanel));
-
-  // Drag sets --coord-panel-width (shared with normal mode for this page's life); the panel is
-  // on the right, so dragging left widens it.
-  const fsResizer = document.getElementById('fs-panel-resizer');
-  if (fsResizer) {
-    const pauseAutoHide = pausePointsHide;
-    const drag = wirePanelResizer(fsResizer, fsPointsPanel, {
-      maxFactor: 0.86, onStart: pauseAutoHide, onEnd: pauseAutoHide,
-    });
-    // The resizer sits just outside the panel's left edge, so moving onto it fires the panel's
-    // mouseleave; treat it as part of the hover zone.
-    fsResizer.addEventListener('mouseenter', pauseAutoHide);
-    fsResizer.addEventListener('mouseleave', () => { if (!drag.isDragging()) hidePointsPanel(); });
-  }
-};
-
 // Fullscreen trigger zones + slide-in panels; exposes the toggle as app.toggleFullscreen(kind)
 // and the live kind as app.fullscreenKind() (no window global).
 export class StencilFullscreenLayer extends StencilElement {
@@ -98,8 +78,6 @@ export class StencilFullscreenLayer extends StencilElement {
   wire(app) {
     const fsControlsPanel = document.getElementById('fs-controls-panel');
     const fsPointsPanel = document.getElementById('fs-points-panel');
-    const fsTopTrigger = document.getElementById('fs-top-trigger');
-    const fsRightTrigger = document.getElementById('fs-right-trigger');
     const fsBtn = document.getElementById('fullscreen-toggle');
 
     let mode = null;   // null | 'screen' | 'window' (button.js FS_KINDS)
@@ -111,16 +89,14 @@ export class StencilFullscreenLayer extends StencilElement {
       if (lines && app) wireLinesList(lines, app.coordinatesBody?.closest?.('#coord-body') ?? fsPointsPanel, app);
     };
     const showPoints = () => populateFsPoints(fsPointsPanel, wireCopy);
-    const {
-      showControlsPanel, hideControlsPanel, showPointsPanel, hidePointsPanel,
-      pauseControlsHide, pausePointsHide, reset: resetFsPanels,
-    } = createFsPanels({ fsControlsPanel, fsPointsPanel, showPoints });
+    const panels = createFsPanels({ fsControlsPanel, fsPointsPanel, showPoints });
+    const resetFsPanels = panels.reset;
 
     followCoordBody(document.getElementById('coord-body'), () => !!mode, showPoints);
 
-    wireTriggerZones({ fsTopTrigger, fsRightTrigger, fsControlsPanel, fsPointsPanel }, {
-      showControlsPanel, hideControlsPanel, showPointsPanel, hidePointsPanel, pauseControlsHide, pausePointsHide,
-    });
+    this.unwireZones?.();   // a re-wire never stacks a second set of bands
+    this.unwireZones = wireFsZones({ el: (id) => document.getElementById(id), panels, chat: document.querySelector('stencil-chat-panel') }).dispose;
+    setMenuAnchor(onScreenTwin);   // a list opened from the strip stands at the strip's copy of its trigger
 
     // The in-app layer on (a kind) or off (null); the OS half is choose()'s.
     const setLayer = (next) => {
@@ -130,9 +106,12 @@ export class StencilFullscreenLayer extends StencilElement {
 // The viewport's box right now: the start of the stretch (entering) or the end of the
 // minimise (leaving).
       const flipFromRect = vp ? vp.getBoundingClientRect() : null;
-
+// Leaving, the ground it wears in fullscreen (a skin's own: aqua's canvas grey, webcore's teal), which the
+// shrinking box keeps until it lands (components/fullscreen.css .flip-active).
+      const ground = mode && !next && vp ? globalThis.getComputedStyle?.(vp)?.backgroundColor : '';
+      if (ground) vp.style.setProperty('--fs-ground', ground);
       mode = next;
-      document.body.classList.toggle('fullscreen-mode', !!mode);
+      wearFullscreen(!!mode);
 // The toolbar a pinned popover measured is about to be hidden and re-cloned elsewhere.
       try {
         publish(EVENTS.fullscreenChanged, { on: !!mode });

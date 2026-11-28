@@ -88,6 +88,7 @@ namespace stencil::gui {
     s.holdDrawDelay = o.value("holdDrawDelay").toInt(s.holdDrawDelay);
     s.drawingAnimations = o.value("drawingAnimations").toBool(s.drawingAnimations);
     s.multiWindow = o.value("multiWindow").toBool(s.multiWindow);
+    s.fsEdgeReveal = o.value("fsEdgeReveal").toBool(s.fsEdgeReveal);
     s.motionMode = o.value("motionMode").toString(s.motionMode);
     s.motionSpeed = o.value("motionSpeed").toDouble(s.motionSpeed);
     s.consoleSpeed = o.value("consoleSpeed").toDouble(s.consoleSpeed);
@@ -153,6 +154,7 @@ namespace stencil::gui {
     o["holdDrawDelay"] = s.holdDrawDelay;
     o["drawingAnimations"] = s.drawingAnimations;
     o["multiWindow"] = s.multiWindow;
+    o["fsEdgeReveal"] = s.fsEdgeReveal;
     o["motionMode"] = s.motionMode;
     o["motionSpeed"] = s.motionSpeed;
     o["consoleSpeed"] = s.consoleSpeed;

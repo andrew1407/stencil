@@ -21,6 +21,7 @@ import { wireArrowPan } from './viewport/arrowPan.js';
 import { wireDropPaste } from './dropPaste.js';
 import { wireCanvasPointer } from './canvasPointer.js';
 import { wireViewerOvertake } from './pointer/viewerOvertake.js';
+import { wireHoverResync } from './pointer/hoverResync.js';
 import { wireSmoothZoom } from './viewport/smoothZoom.js';
 import { wireTypedWords } from './keys/typedWords.js';
 import { wireDrawDoublePress } from './keys/drawDoublePress.js';
@@ -53,6 +54,7 @@ export function wireControls(app) {
   wireScrollbarHover();
   wireCanvasPointer(app);
   wireViewerOvertake(app);
+  wireHoverResync();
   wireSmoothZoom(app);
   wireTypedWords(app);
   // Both orientation flights run on the quarter turn's clock, the canvas's zoom ease held off.

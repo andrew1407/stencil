@@ -3,6 +3,9 @@
    --drag-accent is the chosen accent where a skin re-points --accent at a fixed colour of its own. */
 html.icon-dragging, html.icon-dragging * { cursor: grabbing !important; }
 .icon-drag-source { opacity: 0.45; outline: 1px dashed var(--drag-accent, var(--accent-2)); outline-offset: 2px; }
+/* A toolbar toggle's on-look is its id's (settings.css #chat-btn.active …), which the id-less copy loses: it wore the
+   generic green `button.active` instead (user report). A skin's own on-look still outranks this. */
+.icon-drag-ghost.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 /* The rim breathes over 1.4s (desktop SHINE_BEAT_MS); an svg mark shines along its own drawn edge. */
 .icon-drag-ghost {
     --ghost-rim: 0 0 0 1.5px color-mix(in srgb, var(--drag-accent, var(--accent)) 90%, transparent),

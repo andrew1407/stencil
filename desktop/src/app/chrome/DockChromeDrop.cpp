@@ -82,8 +82,11 @@ namespace stencil::gui {
       return;
     }
     setChatCompactPopover(false);   // the popover shape becomes the float it was dropped as
+    support::veilForReveal(*w.chatDock);
     w.chatDock->setGeometry(chatFloatRect);
     w.chatDock->raise();
+    // Moved by its dropped icon, it re-forms out of the release point as a fresh drop-open does (browser chat/dock.js).
+    support::revealWindow(*w.chatDock, w.buttonForAction(w.acts.chat), support::cursorOrigin(global));
   }
 
 }  // namespace stencil::gui

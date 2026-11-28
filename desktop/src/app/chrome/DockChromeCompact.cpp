@@ -3,6 +3,7 @@
 #include "popover.hpp"
 #include "modalReveal.hpp"
 #include "ChatDock.hpp"
+#include "windowMotion.hpp"   // POPUP_PACE
 
 // The compact chat popover: its rect, its open path and the status hint it hides.
 
@@ -46,6 +47,7 @@ namespace stencil::gui {
     support::veilForReveal(*w.chatDock);
     w.chatDock->show();
     // The incoming one flies OUT of the icon; reaching here always means a real open.
+    const ScopedMotionPace pace(POPUP_PACE);
     support::revealWindow(*w.chatDock, w.buttonForAction(w.acts.chat));
     w.chatDock->raise();
     w.chatDock->activateWindow();

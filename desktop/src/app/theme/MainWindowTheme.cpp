@@ -6,6 +6,7 @@
 #include "../../support/skinPrefs.hpp"
 #include "ProjectTitleController.hpp"
 #include "ChatSessionController.hpp"
+#include "ChatFullscreen.hpp"
 #include "ToastStack.hpp"
 #include "toolbarMetrics.hpp"
 #include "CanvasWidget.hpp"
@@ -136,6 +137,7 @@ namespace stencil::gui {
       updateColorSwatch(nameBar.blankColorBtn, blank.isValid() ? blank : QColor(Qt::white));
     }
     if (chatDock) chatDock->restyleIcons(pal);
+    if (fs.chat) fs.chat->restyle(pal);
     if (chatSession->chatMenuPanel)
       asChatMenu(chatSession->chatMenuPanel)->restyle(pal);
     if (ctxMenu.scriptPanel)

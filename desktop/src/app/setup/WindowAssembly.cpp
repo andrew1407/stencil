@@ -10,6 +10,7 @@
 #include "toolbarMetrics.hpp"
 #include "OverlayScrollArea.hpp"
 #include "SelectionPanel.hpp"
+#include "ChatFullscreen.hpp"
 #include "SelectedLineBar.hpp"
 #include "../../support/control/swap/controlSwap.hpp"
 #include "../../support/icon/iconMotion.hpp"
@@ -66,6 +67,15 @@ namespace stencil::gui {
     }
   }  // namespace
 
+  // Fullscreen's reveals come in over the picture: the rows, the panel and an unpinned chat (browser fullscreen.css),
+  // by their reveal state, not isVisible(): the rows' room opens before they show, and stays while they fold.
+  void WindowAssembly::holdPictureUnderReveals() {
+    static_cast<OverlayScrollArea*>(w.scroll)->setHeldUnder([this] {
+      return w.fs.active && (w.fs.barsShown || w.parts.view.barsAnim || w.fs.panelShown || (w.selPanel && w.selPanel->isVisible())
+                             || (w.fs.chat && w.fs.chat->overCanvas()));
+    });
+  }
+
   void WindowAssembly::setupCanvasArea() {
     w.canvas = new CanvasWidget(&w);
     // OverlayScrollArea: theme.cpp disables Qt's transient bars app-wide, so mirror bars float
@@ -76,6 +86,7 @@ namespace stencil::gui {
     w.scroll->setFrameShape(QFrame::NoFrame);
     // Named for theme.cpp's boxed canvas-viewport rule.
     w.scroll->setObjectName("canvasViewport");
+    holdPictureUnderReveals();
     auto* central = new QWidget(&w);
     w.centralLayout = new QVBoxLayout(central);
     // The Image Size dock owns the top gap; only the canvas gets a left inset (wrapper below);

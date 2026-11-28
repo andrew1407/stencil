@@ -23,6 +23,8 @@ type ColorInput = string;
 type LineStyle = 'solid' | 'dashed' | 'dotted';
 type ImageFilter = 'none' | 'bw' | 'sepia' | 'invert' | 'contour' | 'custom';
 type CompareMode = 'none' | 'original' | 'vertical' | 'horizontal';
+/** Off, fullscreen inside the browser window, or the whole screen (stencil.FullscreenMode). */
+type FullscreenModeName = 'none' | 'windowed' | 'fullscreen';
 type Unit = 'cm' | 'mm' | 'in';
 type DrawMode = 'line' | 'rect';
 type MotionMode = 'particles' | 'water' | 'fire' | 'slide' | 'transition' | 'none';
@@ -804,15 +806,37 @@ interface Stencil extends StencilSettings, StencilServers {
    */
   readonly settings: StencilSettings;
   /**
-   * Whether the editor fills the screen.
+   * The fullscreen mode: 'none', 'windowed' (inside the browser window) or 'fullscreen' (the whole screen).
+   *
+   * Use stencil.FullscreenMode for the words. Setting a mode enters it, switches between the two, or leaves with 'none'; any other value, true or false included, throws. The whole screen can be refused without a click, and then it shows in the window.
    *
    * ```js
-   * stencil.fullscreen = true;
+   * stencil.fullscreen = stencil.FullscreenMode.WINDOWED;
    * ```
    *
    * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
    */
-  fullscreen: boolean;
+  fullscreen: FullscreenModeName;
+  /**
+   * Whether any fullscreen mode is on: stencil.fullscreen !== 'none'.
+   *
+   * ```js
+   * if (stencil.isFullscreen) stencil.fullscreen = 'none';
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  readonly isFullscreen: boolean;
+  /**
+   * The three fullscreen modes, frozen: NONE, WINDOWED and FULLSCREEN.
+   *
+   * ```js
+   * stencil.fullscreen = stencil.FullscreenMode.FULLSCREEN;
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  readonly FullscreenMode: Readonly<{ NONE: 'none'; WINDOWED: 'windowed'; FULLSCREEN: 'fullscreen' }>;
   /**
    * Whether this session is kept out of the store.
    *

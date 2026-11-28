@@ -8,6 +8,7 @@ export function chatPanelInner() {
         <div class="chat-header" id="chat-header">
             <span class="chat-title" id="chat-title">${icon('sparkle', { size: 14 })}<span class="chat-title-text">Assistant</span></span>
             <span class="chat-dock-btns">
+                <button id="chat-fs-lock-btn" class="chat-hbtn chat-fs-lock" aria-label="Pin the chat in fullscreen">${icon('lock', { size: 13 })}</button>
                 <button id="chat-dock-left-btn" class="chat-hbtn chat-dock-btn" data-dock="left" data-title="Dock left — or drag the header to an edge">${icon('chevron-left', { size: 13 })}</button>
                 <button id="chat-dock-top-btn" class="chat-hbtn chat-dock-btn" data-dock="top" data-title="Dock top — or drag the header to an edge">${icon('chevron-up', { size: 13 })}</button>
                 <button id="chat-dock-bottom-btn" class="chat-hbtn chat-dock-btn" data-dock="bottom" data-title="Dock bottom — or drag the header to an edge">${icon('chevron-down', { size: 13 })}</button>

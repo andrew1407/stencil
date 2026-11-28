@@ -9,6 +9,7 @@
 #include "../../support/motion/DisintegrateOverlay.hpp"
 #include "../../support/control/reveal/modeGhost.hpp"
 #include "../../support/genie/GenieGhost.hpp"
+#include "../../support/genie/SurfaceCover.hpp"
 #include "../../support/uiTimings.hpp"   // cubicBezier
 #include "ChatDock.hpp"
 #include "theme.hpp"   // CHAT_PAGE_GAP_PX
@@ -18,8 +19,8 @@
 #include <QGraphicsOpacityEffect>
 #include <QVariantAnimation>
 #include <QLayout>
+#include <QScrollArea>
 #include <QPropertyAnimation>
-
 #include <algorithm>
 
 namespace stencil::gui {
@@ -35,10 +36,8 @@ namespace stencil::gui {
     }
     // Transition's grow of the selected-line bar from 78%, eased in and out so it is seen, and its quicker shrink to
     // 86% (browser selectionBarMotion.js GROW / SHRINK).
-    constexpr int BAR_GROW_MS = 460;
-    constexpr int BAR_SHRINK_MS = 180;
-    constexpr double BAR_GROW_FROM = 0.78;
-    constexpr double BAR_SHRINK_TO = 0.86;
+    constexpr int BAR_GROW_MS = 460, BAR_SHRINK_MS = 180;
+    constexpr double BAR_GROW_FROM = 0.78, BAR_SHRINK_TO = 0.86;
   }  // namespace
 
   QPointer<gui::DisintegrateOverlay> DockChrome::chatSurfaceFlight(
@@ -53,16 +52,18 @@ namespace stencil::gui {
     const QPixmap snap = w.chatDock->grab();
     const QRect picture(w.chatDock->mapTo(dustHost, QPoint(0, 0)), w.chatDock->size());
     pin(shouldGather ? 0 : full);   // gather starts empty; a scatter leaves from the settled size
-    const QPoint target = dockAwayPoint(picture, area);
     QPointer<gui::DisintegrateOverlay> fx = gui::DisintegrateOverlay::overSurface(
-        snap, picture, dustHost, target, shouldGather, ms, w.chatDock->palette().color(QPalette::WindowText));
+        snap, picture, dustHost, dockAwayPoint(picture, area), shouldGather, ms, w.chatDock->palette().color(QPalette::WindowText));
     // The dock stays veiled for the WHOLE flight and stopChatAnim hands over at its end: it still slides while
     // the motes settle, and an early reveal showed the panel's text twice, one copy off the other.
     if (fx) {
-      chatVeil = gui::veilBehindDust(w.chatDock);
-      // The hand-over is the overlay's own end, never the slide's: their clocks start a beat apart, and that beat
-      // drew neither. The dock is the context: a window tearing down deletes it first, and the hand-over goes too.
-      QObject::connect(fx, &QObject::destroyed, w.chatDock, [this] { dropChatVeil(); });
+      if (shouldGather && !fsBefore.isNull()) { chatCover = support::genie::besideCover(&w, w.scroll, area, fsBefore); fx->raise(); }
+      else chatVeil = gui::veilBehindDust(w.chatDock);
+      // At the overlay's own end, never the slide's, and its own veil only: a move's leaving cloud unveiled the arriving chat.
+      const QPointer<QObject> mine(chatCover ? static_cast<QObject*>(chatCover.data()) : chatVeil.data());
+      QObject::connect(fx, &QObject::destroyed, w.chatDock, [this, mine] {
+        if (mine && (mine == chatCover.data() || mine == chatVeil.data())) dropChatVeil();
+      });
     }
     return fx;
   }
@@ -79,20 +80,22 @@ namespace stencil::gui {
     // Children only, on a clear sheet: the page under the hugging card is no part of the panel.
     const qreal dpr = w.selPanel->devicePixelRatioF();
     QPixmap snap(w.selPanel->size() * dpr);
-    snap.setDevicePixelRatio(dpr);
-    snap.fill(Qt::transparent);
+    snap.setDevicePixelRatio(dpr); snap.fill(Qt::transparent);
     w.selPanel->render(&snap, QPoint(), QRegion(), QWidget::DrawChildren);
     const QRect picture(w.selPanel->mapTo(dustHost, QPoint(0, 0)), w.selPanel->size());
     const Qt::DockWidgetArea area = w.editor->dockWidgetArea(w.selPanel) == Qt::LeftDockWidgetArea
                                         ? Qt::LeftDockWidgetArea : Qt::RightDockWidgetArea;
     QPointer<gui::DisintegrateOverlay> fx = gui::DisintegrateOverlay::overSurface(
-        snap, picture, dustHost, dockAwayPoint(picture, area), shouldGather, ms,
+        snap, picture, dustHost, dockAwayPoint(picture, area, chatStandsAt(area) ? 0.0 : 1.2), shouldGather, ms,
         w.selPanel->palette().color(QPalette::WindowText));
     if (fx) {
-      // The rows folding beside it move the dock mid-flight: the picture rides along, so the
-      // hand-over lands where the motes gathered instead of a band above the real panel.
-      fx->setFollow(w.selPanel);
-      panelVeil = gui::veilBehindDust(w.selPanel);
+      fx->setFollow(w.selPanel);   // the rows folding beside it move the dock mid-flight: the picture rides along
+      if (shouldGather && !fsBefore.isNull()) { panelCover = support::genie::besideCover(w.editor, w.scroll, area, fsBefore); fx->raise(); }
+      else panelVeil = gui::veilBehindDust(w.selPanel);
+      // Fullscreen opens its space at once, so nothing slides under the motes: handed back the instant they are gone,
+      // where the slide's end came a beat later and drew the old canvas between (user report).
+      const QPointer<QObject> cover(panelCover.data());
+      if (cover) QObject::connect(fx, &QObject::destroyed, &w, [this, cover] { if (cover && cover == panelCover.data()) releasePanelVeil(); });
     }
     return fx;
   }
@@ -213,7 +216,7 @@ namespace stencil::gui {
 
   std::function<void(int)> DockChrome::chatSpacePin(Qt::DockWidgetArea area) {
     const auto pin = chatExtentPin(area != Qt::TopDockWidgetArea && area != Qt::BottomDockWidgetArea);
-    return [this, pin](int space) { pin(chatGapless ? space : std::max(0, space - CHAT_PAGE_GAP_PX)); };
+    return [this, pin](int space) { pin(chatGapless ? space : std::max(0, space - pageGap())); };
   }
 
   // The window's own separator, 0 while a covered chat slide carries the page gap in its extent (shell.qss

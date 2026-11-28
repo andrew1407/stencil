@@ -7,20 +7,48 @@ import {
 import { createDockZones } from './dockZones.js';
 import { flipFrom } from '../motion/flip.js';
 import { genieIn } from '../motion/genie/window.js';
+import { surfaceOut } from '../motion/surface/surfaces.js';
+import { dockAwayPoint } from '../motion/surface/motion.js';
+import { CHAT_SURFACE_OUT_MS } from '../motion/control/chatFx.js';
 
 // The panel's box while it is on screen, else null: only a shown panel plays its move.
 const shownRect = (host) => (host.classList.contains('chat-open') && !host.classList.contains('chat-closing')
   ? host.getBoundingClientRect() : null);
-// Re-formed out of the new edge where particles fly; Sliding pours it out of its old box, any other
-// moving mode carries that box into the new one.
-const arriveMoved = (host, from, playDust) => {
-  if (!playDust(true) && !genieIn(host, from)) flipFrom(host, from);
+// The middle of the window edge a docked box stood on, as a point-sized mark (MARK_PX along the edge, 2px deep).
+const MARK_PX = 24;
+const borderOf = (side) => {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  if (side === 'left' || side === 'right') return { left: side === 'left' ? 0 : vw - 2, top: vh / 2 - MARK_PX / 2, width: 2, height: MARK_PX };
+  return { left: vw / 2 - MARK_PX / 2, top: side === 'top' ? 0 : vh - 2, width: MARK_PX, height: 2 };
+};
+// Re-formed out of the middle of a window edge where particles fly or Sliding pours: docked, its own edge's; floated,
+// the edge it left; any other moving mode carries the box into the new one.
+const arriveMoved = (host, from, was, to, playDust, dropped = null) => {
+  const side = DOCK_SIDES.includes(to) ? to : was;
+  const edge = to === 'float' && dropped ? dropped : DOCK_SIDES.includes(side) ? borderOf(side) : from;
+  const at = { x: edge.left + edge.width / 2, y: edge.top + edge.height / 2 };
+  if (!playDust(true, at) && !genieIn(host, edge)) flipFrom(host, from);
+};
+
+// Unpinned in fullscreen (chat/fsLock.js) and on screen, it leaves through the edge it was at as it moves:
+// shown at the new edge it flashed there, before that edge's band ever brought it in (fullscreen/zones.js).
+const leaveEdge = (host, from, side) => {
+  host.classList.remove('fs-panel-visible', 'fs-panel-leaving');
+  surfaceOut(host, dockAwayPoint(from, side), { box: from, ms: CHAT_SURFACE_OUT_MS });
 };
 
 const DOCK_SIDES = Object.freeze(['left', 'right', 'top', 'bottom']);
-// The band a docked chat takes from each window edge; the fullscreen viewport sits beside it.
+// A docked drag's band: the grabbed extent plus the pointer's travel toward the window's middle.
+const draggedBand = (side, at, ev) => (side === 'left' ? at.w + (ev.clientX - at.x) : side === 'right' ? at.w + (at.x - ev.clientX)
+  : side === 'top' ? at.h + (ev.clientY - at.y) : at.h + (at.y - ev.clientY));
+// --chat-size, cleared from every element that carries it: the stylesheet's band again.
+const clearChatSize = (host) => {
+  for (const el of [host, document.body, ...document.querySelectorAll('stencil-drop-overlay')]) el.style.removeProperty('--chat-size');
+};
+// The band a docked chat takes from each window edge; the fullscreen viewport sits beside it, and under an
+// unpinned one (chat/fsLock.js), which comes in over the canvas.
 const writeDockInsets = (host) => {
-  const open = host.classList.contains('chat-open');
+  const open = host.classList.contains('chat-open') && !host.classList.contains('chat-fs-autohide');
   const r = open ? host.getBoundingClientRect() : { width: 0, height: 0 };
   for (const side of DOCK_SIDES) {
     const edge = side === 'left' || side === 'right' ? r.width : r.height;
@@ -33,21 +61,16 @@ const writeDockInsets = (host) => {
 // the insets a docked panel takes out of the editor column. Session-only by design.
 export function createChatDock(deps) {
   const {
-    host, resizer, header, floatHandles, playDust, invalidatePillRects, phoneModal, onAdopt,
+    host, resizer, header, floatHandles, playDust, invalidatePillRects, phoneModal, onAdopt, dropOrigin = () => null,
   } = deps;
 // Every page load starts closed, docked left, at the default sizes.
   let dock = 'left';
   const clampRect = (r) => clampFloatRect(r, window.innerWidth, window.innerHeight);
   let floatRect = clampRect(FLOAT_DEFAULT);
 
-  const applyFloatRect = () => {
-    host.style.left = floatRect.x + 'px';
-    host.style.top = floatRect.y + 'px';
-    host.style.width = floatRect.w + 'px';
-    host.style.height = floatRect.h + 'px';
-    host.style.right = 'auto';
-    host.style.bottom = 'auto';
-  };
+  const applyFloatRect = () => Object.assign(host.style, {
+    left: `${floatRect.x}px`, top: `${floatRect.y}px`, width: `${floatRect.w}px`, height: `${floatRect.h}px`, right: 'auto', bottom: 'auto',
+  });
   const dockBtns = [...host.querySelectorAll('.chat-dock-btn')];
 // Announced as an event, not a ResizeObserver: the listeners resize the elements such an
 // observer would watch. The notify stack reads these vars to dodge a docked chat.
@@ -68,14 +91,16 @@ export function createChatDock(deps) {
       el.style.setProperty('--chat-size', chatSize);
   };
   const setDock = (mode) => {
-    const from = shownRect(host);
+    const from = shownRect(host), was = dock;
+    const unpinned = host.classList.contains('chat-fs-autohide') && mode !== 'float';
     dock = mode;
     for (const d of DOCKS) host.classList.toggle(`chat-dock-${d}`, d === mode);
     host.removeAttribute('style');
     applySize();
     if (mode === 'float') applyFloatRect();
     for (const b of dockBtns) b.classList.toggle('chat-dock-btn-active', b.dataset.dock === mode);
-    if (from) arriveMoved(host, from, playDust);
+    if (from && unpinned) { if (host.classList.contains('fs-panel-visible')) leaveEdge(host, from, was); }
+    else if (from) arriveMoved(host, from, was, mode, playDust, dropOrigin());
     announceLayout();
   };
 // A compact float opened by the popover gestures is transient: once it closes the prior
@@ -91,7 +116,8 @@ export function createChatDock(deps) {
     if (floatRectBeforeCompact) floatRect = clampRect(floatRectBeforeCompact);
     setDock(dockBeforeCompact);
   };
-  for (const b of dockBtns) b.addEventListener('click', () => { adoptLayout(); setDock(b.dataset.dock); });
+  // The placement it already has plays nothing: a second click on Float re-formed the open window.
+  for (const b of dockBtns) b.addEventListener('click', () => { adoptLayout(); if (b.dataset.dock !== dock) setDock(b.dataset.dock); });
   const wireGestures = () => {
     const setSize = (px) => {
       const max = (dock === 'top' || dock === 'bottom' ? window.innerHeight : window.innerWidth) * DOCK_MAX_FRACTION;
@@ -106,7 +132,7 @@ export function createChatDock(deps) {
       e.stopPropagation();
       const startX = e.clientX, startY = e.clientY;
       const rect = host.getBoundingClientRect();
-      const startW = rect.width, startH = rect.height;
+      const grabbed = { x: startX, y: startY, w: rect.width, h: rect.height };
       const start = { ...floatRect };
       adoptLayout();
       try { handle.setPointerCapture(e.pointerId); } catch { /* capture is best-effort */ }
@@ -117,10 +143,7 @@ export function createChatDock(deps) {
         if (dock === 'float') {
           floatRect = resizeFloatRect(start, dir, ev.clientX - startX, ev.clientY - startY, window.innerWidth, window.innerHeight);
           applyFloatRect();
-        } else if (dock === 'left') setSize(startW + (ev.clientX - startX));
-        else if (dock === 'right') setSize(startW + (startX - ev.clientX));
-        else if (dock === 'top') setSize(startH + (ev.clientY - startY));
-        else setSize(startH + (startY - ev.clientY));
+        } else setSize(draggedBand(dock, grabbed, ev));
       }, () => {
         handle.classList.remove('dragging');
         host.classList.remove('chat-gesturing');
@@ -128,6 +151,16 @@ export function createChatDock(deps) {
     };
     resizer.addEventListener('pointerdown', beginResize(resizer, 'se'));
     for (const fh of floatHandles()) fh.addEventListener('pointerdown', beginResize(fh, fh.dataset.dir));
+    // A double-click on any of them gives the panel its default size: a dock's band, or a float's box where it stands.
+    const resetSize = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (dock === 'float') {
+        floatRect = clampRect({ ...floatRect, w: FLOAT_DEFAULT.w, h: FLOAT_DEFAULT.h });
+        applyFloatRect();
+      } else { chatSize = ''; clearChatSize(host); }
+      announceLayout();
+    };
+    for (const h of [resizer, ...floatHandles()]) h.addEventListener('dblclick', resetSize);
 
     const zones = createDockZones();
 

@@ -83,6 +83,7 @@ namespace stencil::gui {
     s.consoleSpeed = support::clampConsoleSpeed(consoleSpeedSpin->value());
     s.notifyChannel = notifyChannel->currentData().toString();
     s.pairAccess = pairAccess->currentData().toString();
+    s.fsEdgeReveal = fsEdgeReveal->isChecked();
     if (menuBarPlace) s.nativeMenuBar = menuBarPlace->currentData().toString() == QLatin1String("system");
   }
 }

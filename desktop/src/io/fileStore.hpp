@@ -13,7 +13,6 @@
 #include <QStringList>
 #include <optional>
 #include <vector>
-
 // File persistence — browser twin browser/js/core/storage/storage.js + projectsStore.js. All state lives in
 // one gitignored directory (desktop/.stencil/); JSON is Qt's here, so core/ stays STL-only.
 namespace stencil::gui {
@@ -59,6 +58,7 @@ namespace stencil::gui {
     // Motion (browser js/ui/motion/motionPrefs.js; support/modal/modalReveal.hpp drives them).
     bool drawingAnimations = true;
     bool multiWindow = false;   // windows side by side, non-modal (browser motionPrefs multiWindow)
+    bool fsEdgeReveal = true;   // fullscreen: an edge brings in the tool rows, the panel and an unpinned chat (browser fsReveal)
     // "particles" | "water" | "fire" | "slide" | "transition" | "none"; unknown reads as "particles".
     QString motionMode = "particles";
     double motionSpeed = 0.37;   // motion.json speed.default; clamped where applied (support/motionPrefs.hpp)

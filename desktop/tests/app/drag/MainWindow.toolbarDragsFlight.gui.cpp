@@ -84,6 +84,51 @@ class MainWindowGuiTest : public QObject {
     awaitFlights(&win);
   }
 
+  // One already up, dropped elsewhere, moves there and re-forms out of the cursor (browser modal/shell.js open `at`):
+  // the chat only jumped, and a window side by side closed as a click would.
+  void anOpenChatOrWindowMovedByADropFormsOutOfTheCursor() {
+    const auto motion = withMotion();
+    if (stencil::support::motionReduced()) QSKIP("motion is reduced on this run");
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    showWindow(win);
+    const QPoint first = win.scroll->mapToGlobal(QPoint(120, 120));
+    const QPoint second = win.scroll->mapToGlobal(QPoint(win.scroll->width() / 2, win.scroll->height() / 2));
+    dragIcon(win.buttonForAction(win.acts.chat), first, first);
+    QTRY_VERIFY(win.chatDock->isVisible() && win.chatDock->isFloating());
+    awaitFlights(&win);
+    RevealOriginWatcher watch;
+    qApp->installEventFilter(&watch);
+    dragIcon(win.buttonForAction(win.acts.chat), second, second);
+    QTRY_VERIFY(watch.captured);
+    QVERIFY2(near(watch.origin, win.mapFromGlobal(second)), "the moved chat formed elsewhere");
+    awaitFlights(&win);
+    win.acts.chat->setChecked(false);
+    QTRY_VERIFY(!win.chatDock->isVisible());
+
+    stencil::support::setMultiWindow(true);
+    const auto single = qScopeGuard([] { stencil::support::setMultiWindow(false); });
+    // The window holds its own loop while up: the second drop and the close run inside it.
+    QWidget* icon = win.buttonForAction(win.acts.shortcuts);
+    bool stayed = false, done = false;
+    QTimer::singleShot(1500, &win, [&] {
+      QDialog* up = nullptr;
+      for (QDialog* d : win.findChildren<QDialog*>()) if (d->isVisible()) up = d;
+      if (!up) { done = true; return; }
+      watch.reset();
+      dragIcon(icon, second, second);
+      QTest::qWait(600);
+      stayed = up->isVisible();
+      up->reject();
+      done = true;
+    });
+    dragIcon(icon, first, first);
+    QTRY_VERIFY_WITH_TIMEOUT(done, 10000);
+    qApp->removeEventFilter(&watch);
+    QVERIFY2(stayed, "the window side by side stays up, moved");
+    QVERIFY2(watch.captured && near(watch.origin, win.mapFromGlobal(second)), "the moved window formed elsewhere");
+    awaitFlights(&win);
+  }
+
   void noTipIsUpWhileAnIconIsDragged() {
     MainWindow win(nullptr, /*restoreLast=*/false);
     QVERIFY(openLoaded(win) && win.canvas->hasImage());

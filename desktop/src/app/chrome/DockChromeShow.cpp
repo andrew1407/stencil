@@ -3,6 +3,7 @@
 // and chat/touch.css for the clocks.
 #include "MainWindow.hpp"
 #include "DockChrome.hpp"
+#include "ChatFullscreen.hpp"
 #include "../../support/modal/modalReveal.hpp"
 #include "mainWindowShared.hpp"
 #include "chatSlideClocks.hpp"
@@ -57,9 +58,9 @@ namespace stencil::gui {
     delete panelCover.data();
     if (w.selPanel)   // the parts a pour froze under its cover paint again
       for (QWidget* part : {w.selPanel->titleBarWidget(), w.selPanel->widget()}) if (part) part->setUpdatesEnabled(true);
-    if (!panelVeil) return;
-    if (w.selPanel && w.selPanel->graphicsEffect() == panelVeil) w.selPanel->setGraphicsEffect(nullptr);
+    if (panelVeil && w.selPanel && w.selPanel->graphicsEffect() == panelVeil) w.selPanel->setGraphicsEffect(nullptr);
     panelVeil = nullptr;
+    positionPanelGrip();   // its handle comes with it, never before
   }
 
   // Hands the dock back its own paint the instant the motes are gone: the flight's clock starts before the
@@ -72,6 +73,12 @@ namespace stencil::gui {
     chatVeil = nullptr;
   }
 
+  int DockChrome::pageGap() const { return w.fs.active ? 0 : CHAT_PAGE_GAP_PX; }
+
+  bool DockChrome::chatStandsAt(Qt::DockWidgetArea edge) const {
+    return w.fs.active && w.chatDock && w.chatDock->isVisible() && !w.chatDock->isFloating() && w.dockWidgetArea(w.chatDock) == edge;
+  }
+
   void DockChrome::stopChatAnim() {
     // An INTERRUPTED slide never runs its completion, so "leaving" is released here too.
     chatClosing = false;
@@ -81,7 +88,7 @@ namespace stencil::gui {
     if (chatGapless && w.chatDock) {   // the gap back beside the dock, the space it stood at unchanged
       const Qt::DockWidgetArea at = w.dockWidgetArea(w.chatDock);
       const bool isHoriz = at != Qt::TopDockWidgetArea && at != Qt::BottomDockWidgetArea;
-      chatExtentPin(isHoriz)(std::max(0, (isHoriz ? w.chatDock->width() : w.chatDock->height()) - CHAT_PAGE_GAP_PX));
+      chatExtentPin(isHoriz)(std::max(0, (isHoriz ? w.chatDock->width() : w.chatDock->height()) - pageGap()));
       setChatGapless(false);
     }
     if (!chatAnim) return;
@@ -107,9 +114,25 @@ namespace stencil::gui {
     }
     chatClosing = true;
     w.chatDock->setClosing(true);
-    support::dismissWindow(*w.chatDock, icon);   // hides at once; the ghost flies
+    {
+      const ScopedMotionPace pace(w.chatCompactShowing() ? POPUP_PACE : 1.0);
+      support::dismissWindow(*w.chatDock, icon);   // hides at once; the ghost flies
+    }
     chatClosing = false;
     w.chatDock->setClosing(false);
+  }
+
+  // No motion: shown or hidden where it stands, with what the slide's end would have done (its extent, the caret).
+  void DockChrome::setChatShownAtOnce(bool shouldShow) {
+    w.chatDock->setVisible(shouldShow);
+    stopChatAnim();   // no animation follows to release the pinned extent — do it now
+    if (shouldShow && !w.tearingDown && !w.chatDock->isFloating()) {
+      const Qt::DockWidgetArea at = w.dockWidgetArea(w.chatDock);
+      const bool isHoriz = at != Qt::TopDockWidgetArea && at != Qt::BottomDockWidgetArea;
+      const int full = chatOpenExtent(chatRestoreExtent[isHoriz], isHoriz);
+      w.resizeDocks({w.chatDock}, {full}, isHoriz ? Qt::Horizontal : Qt::Vertical);
+    }
+    if (!w.tearingDown) { if (shouldShow) w.chatDock->focusInput(); settleChatHover(); }
   }
 
   // The chat slide runs chatOpenMs() in and chatCloseMs() out, pinned min==max on every frame so QMainWindow's
@@ -118,6 +141,8 @@ namespace stencil::gui {
     if (!w.chatDock) return;
     if (support::motionReduced()) shouldAnimate = false;   // `none`: a plain show/hide, as the browser's
     const bool wasVisible = w.chatDock->isVisible();
+    // Closed while unseen (away in fullscreen): no flight out of a panel that is not there.
+    if (!shouldShow && !wasVisible) { stopChatAnim(); w.chatDock->hide(); return; }
     stopChatAnim();  // re-entrancy: a second toggle mid-slide wins outright
     if (shouldShow) {
       chatClosing = false;
@@ -133,40 +158,35 @@ namespace stencil::gui {
       flyFloatingChat(shouldShow);
       return;
     }
-    if (w.tearingDown || w.chatDock->isFloating() || !shouldAnimate) {
-      w.chatDock->setVisible(shouldShow);
-      stopChatAnim();   // no animation follows to release the pinned extent — do it now
-      if (shouldShow && !w.tearingDown && !w.chatDock->isFloating()) {
-        // What the slide's end would have done: the remembered extent, and the caret.
-        const Qt::DockWidgetArea at = w.dockWidgetArea(w.chatDock);
-        const bool isHoriz = at != Qt::TopDockWidgetArea && at != Qt::BottomDockWidgetArea;
-        const int full = chatOpenExtent(chatRestoreExtent, isHoriz);
-        w.resizeDocks({w.chatDock}, {full}, isHoriz ? Qt::Horizontal : Qt::Vertical);
-      }
-      if (!w.tearingDown) { if (shouldShow) w.chatDock->focusInput(); settleChatHover(); }
-      return;
-    }
+    if (w.tearingDown || w.chatDock->isFloating() || !shouldAnimate) { setChatShownAtOnce(shouldShow); return; }
+    const ScopedMotionPace pace(shouldShow ? SIDE_CHAT_OPEN_PACE : SIDE_CHAT_CLOSE_PACE);   // a side chat's slide and motes
     const Qt::DockWidgetArea area = w.dockWidgetArea(w.chatDock);
     const bool isHoriz = area != Qt::TopDockWidgetArea && area != Qt::BottomDockWidgetArea;
     const auto extent = [this, isHoriz] {
       return isHoriz ? w.chatDock->width() : w.chatDock->height();
     };
     const auto pin = chatSpacePin(area);   // lengths below are the whole space: the dock and its page gap
-    if (!shouldShow && wasVisible && extent() > 80) chatRestoreExtent = extent();
-    const int full = chatOpenExtent(chatRestoreExtent, isHoriz) + CHAT_PAGE_GAP_PX;
+    if (!shouldShow && wasVisible && extent() > 80) chatRestoreExtent[isHoriz] = extent();
+    const int gap = pageGap(), full = chatOpenExtent(chatRestoreExtent[isHoriz], isHoriz) + gap;
     // Interrupting a hide: grow from where it actually is.
-    const int from = shouldShow ? (wasVisible && extent() + CHAT_PAGE_GAP_PX < full ? extent() + CHAT_PAGE_GAP_PX : 0)
-                          : extent() + CHAT_PAGE_GAP_PX;
+    const int from = shouldShow ? (wasVisible && extent() + gap < full ? extent() + gap : 0) : extent() + gap;
+    // Fullscreen and unpinned it lies over the picture: its room opens at once under the picture it covers, and on
+    // leaving it goes at once while its motes fly (the picture under it keeps its place, OverlayScrollArea).
+    const bool atOnce = w.fs.active && w.fs.chat && w.fs.chat->overCanvas() && support::isDustMotionOk();
     const int to = shouldShow ? full : 0;
     // The dust flight and the slide run one clock (chat/panel.js), and leaving is the quicker
     // of the two. Shown BEFORE it is measured: a HIDDEN dock contributes no space to the layout.
     const int slideMs = shouldShow ? chatOpenMs() : chatCloseMs();
+    fsBefore = atOnce && shouldShow ? w.grab() : QPixmap();
     if (shouldShow) w.chatDock->show();
     const bool wasPoured = pourDockedChat(shouldShow, chatPourMs(shouldShow), pin, shouldShow ? full : from, shouldShow ? from : to);
     const bool wasRevealed = !wasPoured && revealDockedChat(shouldShow, pin, full);
     QPointer<gui::DisintegrateOverlay> dustFx =
         wasPoured || wasRevealed ? nullptr : chatSurfaceFlight(area, /*shouldGather=*/shouldShow, slideMs, pin, shouldShow ? full : from);
-    if (wasPoured || wasRevealed) {
+    fsBefore = QPixmap();
+    if (atOnce && dustFx) {
+      if (shouldShow) pin(full); else w.chatDock->hide();
+    } else if (wasPoured || wasRevealed) {
       setChatGapless(true);   // photographed at rest; from here the gap slides with it
       pin(from);
       settleFoldLayout();   // its first paint shows the start, never the open layout the pictures were taken at
@@ -176,7 +196,7 @@ namespace stencil::gui {
     // A dock mid-slide is already "away" for results: it stays isVisible() for the whole slide.
     if (!shouldShow) { chatClosing = true; w.chatDock->setClosing(true); }
     const support::genie::SpaceClock space = support::genie::spaceClock(shouldShow || !wasPoured, wasPoured ? chatPourMs(shouldShow) : slideMs);
-    chatAnim = startExtentSlide(&w, from, to, space.ms,   // the dust flight above runs the same clock
+    chatAnim = startExtentSlide(&w, atOnce && dustFx && shouldShow ? full : from, to, space.ms,   // the dust flight's clock
                                  pinAndRaiseDust(pin, dustFx), [this, shouldShow] {
                                    stopChatAnim();  // releases the pinned constraints
                                    if (!shouldShow) w.chatDock->hide();

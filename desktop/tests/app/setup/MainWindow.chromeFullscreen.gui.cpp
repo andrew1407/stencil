@@ -55,7 +55,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(!anyBarVisible());                        // nothing shown until the cursor hits an edge
 
     // --- Top toolbars: cursor to the top band → animated slide-in ---
-    QCursor::setPos(win.mapToGlobal(QPoint(win.width() / 2, 40)));
+    QCursor::setPos(win.mapToGlobal(QPoint(win.width() / 2, stencil::gui::FullscreenController::REVEAL_TOP + 4)));
     const QList<int> up = sample(maxBarHeight);
     // The reveal (the fold clock, PANEL_FOLD_IN_MS) outlasts the sampler: a cursor leaving mid-flight reads its tail as the hide.
     QTRY_VERIFY_WITH_TIMEOUT(!win.parts.view.barsAnim, 2000);

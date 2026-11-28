@@ -68,7 +68,8 @@ test('CORS help note for local providers is present', () => {
 
 // ── Header ghosts + accent action row (send first, then media, then settings) ──
 test('header buttons are chat-hbtn ghosts; composer is send + a … menu', () => {
-  assert.strictEqual(count('class="chat-hbtn'), 6, '5 dock + close are header ghosts');
+  assert.strictEqual(count('class="chat-hbtn'), 7, 'the fullscreen lock + 5 dock + close are header ghosts');
+  assert.ok(markup.indexOf('id="chat-fs-lock-btn"') < markup.indexOf('id="chat-dock-left-btn"'), 'the lock stands left of the dock arrows');
   // Only SEND and the … trigger stay inline; the rest live in the menu.
   assert.strictEqual(count('chat-abtn'), 2, 'send + the … trigger are the inline action buttons');
   const send = markup.indexOf('id="chat-send"');

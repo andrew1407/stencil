@@ -80,3 +80,122 @@ test('openAt refuses what is neither a side nor a point', () => {
   assert.throws(() => api.openAt({ x: 1 }), /side or a client point/);
   assert.deepEqual(log, []);
 });
+
+test('a move re-forms the panel out of the window border it was docked on: a side to a float flies from that edge, not from its icon', async (t) => {
+  const { createChatDock } = await import('../../../js/ui/chat/dock.js');
+  const { createStubElement } = await import('../../helpers/dom.js');
+  const had = globalThis.window;
+  globalThis.window = { innerWidth: 1728, innerHeight: 941, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => true };
+  t.after(() => { globalThis.window = had; });
+  const host = createStubElement('stencil-chat-panel', {
+    getBoundingClientRect: () => ({ left: 1388, top: 0, right: 1728, bottom: 941, width: 340, height: 941 }),
+  });
+  host.classList.add('chat-open', 'chat-dock-right');
+  const at = [];
+  const dock = createChatDock({
+    host, resizer: createStubElement('div'), header: createStubElement('div'), floatHandles: [],
+    playDust: (enter, from) => { at.push(from); return true; }, invalidatePillRects: () => {}, phoneModal: () => false,
+  });
+  dock.setDock('right');
+  dock.setDock('float');
+  assert.deepEqual(at.at(-1), { x: 1727, y: 470.5 }, 'the motes gather at the middle of the right window edge, not the band\'s inner side');
+});
+
+test('a double-click on the chat\'s resizer gives back its default: a dock\'s band, a float\'s size where it stands', async (t) => {
+  const { createChatDock } = await import('../../../js/ui/chat/dock.js');
+  const { FLOAT_DEFAULT: DEF } = await import('../../../js/ui/chat/geometry.js');
+  const { createStubElement } = await import('../../helpers/dom.js');
+  const had = globalThis.window;
+  globalThis.window = { innerWidth: 1728, innerHeight: 941, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => true };
+  t.after(() => { globalThis.window = had; });
+  const host = createStubElement('stencil-chat-panel', {
+    getBoundingClientRect: () => ({ left: 1388, top: 0, right: 1728, bottom: 941, width: 340, height: 941 }),
+  });
+  host.classList.add('chat-open');
+  const resizer = createStubElement('div');
+  const dock = createChatDock({
+    host, resizer, header: createStubElement('div'), floatHandles: () => [],
+    playDust: () => true, invalidatePillRects: () => {}, phoneModal: () => false,
+  });
+  dock.wireGestures();
+  dock.setDock('right');
+  host.style.setProperty('--chat-size', '520px');
+  resizer.dispatch('dblclick', { preventDefault() {}, stopPropagation() {} });
+  assert.equal(host.style.getPropertyValue('--chat-size'), '', 'the stylesheet\'s band again');
+  dock.setDock('float');
+  host.style.width = '600px';
+  resizer.dispatch('dblclick', { preventDefault() {}, stopPropagation() {} });
+  assert.equal(host.style.width, `${DEF.w}px`);
+  assert.equal(host.style.height, `${DEF.h}px`);
+});
+
+test('a click on the placement it already has plays nothing: Float again does not re-form the window', async (t) => {
+  const { createChatDock } = await import('../../../js/ui/chat/dock.js');
+  const { createStubElement } = await import('../../helpers/dom.js');
+  const had = globalThis.window;
+  globalThis.window = { innerWidth: 1728, innerHeight: 941, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => true };
+  t.after(() => { globalThis.window = had; });
+  const float = createStubElement('button');
+  float.dataset.dock = 'float';
+  const host = createStubElement('stencil-chat-panel', {
+    getBoundingClientRect: () => ({ left: 80, top: 80, right: 440, bottom: 520, width: 360, height: 440 }),
+    querySelectorAll: (q) => (q === '.chat-dock-btn' ? [float] : []),
+  });
+  host.classList.add('chat-open');
+  let plays = 0;
+  const dock = createChatDock({
+    host, resizer: createStubElement('div'), header: createStubElement('div'), floatHandles: () => [],
+    playDust: () => { plays++; return true; }, invalidatePillRects: () => {}, phoneModal: () => false,
+  });
+  dock.setDock('float');
+  const before = plays;
+  float.dispatch('click');
+  assert.equal(plays, before, 'no second entrance');
+  assert.equal(dock.mode(), 'float');
+});
+
+test('a float docked to a side re-forms out of the middle of that side\'s window edge, never the box it left', async (t) => {
+  const { createChatDock } = await import('../../../js/ui/chat/dock.js');
+  const { createStubElement } = await import('../../helpers/dom.js');
+  const had = globalThis.window;
+  globalThis.window = { innerWidth: 1728, innerHeight: 941, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => true };
+  t.after(() => { globalThis.window = had; });
+  const host = createStubElement('stencil-chat-panel', {
+    getBoundingClientRect: () => ({ left: 80, top: 80, right: 440, bottom: 520, width: 360, height: 440 }),
+  });
+  host.classList.add('chat-open');
+  const at = [];
+  const dock = createChatDock({
+    host, resizer: createStubElement('div'), header: createStubElement('div'), floatHandles: () => [],
+    playDust: (enter, from) => { at.push(from); return true; }, invalidatePillRects: () => {}, phoneModal: () => false,
+  });
+  dock.setDock('float');
+  for (const [side, point] of [['left', { x: 1, y: 470.5 }], ['top', { x: 864, y: 1 }], ['bottom', { x: 864, y: 940 }]]) {
+    dock.setDock('float');
+    dock.setDock(side);
+    assert.deepEqual(at.at(-1), point, `docked ${side}`);
+  }
+});
+
+test('a float moved by a dropped icon re-forms out of the release point, never its old box', async (t) => {
+  const { createChatDock } = await import('../../../js/ui/chat/dock.js');
+  const { createStubElement } = await import('../../helpers/dom.js');
+  const had = globalThis.window;
+  globalThis.window = { innerWidth: 1728, innerHeight: 941, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => true };
+  t.after(() => { globalThis.window = had; });
+  const host = createStubElement('stencil-chat-panel', {
+    getBoundingClientRect: () => ({ left: 80, top: 80, right: 440, bottom: 520, width: 360, height: 440 }),
+  });
+  host.classList.add('chat-open');
+  const at = [];
+  let dropped = null;
+  const dock = createChatDock({
+    host, resizer: createStubElement('div'), header: createStubElement('div'), floatHandles: () => [],
+    playDust: (enter, from) => { at.push(from); return true; }, invalidatePillRects: () => {}, phoneModal: () => false,
+    dropOrigin: () => dropped,
+  });
+  dock.setDock('float');
+  dropped = { left: 888, top: 488, width: 24, height: 24 };
+  dock.setDock('float');
+  assert.deepEqual(at.at(-1), { x: 900, y: 500 });
+});

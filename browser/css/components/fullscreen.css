@@ -54,6 +54,7 @@ body.fullscreen-mode .canvas-viewport {
        `safe center` pair centred the incognito frame as a row item beside the picture). */
     display: flex;
     z-index: 0; /* below fixed fullscreen panels (z-index 10000) */
+    transition: inset 0.51s ease;   /* a chat docked, moved or gone eases it over, on chat/touch.css's padding clock */
 }
 body.fullscreen-mode .canvas-viewport.remote-editing { border: 1px solid var(--remote-gold) !important; }
 
@@ -65,7 +66,7 @@ body.fullscreen-mode .canvas-viewport.remote-editing { border: 1px solid var(--r
 body:not(.fullscreen-mode) .canvas-viewport.flip-active {
     position: relative;
     z-index: 10050;                /* over the toolbars, under nothing that matters */
-    background: var(--bg-page);    /* the fullscreen ground it is shrinking out of */
+    background: var(--fs-ground, var(--bg-page));   /* the fullscreen ground it is shrinking out of (fullscreen/layer.js) */
     border-radius: 0;
 }
 
@@ -110,9 +111,9 @@ body:not(.fullscreen-mode) .canvas-viewport.flip-active {
     /* --fs-sel-bottom (fullscreen/triggers.js syncFsTriggers): a shown selection overlay's foot, so the
        list's tabs are never under it. */
     top: var(--fs-sel-bottom, 0px);
-    bottom: 0;
-    /* --fs-dock-right (fullscreen/triggers.js syncFsTriggers): the width of a chat docked on the right,
-       so the list and its handle stop at the canvas's edge, as the desktop's points dock does. */
+    bottom: var(--fs-dock-bottom, 0px);
+    /* --fs-dock-right / --fs-dock-bottom (fullscreen/triggers.js syncFsTriggers): the band of a chat docked
+       there, so the list and its handle stop at the canvas's edge, as the desktop's points dock does. */
     right: var(--fs-dock-right, 0px);
     width: clamp(240px, var(--coord-panel-width, var(--coord-panel-default)), 86vw);
     transform: translateX(100%);
@@ -127,13 +128,16 @@ body:not(.fullscreen-mode) .canvas-viewport.flip-active {
     transform: translateX(0);
     opacity: 1;
 }
+/* Away or leaving, a panel is never under the pointer: past a chat at its edge it grabbed the pointer from it,
+   and a hover over where it stood re-formed it as it left (fullscreen/panels.js pause). */
+#fs-controls-panel:is(:not(.fs-panel-visible), .fs-panel-leaving), #fs-points-panel:is(:not(.fs-panel-visible), .fs-panel-leaving) { pointer-events: none; }
 /* The drag handle at the panel's left edge: dragging writes --coord-panel-width, which moves
    panel and handle together. */
 #fs-panel-resizer {
     display: none;
     position: fixed;
     top: var(--fs-sel-bottom, 0px);
-    bottom: 0;
+    bottom: var(--fs-dock-bottom, 0px);
     right: calc(clamp(240px, var(--coord-panel-width, var(--coord-panel-default)), 86vw) + var(--fs-dock-right, 0px));
     width: 10px;
     z-index: 10001;
@@ -174,29 +178,29 @@ body.fullscreen-mode #fs-points-panel.surface-leaving ~ #fs-panel-resizer { opac
     transition: background 0.15s, height 0.15s;
 }
 #fs-panel-resizer:hover::before, #fs-panel-resizer.dragging::before { background: var(--accent); height: 68px; }
+/* Under a drag (the list's handle, or a chat resized beside the panels) every edge tracks the pointer: an eased
+   `right` / `left` / `width` trailed it by hundreds of px and caught up on release (user report). */
+body:is(:has(#fs-panel-resizer.dragging), :has(stencil-chat-panel.chat-gesturing)) :is(#fs-points-panel, #fs-panel-resizer, #fs-controls-panel, #fs-selection-panel, .canvas-viewport) { transition: none !important; }
 
 /* Trigger zones — invisible hover strips */
 #fs-top-trigger,
-#fs-right-trigger {
+#fs-right-trigger,
+#fs-left-trigger,
+#fs-bottom-trigger {
     display: none;
     position: fixed;
-    z-index: 9999;
+    z-index: 10002;
     pointer-events: auto;
 }
-/* 28px, the desktop's reveal band (FullscreenController PANEL_REVEAL_PX); fullscreenPanels.js
+/* The desktop's reveal bands (FullscreenController EDGE_REVEAL_PX, TOP_REVEAL_PX); fullscreen/triggers.js
    shrinks a revealed panel's band into its padding so no control sits under it. */
-#fs-top-trigger {
-    top: 0; left: 0; right: 0;
-    height: 28px;
-    z-index: 10002;
-}
-#fs-right-trigger {
-    top: 0; bottom: 0; right: 0;
-    width: 28px;
-    z-index: 10002;
-}
+#fs-top-trigger { top: 0; left: 0; right: 0; height: 30px; }   /* FS_TOP_TRIGGER_PX */
+#fs-right-trigger { top: 0; bottom: 0; right: 0; width: 10px; }
+/* The left and bottom bands only bring in an unpinned chat docked there (triggers.js places them). */
 body.fullscreen-mode #fs-top-trigger,
-body.fullscreen-mode #fs-right-trigger {
+body.fullscreen-mode #fs-right-trigger,
+body.fullscreen-mode #fs-left-trigger,
+body.fullscreen-mode #fs-bottom-trigger {
     display: block;
 }
 body.fullscreen-mode #fs-controls-panel,

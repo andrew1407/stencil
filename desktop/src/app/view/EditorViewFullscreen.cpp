@@ -1,16 +1,19 @@
 #include "MainWindow.hpp"
 #include "../../support/theme/faceSwap.hpp"
 #include "../chrome/BoxGlide.hpp"
+#include "../chrome/windowMotion.hpp"   // foldOutMs
 #include "EditorView.hpp"
 #include "toolbarMetrics.hpp"
 #include "iconSet.hpp"
 #include "SelectionPanel.hpp"
 #include "../../support/control/reveal/controlReveal.hpp"
 #include "CanvasWidget.hpp"
+#include "OverlayScrollArea.hpp"
 #include "../../support/uiTimings.hpp"
 #include "theme.hpp"
 #include "imageAnchor.hpp"   // TOOLBAR_FOLDING_PROPERTY
 #include "iconDrag.hpp"
+#include "ChatFullscreen.hpp"
 
 #include <QApplication>
 #include <QRegularExpression>
@@ -19,6 +22,7 @@
 #include <QMenuBar>
 #include <QPointer>
 #include <QToolBar>
+#include <utility>
 
 // Fullscreen, in its two kinds (the screen, or the window it is in): the toggle and the edge-hover reveal
 // of the bars it hid, driven by the pointer's moves. The zoom hand-off is EditorViewFullscreenZoom.cpp.
@@ -48,8 +52,7 @@ namespace stencil::gui {
         b->setMaximumHeight(QWIDGETSIZE_MAX);
         b->setProperty(TOOLBAR_FOLDING_PROPERTY, false);
       }
-      w.fs.barsShown = false;
-      w.fs.panelShown = false;
+      w.fs.barsShown = w.fs.panelShown = false;
       fitCanvasToWindow(false);
       beginFullscreenZoom();
       if (w.menuBar()) w.menuBar()->setVisible(true);
@@ -67,9 +70,7 @@ namespace stencil::gui {
       w.setPanelShown(w.fs.wasPanel, false);
       w.positionOverlayArrows();
       // Last: macOS paints the window synchronously inside showNormal() for its exit snapshot, and keeps that frame (user report).
-      const bool wasInWindow = w.fs.inWindow;
-      w.fs.inWindow = false;
-      if (!wasInWindow) w.showNormal();
+      if (!std::exchange(w.fs.inWindow, false)) w.showNormal();
     } else {
       // Enter: hide the top menu and the points panel; a cursor poll re-reveals each from its edge (browser parity).
       w.fs.wasToolbars = w.acts.toolbars ? w.acts.toolbars->isChecked() : true;
@@ -100,6 +101,7 @@ namespace stencil::gui {
       // One pass where the pointer already rests (the Fullscreen button sits in the top band).
       QTimer::singleShot(16, &w, [this] { fsHoverTick(); });
     }
+    if (w.fs.chat) w.fs.chat->sync();   // its lock shows, and an unpinned chat goes or comes back
     // Guarded so it never re-enters through a toggled slot.
     if (w.acts.fullscreen) { QSignalBlocker b(w.acts.fullscreen); w.acts.fullscreen->setChecked(w.fs.active); }
     syncFullscreenTip();
@@ -138,8 +140,7 @@ namespace stencil::gui {
   // Edge-hover reveal with hysteresis: a wide "keep" zone once shown stops flicker.
   void EditorView::fsHoverTick() {
     if (!w.fs.active) return;
-    // A control dragged out of a revealed row keeps the rows up until its drop: a folded row hides
-    // the button that holds the pointer (browser fullscreen/layer.js).
+    // A control dragged out of a revealed row keeps the rows up until its drop (browser fullscreen/layer.js).
     if (support::anyIconDragActive()) {
       if (w.fs.tickAfterDrag) return;
       w.fs.tickAfterDrag = true;
@@ -150,33 +151,41 @@ namespace stencil::gui {
       });
       return;
     }
-    const QPoint p = w.mapFromGlobal(QCursor::pos());
+    const QPoint p = w.mapFromGlobal(w.fs.pointer.value_or(QCursor::pos()));
     const QSize win = w.size();
     if (!FullscreenController::cursorInside(p, win)) return;
-    // Drive off the tracked target (fs.barsShown), NOT isVisible(): a hiding bar stays visible until the slide ends, and
-    // that would restart the hide every tick. The keep-zone is the revealed rows themselves plus a little grace.
+    static_cast<OverlayScrollArea*>(w.scroll)->noteRest();   // before this move's reveals take room from the canvas
+    // Off the tracked targets (fs.barsShown), not isVisible(): a hiding bar stays visible until its slide ends.
     int tbBottom = 0;
     for (QToolBar* b : w.fs.bars)
       if (b->isVisible()) tbBottom = std::max(tbBottom, b->mapTo(&w, QPoint(0, b->height())).y());
     const int panelW = w.selPanel->isVisible() ? w.selPanel->width() : 0;
-    const bool isOverPanel = w.fs.panelShown && p.x() > win.width() - panelW - DOCK_SEPARATOR_PX;
+    const int panelLeft = w.selPanel->mapTo(&w, QPoint(0, 0)).x();   // a chat docked past it moves it in from the edge
+    const bool isOverPanel = w.fs.panelShown && panelW > 0 && p.x() >= panelLeft - DOCK_SEPARATOR_PX && p.x() <= panelLeft + panelW;
     const int canvasLeft = w.scroll->mapTo(&w, QPoint(0, 0)).x(), canvasRight = canvasLeft + w.scroll->width();
-    // A dialog up covers both bands, as the browser's modal overlay covers its triggers: nothing reveals.
-    const bool modalUp = QApplication::activeModalWidget() != nullptr;
-    const bool wantTb = !modalUp && w.fs.wantBars(p, tbBottom, isOverPanel, canvasLeft, canvasRight);
-    if (wantTb != w.fs.barsShown) {
-      w.fs.barsShown = wantTb;
-      animateBarsHeight(w.fs.bars, wantTb);   // reuse the pill's smooth height slide
-    }
+    // A dialog up (the browser's modal overlay covers its triggers) or Visuals' edge reveals off: nothing reveals.
+    const bool still = QApplication::activeModalWidget() != nullptr || !w.settings.fsEdgeReveal;
+    // A pinned chat on top moves the band to its foot; beside the panel, the pointer on it holds the panel up.
+    const FsChat chat = w.fs.chat ? w.fs.chat->edge() : FsChat{};
+    // Past the panel's right edge is the chat docked there, flying in with it or not: on it the pointer holds them.
+    const int panelRight = panelW > 0 ? w.selPanel->mapTo(&w, QPoint(w.selPanel->width(), 0)).x() : canvasRight;
+    const bool overChat = chat.side == FsChat::Side::RIGHT && (((chat.pinned || chat.shown) && chat.rect.contains(p)) || p.x() > panelRight);
+    const int edgeTop = chat.pinned && chat.side == FsChat::Side::TOP ? chat.rect.bottom() + 1 : (w.fs.inWindow ? 0 : FullscreenController::REVEAL_TOP);
+    const bool wantTb = !still && !w.fs.barsGoing() && w.fs.wantBars(p, tbBottom, isOverPanel, canvasLeft, canvasRight, edgeTop);
 
-    // A 28px reveal band (5px was near-impossible to hit); the keep-zone is the panel itself, never narrower than a third of
-    // the window, so dragging the splitter to resize it never auto-hides it mid-drag.
-    const int areaRight = panelW > 0 ? w.selPanel->mapTo(&w, QPoint(w.selPanel->width(), 0)).x() : canvasRight;
-    const bool wantPnl = !modalUp && w.fs.wantPanel(p, win, panelW, areaRight);
-    if (wantPnl != w.fs.panelShown) {
-      w.fs.panelShown = wantPnl;
-      w.setPanelShown(wantPnl, true);
-    }
+    // A 10px band, kept by the panel (never under a third of the window); inside the shown rows the side bands are
+    // theirs: no panel or side chat comes in from there (browser zones.js shownUnder).
+    const bool inRows = w.fs.barsShown && p.y() < tbBottom;
+    const bool wantPnl = !still && !w.fs.panelGoing() && (w.fs.panelShown || !inRows) && w.fs.wantPanel(p, win, panelW, panelRight, overChat);
+    const bool tbMoves = wantTb != w.fs.barsShown, pnlMoves = wantPnl != w.fs.panelShown;
+    if (tbMoves && !wantTb) w.fs.barsLeaving.setRemainingTime(foldOutMs(true));
+    if (pnlMoves && !wantPnl) w.fs.panelLeaving.setRemainingTime(foldOutMs(false));
+    w.fs.barsShown = wantTb; w.fs.panelShown = wantPnl;
+    // An unpinned chat and the rows or the panel it comes with move as one picture (ChatFullscreen::flyGroup).
+    const bool chatHeld = inRows && w.fs.chat && chat.side != FsChat::Side::TOP && w.fs.chat->isAway();
+    const FsChat::Side flown = w.fs.chat && !still && !chatHeld ? w.fs.chat->follow(p, win, wantTb, wantPnl, tbMoves, pnlMoves) : FsChat::Side::NONE;
+    if (tbMoves && flown != FsChat::Side::TOP) animateBarsHeight(w.fs.bars, wantTb);   // reuse the pill's smooth height slide
+    if (pnlMoves && flown != FsChat::Side::RIGHT) w.setPanelShown(wantPnl, true);
   }
 
   // Pins the dock's own height too, or QMainWindow draws a drag grip above the canvas. Brackets OUT to enter, IN to leave (browser fullscreen/layer.js).
@@ -211,12 +220,11 @@ namespace stencil::gui {
       for (QWidget* x : restyle) gui::repolish(x);
     };
     for (QToolBar* b : w.findChildren<QToolBar*>()) if (b != w.tools.headerToolbar) mark(b, "fsBar");
-    // The canvas loses its frame (qss/app/shell.qss [fsView]); the separator beside the panel takes the canvas's
-    // ground [fsEditor]; the panel fills its height as the browser's #fs-points-panel does [fsPanel].
+    // The canvas loses its frame [fsView]; the panel's separator takes the canvas ground [fsEditor]; the panel fills its height [fsPanel].
     mark(w.scroll, "fsView");
     if (w.scroll) gui::repolish(w.scroll, /*styleChange=*/true);   // QFrame re-reads its cached frame width
-    mark(w.editor, "fsEditor");
-    mark(w.selPanel, "fsPanel");
+    mark(w.editor, "fsEditor"); mark(w.selPanel, "fsPanel");
+    w.setProperty("fsWindow", on); gui::repolish(&w, /*styleChange=*/true);   // no page gap beside a docked chat (shell.qss)
   }
 
 }  // namespace stencil::gui

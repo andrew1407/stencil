@@ -1,4 +1,5 @@
 import { popoverPosition, wireModalOpenGestures } from '../tip/popover.js';
+import { onScreenTwin } from '../fullscreen/twin.js';
 import { peekEngaged, wirePeekBox } from '../tip/altPeek.js';
 import { wireModalDrag } from './drag.js';
 import { wireModalResize } from './resize.js';
@@ -59,7 +60,12 @@ export const wireModalShell = (overlay, openBtn, closeBtn, { onOpen, onClose, es
   // `from` null means there is no control: fall from above. Omitted means the shell's opener.
   // `at`, a client point, takes the window's top-left corner; one already up at full size only moves.
   const open = (from, backTo = null, { stacked: stackThisOpen = stacked, at = null } = {}) => {
-    if (at && api.isOpen() && !overlay.classList.contains('modal-popover')) { drag.placeAt(at); return; }
+    // One already up moves there, re-formed out of where its icon was dropped as a fresh open would be.
+    if (at && api.isOpen() && !overlay.classList.contains('modal-popover')) {
+      drag.placeAt(at);
+      if (anchorLike(from) && !reducedMotion() && setOriginVars(from)) playDust(true);
+      return;
+    }
     if (multiWindow() && api.isPopover()) close();   // the popover grows into the window
     originEl = anchorLike(from) ? from
              : (from === null ? null : defaultOrigin());
@@ -115,7 +121,9 @@ export const wireModalShell = (overlay, openBtn, closeBtn, { onOpen, onClose, es
     gestures?.notifyClosed();
   };
   // Side by side, a popover gesture on a window that is up re-shapes it into the popover.
-  const openPopover = (anchorEl) => {
+  // In fullscreen the icon's copy in the strip anchors it: the live toolbar measures 0×0 (fullscreen/twin.js).
+  const openPopover = (icon) => {
+    const anchorEl = onScreenTwin(icon);
     if (overlay.classList.contains('modal-open')) {
       if (!multiWindow() || api.isPopover()) return;
       close();

@@ -132,3 +132,11 @@ test('the layer switches between kinds without leaving, and falls back in-window
     doc.restore();
   }
 });
+
+test('leaving, the shrinking box keeps the ground it wore in fullscreen, a skin\'s own (aqua\'s grey, not --bg-page blue)', () => {
+  const layer = readFileSync(new URL('../../../js/ui/fullscreen/layer.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../../../css/components/fullscreen.css', import.meta.url), 'utf8');
+  assert.match(layer, /const ground = mode && !next && vp \? globalThis\.getComputedStyle\?\.\(vp\)\?\.backgroundColor : '';\n\s+if \(ground\) vp\.style\.setProperty\('--fs-ground', ground\);\n\s+mode = next;/,
+    'read while the fullscreen rules still dress it, before the class goes');
+  assert.match(css, /body:not\(\.fullscreen-mode\) \.canvas-viewport\.flip-active \{[^}]*background: var\(--fs-ground, var\(--bg-page\)\);/);
+});

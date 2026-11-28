@@ -160,7 +160,7 @@ export function makeClipSteps({ config, runner, browser, pages }) {
       await start(page, runner.themeOf('fullscreen-strip'));
       await pages.blank(page);
       await page.evaluate((lines) => window.stencil.setLines(lines, { history: false }), config.get('canvas.lines'));
-      await page.evaluate(() => { window.stencil.fullscreen = true; });
+      await page.evaluate(() => { window.stencil.fullscreen = 'windowed'; });
       const view = page.viewportSize();
       const away = { x: view.width * look.parkAt[0], y: view.height * look.parkAt[1] };
       await page.mouse.move(away.x, away.y);

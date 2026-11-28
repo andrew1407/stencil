@@ -20,6 +20,19 @@ namespace stencil::support {
   DialogLanding::DialogLanding(const QPoint& at) { pendingLanding() = at; }
   DialogLanding::~DialogLanding() { pendingLanding().reset(); }
 
+  bool moveToLanding(QWidget& win) {
+    if (!pendingLanding()) return false;
+    const QPoint at = *pendingLanding();
+    pendingLanding().reset();
+    const QScreen* screen = QGuiApplication::screenAt(at);
+    veilForReveal(win);
+    win.move(topLeftAt(at, win.frameGeometry().size(), (screen ? screen : QGuiApplication::primaryScreen())->availableGeometry()));
+    win.raise();
+    win.activateWindow();
+    revealWindow(win, nullptr, cursorOrigin(at));
+    return true;
+  }
+
   bool claimLanding(QDialog& dlg) {
     if (!pendingLanding()) return false;
     dlg.setProperty(LANDING_PROPERTY, *pendingLanding());
@@ -60,13 +73,17 @@ namespace stencil::support {
       if (guard && opening) guard->setWindowOpacity(1.0);
       if (after) after();
     };
-    QWidget* host = anchor ? anchor->window() : nullptr;
+    // No icon to hand (its row hidden: folded, or fullscreen's), the window it belongs to hosts the flight.
+    QWidget* host = anchor ? anchor->window() : w.parentWidget() ? w.parentWidget()->window() : nullptr;
     const QRect target(w.mapToGlobal(QPoint(0, 0)), w.size());
     settleLayout(w);
     const QPixmap shot = ModalBackdrop::cleanShot(&w);
     if (!host || !target.isValid() || shot.isNull()) return land();
-    QRect icon = from.isValid() ? from : originRect(anchor, target, QRect(), host);
-    if (!opening && !from.isValid() && gui::toolbarAway(anchor)) icon = edgeAbove(anchorX(anchor, host), host);
+    // Its icon's row away, it opens from and closes to the window's top edge above it (browser imageAnchor edgeAbove).
+    const bool away = !anchor || gui::toolbarAway(anchor);
+    QRect icon = from.isValid() ? from
+                 : away ? edgeAbove(anchor ? anchorX(anchor, host) : target.center().x(), host)
+                        : originRect(anchor, target, QRect(), host);
     if (icon == target) return land();
     const QRect start = opening ? icon : target;
     const QRect to = opening ? target : icon;

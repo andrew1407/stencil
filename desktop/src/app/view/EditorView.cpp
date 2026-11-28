@@ -111,8 +111,7 @@ namespace stencil::gui {
     if (full <= 0) full = 40;
     int from = show ? 0 : (bars.first()->height() > 0 ? bars.first()->height() : full);
     int to = show ? full : 0;
-    // A show has to photograph the rows at full height before flattening them, so the pin below
-    // runs after the flight.
+    // A show photographs the rows at full height before flattening them, so the pin below runs after the flight.
     QPointer<gui::DisintegrateOverlay> dustFx;
     const PanelFoldClocks& fold = panelFoldClocks();
     if (show) {
@@ -124,8 +123,9 @@ namespace stencil::gui {
     const bool poured = w.parts.dockChrome.pourBars(bars, show, pourMs);
     const int slideMs = poured ? pourMs : show ? fold.slideInMs : fold.slideOutMs;
     if (!poured) dustFx = barsSurfaceFlight(bars, /*gather=*/show, show ? fold.dustInMs : fold.dustOutMs);
-    // Fullscreen (MainWindow::setPanelShown): poured rows open at once under the ground's cover, not frame by frame.
-    if (w.fs.active && poured) from = to = show ? full : from;
+    // Fullscreen (MainWindow::setPanelShown): open at once under their cover; dusted, gone at once, the motes being them.
+    if (w.fs.active && (poured || dustFx)) from = to = show ? full : poured ? from : 0;
+    if (w.fs.active && dustFx && !show) { for (QToolBar* b : bars) b->setFixedHeight(0); dustFx->raise(); }   // 0 to 0 applies nothing
     else if (show) for (QToolBar* b : bars) b->setFixedHeight(0);
     const support::genie::SpaceClock space = support::genie::spaceClock(show || !poured, slideMs);
     barsAnim = startExtentSlide(
@@ -177,7 +177,7 @@ namespace stencil::gui {
                 QWidget::DrawWindowBackground | QWidget::DrawChildren);
     }
     QPointer<gui::DisintegrateOverlay> fx = gui::DisintegrateOverlay::overSurface(
-        snap, picture, w.editor, dockAwayPoint(picture, Qt::TopDockWidgetArea), gather, ms,
+        snap, picture, w.editor, dockAwayPoint(picture, Qt::TopDockWidgetArea, w.parts.dockChrome.chatStandsAt(Qt::TopDockWidgetArea) ? 0.0 : 1.2), gather, ms,
         w.palette().color(QPalette::WindowText));
     if (!fx) return fx;
     // Held for the whole flight and handed over at its end, as the chat's is: a row revealed
@@ -203,9 +203,9 @@ namespace stencil::gui {
     }
   }
 
-  // The "?" is the COLLAPSED state's readout: shown only with the rows hidden AND an image open or incognito on.
+  // The "?" is the COLLAPSED state's readout: shown only with the rows hidden AND an image open or incognito on;
+  // the size line goes with the tool rows, the "?" takes over. Two readouts, one at a time.
   void EditorView::refreshStatusHintVisibility() {
-    // The size line goes with the tool rows; the "?" takes over. Two readouts, one at a time.
     if (w.tools.imageSizeInfo) w.tools.imageSizeInfo->setVisible(w.toolbarsShown);
     // The badge rides that line, and comes and goes in the selected motion: dust in the
     // particle modes, the slot alone in `slide`, a plain show/hide under `none`.

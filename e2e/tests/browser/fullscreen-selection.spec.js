@@ -34,7 +34,7 @@ const selectedInFullscreen = async (page, motion) => {
   await page.locator('#coord-tab-lines').click();
   await page.locator('#lines-list .lines-row td').first().click();
   await expect(page.locator('#selection-panel')).toBeVisible();
-  await page.evaluate(() => { window.stencil.fullscreen = true; });
+  await page.evaluate(() => { window.stencil.fullscreen = 'windowed'; });
   await expect(page.locator('body')).toHaveClass(/fullscreen-mode/);
   await expect.poll(() => display(page)).toBe('block');
   await expect(bar(page).locator('#fs-sel-deselect')).toBeVisible();
@@ -58,7 +58,7 @@ test('leaving fullscreen mid-exit drops the overlay at once', async ({ page }) =
   await selectedInFullscreen(page, 'transition');
   await deselect(page);
   expect(await running(page)).toBeGreaterThan(0);
-  await page.evaluate(() => { window.stencil.fullscreen = false; });
+  await page.evaluate(() => { window.stencil.fullscreen = 'none'; });
   expect(await display(page)).toBe('none');
   expect(await running(page), 'nothing left in the air').toBe(0);
 });

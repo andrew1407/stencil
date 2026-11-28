@@ -187,8 +187,8 @@ namespace stencil::support {
   }
 
   QString chatPlacementActiveSheet(const QColor& chip) {
-    // Aqua's current dock is a blue gel bead; webcore's stays the raised button the rest are (browser
-    // .chat-dock-btn-active under css/aqua/ and css/webcore/).
+    // Aqua's current dock is a blue gel bead; webcore's is pressed in by its own sheet, through the button's
+    // placementActive property (qss/webcore/chat.qss; browser .chat-dock-btn-active under css/aqua/ and css/webcore/).
     if (isWebcore()) return QString();
     if (isAqua()) {
       const SkinGlass& g = skinGlass();

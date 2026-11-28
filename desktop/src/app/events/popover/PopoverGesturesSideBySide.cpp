@@ -59,7 +59,7 @@ namespace stencil::gui {
     closeRectFor.swap(w.pop.dialogCloseRect);
     for (const QPointer<QDialog>& open : w.pop.windows)
       if (open && open->isVisible() && sameKind(*open, dlg)) {
-        open->reject();
+        if (!support::moveToLanding(*open)) open->reject();   // a dropped icon moves it there; a click closes it
         return QDialog::Rejected;
       }
     // A non-modal window keeps its own focus, so it carries the window chords; each one opens or

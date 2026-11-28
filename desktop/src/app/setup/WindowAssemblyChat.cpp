@@ -1,6 +1,9 @@
 // MainWindow construction, phase 2 of 4: the chat dock and its signals. Order is pinned; see
 // WindowAssembly.cpp.
 #include "ChatShare.hpp"
+#include "ChatFullscreen.hpp"
+#include "SelectionPanel.hpp"
+#include "imageAnchor.hpp"   // TOOLBAR_FOLDING_PROPERTY
 #include "AssistantSettingsDialog.hpp"
 #include "PairController.hpp"
 #include "MainWindow.hpp"
@@ -14,7 +17,11 @@
 #include "SessionKey.hpp"
 #include "SiblingWindows.hpp"
 #include <QSysInfo>
+#include <QScrollArea>
+#include <QToolBar>
 #include <QToolButton>
+#include <QVariantAnimation>
+#include <utility>
 
 namespace stencil::gui {
 
@@ -160,6 +167,38 @@ namespace stencil::gui {
       w.persistSettings();
       if (w.chatSession->chatMenuPanel) asChatMenu(w.chatSession->chatMenuPanel)->setChatSwapSides(on);
     });
+  }
+
+  // The chat's fullscreen pin and edge reveal, beside its placement arrows; after the actions, as it follows the chat's.
+  void WindowAssembly::setupChatFullscreen() {
+    if (!w.chatDock) return;
+    new ChatFullscreen(&w, w.chatDock, w.fs, w.acts.chat, ChatFullscreen::Hooks{
+        [this](bool show, bool animate) { w.parts.dockChrome.setChatShown(show, animate); },
+        [this](Qt::DockWidgetArea area) {
+          w.addDockWidget(area, w.chatDock);
+          w.chatDock->setFloating(false);
+        },
+        [this](FsChat::Side side) {
+          QList<QWidget*> out;
+          if (side == FsChat::Side::RIGHT && w.selPanel) out << w.selPanel;
+          if (side == FsChat::Side::TOP) for (QToolBar* b : w.fs.bars) out << b;
+          return out;
+        },
+        [this](FsChat::Side side, bool show) {
+          if (side == FsChat::Side::RIGHT) { w.setPanelShown(show, false); return; }
+          if (side != FsChat::Side::TOP) return;
+          if (QVariantAnimation* run = std::exchange(w.parts.view.barsAnim, nullptr)) { run->stop(); run->deleteLater(); }
+          w.parts.dockChrome.releaseBarsVeils();
+          for (QToolBar* b : w.fs.bars) {
+            b->setProperty(TOOLBAR_FOLDING_PROPERTY, !show);
+            b->setMinimumHeight(0);
+            b->setMaximumHeight(QWIDGETSIZE_MAX);
+            b->setVisible(show);
+          }
+          w.positionOverlayArrows();
+        },
+        [this] { return w.settings.fsEdgeReveal; }},
+        &w);
   }
 
   void WindowAssembly::setupChatShare() {

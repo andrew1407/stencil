@@ -13,7 +13,9 @@
 #include "../../support/dockGrip.hpp"   // DockEdgeOverlay
 #include "../../support/genie/GenieGhost.hpp"
 #include "../../support/genie/SurfaceCover.hpp"
+#include "ChatFullscreen.hpp"
 
+#include <QLayout>
 #include <QVBoxLayout>
 #include <QScrollArea>
 
@@ -36,12 +38,13 @@ namespace stencil::gui {
     const QRect left(dock->mapToGlobal(QPoint(0, 0)), dock->size());
     const Qt::DockWidgetArea from = w.dockWidgetArea(dock);
     const int extent = from == Qt::TopDockWidgetArea || from == Qt::BottomDockWidgetArea ? left.height() : left.width();
-    if (extent > 80) chatRestoreExtent = extent;   // it arrives at the size it had
+    const bool wasHoriz = from != Qt::TopDockWidgetArea && from != Qt::BottomDockWidgetArea;
+    if (extent > 80) chatRestoreExtent[wasHoriz] = extent;   // its own axis remembers the size it had
     place();
     const bool isHoriz = area != Qt::TopDockWidgetArea && area != Qt::BottomDockWidgetArea;
     // Within the window's room, never a pin: a fixed extent past it grew the window instead.
     settleFoldLayout();
-    w.resizeDocks({dock}, {chatOpenExtent(chatRestoreExtent, isHoriz)}, isHoriz ? Qt::Horizontal : Qt::Vertical);
+    w.resizeDocks({dock}, {chatOpenExtent(chatRestoreExtent[isHoriz], isHoriz)}, isHoriz ? Qt::Horizontal : Qt::Vertical);
     settleFoldLayout();
     const QPixmap shot = w.grab(QRect(dock->mapTo(&w, QPoint(0, 0)), dock->size()));
     const QRect at(dock->mapToGlobal(QPoint(0, 0)), dock->size());
@@ -61,6 +64,7 @@ namespace stencil::gui {
   // toolbars and panel, as the browser's fixed-position panel insets the whole page.
   void DockChrome::dockChatTo(Qt::DockWidgetArea area) {
     if (!w.chatDock) return;
+    if (w.fs.chat && w.fs.chat->moveAway(area)) return;   // unpinned in fullscreen: it leaves, never shown at the new edge
     const auto place = [this, area] {
       w.addDockWidget(area, w.chatDock);
       w.chatDock->setFloating(false);
@@ -82,13 +86,17 @@ namespace stencil::gui {
     const bool isHorizNew = area != Qt::TopDockWidgetArea && area != Qt::BottomDockWidgetArea;
     const auto growIn = [this, isHorizNew, area] {
       const auto pin = chatExtentPin(isHorizNew);
-      const int full = chatOpenExtent(chatRestoreExtent, isHorizNew);
+      const int full = chatOpenExtent(chatRestoreExtent[isHorizNew], isHorizNew);
       // chatSurfaceFlight leaves the dock pinned at 0 for a gather — nothing played
       // (no dust) still needs the explicit pin(0) it would otherwise have skipped.
       QPointer<gui::DisintegrateOverlay> dustFx = chatSurfaceFlight(area, /*gather=*/true, 300, pin, full);
       if (!dustFx) pin(0);
-      chatAnim = startExtentSlide(&w, 0, full, 300, pinAndRaiseDust(pin, dustFx),
-                                   [this] { stopChatAnim(); });
+      if (QLayout* l = w.layout()) l->activate();   // at once: a frame laid out at the edge's stored size jumped the canvas
+      // The layout takes the slide's last extent before the pin goes, or it fell back to its own and the canvas jumped.
+      chatAnim = startExtentSlide(&w, 0, full, 300, pinAndRaiseDust(pin, dustFx), [this, full, isHorizNew] {
+        w.resizeDocks({w.chatDock}, {full}, isHorizNew ? Qt::Horizontal : Qt::Vertical);
+        stopChatAnim();
+      });
     };
     // Coming back from a FLOAT there is no edge to leave — it just slides in at the
     // side you picked (the browser plays its dock-in slide here too).
@@ -100,7 +108,7 @@ namespace stencil::gui {
     const Qt::DockWidgetArea from = w.dockWidgetArea(w.chatDock);
     const bool isHorizFrom = from != Qt::TopDockWidgetArea && from != Qt::BottomDockWidgetArea;
     const int extent = isHorizFrom ? w.chatDock->width() : w.chatDock->height();
-    if (extent > 80) chatRestoreExtent = extent;   // come back at the size it had
+    if (extent > 80) chatRestoreExtent[isHorizFrom] = extent;   // come back at the size it had
     const auto pinFrom = chatExtentPin(isHorizFrom);
     QPointer<gui::DisintegrateOverlay> outFx = chatSurfaceFlight(from, /*gather=*/false, 200, pinFrom, extent);
     chatAnim = startExtentSlide(&w, extent, 0, 200, pinAndRaiseDust(pinFrom, outFx),
@@ -117,12 +125,17 @@ namespace stencil::gui {
     if (!w.chatDock || w.tearingDown || !w.chatDock->isVisible()) return;
     stopChatAnim();
     QWidget* icon = w.buttonForAction(w.acts.chat);
+    // Float on a float already standing plays nothing (browser chat/dock.js); the compact popover docks back.
+    if (w.chatDock->isFloating() && !w.chatCompactShowing()) return;
     if (w.chatDock->isFloating()) {
       // The compact popover's own tiny, icon-anchored rect must never become the
       // remembered deliberate-float spot — only a shape the user actually adopted.
       if (!w.chatCompactShowing()) chatFloatRect = w.chatDock->geometry();
       setChatCompactPopover(false);   // a deliberate dock is never a popover shape
-      support::dismissWindow(*w.chatDock, icon);   // hides at once; the ghost/dust flies
+      {
+        const ScopedMotionPace pace(POPUP_PACE);   // the compact popover, the one float that gets here
+        support::dismissWindow(*w.chatDock, icon);   // hides at once; the ghost/dust flies
+      }
       // dockChatTo needs the dock VISIBLE to measure and dust the arrival; still floating, so it
       // re-hides behind the veil at once and never flashes the old floating shape back.
       w.chatDock->show();
@@ -134,15 +147,23 @@ namespace stencil::gui {
     const bool isHoriz = area != Qt::TopDockWidgetArea && area != Qt::BottomDockWidgetArea;
     const auto pin = chatExtentPin(isHoriz);
     const int full = isHoriz ? w.chatDock->width() : w.chatDock->height();
+    // The float grows out of the middle of the window edge it was docked on, a 24px mark, unless the caller names an
+    // origin (browser chat/dock.js borderOf).
+    const QRect win(w.mapToGlobal(QPoint(0, 0)), w.size());
+    const QPoint mid = win.center();
+    const QRect wasAt = area == Qt::LeftDockWidgetArea ? QRect(win.left(), mid.y() - 12, 2, 24)
+                      : area == Qt::RightDockWidgetArea ? QRect(win.right() - 1, mid.y() - 12, 2, 24)
+                      : area == Qt::TopDockWidgetArea ? QRect(mid.x() - 12, win.top(), 24, 2)
+                      : QRect(mid.x() - 12, win.bottom() - 1, 24, 2);
     QPointer<gui::DisintegrateOverlay> outFx = chatSurfaceFlight(area, /*gather=*/false, 200, pin, full);
-    const auto finishToFloat = [this, icon, revealFrom] {
+    const auto finishToFloat = [this, icon, from = revealFrom.isValid() ? revealFrom : wasAt] {
       stopChatAnim();
       w.chatDock->setFloating(true);
       support::veilForReveal(*w.chatDock);   // setFloating maps it at once; same turn, so no frame shows
       // setFloating() alone derives the top-level placement from the collapsed 0-width docked
       // geometry, which lands off-screen - pin position AND size (browser chat/panel.js parity).
       w.chatDock->setGeometry(chatFloatRect.isValid() ? chatFloatRect : defaultChatFloatRect());
-      support::revealWindow(*w.chatDock, icon, revealFrom);
+      support::revealWindow(*w.chatDock, icon, from);
     };
     // A mode without particles still slides the dock out of its edge (dockChatTo's own slide); only a
     // particle mode whose cloud could not form floats at once.

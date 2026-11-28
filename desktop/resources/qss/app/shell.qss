@@ -7,8 +7,8 @@
       QMainWindow::separator { background: %BG_CONTAINER%; width: %SEP_W%px; height: 1px; }
       /* The chat's gap: the browser's 10px of page between chat and editor (chat/touch.css). */
       QMainWindow#stencilWindow::separator { background: %BG_PAGE%; width: %CHAT_GAP%px; height: %CHAT_GAP%px; }
-      /* A covered chat slide carries the gap in its own extent, so it slides from 0 (DockChrome::setChatGapless). */
-      QMainWindow#stencilWindow[chatGapless="true"]::separator { width: 0px; height: 0px; }
+      /* A covered chat slide carries the gap in its own extent (DockChrome::setChatGapless); fullscreen has none. */
+      QMainWindow#stencilWindow[chatGapless="true"]::separator, QMainWindow#stencilWindow[fsWindow="true"]::separator { width: 0px; height: 0px; }
       QMainWindow[fsEditor="true"], QMainWindow[fsEditor="true"]::separator { background: %BG_CANVAS%; }   /* fullscreen: the canvas ground */
 
       QToolBar {

@@ -2,6 +2,7 @@
 
 #include "../skin/SkinLookStrategy.hpp"
 
+#include <algorithm>
 #include <QAbstractSpinBox>
 #include <QApplication>
 #include <QEvent>
@@ -158,17 +159,30 @@ namespace stencil::gui {
   }
 
   namespace {
-    // Re-applied on the first polish and on every restyle a skin or theme swap sends. Less the well's border.
+    // The spin box's longest value as it is shown, the room the margin must leave.
+    QString widestText(const QAbstractSpinBox* spin) {
+      if (auto* i = qobject_cast<const QSpinBox*>(spin)) return i->prefix() + QString::number(i->maximum()) + i->suffix();
+      if (auto* d = qobject_cast<const QDoubleSpinBox*>(spin))
+        return d->prefix() + QString::number(d->maximum(), 'f', d->decimals()) + d->suffix();
+      return spin->text();
+    }
+
+    // Re-applied on the first polish, every restyle a skin or theme swap sends and every resize: the skin's margin,
+    // never so much that the longest value clips in this platform's font (a narrow 0-255 field). 4px: the edit's own.
     class SpinTextInsets : public QObject {
      public:
       explicit SpinTextInsets(QObject* parent) : QObject(parent) { setObjectName(QStringLiteral("stencilSpinInsets")); }
      protected:
       bool eventFilter(QObject* o, QEvent* e) override {
-        if (e->type() != QEvent::Polish && e->type() != QEvent::StyleChange) return false;
-        auto* spin = qobject_cast<QAbstractSpinBox*>(o);
-        if (!spin) return false;
-        if (auto* edit = spin->findChild<QLineEdit*>(QStringLiteral("qt_spinbox_lineedit")))
-          edit->setTextMargins(support::skinTraits().fieldTextMarginPx, 0, 0, 0);
+        const bool restyled = e->type() == QEvent::Polish || e->type() == QEvent::StyleChange;
+        if (!restyled && e->type() != QEvent::Resize) return false;
+        // A restyle reaches the spin box, a resize its edit (the spin box's own arrives before it sizes the edit).
+        auto* spin = qobject_cast<QAbstractSpinBox*>(restyled ? o : o->parent());
+        auto* edit = spin ? spin->findChild<QLineEdit*>(QStringLiteral("qt_spinbox_lineedit")) : nullptr;
+        if (!edit || (!restyled && o != edit)) return false;
+        const int spare = edit->width() - edit->fontMetrics().horizontalAdvance(widestText(spin)) - 4;
+        const int margin = std::clamp(spare, 0, support::skinTraits().fieldTextMarginPx);
+        if (edit->textMargins().left() != margin) edit->setTextMargins(margin, 0, 0, 0);
         return false;
       }
     };

@@ -89,6 +89,23 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY2(changes.seen >= 2, "the close never re-applied the cursor");
     QCOMPARE(win.windowHandle()->cursor().shape(), Qt::ArrowCursor);
   }
+
+  // Another app over the window with the pointer on a control: no Leave came and it stayed hovered (user report).
+  // Deactivated, it leaves; active again, what the pointer rests on is entered afresh.
+  void aDeactivatedWindowDropsItsHoverAndTakesItBackOnReturn() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    showWindow(win);
+    QToolButton* logo = win.tools.logoBtn;
+    QCursor::setPos(logo->mapToGlobal(logo->rect().center()));
+    stencil::support::resyncHover(&win);
+    QVERIFY(logo->underMouse());
+    QEvent away(QEvent::WindowDeactivate);
+    QCoreApplication::sendEvent(&win, &away);
+    QVERIFY2(!logo->underMouse(), "the window lost its place and kept the hover");
+    QEvent back(QEvent::WindowActivate);
+    QCoreApplication::sendEvent(&win, &back);
+    QTRY_VERIFY2(logo->underMouse(), "back in front, the control under the pointer is hovered again");
+  }
 };
 
 QTEST_MAIN(MainWindowGuiTest)

@@ -26,7 +26,7 @@ namespace stencil::support {
     bool hasAlertSheet = false;        // a notice wears the skin's palette as a sheet (face, ink, frame)
     bool isDisabledIconGreyed = false; // a disabled baked icon is greyed and faded, as the browser's filter
     double logoHoverScale = 1.08;      // the mark's grow while hovered and still
-    int fieldTextMarginPx = 0;         // a spin box's left text margin
+    int fieldTextMarginPx = 11;        // a spin box's left text margin: with the border, the browser's 12px padding
     int accentMenuInsetPx = 8;         // the accent popover's padding (browser .logo-accent-menu)
     char16_t bullet = u'●';            // the connection lamp
   };
@@ -71,7 +71,6 @@ namespace stencil::support {
     t.hasAlertSheet = true;
     t.isDisabledIconGreyed = true;
     t.logoHoverScale = 1.15;
-    t.fieldTextMarginPx = 11;
     return t;
   }
 

@@ -138,9 +138,15 @@ test('every switch is in the Visuals modal and on the console facade', async () 
   assert.equal($('vs-motion-speed').value, '0.5');
   assert.deepEqual(calls, [['multiWindow', true], ['mode', 'fire'], ['speed', '0.8'], ['speed', '0.5']]);
   // Reset All restores every one of them along with the colours, from the same table.
+  // Only what is off its default: the stub took none of the picks above, so the stored water and drawing-off remain.
   calls.length = 0;
   $('vs-reset').dispatch('click');
-  assert.deepEqual(calls, [['drawing', true], ['multiWindow', false], ['mode', 'particles'], ['speed', 0.37], ['consoleSpeed', 0.27]]);
+  assert.deepEqual(calls, [['drawing', true], ['mode', 'particles']]);
+  // At its defaults already, a reset sets nothing (the same mode re-announced, the same accent flooded again).
+  setMotionPrefs({ mode: 'particles', drawing: true });
+  calls.length = 0;
+  $('vs-reset').dispatch('click');
+  assert.deepEqual(calls, []);
   // The facade's settings namespace goes through the ONE setter.
   const { createSettingsFacade } = await import('../../../js/console/settingsFacade.js');
   const setMotion = [];

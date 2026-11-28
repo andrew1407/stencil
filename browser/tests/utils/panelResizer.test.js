@@ -91,3 +91,32 @@ test('a drag flags its handle while it runs, and only then', async () => {
     assert.ok(!t.resizer.classList.contains('dragging'), 'the flag outlives the drag');
   } finally { t.doc.restore(); }
 });
+
+test('a double-click gives the panel back the stylesheet\'s default and forgets the dragged width', async () => {
+  const { wirePanelResizer } = await import('../../js/utils.js');
+  const t = setup();
+  let ended = 0;
+  wirePanelResizer(t.resizer, t.panel, { track: true, onEnd: () => { ended++; } });
+  t.drag(520);
+  assert.equal(t.style.getPropertyValue('--coord-panel-width'), '520px');
+  t.resizer.dispatch('dblclick', { preventDefault() {} });
+  assert.equal(t.style.getPropertyValue('--coord-panel-width'), '', 'the CSS default again');
+  t.resize();
+  assert.equal(t.style.getPropertyValue('--coord-panel-width'), '', 'and a resize pins nothing back');
+  assert.ok(ended >= 2, 'the fullscreen list is held through it, as after a drag');
+});
+
+test('dispose removes the handle\'s listeners and a drag in flight', async () => {
+  const { wirePanelResizer } = await import('../../js/utils.js');
+  const t = setup();
+  const count = (el) => Object.values(el.listeners).reduce((n, a) => n + a.length, 0);
+  const before = [count(t.resizer), count(t.doc)];
+  const ends = [];
+  const { dispose, isDragging } = wirePanelResizer(t.resizer, t.panel, { track: true, onEnd: () => ends.push(1) });
+  t.resizer.dispatch('mousedown', { clientX: 1000, preventDefault() {} });
+  assert.ok(isDragging() && count(t.doc) > before[1]);
+  dispose();
+  assert.deepEqual([count(t.resizer), count(t.doc)], before, 'the handle and the document back to their listeners');
+  assert.ok(!isDragging() && !t.resizer.classList.contains('dragging'));
+  assert.equal(ends.length, 0, 'a disposed drag ends nothing');
+});

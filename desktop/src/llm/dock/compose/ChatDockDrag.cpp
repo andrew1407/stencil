@@ -57,6 +57,8 @@ namespace stencil::gui {
       const bool darkAqua = support::isAqua() && support::skinDark();
       b->setIcon(darkAqua ? liftedIcon(art, HEADER_ICON, 1.9) : art);
       b->setStyleSheet(active ? activeQss : QString());
+      // Webcore presses the current one in through its sheet (qss/webcore/chat.qss), matched at polish time.
+      if (b->property("placementActive").toBool() != active) { b->setProperty("placementActive", active); repolish(b); }
       // The float button's `maximize` glyph has a second motion for the ALREADY-floating
       // state: its corners retract instead of extending (iconMotion.json variants.active).
       b->setProperty(ICON_STATE_PROPERTY, active ? "active" : "");

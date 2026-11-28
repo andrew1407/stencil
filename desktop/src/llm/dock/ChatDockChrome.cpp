@@ -82,6 +82,7 @@ namespace stencil::gui {
         {Qt::RightDockWidgetArea, "Dock right — or drag the header to an edge"},
     };
     auto* dockGroup = new QWidget(chrome.titleBar);
+    dockGroup->setObjectName(QStringLiteral("chatPlacement"));   // app/chat/ChatFullscreen puts its lock first in it
     auto* dockRow = new QHBoxLayout(dockGroup);
     dockRow->setContentsMargins(0, 0, 0, 0);
     dockRow->setSpacing(1);   // .chat-dock-btns gap: 1px

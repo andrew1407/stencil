@@ -1,5 +1,6 @@
 // Clones of the live controls and coord panel for the fullscreen panels. Display only:
 // every interaction relays to the original, whose own change keeps the clone in step.
+import { relayDropdowns, relayPopoverGestures } from './twin.js';
 
 // Each strip's mirror listeners on the live controls, dropped before its next copy is bound.
 const unbinds = new WeakMap();
@@ -36,6 +37,7 @@ export const populateFsControls = (fsControlsPanel) => {
     ownSvgIds(clone);
     fsControlsPanel.appendChild(clone);
     unbinds.set(fsControlsPanel, bindClonedControls(fsControlsPanel, src));
+    relayDropdowns(clone, src);
   }
 };
 
@@ -46,6 +48,7 @@ export const bindClonedControls = (cloneRoot, srcRoot) => {
     if (!cloneEl) return;
     if (cloneEl.tagName === 'BUTTON') {
       cloneEl.addEventListener('click', () => srcEl.click());
+      relayPopoverGestures(cloneEl, srcEl);
       return;
     }
     const kind = cloneEl.tagName === 'SELECT' ? 'select' : cloneEl.type;

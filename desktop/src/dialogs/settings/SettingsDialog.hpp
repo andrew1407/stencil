@@ -112,6 +112,7 @@ namespace stencil::gui {
     QTimer* speedSettle = nullptr;   // the full apply once a dragged or key-held speed rests
     QComboBox* notifyChannel = nullptr;    // toast | system (browser vs-notify-channel)
     QComboBox* pairAccess = nullptr;       // view | edit: a new guest's access (browser vs-pair-access)
+    QCheckBox* fsEdgeReveal = nullptr;     // fullscreen's edge reveals (browser vs-fs-edge-reveal)
     QComboBox* menuBarPlace = nullptr;     // system | window → nativeMenuBar; desktop-only, none on Windows
     QPushButton* selGlow = nullptr;        // selection highlight glow
     QPushButton* hoverRing = nullptr;      // point hover ring

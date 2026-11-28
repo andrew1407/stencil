@@ -20,9 +20,13 @@ namespace stencil::support {
     // off until the drag ends) and any window marked as a tip.
     void holdTips(bool on) {
       if (on) QToolTip::hideText();
-      for (QWidget* top : QApplication::topLevelWidgets()) {
+      // Guarded: hiding one tip can delete another top-level (its dust, its owner) mid-walk (a crash report).
+      QList<QPointer<QWidget>> tops;
+      for (QWidget* top : QApplication::topLevelWidgets()) tops << top;
+      for (const QPointer<QWidget>& top : tops) {
+        if (!top) continue;
         if (top->objectName() == QLatin1String(gui::AppTooltip::OBJECT_NAME))
-          static_cast<gui::AppTooltip*>(top)->holdOff(on);
+          static_cast<gui::AppTooltip*>(top.data())->holdOff(on);
         else if (on && top->isVisible() && top->property(gui::TIP_WINDOW_PROPERTY).toBool())
           top->hide();
       }

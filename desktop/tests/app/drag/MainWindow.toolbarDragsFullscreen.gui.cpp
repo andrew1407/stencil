@@ -13,7 +13,7 @@ class MainWindowGuiTest : public QObject {
   static bool revealRows(MainWindow& win) {
     win.parts.view.toggleFullscreen();
     QTest::qWait(120);
-    const QPoint top = win.mapToGlobal(QPoint(win.width() / 2, 40));
+    const QPoint top = win.mapToGlobal(QPoint(win.width() / 2, stencil::gui::FullscreenController::REVEAL_TOP + 4));
     QCursor::setPos(top);
     if (QCursor::pos() != top) return false;
     win.parts.view.fsHoverTick();
@@ -42,6 +42,32 @@ class MainWindowGuiTest : public QObject {
     stencil::guitest::dropIcon(icon, low);
     QTRY_VERIFY2(seen.seen, "the icon dropped away from the rows opens its dialog");
     QTRY_VERIFY2(!win.fs.barsShown, "after the drop the rows fold away from the pointer");
+  }
+
+  // The chat icon dragged in fullscreen, the chat open beside the rows: tips held off over every top-level window
+  // while some close under the walk (a crash report: holdTips read a window gone mid-walk).
+  void theChatIconDragsInFullscreenWithTheChatOpen() {
+    const auto motion = withMotion();
+    for (bool pinned : {true, false}) {
+      MainWindow win(nullptr, /*restoreLast=*/false);
+      QVERIFY(openLoaded(win) && win.canvas->hasImage());
+      win.acts.chat->setChecked(true);
+      QTRY_VERIFY(win.chatDock->isVisible());
+      settleLayout(&win, 150);
+      if (!revealRows(win)) QSKIP("the pointer cannot be warped here");
+      if (!pinned) if (auto* lock = win.chatDock->findChild<QToolButton*>(QStringLiteral("chatFsLock"))) lock->click();
+      QWidget* icon = win.buttonForAction(win.acts.chat);
+      QVERIFY(icon && icon->isVisible());
+      stencil::guitest::liftIcon(icon);
+      const QPoint mid = win.mapToGlobal(QPoint(win.width() / 2, win.height() / 2));
+      for (int i = 0; i < 6; ++i) {
+        stencil::guitest::iconMouse(icon, QEvent::MouseMove, mid + QPoint(i * 20, i * 10));
+        QTest::qWait(40);
+      }
+      stencil::guitest::dropIcon(icon, mid);
+      QTRY_VERIFY(!stencil::support::anyIconDragActive());
+      QTRY_VERIFY(win.chatDock->isVisible());
+    }
   }
 
   void anIconWhoseRowFoldsUnderTheDragStillDrops() {

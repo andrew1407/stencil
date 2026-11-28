@@ -22,3 +22,5 @@ button:disabled, select:disabled, input:disabled { pointer-events: auto; }
     background: var(--accent-2);
     border-color: var(--accent-2) !important;
 }
+/* A hover the pointer did not end (ui/bindings/pointer/hoverResync.js): nothing takes the pointer until it moves. */
+body.hover-stale * { pointer-events: none !important; }

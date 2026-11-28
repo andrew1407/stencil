@@ -51,6 +51,10 @@ export const visualsModalInner = () => `
                         ${NOTIFY_CHANNEL_LABELS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('')}
                     </select></span>
                 </div>
+                <div class="vs-section">Fullscreen</div>
+                <div class="vs-row"><label for="vs-fs-edge-reveal" data-title="On: hovering an edge brings in the tool rows, the points list and an unpinned chat. Off: nothing comes in, and an open chat stays until you close it">Reveal panels at the edges</label>
+                    <span class="vs-ctrl vs-ctrl-check"><input type="checkbox" id="vs-fs-edge-reveal"></span>
+                </div>
                 <div class="vs-section">Pairing</div>
                 <div class="vs-row"><label for="vs-pair-access" data-title="What a guest you let in may do until you change it on its row · Viewer: looks at and opens the shared projects · Editor: also edits them">New guests join as</label>
                     <span class="vs-ctrl"><select id="vs-pair-access"><option value="view">Viewer</option><option value="edit">Editor</option></select></span>

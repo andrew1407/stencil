@@ -24,6 +24,8 @@ test.describe('extension UI pins', () => {
     extId = ext.extId;
     const sw = await ext.background();
     await sw.evaluate((editorUrl) => new Promise((r) => chrome.storage.sync.set({ editorUrl }, r)), APP_URL);
+    // The default provider is a local Ollama: refused here, so the chat's status dot never reads the desk's own.
+    await context.route(/^http:\/\/(localhost|127\.0\.0\.1):11434\//, (route) => route.abort('connectionrefused'));
     await sleep(500);
   });
 

@@ -29,7 +29,7 @@ namespace stencil::gui {
       }
       return chords;
     }
-    // The popover's motion: the dialog reveal (modalReveal.cpp) ×1.5.
-    constexpr int POPOVER_OPEN_MS = 450, POPOVER_CLOSE_MS = 360;
+    // The popover's motion: the dialog reveal (modalReveal.cpp) ×2.25, so it reads at the browser's pace (user report).
+    constexpr int POPOVER_OPEN_MS = 675, POPOVER_CLOSE_MS = 540;
   }  // namespace
 }  // namespace stencil::gui

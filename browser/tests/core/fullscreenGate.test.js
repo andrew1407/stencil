@@ -62,6 +62,7 @@ test('fullscreen keeps the themed page ground and no frame, image or not (deskto
   assert.match(bodyOf(fs), /border:\s*0 !important/);
   assert.match(bodyOf(fs), /border-radius:\s*0 !important/);
   assert.match(bodyOf(fs), /box-shadow:\s*none !important/);
-  assert.match(bodyOf(flight), /background:\s*var\(--bg-page\)/, 'the leave-flight shrinks out of that same ground');
+  assert.match(bodyOf(flight), /background:\s*var\(--fs-ground, var\(--bg-page\)\)/,
+    'the leave-flight shrinks out of that same ground: the one a skin dressed it in, else the page\'s');
   assert.equal(/fullscreen-mode[^{]*\{[^}]*#000/.test(css), false, 'no black ground is left anywhere in fullscreen');
 });

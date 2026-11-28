@@ -53,7 +53,7 @@ class MainWindowGuiTest : public QObject {
       const int after = horiz ? win.chatDock->width() : win.chatDock->height();
       QVERIFY2(std::abs((after - before) - 40) <= 2,
                qPrintable(QString("%1: %2 -> %3 after a 40px drag").arg(a.name).arg(before).arg(after)));
-      QCOMPARE(win.parts.dockChrome.chatRestoreExtent, after);
+      QCOMPARE(win.parts.dockChrome.chatRestoreExtent[horiz], after);
     }
     // Nothing to grab while it floats — the window frame owns that resize.
     win.chatDock->setFloating(true);

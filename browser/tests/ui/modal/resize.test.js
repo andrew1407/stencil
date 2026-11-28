@@ -87,3 +87,15 @@ test('a window raises its own floor (data-min-w / data-min-h), never under the s
   overlay.dispatch('pointermove', pointer('pointermove', 300, 100));
   assert.equal(box.style.height, '280px', 'the crop window keeps its footer and some picture');
 });
+
+test('a double-click on the edge band gives the window back its own size; inside the box it does nothing', () => {
+  const { box, overlay } = rig();
+  overlay.dispatch('pointerdown', pointer('pointerdown', 498, 250));
+  overlay.dispatch('pointermove', pointer('pointermove', 548, 250));
+  overlay.dispatch('pointerup', pointer('pointerup', 548, 250));
+  overlay.dispatch('dblclick', pointer('dblclick', 300, 250));
+  assert.equal(box.style.width, '450px', 'a double-click inside is the content\'s');
+  overlay.dispatch('dblclick', pointer('dblclick', 498, 250));
+  assert.equal(box.style.width, '');
+  assert.equal(box.dataset.userSized, undefined);
+});

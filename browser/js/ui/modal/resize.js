@@ -116,6 +116,13 @@ export const wireModalResize = (overlay, boxOf) => {
   overlay.addEventListener('pointerup', drop);
   overlay.addEventListener('pointercancel', drop);
   overlay.addEventListener('pointerleave', () => { if (!at) showEdge(boxOf(), ''); });
+  // A double-click on the frame's band gives the window back its own size.
+  overlay.addEventListener('dblclick', (e) => {
+    const box = boxOf();
+    if (!box || !active() || !edgeAt(box.getBoundingClientRect(), e.clientX, e.clientY)) return;
+    e.preventDefault(); e.stopPropagation();
+    reset();
+  }, true);
 
   return { reset };
 };

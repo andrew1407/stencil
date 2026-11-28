@@ -33,6 +33,9 @@ namespace stencil::support::genie {
   SurfaceCover* fillCover(QWidget* surface, QColor fill);
   // The part of `ground` (the window photographed at its device ratio) that lies under the surface.
   SurfaceCover* groundCover(QWidget* surface, QPixmap ground);
+  // All of `host` beside `view` toward `edge` (the room a fullscreen reveal takes from the picture), wearing the part
+  // of `ground` that lies there: one cover over the panel, the chat and the separators between them.
+  SurfaceCover* besideCover(QWidget* host, QWidget* view, Qt::DockWidgetArea edge, QPixmap ground);
   // `shot` held to `edge` of the surface at its own size: a docked chat as it stands while its space slides.
   SurfaceCover* edgeCover(QWidget* surface, QPixmap shot, Qt::DockWidgetArea edge);
 

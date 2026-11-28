@@ -34,10 +34,13 @@ int main(int argc, char** argv) {
   // ── Toolbars, while hidden: only the reveal band opens them.
   {
     FullscreenController fs;
-    const int inBand = (FullscreenController::REVEAL_TOP + FullscreenController::REVEAL_BOTTOM) / 2;
+    const int inBand = FullscreenController::REVEAL_TOP + FullscreenController::TOP_REVEAL_PX / 2;
     check(fs.wantBars(QPoint(600, inBand), 0), "the cursor in the top band reveals the rows");
-    check(!fs.wantBars(QPoint(600, FullscreenController::REVEAL_BOTTOM + 40), 0),
-          "below the band, the rows stay away");
+    check(!fs.wantBars(QPoint(600, FullscreenController::REVEAL_TOP + FullscreenController::TOP_REVEAL_PX), 0),
+          "past the band, the rows stay away");
+    check(fs.wantBars(QPoint(600, 4), 0, false, INT_MIN, INT_MAX, 0), "the in-window kind's band starts at the edge");
+    check(!fs.wantBars(QPoint(600, 100), 0, false, INT_MIN, INT_MAX, 300), "over a chat pinned on top, nothing reveals");
+    check(fs.wantBars(QPoint(600, 305), 0, false, INT_MIN, INT_MAX, 300), "the band starts at the chat's foot");
     check(!fs.wantBars(QPoint(600, 400), 0), "mid-canvas never reveals the rows");
 #ifdef Q_OS_MACOS
     check(!fs.wantBars(QPoint(600, 4), 0), "macOS leaves the system menu bar's strip alone");
@@ -48,6 +51,9 @@ int main(int argc, char** argv) {
     check(!fs.wantBars(QPoint(1100, inBand), 0, true), "over the panel, the band does not reveal the rows");
     fs.barsShown = true;
     check(fs.wantBars(QPoint(1100, inBand), 0, true), "rows already shown stay by their keep-zone alone");
+    // Below a pinned top chat, rows not laid out yet (bottom 0) keep a pointer at the chat's foot (user report: flapping).
+    check(fs.wantBars(QPoint(600, 324), 0, false, INT_MIN, INT_MAX, 320), "the keep zone starts at the chat's foot");
+    check(!fs.wantBars(QPoint(600, 320 + 150), 0, false, INT_MIN, INT_MAX, 320), "and ends 150px below it");
   }
 
   // ── Toolbars, once shown: the wider keep-zone holds them, which is the anti-flicker
@@ -59,19 +65,44 @@ int main(int argc, char** argv) {
     check(!fs.wantBars(QPoint(600, 300), 200), "clear of the rows and their grace, they close");
     check(fs.wantBars(QPoint(600, 140), 0), "unmeasurable rows still keep the 150px floor");
     // The zone a shown set keeps is never narrower than the band that opened it.
-    check(fs.wantBars(QPoint(600, FullscreenController::REVEAL_BOTTOM - 1), 0),
+    check(fs.wantBars(QPoint(600, FullscreenController::REVEAL_TOP + FullscreenController::TOP_REVEAL_PX - 1), 0),
           "anything inside the reveal band also keeps them open");
   }
 
   // ── The panel: a generous strip opens it, then the splitter-drag allowance holds it.
   {
     FullscreenController fs;
-    check(fs.wantPanel(QPoint(1199, 400), win, 0), "the right edge reveals the panel");
-    check(!fs.wantPanel(QPoint(1160, 400), win, 0), "40px in is already too far from the edge");
+    check(fs.wantPanel(QPoint(1195, 400), win, 0), "the right edge's 10px band reveals the panel");
+    check(!fs.wantPanel(QPoint(1185, 400), win, 0), "15px in is already too far from the edge");
+    check(!fs.wantPanel(QPoint(1000, 400), win, 0, 860, true), "a chat beside the panel never reveals it");
     fs.panelShown = true;
     check(fs.wantPanel(QPoint(700, 400), win, 405), "dragging the splitter inward keeps it open");
     check(!fs.wantPanel(QPoint(600, 400), win, 405), "past its width + grace, it hides again");
     check(fs.wantPanel(QPoint(900, 400), win, 0), "a third of the window is the narrow-panel floor");
+    check(!fs.wantPanel(QPoint(1000, 400), win, 405, 860), "past the panel's own edge, onto the chat, it would hide");
+    check(fs.wantPanel(QPoint(1000, 400), win, 405, 860, true), "…but the pointer on the chat beside it holds it");
+  }
+
+  // ── An unpinned chat: with the rows on top, with the panel on the right, alone at the left and bottom.
+  {
+    using stencil::gui::FsChat;
+    FsChat c;
+    c.pinned = false;
+    c.side = FsChat::Side::TOP;
+    check(FullscreenController::wantChat(QPoint(600, 4), win, c, true, false), "on top it comes with the rows");
+    check(!FullscreenController::wantChat(QPoint(600, 4), win, c, false, true), "and goes with them");
+    c.side = FsChat::Side::RIGHT;
+    check(FullscreenController::wantChat(QPoint(1195, 400), win, c, false, true), "on the right, with the panel");
+    c.side = FsChat::Side::LEFT;
+    check(FullscreenController::wantChat(QPoint(5, 400), win, c, false, false), "the left edge's band brings it");
+    check(!FullscreenController::wantChat(QPoint(40, 400), win, c, false, false), "40px in does not");
+    c.shown = true;
+    c.rect = QRect(0, 0, 340, 800);
+    check(FullscreenController::wantChat(QPoint(300, 400), win, c, false, false), "shown, the pointer on it keeps it");
+    check(!FullscreenController::wantChat(QPoint(400, 400), win, c, false, false), "off it, it goes");
+    c.side = FsChat::Side::BOTTOM;
+    c.shown = false;
+    check(FullscreenController::wantChat(QPoint(600, 795), win, c, false, false), "the bottom edge's band brings it");
   }
 
   // ── A cursor outside the window is not a "left the zone" verdict.

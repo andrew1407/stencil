@@ -8,6 +8,7 @@
 #include "theme.hpp"
 #include "Notifications.hpp"
 #include "SelectionPanel.hpp"
+#include "windowMotion.hpp"   // chatOpenExtent
 #include "../../support/dockGrip.hpp"
 #include "iconMotionTypes.hpp"
 #include "ChatDock.hpp"
@@ -68,6 +69,11 @@ namespace stencil::gui {
           w.editor->resizeDocks({w.selPanel}, {width}, Qt::Horizontal);
         },
         {});
+    panelGrip->setResetHandler([this] {
+      if (!w.selPanel) return;
+      w.panelSlide.restoreWidth = w.panelSlide.DEFAULT_WIDTH;
+      w.editor->resizeDocks({w.selPanel}, {w.panelSlide.DEFAULT_WIDTH}, Qt::Horizontal);
+    });
     panelGrip->hide();
     // The chat dock's resize edge (browser .chat-resizer), same trick.
     chatEdge = new DockEdgeOverlay(&w);
@@ -95,9 +101,16 @@ namespace stencil::gui {
                            : a == Qt::TopDockWidgetArea  ? d.y() : -d.y();
           const int extent = qMax(1, chatEdgeStart + travel);
           w.resizeDocks({w.chatDock}, {extent}, horiz ? Qt::Horizontal : Qt::Vertical);
-          chatRestoreExtent = extent;   // the size it reopens at; the layout applies it a beat later
+          chatRestoreExtent[horiz] = extent;   // the layout applies it a beat later
         },
         {});
+    chatEdge->setResetHandler([this] {
+      if (!w.chatDock) return;
+      const Qt::DockWidgetArea a = w.dockWidgetArea(w.chatDock);
+      const bool horiz = a == Qt::LeftDockWidgetArea || a == Qt::RightDockWidgetArea;
+      chatRestoreExtent[horiz] = 0;   // forgotten: it reopens at the default too
+      w.resizeDocks({w.chatDock}, {chatOpenExtent(0, horiz)}, horiz ? Qt::Horizontal : Qt::Vertical);
+    });
     w.spinControlsPill(false);   // seed the pill's angle from the current toolbar state
     updatePanelReopenButton();
   }
@@ -107,8 +120,9 @@ namespace stencil::gui {
   void DockChrome::positionPanelGrip() {
     if (!panelGrip || !w.selPanel) return;
     const Qt::DockWidgetArea area = w.editor->dockWidgetArea(w.selPanel);
+    // Never ahead of the panel: not while its motes or its pour still stand for it (it showed first, alone).
     const bool on = !w.selPanel->isHidden() && !w.selPanel->isFloating() && !w.panelSlide.anim && !w.showCovered
-                    && (area == Qt::RightDockWidgetArea || area == Qt::LeftDockWidgetArea);
+                    && !panelVeil && !panelCover && (area == Qt::RightDockWidgetArea || area == Qt::LeftDockWidgetArea);
     panelGrip->setVisible(on);
     if (!on) {
       panelGrip->setHot(false);

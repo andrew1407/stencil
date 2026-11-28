@@ -12,6 +12,7 @@ namespace stencil::gui {
     explicit WindowAssembly(MainWindow& w) : w(w) {}
 
     void setupCanvasArea();
+    void holdPictureUnderReveals();
     void installWindowFilters();
     void setupDocks();
     void setupChatDock();
@@ -20,6 +21,7 @@ namespace stencil::gui {
     void setupPageAndZoomControls();
     void setupSyncControllers();
     void setupChatShare();
+    void setupChatFullscreen();
     void wireSignals();
     void wireLineRows();
     void restorePersistedState(bool restoreLast);

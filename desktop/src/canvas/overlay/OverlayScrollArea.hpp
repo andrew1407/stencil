@@ -10,6 +10,8 @@
 #include <QScrollArea>
 #include <QScrollBar>
 
+#include <functional>
+
 namespace stencil::gui {
 
   class OverlayScrollArea : public QScrollArea {
@@ -30,6 +32,12 @@ namespace stencil::gui {
     // The visible, floating bar for an axis. horizontalScrollBar()/verticalScrollBar() stay
     // the model (value/range); these are what the user hovers and drags.
     QScrollBar* overlayBar(Qt::Orientation o) const { return o == Qt::Vertical ? vBar : hBar; }
+    // While `over()` holds (fullscreen's rows, panel or unpinned chat in over the canvas), the picture keeps the place
+    // it had in the view they took room from, as the browser's overlays leave it (it jumped by their size).
+    void setHeldUnder(std::function<bool()> over) { heldUnder = std::move(over); }
+    // Where the picture rests, read now while nothing is over it: a move with no resize (a chat docked on top) left
+    // the last relayout's place stale, and the first reveal held the picture there, a little off (user report).
+    void noteRest() { if (viewport() && (!heldUnder || !heldUnder())) rest = QRect(viewport()->mapToGlobal(QPoint(0, 0)), viewport()->size()); }
 
     // Recomputes bar visibility/geometry. Range changes and area resizes call it themselves;
     // MainWindow also calls it after a zoom (revealCanvasScrollbars) as a backstop.
@@ -48,6 +56,7 @@ namespace stencil::gui {
       hBar->setVisible(showH);
       vBar->raise();
       hBar->raise();
+      holdPicture();
     }
 
    protected:
@@ -60,6 +69,18 @@ namespace stencil::gui {
     }
 
    private:
+    void holdPicture() {
+      QWidget* w = widget();
+      if (!w || !viewport()) return;
+      const QRect vp(viewport()->mapToGlobal(QPoint(0, 0)), viewport()->size());
+      if (!heldUnder || !heldUnder()) { rest = vp; return; }
+      if (rest.isEmpty()) return;
+      const QPoint origin = viewport()->mapFromGlobal(rest.topLeft()), was = w->pos();
+      const int x = w->width() <= rest.width() ? origin.x() + (rest.width() - w->width()) / 2 : was.x() - (vp.left() - rest.left());
+      const int y = w->height() <= rest.height() ? origin.y() + (rest.height() - w->height()) / 2 : was.y() - (vp.top() - rest.top());
+      if (QPoint(x, y) != was) w->move(x, y);
+    }
+
     // A widget not locked to a size (the empty canvas; an image fixes it) takes its baseSize but never
     // more than the view, so a short view shows it whole instead of scrolling to the rest of it.
     void fitLooseWidget() {
@@ -87,6 +108,8 @@ namespace stencil::gui {
 
     QScrollBar* vBar = nullptr;
     QScrollBar* hBar = nullptr;
+    std::function<bool()> heldUnder;
+    QRect rest;   // the view (GLOBAL) as it stood with nothing over it
   };
 
 }  // namespace stencil::gui

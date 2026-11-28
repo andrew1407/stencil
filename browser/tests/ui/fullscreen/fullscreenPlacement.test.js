@@ -112,3 +112,13 @@ test('the stylesheet shifts the list and its handle by --fs-dock-right, the hand
   assert.match(css, /#fs-points-panel \{[^}]*right: var\(--fs-dock-right, 0px\);/);
   assert.match(css, /#fs-panel-resizer \{[^}]*right: calc\(clamp\(240px, var\(--coord-panel-width, var\(--coord-panel-default\)\), 86vw\) \+ var\(--fs-dock-right, 0px\)\);/);
 });
+
+test('the top band and the strip hold the window\'s top while the canvas glides in from the page', (t) => {
+  const { doc } = placementDom(t, () => null);
+  doc.register('canvas-viewport', createStubElement('div', {
+    getBoundingClientRect: () => ({ left: 20, right: 1287, top: 326, bottom: 826, width: 1267, height: 500 }),
+  }));
+  syncFsTriggers();
+  assert.equal(doc.getElementById('fs-top-trigger').style.top, '0px', 'a band riding the entrance swept the resting pointer');
+  assert.equal(doc.getElementById('fs-controls-panel').style.top, '', 'and the strip formed mid-screen');
+});

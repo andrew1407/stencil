@@ -1,4 +1,5 @@
 #include "MainWindow.hpp"
+#include "ChatFullscreen.hpp"
 #include "../../support/console/consolePace.hpp"
 #include "ModalBackdrop.hpp"
 #include "ChatSessionController.hpp"
@@ -123,6 +124,8 @@ namespace stencil::gui {
     if (collapse) parts.popoverGestures.collapseToOneWindow();
     if (spread) parts.popoverGestures.setWindowsSideBySide(true);
     if (motionMoved) support::clearMotionOverride();
+    if (fs.chat) fs.chat->sync();   // the edges turned off: no lock, and an unpinned chat comes back to stay
+    if (fs.active) parts.view.fsHoverTick();
     if (notify) {
       const NotifyChannel channel = notifyChannelFromKey(s.notifyChannel);
       notify->setChannel(channel);

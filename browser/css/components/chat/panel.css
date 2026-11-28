@@ -76,6 +76,14 @@ stencil-chat-panel.chat-dock-float  { border-radius: 10px; }
 .chat-retry-cta { border: 1px solid transparent; }
 .chat-retry-cta:hover { background: transparent; border-color: var(--text-muted); color: var(--text-muted); }
 .chat-dock-btns { display: inline-flex; gap: 1px; flex: 0 0 auto; }
+/* The fullscreen pin (js/ui/chat/fsLock.js) is a fullscreen control: unpinned, its shackle stands open. */
+body:not(.fullscreen-mode) .chat-fs-lock { display: none; }
+.chat-fs-lock[aria-pressed="false"] .ic-shackle { transform: translateY(-3px); }
+/* Unpinned in fullscreen it lies over the canvas and is away, never under the pointer, until its
+   edge band brings it in (js/ui/fullscreen/zones.js) — with the strip on top, with the list on the right. */
+body.fullscreen-mode stencil-chat-panel.chat-fs-autohide:not(.fs-panel-visible) { opacity: 0; pointer-events: none; animation: none !important; }
+/* On its way out it is no longer under the pointer: a hover over where it was brought it straight back. */
+body.fullscreen-mode stencil-chat-panel.chat-fs-autohide.fs-panel-leaving { pointer-events: none; }
 .chat-dock-btn-active, .chat-hbtn.chat-dock-btn-active { color: var(--accent); background: var(--bg-container); }
 /* Disabled ghost buttons follow the app's disabled palette. */
 .chat-hbtn:disabled {

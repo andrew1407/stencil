@@ -9,7 +9,7 @@
       QMainWindow::separator { background: %WC_FACE%; width: %SEP_W%px; height: 1px; }
       QMainWindow#stencilWindow::separator { width: %CHAT_GAP%px; height: %CHAT_GAP%px; }
       /* A covered chat slide carries the gap in its own extent, so it slides from 0 (DockChrome::setChatGapless). */
-      QMainWindow#stencilWindow[chatGapless="true"]::separator { width: 0px; height: 0px; }
+      QMainWindow#stencilWindow[chatGapless="true"]::separator, QMainWindow#stencilWindow[fsWindow="true"]::separator { width: 0px; height: 0px; }
       QMainWindow[fsEditor="true"], QMainWindow[fsEditor="true"]::separator { background: %WC_DESKTOP%; }
       QToolBar { background: %WC_FACE%; border: 0; border-bottom: 1px solid %WC_SHADOW%; }
       QToolBar::separator { background: %WC_SHADOW%; border-radius: 0; border-right: 1px solid %WC_HILIGHT%; }

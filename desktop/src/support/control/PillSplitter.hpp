@@ -70,6 +70,8 @@ namespace stencil::gui {
       animateTo(1.0);
       QSplitterHandle::mousePressEvent(e);
     }
+    // A double-click gives the composer back its first height (browser .chat-input-sizer dblclick).
+    void mouseDoubleClickEvent(QMouseEvent* e) override;
     void mouseReleaseEvent(QMouseEvent* e) override {
       dragging = false;
       const bool stillOver = rect().contains(e->position().toPoint());
@@ -156,7 +158,20 @@ namespace stencil::gui {
           static_cast<PillSplitterHandle*>(h)->setPillColors(rest, accent);
     }
 
+    // The last pane back at the height it first showed at, the rest to the panes above it.
+    void resetSizes() {
+      QList<int> now = sizes();
+      if (now.size() < 2 || firstLast <= 0) return;
+      now.first() += now.last() - firstLast;   // the total stays: the first pane takes what the last gives up
+      now.last() = firstLast;
+      setSizes(now);
+    }
+
    protected:
+    void showEvent(QShowEvent* e) override {
+      QSplitter::showEvent(e);
+      if (firstLast <= 0 && count() > 1) firstLast = sizes().last();
+    }
     QSplitterHandle* createHandle() override {
       auto* h = new PillSplitterHandle(orientation(), this);
       if (rest.isValid()) h->setPillColors(rest, accent);
@@ -167,6 +182,12 @@ namespace stencil::gui {
    private:
     QPointer<QWidget> ref;
     QColor rest, accent;
+    int firstLast = 0;   // the last pane's height when the splitter first showed: its default
   };
+
+  inline void PillSplitterHandle::mouseDoubleClickEvent(QMouseEvent* e) {
+    static_cast<PillSplitter*>(splitter())->resetSizes();   // every handle comes from PillSplitter::createHandle
+    e->accept();
+  }
 
 }  // namespace stencil::gui

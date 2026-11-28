@@ -1,0 +1,85 @@
+// MainWindow GUI e2e — Fullscreen reveals against the picture and their own exits: a band hovered while a surface
+// still leaves brings nothing back until it has gone, and the first reveal holds the picture where it is now.
+// Browser twin: browser/tests/ui/fullscreen/panelExit.test.js. Shared ground is in MainWindow.gui.hpp.
+#include "../../MainWindow.gui.hpp"
+#include "windowMotion.hpp"
+
+class MainWindowGuiTest : public QObject {
+  Q_OBJECT
+
+ private:
+  // The chat open and docked at `area`, then fullscreen in the window; false where the pointer cannot be warped.
+  static bool enter(MainWindow& win, Qt::DockWidgetArea area) {
+    win.resize(1200, 800);
+    win.show();
+    if (!QTest::qWaitForWindowExposed(&win)) return false;
+    win.acts.chat->setChecked(true);
+    if (!QTest::qWaitFor([&win] { return win.chatDock->isVisible(); }, 2000)) return false;
+    win.parts.dockChrome.dockChatTo(area);
+    QTest::qWait(400);
+    const QPoint mid = win.mapToGlobal(QPoint(win.width() / 2, win.height() / 2));
+    QCursor::setPos(mid);
+    if (QCursor::pos() != mid) return false;
+    win.parts.view.toggleFullscreenKind(/*inWindow=*/true);
+    QTest::qWait(300);
+    return win.fs.active;
+  }
+
+ private slots:
+  void initTestCase() { prepareGuiTestCase(); }
+
+  // A surface leaving is out of reach until its exit has played: its band hovered mid-way, it blinked in and went.
+  void aBandHoveredMidExitBringsNothingBackUntilItHasGone() {
+    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
+    qunsetenv("STENCIL_NO_ANIM");   // the exit's length is the motion's
+    MainWindow win(nullptr, false);
+    win.resize(1200, 800);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    win.parts.view.toggleFullscreenKind(true);
+    QTRY_VERIFY(win.fs.active);
+    const auto at = [&win](QPoint p) { win.fs.pointer = win.mapToGlobal(p); win.parts.view.fsHoverTick(); };
+    const QPoint mid(win.width() / 2, win.height() / 2);
+    for (const QPoint band : {QPoint(win.width() / 2, 3), QPoint(win.width() - 3, win.height() / 2)}) {
+      const auto up = [&win, band] { return band.y() == 3 ? win.fs.barsShown : win.fs.panelShown; };
+      at(band);
+      QVERIFY(up());
+      QTest::qWait(700);
+      at(mid);
+      at(band);
+      QVERIFY2(!up(), "called back mid-exit");
+      QTest::qWait(stencil::gui::foldOutMs(band.y() == 3) + 100);
+      QTRY_VERIFY2((at(band), up()), "the band brings it once the exit has played");
+      QTest::qWait(700);
+      at(mid);
+      QTest::qWait(stencil::gui::foldOutMs(band.y() == 3) + 100);
+    }
+    win.fs.pointer.reset();
+    qputenv("STENCIL_NO_ANIM", noAnim);
+  }
+
+  // The view moved with no resize (a chat docked on top, its gap gone) between relayouts: the first reveal held the
+  // picture at the old place, a little off (user report). Read where it rests at each move instead.
+  void theFirstRevealHoldsThePictureWhereItIsNow() {
+    MainWindow win(nullptr, false);
+    QVERIFY(openLoaded(win));
+    if (!enter(win, Qt::TopDockWidgetArea)) QSKIP("the pointer cannot be warped here");
+    const auto at = [&win] { return win.canvas->mapTo(&win, QPoint(0, 0)); };
+    win.centralLayout->setContentsMargins(0, 0, 0, 10);
+    QTest::qWait(300);
+    win.centralLayout->setContentsMargins(0, 10, 0, 0);   // down 10px, the same size: no resize reaches the view
+    QTest::qWait(300);
+    const QPoint rest = at();
+    const int foot = win.chatDock->mapTo(&win, QPoint(0, win.chatDock->height())).y();
+    win.fs.pointer = win.mapToGlobal(QPoint(win.width() / 2, foot + 4));
+    win.parts.view.fsHoverTick();
+    QTRY_VERIFY(win.fs.barsShown);
+    QTest::qWait(300);
+    QVERIFY2((at() - rest).manhattanLength() <= 2, qPrintable(QStringLiteral("the picture moved from %1,%2 to %3,%4")
+                                                                .arg(rest.x()).arg(rest.y()).arg(at().x()).arg(at().y())));
+    win.fs.pointer.reset();
+  }
+};
+
+QTEST_MAIN(MainWindowGuiTest)
+#include "MainWindow.fullscreenReveals.gui.moc"
