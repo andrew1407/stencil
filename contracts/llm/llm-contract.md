@@ -132,7 +132,8 @@ executors and the one native rule (`cropAspectFold`). What every entry shares:
   (`core::cropChange`); `formula` is re-validated by the core formula engine before use; `frame`
   needs a video input, else a plan-level error; `pageFit` sets how pixels map onto the page
   (`common/config/constants.json` `PAGE_FIT`; `anchor` only with a place fit, absent = keep the
-  current one) and changes the page readouts only, never a pixel or an edit; `image`/`save` are §2.1. `undo`/`redo`/`reset`
+  current one) and changes the page readouts only, never an edit (on an editor, a crop still at its
+  load default follows it: stc §3); `image`/`save` are §2.1. `undo`/`redo`/`reset`
   step the surface's OWN edit history where one exists (one step is one HISTORY entry, finer than
   one chat action); editors have no single reset control, so `reset` is unknown there, skipped
   per §1.

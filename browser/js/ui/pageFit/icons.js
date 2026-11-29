@@ -14,8 +14,6 @@ const svg = (cls, body) =>
 // on each side (3 on, 2 off from 1.5 before the top-left), drawn clockwise one after another.
 export const CROP_DASH = '3 2';
 const CROP_CORNERS = [[3, 3], [13, 3], [13, 13], [3, 13], [3, 3]];
-// A 5 × 5 inner square's dash: 8 even periods round its 20-unit perimeter.
-export const INNER_DASH = '1.5 1';
 // One arrow shaft, the centre (8,8) out to (5.5,10.5) or (10.5,5.5): 2.5·√2.
 export const FIT_SHAFT_LEN = 3.6;
 export const PAGE_RECTS = Object.freeze({
@@ -44,7 +42,7 @@ const cropDash = (i) =>
   `<path class="pf-dash" style="--i:${i}" d="${cropDashPath(i)}" pathLength="1" stroke-dasharray="1 1"/>`;
 
 const rect = ({ x, y, w, h }, extra = '') => `<rect${extra} x="${x}" y="${y}" width="${w}" height="${h}"/>`;
-const inner = (x, y) => rect({ x, y, w: 5, h: 5 }, ` class="pf-inner" stroke-dasharray="${INNER_DASH}"`);
+const inner = (x, y) => rect({ x, y, w: 5, h: 5 }, ` class="pf-inner"`);
 const shaft = (to) => `<path class="pf-shaft" d="M8 8 L${to}" stroke-dasharray="${FIT_SHAFT_LEN}"/>`;
 const ARROWS = shaft('5.5 10.5') + shaft('10.5 5.5') +
   '<path class="pf-head" d="M5.5 8.3 V10.5 H7.7"/><path class="pf-head" d="M8.3 5.5 H10.5 V7.7"/>';

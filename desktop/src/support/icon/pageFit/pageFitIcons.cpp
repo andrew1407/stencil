@@ -21,7 +21,7 @@ namespace stencil::support {
       double ms;
       Painter paint;
     };
-    constexpr double DRAW_MS = 600, ARROW_MS = 450, SHAKE_MS = 600;
+    constexpr double DRAW_MS = 267, ARROW_MS = 450, SHAKE_MS = 600;
     constexpr double CENTER_MS = SHAKE_MS * 1.5, TRAVEL_MS = 675;   // the anchors play 1.5× slower
     constexpr GlyphRow ROWS[] = {
         {"crop", DRAW_MS, [](QPainter& p, const QString&, double t) { pfpaint::paintCrop(p, t); }},
@@ -96,11 +96,13 @@ namespace stencil::support {
   }
 
   void installPageFitGlyphs(gui::SearchComboBox* combo) {
+    constexpr int FACE_PX = 21;   // the face glyph 1.3× the rows' 16, as the browser trigger's
     const QColor ink = combo->palette().color(QPalette::Text);
     for (int i = 0; i < combo->count(); ++i)
-      combo->setItemIcon(i, pageFitIconFrame(combo->itemData(i).toString(), ink));
+      combo->setItemIcon(i, pageFitIconFrame(combo->itemData(i).toString(), ink, 1e9, FACE_PX));
+    combo->setIconSize(QSize(FACE_PX, FACE_PX));
     combo->setListDelegate(new MotionIconDelegate(combo->popupList(), combo, pageFitGlyphs()));
-    new MotionIconFace(combo, pageFitGlyphs());
+    new MotionIconFace(combo, pageFitGlyphs(), FACE_PX);
     combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     combo->setMinimumContentsLength(0);
     combo->setSizePolicy(QSizePolicy::Fixed, combo->sizePolicy().verticalPolicy());

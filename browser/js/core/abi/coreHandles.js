@@ -81,15 +81,15 @@ const holdDrawClass = (mod) => {
   };
 };
 
-// Snapshots cross as the flat (nums, text) pair from linesCodec.js, in both directions; a
-// memento's view as [x, y, width, height, quarters, mirrored] beside it (width 0 = no crop yet).
+// Snapshots cross as the flat (nums, text) pair from linesCodec.js, in both directions; a memento's
+// view as [x, y, width, height, quarters, mirrored] (width 0 = no crop yet), its filter and fit as strings.
 const historyClass = (mod) => {
   const NUM = 'number', STR = 'string';
   const c = {
     create: mod.cwrap('stencil_history_create', NUM, []),
     destroy: mod.cwrap('stencil_history_destroy', null, [NUM]),
-    reset: mod.cwrap('stencil_history_resetMemento', null, [NUM, NUM, NUM, NUM, NUM, NUM, NUM, NUM, STR, STR]),
-    push: mod.cwrap('stencil_history_pushMemento', null, [NUM, NUM, NUM, NUM, NUM, NUM, STR, STR]),
+    reset: mod.cwrap('stencil_history_resetMemento', null, [NUM, NUM, NUM, NUM, NUM, NUM, NUM, NUM, STR, STR, STR]),
+    push: mod.cwrap('stencil_history_pushMemento', null, [NUM, NUM, NUM, NUM, NUM, NUM, STR, STR, STR]),
     canUndo: mod.cwrap('stencil_history_canUndo', NUM, [NUM]),
     canRedo: mod.cwrap('stencil_history_canRedo', NUM, [NUM]),
     step: mod.cwrap('stencil_history_step', NUM, [NUM]),
@@ -116,7 +116,8 @@ const historyClass = (mod) => {
         new Float64Array(mod.HEAPF64.buffer, viewPtr, 6).set([...view, snapshot.rotationQuarters ?? 0, snapshot.mirrored ? 1 : 0]);
       }
       return use(numsPtr, nums.length, textPtr, text.length, viewPtr,
-        isMemento ? (snapshot.filter ?? '') : '', isMemento ? (snapshot.filterColor ?? '') : '');
+        isMemento ? (snapshot.filter ?? '') : '', isMemento ? (snapshot.filterColor ?? '') : '',
+        isMemento ? (snapshot.pageFit ?? '') : '');
     } finally {
       mod._free(numsPtr);
       mod._free(textPtr);
@@ -175,9 +176,7 @@ const historyClass = (mod) => {
         if (!c.readView(this.#handle, viewPtr)) return lines;
         const [x, y, width, height, rotationQuarters, mirrored] = new Float64Array(mod.HEAPF64.buffer, viewPtr, 6);
         const m = { lines, cropRect: width > 0 ? { x, y, width, height } : null, rotationQuarters, mirrored: mirrored === 1 };
-        const filter = c.readFilter(this.#handle, 0), filterColor = c.readFilter(this.#handle, 1);
-        if (filter) m.filter = filter;
-        if (filterColor) m.filterColor = filterColor;
+        ['filter', 'filterColor', 'pageFit'].forEach((k, i) => { const v = c.readFilter(this.#handle, i); if (v) m[k] = v; });
         return m;
       } finally {
         mod._free(numsPtr);

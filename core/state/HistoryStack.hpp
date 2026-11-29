@@ -21,6 +21,7 @@ namespace stencil::core {
     bool mirrored = false;  // the original is mirrored left-right before the turn
     std::string filter;
     std::string filterColor;
+    std::string pageFit;  // the fit the crop was framed for; "" = leave the crop as it is
   };
 
   template <typename Snapshot>

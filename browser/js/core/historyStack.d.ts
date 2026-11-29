@@ -18,6 +18,8 @@ export interface EditorMemento {
   /** Absent or '' on a step that leaves the filter as it is. */
   filter?: string;
   filterColor?: string;
+  /** The page fit the crop was framed for; a restore re-frames it to the fit on screen. */
+  pageFit?: string;
 }
 
 export type Snapshot = Partial<CodecLine>[] | EditorMemento;
@@ -25,7 +27,7 @@ export type Snapshot = Partial<CodecLine>[] | EditorMemento;
 /** What a memento is read from: the app's own fields (its filter is `imageFilter`). */
 export interface MementoSource {
   lines: Partial<CodecLine>[]; cropRect: CropRect | null; rotationQuarters: number; mirrored?: boolean;
-  imageFilter?: string; filterColor?: string;
+  imageFilter?: string; filterColor?: string; pageFit?: string;
 }
 
 export declare const editorMemento: (app: MementoSource) => EditorMemento;

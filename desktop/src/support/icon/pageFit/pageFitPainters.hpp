@@ -83,19 +83,17 @@ namespace stencil::support::pfpaint {
 
   inline void paintPlace(QPainter& p, const QRectF& page, double t) {
     p.drawRect(page);
-    dashed(p, 1.5, 1);
     p.drawRect(QRectF(5.5 + shake(t), 5.5, 5, 5));
   }
 
   // The 5-unit square 1.5 in from the 12-unit frame at its share of the 4 units left over;
-  // the centre shakes, the rest travel in from the centre (pfAnchor).
+  // the centre shakes eased out (pfSettle: a swing at each t = 1 − √(1 − k/6)), the rest travel in (pfAnchor).
   inline void paintAnchor(QPainter& p, const QString& key, double t) {
     p.drawRect(QRectF(2, 2, 12, 12));
-    dashed(p, 1.5, 1);
     const auto share = model::pageAnchorShare(key);
     const QPointF rest(3.5 + 4 * share.first, 3.5 + 4 * share.second), mid(5.5, 5.5);
     const QPointF at = model::pageAnchorOf(key) == core::PageAnchor::CENTER
-        ? mid + QPointF(shake(t), 0)
+        ? mid + QPointF(t >= 1 ? 0 : shake(1 - (1 - t) * (1 - t)), 0)
         : mid + (rest - mid) * (t >= 1 ? 1 : mmOut(t));
     p.drawRect(QRectF(at, QSizeF(5, 5)));
   }

@@ -174,8 +174,8 @@ export class EditingBase {
     }
   }
 
-// A step's lines, and — for a memento — the crop, turn and filter it was taken on: the view
-// re-derived from the original without a decode, the filter set as the toolbar sets it.
+// A step's lines, and — for a memento — the crop, turn and filter it was taken on (no decode), its
+// default crop re-framed to the fit on screen, since a fit is not an edit.
   restoreHistoryStep(step) {
     const m = Array.isArray(step) ? { lines: step } : step;
     this.strokeFx.cancel();     // the snapshot's points are not the ones in the air
@@ -185,7 +185,9 @@ export class EditingBase {
     this.listHoverLineIdx = -1;
     if (m.filter && !sameFilter(m, this))
       this.settings.setFilter({ filter: m.filter, filterColor: m.filterColor || undefined }, { history: false });
-    if (this.imageModel.restoreView(m)) this.imageModel.settleView();
+    const moved = this.imageModel.restoreView(m);
+    const refit = !!m.pageFit && m.pageFit !== this.pageFit && this.imageModel.reframe(m.pageFit);
+    if (moved || refit) this.imageModel.settleView();
   }
 
 // `color` is a status token every call site picks; it selects the toast kind.

@@ -196,6 +196,7 @@ stencil_headless_test(stencil_canvashistory_headless
     src/support/genie/GenieGhost.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/canvas/canvasHistory.headless.cpp tests/canvas/canvasHistoryFilter.headless.cpp
+    tests/canvas/canvasHistoryFit.headless.cpp
     ${STENCIL_CANVAS_SOURCES} src/canvas/overlay/IdleCard.cpp
     ${STENCIL_THEME_SOURCES} resources/app.qrc
   LIBS stencil_core Qt6::Widgets)

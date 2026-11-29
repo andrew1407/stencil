@@ -85,7 +85,7 @@ namespace stencil::support {
   // The combo FACE's glyph: once when the value changes (browser .mm-play) and on hover.
   class MotionIconFace : public QObject {
    public:
-    explicit MotionIconFace(QComboBox* combo, const GlyphSet& glyphs = motionGlyphs());
+    explicit MotionIconFace(QComboBox* combo, const GlyphSet& glyphs = motionGlyphs(), int px = MOTION_ICON_PX);
     void play();
 
     void reink();
@@ -97,6 +97,7 @@ namespace stencil::support {
     void frame();
     QComboBox* combo;
     GlyphSet glyphs;
+    int px;            // the face glyph's side
     QColor inked;      // the ink the rows' glyphs were last drawn in
     QElapsedTimer clock;
     double scale = 1.0;   // motionScale() when this play began

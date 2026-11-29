@@ -3,7 +3,6 @@
 export declare const CROP_DASH: string;
 /** The `i`-th (0–7) dash of the crop square as a path, clockwise from the top-left. */
 export declare const cropDashPath: (i: number) => string;
-export declare const INNER_DASH: string;
 export declare const FIT_SHAFT_LEN: number;
 export declare const PAGE_RECTS: Readonly<Record<'portrait' | 'landscape', { x: number; y: number; w: number; h: number }>>;
 /** The inner square's top-left for an anchor (unknown = centre). */

@@ -1,5 +1,5 @@
-// MainWindow GUI e2e — Page fit: the Edit row's two combos, the crop button they hide, and every
-// page number they re-map (crop as before, a fit stretching per axis, a place at its anchor).
+// MainWindow GUI e2e — Page fit: the Edit row's two combos, the crop button they hide, the picture
+// they frame (crop cuts it to the page, any other fit keeps all of it) and every page number they re-map.
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
 #include "ChatPlanTarget.hpp"
@@ -25,31 +25,33 @@ class MainWindowGuiTest : public QObject {
  private slots:
   void initTestCase() { prepareGuiTestCase(); }
 
-  // The album-shaped picture on A4: crop lies the page on its side, a portrait fit stands it up
-  // and stretches each axis, a place fit keeps one scale and sits the picture at its anchor.
-  void pageFitRemapsThePageNotTheCanvas() {
+  // The album-shaped picture on A4: crop cuts it to the page lying on its side; every other fit shows
+  // all of it, a portrait fit stretching each axis onto the standing page, a place fit at its anchor.
+  void pageFitRemapsThePageAndFramesThePicture() {
     MainWindow win(nullptr, /*restoreLast=*/false);
     QVERIFY(openLoaded(win) && win.canvas->hasImage());
     pick(win.units.pageSize, "A4");
     win.settings.allowFormulas = false;
-    const double iw = win.canvas->imageWidth(), ih = win.canvas->imageHeight();
-    QVERIFY(iw > ih);
-    const QSize canvasAt = win.canvas->size();
-
     pick(win.tools.pageFit, "crop");
     QCOMPARE(win.settings.pageFit, QStringLiteral("crop"));
+    const double cw = win.canvas->imageWidth(), ch = win.canvas->imageHeight();
+    QVERIFY(cw > ch);
     const core::Point crop = win.pageCoords(120, 80);
-    const core::Point raw = core::pixelToPageRaw(120, 80, {29.7, 21.0}, int(iw), int(ih));
+    const core::Point raw = core::pixelToPageRaw(120, 80, {29.7, 21.0}, int(cw), int(ch));
     QVERIFY2(crop.x == raw.x && crop.y == raw.y, "crop is today's mapping, bit for bit");
 
     pick(win.tools.pageFit, "fitPortrait");
     QCOMPARE(win.settings.pageFit, QStringLiteral("fitPortrait"));
+    const QSize whole = win.canvas->effectiveOriginalImage().size();
+    const double iw = whole.width(), ih = whole.height();
+    QVERIFY2(win.canvas->imageWidth() == iw && win.canvas->imageHeight() == ih, "a fit shows the whole picture");
     QVERIFY(near(win.currentPageDimensions().width, 21.0) && near(win.currentPageDimensions().height, 29.7));
     QVERIFY2(near(win.pageCoords(120, 80).x, 21.0 / iw * 120) && near(win.pageCoords(120, 80).y, 29.7 / ih * 80),
              "a fit stretches each axis onto the standing page");
 
     pick(win.tools.pageFit, "placePortrait");
     pick(win.tools.pageAnchor, "topLeft");
+    QVERIFY(win.canvas->imageWidth() == iw && win.canvas->imageHeight() == ih);
     const double s = std::min(21.0 / iw, 29.7 / ih);
     QVERIFY2(near(win.pageCoords(120, 80).x, s * 120) && near(win.pageCoords(120, 80).y, s * 80),
              "a place fit keeps one scale, flush with the top-left anchor");
@@ -57,9 +59,9 @@ class MainWindowGuiTest : public QObject {
     QCOMPARE(win.settings.pageAnchor, QStringLiteral("bottomRight"));
     QVERIFY2(near(win.pageCoords(0, 0).x, 21.0 - iw * s) && near(win.pageCoords(0, 0).y, 29.7 - ih * s),
              "…and the bottom-right anchor puts the leftover page before it");
-    QCOMPARE(win.canvas->size(), canvasAt);
 
     pick(win.tools.pageFit, "crop");
+    QVERIFY2(win.canvas->imageWidth() == cw && win.canvas->imageHeight() == ch, "back to crop cuts it again");
     pick(win.tools.pageAnchor, "center");
   }
 

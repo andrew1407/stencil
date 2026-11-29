@@ -42,8 +42,9 @@ through the same projects and live updates a server connection gives
   tooltips, the status bar, the coordinate table, line lengths and `f(x,y)`: `crop`, the default
   and the old behaviour; `fitPortrait` / `fitLandscape`, stretched per axis onto that orientation;
   `placePortrait` / `placeLandscape`, the aspect kept inside the page at one of nine anchors.
-  It never changes a pixel or an edit: a cm crop or a cm script length lands the same under every
-  fit. The `.stc` directive `@fit <mode> [anchor]`, the assistant op `pageFit`, and the layout
+  It is never an edit: a cm crop or a cm script length lands the same under every fit. In the
+  editors a picture opens cut to the page only under crop; every other fit shows all of it. The
+  `.stc` directive `@fit <mode> [anchor]`, the assistant op `pageFit`, and the layout
   JSON's `pageFit` / `pageAnchor` carry it between apps.
 
 ## [1.0.0]

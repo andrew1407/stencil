@@ -149,12 +149,8 @@ namespace stencil::gui {
     const bool custom = w.pageSizeValue() == "custom";
     revealControls(w.units.customGroup, custom);
     w.settings.pageSize = w.pageSizeValue();
-    {
-      const core::PageSize page = naturalPageCm(w.pageSizeValue(),
-                                                w.settings.customPageWidth,
-                                                w.settings.customPageHeight);
-      w.canvas->setPageCm(page.width, page.height);
-    }
+    const core::PageSize page = naturalPageCm(w.pageSizeValue(), w.settings.customPageWidth, w.settings.customPageHeight);
+    w.canvas->setPageCm(page.width, page.height);
     w.persistSettings();
     onHovered(lastHoverX, lastHoverY);
     w.onSelectionChanged();  // refresh panel cm for the new page size (GAP-2)
@@ -167,10 +163,13 @@ namespace stencil::gui {
     const bool moved = fit != w.settings.pageFit || anchor != w.settings.pageAnchor;
     // A viewer keeps the fit its host's layout carries (pair §6b).
     if (moved && !w.viewerRefusal(true).isEmpty()) return syncPageFitControls();
+    core::EditorMemento framed = w.canvas->memento();   // the step on screen, framed for the old fit
+    framed.pageFit = w.settings.pageFit.toStdString();
     w.settings.pageFit = fit;
     w.settings.pageAnchor = anchor;
     syncPageFitControls();
     if (!moved) return;
+    w.canvas->takeHistoryStep(framed);   // re-frames a default crop to the new fit, no undo step
     w.persistSettings();
     onHovered(lastHoverX, lastHoverY);
     w.onSelectionChanged();
@@ -194,6 +193,7 @@ namespace stencil::gui {
       w.tools.pageFit->setCurrentIndex(w.tools.pageFit->findData(model::canonicalPageFit(w.settings.pageFit)));
       w.tools.pageAnchor->setCurrentIndex(w.tools.pageAnchor->findData(model::canonicalPageAnchor(w.settings.pageAnchor)));
     }
+    w.canvas->setPageFit(model::canonicalPageFit(w.settings.pageFit));
     revealControls(w.tools.pageAnchor, model::isPlaceFit(w.settings.pageFit));
     if (w.tools.cropBtn)
       revealControls(w.tools.cropBtn, w.parts.toolbarBuilder.sectionButtonVisible(w.acts.crop, w.tools.cropBtn));

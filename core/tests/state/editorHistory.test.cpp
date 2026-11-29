@@ -64,12 +64,13 @@ TEST_CASE("editor history: the floor clears the lines but keeps the view the sta
   CHECK(f->quarters == 2);
 }
 
-TEST_CASE("editor history: the floor keeps every view field, the mirror and the filter included") {
+TEST_CASE("editor history: the floor keeps every view field, the mirror, the filter and the fit included") {
   EditorHistory h;
   EditorMemento m = at(3, 1, 4);
   m.mirrored = true;
   m.filter = "tint";
   m.filterColor = "#336699";
+  m.pageFit = "placePortrait";
   h.reset(m, 0);
   const std::optional<EditorMemento> f = h.undo();
   REQUIRE(f.has_value());
@@ -81,6 +82,7 @@ TEST_CASE("editor history: the floor keeps every view field, the mirror and the 
   CHECK(f->mirrored);
   CHECK(f->filter == "tint");
   CHECK(f->filterColor == "#336699");
+  CHECK(f->pageFit == "placePortrait");
 }
 
 TEST_CASE("editor history: past MAX_STEPS the floor takes the view of the last step dropped") {

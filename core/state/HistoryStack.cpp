@@ -26,6 +26,7 @@ namespace stencil::core {
       f.mirrored = m.mirrored;
       f.filter = m.filter;
       f.filterColor = m.filterColor;
+      f.pageFit = m.pageFit;
       return f;
     }
   }  // namespace

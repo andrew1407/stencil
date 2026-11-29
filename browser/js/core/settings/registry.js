@@ -110,8 +110,9 @@ export const SETTINGS = Object.freeze({
   pageFit: {
     field: 'pageFit', parse: tableKey(PAGE_FIT_MODES, 'page fit'),
     mirror: [{ id: 'page-fit', kind: 'value' }],
-    afterSet: (self) => {
+    afterSet: (self, v, { prev, persist }) => {
       paintPageFitControls(self.app.pageFit);
+      if (persist) self.app.imageModel?.followPageFit(prev);
       self.app.coordTable.update();
     },
     redraw: true, save: true, remoteSync: true,

@@ -47,11 +47,12 @@ test('fit: the forced page, with two arrows out of the centre', () => {
   assert.ok(Math.abs(Math.hypot(2.5, 2.5) - FIT_SHAFT_LEN) < 0.1, 'the dash is the shaft');
 });
 
-test('place: the forced page, with a dashed 5-unit square at its centre', () => {
+test('place: the forced page, with a solid 5-unit square at its centre', () => {
   for (const [mode, r] of [['placePortrait', PAGE_RECTS.portrait], ['placeLandscape', PAGE_RECTS.landscape]]) {
     const svg = pageFitIcon(mode);
     assert.deepEqual(rectOf(svg), [{ x: r.x, y: r.y, width: r.w, height: r.h }]);
     assert.deepEqual(rectOf(svg, 'pf-inner'), [{ x: 5.5, y: 5.5, width: 5, height: 5 }]);
+    assert.ok(!svg.includes('stroke-dasharray'), 'the inner square is solid');
   }
 });
 
@@ -70,11 +71,13 @@ test('the CSS plays each glyph on hover, from the trigger and once on a change',
   const css = ANIMATIONS_CSS;
   for (const part of ['pf-shaft', 'pf-head'])
     assert.match(css, new RegExp(`\\.accent-dd-opt:hover \\.${part}, \\.accent-dd-trigger:hover \\.${part}, \\.mm-play \\.${part} \\{ animation:`), part);
-  assert.match(css, /\.mm-play \.pf-dash \{\s*animation: pfDash 0\.07s linear calc\(var\(--i\) \* 0\.068s\) both;/, 'one dash after another');
+  assert.match(css, /\.mm-play \.pf-dash \{\s*animation: pfDash 0\.031s linear calc\(var\(--i\) \* 0\.03s\) both;/, 'one dash after another, 2.25× the first pace');
   assert.match(css, /@keyframes pfDash \{ from \{ stroke-dashoffset: 1; \} to \{ stroke-dashoffset: 0; \} \}/, 'each dash draws itself');
   assert.match(css, /@keyframes pfShaft \{ from \{ stroke-dashoffset: 3\.6; \} to \{ stroke-dashoffset: 0; \} \}/, 'out of the centre');
   assert.match(css, /@keyframes pfShake \{\s*0%, 100%\s*\{ transform: none; \}\s*16\.7%, 50%, 83\.3% \{ transform: translateX\(-1\.2px\); \}\s*33\.3%, 66\.7%\s*\{ transform: translateX\(1\.2px\); \}/, 'left and right, three times');
-  assert.match(css, /\.mm-play\.pf-a-center \.pf-inner \{ animation: pfShake 0\.9s/, 'the centre anchor shakes 1.5× slower than place');
+  assert.match(css, /\.mm-play\.pf-a-center \.pf-inner \{ animation: pfSettle 0\.9s/, 'the centre anchor shakes 1.5× slower than place');
+  assert.match(css, /@keyframes pfSettle \{\s*0%, 100%\s*\{ transform: none; \}\s*8\.7%, 29\.3%, 59\.2% \{ transform: translateX\(-1\.2px\); \}\s*18\.4%, 42\.3%\s*\{ transform: translateX\(1\.2px\); \}/, '…its swings slowing toward the end');
+  assert.match(css, /\.accent-dd-trigger \.pf-icon \{ width: 21px; height: 21px; \}/, 'the toolbar face: 1.3×');
   assert.match(css, /animation: pfAnchor 0\.675s/, 'the other anchors travel 1.5× slower than the 0.45s fit');
   assert.match(css, /\.accent-dd-opt \.pf-icon \{ width: 20px; height: 20px; stroke-width: 1\.2; \}/, 'menu rows: larger, thinner');
   assert.match(css, /@keyframes pfAnchor \{ from \{ transform: translate\(var\(--pf-dx\), var\(--pf-dy\)\); \} to \{ transform: none; \} \}/);

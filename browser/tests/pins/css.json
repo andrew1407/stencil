@@ -1136,6 +1136,15 @@
    "@keyframes pfHead|100%": {
     "opacity": "1"
    },
+   "@keyframes pfSettle|0%, 100%": {
+    "transform": "none"
+   },
+   "@keyframes pfSettle|18.4%, 42.3%": {
+    "transform": "translateX(1.2px)"
+   },
+   "@keyframes pfSettle|29.3%, 59.2%, 8.7%": {
+    "transform": "translateX(-1.2px)"
+   },
    "@keyframes pfShaft|from": {
     "stroke-dashoffset": "3.6"
    },
@@ -3190,13 +3199,13 @@
     "animation": "mmShaft 0.35s ease-out both"
    },
    "|.accent-dd-opt:hover .pf-a-center .pf-inner, .accent-dd-trigger:hover .pf-a-center .pf-inner, .mm-play.pf-a-center .pf-inner": {
-    "animation": "pfShake 0.9s ease-in-out both"
+    "animation": "pfSettle 0.9s ease-in-out both"
    },
    "|.accent-dd-opt:hover .pf-anchor:not(.pf-a-center) .pf-inner, .accent-dd-trigger:hover .pf-anchor:not(.pf-a-center) .pf-inner, .mm-play.pf-anchor:not(.pf-a-center) .pf-inner": {
     "animation": "pfAnchor 0.675s cubic-bezier(0.16, 1, 0.3, 1) both"
    },
    "|.accent-dd-opt:hover .pf-dash, .accent-dd-trigger:hover .pf-dash, .mm-play .pf-dash": {
-    "animation": "pfDash 0.07s linear calc(var(--i) * 0.068s) both"
+    "animation": "pfDash 0.031s linear calc(var(--i) * 0.03s) both"
    },
    "|.accent-dd-opt:hover .pf-head, .accent-dd-trigger:hover .pf-head, .mm-play .pf-head": {
     "animation": "pfHead 0.45s ease-out both"
@@ -3251,6 +3260,10 @@
     "border-radius": "6px",
     "cursor": "pointer",
     "transition": "border-color 0.2s ease"
+   },
+   "|.accent-dd-trigger .pf-icon": {
+    "width": "21px",
+    "height": "21px"
    },
    "|.accent-dd-trigger:hover:not(:disabled)": {
     "border-color": "var(--accent)",
@@ -14512,6 +14525,7 @@
    "|.cs-cur-icon:empty",
    "|.pf-icon",
    "|.accent-dd-opt .pf-icon",
+   "|.accent-dd-trigger .pf-icon",
    "|.pf-inner",
    "|.accent-dd-opt:hover .pf-dash, .accent-dd-trigger:hover .pf-dash, .mm-play .pf-dash",
    "@keyframes pfDash|from",
@@ -14528,6 +14542,9 @@
    "@keyframes pfShake|0%, 100%",
    "@keyframes pfShake|16.7%, 50%, 83.3%",
    "@keyframes pfShake|33.3%, 66.7%",
+   "@keyframes pfSettle|0%, 100%",
+   "@keyframes pfSettle|29.3%, 59.2%, 8.7%",
+   "@keyframes pfSettle|18.4%, 42.3%",
    "|.pf-a-topLeft",
    "|.pf-a-topCenter",
    "|.pf-a-topRight",

@@ -27,7 +27,8 @@ namespace {
   }
 
   EditorMemento mementoOf(const double* nums, int numsLen, const std::uint8_t* text, int textLen,
-                          const double* view, const char* filter, const char* filterColor) {
+                          const double* view, const char* filter, const char* filterColor,
+                          const char* pageFit) {
     EditorMemento m;
     m.lines = abi::decodeLines(nums, numsLen, text, textLen);
     if (view != nullptr) {
@@ -38,6 +39,7 @@ namespace {
       m.mirrored = view[5] != 0.0;
       m.filter = filter != nullptr ? filter : "";
       m.filterColor = filterColor != nullptr ? filterColor : "";
+      m.pageFit = pageFit != nullptr ? pageFit : "";
     }
     return m;
   }
@@ -63,30 +65,30 @@ extern "C" {
   void stencil_history_resetMemento(int handle, int hasStep, int baseStep, const double* nums,
                                     int numsLen, const std::uint8_t* text, int textLen,
                                     const double* view, const char* filter,
-                                    const char* filterColor) {
+                                    const char* filterColor, const char* pageFit) {
     HistorySlot* h = histories().get(handle);
     if (h == nullptr) return;
-    const EditorMemento m = mementoOf(nums, numsLen, text, textLen, view, filter, filterColor);
+    const EditorMemento m = mementoOf(nums, numsLen, text, textLen, view, filter, filterColor, pageFit);
     if (hasStep != 0) h->stack.reset(m, baseStep);
     else h->stack.reset(m);
   }
 
   void stencil_history_pushMemento(int handle, const double* nums, int numsLen,
                                    const std::uint8_t* text, int textLen, const double* view,
-                                   const char* filter, const char* filterColor) {
+                                   const char* filter, const char* filterColor, const char* pageFit) {
     HistorySlot* h = histories().get(handle);
-    if (h != nullptr) h->stack.push(mementoOf(nums, numsLen, text, textLen, view, filter, filterColor));
+    if (h != nullptr) h->stack.push(mementoOf(nums, numsLen, text, textLen, view, filter, filterColor, pageFit));
   }
 
   void stencil_history_reset(int handle, int hasStep, int baseStep, const double* nums,
                              int numsLen, const std::uint8_t* text, int textLen) {
     stencil_history_resetMemento(handle, hasStep, baseStep, nums, numsLen, text, textLen,
-                                 nullptr, nullptr, nullptr);
+                                 nullptr, nullptr, nullptr, nullptr);
   }
 
   void stencil_history_push(int handle, const double* nums, int numsLen,
                             const std::uint8_t* text, int textLen) {
-    stencil_history_pushMemento(handle, nums, numsLen, text, textLen, nullptr, nullptr, nullptr);
+    stencil_history_pushMemento(handle, nums, numsLen, text, textLen, nullptr, nullptr, nullptr, nullptr);
   }
 
   int stencil_history_canUndo(int handle) {
@@ -138,11 +140,12 @@ extern "C" {
     return 1;
   }
 
-  // which 0 = the filter mode, 1 = its colour; "" when the step leaves the filter live.
+  // which 0 = the filter mode, 1 = its colour, 2 = the page fit; "" when the step leaves it live.
   const char* stencil_history_readFilter(int handle, int which) {
     const HistorySlot* h = histories().get(handle);
     if (h == nullptr) return "";
-    return (which == 0 ? h->result.filter : h->result.filterColor).c_str();
+    const EditorMemento& m = h->result;
+    return (which == 0 ? m.filter : which == 1 ? m.filterColor : m.pageFit).c_str();
   }
 
 }

@@ -2,10 +2,11 @@
    glyph, and customSelect.js's .mm-play plays a freshly picked one once. Transform / dashoffset only. */
 .pf-icon { display: inline-block; width: 16px; height: 16px; flex: none; color: currentColor; overflow: visible; }
 .accent-dd-opt .pf-icon { width: 20px; height: 20px; stroke-width: 1.2; }
+.accent-dd-trigger .pf-icon { width: 21px; height: 21px; }
 .pf-inner { transform-box: view-box; }
-/* Crop: the eight dashes hide, then draw one after another clockwise from the top-left, 0.55s in all. */
+/* Crop: the eight dashes hide, then draw one after another clockwise from the top-left, 0.24s in all. */
 .accent-dd-opt:hover .pf-dash, .accent-dd-trigger:hover .pf-dash, .mm-play .pf-dash {
-    animation: pfDash 0.07s linear calc(var(--i) * 0.068s) both;
+    animation: pfDash 0.031s linear calc(var(--i) * 0.03s) both;
 }
 @keyframes pfDash { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 /* Fit: the two arrows draw outward from the centre, then their heads show. */
@@ -15,15 +16,20 @@
 .accent-dd-opt:hover .pf-head, .accent-dd-trigger:hover .pf-head, .mm-play .pf-head { animation: pfHead 0.45s ease-out both; }
 @keyframes pfHead { 0%, 65% { opacity: 0; } 100% { opacity: 1; } }
 /* Place, and the centre anchor: the inner square shakes left and right, three cycles, back to rest;
-   the anchors play 1.5× slower than the modes. */
+   the centre plays 1.5× slower, its swings spaced by ease-out (t = 1 − √(1 − k/6)) so it settles slowly. */
 .accent-dd-opt:hover .pf-place .pf-inner, .accent-dd-trigger:hover .pf-place .pf-inner,
 .mm-play.pf-place .pf-inner { animation: pfShake 0.6s ease-in-out both; }
 .accent-dd-opt:hover .pf-a-center .pf-inner, .accent-dd-trigger:hover .pf-a-center .pf-inner,
-.mm-play.pf-a-center .pf-inner { animation: pfShake 0.9s ease-in-out both; }
+.mm-play.pf-a-center .pf-inner { animation: pfSettle 0.9s ease-in-out both; }
 @keyframes pfShake {
     0%, 100%      { transform: none; }
     16.7%, 50%, 83.3% { transform: translateX(-1.2px); }
     33.3%, 66.7%  { transform: translateX(1.2px); }
+}
+@keyframes pfSettle {
+    0%, 100%      { transform: none; }
+    8.7%, 29.3%, 59.2% { transform: translateX(-1.2px); }
+    18.4%, 42.3%  { transform: translateX(1.2px); }
 }
 /* Every other anchor: the inner square travels from the centre (5.5, 5.5) to where it rests. */
 .pf-a-topLeft { --pf-dx: 2px; --pf-dy: 2px; }

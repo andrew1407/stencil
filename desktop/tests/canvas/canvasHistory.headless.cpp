@@ -1,7 +1,7 @@
 // The canvas's undo steps are editor mementos (core EditorHistory, the browser's editorMemento):
 // the lines, the crop, turn and mirror they sit on and the filter, so a crop, a quarter-turn and a
-// flip undo and redo like a stroke. A load's own crop starts the stack. Runs offscreen; the filter's own cases
-// are canvasHistoryFilter.headless.cpp.
+// flip undo and redo like a stroke. A load's own crop starts the stack. Runs offscreen; the filter's and
+// the page fit's own cases are canvasHistoryFilter.headless.cpp and canvasHistoryFit.headless.cpp.
 #include "CanvasWidget.hpp"
 
 #include <QApplication>
@@ -14,6 +14,7 @@ using stencil::gui::CanvasWidget;
 namespace core = stencil::core;
 
 void filterCases();
+void fitCases();
 
 namespace {
   bool sameCrop(const core::CropRect& a, const core::CropRect& b) {
@@ -100,6 +101,7 @@ int main(int argc, char** argv) {
         "an adopted filter is no step of its own: undo lands on the step below, filter and all");
 
   filterCases();
+  fitCases();
 
   std::printf("\n%s (%d failure%s)\n", failures ? "FAILURE" : "SUCCESS", failures, failures == 1 ? "" : "s");
   return failures ? 1 : 0;

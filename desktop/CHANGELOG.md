@@ -10,7 +10,9 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 ### Added
 
 - Page fit in the toolbar's Edit section, after the filter, with an anchor picker in place of the
-  crop button for the place modes, both drawn as animated glyphs; saved with the settings and the
+  crop button for the place modes, both drawn as animated glyphs. A picture opens cut to the page
+  only under crop: every other fit keeps all of it, and switching re-frames a crop still at that
+  default, the lines staying on the picture. Saved with the settings and the
   project, and set by `/fit`, `@fit` and the assistant's `pageFit` op.
 - *Other Stencil windows* on the Pairing window's Host page: every other Stencil window of yours on this
   machine, with its Viewer / Editor and an Invite. The other window asks once whether to join, and the two

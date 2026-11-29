@@ -44,8 +44,9 @@ namespace stencil::gui {
     int getRotationQuarters() const { return rotationQuarters; }
     // The original mirrored left-right BEFORE the turn: the shown picture is turn(mirror(original)).
     bool getMirrored() const { return mirrored; }
-    // Natural page size in cm (NOT orientation-swapped); shapes the default centered crop.
+    // Natural page size in cm (NOT orientation-swapped) and the page fit: the two shape the default crop.
     void setPageCm(double widthCm, double heightCm);
+    void setPageFit(const QString& fit) { pageFit = fit; }
     // Bumped by every picture replacement and by a load that begins decoding off-thread: a decode
     // that lands under an older value lost to a newer load.
     quint64 pictureGeneration() const { return pictureGen; }
@@ -140,7 +141,9 @@ namespace stencil::gui {
     // Something the view shows changed; a widget repaints.
     virtual void sceneChanged() {}
 
-    core::CropRect defaultCropRect() const;  // centered crop for the rotated original
+    // Under `fit` (empty: pageFit): crop → the page's aspect centred on the rotated original, else all of it.
+    core::CropRect defaultCropRect(const QString& fit = {}) const;
+    bool reframe(const QString& fromFit);   // a crop at fromFit's default takes pageFit's; lines stay on the picture
     void rebuildCroppedFromOriginal();       // image <- rotated original ∩ cropRect
     void rebuildFilteredImage();
     // The filter's pixels for a picture; GUI-free, so a pool thread may run it.
@@ -163,22 +166,18 @@ namespace stencil::gui {
     const QImage& compareBaseImage() const;
     CompareMode effectiveCompareMode() const { return compareHoldOriginal ? CompareMode::ORIGINAL : compareMode; }
 
-    QImage image;
-    // cropRect.width == 0 means "no crop yet".
-    QImage originalImage;
-    core::CropRect cropRect;
+    QImage image, originalImage;   // the cropped region, the untouched original
+    core::CropRect cropRect;       // width 0 = no crop yet
     int rotationQuarters = 0;
     bool mirrored = false;
-    double pageWidthCm = 29.7;
-    double pageHeightCm = 42.0;
+    double pageWidthCm = 29.7, pageHeightCm = 42.0;
+    QString pageFit = QStringLiteral("crop");   // constants.json PAGE_FIT key the default crop frames for
     QString imagePath;
     core::Lines lines;
     core::Line currentLine;
     core::EditorHistory history;
 
-    bool showPoints = true;
-    bool showLines = true;
-    bool dark = false;
+    bool showPoints = true, showLines = true, dark = false;
     QString accentKey = DEFAULT_ACCENT_KEY;  // brand accent for the rubber-band previews
     // DEFAULT_VISUALS' own values until setHighlightColors / setDefaults are called.
     QColor selGlow{defaultVisuals::table().selGlow};

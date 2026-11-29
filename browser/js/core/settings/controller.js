@@ -33,9 +33,10 @@ export class SettingsController {
     if (d.remoteSync && viewerRefuses(app)) { for (const m of d.mirror || []) applyMirror(m, app[d.field]); return; }
     const v = d.parse ? d.parse(value) : value;
     if (v === undefined) return;
+    const prev = app[d.field];
     app[d.field] = v;
     for (const m of d.mirror || []) applyMirror(m, v);
-    if (d.afterSet) d.afterSet(this, v);
+    if (d.afterSet) d.afterSet(this, v, { prev, persist });
     if (d.redraw) app.renderer.redraw();
     if (persist) {
       if (d.filterDirty) app.filterDirty = true;
@@ -99,7 +100,6 @@ export class SettingsController {
   // Stored in cm (the model unit); the UI handler converts the typed value first.
   setCustomPageWidth(cm) { this.set('customPageWidth', cm); }
   setCustomPageHeight(cm) { this.set('customPageHeight', cm); }
-
   setUnit(u) { this.set('unit', u); }
 
   syncFormulaUI(checked) { paintFormulaToggle(checked); }

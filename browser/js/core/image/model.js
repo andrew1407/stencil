@@ -5,6 +5,7 @@ import { pageNaturalSize } from '../settings/units.js';
 import { cropAspect, centeredCrop, cropChange, isAlbumOrientation, scaleLinePoints, snapCropRect, rotateEditQuarter, mirrorEdit } from '../parse/cropGeometry.js';
 import { context2d } from './decodeLimit.js';
 import { viewerRefuses } from '../app/viewerLock.js';
+import { normalizePageFit } from '../parse/pageFit.js';
 
 // Non-destructive crop + mirror + quarter-turn rotation over `originalImage` (never modified);
 // `cropRect` is in rotated-original pixels. Geometry: cropGeometry.js (wasm/JS twin).
@@ -16,10 +17,11 @@ export class ImageModel {
 // Only the aspect is used by cropping.
   #pageCmDims() { return pageNaturalSize(this.app); }
 
-// Page aspect in the orientation matching the image; `albumOverride` forces album (true) /
-// portrait (false). Public so storage can default-crop legacy projects.
-  defaultCropRect(albumOverride) {
+// The crop fit's page aspect in the image's orientation (`albumOverride` forces album / portrait);
+// every other fit keeps the whole picture. Public so storage can default-crop legacy projects.
+  defaultCropRect(albumOverride, fit = this.app.pageFit) {
     const { width: iw, height: ih } = this.rotatedOriginalDims();
+    if (normalizePageFit(fit) !== 'crop') return this.roundRect({ x: 0, y: 0, width: iw, height: ih }, iw, ih);
     const isAlbum = (albumOverride == null) ? isAlbumOrientation(iw, ih) : !!albumOverride;
     const dims = this.#pageCmDims();
     const aspect = cropAspect(dims.width, dims.height, isAlbum);
@@ -158,6 +160,28 @@ export class ImageModel {
     this.rebuildCroppedImage();
     this.#afterImageGeometryChange(anchor && follow(anchor, w, h));
     motion.play(dir);
+  }
+
+// A crop still at `fromFit`'s default takes the current fit's (crop: the page's aspect, else the
+// whole picture), lines kept on the picture; a hand-made crop stays. True when it moved.
+  reframe(fromFit) {
+    const app = this.app, c = app.cropRect;
+    if (!app.originalImage || !c) return false;
+    const was = this.defaultCropRect(null, fromFit), next = this.defaultCropRect(null);
+    const same = (a, b) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+    if (!same(c, was) || same(c, next)) return false;
+    const dx = c.x - next.x, dy = c.y - next.y;
+    for (const l of app.lines) for (const p of l.points) { p.x += dx; p.y += dy; }
+    app.cropRect = next;
+    this.rebuildCroppedImage();
+    return true;
+  }
+
+// No undo step: a fit is not an edit (stc §3); restoreHistoryStep re-frames what it brings back.
+  followPageFit(prevFit) {
+    if (viewerRefuses(this.app)) return;
+    const anchor = this.app.zoomPan.viewAnchor?.();
+    if (this.reframe(prevFit)) this.settleView({ anchor });
   }
 
 // With opts.recalc, lines are cleared on an orientation flip or rescaled to the new size.

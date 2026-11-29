@@ -6,12 +6,13 @@
 
 namespace stencil::gui {
 
-  core::CropRect CanvasScene::defaultCropRect() const {
+  core::CropRect CanvasScene::defaultCropRect(const QString& fit) const {
     if (originalImage.isNull()) return {};
     // The crop lives in the rotated image's space, so shape it to those dims.
     const QSize rot = model::turnedSize(originalImage.size(), rotationQuarters);
     const double iw = rot.width();
     const double ih = rot.height();
+    if ((fit.isEmpty() ? pageFit : fit) != QLatin1String("crop")) return core::CropRect{0, 0, iw, ih};
     const double aspect =
         core::cropAspect(pageWidthCm, pageHeightCm, core::isAlbumOrientation(iw, ih));
     return core::centeredCrop(iw, ih, aspect);
@@ -147,7 +148,21 @@ namespace stencil::gui {
 
   core::EditorMemento CanvasScene::memento() const {
     return {lines, true, cropRect, rotationQuarters, mirrored, imageFilter.toStdString(),
-            filterColor.name(QColor::HexRgb).toStdString()};
+            filterColor.name(QColor::HexRgb).toStdString(), pageFit.toStdString()};
+  }
+
+  bool CanvasScene::reframe(const QString& fromFit) {
+    if (originalImage.isNull() || cropRect.width <= 0) return false;
+    const core::CropRect was = defaultCropRect(fromFit), next = defaultCropRect();
+    const auto same = [](const core::CropRect& a, const core::CropRect& b) {
+      return a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height;
+    };
+    if (!same(cropRect, was) || same(cropRect, next)) return false;
+    for (core::Line& line : lines)
+      for (core::Point& p : line.points) { p.x += cropRect.x - next.x; p.y += cropRect.y - next.y; }
+    cropRect = next;
+    rebuildCroppedFromOriginal();
+    return true;
   }
 
   void CanvasScene::pushStep() {
@@ -191,11 +206,15 @@ namespace stencil::gui {
     const core::CropRect& c = cropRect;
     const bool sameView = m.quarters == rotationQuarters && m.mirrored == mirrored && m.crop.x == c.x && m.crop.y == c.y &&
                           m.crop.width == c.width && m.crop.height == c.height;
-    if (!m.hasView || originalImage.isNull() || sameView) return false;
+    // A step framed for another fit comes back re-framed to the one on screen: a fit is not an edit.
+    const QString framedFor = QString::fromStdString(m.pageFit);
+    const auto refit = [&] { return !framedFor.isEmpty() && framedFor != pageFit && reframe(framedFor); };
+    if (!m.hasView || originalImage.isNull() || sameView) return refit();
     rotationQuarters = m.quarters;
     mirrored = m.mirrored;
     cropRect = m.crop;
     rebuildCroppedFromOriginal();
+    refit();
     return true;
   }
 

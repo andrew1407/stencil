@@ -11,7 +11,7 @@ export declare class ImageModel {
   app: DrawingApp;
   constructor(app: DrawingApp);
   /** Centered page-aspect crop; orientation auto-matches the image unless `albumOverride` is given. */
-  defaultCropRect(albumOverride?: boolean | null): CropRect;
+  defaultCropRect(albumOverride?: boolean | null, fit?: string): CropRect;
   /** Original dimensions after the current rotation (odd quarter-turns swap width and height). */
   rotatedOriginalDims(): { width: number; height: number };
   effectiveOriginalDims(): { width: number; height: number };
@@ -29,5 +29,7 @@ export declare class ImageModel {
   /** A left-right flip of the shown picture; crop window and lines follow — one undo step. */
   flipImage(): void;
   /** With `recalc`, lines are cleared on an orientation flip or rescaled to the new size — one undo step. */
+  reframe(fromFit: string): boolean;
+  followPageFit(prevFit: string): void;
   applyCrop(rect: CropRectInput, opts?: { recalc?: boolean }): void;
 }

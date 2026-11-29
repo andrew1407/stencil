@@ -3,7 +3,7 @@ export interface SettingDescriptor {
   field: string;
   parse?: (raw: unknown) => unknown;
   mirror?: Array<{ id: string; kind: string }>;
-  afterSet?: (controller: unknown, value: unknown) => void;
+  afterSet?: (controller: unknown, value: unknown, change: { prev: unknown; persist: boolean }) => void;
   redraw?: boolean;
   save?: boolean;
   remoteSync?: boolean;

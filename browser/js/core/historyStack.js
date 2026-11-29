@@ -58,8 +58,8 @@ const mapLines = (s, fn) => {
   return copyWith(s, 'lines', (lines) => lines.map(fn));
 };
 
-// One undo step of the editor, core's EditorMemento: the lines, the crop and turn under them, and
-// the filter over the picture.
+// One undo step of the editor, core's EditorMemento: the lines, the crop and turn under them, the
+// filter over the picture, and the fit that crop was framed for (model.js followPageFit).
 export const editorMemento = (app) => ({
   lines: app.lines,
   cropRect: app.cropRect,
@@ -67,6 +67,7 @@ export const editorMemento = (app) => ({
   mirrored: !!app.mirrored,
   filter: app.imageFilter,
   filterColor: app.filterColor,
+  ...(app.pageFit ? { pageFit: app.pageFit } : {}),
 });
 
 // The step on screen: the one the cursor names, the floor at step -1.

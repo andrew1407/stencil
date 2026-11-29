@@ -130,6 +130,8 @@ namespace stencil::gui {
    public slots:
     void startDrawingMode();
     void stopDrawingMode();
+    // The step undo and redo take (and a fit change, re-framing its crop): the scene restored, the view refitted when it changed.
+    void takeHistoryStep(const std::optional<core::EditorMemento>& step);
    protected:
     void sceneChanged() override { bounds.clear(); update(); }
     void paintEvent(QPaintEvent* event) override;
@@ -148,8 +150,6 @@ namespace stencil::gui {
     void toggleLineIndex(int idx);
     void keepLineSelection();   // after a turn, flip or history step: drop indices past the end
     void mutateSelectedLine(const std::function<void(core::Line&)>& set, bool commit = true, int idx = -1);
-    // The step undo and redo take: the scene restored, the view refitted when it changed.
-    void takeHistoryStep(const std::optional<core::EditorMemento>& step);
     // Widget-space bounds of one line (-1 = in-progress), padded for stroke, rings and flights; paintRect() the
     // same from LineBounds. strokeFxRect(): lines in flight; dragRect(): an Alt-drag's; hoverDirty(): rings.
     QRect lineRect(int lineIdx) const;

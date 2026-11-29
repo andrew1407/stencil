@@ -91,7 +91,10 @@ for a place mode, an anchor: `center`, `bottomLeft`, `bottomRight`, `topLeft`, `
 `bottomCenter`, `topCenter`, `leftCenter` or `rightCenter`. Both are case-insensitive; without
 an anchor the current one is kept. It changes the page readouts only — the page
 coordinates, lengths and labels a surface reports — never an edit: a `cm`, `mm` or `in` length
-or crop edge resolves the same under every fit, and no pixel moves. It is not an edit (§7):
+or crop edge resolves the same under every fit. On the editors, which cut a
+freshly opened picture to the page's aspect only under `crop`, a crop still at that load default
+follows the fit (the whole picture under any other fit), its lines kept on the picture; a
+hand-made crop never moves. It is not an edit (§7):
 `@undo` never counts it. Page coordinates are measured from the page's top-left in every mode.
 
 **`@save` targets.** Bare, the CLI writes `<source-dir>/<base>-stencil.<ext>`; a directory
