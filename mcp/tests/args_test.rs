@@ -139,3 +139,19 @@ fn surface_bad_token_errors() {
     let p = params(json!({ "input": "a.png", "output": "out.png", "surface": "nope" }));
     assert!(p.resolve_surfaces(&[Surface::Cli]).is_err());
 }
+
+#[test]
+fn page_fit_and_anchor_ride_after_the_filter_and_refuse_unknown_names() {
+    let p = params(json!({
+        "input": "a.png", "filter": "bw", "page_fit": "placePortrait",
+        "page_anchor": "topLeft", "output": "out.png"
+    }));
+    assert_eq!(
+        build_argv(&p, None).unwrap(),
+        ["-i", "a.png", "--filter", "bw", "--page-fit", "placePortrait", "--page-anchor", "topLeft", "out.png"]
+    );
+    let fit = params(json!({ "input": "a.png", "page_fit": "stretch", "output": "o.png" }));
+    assert!(build_argv(&fit, None).unwrap_err().to_string().contains("`page_fit` \"stretch\""));
+    let anchor = params(json!({ "input": "a.png", "page_anchor": "middle", "output": "o.png" }));
+    assert!(build_argv(&anchor, None).unwrap_err().to_string().contains("`page_anchor` \"middle\""));
+}

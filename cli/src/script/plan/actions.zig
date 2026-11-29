@@ -6,6 +6,7 @@ const std = @import("std");
 const core = @import("../../core.zig");
 
 const decode = @import("../decode.zig");
+const fit = @import("../fit.zig");
 
 const Value = std.json.Value;
 const ObjectMap = std.json.ObjectMap;
@@ -52,6 +53,14 @@ pub fn numberAction(a: std.mem.Allocator, name: []const u8, key: []const u8, n: 
 pub fn saveAction(a: std.mem.Allocator, target: []const u8) !Value {
     var m = try opObject(a, "save");
     if (target.len != 0) try m.put(a, "path", .{ .string = target });
+    return .{ .object = m };
+}
+
+/// A `@fit` as the registry's `pageFit`: the anchor rides only a place fit (its `onlyWith`).
+pub fn pageFitAction(a: std.mem.Allocator, pick: fit.Pick) !Value {
+    var m = try opObject(a, "pageFit");
+    try m.put(a, "fit", .{ .string = pick.mode });
+    if (pick.anchor) |an| if (core.pageFit.isPlace(pick.mode)) try m.put(a, "anchor", .{ .string = an });
     return .{ .object = m };
 }
 

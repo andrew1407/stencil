@@ -8,7 +8,7 @@ use crate::config::{parse_surfaces, Surface};
 use crate::layout::Layout;
 
 /// Parameters for the `stencil_edit` tool — one transform of one image/video to one file.
-#[derive(Debug, Deserialize, JsonSchema)]
+#[derive(Debug, Default, Deserialize, JsonSchema)]
 pub struct EditParams {
     /// Image or video source: a local path or an `http(s)://` URL. Mutually exclusive
     /// with `blank`.
@@ -62,6 +62,19 @@ pub struct EditParams {
     /// for the CLI child's `STENCIL_SERVER_TOKENS`; set by the server, never model-visible.
     #[serde(skip)]
     pub server_tokens: Option<String>,
+
+    /// How the image maps onto the page in cm (CLI `--page-fit`): `crop` (default — the page
+    /// turned to the image, each axis stretched), `fitPortrait` / `fitLandscape` (stretched onto a
+    /// forced orientation), `placePortrait` / `placeLandscape` (aspect kept inside it). Changes
+    /// the reported page only, never a crop or the pixels; overrides a layout's `pageFit`.
+    #[serde(default)]
+    pub page_fit: Option<String>,
+
+    /// Where a `place*` fit sits (CLI `--page-anchor`): `center` (default), `topLeft`,
+    /// `topCenter`, `topRight`, `leftCenter`, `rightCenter`, `bottomLeft`, `bottomCenter`,
+    /// `bottomRight`. Ignored by the other fits.
+    #[serde(default)]
+    pub page_anchor: Option<String>,
 
     /// Image filter: `bw`, `sepia`, `invert`, `contour`, or a CSS color / `#hex` for a
     /// duotone tint. Overrides any filter baked into the layout.

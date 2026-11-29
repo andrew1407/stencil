@@ -18,6 +18,8 @@ public static partial class CliArgvBuilder
     private const string _flagFlip = "--flip";
     private const string _flagLayout = "-l";
     private const string _flagFilter = "--filter";
+    private const string _flagPageFit = "--page-fit";
+    private const string _flagPageAnchor = "--page-anchor";
     private const string _flagConfineOutput = "--confine-output";
     public static IReadOnlyList<string> BuildArgv(EditRequest req)
     {
@@ -94,8 +96,7 @@ public static partial class CliArgvBuilder
 
         if (req.Frame is int frame)
         {
-            argv.Add(_flagFrame);
-            argv.Add(frame.ToString());
+            argv.AddRange([_flagFrame, frame.ToString()]);
         }
 
         if (req.CropSpec is not null)
@@ -120,26 +121,54 @@ public static partial class CliArgvBuilder
 
         if (req.Rotate is int rotate)
         {
-            argv.Add(_flagRotate);
-            argv.Add(rotate.ToString());
+            argv.AddRange([_flagRotate, rotate.ToString()]);
         }
 
         if (req.LayoutPath is not null)
         {
-            argv.Add(_flagLayout);
-            argv.Add(req.LayoutPath);
+            argv.AddRange([_flagLayout, req.LayoutPath]);
         }
 
         if (req.Filter is not null)
         {
-            argv.Add(_flagFilter);
-            argv.Add(req.Filter);
+            argv.AddRange([_flagFilter, req.Filter]);
         }
+
+        addPageFit(argv, req.PageFit, req.PageAnchor);
 
         // The adapter forwards paths it did not author; ProcessStencilCli picks the working
         // directory and passes the leaf.
         argv.Add(_flagConfineOutput);
         argv.Add(req.Output);
         return argv;
+    }
+
+    // The CLI refuses an unknown value, so it is refused here first, like a bad colour.
+    private static void addPageFit(List<string> argv, string? fit, string? anchor)
+    {
+        if (fit is null)
+        {
+            return;
+        }
+        if (!PageFits.TryMode(fit, out string mode))
+        {
+            throw new StencilCliException($"`pageFit` isn't a page-fit mode (got \"{fit}\")");
+        }
+        if (mode != PageFits.DefaultMode)
+        {
+            argv.AddRange([_flagPageFit, mode]);
+        }
+        if (anchor is null || !PageFits.IsPlace(mode))
+        {
+            return;
+        }
+        if (!PageFits.TryAnchor(anchor, out string canonical))
+        {
+            throw new StencilCliException($"`pageAnchor` isn't a page anchor (got \"{anchor}\")");
+        }
+        if (canonical != PageFits.DefaultAnchor)
+        {
+            argv.AddRange([_flagPageAnchor, canonical]);
+        }
     }
 }

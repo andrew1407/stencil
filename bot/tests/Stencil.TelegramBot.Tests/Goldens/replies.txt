@@ -149,6 +149,7 @@ Image commands:
 /chat save [on|off] — store the conversation with the active server project and restore it on /fetch (off by default)
 /blank [format] [w h] [color] — start a blank canvas, e.g. /blank b5 pink
 /format [name | custom w h] — page format for /blank and the saved layout (bare = list)
+/pagefit [mode] [anchor] — how image pixels map onto the page: crop, fitPortrait, fitLandscape, placePortrait, placeLandscape; a place mode takes an anchor, e.g. /pagefit placePortrait topLeft (bare = buttons)
 /url <link> — load an http(s) image
 /sourcesite <link> [count] [filter=…] [format=…] — scrape a page's media into the chat
 /sourceupload <link> [index=0] [format=…] — scrape a page and load one image to edit
@@ -230,6 +231,9 @@ No working image to name — upload a photo or use /blank first.
 
 == NothingRunning()
 Nothing is running — that turn already finished.
+
+== PageFitAnchorNeedsPlace()
+An anchor applies only to a place mode — pick Place portrait or Place landscape first.
 
 == PageFormatList()
 Page formats (portrait, cm) — set one with /format <name>:

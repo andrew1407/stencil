@@ -33,6 +33,20 @@ fn blank_cm_dims_override_its_format_and_a_page_action() {
 }
 
 #[test]
+fn page_fit_lowers_to_the_fit_flags_the_last_one_winning_and_keeping_its_anchor() {
+    let plan = plan_of(
+        r##"{"reply":"x","actions":[{"op":"pageFit","fit":"placePortrait","anchor":"topLeft"},
+            {"op":"crop","spec":{"x1":"1cm"}},{"op":"pageFit","fit":"placeLandscape"}]}"##,
+    );
+    let requests = to_edit_requests(&plan, Some("a.png"), "out", &mut Vec::new()).unwrap();
+    let argv = build_argv(&requests[0].params, None).unwrap();
+    let at = argv.iter().position(|a| a == "--page-fit").expect("--page-fit");
+    assert_eq!(&argv[at..at + 4], ["--page-fit", "placeLandscape", "--page-anchor", "topLeft"]);
+    // The crop rides as written: a fit never changes an edit.
+    assert!(argv.windows(2).any(|w| w == ["-c", "x1=1cm"]), "{argv:?}");
+}
+
+#[test]
 fn formula_clear_and_disable_are_skipped_with_one_note_not_an_error() {
     // A clear-only plan runs nothing: accepted, noted, zero requests.
     let plan = plan_of(

@@ -187,6 +187,7 @@ all the directives apply to whatever is already open:
 
 ```stc
 # No @source: the directives apply to the project that is already open.
+@fit placeLandscape bottomLeft   # how pixels map onto the page; no pixel changes
 @use line #cccccc dashed, fill aqua
 @rect (10, 10) (-10%, -10%)
 @crop 5%

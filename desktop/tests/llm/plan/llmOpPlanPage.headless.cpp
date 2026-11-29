@@ -31,6 +31,15 @@ namespace llmopplan {
              .ok,
         "unknown colour name fails");
   {
+    const auto r = parseOpPlan(R"({"reply":"f","actions":[{"op":"pageFit","fit":"placePortrait","anchor":"bottomLeft"}]})");
+    check(r.ok && r.plan.actions[0].op == OpKind::PAGE_FIT && r.plan.actions[0].pageFit == "placePortrait"
+              && r.plan.actions[0].pageAnchor == "bottomLeft", "pageFit maps its fit and anchor");
+    const auto keep = parseOpPlan(R"({"reply":"f","actions":[{"op":"pageFit","fit":"fitLandscape"}]})");
+    check(keep.ok && keep.plan.actions[0].pageAnchor.isEmpty(), "…an absent anchor maps to \"\" (keep it)");
+    check(!parseOpPlan(R"({"reply":"f","actions":[{"op":"pageFit","fit":"stretch"}]})").ok, "an unknown fit fails");
+    check(!planTouchesTheImage(r.plan), "pageFit is a readout, never an edit of the picture");
+  }
+  {
     // §2: page takes format OR custom cm dims — exactly one form.
     const auto r = parseOpPlan(
         "{\"reply\":\"p\",\"actions\":[{\"op\":\"page\",\"width\":20,\"height\":30}]}");

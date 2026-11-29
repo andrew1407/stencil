@@ -61,12 +61,17 @@ namespace stencil::support {
     return motionIconFrame(mode, colour, 1e9, px, dpr);
   }
 
-  MotionIconDelegate::MotionIconDelegate(QAbstractItemView* view,
-                                         QObject* parent) : QStyledItemDelegate(parent), view(view) {
+  const GlyphSet& motionGlyphs() {
+    static const GlyphSet set{motionIconFrame, motionIconMs, MOTION_ICON_HOVER_MS};
+    return set;
+  }
+
+  MotionIconDelegate::MotionIconDelegate(QAbstractItemView* view, QObject* parent, const GlyphSet& glyphs)
+      : QStyledItemDelegate(parent), view(view), glyphs(glyphs) {
     this->view->viewport()->installEventFilter(this);
     tick.setInterval(16);
     QObject::connect(&tick, &QTimer::timeout, this->view->viewport(), [this] {
-      if (support::motionElapsed(clock.elapsed(), scale) > HOVER_MS) tick.stop();
+      if (support::motionElapsed(clock.elapsed(), scale) > this->glyphs.hoverMs) tick.stop();
       this->view->viewport()->update();
     });
   }
@@ -83,7 +88,7 @@ namespace stencil::support {
     opt.decorationSize = QSize(MOTION_ICON_PX, MOTION_ICON_PX);
     const double dpr = p->device() ? p->device()->devicePixelRatio() : 1.0;
     // Always the row's TEXT colour: HighlightedText's white vanished on the light theme's accent wash.
-    opt.icon = motionIconFrame(mode, opt.palette.color(QPalette::Text), ms, MOTION_ICON_PX, dpr);
+    opt.icon = glyphs.frame(mode, opt.palette.color(QPalette::Text), ms, MOTION_ICON_PX, dpr);
     opt.features |= QStyleOptionViewItem::HasDecoration;
     const QWidget* w = opt.widget;
     QStyle* style = w ? w->style() : QApplication::style();
@@ -105,7 +110,8 @@ namespace stencil::support {
     return QStyledItemDelegate::eventFilter(watched, e);
   }
 
-  MotionIconFace::MotionIconFace(QComboBox* combo) : QObject(combo), combo(combo) {
+  MotionIconFace::MotionIconFace(QComboBox* combo, const GlyphSet& glyphs)
+      : QObject(combo), combo(combo), glyphs(glyphs) {
     this->combo->installEventFilter(this);
     tick.setInterval(16);
     QObject::connect(&tick, &QTimer::timeout, this->combo, [this] { frame(); });
@@ -128,8 +134,7 @@ namespace stencil::support {
     inked = ink;
     const double dpr = combo->devicePixelRatioF();
     for (int i = 0; i < combo->count(); ++i)
-      combo->setItemIcon(i, motionIconFrame(combo->itemData(i).toString(), ink, 1e9,
-                                             MOTION_ICON_PX, dpr));
+      combo->setItemIcon(i, glyphs.frame(combo->itemData(i).toString(), ink, 1e9, MOTION_ICON_PX, dpr));
   }
 
   bool MotionIconFace::eventFilter(QObject* watched, QEvent* e) {
@@ -145,10 +150,9 @@ namespace stencil::support {
     if (row < 0) { tick.stop(); return; }
     const QString mode = combo->itemData(row).toString();
     const double ms = support::motionElapsed(clock.elapsed(), scale);
-    const bool done = ms >= motionIconMs(mode);
+    const bool done = ms >= glyphs.ms(mode);
     const double dpr = combo->devicePixelRatioF();
-    combo->setItemIcon(row, motionIconFrame(mode, combo->palette().color(QPalette::Text),
-                                            done ? 1e9 : ms, 16, dpr));
+    combo->setItemIcon(row, glyphs.frame(mode, combo->palette().color(QPalette::Text), done ? 1e9 : ms, 16, dpr));
     if (done) tick.stop();
   }
 

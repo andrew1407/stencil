@@ -19,6 +19,10 @@ description: Headless image editing over the shared Stencil core (Python port of
   rotate by N quarter-turns (N×90°)
 -l --layout [metavar= default=None]
   layout JSON (path or URL) to DRAW onto the image
+--page-fit [metavar=MODE default=None]
+  how pixels map onto the page cm: crop | fitPortrait | fitLandscape | placePortrait | placeLandscape
+--page-anchor [metavar=ANCHOR default=None]
+  where a place* fit puts the image: center | bottomLeft | bottomRight | topLeft | topRight | bottomCenter | topCenter | leftCenter | rightCenter
 --filter [metavar= default=None]
   bw | sepia | invert | contour | none | a colour name/#hex (duotone)
 --save-layout [metavar= default=None]

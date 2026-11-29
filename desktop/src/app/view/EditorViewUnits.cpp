@@ -4,8 +4,10 @@
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QLineEdit>
+#include <QToolButton>
 #include <algorithm>
 #include "naturalPage.hpp"
+#include "pageFitCore.hpp"
 #include "CanvasWidget.hpp"
 #include "pageSizeCombo.hpp"
 #include "RemoteSyncController.hpp"
@@ -39,9 +41,8 @@ namespace stencil::gui {
   // Raw px→cm per axis (not the formula path), independent of the display unit — mirrors
   // browser/js/core/settings/units.js layoutLineLengthCm. 0 when nothing is measurable.
   double EditorView::currentLineLengthCm() const {
-    const core::PageSize dims = w.currentPageDimensions();  // cm; already landscape-swaps
-    const auto scale = UnitsController::pxToCm(dims.width, dims.height, w.canvas->imageWidth(),
-                                               w.canvas->imageHeight());
+    const core::PageMap m = pageMap();   // a place fit's one scale; otherwise pxToCm's two
+    const UnitsController::Scale scale{m.sx, m.sy};
     if (!scale.measurable()) return 0.0;
     const auto sumLine = [&](const core::Line& ln) {
       double t = 0.0;
@@ -61,6 +62,11 @@ namespace stencil::gui {
     meta.imageW = hasImg ? w.canvas->imageWidth() : 0;
     meta.imageH = hasImg ? w.canvas->imageHeight() : 0;
     meta.lineLengthCm = currentLineLengthCm();
+  }
+
+  core::PageMap EditorView::pageMap() const {
+    return core::pageMapping(w.currentPageDimensions(), w.canvas->imageWidth(), w.canvas->imageHeight(),
+                             model::pageFitOf(w.settings.pageFit), model::pageAnchorOf(w.settings.pageAnchor));
   }
 
   // Model values stay in cm; signals blocked so the programmatic setValue does not feed back.
@@ -91,6 +97,7 @@ namespace stencil::gui {
       QSignalBlocker b(w.units.unitCombo);
       w.units.unitCombo->setCurrentIndex(idx);
     }
+    syncPageFitControls();
   }
 
   void EditorView::applyUnits(const QString& code) {
@@ -152,6 +159,44 @@ namespace stencil::gui {
     onHovered(lastHoverX, lastHoverY);
     w.onSelectionChanged();  // refresh panel cm for the new page size (GAP-2)
     w.remoteSync->scheduleRemotePush();  // page format rides the layout — push to peers
+  }
+
+  void EditorView::onPageFitChanged() {
+    const QString fit = w.tools.pageFit->currentData().toString();
+    const QString anchor = w.tools.pageAnchor->currentData().toString();
+    const bool moved = fit != w.settings.pageFit || anchor != w.settings.pageAnchor;
+    // A viewer keeps the fit its host's layout carries (pair §6b).
+    if (moved && !w.viewerRefusal(true).isEmpty()) return syncPageFitControls();
+    w.settings.pageFit = fit;
+    w.settings.pageAnchor = anchor;
+    syncPageFitControls();
+    if (!moved) return;
+    w.persistSettings();
+    onHovered(lastHoverX, lastHoverY);
+    w.onSelectionChanged();
+    w.remoteSync->scheduleRemotePush();
+  }
+
+  void EditorView::applyPageFit(const QString& fit, const QString& anchor) {
+    if (!w.tools.pageFit || !w.tools.pageAnchor) return;
+    {
+      const QSignalBlocker bf(w.tools.pageFit), ba(w.tools.pageAnchor);
+      w.tools.pageFit->setCurrentIndex(w.tools.pageFit->findData(model::canonicalPageFit(fit)));
+      if (!anchor.isEmpty()) w.tools.pageAnchor->setCurrentIndex(w.tools.pageAnchor->findData(model::canonicalPageAnchor(anchor)));
+    }
+    onPageFitChanged();
+  }
+
+  void EditorView::syncPageFitControls() {
+    if (!w.tools.pageFit || !w.tools.pageAnchor) return;
+    {
+      const QSignalBlocker bf(w.tools.pageFit), ba(w.tools.pageAnchor);
+      w.tools.pageFit->setCurrentIndex(w.tools.pageFit->findData(model::canonicalPageFit(w.settings.pageFit)));
+      w.tools.pageAnchor->setCurrentIndex(w.tools.pageAnchor->findData(model::canonicalPageAnchor(w.settings.pageAnchor)));
+    }
+    revealControls(w.tools.pageAnchor, model::isPlaceFit(w.settings.pageFit));
+    if (w.tools.cropBtn)
+      revealControls(w.tools.cropBtn, w.parts.toolbarBuilder.sectionButtonVisible(w.acts.crop, w.tools.cropBtn));
   }
 
   // The browser's wireFormulaInputs commit: on settle, Enter, focus-out or a programmatic set —

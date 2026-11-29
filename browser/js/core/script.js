@@ -53,13 +53,13 @@ const PX_PER_CM = 96 / 2.54;
 /* Length tokens -> pixels against the CURRENT image size, because a crop changes it
  * mid-script; null for an op with no geometry, a two-point rect expanded to four corners.
  * CROP keeps its tokens: `stencil.crop` already owns edge resolution for the whole app. */
-export const resolveShape = (op, { width, height, pxPerCm = PX_PER_CM }) => {
+export const resolveShape = (op, { width, height, pxPerCm = PX_PER_CM, pxPerCmX = pxPerCm, pxPerCmY = pxPerCm }) => {
   if (op.kind !== 'line' && op.kind !== 'rect') return null;
   const xs = [];
   const ys = [];
   for (let i = 0; i + 1 < op.toks.length; i += 2) {
-    const x = resolveAxisPx(op.toks[i], { lengthPx: width, pxPerCm });
-    const y = resolveAxisPx(op.toks[i + 1], { lengthPx: height, pxPerCm });
+    const x = resolveAxisPx(op.toks[i], { lengthPx: width, pxPerCm: pxPerCmX });
+    const y = resolveAxisPx(op.toks[i + 1], { lengthPx: height, pxPerCm: pxPerCmY });
     if (x === null || y === null) return null;
     xs.push(x);
     ys.push(y);

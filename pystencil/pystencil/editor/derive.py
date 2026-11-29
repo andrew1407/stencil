@@ -3,6 +3,7 @@ geometry helpers are ported one-to-one from ``session.zig`` / ``pipeline.zig``."
 
 from __future__ import annotations
 
+from .._ffi.pagefit import DEFAULT_PAGE_FIT, PAGE_ANCHORS, PAGE_FIT_MODES, anchor_name, fit_name
 from .._ffi.types import NoneType
 from ..image import Image
 from ._snapshot import _A4_FALLBACK, _Snapshot
@@ -129,29 +130,66 @@ class _DeriveApi:
     y = max(0, min(y, h - rh))
     return (x, y, rw, rh)
 
-  def _named_page_for_image(self, name: str, w: int, h: int) -> tuple[float, float]:
-    """A named format's cm dims oriented to a ``w``x``h`` image, a landscape image laying the page
-    on its side — port of ``page.namedPageForImage``."""
-    bw, bh = self._get_core().named_page_size(name) or _A4_FALLBACK
-    if w > h: return (max(bw, bh), min(bw, bh))
-    return (min(bw, bh), max(bw, bh))
+  def _fit_page(self, name: str, w: int, h: int, cw: float = 0.0, ch: float = 0.0) -> tuple[float, float]:
+    """A format's page (cm) for a ``w``x``h`` image under the page fit — ``crop`` lays a named
+    page on its side for a landscape image (``page.namedPageForImage``), custom passes through."""
+    dims = self._get_core().page_fit_dimensions(name, w, h, cw, ch, self._page_fit)
+    if dims[0] > 0 and dims[1] > 0: return dims
+    return self._fit_page("A4", w, h) if name != "A4" else _A4_FALLBACK
 
   def _page_for_image(self, w: int, h: int) -> tuple[float, float]:
-    """Page size (cm) for crop metrics — port of ``pipeline.pageForImage`` (always A4)."""
-    return self._named_page_for_image("A4", w, h)
+    """Page size (cm) for crop metrics — port of ``pipeline.pageForImage``: A4 oriented to the
+    image under every page fit, which never changes a crop."""
+    dims = self._get_core().page_fit_dimensions("A4", w, h, 0.0, 0.0, DEFAULT_PAGE_FIT)
+    return dims if dims[0] > 0 and dims[1] > 0 else _A4_FALLBACK
 
   def _page_cm(self) -> tuple[float, float]:
     """The page in cm this project's names resolve to — port of ``page.pageCmFor``: custom
-    dims as picked, a named format oriented to the image, else the A4 default.
+    dims as picked, a named format oriented by the fit, else the A4 default.
     """
     w, h = self.image_size if self._original is not None else (0, 0)
     name = self._page_size
-    if not name: return self._page_for_image(w, h)
-    if name.lower() == "custom":
-      if self._custom_page_width > 0 and self._custom_page_height > 0:
-        return (self._custom_page_width, self._custom_page_height)
-      return self._page_for_image(w, h)
-    return self._named_page_for_image(name, w, h)
+    if name.lower() == "custom" and self._custom_page_width > 0 and self._custom_page_height > 0:
+      return self._fit_page("custom", w, h, self._custom_page_width, self._custom_page_height)
+    if not name or name.lower() == "custom": return self._fit_page("A4", w, h)
+    return self._fit_page(name, w, h)
+
+  def page_mapping(self) -> tuple[float, float, float, float]:
+    """``(sx, sy, ox, oy)`` mapping a view pixel onto :meth:`_page_cm`: page = o + s * pixel."""
+    w, h = self.image_size if self._original is not None else (0, 0)
+    pw, ph = self._page_cm()
+    return self._get_core().page_mapping(pw, ph, w, h, self._page_fit, self._page_anchor)
+
+  def pixel_to_page(self, x: float, y: float) -> tuple[float, float]:
+    """A view pixel in page cm before any formula, from the page's top-left."""
+    sx, sy, ox, oy = self.page_mapping()
+    return (ox + sx * x, oy + sy * y)
+
+  def set_page_fit(self, fit: str, anchor: (str | NoneType) = None) -> "Editor":
+    """Set how the image maps onto the page (``PAGE_FIT_MODES``) and, optionally, the place
+    anchor (``PAGE_ANCHORS``); an unknown name raises ``ValueError`` and changes nothing."""
+    name = fit_name(fit)
+    if name is None:
+      raise ValueError("unknown page fit %r — valid: %s" % (fit, ", ".join(PAGE_FIT_MODES)))
+    if anchor is not None: self.set_page_anchor(anchor)
+    self._page_fit = name
+    return self
+
+  def set_page_anchor(self, anchor: str) -> "Editor":
+    """Set where a ``place*`` fit sits the image on the page; ignored by the other fits."""
+    name = anchor_name(anchor)
+    if name is None:
+      raise ValueError("unknown page anchor %r — valid: %s" % (anchor, ", ".join(PAGE_ANCHORS)))
+    self._page_anchor = name
+    return self
+
+  @property
+  def page_fit(self) -> str:
+    return self._page_fit
+
+  @property
+  def page_anchor(self) -> str:
+    return self._page_anchor
 
   @staticmethod
   def _build_crop_spec(

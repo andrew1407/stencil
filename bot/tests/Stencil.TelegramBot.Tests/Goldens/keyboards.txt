@@ -56,6 +56,12 @@ Local (Ollama) => api:local
 
 == EditSubmenu()
 ↔️ Flip => flip  |  🔄 Rotate +90° => rot90  |  🔃 Rotate −90° => rotneg90  |  ✂️ Crop… => crophelp
+📐 Page fit… => m:pagefit
+« Back => m:main
+
+== EditSubmenu(pageFit: fitPortrait)
+↔️ Flip => flip  |  🔄 Rotate +90° => rot90  |  🔃 Rotate −90° => rotneg90
+📐 Page fit… => m:pagefit
 « Back => m:main
 
 == ExpirationMenu()
@@ -76,6 +82,21 @@ Local (Ollama) => api:local
 🖼 Sources => sources  |  🆕 Blank => blank
 🔌 Connect => connect  |  📁 Projects => projects
 ➕ Create => create  |  💾 Save => save
+
+== PageFitSubmenu(crop)
+✅ Crop => pf:crop
+Fit portrait => pf:fitPortrait  |  Fit landscape => pf:fitLandscape
+Place portrait => pf:placePortrait  |  Place landscape => pf:placeLandscape
+« Back => m:edit
+
+== PageFitSubmenu(placePortrait, topLeft)
+Crop => pf:crop
+Fit portrait => pf:fitPortrait  |  Fit landscape => pf:fitLandscape
+✅ Place portrait => pf:placePortrait  |  Place landscape => pf:placeLandscape
+✅ Top left => pf:topLeft  |  Top center => pf:topCenter  |  Top right => pf:topRight
+Left center => pf:leftCenter  |  Center => pf:center  |  Right center => pf:rightCenter
+Bottom left => pf:bottomLeft  |  Bottom center => pf:bottomCenter  |  Bottom right => pf:bottomRight
+« Back => m:edit
 
 == RetryPrompt()
 🔄 Retry => retry:prompt

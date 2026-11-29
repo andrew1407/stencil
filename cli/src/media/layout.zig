@@ -23,6 +23,8 @@ pub const Layout = struct {
     page_size: ?[]const u8 = null, // top-level "pageSize": a named format ("A0".."C10") or "custom"
     custom_page_w: f64 = 0, // "customPageWidth"/"customPageHeight" in cm; 0 = unset
     custom_page_h: f64 = 0,
+    page_fit: ?[:0]const u8 = null, // "pageFit"/"pageAnchor" as the table spells them; unknown = unset
+    page_anchor: ?[:0]const u8 = null,
     lines: []core.LineDraw = &.{},
     /// The first line a user-named layout may not carry; the drawing paths read past it.
     bad_line: ?BadLine = null,
@@ -62,6 +64,8 @@ pub fn parseCapped(gpa: std.mem.Allocator, bytes: []const u8, caps: core.LayoutC
     }
     layout.custom_page_w = fieldF64(obj, "customPageWidth", 0);
     layout.custom_page_h = fieldF64(obj, "customPageHeight", 0);
+    if (obj.get("pageFit")) |v| layout.page_fit = if (v == .string) core.pageFit.fitName(v.string) else null;
+    if (obj.get("pageAnchor")) |v| layout.page_anchor = if (v == .string) core.pageFit.anchorName(v.string) else null;
 
     layout.bad_line = lines_mod.firstBadLine(obj.get("lines"));
     layout.lines = try lines_mod.readLines(a, obj.get("lines"), caps);

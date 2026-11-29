@@ -37,6 +37,7 @@ pub const doDelete = files.doDelete;
 pub const printFormula = pageFormula.printFormula;
 pub const doFormula = pageFormula.doFormula;
 pub const doFormat = pageFormula.doFormat;
+pub const doFit = pageFormula.doFit;
 
 // server connections (handlers/connections.zig)
 pub const doConnect = connections.doConnect;

@@ -9,6 +9,9 @@ Shipped in Stencil 1.1.0.
 
 ### Added
 
+- `--page-fit <mode>` and `--page-anchor <anchor>`, `/fit` in the console, `@fit` in scripts (and
+  as a `pageFit` action from `--script-plan`) and the assistant's `pageFit` op; a written layout
+  always carries `pageFit` and `pageAnchor`.
 - `/pair chat on|off` shares the console's assistant chat with its guests (off by default): each prompt and
   answer reaches every guest, and a guest's message is answered here in turn, printed with its sender's name.
   A guest's message may only edit the shared picture — crop, rotate, filter, layout, formula, page, undo,
@@ -73,6 +76,8 @@ Shipped in Stencil 1.1.0.
 
 ### Fixed
 
+- A `--script-plan` one-axis crop whose derived side came out longer than the image is cut to the
+  image, as `--script` cuts it, instead of naming an edge the plan executor refused.
 - As host, a project a guest created gives its place under `caps.maxGuestProjects` back once it is unshared.
 - A project the browser app saved, on a server or a pairing host, opens at its picture's size: the
   console read only the legacy `{width,height}` spelling of a layout's `cropRect`, so the canonical

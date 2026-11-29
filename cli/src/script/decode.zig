@@ -5,6 +5,7 @@ const std = @import("std");
 
 const core = @import("../core.zig");
 const scriptCore = @import("core.zig");
+const fit_mod = @import("fit.zig");
 
 pub const Filter = struct {
     mode: []const u8,
@@ -27,6 +28,8 @@ pub const Edit = union(enum) {
     layout: Layout,
     save: []const u8,
     frame: u32,
+    /// `@fit`: a page pick, which is no edit (§7).
+    fit: fit_mod.Pick,
     /// `@undo`: how far to move, never less than one.
     steps: usize,
     /// `@open`, the block header — nothing to apply; and REDO, which the lowerer never emits (§7).
@@ -82,6 +85,7 @@ pub fn decode(
         },
         .save => return .{ .save = script.opStr(i, 0) },
         .frame => return .{ .frame = @intFromFloat(@max(0, script.opNum(i, 0) orelse 0)) },
+        .fit => return .{ .fit = fit_mod.pickOf(script, i) orelse return null },
         .undo => return .{ .steps = @intFromFloat(@max(1, script.opNum(i, 0) orelse 1)) },
     }
 }

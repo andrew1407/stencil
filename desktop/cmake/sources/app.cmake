@@ -12,6 +12,7 @@ set(STENCIL_CONSOLE_SOURCES
   src/app/console/ConsoleHost.cpp
   src/app/console/ConsoleHostCli.cpp
   src/app/console/ConsoleHostFlows.cpp
+  src/app/console/ConsoleHostPageFit.cpp
   src/app/console/ConsoleHostOpen.cpp
   src/app/console/ConsoleHostLaunch.cpp)
 

@@ -3,6 +3,7 @@
 #include "CanvasWidget.hpp"
 #include "ToolbarBuilder.hpp"
 #include "toolbarMetrics.hpp"
+#include "pageFitCore.hpp"
 #include "../../support/control/reveal/controlReveal.hpp"   // section buttons come and go as sand
 #include "../../support/modal/imageAnchor.hpp"
 #include "../../support/tip/altPeek.hpp"
@@ -104,6 +105,7 @@ namespace stencil::gui {
       // The Open pair's icon half: modal/imageAnchor.hpp reads it by name, as the browser
       // reads #open-image-btn.
       if (a == w.acts.openAnother) btn->setObjectName(QLatin1String(OPEN_ANOTHER_BTN_NAME));
+      if (a == w.acts.crop) w.tools.cropBtn = btn;
       if (a == w.acts.startDraw) {
         w.tools.startDrawBtn = btn;   // styled accent while a draw session is active
         // The browser's #draw-toggle: label beside the icon (iconText() is the short
@@ -135,9 +137,11 @@ namespace stencil::gui {
     return section;
   }
 
-  // Visible unless the IMAGE cluster is in its empty state: with no image only the labelled Open button shows (browser #image-actions).
+  // Visible unless the IMAGE cluster is in its empty state: with no image only the labelled Open button shows (browser #image-actions);
+  // the Edit row's crop shows in the crop fit only.
   bool ToolbarBuilder::sectionButtonVisible(QAction* act, QToolButton* btn) const {
     if (act && !act->isVisible()) return false;
+    if (btn && btn == w.tools.cropBtn) return model::pageFitOf(w.settings.pageFit) == core::PageFit::CROP;
     if (w.tools.imageSection && btn && btn != w.tools.openImageBtn && w.tools.imageSection->isAncestorOf(btn))
       return w.canvas && w.canvas->hasImage();
     return true;

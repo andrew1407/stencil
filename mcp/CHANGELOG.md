@@ -3,9 +3,13 @@
 The version here is the app's own; the release of Stencil as a whole it shipped in, and
 every other app's version at that release, are in the [repository changelog](../CHANGELOG.md).
 
-## [1.0.1]
+## [1.1.0]
 
 Shipped in Stencil 1.1.0.
+
+### Added
+
+- `page_fit` and `page_anchor` on `stencil_edit`, and the `pageFit` op in assistant plans.
 
 ### Changed
 

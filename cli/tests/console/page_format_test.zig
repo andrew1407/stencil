@@ -182,3 +182,39 @@ test "console: /blank takes a leading page-format token" {
     _ = try console.handle(&session, io, "/blank b5 800 600");
     try testing.expectEqual(@as(usize, 397), cur(&session).width);
 }
+
+test "console: /fit picks how the image maps onto the page; junk keeps the pick" {
+    const a = testing.allocator;
+    var threaded = std.Io.Threaded.init(a, .{});
+    defer threaded.deinit();
+    const io = threaded.io();
+    var session = console.Session{ .gpa = a };
+    defer session.deinit();
+
+    _ = try console.handle(&session, io, "/fit"); // a bare /fit lists, picks nothing
+    try testing.expectEqualStrings("crop", session.page_fit);
+    _ = try console.handle(&session, io, "/fit placelandscape topright");
+    try testing.expectEqualStrings("placeLandscape", session.page_fit);
+    try testing.expectEqualStrings("topRight", session.page_anchor);
+    _ = try console.handle(&session, io, "/fit stretch");
+    _ = try console.handle(&session, io, "/fit fitPortrait top right");
+    try testing.expectEqualStrings("placeLandscape", session.page_fit);
+    _ = try console.handle(&session, io, "/fit fitPortrait"); // the anchor is kept
+    try testing.expectEqualStrings("fitPortrait", session.page_fit);
+    try testing.expectEqualStrings("topRight", session.page_anchor);
+
+    // The fit reaches the page label and the formula context: an 800x600 blank on portrait A4.
+    _ = try console.handle(&session, io, "/blank 800 600");
+    const label = try session.pageFormatLabel();
+    defer a.free(label);
+    try testing.expectEqualStrings("A4 21×29.7cm fitPortrait", label);
+    try testing.expectEqual(@as(f64, 21), @import("../../src/console/session/edits.zig").formulaContext(&session).page_w_cm);
+
+    // A fetched layout's pageFit / pageAnchor are adopted; a missing one resets to the default.
+    session.adoptLayoutMeta("{\"pageFit\":\"placePortrait\",\"pageAnchor\":\"bottomCenter\"}");
+    try testing.expectEqualStrings("placePortrait", session.page_fit);
+    try testing.expectEqualStrings("bottomCenter", session.page_anchor);
+    session.adoptLayoutMeta("{}");
+    try testing.expectEqualStrings("crop", session.page_fit);
+    try testing.expectEqualStrings("center", session.page_anchor);
+}

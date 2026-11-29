@@ -1,6 +1,6 @@
 # Stencil — Python package (`pystencil`)
 
-[![pystencil version](https://img.shields.io/badge/pystencil-1.0.0-3572a5?logo=python&logoColor=white)](CHANGELOG.md)
+[![pystencil version](https://img.shields.io/badge/pystencil-1.1.0-3572a5?logo=python&logoColor=white)](CHANGELOG.md)
 
 A **stdlib-only** Python mirror of the browser editor's `window.stencil` facade and the
 Zig [CLI](../cli/README.md)'s editing capabilities, driving the **same C++ `core/`** over
@@ -94,15 +94,18 @@ history (64 states deep, the same cap every surface holds).
 | Group | Methods |
 |---|---|
 | Source | `load(src, *, frame=, name=, source=, resource=)`, `blank(width=, height=, color="#ffffff", page="A4")` |
-| Edits (chainable) | `rotate(q)`, `rotate_left()`, `rotate_right()`, `flip()`, `crop(spec=None, *, x1=, y1=, x2=, y2=, album=False)`, `set_filter(mode)`, `set_filter_color(color)`, `apply_filter(mode)`, `set_page_format(name, width=, height=)`, `draw(layout)`, `apply_layout(layout)` |
+| Edits (chainable) | `rotate(q)`, `rotate_left()`, `rotate_right()`, `flip()`, `crop(spec=None, *, x1=, y1=, x2=, y2=, album=False)`, `set_filter(mode)`, `set_filter_color(color)`, `apply_filter(mode)`, `set_page_format(name, width=, height=)`, `set_page_fit(fit, anchor=None)`, `set_page_anchor(anchor)`, `draw(layout)`, `apply_layout(layout)` |
 | History | `undo() -> bool`, `redo() -> bool`, `reset()` |
 | Scripts | `script(text) -> ScriptResult`, `script_run(path) -> ScriptResult` |
 | Render / save | `result() -> Image`, `save(path, fmt=None) -> Image`, `layout() -> Layout`, `save_layout(path=None) -> str`, `save_project(path)`, `open_project(src)` |
-| Introspection | `image_size -> (w, h)`, `name -> str`, `page_format -> str`, `has_image() -> bool` |
+| Introspection | `image_size -> (w, h)`, `name -> str`, `page_format -> str`, `page_fit -> str`, `page_anchor -> str`, `page_mapping() -> (sx, sy, ox, oy)`, `pixel_to_page(x, y)`, `has_image() -> bool` |
 
 `load` accepts a local path, an `http(s)://` URL, raw `bytes`, or an `Image`. `blank`'s
 `page` is any ISO A/B/C format name (an unknown name falls back to A4). `set_page_format`
-takes a format name or `"custom"` with `width`/`height` in cm (0.1–500). `crop` takes a
+takes a format name or `"custom"` with `width`/`height` in cm (0.1–500). `set_page_fit` picks how
+pixels map onto that page — `crop` (the default), `fitPortrait`/`fitLandscape` (stretch onto the
+forced orientation) or `placePortrait`/`placeLandscape` (keep the aspect, sit at the anchor) —
+and changes only the cm numbers, never the pixels. `crop` takes a
 spec string or `x1/y1/x2/y2` edge kwargs. `draw` **appends** lines from a `Layout` / dict /
 JSON string / list of `Line`; `apply_layout` **adopts** a layout's rotation + crop + filter +
 lines wholesale.
@@ -200,13 +203,15 @@ on a single connection or aggregated across a `ConnectionManager`.
 ```bash
 python3 -m pystencil -i photo.jpg -c "x1=10% x2=90% y1=10% y2=90%" -r 1 --filter sepia out.png
 python3 -m pystencil --blank b5 pink out.png
+python3 -m pystencil -i photo.jpg --page-fit placePortrait --page-anchor bottomLeft \
+  --save-layout out.json                                   # page cm under a fit
 python3 -m pystencil --source-site https://example.com --source-filter img \
   --source-min-width 200 --source-count 10 shots/          # scrape a page's media into a directory
 python3 -m pystencil --repl
 ```
 
 REPL commands mirror the CLI console: `/upload`, `/source-upload` (alias `/scrape`),
-`/blank`, `/format`, `/crop`, `/rotate`, `/flip`, `/filter`, `/apply`, `/undo`, `/redo`, `/reset`,
+`/blank`, `/format`, `/fit`, `/crop`, `/rotate`, `/flip`, `/filter`, `/apply`, `/undo`, `/redo`, `/reset`,
 `/save`, `/layout`, `/script`, `/script-run`, `/connect`, `/connections`, `/fetch`,
 `/prompt` (alias `/p`), `/llm` and `/chat on|off|clear`. A bare command that needs
 arguments lists its options. `/layout [path]` has the same path semantics as
@@ -225,6 +230,7 @@ script runs the same here, in the CLI, the desktop app and the browser.
 ```stc
 @source shots/:              # every image in the folder
     @crop 10%                # inset every edge by 10%
+    @fit fitPortrait         # page cm off a portrait page; pixels untouched
     @filter sepia
     @use line red, dashed, 3
     @rect (10%, 10%) (-10%, -10%)

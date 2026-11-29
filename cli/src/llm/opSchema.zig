@@ -131,9 +131,9 @@ const testing = std.testing;
 test "schema: the cli's console entries, forbidden set and limits come from core's resolution" {
     const s = get();
     const expected = [_][]const u8{
-        "crop",      "rotate", "filter",   "layout",  "formula", "page",   "blank",     "undo",
-        "redo",      "reset",  "frame",    "image",   "save",    "accent", "connect",   "disconnect",
-        "reconnect", "delete", "openFile", "openUrl", "copy",    "clear",  "clearChat",
+        "crop",       "rotate",    "filter", "layout",   "formula", "page", "pageFit", "blank",
+        "undo",       "redo",      "reset",  "frame",    "image",   "save", "accent",  "connect",
+        "disconnect", "reconnect", "delete", "openFile", "openUrl", "copy", "clear",   "clearChat",
     };
     try testing.expectEqual(expected.len, s.entries.len);
     for (expected, s.entries) |name, e| try testing.expectEqualStrings(name, e.name);

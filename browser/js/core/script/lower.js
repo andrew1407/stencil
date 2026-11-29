@@ -1,5 +1,5 @@
 // Port of core/script/lower.cpp — statements to the flat op stream.
-import { argsFilter, argsFrame, argsLayout, argsSave, argsShape } from './args.js';
+import { argsFilter, argsFit, argsFrame, argsLayout, argsSave, argsShape } from './args.js';
 import { argsCrop } from './crop.js';
 import { hasErrors, makeDiag, noteCallSite, tokenOfStmt } from './diagnostics.js';
 import { argsUse } from './lineStyle.js';
@@ -146,12 +146,12 @@ export const lowerScript = (parsed) => {
           continue;
         }
 
-        if (d === 'save') {
-          const op = blankOp('save', st, blockIndex);
-          argsSave(st, op);
+        if (d === 'save' || d === 'fit') {
+          const op = blankOp(d, st, blockIndex);
+          if (d === 'fit' ? !argsFit(st, op, diagnostics) : !argsSave(st, op)) continue;
           if (!rewindAndReplay(st.line, st.col) || !hasRoom(st)) break;
           ops.push(op);
-          sawSave = true;
+          sawSave ||= d === 'save';
           continue;
         }
 

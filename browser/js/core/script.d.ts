@@ -20,6 +20,6 @@ export const parseScript: (text: string) => ScriptProgram;
 export const scriptDump: (program: ScriptProgram) => string;
 export const scriptDiagnostics: (program: ScriptProgram) => string;
 export const resolveShape: (
-  op: ScriptOp, size: { width: number; height: number; pxPerCm?: number },
+  op: ScriptOp, size: { width: number; height: number; pxPerCm?: number; pxPerCmX?: number; pxPerCmY?: number },
 ) => ResolvedShape | null;
 export const cropSpecOf: (op: ScriptOp) => CropSpec;

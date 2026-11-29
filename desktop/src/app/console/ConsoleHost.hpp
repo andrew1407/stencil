@@ -62,6 +62,7 @@ namespace stencil::gui {
     int undoAll();
     QString blank(const QStringList& words);                       // "" = done, else the error
     QStringList format(const QStringList& words, QString* err);
+    QStringList fit(const QStringList& words, QString* err);       // `[fit [anchor]]`, PAGE_FIT keys
     QString filterLabel() const;
     QString lineColor() const;
     QString setLineColor(const QString& color);

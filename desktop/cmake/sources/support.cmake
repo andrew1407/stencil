@@ -196,6 +196,7 @@ list(APPEND STENCIL_GUI_SOURCES
   src/support/icon/iconSet.cpp
   src/support/menu/MenuHotkeys.cpp
   src/support/icon/motionIcons.cpp
+  src/support/icon/pageFit/pageFitIcons.cpp
   src/support/control/UnderlineTabBar.cpp
   src/support/aqua/UnderlineTabBarAqua.cpp
   src/support/webcore/UnderlineTabBarWebcore.cpp

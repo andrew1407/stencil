@@ -19,7 +19,7 @@ public sealed partial class CommandHandlers
             await _bot.SendMessage(chatId, Replies.UndoEmpty(), replyMarkup: Keyboards.EditMenu(before.ActiveProjectId is not null), cancellationToken: ct);
             return;
         }
-        await _editing.UndoAsync(userId, ct);
+        await _editing.UndoAsync(userId, ct: ct);
         await RenderAndSendAsync(userId, chatId, ct);
     }
 
@@ -36,7 +36,7 @@ public sealed partial class CommandHandlers
             await _bot.SendMessage(chatId, Replies.RedoEmpty(), replyMarkup: Keyboards.EditMenu(before.ActiveProjectId is not null), cancellationToken: ct);
             return;
         }
-        await _editing.RedoAsync(userId, ct);
+        await _editing.RedoAsync(userId, ct: ct);
         await RenderAndSendAsync(userId, chatId, ct);
     }
 

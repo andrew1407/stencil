@@ -101,9 +101,12 @@ public sealed class TextGoldenTests
         keyboard(sb, "EditMenu(hasActiveProject: false)", Keyboards.EditMenu(false));
         keyboard(sb, "EditMenu(hasActiveProject: true)", Keyboards.EditMenu(true));
         keyboard(sb, "EditSubmenu()", Keyboards.EditSubmenu());
+        keyboard(sb, "EditSubmenu(pageFit: fitPortrait)", Keyboards.EditSubmenu("fitPortrait"));
         keyboard(sb, "ExpirationMenu()", Keyboards.ExpirationMenu());
         keyboard(sb, "FilterSubmenu()", Keyboards.FilterSubmenu());
         keyboard(sb, "MainMenu()", Keyboards.MainMenu());
+        keyboard(sb, "PageFitSubmenu(crop)", Keyboards.PageFitSubmenu(null, null));
+        keyboard(sb, "PageFitSubmenu(placePortrait, topLeft)", Keyboards.PageFitSubmenu("placePortrait", "topLeft"));
         keyboard(sb, "RetryPrompt()", Keyboards.RetryPrompt());
         keyboard(sb, "StatusMenu(hasActiveProject: false)", Keyboards.StatusMenu(false));
         keyboard(sb, "StatusMenu(hasActiveProject: true)", Keyboards.StatusMenu(true));

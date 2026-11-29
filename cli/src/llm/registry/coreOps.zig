@@ -66,6 +66,18 @@ pub const ops = [_]OpDescriptor{
         ,
     },
     .{
+        .name = "pageFit",
+        .tag = .page_fit,
+        .bullet =
+        \\- {"op":"pageFit","fit":"placePortrait","anchor":"bottomLeft"} — how the picture's pixels map onto
+        \\  the page for the cm/in readouts: "crop" (the default, each axis stretched onto the page),
+        \\  "fitPortrait"/"fitLandscape" (each axis stretched onto that orientation), or
+        \\  "placePortrait"/"placeLandscape" (the aspect kept inside the page, at "anchor": center,
+        \\  bottomLeft, bottomRight, topLeft, topRight, bottomCenter, topCenter, leftCenter, rightCenter;
+        \\  absent = keep the current one). It never changes a pixel or an edit.
+        ,
+    },
+    .{
         .name = "blank",
         .tag = .blank,
         .bullet =

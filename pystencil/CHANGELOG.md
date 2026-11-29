@@ -3,6 +3,21 @@
 The version here is the app's own; the release of Stencil as a whole it shipped in, and
 every other app's version at that release, are in the [repository changelog](../CHANGELOG.md).
 
+## [1.1.0]
+
+Shipped in Stencil 1.1.0.
+
+### Added
+
+- Page fit: `Editor.set_page_fit(fit, anchor=None)` and `Editor.page_fit`, `--page-fit` and
+  `--page-anchor` on the one-shot command line, `/fit` in the console, `@fit` in scripts and the
+  assistant's `pageFit` op; layouts read and write `pageFit` and `pageAnchor`.
+
+### Fixed
+
+- A `--script-plan` one-axis crop whose derived side came out longer than the image is cut to the
+  image, as `--script` cuts it, instead of naming an edge the executor refused.
+
 ## [1.0.0]
 
 Shipped in Stencil 1.0.0, the first release. A stdlib-only Python package that drives the core over `ctypes`.

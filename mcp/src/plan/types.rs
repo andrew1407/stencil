@@ -140,6 +140,12 @@ pub enum Action {
     Page {
         size: PageSize,
     },
+    /// How pixels map onto the page for the cm readouts (constants.json `PAGE_FIT`); `anchor`
+    /// rides a `place*` fit only, `None` keeping the current one. Never changes an edit.
+    PageFit {
+        fit: String,
+        anchor: Option<String>,
+    },
     Blank {
         color: String,
         format: Option<String>,
@@ -172,6 +178,7 @@ impl Action {
             Action::Layout { .. } => "layout",
             Action::Formula(_) => "formula",
             Action::Page { .. } => "page",
+            Action::PageFit { .. } => "pageFit",
             Action::Blank { .. } => "blank",
             Action::Frame { .. } => "frame",
             Action::Image { .. } => "image",

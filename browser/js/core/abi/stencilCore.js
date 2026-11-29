@@ -6,6 +6,7 @@ import { RUNTIME_EXPORTS, missingExports, droppedParityOps } from './coreExports
 import { createMarshal, guardHeapOps, withJsFallback } from './coreMarshal.js';
 import { buildScalarOps, buildFormulaPointOps } from './coreScalarOps.js';
 import { buildPageOps } from './corePageOps.js';
+import { buildPageFitOps } from './corePageFitOps.js';
 import { buildImageOps } from './coreImageOps.js';
 import { buildCropOps } from './coreCropOps.js';
 import { buildLineOps } from './coreLineOps.js';
@@ -74,7 +75,7 @@ class StencilCore {
     return [
       'parseHex', 'distToSegment', 'formulaValidate', 'formulaApply',
       'formulaValidateCtx', 'formulaApplyCtx', 'formulaApplyPoints', 'parseDuration',
-      'pageDimensions', 'pageFormats', 'pixelToPageRaw', 'rotatePoints', 'flipPoints', 'boundingBoxCenter',
+      'pageDimensions', 'pageFitDimensions', 'pageMapping', 'pageFormats', 'pixelToPageRaw', 'rotatePoints', 'flipPoints', 'boundingBoxCenter',
       'clampScale', 'zoomStepAt', 'zoomMin', 'zoomMax', 'rectZoom', 'shouldCloseShape', 'applyFilterRGBA', 'applyContourRGBA',
       'isAlbumOrientation', 'cropAspect', 'centeredCrop', 'resizeCropFromCorner',
       'moveCropClamped', 'scaleCropCentered', 'swapCropOrientation', 'cropResizeScale', 'cropChange',
@@ -106,6 +107,7 @@ class StencilCore {
       ...buildScalarOps(core, m),
       ...buildFormulaPointOps(core, m),
       ...buildPageOps(core, m),
+      ...buildPageFitOps(core, m),
       ...buildImageOps(core, m),
       ...buildCropOps(core, m),
       ...buildLineOps(core, m),

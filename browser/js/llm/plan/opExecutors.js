@@ -74,6 +74,11 @@ const IMAGE_RUN = {
     stencil.pageHeight = a.height;
     stencil.apply({ page: 'custom' });
   },
+  // The anchor first, so the fit's change repaints the readouts once under both (contract §2).
+  pageFit: (a, { stencil }) => {
+    if (a.anchor) stencil.pageAnchor = a.anchor;
+    stencil.pageFit = a.fit;
+  },
   blank: async (a, { stencil }) => {
     if (a.format) stencil.apply({ page: a.format });
     // Explicit cm dims override the format: rendered at the same 96 dpi a page-

@@ -79,6 +79,7 @@ pub fn fill(a: std.mem.Allocator, name: []const u8, n: ObjectMap) error{OutOfMem
             .width = numOpt(n, "width") orelse 0,
             .height = numOpt(n, "height") orelse 0,
         } },
+        .page_fit => return .{ .page_fit = .{ .fit = strOpt(n, "fit").?, .anchor = strOpt(n, "anchor") orelse "" } },
         .blank => return .{ .blank = .{
             .color = strOpt(n, "color").?,
             .format = strOpt(n, "format"),

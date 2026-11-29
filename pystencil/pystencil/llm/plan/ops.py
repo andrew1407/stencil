@@ -85,6 +85,12 @@ def _apply_page(action: dict, editor: Any, frame: (_FrameMap | NoneType) = None,
     editor.set_page_format(action["format"])
 
 
+def _apply_page_fit(action: dict, editor: Any, frame: (_FrameMap | NoneType) = None,
+        run: (_PlanRun | NoneType) = None) -> None:
+  # Readouts only, never an edit; an absent anchor keeps the editor's own.
+  editor.set_page_fit(action["fit"], action.get("anchor"))
+
+
 def _apply_blank(action: dict, editor: Any, frame: (_FrameMap | NoneType) = None,
         run: (_PlanRun | NoneType) = None) -> None:
   # §2: explicit cm dims override "format" — rendered at the core's default DPI,

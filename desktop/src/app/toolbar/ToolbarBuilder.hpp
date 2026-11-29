@@ -31,6 +31,7 @@ namespace stencil::gui {
     void buildLogoStage();
     void buildToolSectionsRow();
     void buildFormulaFields();
+    void buildPageFitCombos();
     QToolBar* toolRow() const;
     QWidget* makeToolSection(const QString& title, const QList<QAction*>& actions,
                              const QList<QWidget*>& extras = {}, const QList<QWidget*>& leading = {});

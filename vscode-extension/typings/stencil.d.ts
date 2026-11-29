@@ -208,6 +208,30 @@ interface StencilSettings {
    */
   pageHeight: number;
   /**
+   * How the picture's pixels map onto the page.
+   *
+   * Case-insensitive. Changes the page measurements only; the canvas never stretches. `crop` is the default.
+   *
+   * ```js
+   * stencil.pageFit = 'placePortrait';
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  pageFit: 'crop' | 'fitPortrait' | 'fitLandscape' | 'placePortrait' | 'placeLandscape';
+  /**
+   * Where a place* fit sets the picture on its page.
+   *
+   * Case-insensitive; read only by placePortrait and placeLandscape.
+   *
+   * ```js
+   * stencil.pageAnchor = 'bottomLeft';
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  pageAnchor: 'center' | 'bottomLeft' | 'bottomRight' | 'topLeft' | 'topRight' | 'bottomCenter' | 'topCenter' | 'leftCenter' | 'rightCenter';
+  /**
    * Whether the editor wears its dark theme.
    *
    * ```js

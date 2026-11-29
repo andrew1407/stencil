@@ -145,17 +145,7 @@ pub fn run(gpa: std.mem.Allocator, io: std.Io, opts: args.Options) !void {
         return error.NoOutput;
     };
     if (opts.confine_output) try output.refuseEscape(gpa, io, out, default_fmt);
-    // The page reported in the `wrote` line follows the effective page state: an applied
-    // layout's pageSize (custom cm dims included), else a blank's picked format, else A4.
-    const page_name = page_mod.effectivePageName(if (doc) |*d| d.page_size else null, if (opts.blank) |b| b.page else null);
-    const page_label = try page_mod.pageLabelAlloc(
-        gpa,
-        page_name,
-        if (doc) |*d| d.custom_page_w else 0,
-        if (doc) |*d| d.custom_page_h else 0,
-        img.width,
-        img.height,
-    );
+    const page_label = try wroteLabel(gpa, opts, if (doc) |*d| d else null, img);
     defer gpa.free(page_label);
     // --thumbnail is the last step before encode; the page label keeps the full-size orientation.
     if (opts.thumbnail) |side| try thumbnail.shrink(gpa, &img, side);
@@ -163,6 +153,16 @@ pub fn run(gpa: std.mem.Allocator, io: std.Io, opts: args.Options) !void {
 
     // 7) Server result delivery.
     try deliverToServer(gpa, io, opts, img, default_fmt, if (fetch_client) |*c| c else null, fetched_id, original_bytes, orig_w, orig_h);
+}
+
+/// The page the `wrote` line reports follows the effective page state: an applied layout's
+/// pageSize (custom cm dims included), else a blank's picked format, else A4; --page-fit wins.
+fn wroteLabel(gpa: std.mem.Allocator, opts: args.Options, doc: ?*const layout_mod.Layout, img: image.Rgba8) ![]u8 {
+    const name = page_mod.effectivePageName(if (doc) |d| d.page_size else null, if (opts.blank) |b| b.page else null);
+    const fit = page_mod.effectiveFit(opts.page_fit, if (doc) |d| d.page_fit else null);
+    const cw = if (doc) |d| d.custom_page_w else 0;
+    const ch = if (doc) |d| d.custom_page_h else 0;
+    return page_mod.pageLabelAlloc(gpa, name, cw, ch, img.width, img.height, fit);
 }
 
 /// Push the result (and, for a new project, the original) to a server when the

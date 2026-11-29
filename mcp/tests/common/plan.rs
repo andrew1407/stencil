@@ -65,6 +65,10 @@ pub fn action_json(a: &Action) -> Value {
             o.insert("height".into(), (*height).into());
         }
         Action::Blank { .. } => {}
+        Action::PageFit { fit, anchor } => {
+            o.insert("fit".into(), fit.clone().into());
+            some(&mut o, "anchor", anchor);
+        }
         Action::Frame { indices } => {
             o.insert("indices".into(), json!(indices));
         }

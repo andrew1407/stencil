@@ -10,6 +10,29 @@
 // A/B/C-series order. Static storage — the caller must not free it.
 const char* STENCIL_ABI(pageFormats, pageFormats)(void) { return pageFormatNames(); }
 
+// pageDimensions under a PAGE_FIT mode name (unknown = "crop"); page cm out.
+void STENCIL_ABI(pageFitDimensions, pageFitDimensions)(const char* name, int canvasW, int canvasH,
+                                                      double customW, double customH,
+                                                      const char* fit, double* outW, double* outH) {
+  const PageSize ps = pageDimensions(name ? name : "", canvasW, canvasH, customW, customH,
+                                     pageFitFromName(fit ? fit : ""));
+  if (outW) *outW = ps.width;
+  if (outH) *outH = ps.height;
+}
+
+// The pixel -> page affine map as out[4] = {sx, sy, ox, oy}: page = o + s * pixel, in cm.
+void STENCIL_ABI(pageMapping, pageMapping)(double dimW, double dimH, int canvasW, int canvasH,
+                                          const char* fit, const char* anchor, double* out) {
+  const PageMap m = pageMapping(PageSize{dimW, dimH}, canvasW, canvasH,
+                                pageFitFromName(fit ? fit : ""),
+                                pageAnchorFromName(anchor ? anchor : ""));
+  if (!out) return;
+  out[0] = m.sx;
+  out[1] = m.sy;
+  out[2] = m.ox;
+  out[3] = m.oy;
+}
+
 // varName is the ASCII code of the single variable, 'x' or 'y'. An empty expr is
 // the identity: valid, and apply() returns `value` unchanged.
 int STENCIL_ABI(formulaValidate, validateFormula)(const char* expr, int varName) {

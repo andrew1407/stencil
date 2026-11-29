@@ -1,5 +1,5 @@
-//! `/format` and `/formula`: the page format the header and `/blank` default to, and the
-//! coordinate-transform formulas that ride the saved layout (validated by the core parser).
+//! `/format`, `/fit` and `/formula`: the page format the header and `/blank` default to, how the
+//! image maps onto it, and the coordinate-transform formulas that ride the saved layout.
 const std = @import("std");
 const logo = @import("../../app/logo.zig");
 const core = @import("../../core.zig");
@@ -90,6 +90,31 @@ pub fn doFormat(session: *Session, arg: []const u8) bool {
     const p = core.namedPageSize(core.zstr(name) orelse "") orelse return false;
     session.setPageSize(name) catch return false;
     logo.print(msg.format_set, .{ name, p.w, p.h });
+    return true;
+}
+
+/// `/fit [mode [anchor]]` — show or set how the image maps onto the page (constants.json PAGE_FIT);
+/// only the cm numbers follow it, never the pixels. True only on a change.
+pub fn doFit(session: *Session, arg: []const u8) bool {
+    const trimmed = std.mem.trim(u8, arg, " \t");
+    if (trimmed.len == 0) {
+        ui.listFits(session);
+        return false;
+    }
+    const cut = std.mem.indexOfAny(u8, trimmed, " \t") orelse trimmed.len;
+    const fit = core.pageFit.fitName(trimmed[0..cut]) orelse {
+        logo.err(msg.unknown_page_fit, .{trimmed[0..cut]});
+        return false;
+    };
+    const rest = std.mem.trim(u8, trimmed[cut..], " \t");
+    const anchor = if (rest.len == 0) session.page_anchor else core.pageFit.anchorName(rest) orelse {
+        logo.err(msg.unknown_page_anchor, .{rest});
+        return false;
+    };
+    session.page_fit = fit;
+    session.page_anchor = anchor;
+    const place = core.pageFit.isPlace(fit);
+    logo.print(msg.fit_set, .{ fit, if (place) " at " else "", if (place) anchor else "" });
     return true;
 }
 

@@ -9,6 +9,10 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Added
 
+- Page fit in the toolbar's Edit section, after the filter, with an anchor picker in place of the
+  crop button for the place modes; each mode and anchor has its own animated glyph. Also
+  `stencil.pageFit` / `stencil.pageAnchor` on the console facade, `/fit` in the console, `@fit`
+  in scripts and the assistant's `pageFit` op.
 - A viewer guest changes nothing on the host's project by any way in: beyond the greyed controls, a context
   menu, a layout or picture pasted or dropped onto it, a script and the console all refuse with the same
   view-only reason, instead of editing locally and failing to save.

@@ -51,6 +51,8 @@ public sealed partial class EditingService
             Rotate = edits.Rotate == 0 ? null : edits.Rotate,
             Flip = edits.Flip,
             Filter = edits.Filter,
+            PageFit = edits.PageFit,
+            PageAnchor = edits.PageAnchor,
             LayoutPath = layoutPath,
             Output = _workspace.NewFilePath(userId, ".png"),
             Overwrite = true,

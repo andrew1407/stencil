@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 
 from .._ffi.types import NoneType
+from .._ffi.pagefit import DEFAULT_PAGE_ANCHOR, DEFAULT_PAGE_FIT
 from ..core import Core, get_core
 from ..image import Image
 from ._snapshot import _Snapshot, _clean_keywords
@@ -70,6 +71,9 @@ class Editor(
     self._page_size: str = ""
     self._custom_page_width: float = 0.0
     self._custom_page_height: float = 0.0
+    # How the image maps onto that page (constants.json PAGE_FIT); the anchor reads only under place*.
+    self._page_fit: str = DEFAULT_PAGE_FIT
+    self._page_anchor: str = DEFAULT_PAGE_ANCHOR
 
   def _get_core(self) -> Core:
     if self._core is None: self._core = get_core()

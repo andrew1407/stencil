@@ -654,6 +654,20 @@
       "summary": "Custom page height, in centimetres.",
       "example": "stencil.pageHeight = 29.7;   // cm"
     },
+    "pageFit": {
+      "group": "settings",
+      "signature": "stencil.pageFit: 'crop' | 'fitPortrait' | 'fitLandscape' | 'placePortrait' | 'placeLandscape'",
+      "summary": "How the picture's pixels map onto the page.",
+      "detail": "Case-insensitive. Changes the page measurements only; the canvas never stretches. `crop` is the default.",
+      "example": "stencil.pageFit = 'placePortrait';"
+    },
+    "pageAnchor": {
+      "group": "settings",
+      "signature": "stencil.pageAnchor: 'center' | 'bottomLeft' | 'bottomRight' | 'topLeft' | 'topRight' | 'bottomCenter' | 'topCenter' | 'leftCenter' | 'rightCenter'",
+      "summary": "Where a place* fit sets the picture on its page.",
+      "detail": "Case-insensitive; read only by placePortrait and placeLandscape.",
+      "example": "stencil.pageAnchor = 'bottomLeft';"
+    },
     "pageSize": {
       "group": "settings",
       "signature": "stencil.pageSize: string",

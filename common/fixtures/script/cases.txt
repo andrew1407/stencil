@@ -1213,3 +1213,26 @@ block 0 file "a.png"
   op filter edit=1 "sepia" ""
 --- diagnostics
 1:1:8: warning: template 'never used' is never used [W_UNUSED_TEMPLATE]
+=== page-fit
+--- script
+@source a.png:
+    @fit PLACEportrait bottomleft
+    @crop 10%
+    @fit fitLandscape
+--- dump
+block 0 file "a.png"
+  op open "a.png" 1
+  op fit "placePortrait" "bottomLeft"
+  op crop edit=1 "" [10% -10% 10% -10%] 0
+  op fit "fitLandscape" ""
+=== err-page-fit
+--- script
+@source a.png:
+    @fit stretch
+    @fit placePortrait middle
+--- dump
+block 0 file "a.png"
+  op open "a.png" 1
+--- diagnostics
+2:10:7: error: 'stretch' is not a page fit [E_UNKNOWN_FIT]
+3:24:6: error: 'middle' is not a page anchor [E_UNKNOWN_FIT]

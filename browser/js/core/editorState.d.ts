@@ -62,6 +62,8 @@ export interface EditorState {
   pageSize: string;
   customPageWidth: number;
   customPageHeight: number;
+  pageFit: string;
+  pageAnchor: string;
   selectedLineIdx: number;
   /** Multi-select set; empty in single-select mode. */
   selectedLines: number[];

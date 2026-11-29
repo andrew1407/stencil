@@ -1,6 +1,6 @@
 # Stencil — MCP server (Rust)
 
-[![MCP server version](https://img.shields.io/badge/mcp-1.0.1-dea584?logo=rust&logoColor=black)](CHANGELOG.md)
+[![MCP server version](https://img.shields.io/badge/mcp-1.1.0-dea584?logo=rust&logoColor=black)](CHANGELOG.md)
 
 A Model Context Protocol (MCP) server that exposes Stencil's image/video editing pipeline as
 tools any MCP client (Claude Code, Claude Desktop, or your own agent) can call: load an
@@ -135,7 +135,7 @@ STENCIL_CLI=/path/to/stencil claude mcp add stencil -- /path/to/stencil-mcp
 <!-- generated from toolDescriptions.json — rewrite with `MCP_UPDATE_PROSE=1 cargo test` -->
 | Tool | Purpose | Key parameters |
 |---|---|---|
-| `stencil_edit` | Run the full pipeline, write a file, deliver to surface(s), optionally fetch/publish on a collaboration server | `input` \| `blank`, `crop`, `rotate`, `layout`, `layout_frame`, `filter`, `frame`, `output`, `overwrite`, `preview`, `surface`, `server`, `remote_update`, `remote`, `remote_name` |
+| `stencil_edit` | Run the full pipeline, write a file, deliver to surface(s), optionally fetch/publish on a collaboration server | `input` \| `blank`, `crop`, `rotate`, `layout`, `layout_frame`, `filter`, `page_fit`, `page_anchor`, `frame`, `output`, `overwrite`, `preview`, `surface`, `server`, `remote_update`, `remote`, `remote_name` |
 | `stencil_probe` | Read an image's pixel size, format, alpha and byte size, or a video's length | `input` |
 | `source_site` | Scrape a web page and download its matching media into a **directory** | `source_site`, `output`, `count`, `group`, `filter`, `format`, `min_width`/`max_width`/`min_height`/`max_height` |
 | `stencil_prompt` | Ask a configured LLM to plan edits from natural language and run them (see [LLM assistant](#llm-assistant-stencil_prompt)) | `prompt`, `input`, `output_dir`, `model` override |
@@ -172,6 +172,10 @@ encode`):
   (the input as loaded; the CLI re-maps the lines through the crop and rotation).
 - **`filter`** — `bw`, `sepia`, `invert`, `contour`, or a CSS color / `#hex` (duotone
   tint); overrides a filter baked into the layout.
+- **`page_fit`** — how the image maps onto the page in cm: `crop` (default), `fitPortrait`,
+  `fitLandscape`, `placePortrait`, `placeLandscape`; only the reported page changes, never a
+  crop or the pixels. **`page_anchor`** — where a `place*` fit sits (`center` default,
+  `topLeft`, …, `bottomRight`). Both override the layout's `pageFit` / `pageAnchor`.
 - **`output`** — the result path, inside the roots (extension auto-filled from the input
   format; a name ending in `.stencil` bundles a project instead of an image). `overwrite`
   defaults to `false`: the CLI then refuses an existing file under the name it would actually

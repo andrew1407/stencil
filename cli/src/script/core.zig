@@ -30,6 +30,7 @@ pub const OpKind = enum(c_int) {
     save = 7,
     undo = 8,
     redo = 9,
+    fit = 10,
 };
 
 pub const SourceKind = enum(c_int) { project = 0, file = 1, url = 2, dir = 3, glob = 4 };

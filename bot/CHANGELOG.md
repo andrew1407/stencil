@@ -3,9 +3,14 @@
 The version here is the app's own; the release of Stencil as a whole it shipped in, and
 every other app's version at that release, are in the [repository changelog](../CHANGELOG.md).
 
-## [1.0.1]
+## [1.1.0]
 
 Shipped in Stencil 1.1.0.
+
+### Added
+
+- `/pagefit [mode] [anchor]` with a menu of option buttons, an undo step like `/page`; `@fit` in
+  `/script` and the assistant's `pageFit` op set it without one, as the script contract asks.
 
 ### Changed
 

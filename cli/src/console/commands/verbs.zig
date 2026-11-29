@@ -3,7 +3,7 @@
 //! help text to this list and `tests/console/ui_test.zig` the Tab-completions.
 const std = @import("std");
 
-pub const Verb = enum { browser, desktop, desktopsync, pair, script, script_run, upload, source_upload, blank, save, delete, layout, formula, format, exec, undo, redo, reset, drop, clear, copy, paste, unpaste, images, theme, mouse, reveal_speed, status, help, quit, connect, disconnect, reconnect, connections, projects, project_color, blank_color, project_description, rename, expire, fetch, sync, keywords, keywords_search, keywords_add, keywords_del, prompt, llm, chat };
+pub const Verb = enum { browser, desktop, desktopsync, pair, script, script_run, upload, source_upload, blank, save, delete, layout, formula, format, fit, exec, undo, redo, reset, drop, clear, copy, paste, unpaste, images, theme, mouse, reveal_speed, status, help, quit, connect, disconnect, reconnect, connections, projects, project_color, blank_color, project_description, rename, expire, fetch, sync, keywords, keywords_search, keywords_add, keywords_del, prompt, llm, chat };
 
 // Session-level verbs (everything that is not an image transform). Returns null for words
 // that name a transform (crop/rotate/flip/filter/apply) or are unknown.
@@ -18,6 +18,7 @@ pub fn verbOf(w: []const u8) ?Verb {
     if (eq(w, "layout") or eq(w, "exportlayout") or eq(w, "savelayout")) return .layout;
     if (eq(w, "formula") or eq(w, "formulas")) return .formula;
     if (eq(w, "format") or eq(w, "formats")) return .format;
+    if (eq(w, "fit") or eq(w, "fits")) return .fit;
     if (eq(w, "exec") or eq(w, "do") or eq(w, "run")) return .exec;
     // Longer first: verbOf matches whole words, so "script-run" can never be read as "script".
     if (eq(w, "script-run") or eq(w, "scriptrun") or eq(w, "runscript")) return .script_run;

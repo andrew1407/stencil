@@ -4635,6 +4635,29 @@
    },
    "expect": "invalid",
    "reason": "a fraction's denominator is not zero"
+  },
+  {
+   "file": "246-pagefit-enum-is-case-exact.json",
+   "name": "pagefit-enum-is-case-exact",
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "pageFit",
+      "fit": "placeportrait",
+      "anchor": "bottomLeft"
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "a plan's \"fit\" is an exact enum like every other op key; only the user-facing setters (facade, /fit, @fit, --page-fit) fold case"
   }
  ]
 }

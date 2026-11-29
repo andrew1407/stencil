@@ -35,6 +35,9 @@ namespace stencil::gui {
     QSpinBox* pointSize = nullptr;
     QComboBox* lineStyle = nullptr;
     QComboBox* imageFilter = nullptr;
+    // Page fit, and the anchor shown in the crop button's place for the place fits.
+    QComboBox *pageFit = nullptr, *pageAnchor = nullptr;
+    QToolButton* cropBtn = nullptr;   // the Edit row's, shown in the crop fit only
     QComboBox* compareCombo = nullptr;
     QToolButton* filterColorBtn = nullptr;
     QToolBar* styleToolbar = nullptr;

@@ -14,10 +14,11 @@ from . import _native
 from ._ffi.bindings import bind
 from ._ffi.formula import FormulaContext, ctx_args
 from ._ffi.marshal import _encode
+from ._ffi.pagefit import PageFitOps
 from ._raster.ops import RasterOps
 
 
-class Core(RasterOps):
+class Core(RasterOps, PageFitOps):
   """Typed wrapper over the ABI: each method maps to one ``stencil_cli_*`` entry point."""
 
   def __init__(self, lib: ctypes.CDLL) -> None:

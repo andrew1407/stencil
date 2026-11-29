@@ -4,6 +4,9 @@ export type SavedLayout = Record<string, unknown>;
 /** Page size + the custom-size group it reveals. Runs BEFORE applyUnitToUI. */
 export function paintPageSize(pageSize: string): void;
 
+/** The page-fit selects and the crop-button / anchor slot, off the restored app. */
+export function paintPageFit(app: { pageFit: string; pageAnchor: string }): void;
+
 /** Line/point styling, the visibility checkboxes and the image filter, off the restored app. */
 export function paintDrawingControls(app: Record<string, unknown>, layout: SavedLayout): void;
 

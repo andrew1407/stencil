@@ -6,6 +6,7 @@ import { readCapped } from '../../net/cappedBody.js';
 import { normalizePageSize } from '../../core/settings/units.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 import { parseCropSpec, splitWords } from './grammar.js';
+import { PAGE_FIT_MODES, PAGE_ANCHORS, isPlaceFit } from '../../core/parse/pageFit.js';
 
 const FILTERS = ['none', 'bw', 'sepia', 'invert', 'contour'];
 const MAX_UNDO = 1000;
@@ -52,6 +53,18 @@ export const editHandlers = ({ app, stencil }) => ({
     }
     stencil.pageSize = words[0];
     return `page format: ${stencil.pageSize}`;
+  },
+  fit(arg) {
+    const [mode, anchor, extra] = splitWords(arg);
+    const pick = (list, w) => list.find((n) => n.toLowerCase() === String(w).toLowerCase());
+    if (!mode) return [`page fit: ${stencil.pageFit}${isPlaceFit(stencil.pageFit) ? ` at ${stencil.pageAnchor}` : ''}`,
+      `fits: ${PAGE_FIT_MODES.join(' ')}`, `anchors (place fits): ${PAGE_ANCHORS.join(' ')}`];
+    const fit = pick(PAGE_FIT_MODES, mode);
+    const at = anchor === undefined ? stencil.pageAnchor : pick(PAGE_ANCHORS, anchor);
+    if (!fit || !at || extra !== undefined) throw new Error(`unknown page fit '${arg.trim()}' — type '/fit' to list the fits and anchors`);
+    stencil.pageAnchor = at;
+    stencil.pageFit = fit;
+    return `page fit set to ${fit}${isPlaceFit(fit) ? ` at ${at}` : ''}`;
   },
   async apply(arg) {
     needImage(app);

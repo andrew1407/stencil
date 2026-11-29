@@ -160,3 +160,18 @@ test('every op kind the core emits has a runner branch', async () => {
   await runScript('@filter bw\n@rect (1,1) (2,2)\n@undo\n@redo\n@save', cancelled);
   assert.ok(!names(cancelled).includes('undo'), 'an undone-then-redone edit needs no rewind');
 });
+
+test('a fit op sets the facade page fit; a bare one keeps the anchor', async () => {
+  const s = fakeStencil({ pageFit: 'crop', pageAnchor: 'center' });
+  await runScript('@fit placeLandscape topRight', s);
+  assert.deepEqual([s.pageFit, s.pageAnchor], ['placeLandscape', 'topRight']);
+  await runScript('@fit fitPortrait', s);
+  assert.deepEqual([s.pageFit, s.pageAnchor], ['fitPortrait', 'topRight']);
+});
+
+test('a page fit never moves a cm line: it changes the readouts, not an edit', async () => {
+  const page2Px = ({ x, y }) => ({ x: x * 10, y: y * 20 });
+  const fitted = fakeStencil({ pageFit: 'fitPortrait', page2Px });
+  await runScript('@line (1cm, 1cm) (2cm, 2cm)', fitted);
+  assert.ok(Math.abs(fitted.calls[0][1][0].points[0].x - 96 / 2.54) < 1e-9);
+});

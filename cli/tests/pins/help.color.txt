@@ -8,6 +8,7 @@ Commands  (a leading '/' is optional)
   [38;2;124;58;237m/images[0m                 list the images this turn will send to the assistant
   [38;2;124;58;237m/blank [fmt] [w h] [color][0m create a blank page (default: the picked format or A4, white)
   [38;2;124;58;237m/format [name|custom w h][0m list the page formats or pick one (drives /blank + the layout)
+  [38;2;124;58;237m/fit [mode [anchor]][0m    list the page fits or pick how the image maps onto the page (cm only)
 
 [38;2;124;58;237mEdit[0m
   [38;2;124;58;237m/apply <file.json>[0m      draw a layout JSON onto the image

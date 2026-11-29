@@ -39,8 +39,8 @@ namespace stencil::gui {
     QString hoverRingColor = defaultVisuals::table().hoverRing;   // hover ring around points
     QString focusRingColor = defaultVisuals::table().focusRing;   // focused/clicked point ring
     QString pageSize = "A3";          // a named ISO format ("A3", "B5", …) | custom
-    double customPageWidth = 21.0;
-    double customPageHeight = 29.7;
+    double customPageWidth = 21.0, customPageHeight = 29.7;
+    QString pageFit = "crop", pageAnchor = "center";   // constants.json PAGE_FIT keys (model/pageFitCore.hpp)
     // "cm" | "mm" | "in"; lengths are always STORED in cm.
     QString units = "cm";
     bool allowFormulas = false;
@@ -49,8 +49,7 @@ namespace stencil::gui {
     bool tooltipEnabled = true;
     // Browser tooltipShowPage/Screen/Coords, all default true.
     bool tooltipShowPage = true;
-    bool tooltipShowScreen = true;
-    bool tooltipShowCoords = true;
+    bool tooltipShowScreen = true, tooltipShowCoords = true;
     // "none" | "bw" | "sepia" | "invert" | "contour" | "custom"; filterColor is the custom tint.
     QString imageFilter = "none";
     QString filterColor = DEFAULT_ACCENT_HEX;
@@ -91,8 +90,8 @@ namespace stencil::gui {
     QString pageSize = "A3";
     double scale = 1.0;
     core::Lines lines;
-    double customPageWidth = 21.0;
-    double customPageHeight = 29.7;
+    double customPageWidth = 21.0, customPageHeight = 29.7;
+    QString pageFit = "crop", pageAnchor = "center";
     // drawMode is "line" | "rect" (browser storage.js).
     QString imageFilter = "none";
     QString filterColor = DEFAULT_ACCENT_HEX;
@@ -165,8 +164,8 @@ namespace stencil::gui {
 
     struct LayoutMeta {
       QString pageSize;             // "" = omit; else a named ISO format | "custom"
-      double customPageWidth = 0;   // cm; 0 = unset
-      double customPageHeight = 0;
+      double customPageWidth = 0, customPageHeight = 0;   // cm; 0 = unset
+      QString pageFit, pageAnchor;   // "" = omit; else constants.json PAGE_FIT keys (unknown → crop / center)
       bool allowFormulas = false;
       QString formulaX;             // "" = identity transform
       QString formulaY;

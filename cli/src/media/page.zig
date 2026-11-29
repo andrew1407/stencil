@@ -21,16 +21,7 @@ pub fn blankSizeFor(page: ?[]const u8, cm_w: f64, cm_h: f64) core.Size {
 }
 
 pub fn pageForImage(w: usize, h: usize) core.Page {
-    return namedPageForImage("A4", w, h);
-}
-
-/// A named page format's cm dims oriented to a `w`×`h` image (landscape swap, mirroring
-/// core pageDimensions); an unknown name falls back to the A4 dims.
-pub fn namedPageForImage(name: []const u8, w: usize, h: usize) core.Page {
-    const base = pageSizeOrA4(name);
-    // Landscape image -> lay the page on its side, mirroring core pageDimensions.
-    if (w > h) return .{ .w = @max(base.w, base.h), .h = @min(base.w, base.h) };
-    return .{ .w = @min(base.w, base.h), .h = @max(base.w, base.h) };
+    return pageCmFor("", 0, 0, w, h, core.pageFit.default_fit);
 }
 
 /// The page name the one-shot `wrote` line reports against: an applied layout's pageSize
@@ -39,22 +30,32 @@ pub fn effectivePageName(layout_page: ?[]const u8, blank_page: ?[]const u8) []co
     return layout_page orelse (blank_page orelse "");
 }
 
-/// A session's page in cm: custom dims as picked (never orientation-swapped), a named format
-/// oriented to the image, else the A4 default. The ONE derivation the `wrote` label and the
-/// formula context share.
-pub fn pageCmFor(page_size: []const u8, custom_w: f64, custom_h: f64, w: usize, h: usize) core.Page {
-    if (page_size.len == 0) return pageForImage(w, h);
-    if (std.ascii.eqlIgnoreCase(page_size, "custom")) {
-        if (custom_w > 0 and custom_h > 0) return .{ .w = custom_w, .h = custom_h };
-        return pageForImage(w, h);
-    }
-    return namedPageForImage(page_size, w, h);
+/// The fit a one-shot run's page label reads: --page-fit wins over the layout's pageFit, else crop.
+pub fn effectiveFit(flag: ?[:0]const u8, layout_fit: ?[:0]const u8) [:0]const u8 {
+    return flag orelse (layout_fit orelse core.pageFit.default_fit);
 }
 
-/// The page label beside the px size ("<name> <w>×<h>cm", "custom <w>×<h>cm", or the A4 default). The
-/// ONE derivation shared by the one-shot wrote line and Session.pageFormatLabel; caller owns it.
-pub fn pageLabelAlloc(gpa: std.mem.Allocator, page_size: []const u8, custom_w: f64, custom_h: f64, w: usize, h: usize) ![]u8 {
+/// A session's page in cm under `fit` (core pageFitDimensions): custom dims as picked, a named
+/// format, else the A4 default — an unknown name and a dimless custom fall back to A4. The ONE
+/// derivation the `wrote` label and the formula context share; a crop never reads the fit.
+pub fn pageCmFor(page_size: []const u8, custom_w: f64, custom_h: f64, w: usize, h: usize, fit: [:0]const u8) core.Page {
+    const custom = std.ascii.eqlIgnoreCase(page_size, "custom") and custom_w > 0 and custom_h > 0;
+    const named = core.zstr(page_size) orelse "";
+    const name: [:0]const u8 = if (custom) "custom" else if (core.namedPageSize(named) != null) named else "A4";
+    return core.pageFit.dimensions(name, w, h, custom_w, custom_h, fit);
+}
+
+/// The pixel -> page map of a `w`×`h` image under the session's page pick (page = o + s·px, cm).
+pub fn pageMapFor(page_size: []const u8, custom_w: f64, custom_h: f64, w: usize, h: usize, fit: [:0]const u8, anchor: [:0]const u8) core.PageMap {
+    return core.pageFit.mapping(pageCmFor(page_size, custom_w, custom_h, w, h, fit), w, h, fit, anchor);
+}
+
+/// The page label beside the px size ("<name> <w>×<h>cm", "custom <w>×<h>cm", or the A4 default),
+/// a non-crop fit named after it. The ONE derivation shared by the one-shot wrote line and
+/// Session.pageFormatLabel; caller owns it.
+pub fn pageLabelAlloc(gpa: std.mem.Allocator, page_size: []const u8, custom_w: f64, custom_h: f64, w: usize, h: usize, fit: [:0]const u8) ![]u8 {
     const name: []const u8 = if (page_size.len != 0) page_size else "A4";
-    const dims = pageCmFor(page_size, custom_w, custom_h, w, h);
-    return gpa.print("{s} {d}×{d}cm", .{ name, dims.w, dims.h });
+    const dims = pageCmFor(page_size, custom_w, custom_h, w, h, fit);
+    if (std.mem.eql(u8, fit, core.pageFit.default_fit)) return gpa.print("{s} {d}×{d}cm", .{ name, dims.w, dims.h });
+    return gpa.print("{s} {d}×{d}cm {s}", .{ name, dims.w, dims.h, fit });
 }

@@ -6,6 +6,7 @@
 import { thumbMetrics } from './thumbMetrics.js';
 
 const INSET_PX = 3;   // the track's margin from the menu's top and bottom edges
+const ROOM_PX = '8px';   // the rows' extra right padding while a thumb shows: 3 inset + 6 thumb, less the 4 base
 
 // Writes `--dd-sb-len` / `--dd-sb-pos` for the current scroll, or clears them when the menu
 // fits — the layer is sized from them, so a list that fits draws nothing.
@@ -14,10 +15,10 @@ export const syncMenuScrollbar = (menu) => {
   const track = menu.clientHeight - 2 * INSET_PX;
   const m = thumbMetrics(menu.clientHeight, menu.scrollHeight, menu.scrollTop, track);
   if (!m) {
-    menu.style.removeProperty('--dd-sb-len');
-    menu.style.removeProperty('--dd-sb-pos');
+    for (const k of ['--dd-sb-len', '--dd-sb-pos', '--dd-sb-room']) menu.style.removeProperty(k);
     return null;
   }
+  menu.style.setProperty('--dd-sb-room', ROOM_PX);
   menu.style.setProperty('--dd-sb-len', `${m.len}px`);
   menu.style.setProperty('--dd-sb-pos', `${INSET_PX + m.pos}px`);
   return m;
@@ -32,8 +33,7 @@ export const attachMenuScrollbar = (menu) => {
   syncMenuScrollbar(menu);
   const off = () => {
     menu.removeEventListener('scroll', onScroll);
-    menu.style.removeProperty('--dd-sb-len');
-    menu.style.removeProperty('--dd-sb-pos');
+    for (const k of ['--dd-sb-len', '--dd-sb-pos', '--dd-sb-room']) menu.style.removeProperty(k);
     menu.__ddSbOff = null;
   };
   menu.__ddSbOff = off;

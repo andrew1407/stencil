@@ -5,6 +5,8 @@
     <EmbeddedResource Include="../../../common/config/llm/providers.json" Link="Assets/providers.json" />
     <!-- Canonical CSS colour-name table, so an unparseable colour is rejected before it reaches the CLI. -->
     <EmbeddedResource Include="../../../common/config/colorNames.json" Link="Assets/colorNames.json" />
+    <!-- Canonical PAGE_FIT modes and anchors, so a page-fit value is checked before it reaches the CLI. -->
+    <EmbeddedResource Include="../../../common/config/constants.json" Link="Assets/constants.json" />
   </ItemGroup>
 
   <PropertyGroup>

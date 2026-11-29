@@ -1,5 +1,6 @@
 usage: stencil-py [-h] [-i INPUT] [--blank [TOKEN ...]] [-f FRAME] [-c CROP]
-                  [--album] [--flip] [-r ROTATE] [-l LAYOUT] [--filter FILTER]
+                  [--album] [--flip] [-r ROTATE] [-l LAYOUT] [--page-fit MODE]
+                  [--page-anchor ANCHOR] [--filter FILTER]
                   [--save-layout SAVE_LAYOUT] [--script FILE]
                   [--script-check FILE] [--script-plan FILE]
                   [--confine-output] [--source-site URL]
@@ -35,6 +36,11 @@ options:
                         rotate by N quarter-turns (N×90°)
   -l LAYOUT, --layout LAYOUT
                         layout JSON (path or URL) to DRAW onto the image
+  --page-fit MODE       how pixels map onto the page cm: crop | fitPortrait |
+                        fitLandscape | placePortrait | placeLandscape
+  --page-anchor ANCHOR  where a place* fit puts the image: center | bottomLeft
+                        | bottomRight | topLeft | topRight | bottomCenter |
+                        topCenter | leftCenter | rightCenter
   --filter FILTER       bw | sepia | invert | contour | none | a colour
                         name/#hex (duotone)
   --save-layout SAVE_LAYOUT

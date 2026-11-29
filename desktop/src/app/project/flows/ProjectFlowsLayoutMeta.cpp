@@ -1,4 +1,4 @@
-// The page format and formulas a server layout carries, taken into the window and its settings.
+// The page format, its fit and the formulas a server layout carries, taken into the window and its settings.
 #include "MainWindow.hpp"
 #include "../../../support/control/reveal/controlReveal.hpp"
 #include "ProjectFlows.hpp"
@@ -29,6 +29,13 @@ namespace stencil::gui {
         w.units.customW->setValue(w.settings.customPageWidth * f);
         w.units.customH->setValue(w.settings.customPageHeight * f);
       }
+    }
+    // A layout naming neither came from a writer before the fit: the current one stands.
+    if (layout.contains("pageFit") || layout.contains("pageAnchor")) {
+      const fileStore::LayoutMeta m = fileStore::parseLayoutMeta(layout);
+      if (layout.contains("pageFit")) w.settings.pageFit = m.pageFit;
+      if (layout.contains("pageAnchor")) w.settings.pageAnchor = m.pageAnchor;
+      w.parts.view.syncPageFitControls();
     }
     if (layout.contains("allowFormulas") || layout.contains("formulaX") ||
         layout.contains("formulaY")) {

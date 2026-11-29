@@ -21,6 +21,8 @@ pub struct Fold {
     pub lines: Vec<Line>,
     pub blank: Option<(String, Option<PageSize>)>,
     pub page: Option<PageSize>,
+    pub page_fit: Option<String>,
+    pub page_anchor: Option<String>,
     pub frame: Option<u32>,
 }
 
@@ -95,6 +97,17 @@ pub fn formula(action: &Action, _fold: &mut Fold) -> Result<(), OpPlanError> {
 pub fn page(action: &Action, fold: &mut Fold) -> Result<(), OpPlanError> {
     if let Action::Page { size } = action {
         fold.page = Some(size.clone());
+    }
+    Ok(())
+}
+
+/// The last fit wins, and an anchor-less one keeps the anchor an earlier one named.
+pub fn page_fit(action: &Action, fold: &mut Fold) -> Result<(), OpPlanError> {
+    if let Action::PageFit { fit, anchor } = action {
+        fold.page_fit = Some(fit.clone());
+        if anchor.is_some() {
+            fold.page_anchor = anchor.clone();
+        }
     }
     Ok(())
 }

@@ -1,13 +1,14 @@
-"""Page-shaped commands: /blank and /format."""
+"""Page-shaped commands: /blank, /format and /fit."""
 
 from __future__ import annotations
 
+from ..._ffi.pagefit import PAGE_ANCHORS, PAGE_FIT_MODES, anchor_name, fit_name, is_place_fit
 from ..blank import BlankSpec
 from ..registry import command
 
 
 class _PageCommands:
-  """/blank and /format — the session's page size and the blanks it drives."""
+  """/blank, /format and /fit — the session's page, how the image maps onto it, the blanks it drives."""
   @command("blank", "new", usage="/blank [f] [w h] [color]",
       help="create a blank page, f = a page format (alias: new)")
   def _cmd_blank(self, arg: str) -> None:
@@ -90,3 +91,26 @@ class _PageCommands:
     name = self._editor.page_format
     wcm, hcm = core.named_page_size(name) or (0.0, 0.0)
     self._say("page format %s (%g×%gcm)" % (name, wcm, hcm))
+
+  @command("fit", "fits", usage="/fit [mode [anchor]]",
+      help="list the page fits / pick how the image maps onto the page (cm only)")
+  def _cmd_fit(self, arg: str) -> None:
+    """/fit: bare lists the fits and anchors; ``<fit> [anchor]`` sets them (twin of doFit)."""
+    ed = self._editor
+    parts = arg.split(None, 1)
+    if not parts:
+      self._say(f"Page fits (current: {ed.page_fit}, anchor {ed.page_anchor}) — '/fit <fit> [anchor]' to switch:")
+      for name in PAGE_FIT_MODES: self._say(f" {'*' if name == ed.page_fit else ' '} {name}")
+      self._say("Anchors (place fits only): " + " ".join(PAGE_ANCHORS))
+      return
+    fit = fit_name(parts[0])
+    if fit is None:
+      self._err(f"unknown page fit '{parts[0]}' — type '/fit' to list the fits and anchors")
+      return
+    rest = parts[1].strip() if len(parts) > 1 else ""
+    anchor = anchor_name(rest) if rest else ed.page_anchor
+    if anchor is None:
+      self._err(f"unknown page anchor '{rest}' — type '/fit' to list them")
+      return
+    ed.set_page_fit(fit, anchor)
+    self._say(f"page fit set to {fit}{' at ' + anchor if is_place_fit(fit) else ''}")

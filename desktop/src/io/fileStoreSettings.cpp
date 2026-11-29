@@ -1,5 +1,6 @@
 #include "fileStore.hpp"
 #include "fileStoreIo.hpp"
+#include "pageFitCore.hpp"
 #include <QDir>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -74,6 +75,8 @@ namespace stencil::gui {
     s.pageSize = o.value("pageSize").toString(s.pageSize);
     s.customPageWidth = o.value("customPageWidth").toDouble(s.customPageWidth);
     s.customPageHeight = o.value("customPageHeight").toDouble(s.customPageHeight);
+    s.pageFit = model::canonicalPageFit(o.value("pageFit").toString(s.pageFit));
+    s.pageAnchor = model::canonicalPageAnchor(o.value("pageAnchor").toString(s.pageAnchor));
     s.units = o.value("units").toString(s.units);
     s.allowFormulas = o.value("allowFormulas").toBool(s.allowFormulas);
     s.formulaX = o.value("formulaX").toString(s.formulaX);
@@ -141,6 +144,8 @@ namespace stencil::gui {
     o["pageSize"] = s.pageSize;
     o["customPageWidth"] = s.customPageWidth;
     o["customPageHeight"] = s.customPageHeight;
+    o["pageFit"] = s.pageFit;
+    o["pageAnchor"] = s.pageAnchor;
     o["units"] = s.units;
     o["allowFormulas"] = s.allowFormulas;
     o["formulaX"] = s.formulaX;

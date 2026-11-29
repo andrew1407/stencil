@@ -78,3 +78,10 @@ stencil_headless_test(stencil_webcore_headless
     resources/app.qrc
   LIBS stencil_core Qt6::Widgets Qt6::Svg
   INCLUDE_TESTS)
+
+# The page fit at the seam (model/pageFitCore.hpp) against constants.json PAGE_FIT, the stores' fallback,
+# and its glyphs' rest, hover and reduced-motion frames (support/icon/pageFit/).
+stencil_headless_test(stencil_pagefiticons_headless
+  SOURCES tests/support/icon/pageFitIcons.headless.cpp
+  LIBS stencil_gui_objs Qt6::Widgets
+  INCLUDE_TESTS)

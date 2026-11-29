@@ -158,7 +158,7 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY(QApplication::activePopupWidget());
     QWidget* popup = nullptr;
     for (QWidget* w : QApplication::topLevelWidgets())
-      if (w->isVisible() && w->findChild<QWidget*>("searchComboPopup")) popup = w;
+      if (w != &win && w->isVisible() && w->findChild<QWidget*>("searchComboPopup")) popup = w;
     QVERIFY2(popup, "the compare combo's themed popup never appeared");
     auto* list = popup->findChild<QListView*>("searchComboList");
     QVERIFY(list);

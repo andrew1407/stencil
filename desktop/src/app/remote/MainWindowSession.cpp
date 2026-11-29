@@ -30,6 +30,8 @@ namespace stencil::gui {
     s.lines = canvas->allLines();
     s.customPageWidth = settings.customPageWidth;
     s.customPageHeight = settings.customPageHeight;
+    s.pageFit = settings.pageFit;
+    s.pageAnchor = settings.pageAnchor;
     // Filter / tint / draw mode ride along in the layout blob (browser storage.js:40-41,54).
     s.imageFilter = settings.imageFilter;
     s.filterColor = settings.filterColor;
@@ -94,6 +96,8 @@ namespace stencil::gui {
     m.pageSize = settings.pageSize;
     m.customPageWidth = settings.customPageWidth;
     m.customPageHeight = settings.customPageHeight;
+    m.pageFit = settings.pageFit;
+    m.pageAnchor = settings.pageAnchor;
     m.allowFormulas = settings.allowFormulas;
     m.formulaX = settings.formulaX;
     m.formulaY = settings.formulaY;

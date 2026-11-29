@@ -40,6 +40,7 @@ fn lowering(name: &str) -> Option<Lower> {
         "layout" => fold::layout,
         "formula" => fold::formula,
         "page" => fold::page,
+        "pageFit" => fold::page_fit,
         "blank" => fold::blank,
         "frame" => fold::frame,
         // §2.1 ops split the plan instead of riding a run.

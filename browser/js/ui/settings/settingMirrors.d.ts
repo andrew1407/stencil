@@ -10,6 +10,10 @@ export function applyMirror(m: Mirror, value: unknown): void;
 
 export function paintTintControls(isCustom: boolean): void;
 export function paintCustomSizeGroup(isCustom: boolean): void;
+/** Crop shows the crop button, a Place fit the anchor select, a Fit mode neither. */
+export function paintPageFitControls(fit: string): void;
+/** Both page-fit selects plus that visibility, for a restored or adopted layout. */
+export function paintPageFitState(fit: string, anchor: string): void;
 export function paintFormulaToggle(checked: boolean): void;
 export function paintFormulaError(hasError: boolean): void;
 export function paintTooltipOption(id: string, on: boolean): void;

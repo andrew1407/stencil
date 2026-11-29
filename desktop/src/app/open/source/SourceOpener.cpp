@@ -52,7 +52,10 @@ namespace stencil::gui {
 
   // The unified Open dialog (browser openImageModal.js): file, URL, or a NEW BLANK canvas.
   void SourceOpener::openImageDialog(bool startBlank) {
-    const auto px = core::defaultBlankSizePx(w.currentPageDimensions());
+    // The crop page, as before the fit: the fit moves page readouts only, never a new picture's size.
+    const auto px = core::defaultBlankSizePx(core::pageDimensions(w.pageSizeValue().toStdString(), w.canvas->imageWidth(),
+                                                                  w.canvas->imageHeight(), w.settings.customPageWidth,
+                                                                  w.settings.customPageHeight));
     // Over a window already raised on the editor (Projects' Blank image), or macOS opens it behind that one.
     QWidget* over = QApplication::activeModalWidget();
     OpenImageDialog dlg(over ? over : &w, canReplaceActive(), px.width, px.height, startBlank,

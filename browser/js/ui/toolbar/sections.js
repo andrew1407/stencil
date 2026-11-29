@@ -6,7 +6,8 @@ import { THICKNESS_RANGE, POINT_SIZE_RANGE } from '../../core/settings/limits.js
 import { zoomPercentBounds } from '../../core/zoom/pan.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 
-const { DEFAULT_VISUALS: V } = constants;
+const { DEFAULT_VISUALS: V, PAGE_FIT } = constants;
+const optionsOf = (labels) => Object.entries(labels).map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
 
 // The zoom input's min/max: the core's zoom range in percent.
 const zoomRange = () => {
@@ -80,7 +81,13 @@ export const toolbarImageSectionsHtml = () => `            <!-- ── Section: 
                         <option value="custom">Tint</option>
                     </select>
                     <input type="color" id="filter-color" value="#7c3aed" data-title="Tint color" style="display:none;width:36px;height:30px;padding:2px;cursor:pointer;border-radius:4px;">
+                    <!-- How the pixels map onto the page; Crop alone keeps the crop button, a Place mode
+                         puts its anchor there. Enhanced with glyphs by bindings/controls/pageFit.js. -->
+                    <select id="page-fit" data-cs-skip data-title="Page fit — how the image maps onto the page">${optionsOf(PAGE_FIT.modes)}</select>
                     <button id="crop-image" class="btn-icon" data-hk-title="cropImage" data-title="Crop image" data-disabled-reason="Load an image to crop">${icon('crop')}</button>
+                    <span id="page-anchor-group" style="display:none;align-items:center;">
+                        <select id="page-anchor" data-cs-skip data-title="Page anchor — where a placed image rests on the page">${optionsOf(PAGE_FIT.anchorLabels)}</select>
+                    </span>
                     <button id="flip-horizontal" class="btn-icon" data-hk-title="flipImageHorizontal" data-title="Flip image horizontally" data-disabled-reason="Load an image to flip">${icon('flip-horizontal')}</button>
                     <button id="rotate-left" class="btn-icon" data-hk-title="rotateImageLeft" data-title="Rotate image left" data-disabled-reason="Load an image to rotate">${icon('rotate-ccw')}</button>
                     <button id="rotate-right" class="btn-icon" data-hk-title="rotateImageRight" data-title="Rotate image right" data-disabled-reason="Load an image to rotate">${icon('rotate-cw')}</button>

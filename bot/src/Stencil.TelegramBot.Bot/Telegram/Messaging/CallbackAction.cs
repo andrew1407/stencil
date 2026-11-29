@@ -116,20 +116,7 @@ public sealed class CallbackAction
         // the project row.
         if (data.StartsWith("m:", StringComparison.Ordinal))
         {
-            if (data == "m:download")
-            {
-                UserSession dl = await _store.GetAsync(userId, ct);
-                await _bot.EditMessageReplyMarkup(chatId, query.Message.MessageId,
-                    Keyboards.DownloadSubmenu(!dl.Edits.IsEmpty), cancellationToken: ct);
-                return;
-            }
-            InlineKeyboardMarkup markup = data switch
-            {
-                "m:edit" => Keyboards.EditSubmenu(),
-                "m:filter" => Keyboards.FilterSubmenu(),
-                "m:draw" => Keyboards.DrawSubmenu(),
-                _ => Keyboards.EditMenu(await hasActiveProjectAsync(userId, ct)),
-            };
+            InlineKeyboardMarkup markup = await submenuAsync(userId, data, ct);
             await _bot.EditMessageReplyMarkup(chatId, query.Message.MessageId, markup, cancellationToken: ct);
             return;
         }
@@ -186,9 +173,20 @@ public sealed class CallbackAction
         await _handlers.DispatchAsync(userId, chatId, CallbackTokens.Map(data), ct);
     }
 
-    private async Task<bool> hasActiveProjectAsync(long userId, CancellationToken ct)
+    // The download, edit and page-fit menus depend on the session's edits.
+    private async Task<InlineKeyboardMarkup> submenuAsync(long userId, string data, CancellationToken ct)
     {
+        if (data is "m:filter" or "m:draw")
+        {
+            return data == "m:filter" ? Keyboards.FilterSubmenu() : Keyboards.DrawSubmenu();
+        }
         UserSession session = await _store.GetAsync(userId, ct);
-        return session.ActiveProjectId is not null;
+        return data switch
+        {
+            "m:download" => Keyboards.DownloadSubmenu(!session.Edits.IsEmpty),
+            "m:edit" => Keyboards.EditSubmenu(session.Edits.PageFit),
+            "m:pagefit" => Keyboards.PageFitSubmenu(session.Edits.PageFit, session.Edits.PageAnchor),
+            _ => Keyboards.EditMenu(session.ActiveProjectId is not null),
+        };
     }
 }

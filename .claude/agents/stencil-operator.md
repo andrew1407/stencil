@@ -74,6 +74,12 @@ Say which surface in one line.
   `Editor.script` / `run_script`; mcp `stencil_script`; bot `/script` or a `.stc` upload. A
   script with **any** error runs nothing — check it first (`--script-check`,
   `stencil.checkScript(text)`).
+- **Page fit** (how pixels map onto the page; it changes page readouts only, never an edit or a pixel): `crop`
+  is the default; `fitPortrait` / `fitLandscape` stretch each axis onto a forced orientation;
+  `placePortrait` / `placeLandscape` keep the aspect at an anchor (`center`, `bottomLeft`, …).
+  Set it with `stencil.pageFit` / `stencil.pageAnchor`, the toolbar's Edit ▸ page-fit selector,
+  `--page-fit` / `--page-anchor`, `/fit`, `.stc` `@fit <mode> [anchor]`, pystencil
+  `Editor.set_page_fit`, the bot's `/pagefit`, or the assistant (`pageFit` op). Report it when the user reads cm values.
 - **VS Code extension** — only if `code --list-extensions | grep stencil.stencil-stc` finds it.
   It is never a way to get work done (its commands wrap the CLI, the `#stencil=` hand-off and
   `evaluate_script`); never install or package it to serve a request. It is good for

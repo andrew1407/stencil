@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .._ffi.pagefit import DEFAULT_PAGE_ANCHOR, DEFAULT_PAGE_FIT
 from ..image import Image
 from ._snapshot import _MAX_STATES, _Snapshot, _evictions
 
@@ -71,5 +72,7 @@ class _HistoryApi:
     self._page_size = ""
     self._custom_page_width = 0.0
     self._custom_page_height = 0.0
+    self._page_fit = DEFAULT_PAGE_FIT
+    self._page_anchor = DEFAULT_PAGE_ANCHOR
     self._revision += 1
     return self

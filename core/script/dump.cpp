@@ -10,8 +10,9 @@ namespace stencil::core::script {
 
   namespace {
 
-    constexpr std::array<std::string_view, 10> OP_NAMES = {
-        "open", "frame", "crop", "filter", "line", "rect", "layout", "save", "undo", "redo"};
+    constexpr std::array<std::string_view, 11> OP_NAMES = {
+        "open", "frame", "crop", "filter", "line", "rect", "layout", "save", "undo", "redo",
+        "fit"};
     constexpr std::array<std::string_view, 5> SOURCE_KIND_NAMES = {"project", "file", "url",
                                                                    "dir", "glob"};
     // JavaScript's String(v), from the one formatter core has (to_chars would add ~150 KB of

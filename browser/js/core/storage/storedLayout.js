@@ -3,10 +3,14 @@
 import { collapseCanvas } from './session.js';
 import { formulaText } from '../parse/formulaEngine.js';
 import { imageTooLarge, IMAGE_TOO_LARGE } from '../image/decodeLimit.js';
+import { normalizePageFit, normalizePageAnchor } from '../parse/pageFit.js';
 
 export const applyStoredPage = (app, layout) => {
   if (layout.customPageWidth) app.customPageWidth = layout.customPageWidth;
   if (layout.customPageHeight) app.customPageHeight = layout.customPageHeight;
+  // A layout from before the page fit reads as crop / center.
+  app.pageFit = normalizePageFit(layout.pageFit);
+  app.pageAnchor = normalizePageAnchor(layout.pageAnchor);
   // Stored values are cm; applyUnitToUI converts for display.
   if (layout.unit) app.unit = layout.unit;
   app.applyUnitToUI();

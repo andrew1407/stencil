@@ -13,7 +13,7 @@ namespace stencil::llm {
 
   // §2 image ops + §10 editor-settings ops (banned in variants) + §2 history + §2.1 multi-image.
   enum class OpKind {
-    CROP, ROTATE, FILTER, LAYOUT, FORMULA, PAGE, BLANK, FRAME,
+    CROP, ROTATE, FILTER, LAYOUT, FORMULA, PAGE, PAGE_FIT, BLANK, FRAME,
     OPEN_URL, OPEN_FILE, THEME, ACCENT, LINE_STYLE, UNITS, VIEW, CLEAR, CONNECT, DISCONNECT, COPY,
     REMOVE_PROJECT, CLEAR_PROJECTS,
     COMPARE, ZOOM, RENAME_PROJECT, PROJECT_COLOR, BLANK_COLOR, OPEN_PROJECT, INCOGNITO, COPY_PROJECT,
@@ -53,6 +53,7 @@ namespace stencil::llm {
     // formula `enabled` form (-1 = absent; when set, axis/expr are absent — §2 "bool alone")
     int formulaEnabled = -1;
     QString format;
+    QString pageFit, pageAnchor;   // pageFit op: PAGE_FIT keys; "" anchor = keep the current one
     QString color;   // blank fill / accent hex / lineStyle colour ("" = absent,
                      // ("" = absent, except projectColor where "" is the explicit clear)
     // cm (0 = absent; validated 0.1..500)

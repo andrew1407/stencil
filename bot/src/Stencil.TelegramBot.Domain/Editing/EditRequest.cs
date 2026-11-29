@@ -14,6 +14,10 @@ public sealed record EditRequest
     public string? LayoutPath { get; init; }
     public string? Filter { get; init; }
 
+    // PageFits names; the default mode, or an anchor outside a place mode, adds no flag.
+    public string? PageFit { get; init; }
+    public string? PageAnchor { get; init; }
+
     // A missing/unknown extension is auto-filled by the CLI.
     public required string Output { get; init; }
 

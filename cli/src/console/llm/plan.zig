@@ -156,6 +156,7 @@ pub fn applyPlanAction(
         else => {},
     }
     return switch (a) {
+        .page_fit => |pf| edits.applyFit(session, pf.fit, pf.anchor, edited),
         .crop, .rotate, .filter, .layout, .formula, .page, .blank, .image, .save => edits.apply(session, io, a, edited, frame_steps, active),
         else => settings.apply(session, io, a, edited, frame_steps, active),
     };

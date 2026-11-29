@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 TOKEN_KINDS = tuple(
   "comment directive keyword number unit color string param punct ident error".split())
 SOURCE_KINDS = tuple("project file url dir glob".split())
-OP_KINDS = tuple("open frame crop filter line rect layout save undo redo".split())
+OP_KINDS = tuple("open frame crop filter line rect layout save undo redo fit".split())
 
 Strings = tuple[str, ...]
 Numbers = tuple[float, ...]

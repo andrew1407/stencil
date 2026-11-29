@@ -17,14 +17,14 @@ var current_accent: []const u8 = theme.default_key;
 // Command words offered by Tab-completion in the interactive editor (canonical names +
 // transform shorthands), roughly in the order they appear in `help`.
 pub const completions = [_][]const u8{
-    "upload",     "source-upload", "scrape",      "paste",               "unpaste",     "images",          "blank",        "apply",
-    "crop",       "rotate",        "flip",        "filter",              "bw",          "sepia",           "invert",       "contour",
-    "tint",       "none",          "exec",        "undo",                "redo",        "reset",           "save",         "delete",
-    "layout",     "formula",       "format",      "connect",             "connections", "disconnect",      "reconnect",    "projects",
-    "rename",     "project-color", "blank-color", "project-description", "keywords",    "keywords-search", "keywords-add", "keywords-del",
-    "expire",     "fetch",         "sync",        "copy",                "status",      "theme",           "mouse",        "reveal-speed",
-    "clear",      "drop",          "prompt",      "llm",                 "chat",        "help",            "exit",         "script",
-    "script-run", "browser",       "desktop",     "desktopsync",         "pair",
+    "upload",       "source-upload", "scrape",        "paste",       "unpaste",             "images",      "blank",           "apply",
+    "crop",         "rotate",        "flip",          "filter",      "bw",                  "sepia",       "invert",          "contour",
+    "tint",         "none",          "exec",          "undo",        "redo",                "reset",       "save",            "delete",
+    "layout",       "formula",       "format",        "fit",         "connect",             "connections", "disconnect",      "reconnect",
+    "projects",     "rename",        "project-color", "blank-color", "project-description", "keywords",    "keywords-search", "keywords-add",
+    "keywords-del", "expire",        "fetch",         "sync",        "copy",                "status",      "theme",           "mouse",
+    "reveal-speed", "clear",         "drop",          "prompt",      "llm",                 "chat",        "help",            "exit",
+    "script",       "script-run",    "browser",       "desktop",     "desktopsync",         "pair",
 };
 
 pub fn setInteractive(v: bool) void {
@@ -151,6 +151,15 @@ pub fn listFormats(session: *Session) void {
     }
     const cmark: []const u8 = if (std.ascii.eqlIgnoreCase("custom", current)) "*" else " ";
     logo.print(" {s} custom — set with '/format custom <w> <h>' (cm)\n", .{cmark});
+}
+
+/// `/fit` with no argument: the page fits and the anchors a place fit reads, the session's marked.
+pub fn listFits(session: *Session) void {
+    logo.print("Page fits (current: {s}, anchor {s}) — '/fit <fit> [anchor]' to switch:\n", .{ session.page_fit, session.page_anchor });
+    for (core.pageFit.fits) |f| logo.print(" {s} {s}\n", .{ if (std.mem.eql(u8, f, session.page_fit)) "*" else " ", f });
+    logo.print("Anchors (place fits only):", .{});
+    for (core.pageFit.anchors) |an| logo.print(" {s}", .{an});
+    logo.print("\n", .{});
 }
 
 pub fn intro() void {

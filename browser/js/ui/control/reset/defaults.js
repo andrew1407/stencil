@@ -19,7 +19,7 @@ const editor = (key) => () => createEditorState()[key];
 const fieldOr = (id, key) => (el) => el.ownerDocument?.getElementById(id)?.value || createEditorState()[key];
 const toolbarColor = fieldOr('line-color', 'color');
 export const DEFAULTS = Object.freeze({
-  'page-size': editor('pageSize'), 'unit-select': editor('unit'), 'image-filter': editor('imageFilter'),
+  'page-size': editor('pageSize'), 'page-fit': editor('pageFit'), 'page-anchor': editor('pageAnchor'), 'unit-select': editor('unit'), 'image-filter': editor('imageFilter'),
   'line-style': editor('style'), 'compare-mode': editor('compareMode'), 'show-points': editor('showPoints'),
   'show-lines': editor('showLines'), 'allow-formulas': editor('allowFormulas'),
   'vs-appearance': () => 'system', 'vs-style': editor('style'), 'vs-motion-mode': (el) => defaultMotionMode(el.ownerDocument),

@@ -133,6 +133,15 @@ fn op(out: *std.Io.Writer, script: scriptCore.Script, i: u32, o: scriptCore.Op, 
             try quote(out, script.opStr(i, 0));
             try out.print(", {s})\n", .{src});
         },
+        .fit => {
+            try out.writeAll("editor.set_page_fit(");
+            try quote(out, script.opStr(i, 0));
+            if (script.opStr(i, 1).len != 0) {
+                try out.writeAll(", ");
+                try quote(out, script.opStr(i, 1));
+            }
+            try out.writeAll(")\n");
+        },
         .undo => try out.print("for _ in range({d}): editor.undo()\n", .{common.steps(script, i)}),
     }
 }

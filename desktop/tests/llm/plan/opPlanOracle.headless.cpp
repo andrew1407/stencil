@@ -72,6 +72,7 @@ namespace {
     if (!a.axis.isNull()) o.insert("axis", QString(a.axis));
     s("expr", a.expr, d.expr); n("formulaEnabled", a.formulaEnabled, d.formulaEnabled);
     s("format", a.format, d.format); s("color", a.color, d.color);
+    s("pageFit", a.pageFit, d.pageFit); s("pageAnchor", a.pageAnchor, d.pageAnchor);
     n("widthCm", a.widthCm, d.widthCm); n("heightCm", a.heightCm, d.heightCm);
     if (!a.indices.isEmpty()) {
       QJsonArray idx;

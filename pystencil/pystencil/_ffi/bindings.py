@@ -33,6 +33,10 @@ def bind(lib: ctypes.CDLL) -> None:
 
   lib.stencil_cli_defaultBlankSizePx.restype = None
   lib.stencil_cli_defaultBlankSizePx.argtypes = [ctypes.c_double] * 3 + [_intp, _intp]
+  _d2 = [ctypes.c_double] * 2
+  lib.stencil_cli_pageFitDimensions.restype = lib.stencil_cli_pageMapping.restype = None
+  lib.stencil_cli_pageFitDimensions.argtypes = [_cstr, ctypes.c_int, ctypes.c_int] + _d2 + [_cstr, _dblp, _dblp]
+  lib.stencil_cli_pageMapping.argtypes = _d2 + [ctypes.c_int, ctypes.c_int, _cstr, _cstr, _dblp]
 
   lib.stencil_cli_resolveCrop.restype = ctypes.c_int
   lib.stencil_cli_resolveCrop.argtypes = [_cstr] + [ctypes.c_double] * 6 + [ctypes.c_int] + [_intp] * 4
@@ -97,12 +101,7 @@ def bind(lib: ctypes.CDLL) -> None:
   lib.stencil_cli_validateFormula.argtypes = [_cstr, ctypes.c_int]
 
   lib.stencil_cli_applyFormula.restype = ctypes.c_double
-  lib.stencil_cli_applyFormula.argtypes = [
-    _cstr,
-    ctypes.c_int,
-    ctypes.c_double,
-    ctypes.c_int,
-  ]
+  lib.stencil_cli_applyFormula.argtypes = [_cstr, ctypes.c_int, ctypes.c_double, ctypes.c_int]
 
   lib.stencil_cli_validateFormulaCtx.restype = ctypes.c_int
   lib.stencil_cli_validateFormulaCtx.argtypes = [_cstr, _d, _d, _d, _d, _d, _d, _cstr]

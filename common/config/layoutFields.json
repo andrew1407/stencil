@@ -8,6 +8,8 @@
   {"key":"pageSize","export":7},
   {"key":"customPageWidth","export":8},
   {"key":"customPageHeight","export":9},
+  {"key":"pageFit","export":14},
+  {"key":"pageAnchor","export":15},
   {"key":"unit"},
   {"key":"color"},
   {"key":"pointColor"},

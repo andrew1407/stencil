@@ -8,6 +8,7 @@ Image
   /images                 list the images this turn will send to the assistant
   /blank [fmt] [w h] [color] create a blank page (default: the picked format or A4, white)
   /format [name|custom w h] list the page formats or pick one (drives /blank + the layout)
+  /fit [mode [anchor]]    list the page fits or pick how the image maps onto the page (cm only)
 
 Edit
   /apply <file.json>      draw a layout JSON onto the image

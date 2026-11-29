@@ -5,6 +5,7 @@ const std = @import("std");
 const image = @import("../../media/image.zig");
 const pipeline = @import("../../pipeline.zig");
 const logo = @import("../../app/logo.zig");
+const msg = @import("../../app/messages.zig");
 const core = @import("../../core.zig");
 const llm = @import("../../llm.zig");
 const layout_mod = @import("../../media/layout.zig");
@@ -178,6 +179,16 @@ pub fn apply(
         },
         else => unreachable, // plan.zig routes the settings ops to settings.zig
     }
+    return true;
+}
+
+/// §2 pageFit, the /fit path: readouts only, but the pick rides the saved/synced layout.
+pub fn applyFit(session: *Session, fit: []const u8, anchor: []const u8, edited: *bool) bool {
+    session.page_fit = core.pageFit.fitName(fit) orelse return false;
+    if (anchor.len != 0) session.page_anchor = core.pageFit.anchorName(anchor) orelse return false;
+    edited.* = true;
+    const place = core.pageFit.isPlace(session.page_fit);
+    logo.print(msg.fit_set, .{ session.page_fit, if (place) " at " else "", if (place) session.page_anchor else "" });
     return true;
 }
 

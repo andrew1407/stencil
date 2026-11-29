@@ -25,7 +25,7 @@ public sealed partial class PromptService
         int taken = Math.Min(steps, available);
         for (int i = 0; i < taken; i++)
         {
-            await (redo ? _editing.RedoAsync(ctx.UserId, ct) : _editing.UndoAsync(ctx.UserId, ct));
+            await (redo ? _editing.RedoAsync(ctx.UserId, keepPageFit: true, ct) : _editing.UndoAsync(ctx.UserId, keepPageFit: true, ct));
         }
         if (available < steps)
         {

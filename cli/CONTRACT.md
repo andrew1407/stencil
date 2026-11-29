@@ -55,6 +55,8 @@ that begins with `-` would misparse as a flag; adapters reject dash-leading outp
 | `-r`, `--rotate` | `<i32>` value | Rotate `int × 90°` (negative = counter-clockwise). |
 | `-l`, `--layout` | `<path\|url>` value | Layout JSON to draw onto the image. A document that is not a JSON object, or a line whose `points` is not an array or whose `thickness` / `pointSize` is a negative number (the op registry's layout rule: `>= 0`, `0` and fractions valid), fails before anything is drawn: `error: could not read layout '{path}' ({reason})` — e.g. `(not a JSON object)`, `(lines[2].thickness must be a number >= 0)` — exit 1. A `--script` `@layout` and the console's `/apply` refuse the same lines in the same words. |
 | `--filter` | `<mode>` value | `bw` \| `sepia` \| `invert` \| `contour` (any case) \| a color name/`#hex` (duotone tint). Overrides a layout-baked filter. Anything else, empty included, is refused before anything runs: `error: --filter expects bw, invert, contour, sepia, a colour name or #hex, got '{value}'`, the usage, exit 2. |
+| `--page-fit` | `<fit>` value | `crop` \| `fitPortrait` \| `fitLandscape` \| `placePortrait` \| `placeLandscape` (any case; `common/config/constants.json` `PAGE_FIT.modes`). How the image maps onto the page in the run's readouts — the `{page_label}` (§2.1); it never changes an edit (a cm, mm or in crop edge resolves as under `crop`), and the pixels are never resampled. Default `crop`, today's mapping. Overrides a layout's `pageFit`. Anything else is refused before anything runs: `error: --page-fit expects crop, fitPortrait, fitLandscape, placePortrait or placeLandscape, got '{value}'`, the usage, exit 2. |
+| `--page-anchor` | `<anchor>` value | `center` \| `bottomLeft` \| `bottomRight` \| `topLeft` \| `topRight` \| `bottomCenter` \| `topCenter` \| `leftCenter` \| `rightCenter` (any case; `PAGE_FIT.anchors`). Where a `place*` fit sits on the page; accepted and ignored beside any other fit. Default `center`. Anything else: `error: --page-anchor expects center, bottomLeft, bottomRight, topLeft, topRight, bottomCenter, topCenter, leftCenter or rightCenter, got '{value}'`, the usage, exit 2. |
 | `--thumbnail` | `<u32>` value, ≥ 1 | The pipeline's last step before encode: shrink the result so its longer side is at most this many pixels — area-averaged over premultiplied alpha, aspect kept, the shorter side rounded and at least 1. A result that already fits is written unchanged (never enlarged). The written file, the `wrote` line's `{W}x{H}` and any `--remote` / `--remote-update` upload carry the shrunk size; the page label keeps the full-size orientation. |
 | `--server` | `<url>` value | Connect to a collaboration server; `-i` then names a **server project** to fetch/edit. |
 | `--remote-update` | switch | With `--server`, write the result back into the fetched project. |
@@ -222,7 +224,8 @@ logo.print("wrote {s} ({d}x{d} px · {s})\n", .{ resolved.path, img.width, img.h
 - `{W}x{H}` — pixel dimensions; the `x` is ASCII `x` (U+0078). The parsed value is **only**
   this leading whitespace-delimited token of the parenthesised tail.
 - `{page_label}` — informational, e.g. `A4 21×29.7cm` (from `pageLabelAlloc`; the cm size
-  uses `×` U+00D7, never ASCII `x`). Parsers ignore everything after the leading `{W}x{H}`.
+  uses `×` U+00D7, never ASCII `x`), with the fit appended under a non-`crop` `--page-fit` or
+  layout `pageFit` (`A3 29.7×42cm fitPortrait`). Parsers ignore everything after the leading `{W}x{H}`.
 
 Older / alternate builds may print a bare `({W}x{H})` with no ` px · …` suffix; parsers
 accept both (they read only the leading `{W}x{H}` token). Examples:
@@ -398,6 +401,11 @@ exactly as it parses a one-shot. A bare `@save` writes beside its source with a 
 suffix (`shots/a.png` → `shots/a-stencil.png`), which is what makes a whole-directory script
 safe to run in place. A run that saved nothing prints `note: the script saved nothing — add a @save`.
 
+A `@fit` sets the page fit for the rest of its block — not an edit, so an `@undo` leaves it,
+and the `wrote` line's page label names it. The fit never changes a length: a `cm`, `mm` or `in`
+length resolves at 96 dpi under every fit. The console's `/script` does the same and leaves
+the session on the run's last fit.
+
 A `@source` naming a directory or a glob expands to every media file directly inside it, in
 sorted order, and the block runs once per file. `--confine-output` applies to every `@save`.
 
@@ -496,6 +504,9 @@ error, **0** otherwise.
     action, llm-contract §2 — and a `layout` it cuts into lands its surviving shapes again,
     over the lines shown before it.
   - A `@frame` drops the shapes still waiting, as `--script` decodes the frame afresh.
+  - A `@fit` is a `pageFit` action (`{"op":"pageFit","fit":…}`, `anchor` beside a `place*`
+    fit only), placed where it stands. It never changes a length, and it is no edit: an
+    `@undo` walks past it.
   - What a plan cannot carry faithfully is **refused**: an error diagnostic spanning the
     directive (`line`, `col`, `len` of its `@word`), placed among the others in source order,
     with `"blocks": []` and exit code 1. The codes: `E_PLAN_TOO_MANY_LINES` (more than
@@ -514,7 +525,7 @@ error, **0** otherwise.
   one object per op in order, with every length token **as written** — unresolved — so an
   adapter can resolve it against any input the block names, where `plans` resolved against
   the first. `kind` is the op kind in lowercase (`open`, `frame`, `crop`, `filter`, `line`,
-  `rect`, `layout`, `save`, `undo`); `line` its 1-based source line; `edit` its 1-based index
+  `rect`, `layout`, `save`, `undo`, `fit`); `line` its 1-based source line; `edit` its 1-based index
   among the block's edits (0 for an op that is no edit); `strs`, `toks` and `nums` the §13
   columns for that kind.
 - `perInput` is the block's last member: one entry per `inputs` element, in the same order,
@@ -559,7 +570,10 @@ ignores `(layout)` and `(project)`.
 are emitted as the script wrote them and resolved by the generated file when it runs, so an
 emitted script is as general as its `.stc` and needs no input image at emit time. Templates
 are expanded and `@undo`/`@redo` arrive already reconciled, because both are resolved when
-the core lowers the script (stc-contract §6, §7).
+the core lowers the script (stc-contract §6, §7). A `@fit` becomes `stencil.pageAnchor = '…';
+stencil.pageFit = '…';` (the anchor line only when the `@fit` names one) or
+`editor.set_page_fit("…", "…")` (the anchor argument likewise); the fit never changes a
+length, so a `.pystc` shape's `cm`, `mm` and `in` resolve at 96 dpi as `--script` does.
 
 **A target that cannot honour a directive refuses it**, rather than emitting something that
 cannot run. The rows are stc-contract §10's, for the surface the file will run on:

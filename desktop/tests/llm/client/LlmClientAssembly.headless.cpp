@@ -26,6 +26,12 @@ static const char LEGACY_CORE_OPS_BLOCK[] =
   that axis; {"op":"formula","enabled":false} switches formulas OFF entirely.
 - {"op":"page","format":"a4"} — ISO page formats a0–a10, b0–b10, c0–c10 — or a custom
   size: {"op":"page","width":20,"height":30} in centimetres (one form or the other).
+- {"op":"pageFit","fit":"placePortrait","anchor":"bottomLeft"} — how the picture's pixels map onto
+  the page for the cm/in readouts: "crop" (the default, each axis stretched onto the page),
+  "fitPortrait"/"fitLandscape" (each axis stretched onto that orientation), or
+  "placePortrait"/"placeLandscape" (the aspect kept inside the page, at "anchor": center,
+  bottomLeft, bottomRight, topLeft, topRight, bottomCenter, topCenter, leftCenter, rightCenter;
+  absent = keep the current one). It never changes a pixel or an edit.
 - {"op":"blank","color":"#ffffff","format":"a4"} — create a blank page; explicit
   centimetre dims ride as "width"/"height" instead of "format".
 - {"op":"undo","steps":1} / {"op":"redo","steps":1} — step this surface's edit history.

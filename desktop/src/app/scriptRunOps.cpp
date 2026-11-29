@@ -1,5 +1,5 @@
 // The .stc ops that apply at once, each onto the SAME PlanTarget the assistant's op plans drive:
-// crop, filter, the shapes, undo and save (contracts/stc §3, §7).
+// crop, filter, the shapes, undo, save and the page fit (contracts/stc §3, §7).
 #include "scriptRunParts.hpp"
 
 namespace stencil::gui::scriptrun {
@@ -80,6 +80,9 @@ namespace stencil::gui::scriptrun {
         return true;
       case ScriptOpKind::REDO:
         return true;   // a redo never reaches an adapter: the lowerer resolved it (§7)
+      case ScriptOpKind::FIT:
+        r.target.setPageFit(strAt(op, 0), strAt(op, 1));
+        return true;
       case ScriptOpKind::SAVE: {
         const QString name = strAt(op, 0);
         if (!r.target.saveProject(name, QString(), &err)) { fail(r, err, op); return false; }

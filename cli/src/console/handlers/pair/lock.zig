@@ -37,7 +37,7 @@ fn edits(verb: commands.Verb, arg: []const u8) bool {
     const bare = arg.len == 0;
     return switch (verb) {
         .upload, .source_upload, .blank, .paste, .unpaste, .undo, .redo, .reset, .project_description => true,
-        .exec, .script, .script_run, .formula, .format, .rename, .project_color, .blank_color, .expire => !bare,
+        .exec, .script, .script_run, .formula, .format, .fit, .rename, .project_color, .blank_color, .expire => !bare,
         .desktopsync => !bare and !std.ascii.eqlIgnoreCase(arg, "off"),
         .save => bare,
         // By name on any connected server, not the shown project: the host's own 403 answers these.

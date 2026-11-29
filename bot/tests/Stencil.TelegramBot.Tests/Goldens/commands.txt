@@ -5,6 +5,7 @@
 /chatapi — Pick which chat API (model/provider) the assistant uses
 /blank — Start a blank canvas: [format] [w h] [color]
 /format — Page format: <name> | custom <w> <h> (bare lists)
+/pagefit — Page fit: crop | fit or place portrait/landscape [anchor]
 /url — Load an image from a link
 /sourcesite — Scrape a page's media: <link> [count] [filter=…]
 /sourceupload — Scrape a page and load one image to edit

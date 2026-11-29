@@ -27,6 +27,9 @@ pub const format_set_custom = "page format set to custom ({d}×{d}cm)\n";
 pub const unknown_page_format = "unknown page format '{s}' — type '/format' to list them\n";
 pub const format_takes_one_name = "/format takes one name — e.g. '/format b5' (or '/format custom <w> <h>')\n";
 pub const format_set = "page format set to {s} ({d}×{d}cm)\n";
+pub const fit_set = "page fit set to {s}{s}{s}\n";
+pub const unknown_page_fit = "unknown page fit '{s}' — type '/fit' to list the fits and anchors\n";
+pub const unknown_page_anchor = "unknown page anchor '{s}' — type '/fit' to list them\n";
 
 pub const connect_needs_url = "connect needs a server URL — e.g. '/connect http://host:8090 [token]'\n";
 pub const already_connected = "already connected to {s}\n";

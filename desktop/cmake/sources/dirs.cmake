@@ -78,6 +78,7 @@ set(STENCIL_GUI_DIRS
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/drag
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/dust
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/icon
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/support/icon/pageFit
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/logo
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/menu
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/modal

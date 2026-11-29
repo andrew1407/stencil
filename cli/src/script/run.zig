@@ -9,13 +9,12 @@ const pipeline = @import("../pipeline.zig");
 const report = @import("../app/report.zig");
 const scriptCore = @import("core.zig");
 const video = @import("../media/video.zig");
-
 const apply = @import("apply.zig");
 const decode = @import("decode.zig");
+const fit_mod = @import("fit.zig");
 const load = @import("load.zig");
 const save_mod = @import("save.zig");
 const sources = @import("sources.zig");
-
 pub const Error = error{ NoScriptInput, FrameNeedsVideo };
 
 /// The editing state one input carries through a block. The input is decoded once per frame
@@ -27,6 +26,7 @@ const Canvas = struct {
     img: ?image.Rgba8 = null,
     fmt: image.Format = .png,
     marks: apply.Marks,
+    fit: fit_mod.Fit = .{}, // the page label's pick, not an edit: an @undo leaves it, and it outlives a @frame
     /// The edit ops applied so far and how many of them the pixels hold right now. There is no history
     /// stack, so an `@undo` moves the cursor and `rewind` replays the survivors — stc-contract §7.
     edits: std.ArrayList(u32) = .empty,
@@ -109,7 +109,7 @@ fn writeSave(gpa: std.mem.Allocator, io: std.Io, canvas: *Canvas, target: []cons
         return e;
     };
     try clobber.allow(gpa, io, path, canvas.fmt);
-    const label = page_mod.pageLabelAlloc(gpa, "", 0, 0, img.width, img.height) catch null;
+    const label = page_mod.pageLabelAlloc(gpa, "", 0, 0, img.width, img.height, canvas.fit.mode) catch null;
     defer if (label) |l| gpa.free(l);
     var drawn = try canvas.marks.render(gpa, img.*);
     defer drawn.deinit(gpa);
@@ -161,6 +161,7 @@ fn runBlockOn(
                 try writeSave(gpa, io, &canvas, target, opts, clobber);
                 saved.* += 1;
             },
+            .fit => canvas.fit = canvas.fit.with(decode.decode(script, i, .fit, 0, 0, &buf).?.fit),
             .undo => {
                 canvas.cursor -|= decode.decode(script, i, .undo, 0, 0, &buf).?.steps;
                 try rewind(gpa, io, script, &canvas, layouts);
@@ -207,7 +208,6 @@ pub fn run(gpa: std.mem.Allocator, io: std.Io, opts: args.Options, path: []const
         if (inputs.len == 0) report.note("{s}: no files matched\n", .{block.source});
         for (inputs) |input| try runBlockOn(gpa, io, script, block, input, opts, &layouts, &saved, &clobber);
     }
-
     if (saved == 0) report.note("the script saved nothing — add a @save\n", .{});
 }
 

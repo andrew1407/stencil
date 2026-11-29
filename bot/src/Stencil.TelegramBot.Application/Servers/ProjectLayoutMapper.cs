@@ -34,6 +34,9 @@ public static class ProjectLayoutMapper
             Rotate = rotate,
             Flip = flip,
             CropSpec = readCrop(layout, rotate, flip, originalWidth, originalHeight),
+            PageFit = PageFits.TryMode(readString(layout, "pageFit"), out string fit) && fit != PageFits.DefaultMode ? fit : null,
+            PageAnchor = PageFits.TryAnchor(readString(layout, "pageAnchor"), out string anchor)
+                && anchor != PageFits.DefaultAnchor ? anchor : null,
         };
     }
 

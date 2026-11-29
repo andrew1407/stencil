@@ -2,6 +2,7 @@
 // '-4in', '50%') is absolute, where a leading '-' means "measured from the axis END", NOT
 // a negative length.
 import { CM_PER_INCH, cmToUnit } from '../../utils.js';
+import { pageFitDimensionsJs, pageMappingJs } from '../parse/pageFit.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 const { PAGE_SIZES } = constants;
 
@@ -54,23 +55,17 @@ export const pageNaturalSize = ({ pageSize, customPageWidth, customPageHeight })
   ? { width: customPageWidth, height: customPageHeight }
   : { ...(PAGE_SIZES[pageSize] || PAGE_SIZES.A4) });
 
-// Total length of every segment in a saved layout, in cm, by getPageDimensions' named-size +
-// landscape-swap rule. Cached on the meta as `lineLengthCm`.
+// Total length of every segment in a saved layout, in cm, by getPageDimensions' rules: the named
+// size, the landscape swap under crop, and the layout's page fit (absent = crop / center).
 export const layoutLineLengthCm = (layout) => {
   const lines = layout && layout.lines;
   const cw = layout && layout.imageWidth;
   const ch = layout && layout.imageHeight;
   if (!Array.isArray(lines) || !lines.length || !cw || !ch) return 0;
-  let pw, ph;
-  if (layout.pageSize === 'custom') {
-    pw = layout.customPageWidth;
-    ph = layout.customPageHeight;
-  } else {
-    const ps = PAGE_SIZES[layout.pageSize] || PAGE_SIZES.A4;
-    if (cw > ch) { pw = ps.height; ph = ps.width; } else { pw = ps.width; ph = ps.height; }
-  }
-  if (!pw || !ph) return 0;
-  const sx = pw / cw, sy = ph / ch;
+  const name = layout.pageSize === 'custom' || PAGE_SIZES[layout.pageSize] ? layout.pageSize : 'A4';
+  const dims = pageFitDimensionsJs(name, cw, ch, layout.customPageWidth, layout.customPageHeight, layout.pageFit);
+  if (!dims.width || !dims.height) return 0;
+  const { sx, sy } = pageMappingJs(dims, cw, ch, layout.pageFit, layout.pageAnchor);
   let total = 0;
   for (const ln of lines) {
     const pts = ln && ln.points;

@@ -113,16 +113,14 @@ const closeMenu = (st) => {
 // style the native popup, so the toolbar's compact selects looked misplaced there.
 // `preview(value)` is a canvas-only repaint on hover; it never persists — only a real
 // pick commits, through the native `change` event.
-export function enhanceSelect(selectEl, { search = false, icons = null, preview = null } = {}) {
+export function enhanceSelect(selectEl, { search = false, icons = null, preview = null, fitRows = false } = {}) {
   if (!selectEl || selectEl.dataset.csEnhanced) return;
   selectEl.dataset.csEnhanced = '1';
 
-  const labelOf = (val) => {
-    const opt = [...selectEl.options].find((o) => o.value === val);
-    return opt ? opt.textContent : '';
-  };
+  const labelOf = (val) => [...selectEl.options].find((o) => o.value === val)?.textContent ?? '';
 
   const { wrap, trigger, menu, cur, curIcon, syncDisabled, fitToWidestOption } = buildSelectFace(selectEl);
+  if (fitRows) menu.dataset.ddFit = '1';
 
   // The committed value returns once the pointer leaves the list or the menu closes without a
   // pick; the preview waits for the pointer to settle, so skimming repaints nothing.

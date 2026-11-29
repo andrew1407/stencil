@@ -58,6 +58,10 @@ pub fn parse(argv: []const [:0]const u8) Error!Options {
             opts.layout_frame = try state.layoutFrame(try value(&st, "--layout-frame"));
         } else if (eq(arg, "--filter")) {
             opts.filter = try state.filter(try value(&st, "--filter"));
+        } else if (eq(arg, "--page-fit")) {
+            opts.page_fit = try state.pageFit(try value(&st, "--page-fit"));
+        } else if (eq(arg, "--page-anchor")) {
+            opts.page_anchor = try state.pageAnchor(try value(&st, "--page-anchor"));
         } else if (eq(arg, "--script")) {
             if (opts.script_plan != null or opts.script_check != null) return Error.DuplicateSource;
             opts.script = try value(&st, "--script");

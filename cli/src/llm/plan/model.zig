@@ -47,6 +47,8 @@ pub const Action = union(enum) {
     formula: struct { axis: u8, expr: []const u8, enabled: ?bool = null }, // axis 'x' | 'y'
     // §2 page: a lowercase ISO name, or "" with custom cm dims (exactly one form).
     page: struct { format: []const u8, width: f64 = 0, height: f64 = 0 },
+    // §2 pageFit: a PAGE_FIT mode, and a place anchor ("" keeps the current one). Readouts only.
+    page_fit: struct { fit: []const u8, anchor: []const u8 },
     // §2 blank: optional cm dims (both or neither) override `format`.
     blank: struct { color: []const u8, format: ?[]const u8, width: f64 = 0, height: f64 = 0 },
     frame: struct { indices: []u32 },

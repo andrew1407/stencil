@@ -2,7 +2,7 @@
 import { defaultUnitFromLocale } from '../utils.js';
 import constants from '../../../common/config/constants.json' with { type: 'json' };
 
-const { DEFAULT_VISUALS: V, DEFAULT_PAGE, HOLD_DRAW } = constants;
+const { DEFAULT_VISUALS: V, DEFAULT_PAGE, HOLD_DRAW, PAGE_FIT } = constants;
 
 export const createEditorState = () => ({
   image: null,
@@ -63,6 +63,8 @@ export const createEditorState = () => ({
   pageSize: DEFAULT_PAGE.size,
   customPageWidth: DEFAULT_PAGE.customWidth,
   customPageHeight: DEFAULT_PAGE.customHeight,
+  pageFit: PAGE_FIT.default,        // constants.json PAGE_FIT.modes key
+  pageAnchor: PAGE_FIT.defaultAnchor, // read only by the place* fits
   selectedLineIdx: -1,
 // Ctrl/⌘+Shift+click set; empty in single-select mode (selectedIndices() then falls back
 // to [selectedLineIdx]). With 2+ held, selectedLineIdx is -1 and move/rotate act on all.

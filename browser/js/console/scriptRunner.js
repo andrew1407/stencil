@@ -94,6 +94,12 @@ const OP_RUNNERS = Object.freeze({
     const data = await ctx.fetchLayout(src, op);
     ctx.stencil.applyLayout(data, { mode: mode === 'replace' ? 'replace' : 'combine' });
   },
+  // '' keeps the anchor the editor already has (contract §3).
+  fit(op, { stencil }) {
+    const [fit, anchor] = op.strs;
+    if (anchor) stencil.pageAnchor = anchor;
+    stencil.pageFit = fit;
+  },
   undo(op, { stencil }) {
     stepHistory(op, () => stencil.undo());
   },

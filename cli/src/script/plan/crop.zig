@@ -70,7 +70,8 @@ fn axisPx(tok: []const u8, len: f64, base: f64) ?f64 {
 }
 
 /// The far edge of the axis a one-axis crop leaves out (core resolveCropRect): it starts at 0
-/// and spans the given axis at the page's aspect, the page being the image at PX_PER_CM.
+/// and spans the given axis at the page's aspect, the page being the image at PX_PER_CM. Cut to
+/// the image, as `--script` cuts the rect it derives: an executor refuses an edge past it.
 fn derivedEdge(script: scriptCore.Script, i: u32, d: Dims, x_given: bool, album: bool) ?f64 {
     const page_w = d.w / scriptCore.PX_PER_CM;
     const page_h = d.h / scriptCore.PX_PER_CM;
@@ -84,7 +85,7 @@ fn derivedEdge(script: scriptCore.Script, i: u32, d: Dims, x_given: bool, album:
     const t2 = script.opTok(i, first + 1);
     const e1 = if (t1.len == 0) 0.0 else axisPx(t1, len, 0.0) orelse return null;
     const e2 = if (t2.len == 0) len else axisPx(t2, len, len) orelse return null;
-    return if (x_given) @abs(e2 - e1) / aspect else @abs(e2 - e1) * aspect;
+    return if (x_given) @min(@abs(e2 - e1) / aspect, d.h) else @min(@abs(e2 - e1) * aspect, d.w);
 }
 
 /// Op `i` as a `crop` action against the `dims` it cuts, when a probe gave any.
@@ -167,4 +168,12 @@ test "a one-axis crop gains the axis --script derives, and album then has no say
     defer none.deinit();
     try testing.expect(none.spec.get("x1") == null); // nothing to derive from
     try testing.expect(none.spec.get("album").?.bool);
+}
+
+test "a derived axis longer than the image is cut to it, so the plan stays in bounds" {
+    var r: Probe = undefined;
+    try r.init("@source a.png:\n  @crop x1=12px x2=-6px\n", .{ .w = 333, .h = 211 });
+    defer r.deinit();
+    try testing.expectEqualStrings("0px", r.spec.get("y1").?.string);
+    try testing.expectEqualStrings("211px", r.spec.get("y2").?.string); // 315 / (211/333) = 497 > 211
 }

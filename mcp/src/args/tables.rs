@@ -5,6 +5,8 @@
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
+use super::errors::EditError;
+
 /// The ISO page-format names the CLI's core recognizes (`A0`–`C10`), matched
 /// case-insensitively — the canonical `PAGE_SIZES` table, embedded at compile time.
 static PAGE_FORMATS: LazyLock<Vec<String>> = LazyLock::new(|| {
@@ -23,6 +25,49 @@ static PAGE_FORMATS: LazyLock<Vec<String>> = LazyLock::new(|| {
 /// parser silently SKIPS an unrecognized token, so reject one before it reaches argv.
 pub(super) fn is_page_format(name: &str) -> bool {
     PAGE_FORMATS.iter().any(|f| f.eq_ignore_ascii_case(name))
+}
+
+/// The `PAGE_FIT` mode and anchor names the CLI's `--page-fit` / `--page-anchor` take.
+static PAGE_FIT: LazyLock<(Vec<String>, Vec<String>)> = LazyLock::new(|| {
+    let constants: serde_json::Value =
+        serde_json::from_str(include_str!("../../../common/config/constants.json"))
+            .expect("canonical common/config/constants.json is not valid JSON");
+    let keys = |k: &str| -> Vec<String> {
+        constants["PAGE_FIT"][k]
+            .as_object()
+            .unwrap_or_else(|| panic!("common/config/constants.json: PAGE_FIT.{k} must be an object"))
+            .keys()
+            .cloned()
+            .collect()
+    };
+    (keys("modes"), keys("anchors"))
+});
+
+/// Whether `name` is a `PAGE_FIT` mode (case-insensitive, as the CLI reads it).
+pub(super) fn is_page_fit(name: &str) -> bool {
+    PAGE_FIT.0.iter().any(|f| f.eq_ignore_ascii_case(name))
+}
+
+/// Whether `name` is a `PAGE_FIT` anchor (case-insensitive, as the CLI reads it).
+pub(super) fn is_page_anchor(name: &str) -> bool {
+    PAGE_FIT.1.iter().any(|f| f.eq_ignore_ascii_case(name))
+}
+
+/// Refuse a `page_fit` / `page_anchor` the CLI's `--page-fit` / `--page-anchor` would refuse.
+pub(super) fn check_page_fit(fit: Option<&str>, anchor: Option<&str>) -> Result<(), EditError> {
+    if let Some(fit) = fit.filter(|f| !is_page_fit(f)) {
+        return Err(EditError::Refused(format!(
+            "`page_fit` \"{fit}\" is not a page fit — use crop, fitPortrait, fitLandscape, \
+             placePortrait or placeLandscape"
+        )));
+    }
+    if let Some(anchor) = anchor.filter(|a| !is_page_anchor(a)) {
+        return Err(EditError::Refused(format!(
+            "`page_anchor` \"{anchor}\" is not an anchor — use center, topLeft, topCenter, \
+             topRight, leftCenter, rightCenter, bottomLeft, bottomCenter or bottomRight"
+        )));
+    }
+    Ok(())
 }
 
 /// The CSS Color Level 4 keywords the core's `parseColor` recognizes, loaded from the
@@ -60,6 +105,14 @@ mod canonical_tables_tests {
         assert!(is_color("rebeccapurple"));
         assert!(is_color(" RebeccaPurple "));
         assert!(!is_color("notacolour"));
+    }
+
+    #[test]
+    fn page_fit_tables_have_5_modes_and_9_anchors() {
+        assert_eq!((PAGE_FIT.0.len(), PAGE_FIT.1.len()), (5, 9));
+        assert!(is_page_fit("placePortrait") && is_page_fit("CROP"));
+        assert!(!is_page_fit("stretch") && !is_page_fit(""));
+        assert!(is_page_anchor("bottomRight") && !is_page_anchor("middle"));
     }
 
     #[test]

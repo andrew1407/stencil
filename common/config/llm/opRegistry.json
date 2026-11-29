@@ -91,6 +91,7 @@
         "layout",
         "formula",
         "page",
+        "pageFit",
         "blank",
         "undo",
         "redo",
@@ -140,6 +141,7 @@
         "layout",
         "formula",
         "page",
+        "pageFit",
         "blank",
         "undo",
         "redo",
@@ -177,6 +179,7 @@
         "layout",
         "formula",
         "page",
+        "pageFit",
         "blank",
         "undo",
         "redo",
@@ -209,6 +212,7 @@
         "layout",
         "formula",
         "page",
+        "pageFit",
         "blank",
         "frame",
         "image",
@@ -966,6 +970,53 @@
           "height"
         ]
       ]
+    },
+    {
+      "name": "pageFit",
+      "profiles": [
+        "editor",
+        "console",
+        "bot",
+        "mcp"
+      ],
+      "baseline": "browser",
+      "bullet": "- {\"op\":\"pageFit\",\"fit\":\"placePortrait\",\"anchor\":\"bottomLeft\"} — how the picture's pixels map onto\n  the page for the cm/in readouts: \"crop\" (the default, each axis stretched onto the page),\n  \"fitPortrait\"/\"fitLandscape\" (each axis stretched onto that orientation), or\n  \"placePortrait\"/\"placeLandscape\" (the aspect kept inside the page, at \"anchor\": center,\n  bottomLeft, bottomRight, topLeft, topRight, bottomCenter, topCenter, leftCenter, rightCenter;\n  absent = keep the current one). It never changes a pixel or an edit.",
+      "flags": {},
+      "keys": {
+        "fit": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "crop",
+            "fitPortrait",
+            "fitLandscape",
+            "placePortrait",
+            "placeLandscape"
+          ]
+        },
+        "anchor": {
+          "type": "string",
+          "enum": [
+            "center",
+            "bottomLeft",
+            "bottomRight",
+            "topLeft",
+            "topRight",
+            "bottomCenter",
+            "topCenter",
+            "leftCenter",
+            "rightCenter"
+          ],
+          "onlyWith": {
+            "fit": [
+              "placePortrait",
+              "placeLandscape"
+            ]
+          }
+        }
+      },
+      "note": "constants.json PAGE_FIT; \"anchor\" only with a place fit, absent = keep the current anchor",
+      "id": "pageFit"
     },
     {
       "name": "blank",

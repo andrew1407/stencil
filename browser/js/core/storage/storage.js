@@ -5,7 +5,7 @@ import { editorMemento } from '../historyStack.js';
 import { createTrailingSave } from '../zoom/pan.js';
 import { playCanvasArrival, takeCanvasLeave } from '../../ui/motion.js';
 import { showImageMissingBanner as paintImageMissingBanner } from '../../ui/shell/imageMissingBanner.js';
-import { paintPageSize, paintDrawingControls, paintVisibilityChecks, paintFormulaFields,
+import { paintPageSize, paintPageFit, paintDrawingControls, paintVisibilityChecks, paintFormulaFields,
          resetViewportScroll, scrollViewportTo } from '../../ui/panel/layoutControls.js';
 import { createThumbnailScheduler } from '../image/thumbnail.js';
 import { saveBlockedReason, writeActiveProject } from './save.js';
@@ -134,6 +134,7 @@ export class Storage {
         paintPageSize(pageSize);
       }
       applyStoredPage(this.app, layout);
+      paintPageFit(this.app);
       applyStoredDrawing(this.app, layout);
       paintDrawingControls(this.app, layout);
       applyStoredProvenance(this.app, layout);

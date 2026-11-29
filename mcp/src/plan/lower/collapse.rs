@@ -29,7 +29,7 @@ pub fn collapse<'a>(
         })?;
         (descriptor.lower)(action, &mut fold)?;
     }
-    let Fold { crop, quarters, filter, lines, blank, page, frame } = fold;
+    let Fold { crop, quarters, filter, lines, blank, page, page_fit, page_anchor, frame } = fold;
 
     // A blank action replaces the input; a `page` action needs a blank to land on. The blank's
     // own size (dims beat format) wins over a `page` action's.
@@ -94,23 +94,18 @@ pub fn collapse<'a>(
         blank: params_blank,
         frame,
         crop: crop.map(Crop::Spec),
-        album: None,
-        flip: None,
         rotate,
         layout,
         layout_frame,
         filter,
+        page_fit,
+        page_anchor,
         output,
         // Confined to output_dir, so the CLI refuses an escaping destination itself, behind
         // honored_save_path. Iterative prompting re-writes results: no clobber guard.
         confine_root: Some(output_dir.to_string()),
         overwrite: true,
         preview: false,
-        surface: None,
-        server: None,
-        remote_update: None,
-        remote: None,
-        remote_name: None,
-        server_tokens: None,
+        ..EditParams::default()
     })
 }

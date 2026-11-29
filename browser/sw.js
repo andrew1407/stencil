@@ -69,6 +69,7 @@ const SHELL = [
   './css/animations/reveal/reveal.css',
   './css/animations/dust.css',
   './css/animations/motionModes.css',
+  './css/animations/pageFit.css',
   './css/webcore/tokens.css',
   './css/webcore/chrome.css',
   './css/webcore/fields.css',

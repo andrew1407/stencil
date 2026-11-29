@@ -66,6 +66,19 @@
       ]
     },
     {
+      "name": "fit",
+      "aliases": [
+        "fits"
+      ],
+      "arg": "[mode [anchor]]",
+      "help": "list the page fits or pick how the image maps onto the page (cm only)",
+      "section": "Image",
+      "surfaces": [
+        "browser",
+        "desktop"
+      ]
+    },
+    {
       "name": "apply",
       "aliases": [
         "draw"

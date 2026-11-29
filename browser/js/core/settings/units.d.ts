@@ -22,6 +22,8 @@ export interface MeasurableLayout {
   lines?: Array<{ points?: Array<{ x: number; y: number }> }>;
   imageWidth?: number; imageHeight?: number;
   pageSize?: string; customPageWidth?: number; customPageHeight?: number;
+  /** constants.json PAGE_FIT keys; absent = crop / center. */
+  pageFit?: string; pageAnchor?: string;
 }
 /** Total real-world length of every drawn segment, in cm; 0 when nothing is measurable. */
 export declare const layoutLineLengthCm: (layout: MeasurableLayout | null | undefined) => number;

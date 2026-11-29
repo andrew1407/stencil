@@ -146,6 +146,17 @@ fn op(out: *std.Io.Writer, script: scriptCore.Script, i: u32, o: scriptCore.Op, 
             try quote(out, script.opStr(i, 0));
             try out.writeAll(");\n");
         },
+        .fit => {
+            // The anchor first: the browser runner's order, and '' keeps the one it has.
+            if (script.opStr(i, 1).len != 0) {
+                try out.writeAll("stencil.pageAnchor = ");
+                try quote(out, script.opStr(i, 1));
+                try out.writeAll(";\n");
+            }
+            try out.writeAll("stencil.pageFit = ");
+            try quote(out, script.opStr(i, 0));
+            try out.writeAll(";\n");
+        },
         .undo => try out.print("for (let i = 0; i < {d}; i += 1) stencil.undo();\n", .{common.steps(script, i)}),
         .redo => {}, // never emitted: the lowerer resolves every @redo (§7)
     }

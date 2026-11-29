@@ -88,6 +88,10 @@ public static partial class Replies
                 ? $"page custom {PageFormats.Cm(pw)}×{PageFormats.Cm(ph)}cm"
                 : $"page {edits.PageFormat}");
         }
+        if (edits.PageFit is not null)
+        {
+            parts.Add($"page fit {pageFitText(edits)}");
+        }
         if (edits.Layout is not null)
         {
             int lines = edits.Layout.Lines.Count;
@@ -149,6 +153,28 @@ public static partial class Replies
     public static string FormatUnknown(string name) => BotStrings.Reply("formatUnknown", name);
 
     public static string FormatSet(string name, string w, string h) => BotStrings.Reply("formatSet", name, w, h);
+
+    public static string PageFitCurrent(EditState edits) => BotStrings.Reply("pageFitCurrent", pageFitText(edits));
+
+    // A place mode goes on to its anchor grid, so the reply asks for the pick.
+    public static string PageFitSet(EditState edits) =>
+        BotStrings.Reply("pageFitSet", pageFitText(edits))
+        + (PageFits.IsPlace(edits.PageFit) ? "\n" + BotStrings.Reply("pageFitPickAnchor") : "");
+
+    public static string PageFitUnknown(string value) =>
+        BotStrings.Reply("pageFitUnknown", value,
+            string.Join(", ", PageFits.Modes.Select(static m => m.Name)),
+            string.Join(", ", PageFits.Anchors.Select(static a => a.Name)));
+
+    public static string PageFitAnchorNeedsPlace() => BotStrings.Reply("pageFitAnchorNeedsPlace");
+
+    private static string pageFitText(EditState edits)
+    {
+        string mode = PageFits.ModeLabel(edits.PageFit ?? PageFits.DefaultMode);
+        return PageFits.IsPlace(edits.PageFit)
+            ? BotStrings.Reply("pageFitPlaced", mode, PageFits.AnchorLabel(edits.PageAnchor ?? PageFits.DefaultAnchor))
+            : mode;
+    }
 
     public static string DrawBadPoint(string token) => BotStrings.Reply("drawBadPoint", token);
 

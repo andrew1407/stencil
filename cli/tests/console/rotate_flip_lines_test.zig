@@ -100,7 +100,7 @@ test "console: /flip mirrors the drawn lines inside the view, and /undo mirrors 
 
     const layout = try session.currentLayoutJson();
     defer a.free(layout);
-    try testing.expect(std.mem.endsWith(u8, layout, ",\"mirrored\":true}"));
+    try testing.expect(std.mem.endsWith(u8, layout, ",\"mirrored\":true,\"pageFit\":\"crop\",\"pageAnchor\":\"center\"}"));
 
     _ = try console.handle(&session, io, "/undo");
     try testing.expectEqualStrings(before, session.state().lines());

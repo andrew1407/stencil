@@ -109,6 +109,8 @@ pub fn adoptLayoutMeta(self: *Session, layout_bytes: []const u8) void {
     if (jsonStr(obj, "pageSize")) |ps| self.page_size = self.gpa.dupe(u8, ps) catch &.{};
     self.custom_page_w = jsonNum(obj, "customPageWidth");
     self.custom_page_h = jsonNum(obj, "customPageHeight");
+    if (jsonStr(obj, "pageFit")) |f| self.page_fit = core.pageFit.fitName(f) orelse core.pageFit.default_fit;
+    if (jsonStr(obj, "pageAnchor")) |an| self.page_anchor = core.pageFit.anchorName(an) orelse core.pageFit.default_anchor;
     if (obj.get("allowFormulas")) |v| {
         if (v == .bool) self.allow_formulas = v.bool;
     }
@@ -125,6 +127,8 @@ pub fn pageMeta(self: *Session) server.PageMeta {
         .allow_formulas = self.allow_formulas,
         .formula_x = self.formula_x,
         .formula_y = self.formula_y,
+        .page_fit = self.page_fit,
+        .page_anchor = self.page_anchor,
     };
 }
 
@@ -145,7 +149,7 @@ pub fn currentLayoutJson(self: *Session) ![]u8 {
 /// derivation with the one-shot pipeline's wrote line (page.pageLabelAlloc); caller owns it.
 pub fn pageFormatLabel(self: *Session) ![]u8 {
     const img = self.current();
-    return pipeline.pageLabelAlloc(self.gpa, self.page_size, self.custom_page_w, self.custom_page_h, img.width, img.height);
+    return pipeline.pageLabelAlloc(self.gpa, self.page_size, self.custom_page_w, self.custom_page_h, img.width, img.height, self.page_fit);
 }
 
 /// Set the picked page format (canonical "A0".."C10" or "custom"), owned copy. It drives
@@ -176,7 +180,7 @@ pub fn formulaContext(self: *Session) core.FormulaCtx {
     const img = self.working;
     const w: usize = if (img) |i| i.width else 0;
     const h: usize = if (img) |i| i.height else 0;
-    const page = page_mod.pageCmFor(self.page_size, self.custom_page_w, self.custom_page_h, w, h);
+    const page = page_mod.pageCmFor(self.page_size, self.custom_page_w, self.custom_page_h, w, h, self.page_fit);
     var ctx = core.FormulaCtx{ .page_w_cm = page.w, .page_h_cm = page.h };
     if (img != null) {
         ctx.image_w = @floatFromInt(w);
@@ -221,4 +225,6 @@ pub fn clearFormat(self: *Session) void {
     self.page_size = &.{};
     self.custom_page_w = 0;
     self.custom_page_h = 0;
+    self.page_fit = core.pageFit.default_fit;
+    self.page_anchor = core.pageFit.default_anchor;
 }

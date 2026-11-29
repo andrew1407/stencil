@@ -7,6 +7,7 @@ const std = @import("std");
 const formula = @import("core/formula.zig");
 const crop = @import("core/crop.zig");
 const lines = @import("core/lines.zig");
+pub const pageFit = @import("core/pageFit.zig");
 
 const c = @import("core/cApi.zig");
 
@@ -14,6 +15,7 @@ pub const Rgba = struct { r: u8, g: u8, b: u8, a: u8 };
 pub const Rect = crop.Rect;
 pub const Size = crop.Size;
 pub const Page = struct { w: f64, h: f64 };
+pub const PageMap = pageFit.PageMap;
 
 /// A NUL-terminated copy of `s` in this thread's scratch, for a caller whose string came from a
 /// console line or a model plan. Valid until this thread's next call; null when it does not fit.
@@ -221,4 +223,5 @@ test {
     _ = formula;
     _ = crop;
     _ = lines;
+    _ = pageFit;
 }

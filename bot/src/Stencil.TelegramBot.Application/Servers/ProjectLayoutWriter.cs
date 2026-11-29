@@ -35,6 +35,10 @@ public static class ProjectLayoutWriter
             }
         }
 
+        // Written at the defaults too, so a reset to crop/center reaches every peer.
+        root["pageFit"] = edits.PageFit ?? PageFits.DefaultMode;
+        root["pageAnchor"] = edits.PageAnchor ?? PageFits.DefaultAnchor;
+
         // An LLM formula op overrides that axis; otherwise the base layout's formula is preserved.
         if (edits.FormulaX is string formulaX)
         {

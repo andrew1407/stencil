@@ -51,6 +51,20 @@ pub fn filter(v: []const u8) Error![]const u8 {
     return Error.BadValue;
 }
 
+/// A `--page-fit` mode (constants.json PAGE_FIT.modes), any case, handed on as the table spells it.
+pub fn pageFit(v: []const u8) Error![:0]const u8 {
+    if (core.pageFit.fitName(v)) |name| return name;
+    logo.err("--page-fit expects crop, fitPortrait, fitLandscape, placePortrait or placeLandscape, got '{s}'\n", .{v});
+    return Error.BadValue;
+}
+
+/// A `--page-anchor` (constants.json PAGE_FIT.anchors); accepted beside any fit, read by a place fit.
+pub fn pageAnchor(v: []const u8) Error![:0]const u8 {
+    if (core.pageFit.anchorName(v)) |name| return name;
+    logo.err("--page-anchor expects center, bottomLeft, bottomRight, topLeft, topRight, bottomCenter, topCenter, leftCenter or rightCenter, got '{s}'\n", .{v});
+    return Error.BadValue;
+}
+
 /// A `--layout-frame` value: the frame the layout's coordinates are in.
 pub fn layoutFrame(v: []const u8) Error!options.LayoutFrame {
     if (eq(v, "source")) return .source;
@@ -77,4 +91,12 @@ test "filter: a named mode in any case or a colour passes; anything else is refu
     try std.testing.expectEqualStrings("sepia", try filter("Sepia")); // core's spelling, not the user's
     try std.testing.expectEqualStrings("bw", try filter("BW"));
     for ([_][]const u8{ "", "#ggg", "notacolor", "bw2" }) |bad| try std.testing.expectError(Error.BadValue, filter(bad));
+}
+
+test "pageFit / pageAnchor: a table name in any case passes; anything else is refused" {
+    try std.testing.expectEqualStrings("fitLandscape", try pageFit("fitlandscape"));
+    try std.testing.expectEqualStrings("crop", try pageFit("crop"));
+    try std.testing.expectEqualStrings("rightCenter", try pageAnchor("RightCenter"));
+    for ([_][]const u8{ "", "fit", "portrait" }) |bad| try std.testing.expectError(Error.BadValue, pageFit(bad));
+    for ([_][]const u8{ "", "middle", "left" }) |bad| try std.testing.expectError(Error.BadValue, pageAnchor(bad));
 }

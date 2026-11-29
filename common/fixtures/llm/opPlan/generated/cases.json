@@ -4521,6 +4521,185 @@
    "reason": "\"height\" must be a number <= 500"
   },
   {
+   "name": "gen-pageFit-minimal",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "pageFit",
+      "fit": "crop"
+     }
+    ]
+   },
+   "expect": "valid",
+   "reason": "the smallest action the registry admits"
+  },
+  {
+   "name": "gen-pageFit-unknown-field",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "pageFit",
+      "fit": "crop",
+      "zzzCanary": 1
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "an undeclared field on a known op fails the plan (§1)"
+  },
+  {
+   "name": "gen-pageFit-fit-missing",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "pageFit"
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "\"fit\" is required"
+  },
+  {
+   "name": "gen-pageFit-fit-wrong-type",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "pageFit",
+      "fit": {}
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "\"fit\" must be a string"
+  },
+  {
+   "name": "gen-pageFit-fit-enum-bogus",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "pageFit",
+      "fit": "zzz"
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "\"fit\" must be one of crop, fitPortrait, fitLandscape, placePortrait, placeLandscape"
+  },
+  {
+   "name": "gen-pageFit-anchor-wrong-type",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "pageFit",
+      "fit": "placePortrait",
+      "anchor": {}
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "\"anchor\" must be a string"
+  },
+  {
+   "name": "gen-pageFit-anchor-enum-bogus",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "pageFit",
+      "fit": "placePortrait",
+      "anchor": "zzz"
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "\"anchor\" must be one of center, bottomLeft, bottomRight, topLeft, topRight, bottomCenter, topCenter, leftCenter, rightCenter"
+  },
+  {
+   "name": "gen-pageFit-anchor-without-fit",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "pageFit",
+      "fit": "crop",
+      "anchor": "center"
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "\"anchor\" only applies with \"fit\" placePortrait/placeLandscape"
+  },
+  {
    "name": "gen-blank-minimal",
    "generated": true,
    "profiles": [

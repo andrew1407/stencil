@@ -2,6 +2,7 @@ using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Domain.Editing;
 using Stencil.TelegramBot.Domain.Layout;
 using Stencil.TelegramBot.Domain.Sessions;
+using Stencil.TelegramBot.Infrastructure.Cli;
 
 namespace Stencil.TelegramBot.Tests.Editing;
 
@@ -165,4 +166,42 @@ public sealed class EditingRenderTests : EditingServiceTestBase
         Assert.Contains("\"imageFilter\": \"sepia\"", json); // canonical key (Phase 6)
         Assert.Contains("\"lines\"", json);
     }
+
+    [Fact]
+    public async Task Should_Replay_A_Stored_Cm_Crop_Unchanged_Under_A_Page_Fit()
+    {
+        UserSession seeded = await _service.BlankAsync(UserId, new BlankSpec());
+        await _service.SetCropAsync(UserId, "x1=2cm x2=-1cm", album: false);
+        await _service.RenderAsync(UserId);
+        IReadOnlyList<string> before = CliArgvBuilder.BuildArgv(_cli.LastRequest!);
+
+        await _service.SetPageFitAsync(UserId, "placePortrait", "bottomLeft");
+        await _service.RenderAsync(UserId);
+        EditRequest fitted = _cli.LastRequest!;
+        IReadOnlyList<string> after = CliArgvBuilder.BuildArgv(fitted);
+
+        // Only the fit's own flags differ (and the fresh output path): the CLI gets the same crop text.
+        Assert.Equal("placePortrait", fitted.PageFit);
+        Assert.Equal(before.SkipLast(1), after.Where((_, i) => !isFitFlag(after, i)).SkipLast(1));
+        Assert.Contains("x1=2cm x2=-1cm", before);
+        Assert.NotNull(CropSpecResolver.Resolve("x1=2cm x2=-1cm", seeded.OriginalWidth, seeded.OriginalHeight, album: false));
+    }
+
+    [Fact]
+    public async Task Should_Undo_And_Redo_A_Page_Fit_Like_Any_Other_Pick()
+    {
+        await _service.BlankAsync(UserId, new BlankSpec());
+        await _service.SetPageFitAsync(UserId, "placeLandscape", "topRight");
+
+        UserSession undone = await _service.UndoAsync(UserId);
+        Assert.Null(undone.Edits.PageFit);
+        Assert.Null(undone.Edits.PageAnchor);
+
+        UserSession redone = await _service.RedoAsync(UserId);
+        Assert.Equal("placeLandscape", redone.Edits.PageFit);
+        Assert.Equal("topRight", redone.Edits.PageAnchor);
+    }
+
+    private static bool isFitFlag(IReadOnlyList<string> argv, int i) =>
+        argv[i] is "--page-fit" or "--page-anchor" || (i > 0 && argv[i - 1] is "--page-fit" or "--page-anchor");
 }

@@ -99,6 +99,12 @@ def _op_save(editor, program: Script, op: Op, ctx: _OpContext) -> int:
   return 0
 
 
+def _op_fit(editor, program: Script, op: Op, ctx: _OpContext) -> int:
+  """``@fit`` is a page pick, not an edit (§7): '' keeps the anchor the editor has."""
+  editor.set_page_fit(op.str_at(0), op.str_at(1) or None)
+  return 0
+
+
 def _op_undo(editor, program: Script, op: Op, ctx: _OpContext) -> int:
   for _ in range(max(1, int(op.num_at(0, 1.0)))): editor.undo()
   return 0
@@ -107,7 +113,7 @@ def _op_undo(editor, program: Script, op: Op, ctx: _OpContext) -> int:
 HANDLERS = {
   "open": _op_header, "frame": _op_frame, "crop": _op_crop, "filter": _op_filter,
   "line": _op_shape, "rect": _op_shape, "layout": _op_layout, "save": _op_save,
-  "undo": _op_undo,  # no "redo": stc-contract §7 resolves every @redo statically
+  "fit": _op_fit, "undo": _op_undo,  # no "redo": stc-contract §7 resolves every @redo statically
 }
 
 

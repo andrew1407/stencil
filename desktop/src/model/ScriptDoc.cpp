@@ -21,7 +21,7 @@ namespace stencil::model {
                   static_cast<int>(cs::TokenKind::ERROR) ==
                       static_cast<int>(ScriptTokenKind::ERROR));
     static_assert(static_cast<int>(cs::OpKind::OPEN) == static_cast<int>(ScriptOpKind::OPEN) &&
-                  static_cast<int>(cs::OpKind::REDO) == static_cast<int>(ScriptOpKind::REDO));
+                  static_cast<int>(cs::OpKind::FIT) == static_cast<int>(ScriptOpKind::FIT));
     static_assert(static_cast<int>(cs::SourceKind::PROJECT) ==
                       static_cast<int>(ScriptSourceKind::PROJECT) &&
                   static_cast<int>(cs::SourceKind::GLOB) ==

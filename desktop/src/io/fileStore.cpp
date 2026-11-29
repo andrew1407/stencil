@@ -1,5 +1,6 @@
 #include "fileStore.hpp"
 #include "fileStoreIo.hpp"
+#include "pageFitCore.hpp"
 #include "layoutCanon.hpp"
 #include "lineName.hpp"
 #include "linesCodec.hpp"
@@ -112,6 +113,8 @@ namespace stencil::gui {
     if (!meta.pageSize.isEmpty()) vals["pageSize"] = meta.pageSize;
     if (meta.customPageWidth != 0) vals["customPageWidth"] = meta.customPageWidth;
     if (meta.customPageHeight != 0) vals["customPageHeight"] = meta.customPageHeight;
+    if (!meta.pageFit.isEmpty()) vals["pageFit"] = model::canonicalPageFit(meta.pageFit);
+    if (!meta.pageAnchor.isEmpty()) vals["pageAnchor"] = model::canonicalPageAnchor(meta.pageAnchor);
     if (meta.allowFormulas) vals["allowFormulas"] = true;
     if (!meta.formulaX.isEmpty()) vals["formulaX"] = meta.formulaX;
     if (!meta.formulaY.isEmpty()) vals["formulaY"] = meta.formulaY;
@@ -135,6 +138,8 @@ namespace stencil::gui {
     m.pageSize = o.value("pageSize").toString();
     m.customPageWidth = o.value("customPageWidth").toDouble(0);
     m.customPageHeight = o.value("customPageHeight").toDouble(0);
+    m.pageFit = model::canonicalPageFit(o.value("pageFit").toString());
+    m.pageAnchor = model::canonicalPageAnchor(o.value("pageAnchor").toString());
     m.allowFormulas = o.value("allowFormulas").toBool(false);
     m.formulaX = o.value("formulaX").toString();
     m.formulaY = o.value("formulaY").toString();

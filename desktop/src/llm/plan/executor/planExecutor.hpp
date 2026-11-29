@@ -56,6 +56,7 @@ namespace stencil::llm {
     virtual void setFormulasEnabled(bool on) { Q_UNUSED(on); }
     // `isoName` is the UPPERCASE canonical format ("A4").
     virtual void setPageFormat(const QString& isoName) = 0;
+    virtual void setPageFit(const QString& fit, const QString& anchor) { Q_UNUSED(fit); Q_UNUSED(anchor); }   // "" anchor = keep
     virtual void setPageCustom(double widthCm, double heightCm);
     // Empty `isoName` keeps the current format; widthCm/heightCm > 0 override it (§2).
     virtual bool newBlank(const QString& color, const QString& isoName, double widthCm,

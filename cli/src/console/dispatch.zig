@@ -57,6 +57,7 @@ pub fn handle(session: *Session, io: std.Io, line: []const u8) !bool {
         // rejected-argument paths mutate nothing (marking them dirty would ping every peer).
         .formula => if (handlers.doFormula(session, cmd.arg)) remoteEvents.markDirty(session),
         .format => if (handlers.doFormat(session, cmd.arg)) remoteEvents.markDirty(session),
+        .fit => if (handlers.doFit(session, cmd.arg)) remoteEvents.markDirty(session),
         .exec => {
             // Dirty only on a recorded edit; debounced, flushed at the prompt boundary.
             if (handlers.doExec(session, io, cmd.arg)) remoteEvents.markDirty(session);

@@ -35,6 +35,8 @@ export interface CoreOps extends LineOps {
   pageDimensions(name: string, cw: number, ch: number, customW: number, customH: number): { width: number; height: number };
   /** Space-separated canonical page-format names, no "custom". */
   pageFormats(): string;
+  pageFitDimensions(name: string, cw: number, ch: number, customW: number, customH: number, fit: string): { width: number; height: number };
+  pageMapping(dims: { width: number; height: number }, cw: number, ch: number, fit: string, anchor: string): { sx: number; sy: number; ox: number; oy: number };
   pixelToPageRaw(x: number, y: number, dims: { width: number; height: number }, cw: number, ch: number): XY;
   /** Mutates `points` in place. */
   rotatePoints(points: XY[], cx: number, cy: number, angle: number): void;

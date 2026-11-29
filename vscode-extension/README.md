@@ -118,7 +118,7 @@ to hand it back to the theme. The value is a hex colour (`#rgb`, `#rgba`, `#rrgg
 |---|---|
 | `source` | `@source` |
 | `template` / `templateName` | `@stencil`, and a template's name wherever it is used |
-| `edit` | `@use` `@crop` `@filter` `@line` `@rect` `@layout` `@frame` |
+| `edit` | `@use` `@crop` `@filter` `@line` `@rect` `@layout` `@fit` `@frame` |
 | `output` | `@save` `@undo` `@redo` |
 | `parameter` | `@1` `@2` |
 | `filterMode` | `bw` `sepia` `invert` `contour` `none` |
@@ -139,7 +139,7 @@ To recolour by theme instead of per family — which also reaches every other la
       "macro":      "#569cd6",  // @source
       "class":      "#4ec9b0",  // @stencil
       "type":       "#4ec9b0",  // a template name, where defined and where used
-      "keyword":    "#c586c0",  // @use @crop @filter @line @rect @layout @frame
+      "keyword":    "#c586c0",  // @use @crop @filter @line @rect @layout @fit @frame
       "function":   "#dcdcaa",  // @save @undo @redo
       "parameter":  "#9cdcfe",  // @1 @2
       "enumMember": "#4fc1ff",  // bw sepia invert contour none

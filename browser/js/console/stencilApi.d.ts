@@ -52,6 +52,10 @@ export interface StencilSettings {
   /** cm; applies when pageSize === 'custom'. */
   pageWidth: number;
   pageHeight: number;
+  /** How the pixels map onto the page (case-insensitive); the canvas never stretches. */
+  pageFit: 'crop' | 'fitPortrait' | 'fitLandscape' | 'placePortrait' | 'placeLandscape';
+  /** Where a place* fit sets the image on its page. */
+  pageAnchor: 'center' | 'bottomLeft' | 'bottomRight' | 'topLeft' | 'topRight' | 'bottomCenter' | 'topCenter' | 'leftCenter' | 'rightCenter';
   darkTheme: boolean;
   /** A preset key persists + syncs; a hex is a custom accent for THIS page only. */
   mainTheme: string;

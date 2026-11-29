@@ -13,7 +13,7 @@ import { cliModeGate, gateWrites, GATED_SETTINGS } from './shell/gate.js';
 import { assertEditable } from '../core/app/viewerLock.js';
 
 // What the shared project carries: a viewer guest's script sets none of it (pair contract §6b).
-const PROJECT_SETTINGS = ['filter', 'filterColor', 'pageSize', 'pageWidth', 'pageHeight', 'allowFormulas', 'formulaX', 'formulaY',
+const PROJECT_SETTINGS = ['filter', 'filterColor', 'pageSize', 'pageWidth', 'pageHeight', 'pageFit', 'pageAnchor', 'allowFormulas', 'formulaX', 'formulaY',
   'projectColor', 'description', 'keywords'];
 
 export const createSettingsFacade = ({ app, guard }) => {
@@ -37,6 +37,9 @@ export const createSettingsFacade = ({ app, guard }) => {
     get pageSize() { return app.pageSize; }, set pageSize(v) { app.settings.setPageSize(v); },            // case-insensitive: any ISO name A0–C10 ('a3', 'b5', …) or 'custom'
     get pageWidth() { return app.customPageWidth; }, set pageWidth(v) { app.settings.setCustomPageWidth(Number(v)); },     // cm; applies when pageSize='custom'
     get pageHeight() { return app.customPageHeight; }, set pageHeight(v) { app.settings.setCustomPageHeight(Number(v)); },  // cm; applies when pageSize='custom'
+    // How the pixels map onto the page (constants.json PAGE_FIT): 'crop' | 'fitPortrait' | 'fitLandscape' | 'placePortrait' | 'placeLandscape'.
+    get pageFit() { return app.pageFit; }, set pageFit(v) { app.settings.set('pageFit', v); },
+    get pageAnchor() { return app.pageAnchor; }, set pageAnchor(v) { app.settings.set('pageAnchor', v); },   // where a place* fit sets the image: 'center', 'topLeft', …
     get darkTheme() { return app.theme === 'dark'; }, set darkTheme(v) { app.accents.setTheme(v ? 'dark' : 'light'); },   // dark mode on/off
     // A preset key persists and syncs across tabs; a custom hex applies to THIS page only —
     // not saved, not synced. Anything else throws.

@@ -3,6 +3,8 @@
 #include "ToolbarBuilder.hpp"
 #include "toolbarMetrics.hpp"
 #include "../../support/motion/ShimmerOverlay.hpp"
+#include "SearchCombo.hpp"
+#include "pageFitIcons.hpp"
 
 #include <QCheckBox>
 #include <QHBoxLayout>
@@ -103,7 +105,11 @@ namespace stencil::gui {
   // tests/app/setup/MainWindow.composition.gui.cpp pins it.
   void ToolbarBuilder::buildMainToolbar() {
     buildHeaderRow();
+    buildPageFitCombos();   // before the Edit section takes them
     buildToolSectionsRow();
+    // Once seated: a popup built before the section's setParent would show with its row.
+    for (QComboBox* combo : {w.tools.pageFit, w.tools.pageAnchor})
+      support::installPageFitGlyphs(static_cast<SearchComboBox*>(combo));
   }
 
 }  // namespace stencil::gui

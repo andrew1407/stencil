@@ -20,14 +20,14 @@ export const TOKEN_KINDS = Object.freeze([
 ]);
 
 export const OP_KINDS = Object.freeze([
-  'open', 'frame', 'crop', 'filter', 'line', 'rect', 'layout', 'save', 'undo', 'redo',
+  'open', 'frame', 'crop', 'filter', 'line', 'rect', 'layout', 'save', 'undo', 'redo', 'fit',
 ]);
 
 export const SOURCE_KINDS = Object.freeze(['project', 'file', 'url', 'dir', 'glob']);
 
 export const DIRECTIVES = Object.freeze([
   'source', 'stencil', 'use', 'crop', 'filter', 'line', 'rect', 'layout', 'save', 'frame',
-  'undo', 'redo',
+  'undo', 'redo', 'fit',
 ]);
 
 // The style `@use line` accumulates, applied to every @line / @rect after it.

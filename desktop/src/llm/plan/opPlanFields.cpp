@@ -27,6 +27,13 @@ namespace stencil::llm::opdetail {
       return true;
     }
 
+    // "" anchor = keep the current one.
+    bool fillPageFit(const QJsonObject& n, Action& a) {
+      a.pageFit = n.value(QLatin1String("fit")).toString();
+      a.pageAnchor = n.value(QLatin1String("anchor")).toString();
+      return true;
+    }
+
     bool fillAction(const QString& op, const QJsonObject& n, Action& a, QString* e) {
       if (!opKindFor(op, &a.op))
         return err(e, QStringLiteral("Invalid %1 action: no desktop executor").arg(op));
@@ -67,6 +74,7 @@ namespace stencil::llm::opdetail {
           a.widthCm = num("width");
           a.heightCm = num("height");
           break;
+        case OpKind::PAGE_FIT: return fillPageFit(n, a);
         case OpKind::BLANK:
           a.color = str("color");
           a.format = str("format");
@@ -147,9 +155,7 @@ namespace stencil::llm::opdetail {
         case OpKind::RENAME_PROJECT:
           a.name = str("name");
           break;
-        case OpKind::PROJECT_COLOR:
-          a.color = str("color");   // "" = the explicit clear
-          break;
+        case OpKind::PROJECT_COLOR:   // "" = the explicit clear
         case OpKind::BLANK_COLOR:
           a.color = str("color");
           break;

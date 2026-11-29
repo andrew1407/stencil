@@ -11,6 +11,7 @@ from typing import TextIO
 
 from .. import codecs
 from .._severity import emit_error
+from .._ffi.pagefit import PAGE_ANCHORS, PAGE_FIT_MODES, anchor_name, fit_name
 from ..editor import Editor
 from ..sitesource import download_media, scan_page
 from .blank import BlankSpec
@@ -45,6 +46,10 @@ def _build_parser() -> argparse.ArgumentParser:
   p.add_argument("--flip", action="store_true", help="mirror left-right (after the crop, before the rotation)")
   p.add_argument("-r", "--rotate", type=int, default=0, help="rotate by N quarter-turns (N×90°)")
   p.add_argument("-l", "--layout", help="layout JSON (path or URL) to DRAW onto the image")
+  p.add_argument("--page-fit", dest="page_fit", metavar="MODE",
+                 help="how pixels map onto the page cm: " + " | ".join(PAGE_FIT_MODES))
+  p.add_argument("--page-anchor", dest="page_anchor", metavar="ANCHOR",
+                 help="where a place* fit puts the image: " + " | ".join(PAGE_ANCHORS))
   p.add_argument(
     "--filter",
     dest="filter",
@@ -117,6 +122,11 @@ def _run_pipeline(args: argparse.Namespace, err: TextIO) -> int:
   # A launch URI given as the input stands for the flags it carries (contracts/launch/).
   expand_args(args)
   editor = Editor()
+  for flag, value, table, known in (("--page-fit", args.page_fit, PAGE_FIT_MODES, fit_name),
+                                    ("--page-anchor", args.page_anchor, PAGE_ANCHORS, anchor_name)):
+    if value is not None and known(value) is None:
+      emit_error(err, "%s expects %s, got '%s'" % (flag, ", ".join(table), value))
+      return 2
 
   # 1) Source — --blank and --input are mutually exclusive (mirror the Zig parser).
   blank_leftover: list[str] = list()
@@ -139,6 +149,12 @@ def _run_pipeline(args: argparse.Namespace, err: TextIO) -> int:
   # over a separately-parsed positional (there can only be one in practice).
   output = blank_leftover[-1] if blank_leftover else args.output
 
+  # The page fit the saved layout carries (a crop never reads it): a flag wins over the layout's keys.
+  layout = editor.read_layout(args.layout) if args.layout else None
+  if layout is not None: editor.adopt_page_fit(layout)
+  if args.page_fit: editor.set_page_fit(args.page_fit)
+  if args.page_anchor: editor.set_page_anchor(args.page_anchor)
+
   # 2) crop → flip → 3) rotate.
   if args.crop: editor.crop(args.crop, album=args.album)
   if args.flip: editor.flip()
@@ -149,7 +165,7 @@ def _run_pipeline(args: argparse.Namespace, err: TextIO) -> int:
   if args.filter: editor.apply_filter(args.filter)
 
   # 5) draw the layout (append its lines; the editor reads a path/URL/inline JSON).
-  if args.layout: editor.draw(args.layout)
+  if layout is not None: editor.draw(layout)
 
   # 6) write the image and/or the layout. At least one output is required.
   if not output and not args.save_layout:

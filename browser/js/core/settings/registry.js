@@ -1,6 +1,7 @@
 import { setVal, cmToUnit } from '../../utils.js';
 import { normalizePageSize } from './units.js';
-import { paintTintControls, paintCustomSizeGroup } from '../../ui/settings/settingMirrors.js';
+import { paintTintControls, paintCustomSizeGroup, paintPageFitControls } from '../../ui/settings/settingMirrors.js';
+import { PAGE_FIT_MODES, PAGE_ANCHORS } from '../parse/pageFit.js';
 import { CHANGE, changed } from '../app/changes.js';
 import { storedSize } from './limits.js';
 
@@ -9,6 +10,16 @@ const toInt = n => { const v = parseInt(n, 10); return Number.isNaN(v) ? undefin
 const toNum = n => { const v = parseFloat(n); return Number.isNaN(v) ? undefined : v; };
 const toStr = v => String(v);
 const clamped = (clamp) => (n) => { const v = toInt(n); return v === undefined ? undefined : clamp(v); };
+
+// A table key in any case ('topleft' → 'topLeft'); anything else throws.
+const tableKey = (keys, what) => {
+  const byLower = Object.fromEntries(keys.map((k) => [k.toLowerCase(), k]));
+  return (v) => {
+    const k = byLower[String(v ?? '').trim().toLowerCase()];
+    if (!k) throw new Error(`Unknown ${what}: ${v} (use ${keys.join(' | ')})`);
+    return k;
+  };
+};
 
 // In cycle order (Alt+O steps through them).
 export const COMPARE_MODES = Object.freeze(['none', 'original', 'vertical', 'horizontal']);
@@ -93,6 +104,23 @@ export const SETTINGS = Object.freeze({
       paintCustomSizeGroup(app.pageSize === 'custom');
       app.coordTable.update();
     },
+    redraw: true, save: true, remoteSync: true,
+  },
+  // How the pixels map onto the page (constants.json PAGE_FIT); the canvas itself never stretches.
+  pageFit: {
+    field: 'pageFit', parse: tableKey(PAGE_FIT_MODES, 'page fit'),
+    mirror: [{ id: 'page-fit', kind: 'value' }],
+    afterSet: (self) => {
+      paintPageFitControls(self.app.pageFit);
+      self.app.coordTable.update();
+    },
+    redraw: true, save: true, remoteSync: true,
+  },
+  // Where a Place fit sets the image on its page.
+  pageAnchor: {
+    field: 'pageAnchor', parse: tableKey(PAGE_ANCHORS, 'page anchor'),
+    mirror: [{ id: 'page-anchor', kind: 'value' }],
+    afterSet: (self) => self.app.coordTable.update(),
     redraw: true, save: true, remoteSync: true,
   },
   // Stored in cm but shown in the active display unit, so the mirror is a converted value.

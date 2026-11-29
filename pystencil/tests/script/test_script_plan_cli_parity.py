@@ -44,6 +44,8 @@ _SEQUENCES = (
   _GREEN + "; @crop x1=25% x2=-25%",
   _GREEN + "; @crop x1=25% x2=-25% album",
   _GREEN + "; @crop y1=2px y2=-0.1cm; @crop x2=-3px",
+  # 14 px wide on a 16x12 album derives 18.7 px of height: the plan cuts it to the image's 12.
+  _GREEN + "; @crop x1=1px x2=-1px",
   "@use line #00ff00 2px point #ff0000 5; @line (2,3) (14,9)",
   "@use line #00ff00 2px point red 5; @rect (2,3) (14,9); @frame 2; @line (1,1) (2,2)",
   "@filter bw; " * 18 + "@undo 3; @save out.png",
@@ -57,6 +59,8 @@ _SEQUENCES = (
   "@filter bw; @layout http://127.0.0.1:1/l.json",  # the refusals, as diagnostics
   "@layout missing.json",
   "@line (0,0) (1,1); " * 201,
+  "@fit placePortrait bottomLeft; @crop 2cm 1cm; " + _GREEN + "; @line (2cm, 2cm) (8cm, 6cm)",
+  "@fit fitLandscape; @crop x1=2cm x2=-1cm album; @fit crop; @crop 1px",
 )
 
 # Whole scripts over URLs served on loopback ({base}), and over one that never answers.

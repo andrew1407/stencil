@@ -39,6 +39,23 @@ public sealed partial class EditingService
             CustomPageHeight = format == "custom" ? heightCm : null,
         };
 
+    // Canonical PageFits names; a null anchor keeps the stored one, and a default is stored as null.
+    // /pagefit is an undo step like /page; a plan's (asStep false) is not, as `@fit` (stc-contract §7).
+    public async Task<UserSession> SetPageFitAsync(long userId, string mode, string? anchor = null, bool asStep = true, CancellationToken ct = default)
+    {
+        var session = await _store.GetAsync(userId, ct);
+        EditState edits = session.Edits with
+        {
+            PageFit = mode == PageFits.DefaultMode ? null : mode,
+            PageAnchor = (anchor ?? session.Edits.PageAnchor) is string a && a != PageFits.DefaultAnchor ? a : null,
+        };
+        return await saveAsync(asStep ? EditSessions.WithHistory(session, edits) : session with { Edits = edits }, ct);
+    }
+
+    // A plan's undo or redo steps over edits only, so it keeps the fit on screen (keepFit).
+    private static EditState keepFit(EditState stepped, EditState current) =>
+        stepped with { PageFit = current.PageFit, PageAnchor = current.PageAnchor };
+
     // combine appends to the lines already drawn; false replaces them (the editors'
     // Combine/Replace).
     public Task<UserSession> ApplyLayoutAsync(
@@ -63,7 +80,7 @@ public sealed partial class EditingService
                 : edits with { FormulaX = value };
         }, ct);
 
-    public async Task<UserSession> UndoAsync(long userId, CancellationToken ct = default)
+    public async Task<UserSession> UndoAsync(long userId, bool keepPageFit = false, CancellationToken ct = default)
     {
         var session = await _store.GetAsync(userId, ct);
         var history = EditSessions.History(session);
@@ -72,10 +89,10 @@ public sealed partial class EditingService
             return session;
         }
         var (stepped, previous) = history.Undo(session.Edits);
-        return await saveAsync(EditSessions.With(session, stepped, previous), ct);
+        return await saveAsync(EditSessions.With(session, stepped, keepPageFit ? keepFit(previous, session.Edits) : previous), ct);
     }
 
-    public async Task<UserSession> RedoAsync(long userId, CancellationToken ct = default)
+    public async Task<UserSession> RedoAsync(long userId, bool keepPageFit = false, CancellationToken ct = default)
     {
         var session = await _store.GetAsync(userId, ct);
         var history = EditSessions.History(session);
@@ -84,7 +101,7 @@ public sealed partial class EditingService
             return session;
         }
         var (stepped, next) = history.Redo(session.Edits);
-        return await saveAsync(EditSessions.With(session, stepped, next), ct);
+        return await saveAsync(EditSessions.With(session, stepped, keepPageFit ? keepFit(next, session.Edits) : next), ct);
     }
 
     // Keeps the working image.

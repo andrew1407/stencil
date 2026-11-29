@@ -13,20 +13,20 @@ changelog of its own beside its README — what that app added, changed and fixe
 
 Direct pairing: two Stencils co-edit with no collaboration server between them, over WebRTC,
 through the same projects and live updates a server connection gives
-(`contracts/pair/pair-contract.md`).
+(`contracts/pair/pair-contract.md`). And page fit: how an image maps onto its page.
 
 | App (its changelog) | Path | Version |
 |---|---|---|
-| [Core](core/CHANGELOG.md) | `core/` | 1.0.0 |
+| [Core](core/CHANGELOG.md) | `core/` | 1.1.0 |
 | [Browser](browser/CHANGELOG.md) | `browser/` | 1.1.0 |
 | [Desktop](desktop/CHANGELOG.md) | `desktop/` | 1.1.0 |
 | [CLI](cli/CHANGELOG.md) | `cli/` | 1.1.0 |
-| [pystencil](pystencil/CHANGELOG.md) | `pystencil/` | 1.0.0 |
+| [pystencil](pystencil/CHANGELOG.md) | `pystencil/` | 1.1.0 |
 | [Chrome extension](browser-extension/CHANGELOG.md) | `browser-extension/` | 1.1.0 |
 | [VS Code extension](vscode-extension/CHANGELOG.md) | `vscode-extension/` | 1.1.0 |
-| [MCP server](mcp/CHANGELOG.md) | `mcp/` | 1.0.1 |
+| [MCP server](mcp/CHANGELOG.md) | `mcp/` | 1.1.0 |
 | [Collaboration server](server/CHANGELOG.md) | `server/` | 1.0.0 |
-| [Telegram bot](bot/CHANGELOG.md) | `bot/` | 1.0.1 |
+| [Telegram bot](bot/CHANGELOG.md) | `bot/` | 1.1.0 |
 
 ### Across every app
 
@@ -38,6 +38,13 @@ through the same projects and live updates a server connection gives
 - **The pairing contract.** One frame format, one route table and one set of caps for a
   serverless co-edit link, in `common/config/pair.json`, with the frame, signaling-code and
   responder corpora in `common/fixtures/pair/` that every pairing surface walks.
+- **Page fit.** How the image maps onto its page (A3 and the rest) for every page readout — the
+  tooltips, the status bar, the coordinate table, line lengths and `f(x,y)`: `crop`, the default
+  and the old behaviour; `fitPortrait` / `fitLandscape`, stretched per axis onto that orientation;
+  `placePortrait` / `placeLandscape`, the aspect kept inside the page at one of nine anchors.
+  It never changes a pixel or an edit: a cm crop or a cm script length lands the same under every
+  fit. The `.stc` directive `@fit <mode> [anchor]`, the assistant op `pageFit`, and the layout
+  JSON's `pageFit` / `pageAnchor` carry it between apps.
 
 ## [1.0.0]
 

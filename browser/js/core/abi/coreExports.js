@@ -8,6 +8,7 @@ export const RUNTIME_EXPORTS = Object.freeze([
   'stencil_clampScale', 'stencil_zoomStepAt', 'stencil_zoomMin', 'stencil_zoomMax', 'stencil_shouldCloseShape',
   'stencil_isAlbumOrientation',
   'stencil_cropAspect', 'stencil_cropResizeScale', 'stencil_pageDimensions',
+  'stencil_pageFitDimensions', 'stencil_pageMapping',
   'stencil_rotatePoints', 'stencil_flipPoints', 'stencil_boundingBoxCenter',
   'stencil_applyFilterRGBA', 'stencil_applyContourRGBA', 'stencil_centeredCrop',
   'stencil_resizeCropFromCorner', 'stencil_moveCropClamped', 'stencil_scaleCropCentered',

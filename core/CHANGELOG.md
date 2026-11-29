@@ -3,6 +3,19 @@
 The version here is the app's own; the release of Stencil as a whole it shipped in, and
 every other app's version at that release, are in the [repository changelog](../CHANGELOG.md).
 
+## [1.1.0]
+
+Shipped in Stencil 1.1.0.
+
+### Added
+
+- Page fit: `PageFit` and `PageAnchor`, the page a fit maps an image onto (`pageDimensions` with a
+  fit) and the affine page map of a place fit (`pageMapping`), over the C ABI as
+  `pageFitDimensions` and `pageMapping`.
+- The `.stc` directive `@fit <mode> [anchor]`, lowered to its own op (`FIT`) that `@undo` never
+  counts, with the diagnostic `E_UNKNOWN_FIT`.
+- `pageFit` in the op-plan validator's registry.
+
 ## [1.0.0]
 
 Shipped in Stencil 1.0.0, the first release. The C++17, STL-only, GUI-free and codec-free library every editor runs.

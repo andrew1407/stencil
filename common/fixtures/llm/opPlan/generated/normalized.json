@@ -3217,6 +3217,23 @@
    ]
   },
   {
+   "name": "pagefit-enum-is-case-exact",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"pageFit\",\"detail\":\"\\\"fit\\\" must be one of \\\"crop\\\", \\\"fitPortrait\\\", \\\"fitLandscape\\\", \\\"placePortrait\\\", \\\"placeLandscape\\\"\",\"message\":\"Invalid pageFit action: \\\"fit\\\" must be one of \\\"crop\\\", \\\"fitPortrait\\\", \\\"fitLandscape\\\", \\\"placePortrait\\\", \\\"placeLandscape\\\"\"}}"
+    }
+   ]
+  },
+  {
    "name": "gen-crop-minimal",
    "source": "generated",
    "results": [
@@ -4182,6 +4199,142 @@
       "mcp"
      ],
      "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"page\",\"detail\":\"\\\"height\\\" must be a number 0.1..500\",\"message\":\"Invalid page action: \\\"height\\\" must be a number 0.1..500\"}}"
+    }
+   ]
+  },
+  {
+   "name": "gen-pageFit-minimal",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"valid\",\"reply\":\"ok\",\"actions\":[{\"op\":\"pageFit\",\"fit\":\"crop\"}],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":null}"
+    }
+   ]
+  },
+  {
+   "name": "gen-pageFit-unknown-field",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"pageFit\",\"detail\":\"unknown field \\\"zzzCanary\\\"\",\"message\":\"Invalid pageFit action: unknown field \\\"zzzCanary\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "gen-pageFit-fit-missing",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"pageFit\",\"detail\":\"\\\"fit\\\" is required\",\"message\":\"Invalid pageFit action: \\\"fit\\\" is required\"}}"
+    }
+   ]
+  },
+  {
+   "name": "gen-pageFit-fit-wrong-type",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"pageFit\",\"detail\":\"\\\"fit\\\" must be a string\",\"message\":\"Invalid pageFit action: \\\"fit\\\" must be a string\"}}"
+    }
+   ]
+  },
+  {
+   "name": "gen-pageFit-fit-enum-bogus",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"pageFit\",\"detail\":\"\\\"fit\\\" must be one of \\\"crop\\\", \\\"fitPortrait\\\", \\\"fitLandscape\\\", \\\"placePortrait\\\", \\\"placeLandscape\\\"\",\"message\":\"Invalid pageFit action: \\\"fit\\\" must be one of \\\"crop\\\", \\\"fitPortrait\\\", \\\"fitLandscape\\\", \\\"placePortrait\\\", \\\"placeLandscape\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "gen-pageFit-anchor-wrong-type",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"pageFit\",\"detail\":\"\\\"anchor\\\" must be a string\",\"message\":\"Invalid pageFit action: \\\"anchor\\\" must be a string\"}}"
+    }
+   ]
+  },
+  {
+   "name": "gen-pageFit-anchor-enum-bogus",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"pageFit\",\"detail\":\"\\\"anchor\\\" must be one of \\\"center\\\", \\\"bottomLeft\\\", \\\"bottomRight\\\", \\\"topLeft\\\", \\\"topRight\\\", \\\"bottomCenter\\\", \\\"topCenter\\\", \\\"leftCenter\\\", \\\"rightCenter\\\"\",\"message\":\"Invalid pageFit action: \\\"anchor\\\" must be one of \\\"center\\\", \\\"bottomLeft\\\", \\\"bottomRight\\\", \\\"topLeft\\\", \\\"topRight\\\", \\\"bottomCenter\\\", \\\"topCenter\\\", \\\"leftCenter\\\", \\\"rightCenter\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "gen-pageFit-anchor-without-fit",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"pageFit\",\"detail\":\"\\\"anchor\\\" only applies with \\\"fit\\\" \\\"placePortrait\\\" or \\\"placeLandscape\\\"\",\"message\":\"Invalid pageFit action: \\\"anchor\\\" only applies with \\\"fit\\\" \\\"placePortrait\\\" or \\\"placeLandscape\\\"\"}}"
     }
    ]
   },

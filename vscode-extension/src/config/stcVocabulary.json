@@ -84,6 +84,13 @@
       "summary": "Bring back the most recently undone edit.",
       "detail": "With a count, repeats that many times.",
       "example": "@undo 1 2\n@redo 2"
+    },
+    "fit": {
+      "group": "edit",
+      "signature": "@fit crop | fitPortrait | fitLandscape | placePortrait | placeLandscape [anchor]",
+      "summary": "Pick how the picture's pixels map onto the page.",
+      "detail": "Changes only the page readouts (the page coordinates and lengths a surface reports), never an edit: a cm crop or length resolves the same under every fit. `crop` is the default; the `fit*` modes stretch each axis onto a portrait or landscape page; the `place*` modes keep the aspect inside the page, at an anchor: center, bottomLeft, bottomRight, topLeft, topRight, bottomCenter, topCenter, leftCenter or rightCenter. Without an anchor, the current one is kept.",
+      "example": "@fit placePortrait bottomLeft\n@fit fitLandscape"
     }
   },
   "words": {

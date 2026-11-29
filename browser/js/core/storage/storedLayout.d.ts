@@ -4,7 +4,7 @@ import type { DrawingApp } from '../drawingApp.js';
 import type { ProjectLayout } from '../project/store/projectsStore.js';
 import type { Storage } from './storage.js';
 
-/** Custom page size and the unit, then the unit sweep over the UI. */
+/** Custom page size, the page fit (absent = crop / center) and the unit, then the unit sweep over the UI. */
 export declare const applyStoredPage: (app: DrawingApp, layout: ProjectLayout) => void;
 /** The project's lines in, the previous project's line in progress out. */
 export declare const adoptStoredLines: (app: DrawingApp, lines: ProjectLayout['lines'] | undefined) => void;

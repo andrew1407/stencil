@@ -1107,6 +1107,39 @@
    "@keyframes overlayFadeOut|to": {
     "opacity": "0"
    },
+   "@keyframes pfAnchor|from": {
+    "transform": "translate(var(--pf-dx), var(--pf-dy))"
+   },
+   "@keyframes pfAnchor|to": {
+    "transform": "none"
+   },
+   "@keyframes pfDash|from": {
+    "stroke-dashoffset": "1"
+   },
+   "@keyframes pfDash|to": {
+    "stroke-dashoffset": "0"
+   },
+   "@keyframes pfHead|0%, 65%": {
+    "opacity": "0"
+   },
+   "@keyframes pfHead|100%": {
+    "opacity": "1"
+   },
+   "@keyframes pfShaft|from": {
+    "stroke-dashoffset": "3.6"
+   },
+   "@keyframes pfShaft|to": {
+    "stroke-dashoffset": "0"
+   },
+   "@keyframes pfShake|0%, 100%": {
+    "transform": "none"
+   },
+   "@keyframes pfShake|16.7%, 50%, 83.3%": {
+    "transform": "translateX(-1.2px)"
+   },
+   "@keyframes pfShake|33.3%, 66.7%": {
+    "transform": "translateX(1.2px)"
+   },
    "@keyframes popIn|0%": {
     "opacity": "0",
     "transform": "scale(0.05) translateY(-6px)"
@@ -2003,6 +2036,9 @@
    },
    "@media (prefers-reduced-motion: reduce)|.notify-toast.notify-shine": {
     "animation": "none"
+   },
+   "@media (prefers-reduced-motion: reduce)|.pf-icon *": {
+    "animation": "none !important"
    },
    "@media (prefers-reduced-motion: reduce)|.reveal-group-transition": {
     "transition": "none"
@@ -3034,7 +3070,7 @@
     "top": "calc(100% + 4px)",
     "z-index": "50",
     "margin": "0",
-    "padding": "4px",
+    "padding": "4px calc(4px + var(--dd-sb-room, 0px)) 4px 4px",
     "list-style": "none",
     "min-width": "100%",
     "max-height": "280px",
@@ -3097,6 +3133,11 @@
     "flex": "1",
     "min-width": "0"
    },
+   "|.accent-dd-opt .pf-icon": {
+    "width": "20px",
+    "height": "20px",
+    "stroke-width": "1.2"
+   },
    "|.accent-dd-opt, .accent-dd-trigger, .btn-icon, .btn-icon-text, .connect-row, .coord-tab, .ctx-item, .idle-create-btn, .name-edit-btn, .oi-color, .pill-toggle, .project-menu-item, .project-row, .shimmer, .vs-color, button": {
     "position": "relative",
     "overflow": "hidden"
@@ -3136,6 +3177,24 @@
    },
    "|.accent-dd-opt:hover .mm-shaft, .accent-dd-trigger:hover .mm-shaft, .mm-play .mm-shaft": {
     "animation": "mmShaft 0.35s ease-out both"
+   },
+   "|.accent-dd-opt:hover .pf-a-center .pf-inner, .accent-dd-trigger:hover .pf-a-center .pf-inner, .mm-play.pf-a-center .pf-inner": {
+    "animation": "pfShake 0.9s ease-in-out both"
+   },
+   "|.accent-dd-opt:hover .pf-anchor:not(.pf-a-center) .pf-inner, .accent-dd-trigger:hover .pf-anchor:not(.pf-a-center) .pf-inner, .mm-play.pf-anchor:not(.pf-a-center) .pf-inner": {
+    "animation": "pfAnchor 0.675s cubic-bezier(0.16, 1, 0.3, 1) both"
+   },
+   "|.accent-dd-opt:hover .pf-dash, .accent-dd-trigger:hover .pf-dash, .mm-play .pf-dash": {
+    "animation": "pfDash 0.07s linear calc(var(--i) * 0.068s) both"
+   },
+   "|.accent-dd-opt:hover .pf-head, .accent-dd-trigger:hover .pf-head, .mm-play .pf-head": {
+    "animation": "pfHead 0.45s ease-out both"
+   },
+   "|.accent-dd-opt:hover .pf-place .pf-inner, .accent-dd-trigger:hover .pf-place .pf-inner, .mm-play.pf-place .pf-inner": {
+    "animation": "pfShake 0.6s ease-in-out both"
+   },
+   "|.accent-dd-opt:hover .pf-shaft, .accent-dd-trigger:hover .pf-shaft, .mm-play .pf-shaft": {
+    "animation": "pfShaft 0.35s ease-out both"
    },
    "|.accent-dd-opt:hover > .ctx-hotkey .tip-key, .ctx-item.ctx-kb > .ctx-hotkey .tip-key, .ctx-item:hover > .ctx-hotkey .tip-key": {
     "animation": "keycapShake 0.32s cubic-bezier(0.36, 0.07, 0.19, 0.97) both"
@@ -7995,6 +8054,52 @@
     "border-radius": "2px",
     "background": "var(--border-main)",
     "transition": "background 0.15s, height 0.15s"
+   },
+   "|.pf-a-bottomCenter": {
+    "--pf-dx": "0px",
+    "--pf-dy": "-2px"
+   },
+   "|.pf-a-bottomLeft": {
+    "--pf-dx": "2px",
+    "--pf-dy": "-2px"
+   },
+   "|.pf-a-bottomRight": {
+    "--pf-dx": "-2px",
+    "--pf-dy": "-2px"
+   },
+   "|.pf-a-leftCenter": {
+    "--pf-dx": "2px",
+    "--pf-dy": "0px"
+   },
+   "|.pf-a-rightCenter": {
+    "--pf-dx": "-2px",
+    "--pf-dy": "0px"
+   },
+   "|.pf-a-topCenter": {
+    "--pf-dx": "0px",
+    "--pf-dy": "2px"
+   },
+   "|.pf-a-topLeft": {
+    "--pf-dx": "2px",
+    "--pf-dy": "2px"
+   },
+   "|.pf-a-topRight": {
+    "--pf-dx": "-2px",
+    "--pf-dy": "2px"
+   },
+   "|.pf-icon": {
+    "display": "inline-block",
+    "width": "16px",
+    "height": "16px",
+    "flex": "none",
+    "color": "currentColor",
+    "overflow": "visible"
+   },
+   "|.pf-inner": {
+    "transform-box": "view-box"
+   },
+   "|.pf-shaft": {
+    "stroke-dashoffset": "0"
    },
    "|.pill-toggle": {
     "display": "inline-flex",
@@ -14061,6 +14166,36 @@
    "@keyframes mmDust|to",
    "|.cs-cur-icon, .cs-opt-icon",
    "|.cs-cur-icon:empty",
+   "|.pf-icon",
+   "|.accent-dd-opt .pf-icon",
+   "|.pf-inner",
+   "|.accent-dd-opt:hover .pf-dash, .accent-dd-trigger:hover .pf-dash, .mm-play .pf-dash",
+   "@keyframes pfDash|from",
+   "@keyframes pfDash|to",
+   "|.pf-shaft",
+   "|.accent-dd-opt:hover .pf-shaft, .accent-dd-trigger:hover .pf-shaft, .mm-play .pf-shaft",
+   "@keyframes pfShaft|from",
+   "@keyframes pfShaft|to",
+   "|.accent-dd-opt:hover .pf-head, .accent-dd-trigger:hover .pf-head, .mm-play .pf-head",
+   "@keyframes pfHead|0%, 65%",
+   "@keyframes pfHead|100%",
+   "|.accent-dd-opt:hover .pf-place .pf-inner, .accent-dd-trigger:hover .pf-place .pf-inner, .mm-play.pf-place .pf-inner",
+   "|.accent-dd-opt:hover .pf-a-center .pf-inner, .accent-dd-trigger:hover .pf-a-center .pf-inner, .mm-play.pf-a-center .pf-inner",
+   "@keyframes pfShake|0%, 100%",
+   "@keyframes pfShake|16.7%, 50%, 83.3%",
+   "@keyframes pfShake|33.3%, 66.7%",
+   "|.pf-a-topLeft",
+   "|.pf-a-topCenter",
+   "|.pf-a-topRight",
+   "|.pf-a-leftCenter",
+   "|.pf-a-rightCenter",
+   "|.pf-a-bottomLeft",
+   "|.pf-a-bottomCenter",
+   "|.pf-a-bottomRight",
+   "|.accent-dd-opt:hover .pf-anchor:not(.pf-a-center) .pf-inner, .accent-dd-trigger:hover .pf-anchor:not(.pf-a-center) .pf-inner, .mm-play.pf-anchor:not(.pf-a-center) .pf-inner",
+   "@keyframes pfAnchor|from",
+   "@keyframes pfAnchor|to",
+   "@media (prefers-reduced-motion: reduce)|.pf-icon *",
    "|.theme-lens",
    "|.theme-lens-rim",
    "|html.theme-copy, html.theme-copy *, html.theme-copy *::after, html.theme-copy *::before",

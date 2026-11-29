@@ -1,5 +1,6 @@
 #include "fileStore.hpp"
 #include "fileStoreIo.hpp"
+#include "pageFitCore.hpp"
 #include "accentDefaults.hpp"
 #include "deferredWrite.hpp"
 #include <QFile>
@@ -21,6 +22,8 @@ namespace stencil::gui {
     s.scale = o.value("scale").toDouble(1.0);
     s.customPageWidth = o.value("customPageWidth").toDouble(21.0);
     s.customPageHeight = o.value("customPageHeight").toDouble(29.7);
+    s.pageFit = model::canonicalPageFit(o.value("pageFit").toString());
+    s.pageAnchor = model::canonicalPageAnchor(o.value("pageAnchor").toString());
     // Legacy blackAndWhite migration (browser storage.js).
     s.imageFilter = o.value("imageFilter")
                         .toString(o.value("blackAndWhite").toBool(false) ? "bw" : "none");
@@ -41,6 +44,8 @@ namespace stencil::gui {
     o["scale"] = s.scale;
     o["customPageWidth"] = s.customPageWidth;
     o["customPageHeight"] = s.customPageHeight;
+    o["pageFit"] = s.pageFit;
+    o["pageAnchor"] = s.pageAnchor;
     o["imageFilter"] = s.imageFilter;
     o["filterColor"] = s.filterColor;
     o["drawMode"] = s.drawMode;

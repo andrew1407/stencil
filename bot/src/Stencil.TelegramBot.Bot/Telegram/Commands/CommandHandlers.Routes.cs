@@ -29,6 +29,7 @@ public sealed partial class CommandHandlers
         ["delete"] = (h, u, c, cmd, ct) => h.deleteProjectAsync(u, c, cmd, ct),
         ["blank"] = (h, u, c, cmd, ct) => h.blankAsync(u, c, cmd, ct),
         ["format"] = (h, u, c, cmd, ct) => h.formatAsync(u, c, cmd, ct),
+        ["pagefit"] = (h, u, c, cmd, ct) => h.pageFitAsync(u, c, cmd, ct),
         ["url"] = (h, u, c, cmd, ct) => h.urlAsync(u, c, cmd, ct),
         ["sourcesite"] = (h, u, c, cmd, ct) => h.sourceSiteAsync(u, c, cmd, ct),
         ["sourceupload"] = (h, u, c, cmd, ct) => h.sourceUploadAsync(u, c, cmd, ct),

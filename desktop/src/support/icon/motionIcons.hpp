@@ -52,12 +52,22 @@ namespace stencil::support {
                         int px = 16, double dpr = 2.0);
   QIcon motionModeIcon(const QString& mode, const QColor& colour, int px = 16, double dpr = 2.0);
 
+  // A glyph family a delegate and a face play: a key's frame `ms` into its hover, that hover's
+  // length, and the longest (how long a hovered row keeps repainting).
+  struct GlyphSet {
+    QIcon (*frame)(const QString& key, const QColor& colour, double ms, int px, double dpr);
+    double (*ms)(const QString& key);
+    int hoverMs;
+  };
+  const GlyphSet& motionGlyphs();
+
   // Draws the row as usual, then the mode's glyph over its icon slot, animated over
   // `HOVER_MS` from hover. The mode key is the row's item DATA.
   class MotionIconDelegate : public QStyledItemDelegate {
    public:
     static constexpr int HOVER_MS = MOTION_ICON_HOVER_MS;   // the longest glyph's hover
-    explicit MotionIconDelegate(QAbstractItemView* view, QObject* parent = nullptr);
+    explicit MotionIconDelegate(QAbstractItemView* view, QObject* parent = nullptr,
+                                const GlyphSet& glyphs = motionGlyphs());
     void paint(QPainter* p, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
 
    protected:
@@ -65,6 +75,7 @@ namespace stencil::support {
 
    private:
     QAbstractItemView* view;
+    GlyphSet glyphs;
     int hoverRow = -1;
     QElapsedTimer clock;
     double scale = 1.0;   // motionScale() when this play began
@@ -74,7 +85,7 @@ namespace stencil::support {
   // The combo FACE's glyph: once when the value changes (browser .mm-play) and on hover.
   class MotionIconFace : public QObject {
    public:
-    explicit MotionIconFace(QComboBox* combo);
+    explicit MotionIconFace(QComboBox* combo, const GlyphSet& glyphs = motionGlyphs());
     void play();
 
     void reink();
@@ -85,6 +96,7 @@ namespace stencil::support {
    private:
     void frame();
     QComboBox* combo;
+    GlyphSet glyphs;
     QColor inked;      // the ink the rows' glyphs were last drawn in
     QElapsedTimer clock;
     double scale = 1.0;   // motionScale() when this play began

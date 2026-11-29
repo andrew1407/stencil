@@ -105,10 +105,12 @@ pub const Session = struct {
     cancel_ctx: ?*anyopaque = null,
     cancel_poll: ?*const fn (ctx: *anyopaque, timeout_ms: i32) bool = null,
 
-    // Page format + x/y formulas, set via /format or round-tripped through a fetched layout.
+    // Page format, fit + x/y formulas, set via /format, /fit or round-tripped through a fetched layout.
     page_size: []u8 = &.{}, // "" | a named format ("A0".."C10") | "custom"
     custom_page_w: f64 = 0, // cm; 0 = unset
     custom_page_h: f64 = 0,
+    page_fit: [:0]const u8 = "crop", // a core.pageFit.fits entry (static), set via /fit
+    page_anchor: [:0]const u8 = "center", // a core.pageFit.anchors entry, read by a place fit
     allow_formulas: bool = false,
     formula_x: []u8 = &.{}, // "" = identity transform
     formula_y: []u8 = &.{},

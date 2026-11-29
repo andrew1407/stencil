@@ -8,8 +8,9 @@ use stencil_mcp::registry::{descriptor, forbidden_ops, is_forbidden, limit, op_r
 
 /// The contract's mcp surface: core §2 + §2.1 in §2 order, minus `undo`/`redo`/`reset` — a
 /// one-shot headless tool has no edit history to step.
-const MCP_SURFACE: [&str; 10] = [
-    "crop", "rotate", "filter", "layout", "formula", "page", "blank", "frame", "image", "save",
+const MCP_SURFACE: [&str; 11] = [
+    "crop", "rotate", "filter", "layout", "formula", "page", "pageFit", "blank", "frame", "image",
+    "save",
 ];
 
 // ── §13(a): registered op NAMES == the contract's mcp surface ──
@@ -39,13 +40,14 @@ fn only_image_and_save_are_top_level_only_and_only_frame_is_video_only() {
 
 #[test]
 fn each_bullet_carries_its_key_semantic_phrase() {
-    let phrases: [(&str, &str); 10] = [
+    let phrases: [(&str, &str); 11] = [
         ("crop", "NEVER derive ratio tokens yourself"),
         ("rotate", "quarter turns only"),
         ("filter", "\"custom\" is a duotone tint and requires \"tint\""),
         ("layout", "draw annotation polylines in image-pixel coordinates"),
         ("formula", "single variable\n  matching the axis"),
         ("page", "ISO page formats a0–a10, b0–b10, c0–c10"),
+        ("pageFit", "It never changes a pixel or an edit"),
         ("blank", "create a blank page"),
         ("frame", "only valid when the current input is a video"),
         ("image", "1-based, in attachment order"),

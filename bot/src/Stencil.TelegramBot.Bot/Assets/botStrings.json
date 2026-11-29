@@ -143,6 +143,12 @@
     "formatCustomUsage": "Usage: /format custom <width> <height> (cm, or add mm/in; fractions like 21/2 work), e.g. /format custom 10 15",
     "formatCustomSet": "Page format set to custom ({0}×{1} cm) — saved into the project layout.",
     "formatUnknown": "Unknown page format '{0}' — type /format to list formats.",
+    "pageFitCurrent": "Page fit: {0}. It sets how image pixels map onto the page (cm) for the page readouts only, never a crop or an edit; the image itself is never resampled.",
+    "pageFitSet": "Page fit set to {0}.",
+    "pageFitPlaced": "{0} · {1}",
+    "pageFitPickAnchor": "Pick where the image sits on the page:",
+    "pageFitUnknown": "Unknown page fit '{0}'. Modes: {1}. Anchors (place modes only): {2}.",
+    "pageFitAnchorNeedsPlace": "An anchor applies only to a place mode — pick Place portrait or Place landscape first.",
     "formatSet": "Page format set to {0} ({1}×{2} cm) — the /blank default, saved into the project layout.",
     "drawBadPoint": "Bad point '{0}'. Use x,y (pixels) or x%,y%.",
     "drawNoPoints": "No points given.",
@@ -400,6 +406,14 @@
       "✂️ Crop…",
       "crophelp"
     ],
+    "pageFit": [
+      "📐 Page fit…",
+      "m:pagefit"
+    ],
+    "backToEdit": [
+      "« Back",
+      "m:edit"
+    ],
     "filterBw": [
       "⚫ B&W",
       "f:bw"
@@ -444,6 +458,7 @@
   "marks": {
     "askPicked": "☑️ ",
     "askUnpicked": "⬜️ ",
-    "chatApiCurrent": "✅ "
+    "chatApiCurrent": "✅ ",
+    "pageFitCurrent": "✅ "
   }
 }

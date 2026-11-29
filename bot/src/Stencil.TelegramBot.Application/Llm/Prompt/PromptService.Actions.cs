@@ -43,6 +43,9 @@ public sealed partial class PromptService
             ? _editing.SetPageFormatAsync(ctx.UserId, format, null, null, ct)
             : _editing.SetPageFormatAsync(ctx.UserId, "custom", page.WidthCm, page.HeightCm, ct);
 
+    internal Task ApplyPageFitAsync(ActionContext ctx, PageFitAction fit, CancellationToken ct) =>
+        _editing.SetPageFitAsync(ctx.UserId, fit.Fit, fit.Anchor, asStep: false, ct);
+
     // Explicit cm dims are stored as the custom page size first, so BlankAsync converts them like
     // the CLI console.
     internal async Task ApplyBlankAsync(ActionContext ctx, BlankAction blank, CancellationToken ct)

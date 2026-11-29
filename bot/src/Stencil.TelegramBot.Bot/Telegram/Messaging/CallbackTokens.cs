@@ -43,7 +43,7 @@ internal static class CallbackTokens
     // A verb the table names must exist in the command asset — a typo fails at startup.
     static CallbackTokens()
     {
-        string[] unknown = [.. _table.Values.Select(static v => v.Verb).Append("fetch")
+        string[] unknown = [.. _table.Values.Select(static v => v.Verb).Append("fetch").Append("pagefit")
             .Where(static verb => BotCommands.Canonical(verb).Length == 0)
             .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
         if (unknown.Length > 0)
@@ -59,6 +59,12 @@ internal static class CallbackTokens
         {
             string id = data[_fetchPrefix.Length..];
             return new BotCommand("fetch", id, [id]);
+        }
+        // The name is checked against PageFits by /pagefit, as if typed.
+        if (data.StartsWith(Keyboards.PAGE_FIT_PREFIX, StringComparison.Ordinal))
+        {
+            string name = data[Keyboards.PAGE_FIT_PREFIX.Length..];
+            return new BotCommand("pagefit", name, [name]);
         }
         (string Verb, string Args) mapped = _table.TryGetValue(data, out (string, string) hit) ? hit : (data, "");
         return new BotCommand(

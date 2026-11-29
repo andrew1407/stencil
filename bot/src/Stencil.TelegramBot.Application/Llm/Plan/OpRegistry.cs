@@ -27,6 +27,7 @@ public static partial class OpRegistry
         makeEntry(["layout"], (s, a, c, ct) => s.ApplyLayoutAsync(c, (LayoutAction)a, ct)),
         makeEntry(["formula"], (s, a, c, ct) => s.ApplyFormulaAsync(c, (FormulaAction)a, ct)),
         makeEntry(["page"], (s, a, c, ct) => s.ApplyPageAsync(c, (PageAction)a, ct)),
+        makeEntry(["pageFit"], (s, a, c, ct) => s.ApplyPageFitAsync(c, (PageFitAction)a, ct)),
         makeEntry(["blank"], (s, a, c, ct) => s.ApplyBlankAsync(c, (BlankAction)a, ct)),
         makeEntry(["undo", "redo"], (s, a, c, ct) => s.StepHistoryAsync(c, a, ct), TopLevelOnly: true),
         makeEntry(["frame"], (s, a, c, ct) => s.ApplyFrameAsync(c, (FrameAction)a, ct)),

@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use super::errors::EditError;
 use super::flags::*;
 use super::params::{Blank, EditParams};
-use super::tables::{is_color, is_page_format};
+use super::tables::{check_page_fit, is_color, is_page_format};
 
 /// One CLI command line: the flag tokens ride borrowed, only values allocate.
 pub type Argv = Vec<Cow<'static, str>>;
@@ -93,6 +93,7 @@ impl<'a> TryFrom<&'a EditParams> for Source<'a> {
         if let Some(frame) = frame.filter(|f| !matches!(*f, "current" | "source")) {
             return Err(EditError::UnknownLayoutFrame(frame.to_string()));
         }
+        check_page_fit(p.page_fit.as_deref(), p.page_anchor.as_deref())?;
 
         // Normalize. The guards above guarantee `input` is Some whenever `server` is.
         Ok(if let Some(server) = p.server.as_deref() {
@@ -191,6 +192,12 @@ pub fn build_argv(
     }
     if let Some(filter) = &params.filter {
         b.opt(FLAG_FILTER, filter.clone());
+    }
+    if let Some(fit) = &params.page_fit {
+        b.opt(FLAG_PAGE_FIT, fit.clone());
+    }
+    if let Some(anchor) = &params.page_anchor {
+        b.opt(FLAG_PAGE_ANCHOR, anchor.clone());
     }
 
     b.switch_if(FLAG_REMOTE_UPDATE, params.remote_update.unwrap_or(false));

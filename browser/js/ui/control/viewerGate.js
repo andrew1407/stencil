@@ -7,7 +7,7 @@ import { VIEW_ONLY, viewerLocked } from '../../core/app/viewerLock.js';
 const LOCKED = Object.freeze(['undo', 'redo', 'draw-toggle', 'draw-mode-toggle', 'clear-all-lines', 'crop-image',
   'flip-horizontal', 'rotate-left', 'rotate-right', 'image-filter', 'filter-color', 'blank-color-btn',
   'upload-json-btn', 'script-btn', 'description-btn', 'keywords-btn', 'links-btn', 'project-name-edit',
-  'project-color-btn', 'page-size', 'custom-page-width', 'custom-page-height', 'allow-formulas', 'formula-x', 'formula-y']);
+  'project-color-btn', 'page-size', 'page-fit', 'page-anchor', 'custom-page-width', 'custom-page-height', 'allow-formulas', 'formula-x', 'formula-y']);
 
 let locked = false;
 

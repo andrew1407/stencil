@@ -34,6 +34,13 @@ pub struct Layout {
     /// Page height in cm, read only when `pageSize` is `custom`.
     #[serde(rename = "customPageHeight", skip_serializing_if = "Option::is_none")]
     pub custom_page_height: Option<f64>,
+    /// How the image maps onto the page in cm (`crop`, `fitPortrait`, `fitLandscape`,
+    /// `placePortrait`, `placeLandscape`); the CLI's `--page-fit` (the `page_fit` argument) wins.
+    #[serde(rename = "pageFit", skip_serializing_if = "Option::is_none")]
+    pub page_fit: Option<String>,
+    /// Where a `place*` fit sits on the page (`center`, `topLeft`, …, `bottomRight`).
+    #[serde(rename = "pageAnchor", skip_serializing_if = "Option::is_none")]
+    pub page_anchor: Option<String>,
 }
 
 /// One polyline / closed shape.

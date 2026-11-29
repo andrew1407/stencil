@@ -2,6 +2,8 @@ import { setVal, setRadioGroup, cmToUnit } from '../../utils.js';
 import { normalizePageSize } from '../../core/settings/units.js';
 import { formulaText } from '../../core/parse/formulaEngine.js';
 import { revealControls } from '../motion/control/revealControls.js';
+import { normalizePageFit, normalizePageAnchor } from '../../core/parse/pageFit.js';
+import { paintPageFitState } from '../settings/settingMirrors.js';
 
 // ── Adopting a peer's (or the server's) layout onto the controls ─────────────
 // A server layout arrives as model + screen in one step: the editor state it names and the
@@ -39,6 +41,12 @@ export const adoptServerPageFormat = (app, layout) => {
   if (Number.isFinite(layout.customPageHeight)) {
     app.customPageHeight = layout.customPageHeight;
     setVal('custom-page-height', cmToUnit(layout.customPageHeight, app.unit));
+  }
+  // Only a layout that names a fit moves it: a peer or file from before it keeps ours.
+  if (layout.pageFit != null || layout.pageAnchor != null) {
+    if (layout.pageFit != null) app.pageFit = normalizePageFit(layout.pageFit);
+    if (layout.pageAnchor != null) app.pageAnchor = normalizePageAnchor(layout.pageAnchor);
+    paintPageFitState(app.pageFit, app.pageAnchor);
   }
 };
 

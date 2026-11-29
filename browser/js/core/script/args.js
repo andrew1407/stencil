@@ -65,6 +65,37 @@ export const argsLayout = (st, op, diags) => {
   return true;
 };
 
+// constants.json PAGE_FIT, in its order (tests/core/script pins both lists to it).
+const FIT_WORDS = ['crop', 'fitPortrait', 'fitLandscape', 'placePortrait', 'placeLandscape'];
+const ANCHOR_WORDS = ['center', 'bottomLeft', 'bottomRight', 'topLeft', 'topRight',
+  'bottomCenter', 'topCenter', 'leftCenter', 'rightCenter'];
+const canonicalWord = (words, w) => words.find((c) => c.toLowerCase() === w.toLowerCase()) ?? '';
+
+export const argsFit = (st, op, diags) => {
+  const words = st.args.filter((t) => t.kind !== 'punct');
+  if (words.length === 0) {
+    diags.push(makeDiag('error', 'E_ARG_COUNT', whereOf(st, '@fit'),
+      '@fit needs a mode (crop, fitPortrait, fitLandscape, placePortrait, placeLandscape)'));
+    return false;
+  }
+  if (words.length > 2) {
+    diags.push(makeDiag('error', 'E_BAD_TOKEN', words[2], '@fit takes a mode and an optional anchor'));
+    return false;
+  }
+  const fit = canonicalWord(FIT_WORDS, words[0].text);
+  if (!fit) {
+    diags.push(makeDiag('error', 'E_UNKNOWN_FIT', words[0], `'${words[0].text}' is not a page fit`));
+    return false;
+  }
+  const anchor = words.length === 2 ? canonicalWord(ANCHOR_WORDS, words[1].text) : '';
+  if (words.length === 2 && !anchor) {
+    diags.push(makeDiag('error', 'E_UNKNOWN_FIT', words[1], `'${words[1].text}' is not a page anchor`));
+    return false;
+  }
+  op.strs = [fit, anchor];
+  return true;
+};
+
 export const argsSave = (st, op) => {
   op.strs = [joinWords(st.args)];
   return true;

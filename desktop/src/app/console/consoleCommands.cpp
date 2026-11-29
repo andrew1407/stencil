@@ -10,12 +10,13 @@ namespace stencil::gui {
 
   namespace {
     // The rows that change the picture, its lines, the page its layout carries or the project record, `filter`,
-    // `format` and `project-color` only when given a value: where the editor takes no edit they answer its reason (§6b).
+    // `format`, `fit` and `project-color` only when given a value: where the editor takes no edit they answer its reason (§6b).
     bool editsProject(const QString& row, const QString& arg) {
       static const QSet<QString> always{QStringLiteral("apply"), QStringLiteral("crop"), QStringLiteral("rotate"),
                                         QStringLiteral("flip"), QStringLiteral("script"), QStringLiteral("undo"),
                                         QStringLiteral("redo"), QStringLiteral("reset")};
-      static const QSet<QString> withValue{QStringLiteral("filter"), QStringLiteral("format"), QStringLiteral("project-color")};
+      static const QSet<QString> withValue{QStringLiteral("filter"), QStringLiteral("format"), QStringLiteral("fit"),
+                                         QStringLiteral("project-color")};
       return always.contains(row) || (withValue.contains(row) && !arg.trimmed().isEmpty());
     }
   }  // namespace
@@ -25,6 +26,7 @@ namespace stencil::gui {
       QHash<QString, ConsoleHandler> t;
       registerEditCommands(t);
       registerSessionCommands(t);
+      registerFitCommand(t);
       return t;
     }();
     return table;

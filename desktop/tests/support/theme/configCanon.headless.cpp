@@ -134,6 +134,8 @@ int main(int argc, char** argv) {
     meta.allowFormulas = true;
     meta.formulaX = "x*2";
     meta.formulaY = "y+1";
+    meta.pageFit = "placePortrait";
+    meta.pageAnchor = "topLeft";
     const QJsonObject built = fileStore::buildLayoutJson(
         4, 3, stencil::core::Lines{}, "bw", "#7c3aed",
         stencil::core::CropRect{1, 1, 2, 2}, 1, meta, /*mirrored=*/true);

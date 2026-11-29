@@ -65,8 +65,10 @@ test {
     _ = @import("tests/config/skins_drift_test.zig");
     _ = @import("tests/config/logo_mark_drift_test.zig");
     _ = @import("tests/config/launch_query_drift_test.zig");
+    _ = @import("tests/config/page_fit_drift_test.zig");
     _ = @import("tests/params/launch_uri_fixtures_test.zig");
     _ = @import("tests/params/version_test.zig");
+    _ = @import("tests/params/page_fit_test.zig");
     _ = @import("tests/console/commands_test.zig");
     _ = @import("tests/console/commands_args_test.zig");
     _ = @import("tests/llm/config_test.zig");
@@ -137,6 +139,7 @@ test {
         _ = @import("tests/console/connect_env_test.zig");
         _ = @import("tests/console/sync_merge_test.zig");
         _ = @import("tests/script/marks_test.zig");
+        _ = @import("tests/script/fit_test.zig");
         _ = @import("tests/script/plan_replay_test.zig");
         _ = @import("tests/script/plan_replay_url_test.zig");
         _ = @import("tests/llm/llm_prompt_settings_test.zig");

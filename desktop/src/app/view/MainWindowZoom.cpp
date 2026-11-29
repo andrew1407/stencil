@@ -1,6 +1,7 @@
 #include "MainWindow.hpp"
 #include "CanvasWidget.hpp"
 #include "zoomPan.hpp"
+#include "pageFitCore.hpp"
 
 #include <QScrollBar>
 #include <QSignalBlocker>
@@ -71,17 +72,20 @@ namespace stencil::gui {
     return core::pageDimensions(pageSizeValue().toStdString(),
                                 canvas->imageWidth(), canvas->imageHeight(),
                                 settings.customPageWidth,
-                                settings.customPageHeight);
+                                settings.customPageHeight, model::pageFitOf(settings.pageFit));
   }
 
-  // Raw pixel -> page (cm), then the formula transform, as the browser's pixelToPageCoords
+  // Raw pixel -> page (cm) under the fit, then the formula transform, as the browser's pixelToPageCoords
   // (pageMetrics.js). Both raw axes ride the context, so f(x) may read y and f(y) may read x.
   core::Point MainWindow::pageCoords(double imageX, double imageY) const {
     core::FormulaContext ctx = parts.view.formulaContext();
     const core::PageSize dims{ctx.pageWidthCm, ctx.pageHeightCm};
-    const auto raw = core::pixelToPageRaw(imageX, imageY, dims,
-                                          canvas->imageWidth(),
-                                          canvas->imageHeight());
+    core::Point raw = core::pixelToPageRaw(imageX, imageY, dims, canvas->imageWidth(), canvas->imageHeight());
+    if (model::isPlaceFit(settings.pageFit)) {   // only a place fit has an offset or one shared scale
+      const core::PageMap m = parts.view.pageMap();
+      raw.x = m.ox + m.sx * imageX;
+      raw.y = m.oy + m.sy * imageY;
+    }
     ctx.x = raw.x;
     ctx.y = raw.y;
     core::Point p;

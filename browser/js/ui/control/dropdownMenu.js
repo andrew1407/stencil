@@ -58,9 +58,9 @@ export const placeMenu = (menu, trigger) => {
   menu.__ddAt = a;   // the trigger's box the list was placed against, for the motes' anchor
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  // Whichever side has more room decides the cap; dropdownPosition then picks the side.
+  // The roomier side decides the cap (data-dd-fit: no cap but the window); dropdownPosition picks the side.
   const room = Math.max(vh - a.bottom, a.top) - GAP - MARGIN;
-  menu.style.maxHeight = `${Math.max(120, Math.min(MAX_H, Math.floor(room)))}px`;
+  menu.style.maxHeight = `${Math.max(120, Math.min(menu.dataset?.ddFit ? Infinity : MAX_H, Math.floor(room)))}px`;
   menu.style.minWidth = `${Math.round(a.width)}px`;
   // The layout size, not the painted one: the entrance starts at scale(0.66)
   // (menuFromAnchor), which placed a list flipped above its trigger over the trigger.

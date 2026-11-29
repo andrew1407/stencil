@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 
+from .._ffi.pagefit import DEFAULT_PAGE_ANCHOR, DEFAULT_PAGE_FIT, anchor_name, fit_name
 from .._ffi.types import NoneType
 from ..layout import Layout, Line, cap_lines
 from ..scriptpaths import is_url
@@ -57,13 +58,29 @@ class _LayoutApi:
     self._page_size = L.page_size or ""
     self._custom_page_width = L.custom_page_width or 0.0
     self._custom_page_height = L.custom_page_height or 0.0
+    self.adopt_page_fit(L, clear=True)
     self._push(snapshot)
     return self
 
 
+  def adopt_page_fit(self, layout: LayoutLike, clear: bool = False) -> "Editor":
+    """Take a layout's ``pageFit`` / ``pageAnchor`` when it names a known one; ``clear=True``
+    resets a missing or unknown one to the default instead of keeping the current."""
+    L = self.read_layout(layout)
+    fit, anchor = fit_name(L.page_fit), anchor_name(L.page_anchor)
+    if fit or clear: self._page_fit = fit or DEFAULT_PAGE_FIT
+    if anchor or clear: self._page_anchor = anchor or DEFAULT_PAGE_ANCHOR
+    return self
+
+  @staticmethod
+  def read_layout(layout: LayoutLike) -> Layout:
+    """A :class:`Layout` from whatever :meth:`draw` takes (a path or URL is read once)."""
+    return _LayoutApi.__coerce_layout(layout)
+
   def layout(self) -> Layout:
     """The structured layout of the current state (``currentLayoutJson``): the RESULT size, the
-    optional fields only when meaningful (as ``server.buildLayout``), ``cropRect`` always."""
+    optional fields only when meaningful (as ``server.buildLayout``), ``cropRect`` and the page
+    fit and anchor always — at their defaults too, so a reset reaches every peer."""
     orig = self._require_original()
     snap = self._current()
     img_w, img_h = self._view_dims(snap)
@@ -92,6 +109,8 @@ class _LayoutApi:
       page_size=self._page_size or None,
       custom_page_width=self._custom_page_width or None,
       custom_page_height=self._custom_page_height or None,
+      page_fit=self._page_fit or DEFAULT_PAGE_FIT,
+      page_anchor=self._page_anchor or DEFAULT_PAGE_ANCHOR,
       # allowFormulas only when on; expressions kept whenever non-empty (preserve on off).
       allow_formulas=True if self._allow_formulas else None,
       formula_x=self._formula_x or None,

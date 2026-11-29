@@ -2,6 +2,7 @@ import { setVal, setRadioGroup } from '../../utils.js';
 import { icon } from '../icons.js';
 import { setChecked, swapCheckGlyph } from '../control/swap.js';
 import { revealControls } from '../motion/control/revealControls.js';
+import { isPlaceFit } from '../../core/parse/pageFit.js';
 
 // ── How a setting shows on screen ────────────────────────────────
 // SettingsController owns the model and WHEN a setting changes; these own the elements it
@@ -36,6 +37,18 @@ export const paintTintControls = (isCustom) => {
 // The W/H boxes a custom page needs form out of motes, and come apart into them again
 // when a named format takes over.
 export const paintCustomSizeGroup = (isCustom) => revealControls(el('custom-size-group'), isCustom);
+
+// Crop keeps the crop button; a Place mode shows its anchor in that spot; a Fit mode neither.
+export const paintPageFitControls = (fit) => {
+  revealControls(el('crop-image'), fit === 'crop');
+  revealControls(el('page-anchor-group'), isPlaceFit(fit));
+};
+// A restored or adopted fit: both selects and the slot they share.
+export const paintPageFitState = (fit, anchor) => {
+  setVal('page-fit', fit);
+  setVal('page-anchor', anchor);
+  paintPageFitControls(fit);
+};
 
 // Both formula input groups plus the toolbar pill. The pill's `.on` is set deterministically:
 // the CSS :has() selector does not restyle reliably on a programmatic state change.

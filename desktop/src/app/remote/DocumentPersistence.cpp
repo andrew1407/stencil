@@ -39,6 +39,9 @@ namespace stencil::gui {
       const int idx = w.units.pageSize->findData(sess->pageSize);
       if (idx >= 0) w.units.pageSize->setCurrentIndex(idx);
     }
+    w.settings.pageFit = sess->pageFit;
+    w.settings.pageAnchor = sess->pageAnchor;
+    w.parts.view.syncPageFitControls();
     // The filter/tint never carries over a relaunch; saveSessionNow still writes it and .stencil
     // files round-trip it.
     w.canvas->setDrawMode(sess->drawMode == "rect"

@@ -15,7 +15,7 @@ const flat = (s) => String(s || '').replace(/\s+/g, ' ');
 test('§13: the registered op names are exactly the contract browser surface set, in prompt order', () => {
   assert.deepStrictEqual(Object.keys(OPS), [
     // §2 core ops + §2.1 multi-image, in "Available ops" bullet order
-    'crop', 'rotate', 'filter', 'layout', 'formula', 'page', 'blank',
+    'crop', 'rotate', 'filter', 'layout', 'formula', 'page', 'pageFit', 'blank',
     'undo', 'redo', 'frame', 'image', 'save',
     // §10 editor-settings profile, in settings-block bullet order
     'theme', 'accent', 'lineStyle', 'units', 'view', 'clear', 'openUrl',
@@ -49,6 +49,7 @@ test('§13: every bullet keeps its key semantic phrase', () => {
     layout: 'An empty "lines" array REMOVES every drawn line',
     formula: '{"op":"formula","enabled":false} switches formulas OFF entirely',
     page: '{"op":"page","width":20,"height":30} in centimetres (one form or the other)',
+    pageFit: 'It never changes a pixel or an edit',
     blank: 'centimetre dims ride as "width"/"height" instead of "format"',
     undo: '{"op":"undo","steps":1} / {"op":"redo","steps":1}',
     frame: 'only valid when the current input is a video',

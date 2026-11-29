@@ -3,6 +3,7 @@
 //! ops still apply to what is open, which is what the user is looking at.
 const std = @import("std");
 
+const core = @import("../../core.zig");
 const logo = @import("../../app/logo.zig");
 const msg = @import("../../app/messages.zig");
 const pipeline = @import("../../pipeline.zig");
@@ -13,6 +14,7 @@ const Session = @import("../session.zig").Session;
 const Log = @import("../session/scriptLog.zig").Log;
 
 const decode = script_mod.decode;
+const fit_mod = script_mod.fit;
 const script_load = script_mod.load;
 
 /// What the console cannot honour: it owns a session, not files. Reported once per kind
@@ -40,8 +42,9 @@ const Unresolved = error{Unresolved};
 
 /// Apply the script's ops in order through the run's log, returning how many edits survive. An
 /// op whose lengths resolve to nothing, or a layout that cannot be read, stops the run
-/// (stc-contract §10: reported, never skipped); `at` is then that op.
-fn applyOps(session: *Session, io: std.Io, script: scriptCore.Script, log: *Log, at: *u32) !usize {
+/// (stc-contract §10: reported, never skipped); `at` is then that op. A `@fit` moves `fit` alone:
+/// the caller hands it to the session once the run has held.
+fn applyOps(session: *Session, io: std.Io, script: scriptCore.Script, log: *Log, at: *u32, fit: *fit_mod.Fit) !usize {
     const gpa = session.gpa;
     var skipped: Skipped = .{};
     var i: u32 = 0;
@@ -67,6 +70,7 @@ fn applyOps(session: *Session, io: std.Io, script: scriptCore.Script, log: *Log,
                 .replace = std.mem.eql(u8, l.mode, "replace"),
             } }),
             .steps => |n| try log.undo(session, n),
+            .fit => |p| fit.* = fit.with(p),
             .none => {},
             else => skipped.note(op.kind),
         }
@@ -104,7 +108,8 @@ fn runSource(session: *Session, io: std.Io, source: []const u8, label: []const u
     var log = Log{ .gpa = session.gpa };
     defer log.deinit();
     var at: u32 = 0;
-    const applied = applyOps(session, io, script, &log, &at) catch |e| {
+    var fit: fit_mod.Fit = .{ .mode = session.page_fit, .anchor = session.page_anchor };
+    const applied = applyOps(session, io, script, &log, &at, &fit) catch |e| {
         // All or nothing: what the run recorded goes, and the op that stopped it is named.
         session.cursor = session.run_floor.?;
         session.dropAfterCursor();
@@ -113,7 +118,14 @@ fn runSource(session: *Session, io: std.Io, source: []const u8, label: []const u
         if (e == Unresolved.Unresolved) logo.err(msg.script_op_unresolved, .{ at + 1, kind }) else logo.err(msg.script_failed, .{});
         return false;
     };
-    if (applied == 0) {
+    const refit = !std.mem.eql(u8, fit.mode, session.page_fit) or !std.mem.eql(u8, fit.anchor, session.page_anchor);
+    if (refit) {
+        session.page_fit = fit.mode;
+        session.page_anchor = fit.anchor;
+        const place = core.pageFit.isPlace(fit.mode);
+        logo.print(msg.fit_set, .{ fit.mode, if (place) " at " else "", if (place) fit.anchor else "" });
+    }
+    if (applied == 0 and !refit) {
         logo.print(msg.script_no_edits, .{});
         return false;
     }

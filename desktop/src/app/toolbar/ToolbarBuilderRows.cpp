@@ -12,6 +12,7 @@
 #include "../../support/control/dblReset.hpp"
 #include "tipContent.hpp"
 #include "DataExportController.hpp"
+#include "pageFitCore.hpp"
 
 namespace stencil::gui {
 
@@ -101,7 +102,7 @@ namespace stencil::gui {
     w.tools.filterColorBtn->setVisible(false);   // shown only for the "custom" filter
     addWrapped(tb, makeToolSection("Edit",
                                    {w.acts.crop, w.acts.flipImage, w.acts.rotateLeft, w.acts.rotateRight, w.acts.undo, w.acts.redo},
-                                   {w.nameBar.blankColorBtn}, {w.tools.imageFilter, w.tools.filterColorBtn}));
+                                   {w.nameBar.blankColorBtn}, {w.tools.imageFilter, w.tools.filterColorBtn, w.tools.pageFit, w.tools.pageAnchor}));
 
     // One Start/Stop button (refreshActions swaps its default action, like the browser's #draw-
     // toggle); the toggle is wired in buildStyleToolbar.
@@ -126,6 +127,25 @@ namespace stencil::gui {
     w.tools.zoomFitBtn->setIconSize(QSize(TOOL_ICON, TOOL_ICON));
     // Draw / Zoom / Settings sit on the rows below: all seven sections need ~1230px, and the
     // browser splits them the same way.
+  }
+
+  // Item data is the PAGE_FIT key the glyph and the settings read; the anchor waits for a place fit.
+  void ToolbarBuilder::buildPageFitCombos() {
+    auto* fit = new SearchComboBox(&w, /*searchable=*/false);
+    for (const QString& key : model::pageFitKeys()) fit->addItem(model::pageFitLabel(key), key);
+    setTipBase(fit, "Page fit");
+    auto* anchor = new SearchComboBox(&w, /*searchable=*/false);
+    for (const QString& key : model::pageAnchorKeys()) anchor->addItem(model::pageAnchorLabel(key), key);
+    setTipBase(anchor, "Page anchor");
+    anchor->setVisible(false);
+    for (SearchComboBox* combo : {fit, anchor}) {
+      QObject::connect(combo, QOverload<int>::of(&QComboBox::currentIndexChanged), &w,
+                       [this](int) { w.parts.view.onPageFitChanged(); });
+    }
+    support::setResetDefault(fit, Settings().pageFit);
+    support::setResetDefault(anchor, Settings().pageAnchor);
+    w.tools.pageFit = fit;
+    w.tools.pageAnchor = anchor;
   }
 
   // The share button's right-click (browser bindings/controls/shareButton.js): Image › its three

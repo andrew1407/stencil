@@ -154,17 +154,17 @@ test "pipeline: the wrote-line page label follows the effective page state" {
     try testing.expectEqualStrings("", pipeline.effectivePageName(null, null));
 
     // A named format is oriented to the image (B5 is 17.6×25cm; a landscape image swaps it).
-    const b5 = try pipeline.pageLabelAlloc(a, "B5", 0, 0, 800, 600);
+    const b5 = try pipeline.pageLabelAlloc(a, "B5", 0, 0, 800, 600, "crop");
     defer a.free(b5);
     try testing.expectEqualStrings("B5 25×17.6cm", b5);
 
     // A custom page reports its real cm dims — never an A4 fallback.
-    const custom = try pipeline.pageLabelAlloc(a, "custom", 10, 15, 378, 567);
+    const custom = try pipeline.pageLabelAlloc(a, "custom", 10, 15, 378, 567, "crop");
     defer a.free(custom);
     try testing.expectEqualStrings("custom 10×15cm", custom);
 
     // Nothing picked → the A4-derived default oriented to the (portrait) image.
-    const def = try pipeline.pageLabelAlloc(a, "", 0, 0, 600, 800);
+    const def = try pipeline.pageLabelAlloc(a, "", 0, 0, 600, 800, "crop");
     defer a.free(def);
     try testing.expectEqualStrings("A4 21×29.7cm", def);
 }

@@ -143,6 +143,8 @@ class Layout:
   page_size: (str | NoneType) = None
   custom_page_width: (float | NoneType) = None
   custom_page_height: (float | NoneType) = None
+  page_fit: (str | NoneType) = None
+  page_anchor: (str | NoneType) = None
   allow_formulas: (bool | NoneType) = None
   formula_x: (str | NoneType) = None
   formula_y: (str | NoneType) = None
@@ -161,6 +163,8 @@ class Layout:
     if self.page_size is not None: out["pageSize"] = self.page_size
     if self.custom_page_width is not None: out["customPageWidth"] = self.custom_page_width
     if self.custom_page_height is not None: out["customPageHeight"] = self.custom_page_height
+    if self.page_fit is not None: out["pageFit"] = self.page_fit
+    if self.page_anchor is not None: out["pageAnchor"] = self.page_anchor
     if self.allow_formulas is not None: out["allowFormulas"] = self.allow_formulas
     if self.formula_x is not None: out["formulaX"] = self.formula_x
     if self.formula_y is not None: out["formulaY"] = self.formula_y
@@ -188,6 +192,8 @@ class Layout:
       page_size=_opt_str(d.get("pageSize")),
       custom_page_width=_opt_float(d.get("customPageWidth")),
       custom_page_height=_opt_float(d.get("customPageHeight")),
+      page_fit=_opt_str(d.get("pageFit")),
+      page_anchor=_opt_str(d.get("pageAnchor")),
       allow_formulas=_opt_bool(d.get("allowFormulas")),
       formula_x=_opt_str(d.get("formulaX")),
       formula_y=_opt_str(d.get("formulaY")),

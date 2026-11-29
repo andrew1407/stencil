@@ -6,6 +6,10 @@ import type { FormulaContext } from './formulaContext.js';
 
 /** Page size in cm, swapped to landscape when the canvas is wider than tall. */
 export declare const getPageDimensions: (app: DrawingApp) => { width: number; height: number };
+/** The crop-mode page an edit measures cm against, whatever the page fit. */
+export declare const getEditPageDimensions: (app: DrawingApp) => { width: number; height: number };
+/** The pixel→page affine map under the app's page fit: page = o + s·pixel, in cm. */
+export declare const getPageMapping: (app: DrawingApp) => { sx: number; sy: number; ox: number; oy: number };
 /** The page (cm), image (px) and display unit a formula's names resolve against. */
 export declare const formulaContext: (app: DrawingApp,
   ps?: { width: number; height: number }) => FormulaContext;

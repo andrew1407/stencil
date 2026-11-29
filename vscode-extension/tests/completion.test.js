@@ -27,7 +27,7 @@ test('an empty statement offers the directives, and only those', async () => {
   assert.deepEqual(contextFor('    ').groups, ['directive']);
   const offered = await labels('    ');
   assert.ok(offered.includes('@source') && offered.includes('@undo'), offered.join(' '));
-  assert.equal(offered.length, 12, 'the twelve directives');
+  assert.equal(offered.length, 13, 'the thirteen directives');
   for (const label of offered) assert.match(label, /^@[a-z]+$/);
 });
 

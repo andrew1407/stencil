@@ -1,3 +1,4 @@
+using Stencil.TelegramBot.Domain.Editing;
 using Stencil.TelegramBot.Domain.Llm;
 using Stencil.TelegramBot.Bot.Telegram.Api;
 
@@ -47,6 +48,37 @@ public static partial class Keyboards
         }
         return new InlineKeyboardMarkup(rows);
     }
+
+    public const string PAGE_FIT_PREFIX = "pf:";
+
+    // The anchor grid laid out like the page it places the image on.
+    public static readonly string[][] PageAnchorGrid =
+    [
+        ["topLeft", "topCenter", "topRight"],
+        ["leftCenter", "center", "rightCenter"],
+        ["bottomLeft", "bottomCenter", "bottomRight"],
+    ];
+
+    // Crop alone, then the fit and place pairs; a place mode adds the anchor grid.
+    public static InlineKeyboardMarkup PageFitSubmenu(string? pageFit, string? pageAnchor)
+    {
+        string mode = pageFit ?? PageFits.DefaultMode;
+        string anchor = pageAnchor ?? PageFits.DefaultAnchor;
+        List<InlineKeyboardButton[]> rows = [[pageFitButton(PageFits.Modes[0].Name, PageFits.Modes[0].Label, mode)]];
+        rows.AddRange(PageFits.Modes.Skip(1).Chunk(2)
+            .Select(pair => pair.Select(m => pageFitButton(m.Name, m.Label, mode)).ToArray()));
+        if (PageFits.IsPlace(mode))
+        {
+            rows.AddRange(PageAnchorGrid.Select(row =>
+                row.Select(a => pageFitButton(a, PageFits.AnchorLabel(a), anchor)).ToArray()));
+        }
+        rows.Add([BotStrings.Button("backToEdit")]);
+        return new InlineKeyboardMarkup(rows);
+    }
+
+    private static InlineKeyboardButton pageFitButton(string name, string label, string current) =>
+        InlineKeyboardButton.WithCallbackData(
+            (name == current ? BotStrings.Mark("pageFitCurrent") : "") + label, PAGE_FIT_PREFIX + name);
 
     // Long option text is clipped to stay readable on a phone.
     private static string trim(string label) => label.Length <= 40 ? label : label[..39] + "…";

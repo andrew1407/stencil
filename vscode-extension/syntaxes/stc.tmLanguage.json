@@ -15,6 +15,7 @@
     { "include": "#directive-output" },
     { "include": "#directive" },
     { "include": "#filter-mode" },
+    { "include": "#fit-mode" },
     { "include": "#line-style" },
     { "include": "#crop-key" },
     { "include": "#number" },
@@ -83,13 +84,20 @@
       "name": "keyword.control.output.stc"
     },
     "directive": {
-      "match": "(?i)@(?:source|stencil|use|crop|filter|line|rect|layout|save|frame|undo|redo)\\b",
+      "match": "(?i)@(?:source|stencil|use|crop|filter|line|rect|layout|save|frame|undo|redo|fit)\\b",
       "name": "keyword.control.directive.stc"
     },
     "filter-mode": {
       "match": "(?i)(?<=@filter)([ \\t]+)(bw|sepia|invert|contour|none)\\b",
       "captures": {
         "2": { "name": "constant.language.filter.stc" }
+      }
+    },
+    "fit-mode": {
+      "match": "(?i)(?<=@fit)([ \\t]+)(crop|fitPortrait|fitLandscape|placePortrait|placeLandscape)\\b(?:([ \\t]+)(center|bottomLeft|bottomRight|topLeft|topRight|bottomCenter|topCenter|leftCenter|rightCenter)\\b)?",
+      "captures": {
+        "2": { "name": "constant.language.fit.stc" },
+        "4": { "name": "constant.language.fit.stc" }
       }
     },
     "line-style": {

@@ -136,7 +136,7 @@ const GLOBAL_ID = /(?<![\w$.])(?:document\.getElementById|\$)\(/g;
 const UI_ID_ALLOWANCE = {
   'ui/base.js': 1, 'ui/bindings/viewport/arrowPan.js': 1, 'ui/bindings/controls/blankColorButton.js': 2, 'ui/bindings/canvasPointer.js': 1,
   'ui/bindings/dropPaste.js': 1, 'ui/bindings/controls/formula.js': 1, 'ui/bindings/keys/hotkeyActions.js': 9,
-  'ui/bindings/index.js': 1, 'ui/bindings/controls/pageAndDisplay.js': 8, 'ui/bindings/controls/projectColorButton.js': 3,
+  'ui/bindings/index.js': 1, 'ui/bindings/controls/pageAndDisplay.js': 1, 'ui/bindings/controls/projectColorButton.js': 3,
   'ui/bindings/controls/projectNameField.js': 6, 'ui/bindings/viewport/scrollPersist.js': 1, 'ui/bindings/selectionPanel.js': 10,
   'ui/bindings/viewport/smoothZoom.js': 1, 'ui/bindings/viewport/viewportSync.js': 2,
   'ui/bindings/pointer/controller.js': 1, 'ui/bindings/pointer/inputController.js': 1, 'ui/app/shell.js': 3, 'ui/bindings/controls/styleControls.js': 13, 'ui/bindings/theme.js': 1,

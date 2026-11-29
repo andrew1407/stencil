@@ -1,5 +1,6 @@
 import { setChecked } from '../control/swap.js';
 import { revealControls } from '../motion/control/revealControls.js';
+import { paintPageFitState } from '../settings/settingMirrors.js';
 
 // Writes a saved (or peer-synced) layout to the form fields, so js/core keeps no element ids.
 const el = (id) => document.getElementById(id);
@@ -10,6 +11,8 @@ export const paintPageSize = (pageSize) => {
   setValue('page-size', pageSize);
   revealControls(el('custom-size-group'), pageSize === 'custom');
 };
+
+export const paintPageFit = (app) => paintPageFitState(app.pageFit, app.pageAnchor);
 
 // pointColor '' means "follow the line colour", which the picker cannot show, so the field
 // keeps its last value.

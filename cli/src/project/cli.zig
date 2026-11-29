@@ -79,9 +79,9 @@ pub fn runWith(gpa: std.mem.Allocator, io: std.Io, opts: args.Options, llm_env: 
     // --layout-frame source records crop/flip/rotate as frame steps for the re-map (llm-contract.md §1).
     var steps_buf: [3]layout_mod.FrameStep = undefined;
     var n_steps: usize = 0;
+    adoptFitFlags(&sess, opts);
     if (opts.crop) |spec| {
-        const cur = sess.current();
-        const rect = pipeline.resolveCropSpec(cur.width, cur.height, spec, opts.album) orelse return error.BadCrop;
+        const rect = pipeline.resolveCropSpec(sess.current().width, sess.current().height, spec, opts.album) orelse return error.BadCrop;
         try sess.applyCrop(rect);
         steps_buf[n_steps] = .{ .crop = .{ .x = @floatFromInt(rect.x), .y = @floatFromInt(rect.y) } };
         n_steps += 1;
@@ -134,6 +134,12 @@ pub fn runWith(gpa: std.mem.Allocator, io: std.Io, opts: args.Options, llm_env: 
         defer gpa.free(page_label);
         try pipeline.writeOutputLabeled(gpa, io, sess.current().*, out, sess.default_fmt, page_label);
     }
+}
+
+/// The flags win over a loaded project's pageFit / pageAnchor, and ride the saved one.
+fn adoptFitFlags(sess: *Session, opts: args.Options) void {
+    if (opts.page_fit) |f| sess.page_fit = f;
+    if (opts.page_anchor) |an| sess.page_anchor = an;
 }
 
 /// One `--prompt` turn over the loaded input; its key lives in this process only (llm-contract §5).

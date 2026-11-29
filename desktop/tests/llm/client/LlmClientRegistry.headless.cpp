@@ -13,7 +13,7 @@ namespace llmclient {
     for (const OpDescriptor& e : opRegistry()) names.insert(QString::fromUtf8(e.name));
     const QSet<QString> expected = {
         // §2 core image ops
-        "crop", "rotate", "filter", "layout", "formula", "page", "blank", "frame",
+        "crop", "rotate", "filter", "layout", "formula", "page", "pageFit", "blank", "frame",
         // §2 history + §2.1 multi-image ops
         "undo", "redo", "image", "save",
         // §10 editor-settings ops
@@ -22,7 +22,7 @@ namespace llmclient {
         "compare", "zoom", "renameProject", "projectColor", "blankColor",
         "openProject", "incognito", "copyProject", "chatPanel", "dialog", "clearChat"};
     check(names == expected, "registry op-name set == the contract's desktop surface");
-    check(opRegistry().size() == 36, "one registry entry per OpKind (36)");
+    check(opRegistry().size() == 37, "one registry entry per OpKind (37)");
 
     // A KNOWN op with an unknown field fails the plan while an UNKNOWN op is only skipped with
     // a warning, so every registered name must be known to the opPlan parser.
@@ -55,6 +55,7 @@ namespace llmclient {
         {"layout", "array REMOVES every drawn line"},
         {"formula", "{\"op\":\"formula\",\"enabled\":false} switches formulas OFF"},
         {"page", "{\"op\":\"page\",\"width\":20,\"height\":30} in centimetres"},
+        {"pageFit", "It never changes a pixel or an edit."},
         {"blank", "centimetre dims ride as \"width\"/\"height\" instead of \"format\""},
         {"undo", "\"Undo that\" means {\"op\":\"undo\"}"},
         {"redo", "{\"op\":\"redo\",\"steps\":1}"},
@@ -98,7 +99,7 @@ namespace llmclient {
         phrasesOk = false;
       }
     }
-    check(phrasesOk && phrases.size() == 36, "every bullet carries its key phrase");
+    check(phrasesOk && phrases.size() == 37, "every bullet carries its key phrase");
 
     // The §10 also-accepts widenings ride as addenda on their ops.
     const QVector<QPair<OpKind, QString>> addendaPhrases = {

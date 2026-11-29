@@ -44,6 +44,11 @@ public sealed partial class PromptService
         PageAction page => page.Format is string format
             ? edits with { PageFormat = format, CustomPageWidth = null, CustomPageHeight = null }
             : edits with { PageFormat = "custom", CustomPageWidth = page.WidthCm, CustomPageHeight = page.HeightCm },
+        PageFitAction fit => edits with
+        {
+            PageFit = fit.Fit == PageFits.DefaultMode ? null : fit.Fit,
+            PageAnchor = (fit.Anchor ?? edits.PageAnchor) is string a && a != PageFits.DefaultAnchor ? a : null,
+        },
         // blank/frame are rejected by the pre-flight; anything else would be a parser bug.
         _ => throw new InvalidOperationException($"The bot can't apply \"{action.Op}\" inside a variant."),
     };

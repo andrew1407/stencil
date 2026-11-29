@@ -38,7 +38,7 @@ namespace stencil::model {
 
   enum class ScriptSourceKind { PROJECT, FILE, URL, DIR, GLOB };
 
-  enum class ScriptOpKind { OPEN, FRAME, CROP, FILTER, LINE, RECT, LAYOUT, SAVE, UNDO, REDO };
+  enum class ScriptOpKind { OPEN, FRAME, CROP, FILTER, LINE, RECT, LAYOUT, SAVE, UNDO, REDO, FIT };
 
   /* One lowered operation. `resolve()` is a separate call because a crop changes the image
    * size mid-script. See core/script/types.hpp for the per-kind payloads. */

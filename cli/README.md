@@ -92,6 +92,8 @@ stencil [options] <output>
 | `-r, --rotate <int>` | Rotate `int × 90°` (e.g. `-1` = −90°, `3` = 270°) |
 | `-l, --layout <path\|url>` | Layout JSON to draw onto the image (same schema the browser exports) |
 | `--filter <bw\|sepia\|invert\|contour\|color>` | Apply an image filter (`invert` = negative, `contour` = edge detection). A colour name/`#hex` makes a duotone tint. Overrides the layout's filter if both are present. |
+| `--page-fit <crop\|fitPortrait\|fitLandscape\|placePortrait\|placeLandscape>` | How the image maps onto the page when the CLI reports in cm (the `wrote` line's page label); a cm crop edge resolves the same under every fit. `crop` (default) orients the page to the image and stretches each axis; `fit*` stretch onto a forced portrait/landscape page; `place*` keep the aspect inside the forced page. The pixels are never resampled. Overrides a layout's `pageFit`; a non-crop fit is named at the end of the page label. |
+| `--page-anchor <center\|topLeft\|topCenter\|topRight\|leftCenter\|rightCenter\|bottomLeft\|bottomCenter\|bottomRight>` | Where a `place*` fit sits on the page (default `center`); accepted and ignored with any other fit. |
 | `--thumbnail <px>` | Shrink the result so its longer side is at most `<px>` pixels — area-averaged, aspect kept, never enlarged. The last step before the file is written; the `wrote` line reports the shrunk size. One-shot image runs only. |
 | `--source-site <url>` | **Scrape mode:** fetch a page, extract + filter its media, and download the matches into `<output>` (a **directory**). See [Scraping a page](#scraping-a-page). Mutually exclusive with `-i`, `--blank`, `--server`. |
 | `--source-count <n>` | Items per page/group in scrape mode (default `5`; `0` = all matches). |
@@ -248,6 +250,7 @@ and `--script-plan` prints what it would do without doing any of it.
 ```stc
 # shots.stc — every PNG in the folder, cropped and toned
 @source shots/:
+    @fit fitPortrait            # the page label reads a portrait page; lengths stay as they are
     @use line red dashed, 3px, point blue 5px
     @rect (10, 10) (-10%, -10%)
     @crop 5%
@@ -337,6 +340,7 @@ monochrome.
 | `/images` | List the images this turn will send to the assistant, with the working image marked. |
 | `/blank [format] [w h] [color]` | Create a blank page (default: the picked `/format`, else A4 @ 96 dpi, white). Alias: `new`. |
 | `/format [name\|custom w h]` | Bare lists every page format with its cm size; a name picks the session's page format, `custom <w> <h>` sets explicit cm dims. Alias: `formats`. |
+| `/fit [fit [anchor]]` | Bare lists the page fits and anchors; a fit (`crop`, `fitPortrait`, `fitLandscape`, `placePortrait`, `placeLandscape`) picks how the image maps onto the page in cm, an anchor (`center`, `topLeft`, …) where a place fit sits. Only the numbers change, never the pixels. Read from a fetched layout's `pageFit`/`pageAnchor`. Alias: `fits`. |
 | `/apply <file.json>` | Draw a layout JSON onto the image. Alias: `draw`. |
 | `/crop <spec> [album]` | Crop, e.g. `x1=10% x2=90% y1=10% y2=90%`. Bare prints the spec vocabulary. |
 | `/rotate <int>` | Rotate `int × 90°`. Aliases: `rot`, `turn`. |

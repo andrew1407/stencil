@@ -85,6 +85,7 @@ pub fn renderVariant(session: *Session, io: std.Io, v: llm.Variant, stem: []cons
     var page_size: []const u8 = session.page_size;
     var page_w = session.custom_page_w;
     var page_h = session.custom_page_h;
+    var page_fit = session.page_fit; // a pageFit op names the label's fit, nothing else
 
     for (v.actions) |a| switch (a) {
         .crop => |c| {
@@ -98,11 +99,8 @@ pub fn renderVariant(session: *Session, io: std.Io, v: llm.Variant, stem: []cons
             const pre_w = cur.width;
             const pre_h = cur.height;
             pipeline.applyRotateBy(gpa, cur, rotateQuarters(r.dir, r.times)) catch return;
-            steps.append(gpa, .{ .rotate = .{
-                .quarters = rotateQuarters(r.dir, r.times),
-                .w = @floatFromInt(pre_w),
-                .h = @floatFromInt(pre_h),
-            } }) catch return;
+            const turn: layout_mod.FrameStep = .{ .rotate = .{ .quarters = rotateQuarters(r.dir, r.times), .w = @floatFromInt(pre_w), .h = @floatFromInt(pre_h) } };
+            steps.append(gpa, turn) catch return;
         },
         .filter => |f| {
             const cur = variantImage(&img, stem) orelse return;
@@ -125,6 +123,7 @@ pub fn renderVariant(session: *Session, io: std.Io, v: llm.Variant, stem: []cons
                 page_h = 0;
             }
         },
+        .page_fit => |pf| page_fit = core.pageFit.fitName(pf.fit) orelse page_fit,
         .blank => |b| {
             const blank = acquirePlanBlank(session, b, stem) orelse return; // message printed
             if (img) |*m| m.deinit(gpa);
@@ -154,7 +153,7 @@ pub fn renderVariant(session: *Session, io: std.Io, v: llm.Variant, stem: []cons
         rasterizeVariantLines(gpa, rendered, p.json, steps.items[@min(p.steps_start, steps.items.len)..]);
     }
     // The same page-label derivation the session header / wrote lines share.
-    const label = pipeline.pageLabelAlloc(gpa, page_size, page_w, page_h, rendered.width, rendered.height) catch return;
+    const label = pipeline.pageLabelAlloc(gpa, page_size, page_w, page_h, rendered.width, rendered.height, page_fit) catch return;
     defer gpa.free(label);
     const path = gpa.print("variant-{s}.png", .{stem}) catch return;
     defer gpa.free(path);

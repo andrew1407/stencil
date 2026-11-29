@@ -21,6 +21,7 @@ public static partial class OpPlanParser
         ["page"] = static v => str(v, "format") is string format
             ? new PageAction(format)
             : new PageAction(null, number(v, "width"), number(v, "height")),
+        ["pageFit"] = static v => new PageFitAction(must(v, "fit"), str(v, "anchor")),
         ["blank"] = static v => new BlankAction(must(v, "color"), str(v, "format"), number(v, "width"), number(v, "height")),
         ["frame"] = static v => new FrameAction(optionalInt(v, "index") is int index
             ? [index]

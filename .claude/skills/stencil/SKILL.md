@@ -74,6 +74,7 @@ guessing. What you need to *choose* a command:
 | rotate | `-r, --rotate <int>` |
 | draw something on it | `-l, --layout <path\|url>` (see below) |
 | b&w / negative / edges / sepia / tint | `--filter <bw\|invert\|contour\|sepia\|color>` — a colour name or `#hex` makes a duotone tint |
+| how pixels map onto the page (cm only, never the pixels) | `--page-fit <crop\|fitPortrait\|fitLandscape\|placePortrait\|placeLandscape>` (default `crop`) + `--page-anchor <center\|bottomLeft\|…\|rightCenter>` for the two place fits |
 | don't let the output escape the cwd | `--confine-output` |
 | (result file) | `<output>`, positional and last |
 
@@ -82,7 +83,11 @@ Non-obvious rules the flag list won't tell you:
 - **Rotation is quarter-turns only** (`int × 90°`: `1` = 90° CW, `-1` = CCW, `2` = 180°).
   Arbitrary angles aren't supported — say so if asked.
 - `-i` and `--blank` are **mutually exclusive**; so is a page format vs. explicit `w h`.
-- `--filter` **overrides** a filter set inside the layout JSON.
+- `--filter` **overrides** a filter set inside the layout JSON; `--page-fit` / `--page-anchor`
+  override a layout's `pageFit` / `pageAnchor` the same way.
+- A page fit changes the page **readouts** only (page coordinates, the page label in the
+  `wrote` line), never an edit — a cm crop or a cm script length resolves the same under every fit: `crop` is today's per-axis stretch, `fit*` stretch onto a forced orientation,
+  `place*` keep the aspect inside the page at the anchor.
 - Order doesn't matter to the CLI; the pipeline always runs
   **source → crop → rotate → filter → layout → encode**.
 - `--layout-frame <current|source>` says which image the layout's coordinates are in.
@@ -121,7 +126,7 @@ cli/zig-out/bin/stencil --server http://host:8090 -i Shared --filter sepia --rem
 
 One `.stc` file of `@` directives beats N calls: a `@source <file|url|dir|glob>:` block runs
 once per matched file, its indented body any of `@crop` / `@filter` / `@line` / `@rect` /
-`@layout` / `@frame` / `@undo` / `@save`, in `px % cm mm in` units. The language is
+`@layout` / `@fit` / `@frame` / `@undo` / `@save`, in `px % cm mm in` units. The language is
 `contracts/stc/stc-contract.md`; the worked examples are the `tour-*` cases in
 `common/fixtures/script/cases.txt` — read those rather than writing from memory.
 

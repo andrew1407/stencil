@@ -173,6 +173,12 @@ def _plan_crop(seq, program, op, ctx) -> None:
   seq.crop(acts.crop_action(op, seq.dims), tuple(_round(v) for v in r[:4]) if r else None)
 
 
+def _plan_fit(seq, program, op, ctx) -> None:
+  """A page pick, no edit: an @undo walks past it, as it walks past a save."""
+  seq.flush()
+  seq.push(acts.page_fit_action(op.str_at(0), op.str_at(1)))
+
+
 def _plan_filter(seq, program, op, ctx) -> None:
   seq.edit([acts.filter_action(op.str_at(0), op.str_at(1), seq.core)])
 
@@ -192,7 +198,7 @@ def _plan_save(seq, program, op, ctx) -> None:
 ACTIONS = {
   "open": _plan_open, "frame": _plan_frame, "crop": _plan_crop, "filter": _plan_filter,
   "line": _plan_shape, "rect": _plan_shape, "layout": lambda seq, program, op, ctx: seq.document(op),
-  "save": _plan_save, "undo": lambda seq, program, op, ctx: seq.undo(max(1, int(op.num_at(0, 1.0)))),
+  "save": _plan_save, "fit": _plan_fit, "undo": lambda seq, program, op, ctx: seq.undo(max(1, int(op.num_at(0, 1.0)))),
 }  # no "redo": stc-contract §7 resolves every @redo statically
 
 

@@ -44,6 +44,12 @@ public sealed record PageAction(string? Format, double? WidthCm = null, double? 
     public override string Op => "page";
 }
 
+// A PAGE_FIT mode, and a place Anchor (null keeps the session's): the cm readouts only, never an edit.
+public sealed record PageFitAction(string Fit, string? Anchor = null) : PlanAction
+{
+    public override string Op => "pageFit";
+}
+
 // Explicit WidthCm/HeightCm (both or neither) override Format.
 public sealed record BlankAction(string Color, string? Format, double? WidthCm = null, double? HeightCm = null) : PlanAction
 {

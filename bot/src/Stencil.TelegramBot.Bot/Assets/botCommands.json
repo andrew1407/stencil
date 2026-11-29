@@ -33,6 +33,14 @@
       "menu": "Page format: <name> | custom <w> <h> (bare lists)"
     },
     {
+      "verb": "pagefit",
+      "menu": "Page fit: crop | fit or place portrait/landscape [anchor]",
+      "aliases": [
+        "page_fit",
+        "page-fit"
+      ]
+    },
+    {
       "verb": "url",
       "menu": "Load an image from a link"
     },
@@ -292,6 +300,7 @@
     "/chat save [on|off] — store the conversation with the active server project and restore it on /fetch (off by default)",
     "/blank [format] [w h] [color] — start a blank canvas, e.g. /blank b5 pink",
     "/format [name | custom w h] — page format for /blank and the saved layout (bare = list)",
+    "/pagefit [mode] [anchor] — how image pixels map onto the page: crop, fitPortrait, fitLandscape, placePortrait, placeLandscape; a place mode takes an anchor, e.g. /pagefit placePortrait topLeft (bare = buttons)",
     "/url <link> — load an http(s) image",
     "/sourcesite <link> [count] [filter=…] [format=…] — scrape a page's media into the chat",
     "/sourceupload <link> [index=0] [format=…] — scrape a page and load one image to edit",
@@ -363,7 +372,7 @@
               "stc"
             ],
             "command": "`/script <script>` (alias `/stc`)",
-            "effect": "**Run a Stencil script** — the `.stc` language (see [`contracts/stc/`](../contracts/stc/)), one-line or multi-line: `/script @crop 10% ; @filter bw ; @line (0,0) (100%,100%)`. The bot hands the script to the CLI's `--script-plan` mode, which lowers it to the same validated op plan `/prompt` produces, and every op then runs through the **same** editing service as the slash commands — so `/undo` walks a script's edits back one at a time. Lengths in `%` resolve against the frame you are looking at. **Uploading a `.stc` file is the file form of this command** — send it as a document and it runs the moment it arrives; there is no separate `/script-run`. A block header `@source <link>:` loads its own http(s) image (several blocks come back as a media album); a `@source` naming a local path, directory or glob is refused, because the bot has no file system of yours to read. `@save` goes to the active server project, the same place `/save` writes. A script with an error runs **nothing** — the reply names the line, column and error code"
+            "effect": "**Run a Stencil script** — the `.stc` language (see [`contracts/stc/`](../contracts/stc/)), one-line or multi-line: `/script @crop 10% ; @filter bw ; @line (0,0) (100%,100%)`. The bot hands the script to the CLI's `--script-plan` mode, which lowers it to the same validated op plan `/prompt` produces, and every op then runs through the **same** editing service as the slash commands — so `/undo` walks a script's edits back one at a time. Lengths in `%` resolve against the frame you are looking at. **Uploading a `.stc` file is the file form of this command** — send it as a document and it runs the moment it arrives; there is no separate `/script-run`. A block header `@source <link>:` loads its own http(s) image (several blocks come back as a media album); a `@source` naming a local path, directory or glob is refused, because the bot has no file system of yours to read. `@save` goes to the active server project, the same place `/save` writes. `@fit <mode> [anchor]` sets the page fit, as `/pagefit` does. A script with an error runs **nothing** — the reply names the line, column and error code"
           },
           {
             "verbs": [
@@ -392,6 +401,13 @@
             ],
             "command": "`/format [name\\|custom w h]`",
             "effect": "Set the page format (A0–C10, case-insensitive, or custom cm dims) — the `/blank` default page (custom cm dims convert to pixels at 96 dpi, like the CLI console), written into the saved layout's `pageSize`; bare lists all 33 formats"
+          },
+          {
+            "verbs": [
+              "pagefit"
+            ],
+            "command": "`/pagefit [mode] [anchor]`",
+            "effect": "Set the **page fit** — how image pixels map onto the page in cm for the page readouts only, never a crop or an edit (the image itself is never resampled): `crop` (default), `fitPortrait`, `fitLandscape`, `placePortrait`, `placeLandscape`; a place mode also takes an anchor (`center` by default, `topLeft` … `bottomRight`). Bare, it shows the modes as buttons — a place mode adds a 3×3 anchor grid laid out like the page, and the **✂️ Crop…** button shows only in crop mode. Passed to the CLI as `--page-fit` / `--page-anchor` and written into the saved layout's `pageFit` / `pageAnchor`"
           },
           {
             "verbs": [

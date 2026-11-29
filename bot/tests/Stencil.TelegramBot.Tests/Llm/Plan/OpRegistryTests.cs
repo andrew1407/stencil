@@ -9,7 +9,7 @@ public sealed class OpRegistryTests
 {
     /// <summary>The §2 core ops of the bot's §4 "Available ops" list, per the contract.</summary>
     private static readonly string[] _contractCoreOps =
-        ["crop", "rotate", "filter", "layout", "formula", "page", "blank",
+        ["crop", "rotate", "filter", "layout", "formula", "page", "pageFit", "blank",
          "undo", "redo", "frame", "image", "save"];
 
     /// <summary>The §10 bot profile ops (§13 pin (a)): connect/disconnect plus the bot's carried set.</summary>
@@ -51,6 +51,7 @@ public sealed class OpRegistryTests
             ["layout"] = "array REMOVES every drawn line",
             ["formula"] = "{\"op\":\"formula\",\"enabled\":false} switches formulas OFF",
             ["page"] = "{\"op\":\"page\",\"width\":20,\"height\":30} in centimetres",
+            ["pageFit"] = "It never changes a pixel or an edit",
             ["blank"] = "centimetre dims ride as \"width\"/\"height\" instead of \"format\"",
             ["undo"] = "steps count history entries",
             ["frame"] = "only valid when the current input is a video",

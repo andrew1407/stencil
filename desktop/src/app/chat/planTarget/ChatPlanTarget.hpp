@@ -31,6 +31,7 @@ namespace stencil::gui {
     void setFormula(QChar axis, const QString& expr) override;
     void setFormulasEnabled(bool on) override;
     void setPageFormat(const QString& isoName) override;
+    void setPageFit(const QString& fit, const QString& anchor) override;
     void setPageCustom(double widthCm, double heightCm) override;
     bool newBlank(const QString& color, const QString& isoName, double widthCm,
                   double heightCm, QString* err) override;

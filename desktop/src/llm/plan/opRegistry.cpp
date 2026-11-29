@@ -84,6 +84,7 @@ namespace stencil::llm {
         {OpKind::LAYOUT, "layout", CAP_NONE},
         {OpKind::FORMULA, "formula", CAP_NONE},
         {OpKind::PAGE, "page", CAP_NONE},
+        {OpKind::PAGE_FIT, "pageFit", CAP_NONE},
         {OpKind::BLANK, "blank", CAP_NONE},
         {OpKind::UNDO, "undo", CAP_NONE},
         {OpKind::REDO, "redo", CAP_NONE},

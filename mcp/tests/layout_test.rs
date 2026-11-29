@@ -78,6 +78,8 @@ fn renamed_fields_reach_the_wire_as_camel_case() {
         page_size: Some("custom".into()),
         custom_page_width: Some(10.5),
         custom_page_height: Some(14.8),
+        page_fit: Some("placePortrait".into()),
+        page_anchor: Some("topLeft".into()),
         lines: vec![Line {
             points: vec![Point { x: 0.0, y: 0.0 }],
             color: Some("#ff0000".into()),
@@ -96,6 +98,8 @@ fn renamed_fields_reach_the_wire_as_camel_case() {
     assert_eq!(json["pageSize"], "custom");
     assert_eq!(json["customPageWidth"], 10.5);
     assert_eq!(json["customPageHeight"], 14.8);
+    assert_eq!(json["pageFit"], "placePortrait");
+    assert_eq!(json["pageAnchor"], "topLeft");
     assert!(json.get("filter").is_none(), "legacy `filter` key must not be written");
     let line = &json["lines"][0];
     assert_eq!(line["color"], "#ff0000");
@@ -105,7 +109,7 @@ fn renamed_fields_reach_the_wire_as_camel_case() {
     assert_eq!(line["locked"], true);
     assert_eq!(line["fillColor"], "#00ff00");
     // Nothing snake_case leaked through.
-    for stale in ["image_width", "image_height", "page_size", "custom_page_width", "point_size", "fill_color"] {
+    for stale in ["image_width", "image_height", "page_size", "custom_page_width", "page_fit", "page_anchor", "point_size", "fill_color"] {
         assert!(
             json.get(stale).is_none() && line.get(stale).is_none(),
             "snake_case key `{stale}` leaked onto the wire"
@@ -122,6 +126,8 @@ fn round_trips_through_json() {
         page_size: Some("A4".into()),
         custom_page_width: Some(0.0),
         custom_page_height: None,
+        page_fit: None,
+        page_anchor: None,
         lines: vec![
             bare_line(),
             Line {

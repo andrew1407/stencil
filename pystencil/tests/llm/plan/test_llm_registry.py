@@ -39,7 +39,7 @@ class OpRegistryTest(unittest.TestCase):
 
   # The contract's pystencil profile: the §4/§2 core ops plus the §10 cli-console profile
   # minus accent/reconnect and copy; reset's bullet rides the console block.
-  CORE_OPS = {"crop", "rotate", "filter", "layout", "formula", "page", "blank",
+  CORE_OPS = {"crop", "rotate", "filter", "layout", "formula", "page", "pageFit", "blank",
         "undo", "redo", "frame", "image", "save"}
   CONSOLE_BULLET_OPS = {"connect", "disconnect", "delete", "openUrl", "clear",
              "clearChat", "reset"}
@@ -79,6 +79,7 @@ class OpRegistryTest(unittest.TestCase):
     "layout": 'array REMOVES every drawn line',
     "formula": "switches formulas OFF entirely",
     "page": "in centimetres (one form or the other)",
+    "pageFit": "It never changes a pixel or an edit",
     "blank": 'centimetre dims ride as "width"/"height"',
     "undo": "steps count history entries",
     "redo": '"Undo that" means {"op":"undo"}',

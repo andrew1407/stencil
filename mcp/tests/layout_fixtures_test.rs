@@ -21,7 +21,7 @@ const FIELDS_PATH: &str =
 
 /// Top-level corpus keys mcp's `Layout` can represent at all, in struct order; serde silently
 /// drops the rest. `imageFilter` is the canonical wire key (legacy `filter` is read-only).
-const MCP_VISIBLE_KEYS: [&str; 7] = [
+const MCP_VISIBLE_KEYS: [&str; 9] = [
     "imageWidth",
     "imageHeight",
     "lines",
@@ -29,6 +29,8 @@ const MCP_VISIBLE_KEYS: [&str; 7] = [
     "pageSize",
     "customPageWidth",
     "customPageHeight",
+    "pageFit",
+    "pageAnchor",
 ];
 
 static PAYLOAD: LazyLock<Vec<Value>> = LazyLock::new(|| load("payload.json"));

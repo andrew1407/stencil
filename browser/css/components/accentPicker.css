@@ -50,7 +50,8 @@
     top: calc(100% + 4px);
     z-index: 50;
     margin: 0;
-    padding: 4px;
+    /* --dd-sb-room (menuScrollbar.js) keeps the rows, and a hovered row's 2px nudge, off the thumb. */
+    padding: 4px calc(4px + var(--dd-sb-room, 0px)) 4px 4px;
     list-style: none;
     min-width: 100%;
     max-height: 280px;

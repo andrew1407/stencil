@@ -14,6 +14,7 @@ class QVariantAnimation;
 
 namespace stencil::core {
   struct FormulaContext;
+  struct PageMap;
   struct ProjectMeta;
 }
 
@@ -31,13 +32,20 @@ namespace stencil::gui {
     void onHovered(double imageX, double imageY);
     void showLinesForDrawing();
     void onPageSizeChanged();
+    // Either page-fit combo; the canvas is never stretched, only every page number re-maps.
+    void onPageFitChanged();
+    // The combos to the settings' fit, the anchor and the crop button shown as it asks; no signal.
+    void syncPageFitControls();
+    // Through the combos, as a pick there; an empty or unknown anchor keeps the current one.
+    void applyPageFit(const QString& fit, const QString& anchor);
+    core::PageMap pageMap() const;   // pixel → page (cm) under the current fit
     core::FormulaContext formulaContext() const;
     double currentLineLengthCm() const;
     void stampCanvasMeta(core::ProjectMeta& meta) const;
     void applyUnitToPageInputs();
     void applyUnitToPageCombo();
     void applyUnits(const QString& code);
-    void syncUnitControls();
+    void syncUnitControls();   // the unit switches, then syncPageFitControls
     void zoomIn();
     void zoomOut();
     // On: off. Off: the screen kind.

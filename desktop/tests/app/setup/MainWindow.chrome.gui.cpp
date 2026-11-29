@@ -57,8 +57,9 @@ class MainWindowGuiTest : public QObject {
     win.tools.lineStyle->showPopup();
     QTRY_VERIFY(QApplication::activePopupWidget());
     QWidget* popup = nullptr;
+    // The popup's own window: the editor holds a combo's popup too once its rows are built (the page fit's glyphs).
     for (QWidget* w : QApplication::topLevelWidgets())
-      if (w->isVisible() && w->findChild<QWidget*>("searchComboPopup")) popup = w;
+      if (w != &win && w->isVisible() && w->findChild<QWidget*>("searchComboPopup")) popup = w;
     QVERIFY2(popup, "the themed popup never appeared");
     auto* list = popup->findChild<QListView*>("searchComboList");
     QVERIFY(list);
@@ -71,7 +72,7 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY(QApplication::activePopupWidget());
     QWidget* pagePopup = nullptr;
     for (QWidget* w : QApplication::topLevelWidgets())
-      if (w->isVisible() && w->findChild<QWidget*>("searchComboPopup")) pagePopup = w;
+      if (w != &win && w->isVisible() && w->findChild<QWidget*>("searchComboPopup")) pagePopup = w;
     QVERIFY(pagePopup);
     QVERIFY2(pagePopup->findChild<QLineEdit*>("searchComboSearch"), "page formats lost their search");
     win.units.pageSize->hidePopup();

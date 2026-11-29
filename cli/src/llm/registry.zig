@@ -84,10 +84,10 @@ test "§13 registry: op name set matches the contract's cli-console profile" {
     // Core §2 ops (incl. §2.1 image/save and the history ops) plus the cli-console profile — table order
     // IS prompt order, nothing more, nothing less, and never a forbidden name.
     const expected = [_][]const u8{
-        "crop",    "rotate",     "filter",    "layout", "formula",  "page",    "blank",
-        "undo",    "redo",       "reset",     "frame",  "image",    "save",    "accent",
-        "connect", "disconnect", "reconnect", "delete", "openFile", "openUrl", "copy",
-        "clear",   "clearChat",
+        "crop",   "rotate",  "filter",     "layout",    "formula", "page",     "pageFit",
+        "blank",  "undo",    "redo",       "reset",     "frame",   "image",    "save",
+        "accent", "connect", "disconnect", "reconnect", "delete",  "openFile", "openUrl",
+        "copy",   "clear",   "clearChat",
     };
     try testing.expect(op_registry.len == expected.len);
     try testing.expect(op_registry.len == @typeInfo(std.meta.Tag(Action)).@"enum".field_names.len);
@@ -133,6 +133,7 @@ test "§13 registry: one key semantic phrase per bullet" {
         .{ .op = "layout", .phrase = "array REMOVES every drawn line" },
         .{ .op = "formula", .phrase = "switches formulas OFF entirely" },
         .{ .op = "page", .phrase = "in centimetres (one form or the other)" },
+        .{ .op = "pageFit", .phrase = "It never changes a pixel or an edit" },
         .{ .op = "blank", .phrase = "create a blank page" },
         .{ .op = "undo", .phrase = "step this surface's edit history" },
         .{ .op = "frame", .phrase = "only valid when the current input is a video" },

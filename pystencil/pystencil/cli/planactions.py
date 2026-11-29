@@ -9,6 +9,7 @@ from __future__ import annotations
 import decimal
 
 from .._script import PX_PER_CM
+from .._ffi.pagefit import is_place_fit
 from .._ffi.types import NoneType
 
 # core/parse/lengthTokens.cpp's absolute units: ``value * mul / div`` cm.
@@ -38,6 +39,13 @@ def number_action(name: str, key: str, n: int) -> dict:
 
 def save_action(target: str) -> dict:
   return {"op": "save", "path": target} if target else {"op": "save"}
+
+
+def page_fit_action(fit: str, anchor: str) -> dict:
+  """A ``@fit`` as the registry's ``pageFit``: the anchor rides only a place fit (its ``onlyWith``)."""
+  out = {"op": "pageFit", "fit": fit}
+  if anchor and is_place_fit(fit): out["anchor"] = anchor
+  return out
 
 
 def filter_action(mode: str, tint: str, core) -> dict:
@@ -113,7 +121,8 @@ def _axis_px(tok: str, length: float, base: float) -> (float | NoneType):
 
 def _derived_edge(toks, dims: tuple, x_given: bool, album: bool) -> (float | NoneType):
   """The far edge of the axis a one-axis crop leaves out (core resolveCropRect): it starts at 0
-  and spans the given axis at the page's aspect, the page being the image at PX_PER_CM."""
+  and spans the given axis at the page's aspect, the page being the image at PX_PER_CM. Cut to
+  the image, as ``--script`` cuts the rect it derives: an executor refuses an edge past it."""
   page_w, page_h = dims[0] / PX_PER_CM, dims[1] / PX_PER_CM
   lo, hi = min(page_w, page_h), max(page_w, page_h)
   aspect = 1.0 if lo <= 0.0 or hi <= 0.0 else (hi / lo if album else lo / hi)
@@ -123,7 +132,8 @@ def _derived_edge(toks, dims: tuple, x_given: bool, album: bool) -> (float | Non
   e1 = _axis_px(t1, length, 0.0) if t1 else 0.0
   e2 = _axis_px(t2, length, length) if t2 else length
   if e1 is None or e2 is None: return None
-  return abs(e2 - e1) / aspect if x_given else abs(e2 - e1) * aspect
+  if x_given: return min(abs(e2 - e1) / aspect, float(dims[1]))
+  return min(abs(e2 - e1) * aspect, float(dims[0]))
 
 
 def crop_action(op, dims: (tuple | NoneType)) -> dict:

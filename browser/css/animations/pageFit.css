@@ -1,0 +1,42 @@
+/* The page-fit modes' and anchors' icons (js/ui/pageFit/icons.js): hovering a row or the trigger plays its
+   glyph, and customSelect.js's .mm-play plays a freshly picked one once. Transform / dashoffset only. */
+.pf-icon { display: inline-block; width: 16px; height: 16px; flex: none; color: currentColor; overflow: visible; }
+.accent-dd-opt .pf-icon { width: 20px; height: 20px; stroke-width: 1.2; }
+.pf-inner { transform-box: view-box; }
+/* Crop: the eight dashes hide, then draw one after another clockwise from the top-left, 0.55s in all. */
+.accent-dd-opt:hover .pf-dash, .accent-dd-trigger:hover .pf-dash, .mm-play .pf-dash {
+    animation: pfDash 0.07s linear calc(var(--i) * 0.068s) both;
+}
+@keyframes pfDash { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* Fit: the two arrows draw outward from the centre, then their heads show. */
+.pf-shaft { stroke-dashoffset: 0; }
+.accent-dd-opt:hover .pf-shaft, .accent-dd-trigger:hover .pf-shaft, .mm-play .pf-shaft { animation: pfShaft 0.35s ease-out both; }
+@keyframes pfShaft { from { stroke-dashoffset: 3.6; } to { stroke-dashoffset: 0; } }
+.accent-dd-opt:hover .pf-head, .accent-dd-trigger:hover .pf-head, .mm-play .pf-head { animation: pfHead 0.45s ease-out both; }
+@keyframes pfHead { 0%, 65% { opacity: 0; } 100% { opacity: 1; } }
+/* Place, and the centre anchor: the inner square shakes left and right, three cycles, back to rest;
+   the anchors play 1.5× slower than the modes. */
+.accent-dd-opt:hover .pf-place .pf-inner, .accent-dd-trigger:hover .pf-place .pf-inner,
+.mm-play.pf-place .pf-inner { animation: pfShake 0.6s ease-in-out both; }
+.accent-dd-opt:hover .pf-a-center .pf-inner, .accent-dd-trigger:hover .pf-a-center .pf-inner,
+.mm-play.pf-a-center .pf-inner { animation: pfShake 0.9s ease-in-out both; }
+@keyframes pfShake {
+    0%, 100%      { transform: none; }
+    16.7%, 50%, 83.3% { transform: translateX(-1.2px); }
+    33.3%, 66.7%  { transform: translateX(1.2px); }
+}
+/* Every other anchor: the inner square travels from the centre (5.5, 5.5) to where it rests. */
+.pf-a-topLeft { --pf-dx: 2px; --pf-dy: 2px; }
+.pf-a-topCenter { --pf-dx: 0px; --pf-dy: 2px; }
+.pf-a-topRight { --pf-dx: -2px; --pf-dy: 2px; }
+.pf-a-leftCenter { --pf-dx: 2px; --pf-dy: 0px; }
+.pf-a-rightCenter { --pf-dx: -2px; --pf-dy: 0px; }
+.pf-a-bottomLeft { --pf-dx: 2px; --pf-dy: -2px; }
+.pf-a-bottomCenter { --pf-dx: 0px; --pf-dy: -2px; }
+.pf-a-bottomRight { --pf-dx: -2px; --pf-dy: -2px; }
+.accent-dd-opt:hover .pf-anchor:not(.pf-a-center) .pf-inner, .accent-dd-trigger:hover .pf-anchor:not(.pf-a-center) .pf-inner,
+.mm-play.pf-anchor:not(.pf-a-center) .pf-inner { animation: pfAnchor 0.675s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes pfAnchor { from { transform: translate(var(--pf-dx), var(--pf-dy)); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .pf-icon * { animation: none !important; }
+}

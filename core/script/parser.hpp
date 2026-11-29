@@ -18,6 +18,7 @@ namespace stencil::core::script {
     FRAME,
     UNDO,
     REDO,
+    FIT,
     CROP,
     FILTER,
     LINE,
@@ -31,7 +32,7 @@ namespace stencil::core::script {
   };
 
   // In the order the JS twin's DIRECTIVES lists them — stc.tmLanguage.json asserts against it.
-  inline constexpr std::array<DirectiveWord, 12> DIRECTIVE_WORDS = {{
+  inline constexpr std::array<DirectiveWord, 13> DIRECTIVE_WORDS = {{
       {"source", Directive::SOURCE},
       {"stencil", Directive::STENCIL},
       {"use", Directive::USE},
@@ -44,6 +45,7 @@ namespace stencil::core::script {
       {"frame", Directive::FRAME},
       {"undo", Directive::UNDO},
       {"redo", Directive::REDO},
+      {"fit", Directive::FIT},
   }};
 
   inline bool isEditDirective(Directive d) {

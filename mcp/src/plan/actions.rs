@@ -44,15 +44,16 @@ fn need_u32(op: &str, key: &str, value: Option<&Value>) -> Result<u32, OpPlanErr
         .ok_or_else(|| fail(op, format!("\"{key}\" is out of range")))
 }
 
+/// The registry's `onlyWith` keeps `anchor` beside a `place*` fit; absent keeps the current one.
+fn page_fit(op: &str, v: &JsonObject) -> Result<Action, OpPlanError> {
+    Ok(Action::PageFit { fit: need(op, "fit", owned(v, "fit"))?, anchor: owned(v, "anchor") })
+}
+
 pub(super) fn lower(v: &JsonObject) -> Result<Action, OpPlanError> {
     let op = str_of(v, "op").unwrap_or_default();
     Ok(match op {
         "crop" => {
-            let spec = v
-                .get("spec")
-                .and_then(Value::as_object)
-                .cloned()
-                .unwrap_or_default();
+            let spec = v.get("spec").and_then(Value::as_object).cloned().unwrap_or_default();
             Action::Crop {
                 x1: owned(&spec, "x1"),
                 x2: owned(&spec, "x2"),
@@ -114,6 +115,7 @@ pub(super) fn lower(v: &JsonObject) -> Result<Action, OpPlanError> {
                 },
             },
         },
+        "pageFit" => page_fit(op, v)?,
         "blank" => Action::Blank {
             color: need(op, "color", owned(v, "color"))?,
             format: owned(v, "format"),

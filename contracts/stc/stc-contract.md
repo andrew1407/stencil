@@ -74,6 +74,7 @@ a **file**. Resolving them — fetching, listing, globbing — is the adapter's 
 | `@line (x,y) (x,y) …` | a polyline through two or more points |
 | `@rect (x,y) (x,y) …` | a closed shape; exactly two points are opposite corners |
 | `@layout <path\|url> [combine\|replace]` | draw a layout JSON, combining by default |
+| `@fit <mode> [anchor]` | how the pixels map onto the page (below) |
 | `@frame <n>` | pick a video frame, and start a fresh set of edits |
 | `@save [target]` | write the result (below) |
 | `@undo [selectors…]` / `@redo [n]` | see §7 |
@@ -81,6 +82,17 @@ a **file**. Resolving them — fetching, listing, globbing — is the adapter's 
 **Crop insets.** One value insets all four sides; two inset x then y; four are read
 `x1 y1 x2 y2`. A leading `-` on a united value measures from the far edge, so an inset of
 `10%` becomes `x1=10% x2=-10%`. Mixing the key form and the positional form is an error.
+
+**`@fit`.** A mode from `PAGE_FIT` in `common/config/constants.json` — `crop` (the default: each
+axis stretched onto the page, which turns landscape for a wide picture), `fitPortrait` /
+`fitLandscape` (each axis stretched onto a page of that orientation) or `placePortrait` /
+`placeLandscape` (the aspect kept, the whole picture inside a page of that orientation) — and,
+for a place mode, an anchor: `center`, `bottomLeft`, `bottomRight`, `topLeft`, `topRight`,
+`bottomCenter`, `topCenter`, `leftCenter` or `rightCenter`. Both are case-insensitive; without
+an anchor the current one is kept. It changes the page readouts only — the page
+coordinates, lengths and labels a surface reports — never an edit: a `cm`, `mm` or `in` length
+or crop edge resolves the same under every fit, and no pixel moves. It is not an edit (§7):
+`@undo` never counts it. Page coordinates are measured from the page's top-left in every mode.
 
 **`@save` targets.** Bare, the CLI writes `<source-dir>/<base>-stencil.<ext>`; a directory
 gets `<dir>/<base>-stencil.<ext>`; a bare name gets `<name>.<ext>` with the extension inferred
@@ -193,6 +205,7 @@ Every diagnostic carries a stable code, which is what the fixtures and the edito
 | `E_CROP_ARITY` | error | an inset list that is not 1, 2 or 4 values |
 | `E_CROP_UNKNOWN_KEY` | error | a crop key outside `x1 x2 y1 y2 aspect` |
 | `E_UNKNOWN_FILTER` | error | `@filter` names neither a mode nor a colour |
+| `E_UNKNOWN_FIT` | error | `@fit` names no page fit, or its anchor no page anchor |
 | `E_DUP_LINE_COLOR` | error | two stroke colours in one `@use line` |
 | `E_LINE_NEEDS_POINTS` | error | a shape with fewer than two points |
 | `E_FRAME_OUTSIDE_SOURCE` | error | `@frame` in the project block |
@@ -303,6 +316,7 @@ host holds at that moment) and `nums` (plain numbers). `RECT` is a `LINE` with `
 | `SAVE` (7) | target | — | — |
 | `UNDO` (8) | — | — | steps |
 | `REDO` (9) | reserved: §7 resolves every `@redo`, so the lowerer never emits one | | |
+| `FIT` (10) | mode, anchor (`""` keeps the current one) | — | — |
 
 `scriptOpResolve` writes, per kind:
 

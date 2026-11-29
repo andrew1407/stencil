@@ -109,18 +109,16 @@ public static partial class Keyboards
         return new InlineKeyboardMarkup(rows);
     }
 
-    public static InlineKeyboardMarkup EditSubmenu() =>
-        new(new[]
+    // The editors' rule: Crop… only while the page fit is crop (null).
+    public static InlineKeyboardMarkup EditSubmenu(string? pageFit = null)
+    {
+        List<InlineKeyboardButton> turns = [BotStrings.Button("flip"), BotStrings.Button("rotatePlus90"), BotStrings.Button("rotateMinus90")];
+        if (pageFit is null)
         {
-            new[]
-            {
-                BotStrings.Button("flip"),
-                BotStrings.Button("rotatePlus90"),
-                BotStrings.Button("rotateMinus90"),
-                BotStrings.Button("crop"),
-            },
-            backRow(),
-        });
+            turns.Add(BotStrings.Button("crop"));
+        }
+        return new(new[] { turns.ToArray(), new[] { BotStrings.Button("pageFit") }, backRow() });
+    }
 
     public static InlineKeyboardMarkup FilterSubmenu() =>
         new(new[]

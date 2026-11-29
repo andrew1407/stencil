@@ -45,7 +45,7 @@ forbids `Telegram.Bot`, `System.Net.Http`, `System.Diagnostics.Process` and
 
 | Path | Holds | Rule |
 |---|---|---|
-| `Domain/Editing/`, `Domain/Layout/` | `EditState`, `HistoryStack<T>`, crop resolution, the render request and result; `StencilLayout`, the CLI `--layout` shape | value objects, no I/O |
+| `Domain/Editing/`, `Domain/Layout/` | `EditState`, `HistoryStack<T>`, crop resolution, `PageFits` (the embedded `PAGE_FIT` table), the render request and result; `StencilLayout`, the CLI `--layout` shape | value objects, no I/O |
 | `Domain/Project/`, `Domain/Projects/` | `StencilProject` (the `.stencil` bundle) and the server's project records | shaped by the `.stencil` format and `server/internal/protocol` |
 | `Domain/Llm/` (+ `Wire/`) | the op-plan and chat types; under `Wire/`, `ILlmClient` and the provider request and reply | the contract's types; no wire format |
 | `Domain/Sessions/` | `UserSession`, its server connections and pending inputs | one JSON value per user; paths, never bytes |
@@ -88,7 +88,7 @@ classDiagram
 | Entity | What it is | Owned by / lifetime | Relates to |
 |---|---|---|---|
 | `UserSession` | Everything the bot remembers about one user: base image, edits, history, connections, the active project | `ISessionStore`; until `/drop` or a reset | `EditState`, `ServerConnectionInfo`, `ProjectRecord` |
-| `EditState` | Editing intent, not pixels: crop, quarter-turns, filter, page format, formulas, the drawn layout and the pen | `UserSession.Edits`; replaced immutably on every edit | `StencilLayout`; replayed into an `EditRequest` |
+| `EditState` | Editing intent, not pixels: crop, quarter-turns, filter, page format and page fit, formulas, the drawn layout and the pen | `UserSession.Edits`; replaced immutably on every edit | `StencilLayout`; replayed into an `EditRequest` |
 | `HistoryStack<T>` | Two bounded lists; every step returns a new stack plus the snapshot to apply | projected from `EditHistory`/`EditRedo` per call | `EditState` |
 | `StencilLayout` | The JSON the CLI's `--layout` consumes, in image pixels | `EditState.Layout`; written to a workspace file per render | `LayoutLine` |
 | `LayoutLine` | One polyline with color, thickness, point size, style and fill | inside a `StencilLayout` or a `LayoutAction` | `LayoutPoint` |

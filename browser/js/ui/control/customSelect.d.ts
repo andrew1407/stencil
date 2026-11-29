@@ -4,6 +4,8 @@ export interface EnhanceSelectOptions {
   icons?: ((value: string) => string) | null;
   /** A canvas-only hover repaint; only a real pick commits, through the native `change`. */
   preview?: ((value: string) => void) | null;
+  /** Lift the 280px menu cap so a short fixed list shows every row (the window still bounds it). */
+  fitRows?: boolean;
 }
 
 /** Overlays a native <select> with a themed dropdown; the native element stays the source of truth. */

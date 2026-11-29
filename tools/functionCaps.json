@@ -142,7 +142,6 @@
     "cli/src/project/cli.zig#runWith": 106,
     "cli/src/scrape/html.zig#parseMedia": 129,
     "cli/src/scrape/run.zig#runImpl": 164,
-    "cli/src/server/payload.zig#buildLayout": 83,
     "core/opplan/planSchema.cpp#Schema::load": 85,
     "core/opplan/planSchemaCheck.cpp#Schema::validate": 88,
     "core/script/crop.cpp#argsCrop": 106,

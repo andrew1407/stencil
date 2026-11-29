@@ -65,6 +65,7 @@ namespace stencil::gui {
     const int idx = w.units.pageSize->findData(isoName);
     if (idx >= 0) w.units.pageSize->setCurrentIndex(idx);  // fires onPageSizeChanged
   }
+  void ChatPlanTarget::setPageFit(const QString& fit, const QString& anchor) { w.parts.view.applyPageFit(fit, anchor); }
   // §2 page custom dims: the SAME controls the toolbar drives.
   void ChatPlanTarget::setPageCustom(double widthCm, double heightCm) {
     const double f = w.unitFormat().factor;

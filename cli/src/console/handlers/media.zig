@@ -115,6 +115,8 @@ pub fn doBlank(session: *Session, arg: []const u8) !void {
     const prev_custom = std.ascii.eqlIgnoreCase(session.page_size, "custom");
     const prev_w = session.custom_page_w;
     const prev_h = session.custom_page_h;
+    const prev_fit = session.page_fit;
+    const prev_anchor = session.page_anchor;
     // A bare size (no format, no dims) defaults to the session's picked page format (set via
     // /format or a fetched layout).
     var custom_w: f64 = 0;
@@ -134,6 +136,8 @@ pub fn doBlank(session: *Session, arg: []const u8) !void {
     }
     const img = try pipeline.acquireBlank(session.gpa, blank);
     try session.loadImage(img, "blank", true, .png, null);
+    session.page_fit = prev_fit; // the fit is a page pick too: the blank keeps it
+    session.page_anchor = prev_anchor;
     // Keep the page the blank was created on as the session's pick; explicit dims size the
     // blank but keep the previous /format (matching the Telegram bot's session PageFormat).
     if (blank.page) |p| {

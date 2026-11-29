@@ -2,6 +2,7 @@
 // directions. `c` is the ProjectTransferController.
 import { PROJECT_ACTION } from '../../worker/messages.js';
 import { buildLayoutPayload, normalizeCropRect } from '../layout.js';
+import { normalizePageFit, normalizePageAnchor } from '../parse/pageFit.js';
 import { buildExternalLaunchUrl } from '../launch/deepLink.js';
 import { requireConnection, createRemoteProject, saveRemoteProject } from '../../net/remoteSync.js';
 import { keptSource, storedSource } from './store/projectSources.js';
@@ -53,6 +54,8 @@ export async function createServerFromLocal(c, id, address, name = null) {
       pageSize: layout.pageSize,
       customPageWidth: layout.customPageWidth,
       customPageHeight: layout.customPageHeight,
+      pageFit: layout.pageFit,
+      pageAnchor: layout.pageAnchor,
       allowFormulas: layout.allowFormulas,
       formulaX: layout.formulaX,
       formulaY: layout.formulaY,
@@ -175,6 +178,8 @@ export async function importServerProjectToLocal(c, meta, { removeFromServer = f
       pageSize: sl.pageSize || 'A3',
       customPageWidth: sl.customPageWidth || 21,
       customPageHeight: sl.customPageHeight || 29.7,
+      pageFit: normalizePageFit(sl.pageFit),
+      pageAnchor: normalizePageAnchor(sl.pageAnchor),
       allowFormulas: !!sl.allowFormulas,
       formulaX: sl.formulaX || '',
       formulaY: sl.formulaY || '',

@@ -3,6 +3,7 @@
 //! pixels and where output lands.
 pub const load = @import("script/load.zig");
 pub const decode = @import("script/decode.zig");
+pub const fit = @import("script/fit.zig");
 pub const check = @import("script/check.zig");
 pub const emit = @import("script/emit.zig");
 pub const sources = @import("script/sources.zig");
@@ -14,6 +15,7 @@ pub const run = @import("script/run.zig");
 test {
     _ = load;
     _ = decode;
+    _ = fit;
     _ = check;
     _ = emit;
     _ = sources;

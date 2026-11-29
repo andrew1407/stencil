@@ -77,11 +77,10 @@ namespace stencil::llm::exec {
         }
         case OpKind::PAGE:
           // §2: format OR custom cm dims (exactly one — the parser enforced it).
-          if (a.widthCm > 0)
-            target.setPageCustom(a.widthCm, a.heightCm);
-          else
-            target.setPageFormat(a.format.toUpper());
+          if (a.widthCm > 0) target.setPageCustom(a.widthCm, a.heightCm);
+          else target.setPageFormat(a.format.toUpper());
           return true;
+        case OpKind::PAGE_FIT: target.setPageFit(a.pageFit, a.pageAnchor); return true;   // readouts only, never an edit
         case OpKind::BLANK: {
           if (!target.newBlank(a.color, a.format.toUpper(), a.widthCm, a.heightCm, err))
             return false;

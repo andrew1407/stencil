@@ -53,6 +53,7 @@ async fn the_edit_schema_exposes_layout_frame_and_hides_the_sandbox_and_the_toke
     let edit = tools.iter().find(|t| t["name"] == "stencil_edit").unwrap();
     let properties = edit["inputSchema"]["properties"].as_object().unwrap();
     assert!(properties.contains_key("layout_frame"));
+    assert!(properties.contains_key("page_fit") && properties.contains_key("page_anchor"));
     assert!(!properties.contains_key("confine_root") && !properties.contains_key("token"));
 }
 

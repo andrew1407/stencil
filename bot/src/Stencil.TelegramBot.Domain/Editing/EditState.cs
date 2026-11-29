@@ -28,6 +28,12 @@ public sealed record EditState
 
     public double? CustomPageHeight { get; init; }
 
+    // A canonical PageFits mode; null is the default, crop.
+    public string? PageFit { get; init; }
+
+    // A canonical PageFits anchor, read only by the place modes; null is the default, center.
+    public string? PageAnchor { get; init; }
+
     // Metadata, like the browser's: never changes the raster, rides the saved layout for other surfaces.
     public string? FormulaX { get; init; }
 
@@ -58,5 +64,6 @@ public sealed record EditState
 
     // A bare original: the pen alone doesn't count as an edit.
     public bool IsEmpty =>
-        CropSpec is null && !Album && Rotate == 0 && !Flip && Filter is null && PageFormat is null && LineCount == 0;
+        CropSpec is null && !Album && Rotate == 0 && !Flip && Filter is null && PageFormat is null && PageFit is null
+        && LineCount == 0;
 }

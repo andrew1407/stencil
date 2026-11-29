@@ -22,9 +22,10 @@ namespace stencil::gui {
   // One typed line: the table lookup, then its handler; an unknown word is an error line.
   void runConsoleLine(ConsoleContext& ctx, const QString& line, support::ConsoleDone done);
 
-  // The two halves of the table (consoleCommandsEdit.cpp, consoleCommandsNet.cpp).
+  // The parts of the table (consoleCommandsEdit.cpp, consoleCommandsNet.cpp, ConsoleHostPageFit.cpp).
   void registerEditCommands(QHash<QString, ConsoleHandler>& table);
   void registerSessionCommands(QHash<QString, ConsoleHandler>& table);
+  void registerFitCommand(QHash<QString, ConsoleHandler>& table);
 
   // "no image loaded — …" when the flow needs a picture and there is none.
   bool needImage(ConsoleContext& ctx, const support::ConsoleDone& done);

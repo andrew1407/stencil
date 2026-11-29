@@ -21,6 +21,14 @@ int stencil_cli_namedPageSize(const char* name, double* wcm, double* hcm);
 /* Space-separated page-format names in A/B/C-series order, no "custom". */
 const char* stencil_cli_pageFormats(void);
 
+/* Page cm under a PAGE_FIT mode name ("crop" when unknown); "custom" reads custom*. */
+void stencil_cli_pageFitDimensions(const char* name, int canvasW, int canvasH, double customW,
+                                   double customH, const char* fit, double* outW, double* outH);
+
+/* Pixel -> page map out[4] = {sx, sy, ox, oy}: page cm = o + s * pixel. */
+void stencil_cli_pageMapping(double dimW, double dimH, int canvasW, int canvasH,
+                             const char* fit, const char* anchor, double* out);
+
 /* Page (cm) rendered at `dpi` (CSS 96 default). */
 void stencil_cli_defaultBlankSizePx(double pageWcm, double pageHcm, double dpi,
                                     int* outW, int* outH);

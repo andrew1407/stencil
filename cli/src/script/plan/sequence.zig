@@ -188,6 +188,11 @@ pub fn build(
                 seq.restart(dims); // --script decodes the frame afresh: the marks and edits go
             },
             .crop => try seq.crop(try crop_action.cropAction(a, script, i, seq.dims), if (edit) |e| e.crop else null),
+            // A page pick, no edit: an @undo walks past it, as it walks past a save.
+            .fit => if (edit) |e| {
+                try seq.flush();
+                try seq.push(try actions.pageFitAction(a, e.fit));
+            },
             .filter => try seq.edit(&.{try actions.filterAction(a, edit.?.filter)}),
             // A shape with nothing to resolve against is dropped, but stays an edit an @undo counts.
             .line, .rect => if (seq.dims != null and edit != null) try seq.shape(i, edit.?.shape) else try seq.edit(&.{}),
