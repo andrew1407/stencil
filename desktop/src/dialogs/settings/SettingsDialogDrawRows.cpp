@@ -1,4 +1,7 @@
-// The drawing sections: the defaults new lines take, hold-to-draw, and the highlight rings.
+// The drawing sections: the defaults new lines take, hold-to-draw, the highlight rings, then Top menu look.
+#include "ToolbarLookDialog.hpp"
+#include "../../support/modal/modalReveal.hpp"
+#include "../../support/modal/modalChrome.hpp"
 #include "SettingsDialog.hpp"
 #include "../../support/control/lineLimits.hpp"
 #include "defaultVisuals.hpp"
@@ -70,6 +73,27 @@ namespace stencil::gui {
     addWell(r, focusRing, focusRingHex, "Focused/clicked point ring — click to change",
          "Point focus ring color", defaultVisuals::table().focusRing);
     addRow(r, tr("Point focus ring"), focusRing);
+    buildToolbarLookRow(r, current);
+  }
+
+  // Its own window over this one; Save there applies live like every other row (browser vs-toolbar-look).
+  void SettingsDialog::buildToolbarLookRow(Rows& r, const Settings& current) {
+    toolbarLayoutJson = current.toolbarLayout;
+    addSection(r, tr("Top menu"));
+    auto* edit = new QPushButton(tr("Edit…"), r.host);
+    edit->setObjectName(QStringLiteral("toolbarLookEdit"));
+    makeModalCta(edit, "pencil");
+    edit->setAutoDefault(false);
+    edit->setToolTip(tr("Reorder, rename, leave out or regroup the sections and icons of the top menu"));
+    addRow(r, tr("Top menu look"), edit, /*column=*/false);
+    groups.last().rows.last().second->setProperty("listEnd", true);   // the list's last row: no rule of its own
+    connect(edit, &QPushButton::clicked, this, [this, edit] {
+      ToolbarLookDialog dlg(toolbarLayoutJson, this);
+      support::revealDialog(dlg, edit);
+      if (dlg.exec() != QDialog::Accepted) return;
+      toolbarLayoutJson = dlg.result();
+      applyLive();
+    });
   }
 
 }

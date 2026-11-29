@@ -84,6 +84,7 @@ namespace stencil::gui {
     s.notifyChannel = notifyChannel->currentData().toString();
     s.pairAccess = pairAccess->currentData().toString();
     s.fsEdgeReveal = fsEdgeReveal->isChecked();
+    s.toolbarLayout = toolbarLayoutJson;
     if (menuBarPlace) s.nativeMenuBar = menuBarPlace->currentData().toString() == QLatin1String("system");
   }
 }

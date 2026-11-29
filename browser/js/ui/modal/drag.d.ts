@@ -14,6 +14,9 @@ export declare function placeOffset(
   margin?: number,
 ): { dx: number; dy: number };
 
+/** Scrolls the box and everything in it back to its start, a textarea or editable aside; shown boxes only. */
+export declare function scrollToStart(box: Element | null): void;
+
 export interface ModalDrag {
   /** Drops the offset (called on every open). */
   reset(): void;

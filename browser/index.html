@@ -48,6 +48,7 @@
   <link rel="stylesheet" href="css/components/settings/settings.css">
   <link rel="stylesheet" href="css/components/settings/modal.css">
   <link rel="stylesheet" href="css/components/settings/about.css">
+  <link rel="stylesheet" href="css/components/settings/toolbarLook.css">
   <link rel="stylesheet" href="css/components/chat/layering.css">
   <link rel="stylesheet" href="css/components/modalShell.css">
   <link rel="stylesheet" href="css/components/scriptEditor.css">
@@ -180,6 +181,7 @@
   <link rel="modulepreload" href="js/ui/modal/copyProjectModal.js">
   <link rel="modulepreload" href="js/ui/console/modal.js">
   <link rel="modulepreload" href="js/ui/pair/modal.js">
+  <link rel="modulepreload" href="js/ui/toolbarLook/modal.js">
   <link rel="modulepreload" href="js/core/line/editOps.js">
   <link rel="modulepreload" href="js/ui/panel/unitDisplay.js">
   <link rel="modulepreload" href="js/ui/panel/selectionPanel.js">
@@ -302,7 +304,6 @@
   <link rel="modulepreload" href="js/ui/control/dropdownMenu.js">
   <link rel="modulepreload" href="js/ui/panel/lines/events.js">
   <link rel="modulepreload" href="js/ui/fullscreen/selectionBar.js">
-  <link rel="modulepreload" href="js/ui/bindings/controls/toolbarDrags.js">
   <link rel="modulepreload" href="js/ui/fullscreen/button.js">
   <link rel="modulepreload" href="js/ui/fullscreen/screen.js">
   <link rel="modulepreload" href="js/ui/icons.js">
@@ -409,6 +410,10 @@
   <link rel="modulepreload" href="js/net/pair/rtc/turnLogin.js">
   <link rel="modulepreload" href="js/core/settings/pairAccess.js">
   <link rel="modulepreload" href="js/net/pair/rtc/tabs.js">
+  <link rel="modulepreload" href="js/ui/toolbarLook/markup.js">
+  <link rel="modulepreload" href="js/ui/toolbarLook/board.js">
+  <link rel="modulepreload" href="js/ui/toolbar/arrange.js">
+  <link rel="modulepreload" href="js/core/settings/toolbarLayout.js">
   <link rel="modulepreload" href="js/core/pointer/canvasCoords.js">
   <link rel="modulepreload" href="js/core/parse/pageMetrics.js">
   <link rel="modulepreload" href="js/core/layout.js">
@@ -549,15 +554,11 @@
   <link rel="modulepreload" href="js/core/zoom/animation.js">
   <link rel="modulepreload" href="js/utils/viewportMetrics.js">
   <link rel="modulepreload" href="js/utils/zoomOverlay.js">
+  <link rel="modulepreload" href="js/ui/bindings/controls/toolbarDrags.js">
   <link rel="modulepreload" href="js/ui/drag/iconDrag.js">
   <link rel="modulepreload" href="js/core/settings/fsReveal.js">
   <link rel="modulepreload" href="js/ui/panel/lines/swatchPicker.js">
   <link rel="modulepreload" href="js/ui/panel/lines/numEdit.js">
-  <link rel="modulepreload" href="js/ui/drag/canvasDrop.js">
-  <link rel="modulepreload" href="js/ui/drag/chatDrag.js">
-  <link rel="modulepreload" href="js/ui/drag/modalDrag.js">
-  <link rel="modulepreload" href="js/ui/drag/zoomDrag.js">
-  <link rel="modulepreload" href="js/ui/drag/themeLens.js">
   <link rel="modulepreload" href="js/ui/toolbar/separators.js">
   <link rel="modulepreload" href="js/ui/visuals/voiceToggle.js">
   <link rel="modulepreload" href="js/ui/logo/accent.js">
@@ -625,6 +626,7 @@
   <link rel="modulepreload" href="js/ui/pair/copyText.js">
   <link rel="modulepreload" href="js/core/randomId.js">
   <link rel="modulepreload" href="js/net/pair/deviceName.js">
+  <link rel="modulepreload" href="js/ui/toolbarLook/boardDrag.js">
   <link rel="modulepreload" href="js/core/draw/baseLayer.js">
   <link rel="modulepreload" href="js/core/image/filterCanvas.js">
   <link rel="modulepreload" href="js/core/draw/stageLayers.js">
@@ -668,6 +670,7 @@
   <link rel="modulepreload" href="js/ui/bindings/controls/projectNameCopy.js">
   <link rel="modulepreload" href="js/ui/bindings/controls/projectNameField.js">
   <link rel="modulepreload" href="js/ui/bindings/viewport/holdZoom.js">
+  <link rel="modulepreload" href="js/ui/drag/themeLens.js">
   <link rel="modulepreload" href="js/ui/bindings/keys/hotkeyActions.js">
   <link rel="modulepreload" href="js/ui/bindings/keys/hotkeyRules.js">
   <link rel="modulepreload" href="js/core/pointer/dropKind.js">
@@ -703,8 +706,10 @@
   <link rel="modulepreload" href="js/ui/skin/rules.js">
   <link rel="modulepreload" href="js/ui/logo/stageCloud.js">
   <link rel="modulepreload" href="js/ui/modal/drag.js">
-  <link rel="modulepreload" href="js/ui/chat/dockZones.js">
-  <link rel="modulepreload" href="js/ui/accent/themeCopy.js">
+  <link rel="modulepreload" href="js/ui/drag/canvasDrop.js">
+  <link rel="modulepreload" href="js/ui/drag/chatDrag.js">
+  <link rel="modulepreload" href="js/ui/drag/modalDrag.js">
+  <link rel="modulepreload" href="js/ui/drag/zoomDrag.js">
   <link rel="modulepreload" href="js/ui/logo/accentMenu.js">
   <link rel="modulepreload" href="js/ui/drag/logoTargets.js">
   <link rel="modulepreload" href="js/ui/tip/tooltipHover.js">
@@ -717,9 +722,11 @@
   <link rel="modulepreload" href="js/ui/canvas/mediaCors.js">
   <link rel="modulepreload" href="js/llm/plan/opPlan.js">
   <link rel="modulepreload" href="js/ui/chat/leave.js">
+  <link rel="modulepreload" href="js/ui/chat/dockZones.js">
   <link rel="modulepreload" href="js/core/script/types.js">
   <link rel="modulepreload" href="js/console/shell/handlersEdit.js">
   <link rel="modulepreload" href="js/console/shell/handlersSession.js">
+  <link rel="modulepreload" href="js/ui/toolbarLook/boardSlot.js">
   <link rel="modulepreload" href="js/core/image/filterPixels.js">
   <link rel="modulepreload" href="js/core/storage/quotaWriter.js">
   <link rel="modulepreload" href="js/core/storage/quotaConfirm.js">
@@ -731,6 +738,7 @@
   <link rel="modulepreload" href="js/core/project/copy/local.js">
   <link rel="modulepreload" href="js/core/project/copy/server.js">
   <link rel="modulepreload" href="js/core/project/copy/open.js">
+  <link rel="modulepreload" href="js/ui/accent/themeCopy.js">
   <link rel="modulepreload" href="js/core/draw/chainBreak.js">
   <link rel="modulepreload" href="js/ui/dust/grain.js">
   <link rel="modulepreload" href="js/net/redial.js">

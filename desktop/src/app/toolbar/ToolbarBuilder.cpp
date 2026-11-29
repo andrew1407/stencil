@@ -44,6 +44,9 @@ namespace stencil::gui {
     w.parts.theme.styleDangerToolButtons();
     w.parts.theme.installThemeLens();
     buildIconDrags();
+    for (QToolButton* b : w.tools.imageSection->findChildren<QToolButton*>())   // kept wherever Top menu look moves it
+      if (b != w.tools.openImageBtn) b->setProperty(NEEDS_IMAGE_PROPERTY, true);
+    arrangeSavedToolbar();   // Visuals ▸ Top menu look, once every control exists
   }
 
   // The browser's #formula-inputs (toolbar.js), inside the Formula section so they share the

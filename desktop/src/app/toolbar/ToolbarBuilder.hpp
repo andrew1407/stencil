@@ -1,7 +1,10 @@
 #pragma once
+#include <QHash>
 #include <QList>
 #include <QString>
 #include <functional>
+
+#include "toolbarLayout.hpp"
 
 class QAction;
 class QHBoxLayout;
@@ -46,6 +49,13 @@ namespace stencil::gui {
     void buildIconDrags();
 
     bool sectionButtonVisible(QAction* act, QToolButton* btn) const;
+
+    // Visuals ▸ Top menu look (ToolbarBuilderArrange.cpp; browser ui/toolbar/arrange.js): the real widgets
+    // move, an excluded one waits in a hidden holder. Each item's widgets in moving order; null where not built.
+    QHash<QString, QList<QWidget*>> toolbarItemWidgets() const;
+    void arrangeToolbar(const support::ToolbarLayout& layout);
+    // The stored layout, when it differs from the one last laid out; an untouched toolbar is left exactly as built.
+    void arrangeSavedToolbar();
 
    private:
     MainWindow& w;

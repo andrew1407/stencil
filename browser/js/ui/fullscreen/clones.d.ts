@@ -15,3 +15,8 @@ export declare function populateFsPoints(fsPointsPanel: HTMLElement, wire?: ((co
 
 /** Re-runs `refresh` at most once a frame while `isOn()`, after any row change under `body` (both coordinate-panel tabs). */
 export declare const followCoordBody: (body: Element | null, isOn: () => boolean, refresh: () => void) => void;
+
+/** The strip's whole copy: controls, icon drags and the fullscreen menu's twin. */
+export declare const copyFsControls: (app: unknown, fsControlsPanel: HTMLElement, fsMenu?: { wireCopyIn(root: Element): void } | null) => void;
+/** Re-copies the strip after a Top menu look is saved while `isOn()`; returns the unsubscribe. */
+export declare const recopyOnToolbarLayout: (isOn: () => boolean, copy: () => void) => () => void;

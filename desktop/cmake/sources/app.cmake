@@ -58,6 +58,7 @@ set(STENCIL_GUI_SOURCES
   src/app/toolbar/ToolbarBuilderPage.cpp
   src/app/toolbar/ToolbarBuilderStyle.cpp
   src/app/toolbar/ToolbarBuilderView.cpp
+  src/app/toolbar/ToolbarBuilderArrange.cpp
   src/app/drag/ToolbarBuilderDrags.cpp
   src/app/drag/toolbarDrags.cpp
   src/app/drag/toolbarDragsZoom.cpp

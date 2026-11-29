@@ -37,5 +37,7 @@ namespace stencil::gui {
   // 9px separator the canvas sits 16px off the panel, as the browser's 4 + 8 + 4. Collapsed,
   // updatePanelReopenButton swaps in CANVAS_RIGHT_MARGIN_COLLAPSED.
   inline constexpr int CENTRAL_SIDE_MARGIN = 7;
+  // A tool button shown only with an image (browser #image-actions), wherever Top menu look puts it.
+  inline constexpr const char* NEEDS_IMAGE_PROPERTY = "needsImage";
 
 }  // namespace stencil::gui

@@ -1872,6 +1872,106 @@
       "text": "#7C3AED"
     },
     {
+      "path": ":root/div[1]/div[3]/div[30]",
+      "tag": "div",
+      "classes": "vs-section",
+      "style": {
+        "display": "block",
+        "color": "rgb(0, 0, 0)",
+        "border-color": "rgb(0, 0, 0)",
+        "font-size": "12px",
+        "font-weight": "800",
+        "font-family": "Arial, sans-serif"
+      },
+      "text": "Top menu"
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[31]",
+      "tag": "div",
+      "classes": "vs-row",
+      "style": {
+        "display": "flex",
+        "color": "rgb(0, 0, 0)",
+        "border-color": "rgb(0, 0, 0)",
+        "font-size": "13px",
+        "font-family": "Arial, sans-serif",
+        "justify-content": "space-between",
+        "align-items": "center"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[31]/label[1]",
+      "tag": "label",
+      "classes": "",
+      "style": {
+        "display": "block",
+        "color": "rgb(58, 58, 58)",
+        "border-color": "rgb(58, 58, 58)",
+        "font-size": "14px",
+        "font-family": "Arial, sans-serif"
+      },
+      "text": "Top menu look"
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[31]/span[1]",
+      "tag": "span",
+      "classes": "vs-ctrl vs-ctrl-end",
+      "style": {
+        "display": "flex",
+        "color": "rgb(0, 0, 0)",
+        "border-color": "rgb(0, 0, 0)",
+        "font-size": "13px",
+        "font-family": "Arial, sans-serif",
+        "justify-content": "flex-end",
+        "align-items": "center"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[31]/span[1]/button[1]",
+      "tag": "button",
+      "classes": "btn-icon-text",
+      "style": {
+        "display": "flex",
+        "position": "relative",
+        "color": "rgb(255, 255, 255)",
+        "background-color": "rgb(124, 58, 237)",
+        "border-color": "rgb(255, 255, 255)",
+        "border-radius": "4px",
+        "font-size": "14px",
+        "font-family": "Arial",
+        "text-align": "center",
+        "align-items": "center",
+        "overflow": "hidden"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[31]/span[1]/button[1]/svg[1]",
+      "tag": "svg",
+      "classes": "ic ic-pencil",
+      "style": {
+        "display": "block",
+        "color": "rgb(255, 255, 255)",
+        "border-color": "rgb(255, 255, 255)",
+        "font-size": "14px",
+        "font-family": "Arial",
+        "text-align": "center"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[31]/span[1]/button[1]/span[1]",
+      "tag": "span",
+      "classes": "",
+      "style": {
+        "display": "block",
+        "color": "rgb(255, 255, 255)",
+        "border-color": "rgb(255, 255, 255)",
+        "font-size": "14px",
+        "font-family": "Arial",
+        "text-align": "center"
+      },
+      "text": "Edit…"
+    },
+    {
       "path": ":root/div[1]/div[4]",
       "tag": "div",
       "classes": "settings-footer",

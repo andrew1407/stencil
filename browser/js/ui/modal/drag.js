@@ -43,6 +43,13 @@ const paint = (box, { dx, dy }) => {
 };
 const viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
 
+// A window opens as a first open finds it: everything in it scrolled back to its start (typed text keeps its place).
+export const scrollToStart = (box) => {
+  for (const el of box ? [box, ...box.querySelectorAll('*')] : []) {
+    if ((el.scrollTop || el.scrollLeft) && !el.matches('textarea, [contenteditable]')) { el.scrollTop = 0; el.scrollLeft = 0; }
+  }
+};
+
 // `boxOf` is the shell's own accessor — the box is re-created by some windows.
 export const wireModalDrag = (overlay, boxOf) => {
   if (!overlay?.addEventListener) return { reset: () => {}, placeAt: () => {} };

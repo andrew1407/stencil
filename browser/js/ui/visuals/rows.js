@@ -27,3 +27,9 @@ export const wireVoiceSilenceRow = () => {
     reset: () => saveVoiceSettings({ ...loadVoiceSettings(), silenceMs: SILENCE_MS_DEFAULT }),
   };
 };
+
+// Top menu look ▸ Edit… opens its own window over this one (ui/toolbarLook/modal.js).
+export const wireToolbarLookRow = (root) => {
+  const btn = root.querySelector('#vs-toolbar-look');
+  btn?.addEventListener('click', () => document.querySelector('stencil-toolbar-look-modal')?.open(btn));
+};

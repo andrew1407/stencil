@@ -13,6 +13,7 @@
     <file alias="icons.json">../../common/config/icons.json</file>
     <file alias="iconMotion.json">../../common/config/iconMotion.json</file>
     <file alias="logoStage.json">../../common/config/logoStage.json</file>
+    <file alias="toolbarLayout.json">../../common/config/toolbarLayout.json</file>
     <file alias="motion.json">../../common/config/motion.json</file>
     <file alias="webcore.json">../../common/config/webcore.json</file>
     <file alias="aqua.json">../../common/config/aqua.json</file>

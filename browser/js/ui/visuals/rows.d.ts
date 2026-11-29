@@ -7,3 +7,5 @@ export declare const wireSpeedRow: (opts: {
 }) => SpeedRow;
 /** Wires the Visuals & Settings modal's Send-after-pause row to settings.js. */
 export declare function wireVoiceSilenceRow(): { populate(): void; reset(): void };
+/** Wires Top menu look ▸ Edit… inside the Visuals window `root`. */
+export declare const wireToolbarLookRow: (root: Element) => void;

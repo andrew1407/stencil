@@ -162,6 +162,8 @@ list(APPEND STENCIL_GUI_SOURCES
   ${STENCIL_NOTIFY_SOURCES}
   src/support/pageSizeCombo.cpp
   src/support/colorSwatch.cpp
+  src/support/toolbarLook/toolbarLayout.cpp
+  src/support/toolbarLook/toolbarLayoutMoves.cpp
   src/support/icon/iconInline.cpp
   src/support/cursor/pointerCursor.cpp
   src/support/menu/menuReveal.cpp

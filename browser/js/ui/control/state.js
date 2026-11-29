@@ -116,6 +116,7 @@ const imageGates = (app) => {
   setDisabled('image-filter', false);   // a tint chosen ahead colours the next picture
   swapShown(document.getElementById('load-image-btn'), !hasImage);
   swapShown(document.getElementById('image-actions'), hasImage);
+  for (const span of document.querySelectorAll('stencil-toolbar [data-needs-image]')) swapShown(span, hasImage);
   // "Open in…" hides entirely when no target is available (see openInAvailable).
   const openInBtn = document.getElementById('open-in-btn');
   if (openInBtn) openInBtn.style.display = (hasImage && app.openInAvailable()) ? '' : 'none';

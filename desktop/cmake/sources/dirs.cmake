@@ -63,6 +63,7 @@ set(STENCIL_GUI_DIRS
   ${CMAKE_CURRENT_SOURCE_DIR}/src/dialogs/projects/copy
   ${CMAKE_CURRENT_SOURCE_DIR}/src/dialogs/script
   ${CMAKE_CURRENT_SOURCE_DIR}/src/dialogs/settings
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/dialogs/toolbarLook
   ${CMAKE_CURRENT_SOURCE_DIR}/src/llm/client
   ${CMAKE_CURRENT_SOURCE_DIR}/src/llm/dock
   ${CMAKE_CURRENT_SOURCE_DIR}/src/llm/dock/card
@@ -89,4 +90,5 @@ set(STENCIL_GUI_DIRS
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/sheets
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/theme
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/tip
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/support/toolbarLook
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/webcore)

@@ -57,6 +57,7 @@
       QWidget[vsRow="true"] { background: transparent; border-bottom: 1px solid %BORDER%; }
       /* The last Open Image rows carry no hairline. */
       QWidget#oiNoDivider[vsRow="true"] { border-bottom: none; }
+      QWidget[vsRow="true"][listEnd="true"] { border-bottom: none; }   /* the footer's own divider follows it */
       QLabel[vsLabel="true"] { background: transparent; font-size: 13px; color: %SETTINGS_LABEL%; }
       /* The copy confirmation (browser .confirm-message 16px over .vs-inline-check 14px). */
       QLabel#copyProjectQuestion { font-size: 16px; }
@@ -165,3 +166,55 @@
       QFrame#pairInviteCard { border: none; background: transparent; }
       QLabel#pairCardCaption { color: %MUTED%; }
       QScrollArea#pairInviteScroll, QScrollArea#pairInviteScroll > QWidget > QWidget { background: transparent; }
+/* Visuals ▸ Top menu look ▸ Edit… (dialogs/toolbarLook): browser components/settings/toolbarLook.css. */
+/* A section stands 1px in from its slot; hovered, its ring doubles outward into it (browser box-shadow 0 0 0 1px). */
+QFrame#tlSection { background: %BG_CONTROLS%; border: 1px solid %UI_OUTLINE%; border-radius: 6px; margin: 1px; }
+QFrame#tlSection[off="true"] { border-style: dashed; }
+QFrame#tlSection:hover { border: 2px solid %ACCENT%; border-radius: 7px; margin: 0; }
+QFrame#tlSection[off="true"]:hover { border-style: dashed; }
+QFrame#tlSection[dragging="true"]:hover { border: 1px solid %UI_OUTLINE%; border-radius: 6px; margin: 1px; }
+QFrame#tlSection[dragging="true"][off="true"]:hover { border-style: dashed; }
+QFrame#tlSection[dragging="true"][target="true"] { border-color: %ACCENT%; }
+QLabel#tlSectionTitle { background: transparent; padding: 2px 4px; color: %SECTIONTITLE%; }
+QLabel#tlSectionTitle[lit="true"] { color: %TEXT%; }
+/* 24px in all, its 1px rim included (browser .tl-rename.name-edit-btn). */
+QToolButton#tlRename { background: %ACCENT%; border: 1px solid %ACCENT%; border-radius: 5px; padding: 0;
+                       min-width: 22px; max-width: 22px; min-height: 22px; max-height: 22px; }
+QToolButton#tlRename:hover { background: %ACCENT2%; border-color: %ACCENT2%; }
+QToolButton#tlPlusGlyph { background: transparent; border: none; }
+QToolButton#tlItem QToolButton#tlGlyph, QToolButton#tlItem QToolButton#tlGlyph:hover { background: transparent; border: none; padding: 0; }
+QToolButton#tlItem { border: none; border-radius: 4px; min-width: 28px; min-height: 28px; padding: 0 6px; }
+QToolButton#tlItem[look="accent"] { background: %ACCENT%; color: %ON_ACCENT%; }
+QToolButton#tlItem[look="accent"]:hover { background: %ACCENT2%; }
+QToolButton#tlItem[look="field"] { background: %INPUT_BG%; color: %INPUT_TEXT%; border: 1px solid %UI_OUTLINE%; }
+QToolButton#tlItem[look="ghost"] { background: transparent; color: %TEXT%; border: 1px solid %UI_OUTLINE%; }
+QToolButton#tlItem[look="plain"] { background: transparent; color: %TEXT%; }
+QToolButton#tlItem[look="field"]:hover, QToolButton#tlItem[look="ghost"]:hover, QToolButton#tlItem[look="plain"]:hover { background: %BG_INFO%; }
+QToolButton#tlItem[look="danger"] { background: %DANGER%; color: #ffffff; }
+QToolButton#tlItem[look="danger"]:hover { background: %DANGER2%; }
+QToolButton#tlItem[look="color"], QToolButton#tlItem[look="number"], QToolButton#tlItem[look="check"],
+QToolButton#tlItem[captioned="true"] { background: transparent; border: 1px solid %UI_OUTLINE%; }
+QToolButton#tlItem[look="select"][captioned="false"] { background: transparent; border: none; padding: 0; }
+QToolButton#tlItem QLabel { background: transparent; color: %TEXT%; }
+QToolButton#tlItem[look="accent"] QLabel { color: %ON_ACCENT%; }
+QToolButton#tlItem[look="danger"] QLabel { color: #ffffff; }
+QToolButton#tlItem QLabel#tlCaption { color: %MUTED%; font-size: 12px; }
+QToolButton#tlItem QFrame#tlSelect { background: %INPUT_BG%; border: 1px solid %UI_OUTLINE%; border-radius: 4px; min-height: 26px; }
+QToolButton#tlItem[captioned="true"] QFrame#tlSelect { max-height: 26px; }
+QToolButton#tlItem QFrame#tlSelect QLabel { color: %INPUT_TEXT%; }
+QToolButton#tlItem QLabel#tlNumber { background: %INPUT_BG%; color: %INPUT_TEXT%; border: 1px solid %UI_OUTLINE%; border-radius: 4px;
+                  padding: 0 8px; min-height: 24px; max-height: 26px; min-width: 18px; }
+QToolButton#tlItem QLabel#tlCheck { background: %ACCENT%; border-radius: 3px; min-width: 15px; max-width: 15px; min-height: 15px; max-height: 15px; }
+/* Left out: the browser's disabled face in an accent ring the fade pales, and a hover changes nothing (browser .tl-off). */
+QToolButton#tlItem[off="true"][captioned="false"], QToolButton#tlItem[off="true"][captioned="true"],
+QToolButton#tlItem[off="true"][captioned="false"]:hover, QToolButton#tlItem[off="true"][captioned="true"]:hover {
+  background: %DISABLED_FACE%; color: %DISABLED_TEXT%; border: 1px solid %ACCENT%;
+}
+QToolButton#tlItem[off="true"] QLabel { color: %DISABLED_TEXT%; }
+QToolButton#tlItem[off="true"] QFrame#tlSelect, QToolButton#tlItem[off="true"] QLabel#tlNumber { background: transparent; border-color: %UI_OUTLINE%; }
+QFrame#tlNew { border: 1px dashed %UI_OUTLINE%; border-radius: 6px; min-width: 64px; min-height: 64px; }
+QFrame#tlNew[hot="true"] { border: 2px dashed %ACCENT%; background: %ACCENT_TINT%; min-width: 76px; min-height: 76px; }
+QFrame#tlNew[idle="true"] { border-color: %DISABLED_BG%; }
+QFrame#tlPlaceholder, QFrame#tlSectionPlaceholder { border: 2px dashed %ACCENT%; border-radius: 4px; background: %ACCENT_TINT%; }
+QFrame#tlSectionPlaceholder { border-radius: 6px; }
+QLabel#tlHint { color: %MUTED%; font-size: 12px; }

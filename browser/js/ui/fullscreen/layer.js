@@ -5,7 +5,7 @@ import { glideFrom, endGlide, FLIP_MS } from '../motion/flip.js';
 import { canvasOrigin } from '../../core/zoom/pan.js';
 import { publish, EVENTS } from '../../eventBus/appBus.js';
 import { fullscreenLayerInner } from './markup.js';
-import { populateFsControls, clearFsControls, populateFsPoints, followCoordBody, dropTypingHolds } from './clones.js';
+import { copyFsControls, recopyOnToolbarLayout, clearFsControls, populateFsPoints, followCoordBody, dropTypingHolds } from './clones.js';
 import { createFsPanels } from './panels.js';
 import { wireFsZones } from './zones.js';
 import { onScreenTwin } from './twin.js';
@@ -14,7 +14,6 @@ import { wireLinesList } from '../panel/lines/events.js';
 import { fsBarSettle } from './selectionBar.js';
 import { syncFsSelectionPanel } from '../panel/selectionPanel.js';
 import { windowTookEscape } from '../modal/registry.js';
-import { wireCloneDrags } from '../bindings/controls/toolbarDrags.js';
 import { wireFullscreenButton, syncFsButton } from './button.js';
 import { enterScreen, exitScreen, isScreenFull, onScreenExit, screenRefusal } from './screen.js';
 
@@ -122,9 +121,7 @@ export class StencilFullscreenLayer extends StencilElement {
       if (mode) {
 // components/fullscreen.css pins the box to the window; syncViewportHeight's in-flow height must go.
         if (vp) vp.style.maxHeight = '';
-        populateFsControls(fsControlsPanel);
-        wireCloneDrags(app, fsControlsPanel);
-        fsMenu?.wireCopyIn(fsControlsPanel);
+        copyFsControls(app, fsControlsPanel, fsMenu);
         showPoints();
 // One frame, so position:fixed is committed and vp.clientWidth/Height are full-window.
         requestAnimationFrame(() => {
@@ -187,6 +184,8 @@ export class StencilFullscreenLayer extends StencilElement {
     app.toggleFullscreen = choose;
     app.fullscreenKind = () => mode;
     const fsMenu = wireFullscreenButton(fsBtn, { getMode: () => mode, choose });
+    this.unwatchLayout?.();
+    this.unwatchLayout = recopyOnToolbarLayout(() => !!mode, () => copyFsControls(app, fsControlsPanel, fsMenu));
     syncFsButton(fsBtn, mode);
     // The browser's own way out (Escape, F11, the system UI, a tab switch) leaves the layer with it.
     onScreenExit({ isOurs: () => mode === 'screen', capture: () => captureView(app, viewport()), leave,

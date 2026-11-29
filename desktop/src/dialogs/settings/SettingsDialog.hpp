@@ -68,6 +68,7 @@ namespace stencil::gui {
     void buildNotifyRows(Rows& r, const Settings& current);
     void resetNotifyRows();
     void buildDrawingRows(Rows& r, const Settings& current);
+    void buildToolbarLookRow(Rows& r, const Settings& current);   // the list's last: Top menu look ▸ Edit…
 
     // Opens an animated picker anchored on `btn` and takes the chosen color.
     void pickColorInto(QPushButton* btn, QString& hex, const QString& title);
@@ -122,6 +123,7 @@ namespace stencil::gui {
     QString selGlowHex;
     QString hoverRingHex;
     QString focusRingHex;
+    QString toolbarLayoutJson;   // Top menu look, as stored ("" = the canon); its window edits it
     QList<QWidget*> columnFields;   // every control sized to the column
     // The browser's ONE control column (--vs-ctrl-w), and its width now, scaled with the window.
     static constexpr int CTRL_W = 180;

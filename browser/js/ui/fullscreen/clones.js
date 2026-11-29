@@ -1,6 +1,8 @@
 // Clones of the live controls and coord panel for the fullscreen panels. Display only:
 // every interaction relays to the original, whose own change keeps the clone in step.
 import { relayDropdowns, relayPopoverGestures } from './twin.js';
+import { wireCloneDrags } from '../bindings/controls/toolbarDrags.js';
+import { onToolbarLayout } from '../../core/settings/toolbarLayout.js';
 
 // Each strip's mirror listeners on the live controls, dropped before its next copy is bound.
 const unbinds = new WeakMap();
@@ -152,3 +154,13 @@ export const followCoordBody = (body, isOn, refresh) => {
     });
   }).observe(body, { childList: true, subtree: true, characterData: true });
 };
+
+// The strip's whole copy: the controls, their icon drags and the fullscreen menu's twin. `fsMenu` may be absent.
+export const copyFsControls = (app, fsControlsPanel, fsMenu) => {
+  populateFsControls(fsControlsPanel);
+  wireCloneDrags(app, fsControlsPanel);
+  fsMenu?.wireCopyIn(fsControlsPanel);
+};
+
+// A Top menu look saved mid-fullscreen re-copies the strip once the toolbar has moved; returns the unsubscribe.
+export const recopyOnToolbarLayout = (isOn, copy) => onToolbarLayout(() => { if (isOn()) queueMicrotask(copy); });

@@ -27,6 +27,12 @@ namespace stencil::gui {
     }
 
     void addItem(QLayoutItem* item) override { items.append(item); }
+    // `w` at `index` in the flow (clamped), as addWidget does at the end.
+    void insertWidget(int index, QWidget* w) {
+      addChildWidget(w);
+      items.insert(qBound(0, index, static_cast<int>(items.size())), new QWidgetItem(w));
+      invalidate();
+    }
     Qt::Orientations expandingDirections() const override { return {}; }
     bool hasHeightForWidth() const override { return true; }
     int heightForWidth(int width) const override { return doLayout(QRect(0, 0, width, 0), true); }

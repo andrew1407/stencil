@@ -3,8 +3,12 @@
 #include "defaultVisuals.hpp"
 
 #include <QColor>
+#include <QHash>
+#include <QList>
+#include <QPointer>
 #include <QSet>
 #include <QString>
+#include <memory>
 
 class QAction;
 class QCheckBox;
@@ -20,6 +24,15 @@ class QVariantAnimation;
 class QWidget;
 
 namespace stencil::gui {
+
+  // What the first Top-menu-look arrange saw of the built row, kept for every later one (ToolbarBuilderArrange.cpp).
+  struct ToolbarArrangeState {
+    QHash<QString, QPointer<QWidget>> sections;   // canon id → the built section, custom ones added
+    // A slot → the unnamed widgets (a caption, the % sign) riding just before it, or after it at a row's end.
+    QHash<QWidget*, QList<QWidget*>> before, after;
+    QPointer<QWidget> parking;
+    QString applied;   // the stored layout last laid out
+  };
 
   // The toolbar rows' own controls. Browser toolbar.js sections; these set canvas DEFAULTS only —
   // selected-line editing is SelectionPanel's.
@@ -76,6 +89,7 @@ namespace stencil::gui {
     QTimer* logoClickTimer = nullptr;
     bool altHeldForTest = false;
     QWidget* logoFx = nullptr;
+    std::unique_ptr<ToolbarArrangeState> arrange;   // Top menu look, made by its first arrange
   };
 
 }  // namespace stencil::gui

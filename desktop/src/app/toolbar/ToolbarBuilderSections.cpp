@@ -142,7 +142,7 @@ namespace stencil::gui {
   bool ToolbarBuilder::sectionButtonVisible(QAction* act, QToolButton* btn) const {
     if (act && !act->isVisible()) return false;
     if (btn && btn == w.tools.cropBtn) return model::pageFitOf(w.settings.pageFit) == core::PageFit::CROP;
-    if (w.tools.imageSection && btn && btn != w.tools.openImageBtn && w.tools.imageSection->isAncestorOf(btn))
+    if (btn && btn->property(NEEDS_IMAGE_PROPERTY).toBool())
       return w.canvas && w.canvas->hasImage();
     return true;
   }

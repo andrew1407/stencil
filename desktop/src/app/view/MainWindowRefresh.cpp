@@ -141,12 +141,8 @@ namespace stencil::gui {
       revealControls(w, show, /*dust=*/show);   // arrivals ride the sand; leaving is instant
     };
     if (tools.openImageBtn) swapShown(tools.openImageBtn, !hasImg);
-    if (tools.imageSection) {
-      for (QToolButton* b : tools.imageSection->findChildren<QToolButton*>()) {
-        if (b == tools.openImageBtn) continue;
-        swapShown(b, parts.toolbarBuilder.sectionButtonVisible(b->defaultAction(), b));
-      }
-    }
+    for (QToolButton* b : findChildren<QToolButton*>())
+      if (b->property(NEEDS_IMAGE_PROPERTY).toBool()) swapShown(b, parts.toolbarBuilder.sectionButtonVisible(b->defaultAction(), b));
     if (tools.compareCombo) tools.compareCombo->setEnabled(hasImg);
     if (acts.cycleCompare) acts.cycleCompare->setEnabled(hasImg);
     if (ctxMenu.compareGroup) ctxMenu.compareGroup->setEnabled(hasImg);

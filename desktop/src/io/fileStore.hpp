@@ -57,6 +57,7 @@ namespace stencil::gui {
     // Motion (browser js/ui/motion/motionPrefs.js; support/modal/modalReveal.hpp drives them).
     bool drawingAnimations = true;
     bool multiWindow = false;   // windows side by side, non-modal (browser motionPrefs multiWindow)
+    QString toolbarLayout;      // Visuals ▸ Top menu look as compact JSON, "" = the canon (support/toolbarLook/toolbarLayout.hpp)
     bool fsEdgeReveal = true;   // fullscreen: an edge brings in the tool rows, the panel and an unpinned chat (browser fsReveal)
     // "particles" | "water" | "fire" | "slide" | "transition" | "none"; unknown reads as "particles".
     QString motionMode = "particles";

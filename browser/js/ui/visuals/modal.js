@@ -7,7 +7,7 @@ import { motionModeIcon } from '../motion/icons.js';
 import { enhanceSelect } from '../control/customSelect.js';
 import { motionPrefs, motionOverridden, MOTION_EVENT, DEFAULT_MULTI_WINDOW, DEFAULT_MOTION_SPEED, DEFAULT_CONSOLE_SPEED } from '../motion/motionPrefs.js';
 import { subscribe, EVENTS } from '../../eventBus/appBus.js';
-import { wireSpeedRow, wireVoiceSilenceRow } from './rows.js';
+import { wireSpeedRow, wireVoiceSilenceRow, wireToolbarLookRow } from './rows.js';
 import { wireNotifyRow } from './notifyRow.js';
 import { wirePairRow } from './pairRow.js';
 import { wireFsRevealRow } from './fsRevealRow.js';
@@ -206,6 +206,7 @@ export class StencilVisualsModal extends StencilElement {
       notify('Visual defaults reset', 'ok');
     });
 
+    wireToolbarLookRow(overlay);
     wireModalShell(overlay, openBtn, closeBtn, {
       onOpen: () => { populate(); search.value = ''; applyFilter(); },
       focusOnOpen: search,

@@ -1,0 +1,126 @@
+/* Visuals ▸ Top menu look ▸ Edit…: the board of sections and items (ui/toolbarLook/). */
+.app-modal.tl-modal { width: min(1280px, calc(100vw - 40px)); }
+/* Edit… keeps its own width, flush right as the checks are. */
+stencil-visuals-modal .vs-ctrl.vs-ctrl-end { justify-content: flex-end; }
+/* The list's last row draws no rule: the footer's own divider follows it. */
+stencil-visuals-modal .vs-row:has(+ .info-empty) { border-bottom: none; }
+.tl-hint { margin: 0 0 12px; font-size: 12px; color: var(--text-muted); }
+.tl-board { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+.tl-section {
+    display: flex; flex-direction: column; gap: 6px;
+    max-width: 100%; min-width: 0; box-sizing: border-box;
+    padding: 6px 8px 8px; border-radius: 6px;
+    border: 1px solid var(--ui-outline);
+    background: var(--bg-controls);
+    cursor: grab;
+    transition: opacity 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+/* The whole section is its handle: it lights up under the pointer, and a long one wraps under its one caption. */
+.tl-section:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.tl-sec-head { display: flex; align-items: center; gap: 4px; }
+.tl-sec-title {
+    background: transparent; border: none; padding: 2px 4px; pointer-events: none;
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase;
+    color: var(--section-title, var(--text-muted));
+}
+/* The caption has no hover of its own: the pointer passes to the section, which lights it wherever it is. */
+.tl-section:hover .tl-sec-title { color: var(--text-main); }
+/* The pencil is the menu's own rename square (.name-edit-btn), a little smaller beside a caption. */
+.tl-rename.name-edit-btn { width: 24px; height: 24px; flex: none; }
+.tl-rename-input { font-size: 12px; padding: 2px 6px; width: 150px; }
+.tl-items { display: flex; flex-wrap: wrap; gap: 6px; min-height: 34px; min-width: 42px; border-radius: 4px; }
+/* The menu's own box: an 18px glyph in a 34px button, 12px a side. */
+.tl-item {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-width: 42px; height: 34px; padding: 0 12px; border-radius: 4px; border: none;
+    font-size: 14px; cursor: pointer; white-space: nowrap; box-sizing: border-box;
+    transition: opacity 0.15s, filter 0.15s, background 0.15s;
+}
+/* A control with a caption before it sits in an outlined chip, its control inside. */
+.tl-captioned, .tl-look-color, .tl-look-number, .tl-look-check {
+    background: transparent; color: var(--text-main); box-shadow: inset 0 0 0 1px var(--ui-outline); padding: 0 8px;
+}
+.tl-caption { font-size: 12px; color: var(--text-muted); }
+.tl-select {
+    display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px;
+    border-radius: 4px; background: var(--input-bg); color: var(--input-text); box-shadow: inset 0 0 0 1px var(--ui-outline);
+}
+.tl-look-select:not(.tl-captioned) { padding: 0; background: transparent; }
+.tl-look-select:not(.tl-captioned) .tl-select { height: 34px; padding: 0 12px; }
+.tl-select .ic:last-child { opacity: 0.7; }
+.tl-swatch { width: 28px; height: 16px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--ui-outline); }
+.tl-number {
+    min-width: 34px; height: 26px; padding: 0 8px; display: inline-flex; align-items: center;
+    border-radius: 4px; background: var(--input-bg); color: var(--input-text); box-shadow: inset 0 0 0 1px var(--ui-outline);
+}
+.tl-check {
+    display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px;
+    border-radius: 3px; background: var(--accent); color: var(--on-accent);
+}
+.tl-look-accent { background: var(--accent); color: var(--on-accent); }
+.tl-look-accent:hover { background: var(--accent-2); }
+.tl-look-field { background: var(--input-bg); color: var(--input-text); box-shadow: inset 0 0 0 1px var(--ui-outline); }
+.tl-look-ghost { background: transparent; color: var(--text-main); box-shadow: inset 0 0 0 1px var(--ui-outline); }
+.tl-look-field:hover, .tl-look-ghost:hover, .tl-look-plain:hover, .tl-captioned:hover,
+.tl-look-color:hover, .tl-look-number:hover, .tl-look-check:hover { background: var(--bg-info); }
+.tl-look-danger { background: var(--danger); color: #fff; }
+.tl-look-danger:hover { background: var(--danger-2); }
+.tl-look-plain { background: transparent; color: var(--text-main); }
+/* Excluded: the menu's disabled face, faded. */
+.tl-item.tl-off, .tl-off .tl-item {
+    background: var(--disabled-bg); color: var(--disabled-text);
+    box-shadow: inset 0 0 0 1px var(--accent);   /* a ring the fade pales: left out, not gone */
+}
+.tl-off :is(.tl-select, .tl-number, .tl-check, .tl-swatch) { filter: grayscale(1); opacity: 0.6; }
+.tl-item.tl-off { opacity: 0.7; }
+/* In a left-out section an icon is not its own: it grabs as the section does, and its click is the section's. */
+.tl-section.tl-off .tl-item { cursor: grab; }
+/* …and it is not renamed: its pencil's click is the section's too. */
+.tl-section.tl-off .tl-rename { pointer-events: none; }
+/* Left out, it answers a hover as the menu's disabled controls do: no fill, lift, glow or sweep (the board scope outranks controls.css). */
+.tl-board .tl-item.tl-off:hover:not(:disabled), .tl-board .tl-off .tl-item:hover:not(:disabled) {
+    background: var(--disabled-bg); transform: none; box-shadow: inset 0 0 0 1px var(--accent);
+}
+.tl-board .tl-item.tl-off::after, .tl-board .tl-off .tl-item::after { animation: none; }
+.tl-section.tl-off { opacity: 0.55; border-style: dashed; }
+.tl-section.tl-off .tl-sec-title { text-decoration: line-through; }
+.tl-new {
+    display: flex; align-items: center; justify-content: center;
+    min-width: 64px; min-height: 64px; border-radius: 6px;
+    border: 1px dashed var(--ui-outline); color: var(--text-muted);
+    transition: transform 0.15s ease-out, background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+}
+/* A section cannot start a new one, so the tile steps back while one is carried. */
+.tl-dragging-section .tl-new { opacity: 0.35; }
+/* Items and captions drag rather than scroll under a finger; a section's open body still scrolls the board on a phone. */
+.tl-item, .tl-sec-head { touch-action: none; }
+.tl-board { user-select: none; }
+/* The closed hand for the whole of a drag, whatever the pointer passes over (ui/toolbarLook/boardDrag.js). */
+html.tl-grabbing, html.tl-grabbing * { cursor: grabbing !important; }
+.tl-ghost {
+    position: fixed; z-index: 100010; pointer-events: none; opacity: 0.92; margin: 0;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.4);
+}
+/* Where the carried item or section would land; the others slide aside for it (ui/toolbarLook/boardSlot.js). */
+.tl-placeholder {
+    flex: none; box-sizing: border-box; border-radius: 4px;
+    border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.tl-placeholder-section { border-radius: 6px; }
+/* While a drag runs, no section lights up under the pointer but the one the gap stands in. */
+.tl-board:is(.tl-dragging-item, .tl-dragging-section) .tl-section:hover { border-color: var(--ui-outline); box-shadow: none; }
+.tl-board:is(.tl-dragging-item, .tl-dragging-section) .tl-section:hover .tl-sec-title { color: var(--section-title, var(--text-muted)); }
+.tl-dragging-item .tl-section:has(.tl-placeholder:not(.tl-placeholder-away)) { border-color: var(--accent); }
+.tl-placeholder-away { display: none; }
+/* Only an item over it lights the tile: it grows to take the item, and shrinks back when the item moves on. */
+.tl-new.tl-drop-into {
+    transform: scale(1.15); border: 2px dashed var(--accent); color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.tl-save:not(:disabled) { background: var(--accent); color: var(--on-accent); }
+/* A phone or a narrow window: one section per line, the whole width, and larger targets. */
+@container modal (max-width: 520px) {
+    .tl-section { flex: 1 1 100%; }
+    .tl-new { flex: 1 1 100%; min-height: 48px; }
+    .tl-item { min-width: 44px; height: 40px; }
+}

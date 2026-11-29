@@ -145,8 +145,8 @@ namespace stencil::gui {
         {"%ON_ACCENT%", c(p.onAccent)},
         {"%TICK_IMG%", darkGlyph ? ":/icons/check-dark.png" : ":/icons/check.png"},
         {"%RADIO_IMG%", darkGlyph ? ":/icons/radio-dot-dark.png" : ":/icons/radio-dot.png"},
-        {"%ACCENT_SOFT2%", rgba(p.accent, dark ? 0.30 : 0.20)},
-        {"%ACCENT_SOFT%", rgba(p.accent, dark ? 0.18 : 0.11)},
+        {"%ACCENT_SOFT2%", rgba(p.accent, dark ? 0.30 : 0.20)}, {"%ACCENT_SOFT%", rgba(p.accent, dark ? 0.18 : 0.11)},
+        {"%ACCENT_TINT%", rgba(p.accent, 0.14)}, {"%DISABLED_FACE%", c(themeToken("--disabled-bg", dark))},
         {"%ACCENT_RING%", rgba(p.accent, 0.45)}, {"%ACCENT_HALO%", rgba(p.accent, 0.25)},
         // A quarter of the control's own ink: light-grey on light, dark-grey on dark.
         {"%UI_OUTLINE%", rgba(p.textMain, 0.25)},

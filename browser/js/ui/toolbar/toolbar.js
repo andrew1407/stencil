@@ -16,6 +16,7 @@ import { toolbarPageSectionsHtml } from './pageSections.js';
 import { wireCopyProjectMenu } from './copyMenu.js';
 import { wirePairButtons } from '../pair/buttons.js';
 import { offerOpener } from '../modal/registry.js';
+import { followToolbarLayout } from './arrange.js';
 
 // The rows' CSS fold (animations/collapse.css --fold-ms / --fold-out-ms), which Sliding's picture flies on.
 const foldMs = (hidden) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(hidden ? '--fold-out-ms' : '--fold-ms'));
@@ -143,11 +144,10 @@ ${toolbarPageSectionsHtml()}
     };
     // Every SECTION is watched too, not just the toolbar: the f(x,y) fields and the custom page's
     // W/H boxes re-wrap their row while the toolbar's own box never moves.
-    if (typeof ResizeObserver === 'function') {
-      const ro = new ResizeObserver(syncSeps);
-      ro.observe(this);
-      for (const sec of this.querySelectorAll('.ctrl-section')) ro.observe(sec);
-    }
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(syncSeps) : null;
+    for (const el of ro ? [this, ...this.querySelectorAll('.ctrl-section')] : []) ro.observe(el);
+    this.unwatchLayout?.();
+    this.unwatchLayout = followToolbarLayout(this, (shown) => { for (const sec of shown) ro?.observe(sec); syncSeps(); });
     onWindowResize(syncSeps);
     subscribe(EVENTS.fullscreenChanged, () => setTimeout(syncSeps, 0));
     syncSeps();

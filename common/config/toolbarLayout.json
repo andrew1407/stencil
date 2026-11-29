@@ -1,0 +1,88 @@
+{
+  "_doc": "The top menu's canon: its sections in order and each item as the Top menu look board draws it — `label` its tooltip, `icon` its glyph, `text` its words or value, `caption` the word before its control, `swatch` a colour well's colour, `look` the control it stands for (accent, an icon's default; select, with its arrow; color; number; check; ghost; danger; field, words' default), and `locked` an item that never leaves the menu. The browser (js/core/settings/toolbarLayout.js) and the desktop (support/toolbarLook/toolbarLayout.cpp) read it.",
+  "newSectionTitle": "New Section",
+  "titleMaxLength": 40,
+  "sections": [
+    { "id": "image", "title": "Image", "items": [
+      { "id": "saveImage", "label": "Download image", "icon": "download" },
+      { "id": "copyImage", "label": "Copy image", "icon": "copy" },
+      { "id": "shareImage", "label": "Share image", "icon": "share" },
+      { "id": "openIn", "label": "Open in another app", "icon": "monitor" },
+      { "id": "openImage", "label": "Open image", "icon": "external" },
+      { "id": "copyProject", "label": "Make a copy", "icon": "duplicate" }
+    ] },
+    { "id": "meta", "title": "Description & attributes", "items": [
+      { "id": "description", "label": "Project description", "icon": "description" },
+      { "id": "keywords", "label": "Project keywords", "icon": "keywords" },
+      { "id": "links", "label": "Source & resource links", "icon": "link" }
+    ] },
+    { "id": "projects", "title": "Projects", "items": [
+      { "id": "projects", "label": "Projects", "icon": "layers" },
+      { "id": "saveProject", "label": "Download project", "icon": "save" },
+      { "id": "openProject", "label": "Open project", "icon": "folder" },
+      { "id": "liveSync", "label": "Live sync", "icon": "refresh-cw" },
+      { "id": "deleteProject", "label": "Delete the linked file", "icon": "trash" }
+    ] },
+    { "id": "connections", "title": "Connections & chat", "items": [
+      { "id": "connect", "label": "Servers", "icon": "server" },
+      { "id": "pair", "look": "ghost", "label": "Pairing", "icon": "peers" },
+      { "id": "chat", "look": "ghost", "label": "AI assistant", "icon": "sparkle" },
+      { "id": "voiceChat", "look": "ghost", "label": "Voice chat", "icon": "mic" }
+    ] },
+    { "id": "edit", "title": "Edit", "items": [
+      { "id": "filter", "look": "select", "label": "Image filter", "text": "No Filter" },
+      { "id": "pageFit", "look": "select", "label": "Page fit, crop and anchor", "text": "Crop", "icon": "crop" },
+      { "id": "flip", "label": "Flip horizontally", "icon": "flip-horizontal" },
+      { "id": "rotateLeft", "label": "Rotate left", "icon": "rotate-ccw" },
+      { "id": "rotateRight", "label": "Rotate right", "icon": "rotate-cw" },
+      { "id": "undo", "label": "Undo", "icon": "undo" },
+      { "id": "redo", "label": "Redo", "icon": "redo" },
+      { "id": "blankColor", "look": "color", "label": "Blank background color", "text": "Blank", "swatch": "#ffffff" }
+    ] },
+    { "id": "line", "title": "Line", "items": [
+      { "id": "lineColor", "look": "color", "label": "Line color", "caption": "Color", "swatch": "#ffff00" },
+      { "id": "lineThickness", "look": "number", "label": "Line thickness", "caption": "Thickness", "text": "2" },
+      { "id": "lineStyle", "look": "select", "label": "Line style", "text": "Solid" }
+    ] },
+    { "id": "point", "title": "Point", "items": [
+      { "id": "pointColor", "look": "color", "label": "Point color", "caption": "Color", "swatch": "#ffff00" },
+      { "id": "pointSize", "look": "number", "label": "Point size", "caption": "Size", "text": "4" }
+    ] },
+    { "id": "draw", "title": "Draw", "items": [
+      { "id": "drawToggle", "look": "accent", "label": "Start / stop drawing", "text": "Start", "icon": "play" },
+      { "id": "drawMode", "look": "accent", "label": "Line / rectangle", "text": "Line", "icon": "line" }
+    ] },
+    { "id": "view", "title": "View", "items": [
+      { "id": "compare", "look": "select", "label": "Compare", "caption": "Compare", "text": "None" },
+      { "id": "showPoints", "look": "check", "label": "Show points", "text": "Points" },
+      { "id": "showLines", "look": "check", "label": "Show lines", "text": "Lines" },
+      { "id": "clearLines", "look": "danger", "label": "Clear all lines", "icon": "eraser" }
+    ] },
+    { "id": "zoom", "title": "Zoom", "items": [
+      { "id": "zoom", "look": "ghost", "label": "Fit, zoom out, zoom in and zoom %", "text": "100 %", "icon": "fit" }
+    ] },
+    { "id": "page", "title": "Page", "items": [
+      { "id": "pageSize", "look": "select", "label": "Page size", "text": "A4" },
+      { "id": "units", "look": "select", "label": "Display units and the custom size", "text": "cm" }
+    ] },
+    { "id": "formula", "title": "Formula", "items": [
+      { "id": "formula", "look": "ghost", "label": "Formula f(x,y) and its fields", "text": "𝑓(x,y)" }
+    ] },
+    { "id": "data", "title": "Data", "items": [
+      { "id": "console", "label": "Console", "icon": "terminal" },
+      { "id": "script", "label": "Stencil script", "icon": "script" },
+      { "id": "copyLayout", "label": "Copy layout JSON", "icon": "clipboard" },
+      { "id": "downloadJson", "label": "Download layout JSON", "icon": "file-down" },
+      { "id": "uploadJson", "label": "Upload layout JSON", "icon": "file-up" },
+      { "id": "clearProject", "look": "danger", "label": "Remove current project", "icon": "trash" }
+    ] },
+    { "id": "settings", "title": "Settings", "items": [
+      { "id": "incognito", "look": "ghost", "label": "Incognito", "icon": "incognito" },
+      { "id": "fullscreen", "look": "ghost", "label": "Fullscreen", "icon": "maximize" },
+      { "id": "theme", "label": "Dark / light theme", "icon": "moon" },
+      { "id": "shortcuts", "label": "Keyboard shortcuts", "icon": "gear" },
+      { "id": "visuals", "label": "Visuals & settings", "icon": "palette", "locked": true },
+      { "id": "help", "label": "Help", "icon": "help" }
+    ] }
+  ]
+}

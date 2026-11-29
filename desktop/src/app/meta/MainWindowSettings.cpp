@@ -111,8 +111,8 @@ namespace stencil::gui {
     const bool channelMoved = s.notifyChannel != settings.notifyChannel;
     const bool motionMoved = s.motionMode != settings.motionMode || s.drawingAnimations != settings.drawingAnimations;
     settings = s;
-    settings.motionSpeed = support::clampMotionSpeed(s.motionSpeed);
-    support::setMotionSpeed(settings.motionSpeed);
+    parts.toolbarBuilder.arrangeSavedToolbar();   // only when the stored look moved
+    support::setMotionSpeed(settings.motionSpeed = support::clampMotionSpeed(s.motionSpeed));
     support::setConsoleSpeed(settings.consoleSpeed = support::clampConsoleSpeed(s.consoleSpeed));
     if (stencil::net::pair::setNewGuestAccess(s.pairAccess))   // one choice for the process: every window's Pairing follows it
       for (MainWindow* each : SiblingWindows::windows()) if (each->pairing) emit each->pairing->changed();
