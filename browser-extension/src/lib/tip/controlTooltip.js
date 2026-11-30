@@ -200,6 +200,9 @@ export const initTooltips = () => {
   });
   document.addEventListener('pointerout', (e) => {
     if (!curEl || curEl.contains(e.relatedTarget)) return;
+    // A palette swap's view transition drops hover as it starts: no leave, so the tip stays rather than pour out and
+    // back in as the hover returns (user report). theme-instant spans the transition (motion/surface/themeSwap.js).
+    if (document.documentElement.classList?.contains('theme-instant')) return;
     if (!tip || !tip.classList.contains('visible')) { hide(); return; }
     clearTimeout(leaveTimer);
     // Only a pointer that LEFT warms the next tip: a click, key or scroll dismissed it on purpose.

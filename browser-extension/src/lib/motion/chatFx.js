@@ -6,7 +6,7 @@ import { reintegrate } from './disintegrate.js';
 import { LEAVE_MS, flashLanding, rowClock, wipeDurationMs } from './enterLeave.js';
 import { DISINTEGRATE_MS, cancelDust, scatterGridFor } from './tiles.js';
 import { snapshot } from './genie/shot.js';
-import { playGenie } from './genie/flight.js';
+import { playGenie } from './genie/play.js';
 export const MATERIALIZE_CLASS = 'materializing';
 export const MATERIALIZE_VEIL_CLASS = 'materialize-veil';
 export function materialize(el, { ms = LEAVE_MS, cols, rows } = {}) {

@@ -38,6 +38,9 @@ const MANIFEST = [
   ['motionIcons', '../../browser/js/ui/motion/icons.js', '../src/lib/motionIcons.js'],
   // The crop rect's flight between two shapes: a pure rAF ramp, so the copy is the whole file.
   ['rectTween', '../../browser/js/ui/motion/rectTween.js', '../src/lib/rectTween.js'],
+  // A typed crop side, the other by the aspect: pure, over the ported cropGeometry, the whole file.
+  ['cropSize', '../../browser/js/core/parse/cropSize.js', '../src/lib/image/cropSize.js'],
+  ['cropSizeFields', '../../browser/js/ui/cropSize/fields.js', '../src/lib/image/cropSizeFields.js'],
   // A long list as a window of its on-screen rows: the shape comes from the caller, so the copy is the whole file.
   ['rowWindow', '../../browser/js/ui/panel/rowWindow.js', '../src/lib/virtualList/rowWindow.js'],
   // The picture's quarter turn: one WAAPI flight on the clock its caller hands it.
@@ -47,6 +50,9 @@ const MANIFEST = [
   ['genieWarp', '../../browser/js/ui/motion/genie/warp.js', '../src/lib/motion/genie/warp.js'],
   ['genieShot', '../../browser/js/ui/motion/genie/shot.js', '../src/lib/motion/genie/shot.js'],
   ['genieFlight', '../../browser/js/ui/motion/genie/flight.js', '../src/lib/motion/genie/flight.js'],
+  ['genieNeon', '../../browser/js/ui/motion/genie/neon.js', '../src/lib/motion/genie/neon.js'],
+  ['genieNeonLight', '../../browser/js/ui/motion/genie/neonLight.js', '../src/lib/motion/genie/neonLight.js'],
+  ['genieNeonRim', '../../browser/js/ui/motion/genie/neonRim.js', '../src/lib/motion/genie/neonRim.js'],
   // A surface held as a copy while it leaves (Sliding's fresh picture, Transition's exit): pure DOM, the whole file.
   ['leaveCopy', '../../browser/js/ui/motion/surface/leaveCopy.js', '../src/lib/motion/leaveCopy.js'],
   ['leaveCopyDts', '../../browser/js/ui/motion/surface/leaveCopy.d.ts', '../src/lib/motion/leaveCopy.d.ts'],
@@ -84,12 +90,17 @@ const MANIFEST = [
   ['dustFlightDts', '../../browser/js/ui/dust/flight.d.ts', '../src/lib/dust/flight.d.ts'],
   ['dustGrainDts', '../../browser/js/ui/dust/grain.d.ts', '../src/lib/dust/grain.d.ts'],
   ['rectTweenDts', '../../browser/js/ui/motion/rectTween.d.ts', '../src/lib/rectTween.d.ts'],
+  ['cropSizeDts', '../../browser/js/core/parse/cropSize.d.ts', '../src/lib/image/cropSize.d.ts'],
+  ['cropSizeFieldsDts', '../../browser/js/ui/cropSize/fields.d.ts', '../src/lib/image/cropSizeFields.d.ts'],
   ['rowWindowDts', '../../browser/js/ui/panel/rowWindow.d.ts', '../src/lib/virtualList/rowWindow.d.ts'],
   ['quarterTurnDts', '../../browser/js/ui/motion/quarterTurn.d.ts', '../src/lib/motion/quarterTurn.d.ts'],
   ['genieDts', '../../browser/js/ui/motion/genie/vars.d.ts', '../src/lib/motion/genie/vars.d.ts'],
   ['genieWarpDts', '../../browser/js/ui/motion/genie/warp.d.ts', '../src/lib/motion/genie/warp.d.ts'],
   ['genieShotDts', '../../browser/js/ui/motion/genie/shot.d.ts', '../src/lib/motion/genie/shot.d.ts'],
   ['genieFlightDts', '../../browser/js/ui/motion/genie/flight.d.ts', '../src/lib/motion/genie/flight.d.ts'],
+  ['genieNeonDts', '../../browser/js/ui/motion/genie/neon.d.ts', '../src/lib/motion/genie/neon.d.ts'],
+  ['genieNeonLightDts', '../../browser/js/ui/motion/genie/neonLight.d.ts', '../src/lib/motion/genie/neonLight.d.ts'],
+  ['genieNeonRimDts', '../../browser/js/ui/motion/genie/neonRim.d.ts', '../src/lib/motion/genie/neonRim.d.ts'],
   ['cappedBodyDts', '../../browser/js/net/cappedBody.d.ts', '../src/lib/connection/cappedBody.d.ts'],
   ['stageRulesDts', '../../browser/js/ui/logo/stageRules.d.ts', '../src/lib/logo/stageRules.d.ts'],
   ['stageMotionDts', '../../browser/js/ui/logo/stageMotion.d.ts', '../src/lib/logo/stageMotion.d.ts'],

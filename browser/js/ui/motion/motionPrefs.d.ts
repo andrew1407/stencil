@@ -1,5 +1,5 @@
-export type MotionMode = 'particles' | 'water' | 'fire' | 'slide' | 'transition' | 'none';
-export interface MotionPrefs { mode: MotionMode; drawing: boolean;
+export type MotionMode = 'particles' | 'water' | 'fire' | 'slide' | 'neon' | 'transition' | 'none';
+export interface MotionPrefs { mode: MotionMode; drawing: DrawingStyle;
   multiWindow: boolean; speed: number; consoleSpeed: number; }
 
 export declare const MOTION_STORAGE_KEY: string;
@@ -9,7 +9,14 @@ export declare const MOTION_MODES: MotionMode[];
 /** The motion modes that paint through cloud.js styleFrame. */
 export declare const PARTICLE_MODES: MotionMode[];
 export declare const DEFAULT_MOTION_MODE: MotionMode;
-export declare const DEFAULT_DRAWING_ANIMATIONS: boolean;
+export type DrawingStyle = 'particles' | 'neon' | 'transition' | 'none';
+export declare const DRAWING_STYLES: DrawingStyle[];
+export declare const DRAWING_STYLE_LABELS: [DrawingStyle, string][];
+export declare const DEFAULT_DRAWING_ANIMATIONS: DrawingStyle;
+/** A stored value as a style: true (the old switch) the default, false 'none', anything unknown the default. */
+/** normalizeDrawingStyle, but an unknown word throws (the settings setter's reading). */
+export declare const checkedDrawingStyle: (v: unknown) => DrawingStyle;
+export declare const normalizeDrawingStyle: (v: unknown) => DrawingStyle;
 /** common/config/motion.json `speed`: the Animation speed range, its step and its default. */
 export declare const MOTION_SPEED: Readonly<{ min: number; max: number; default: number; step: number }>;
 export declare const DEFAULT_MOTION_SPEED: number;
@@ -29,7 +36,11 @@ export declare const normalizeMotionMode: (v: unknown) => MotionMode;
 /** The prefs in force: the stored ones under any session override. */
 export declare const motionPrefs: () => MotionPrefs;
 export declare const motionMode: () => MotionMode;
-export declare const drawingAnimations: () => boolean;
+/** The mode a flight's geometry follows: 'slide' under 'neon', else the mode itself. */
+export declare const motionFlow: () => MotionMode;
+/** Whether the Sliding flights are painted as Neon's beams and frame. */
+export declare const neonMotion: () => boolean;
+export declare const drawingAnimations: () => DrawingStyle;
 /** Many windows open at once, with no backdrop and no outside-click close. Desktop twin: motionPrefs.hpp multiWindow(). */
 export declare const multiWindow: () => boolean;
 export declare const DEFAULT_MULTI_WINDOW: boolean;
@@ -55,6 +66,8 @@ export declare const dustEnabled: () => boolean;
 /** 'dust' | 'water' | 'fire', or null when no particles fly. */
 export declare const particleStyle: () => string | null;
 export declare const drawMotionEnabled: () => boolean;
+/** The style a stroke flies in now: 'none' while nothing may move. */
+export declare const drawingStyle: () => DrawingStyle;
 /** Mirrors what prePaintTheme.js writes before first paint (data-motion on <html>). */
 export declare const applyMotionAttr: (root?: Element | null) => void;
 /** Persist, restamp <html>, publish MOTION_EVENT; a user's choice ends any override. */

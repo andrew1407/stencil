@@ -55,7 +55,7 @@ namespace stencil::gui {
     QString filterColor = DEFAULT_ACCENT_HEX;
     int holdDrawDelay = defaultVisuals::table().holdDrawDelay;   // ms
     // Motion (browser js/ui/motion/motionPrefs.js; support/modal/modalReveal.hpp drives them).
-    bool drawingAnimations = true;
+    QString drawingAnimations = "particles";   // particles | neon | transition | none; an old bool: particles / none
     bool multiWindow = false;   // windows side by side, non-modal (browser motionPrefs multiWindow)
     QString toolbarLayout;      // Visuals ▸ Top menu look as compact JSON, "" = the canon (support/toolbarLook/toolbarLayout.hpp)
     bool fsEdgeReveal = true;   // fullscreen: an edge brings in the tool rows, the panel and an unpinned chat (browser fsReveal)

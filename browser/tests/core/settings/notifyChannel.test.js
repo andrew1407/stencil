@@ -35,6 +35,7 @@ const recordingApp = (calls) => ({
   settings: { setNotifyChannel: (v) => calls.push(v), setMotion() {}, setVisualColor() {} },
   accents: { themeMode: 'system', setThemeMode() {}, setAccent() {} },
   renderer: { redraw() {} }, storage: { saveSoon() {} }, input: { setHoldDrawDelay() {} },
+  confirm: async () => true,
 });
 
 test('the default is the in-app toasts, and the select offers exactly the two channels', () => {
@@ -77,7 +78,7 @@ test('the row is a select in the Visuals modal, offering the two channels in ord
   assert.doesNotMatch(html, /type="checkbox" id="vs-notify/, 'a select, never a checkbox');
 });
 
-test('the Visuals modal wires the row, and Reset All puts it back on the toasts', () => {
+test('the Visuals modal wires the row, and Reset All puts it back on the toasts', async () => {
   const calls = [];
   StencilVisualsModal.prototype.wire.call({}, recordingApp(calls));
   const select = doc.getElementById('vs-notify-channel');
@@ -87,10 +88,12 @@ test('the Visuals modal wires the row, and Reset All puts it back on the toasts'
   setNotifyChannel('system');
   calls.length = 0;
   doc.getElementById('vs-reset').dispatch('click');
+  await new Promise(setImmediate);
   assert.deepEqual(calls, [DEFAULT_NOTIFY_CHANNEL], 'Reset All resets the channel too');
   setNotifyChannel(DEFAULT_NOTIFY_CHANNEL);
   calls.length = 0;
   doc.getElementById('vs-reset').dispatch('click');
+  await new Promise(setImmediate);
   assert.deepEqual(calls, [], 'on its default already, it is left alone');
 });
 

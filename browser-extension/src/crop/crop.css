@@ -74,7 +74,8 @@ main { display: flex; gap: 16px; padding: 16px; align-items: flex-start; }
 .preview-frame { background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
   display: flex; align-items: center; justify-content: center; padding: 6px; min-height: 80px; }
 #preview { max-width: 100%; max-height: 180px; }
-.crop-info { color: var(--muted); font-size: 11px; }
+.crop-info { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; }
+.crop-info .num { width: 72px; padding: 4px 8px; text-align: center; }
 
 .radio, .check { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; cursor: pointer; }
 .radio input, .check input { margin-top: 2px; }

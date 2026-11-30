@@ -56,6 +56,17 @@ html.dd-preview-cursor::view-transition { cursor: pointer; }
     z-index: 100011;
     pointer-events: none;
 }
+/* Neon lights the page from its left edge as its windows open (lib/dust/neonSwap.js, keyframes written per swap); the
+   light is a layer of its own over the page and the windows, live and never faded in. */
+html.theme-swap-neon::view-transition-new(root) { animation: themeSwapNeon var(--swap-ms, 728ms) linear both; }
+::view-transition-group(swap-neon-light), ::view-transition-new(swap-neon-light) { animation: none; mix-blend-mode: normal; }
+.swap-neon {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 100011;
+    pointer-events: none;
+}
 @media (prefers-reduced-motion: reduce) {
-    .swap-dust { display: none; }
+    .swap-dust, .swap-neon { display: none; }
 }

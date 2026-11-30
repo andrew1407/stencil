@@ -1,5 +1,6 @@
 import { strokeBowSign, strokeFlyMs, strokeFlyPoint, strokePhase, strokeRipple, strokeSpark, strokeVertexScale, strokeWake } from '../../ui/motion/strokeFly.js';
-import { drawMotionEnabled } from '../../ui/motion/motionPrefs.js';
+import { drawingStyle } from '../../ui/motion/motionPrefs.js';
+import { STROKE_LOOKS } from './strokeLooks.js';
 import { pointColorOf } from '../draw/renderer.js';
 
 // The vertices currently in flight (maths in ui/motion.js). A record holds the point
@@ -42,8 +43,9 @@ export class StrokeFx {
   // `from` defaults to the neighbour it hangs off; a line's first point has none and only pops.
   // `holdMs`: the vertex waits that long as a lone dot at its spot before its segment flies.
   flyIn(line, idx, from = null, holdMs = 0) {
-    // "Drawing animation" off puts the vertex straight where it was put.
-    if (!this.#schedule || !drawMotionEnabled()) return null;
+    // "Drawing animation" None puts the vertex straight where it was put; a flight keeps the style it started in.
+    const style = drawingStyle();
+    if (!this.#schedule || style === 'none') return null;
     const pts = line?.points;
     const pt = pts?.[idx];
     if (!pt) return null;
@@ -51,9 +53,11 @@ export class StrokeFx {
     const to = { x: pt.x, y: pt.y };
     const len = Math.hypot(to.x - src.x, to.y - src.y);
     // A rapid re-add replaces its own record rather than stacking two clocks on one point.
+    const look = STROKE_LOOKS[style] ?? null;
     const rec = {
       line, pt, to, from: { x: src.x, y: src.y },
-      bow: strokeBowSign(to.x, to.y), flyMs: strokeFlyMs(len), start: this.#now() + holdMs, hold: holdMs > 0,
+      bow: strokeBowSign(to.x, to.y), flyMs: Math.round(strokeFlyMs(len) * (look?.pace ?? 1)), start: this.#now() + holdMs,
+      hold: holdMs > 0, look, seed: Math.round(to.x * 7 + to.y * 13),
     };
     this.#setFlights([...this.#fx.filter((f) => f.pt !== pt), rec]);
     this.#kick();
@@ -97,7 +101,8 @@ export class StrokeFx {
       const f = this.#recOf(p);
       if (!f) return p;
       const ph = this.#phase(f, t);
-      return ph.fly >= 1 ? p : strokeFlyPoint(f.from, f.to, ph.fly, f.bow);
+      if (ph.fly >= 1) return p;
+      return f.look ? f.look.point(f.from, f.to, ph.fly) : strokeFlyPoint(f.from, f.to, ph.fly, f.bow);
     });
   }
 
@@ -105,7 +110,9 @@ export class StrokeFx {
     const f = this.#recOf(pt);
     if (!f) return 1;
     const t = this.#now();
-    return this.#waiting(f, t) ? 0 : strokeVertexScale(this.#phase(f, t));
+    if (this.#waiting(f, t)) return 0;
+    const ph = this.#phase(f, t);
+    return f.look?.hidesVertex && ph.fly < 1 ? 0 : strokeVertexScale(ph);
   }
 
 
@@ -116,6 +123,7 @@ export class StrokeFx {
     line.points.forEach((p, i) => {
       const f = this.#recOf(p);
       if (!f || this.#waiting(f, t)) return;
+      if (f.look) { this.#paintLook(ctx, line, pts, i, f, t, 'under'); return; }
       const a = strokeWake(this.#phase(f, t).span);
       if (a < 0.01) return;
       ctx.save();
@@ -154,6 +162,8 @@ export class StrokeFx {
         ctx.arc(f.to.x, f.to.y, r, 0, TAU);
         ctx.fill();
         ctx.restore();
+      } else if (f.look) {
+        this.#paintLook(ctx, line, pts, i, f, t, 'over');
       } else if (ph.fly < 1) {
         const sp = strokeSpark(ph.fly);
         ctx.save();
@@ -177,6 +187,16 @@ export class StrokeFx {
         ctx.restore();
       }
     });
+  }
+
+  #paintLook(ctx, line, pts, i, f, t, layer) {
+    const paint = f.look[layer];
+    if (!paint) return;
+    const ph = this.#phase(f, t);
+    ctx.save();
+    paint(ctx, { at: pts[i], pts, i, from: f.from, to: f.to, fly: ph.fly, ripple: ph.ripple, color: layer === 'under' ? line.color : pointColorOf(line),
+      r: line.pointSize ?? this.#app?.pointSize ?? 4, thickness: line.thickness ?? 2, seed: f.seed });
+    ctx.restore();
   }
 
   // Once more after the last one lands, so the frame left on screen is the resting picture.

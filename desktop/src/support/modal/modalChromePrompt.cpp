@@ -5,6 +5,7 @@
 #include <QEvent>
 #include <QAbstractSpinBox>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDialog>
 #include <QFileDialog>
 #include <QHBoxLayout>
@@ -175,17 +176,35 @@ namespace stencil::gui {
         return false;
       }
     };
+    // A number field steps on the wheel only once it has focus, as the browser's do: scrolling a window over one
+    // walked it 50 ms a notch (a hold-to-draw delay found at 1450 ms; user report). The wheel goes on to the scroller.
+    class WheelWhenFocused : public QObject {
+     public:
+      using QObject::QObject;
+      bool eventFilter(QObject* o, QEvent* e) override {
+        auto* spin = qobject_cast<QAbstractSpinBox*>(o);
+        if (e->type() != QEvent::Wheel || !spin || spin->hasFocus() || !spin->parentWidget()) return false;
+        QCoreApplication::sendEvent(spin->parentWidget(), e);
+        return true;
+      }
+    };
   }  // namespace
 
   void insetModalSpinText(QWidget* root) {
     if (!root) return;
-    for (QAbstractSpinBox* spin : root->findChildren<QAbstractSpinBox*>())
+    for (QAbstractSpinBox* spin : root->findChildren<QAbstractSpinBox*>()) {
+      if (!spin->property("wheelWhenFocused").toBool()) {
+        spin->setProperty("wheelWhenFocused", true);
+        spin->setFocusPolicy(Qt::StrongFocus);
+        spin->installEventFilter(new WheelWhenFocused(spin));
+      }
       if (auto* edit = spin->findChild<QLineEdit*>(QString(), Qt::FindDirectChildrenOnly)) {
         edit->setTextMargins(SPIN_TEXT_INSET_PX, 0, 0, 0);
         if (edit->property("spinInset").toBool()) continue;   // one keeper per editor
         edit->setProperty("spinInset", true);
         edit->installEventFilter(new SpinInset(edit));
       }
+    }
   }
 }  // namespace stencil::gui
 

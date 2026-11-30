@@ -14,7 +14,7 @@ namespace stencil::gui {
     const QString key = QStringLiteral("%1|%2|%3|%4|%5")
                             .arg(accentKey).arg(int(dark))
                             .arg(selGlow.rgba()).arg(hoverRing.rgba())
-                            .arg(stencil::support::skinGeneration());   // themePalette follows the skin
+                            .arg(stencil::support::skinFace());   // themePalette follows the skin
     auto it = cache.find(key);
     if (it == cache.end()) {
       if (cache.size() > 64) cache.clear();   // a custom accent/highlight mints new keys

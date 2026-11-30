@@ -3,6 +3,7 @@
 #include "modalChrome.hpp"
 #include "theme.hpp"
 #include "tipContent.hpp"
+#include "../../support/narrow/widthSteps.hpp"
 
 #include <QKeySequence>
 #include <QString>
@@ -19,6 +20,18 @@ namespace stencil::gui {
   inline constexpr int CELL_PAD_X = 10;   // th/td padding: 7px 10px
   inline constexpr int CELL_PAD_Y = 7;
   inline constexpr int SIDE_PAD = 18;    // .settings-body padding
+  // Over a ≤680 window (browser chat/layering.css .hotkey-table): cells pad 7px 5px, the keycap columns
+  // may shrink below their chords, Action keeps a 90px floor, and the body pads 12px a side.
+  inline constexpr int TIGHT_CELL_PAD_X = 5;
+  inline constexpr int TIGHT_ACTION_MIN_W = 90;
+  inline constexpr int TIGHT_SIDE_PAD = 12;
+  struct TablePads { bool tight; int cellX; int side; int actionMin; };
+  inline TablePads tablePads(const QWidget* parent) {
+    const support::WidthStep step = support::widthStepOf(parent);
+    if (step == support::WidthStep::PHONE || step == support::WidthStep::SMALL)
+      return {true, TIGHT_CELL_PAD_X, TIGHT_SIDE_PAD, TIGHT_ACTION_MIN_W};
+    return {false, CELL_PAD_X, SIDE_PAD, ACTION_MIN_W};
+  }
   // A new combination's caps arrive as dust (browser markIn: 320ms, veiled to 62%).
   inline constexpr int FORM_MS = 320;
   inline constexpr double FORM_VEIL = 0.62;

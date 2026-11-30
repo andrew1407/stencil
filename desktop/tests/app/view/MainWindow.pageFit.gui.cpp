@@ -29,10 +29,11 @@ class MainWindowGuiTest : public QObject {
   // all of it, a portrait fit stretching each axis onto the standing page, a place fit at its anchor.
   void pageFitRemapsThePageAndFramesThePicture() {
     MainWindow win(nullptr, /*restoreLast=*/false);
-    QVERIFY(openLoaded(win) && win.canvas->hasImage());
+    // A4 before the picture opens, so its crop is A4's default whatever page a previous run left saved.
     pick(win.units.pageSize, "A4");
-    win.settings.allowFormulas = false;
     pick(win.tools.pageFit, "crop");
+    QVERIFY(openLoaded(win) && win.canvas->hasImage());
+    win.settings.allowFormulas = false;
     QCOMPARE(win.settings.pageFit, QStringLiteral("crop"));
     const double cw = win.canvas->imageWidth(), ch = win.canvas->imageHeight();
     QVERIFY(cw > ch);

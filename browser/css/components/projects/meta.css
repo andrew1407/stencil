@@ -98,11 +98,11 @@ textarea.meta-text {
 }
 /* Sliding and Transition (no cloud): a new chip slides in out of the well's edge or grows out of its
    left end while the rest FLIP aside; a leaving one slides or shrinks away, THEN its width folds. */
-:root[data-motion="slide"] .kw-chip.filter-entering { animation: kwChipSlideIn 0.51s cubic-bezier(0.16, 1, 0.3, 1) both; }
+:root:is([data-motion="slide"], [data-motion="neon"]) .kw-chip.filter-entering { animation: kwChipSlideIn 0.51s cubic-bezier(0.16, 1, 0.3, 1) both; }
 :root[data-motion="transition"] .kw-chip.filter-entering {
     animation: kwChipGrowIn 0.51s cubic-bezier(0.22, 0.61, 0.36, 1) both; transform-origin: left center;
 }
-:root[data-motion="slide"] .kw-chip.leaving { animation-name: kwChipSlideLeave; }
+:root:is([data-motion="slide"], [data-motion="neon"]) .kw-chip.leaving { animation-name: kwChipSlideLeave; }
 :root[data-motion="transition"] .kw-chip.leaving { animation-name: kwChipShrinkLeave; transform-origin: left center; }
 @keyframes kwChipSlideIn {
     from { opacity: 0; transform: translateX(calc(-100% - 12px)); }

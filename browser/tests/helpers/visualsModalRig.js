@@ -47,7 +47,7 @@ export const mountVisuals = async (doc, modes) => {
   const inside = (s) => (s === '.settings-body' ? body : s.startsWith('#') ? doc.getElementById(s.slice(1)) : null);
   doc.register('visuals-modal-overlay', createStubElement('div', { querySelector: inside }));
   doc.register('vs-accent', element('div'));
-  for (const [id, values] of [['vs-appearance', ['system', 'light', 'dark']], ['vs-motion-mode', modes],
+  for (const [id, values] of [['vs-appearance', ['system', 'light', 'dark']], ['vs-motion-mode', modes], ['vs-draw-anim', ['particles', 'neon', 'transition', 'none']],
     ['vs-style', ['solid', 'dashed', 'dotted']], ['vs-notify-channel', ['toast', 'system']], ['vs-pair-access', ['view', 'edit']]])
     doc.register(id, selectOf(values));
   const calls = [];
@@ -55,6 +55,7 @@ export const mountVisuals = async (doc, modes) => {
     accent: 'violet', customAccent: null, color: '#000000', thickness: 2, pointSize: 4, style: 'solid',
     accents: { themeMode: 'system', setThemeMode() {}, setAccent() {} },
     settings: { setMotion: (k, v) => { calls.push([k, v]); return { [k]: v }; }, setNotifyChannel() {}, setVisualColor() {} },
+    confirm: async () => true,   // Reset All asks first
     renderer: { redraw() {} }, storage: { saveSoon() {} }, input: { setHoldDrawDelay() {} },
   };
   const { StencilVisualsModal } = await import('../../js/ui/visuals/modal.js');

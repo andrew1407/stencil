@@ -37,6 +37,7 @@ set(STENCIL_GUI_DIRS
   ${CMAKE_CURRENT_SOURCE_DIR}/src/app/meta
   ${CMAKE_CURRENT_SOURCE_DIR}/src/app/open
   ${CMAKE_CURRENT_SOURCE_DIR}/src/app/open/source
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/app/narrow
   ${CMAKE_CURRENT_SOURCE_DIR}/src/app/pair
   ${CMAKE_CURRENT_SOURCE_DIR}/src/app/project
   ${CMAKE_CURRENT_SOURCE_DIR}/src/app/project/flows
@@ -83,6 +84,7 @@ set(STENCIL_GUI_DIRS
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/logo
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/menu
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/modal
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/support/narrow
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/motion
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/notify
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/session

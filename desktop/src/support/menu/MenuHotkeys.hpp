@@ -41,6 +41,7 @@ namespace stencil::support {
       QVariantAnimation* shake = nullptr;
     };
     bool compact = false;
+    bool hideHints = false;   // over a ≤460 window the hints go (browser responsive.css .ctx-hotkey)
 
     static QString comboOf(QAction* a);
 

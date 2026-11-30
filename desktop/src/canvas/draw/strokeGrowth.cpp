@@ -1,4 +1,5 @@
 #include "strokeGrowth.hpp"
+#include "strokeLooks.hpp"
 
 namespace stencil::gui::stroke {
 
@@ -111,7 +112,8 @@ namespace stencil::gui::stroke {
     f.to = to;
     f.from = src;
     f.bow = bowSign(to.x(), to.y());
-    f.fly = flyMs(std::hypot(to.x() - src.x(), to.y() - src.y()));
+    f.look = support::drawingStyle();
+    f.fly = flyMs(std::hypot(to.x() - src.x(), to.y() - src.y())) * lookPace(f.look);
     f.start = now + holdMs;
     f.hold = holdMs > 0.0;
     flights.push_back(f);

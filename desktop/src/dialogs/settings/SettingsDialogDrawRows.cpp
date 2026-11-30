@@ -96,4 +96,14 @@ namespace stencil::gui {
     });
   }
 
+  void SettingsDialog::askResetVisuals() {
+    ConfirmSpec spec;
+    spec.title = tr("Reset visuals");
+    spec.message = tr("Put every visual setting back to its default, the top menu look included?");
+    spec.confirmLabel = tr("Reset");
+    spec.confirmIcon = QStringLiteral("rotate-ccw");
+    spec.danger = true;
+    if (confirmModal(this, spec)) resetVisuals();
+  }
+
 }

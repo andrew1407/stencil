@@ -1,6 +1,8 @@
 #pragma once
 // The switches every animation asks before it plays. Header-only on purpose: the motion
 // helpers sit in different link targets, and a gate they all consult must not drag a .cpp.
+#include "tune/motionSpeed.hpp"
+
 #include <QColor>
 #include <QFile>
 #include <QGuiApplication>
@@ -17,9 +19,13 @@
 namespace stencil::support {
 
   // Particles (default) / Water / Fire / Slide (a window's picture poured out of its opener,
-  // support/genie) / Transition (each surface's own size-and-fade flight) / None (what
+  // support/genie) / Neon (Slide's flight painted as laser beams and a neon frame) / Transition (each surface's own size-and-fade flight) / None (what
   // STENCIL_NO_ANIM has always meant).
-  enum class MotionMode { PARTICLES, WATER, FIRE, SLIDE, TRANSITION, NONE };
+  enum class MotionMode { PARTICLES, WATER, FIRE, SLIDE, NEON, TRANSITION, NONE };
+
+  // How a stroke draws as its vertex flies in (canvas/draw/strokeLooks.hpp): motes building the segment, a neon
+  // laser shot, the plain spark and wake, or nothing. Browser motionPrefs.js DRAWING_STYLES.
+  enum class DrawingStyle { PARTICLES, NEON, TRANSITION, NONE };
 
   // Browser dust/cloud.js PARTICLE_STYLES.
   enum class ParticleStyle { DUST, WATER, FIRE };
@@ -27,7 +33,7 @@ namespace stencil::support {
   // The switches together, so a skin can lay its own set over the stored ones.
   struct MotionSwitches {
     MotionMode mode = MotionMode::PARTICLES;
-    bool drawing = true;
+    DrawingStyle drawing = DrawingStyle::PARTICLES;
   };
 
   namespace detail {
@@ -64,6 +70,10 @@ namespace stencil::support {
   }  // namespace detail
 
   inline MotionMode motionMode() { return detail::live().mode; }
+  // The mode whose positions and directions a flight follows: Neon flies Sliding's, painted in light.
+  // Browser twin: motionPrefs.js motionFlow().
+  inline MotionMode motionFlow() { const MotionMode m = motionMode(); return m == MotionMode::NEON ? MotionMode::SLIDE : m; }
+  inline bool isNeonMotion() { return motionMode() == MotionMode::NEON; }
   inline void setMotionMode(MotionMode mode) { detail::storedState().mode = mode; }
 
   // A session layer over the stored switches (support/skinPrefs.hpp), written to no file.
@@ -77,6 +87,7 @@ namespace stencil::support {
     if (key == QLatin1String("water")) return MotionMode::WATER;
     if (key == QLatin1String("fire")) return MotionMode::FIRE;
     if (key == QLatin1String("slide")) return MotionMode::SLIDE;
+    if (key == QLatin1String("neon")) return MotionMode::NEON;
     if (key == QLatin1String("transition")) return MotionMode::TRANSITION;
     if (key == QLatin1String("none")) return MotionMode::NONE;
     return MotionMode::PARTICLES;
@@ -86,6 +97,7 @@ namespace stencil::support {
       case MotionMode::WATER: return QStringLiteral("water");
       case MotionMode::FIRE: return QStringLiteral("fire");
       case MotionMode::SLIDE: return QStringLiteral("slide");
+      case MotionMode::NEON: return QStringLiteral("neon");
       case MotionMode::TRANSITION: return QStringLiteral("transition");
       case MotionMode::NONE: return QStringLiteral("none");
       case MotionMode::PARTICLES: break;
@@ -102,9 +114,27 @@ namespace stencil::support {
   inline QColor particleShade() { return detail::particleShadeState(); }
   inline bool isParticleDark() { return detail::particleDarkState(); }
 
-  // The canvas stroke motion (canvas/draw/strokeGrowth.hpp), switchable on its own.
-  inline bool drawingAnimations() { return detail::live().drawing; }
-  inline void setDrawingAnimations(bool on) { detail::storedState().drawing = on; }
+  // The canvas stroke motion (canvas/draw/strokeGrowth.hpp), switchable on its own; a bool is the old switch.
+  inline DrawingStyle drawingStyle() { return detail::live().drawing; }
+  inline bool drawingAnimations() { return drawingStyle() != DrawingStyle::NONE; }
+  inline void setDrawingStyle(DrawingStyle style) { detail::storedState().drawing = style; }
+  inline void setDrawingAnimations(bool on) { setDrawingStyle(on ? DrawingStyle::PARTICLES : DrawingStyle::NONE); }
+  // Browser normalizeDrawingStyle: an unknown key reads as the default, never as "off".
+  inline DrawingStyle drawingStyleFromKey(const QString& key) {
+    if (key == QLatin1String("neon")) return DrawingStyle::NEON;
+    if (key == QLatin1String("transition")) return DrawingStyle::TRANSITION;
+    if (key == QLatin1String("none")) return DrawingStyle::NONE;
+    return DrawingStyle::PARTICLES;
+  }
+  inline QString drawingStyleKey(DrawingStyle style) {
+    switch (style) {
+      case DrawingStyle::NEON: return QStringLiteral("neon");
+      case DrawingStyle::TRANSITION: return QStringLiteral("transition");
+      case DrawingStyle::NONE: return QStringLiteral("none");
+      case DrawingStyle::PARTICLES: break;
+    }
+    return QStringLiteral("particles");
+  }
 
 
   // Windows open side by side, non-modal and undimmed; off, one window at a time.
@@ -116,62 +146,6 @@ namespace stencil::support {
   // time does, side by side does not. Browser twin: motionPrefs.js data-modal-backdrop.
   inline bool modalBackdrop() { return !multiWindow(); }
 
-  // The Visuals "Animation speed": common/config/motion.json `speed`, read once.
-  struct MotionSpeedRange {
-    double min = 0.1;
-    double max = 1.0;
-    double def = 0.37;
-    double step = 0.01;
-  };
-  inline const MotionSpeedRange& motionSpeedRange() {
-    static const MotionSpeedRange r = [] {
-      MotionSpeedRange out;
-      QFile f(QStringLiteral(":/config/motion.json"));
-      if (!f.open(QIODevice::ReadOnly)) return out;
-      const QJsonObject s = QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("speed")).toObject();
-      out.min = s.value(QLatin1String("min")).toDouble(out.min);
-      out.max = s.value(QLatin1String("max")).toDouble(out.max);
-      out.def = s.value(QLatin1String("default")).toDouble(out.def);
-      out.step = s.value(QLatin1String("step")).toDouble(out.step);
-      return out;
-    }();
-    return r;
-  }
-  // Browser twin: motionPrefs.js clampMotionSpeed — NaN is the default, hundredths otherwise.
-  inline double clampMotionSpeed(double v) {
-    const MotionSpeedRange& r = motionSpeedRange();
-    if (!std::isfinite(v)) return r.def;
-    return std::round(std::clamp(v, r.min, r.max) * 100.0) / 100.0;
-  }
-  namespace detail {
-    inline double& motionSpeedState() {
-      static double s = motionSpeedRange().def;
-      return s;
-    }
-    inline double& motionPaceState() { static double p = 1.0; return p; }
-  }  // namespace detail
-  inline double motionSpeed() { return detail::motionSpeedState(); }
-  inline void setMotionSpeed(double v) { detail::motionSpeedState() = clampMotionSpeed(v); }
-  // Duration multiplier: exactly 1 at the default, so every tuned length plays as tuned.
-  inline double motionScale() { return motionSpeedRange().def / motionSpeed() * detail::motionPaceState(); }
-  inline int motionMs(int ms) {
-    const double k = motionScale();
-    if (k == 1.0 || ms <= 0) return ms;
-    return std::max(1, int(std::lround(ms * k)));
-  }
-  // An elapsed real clock read on the tuned timeline, for painters that drive their own frames: a
-  // play keeps the scale it started with, so a change mid-flight never jumps it.
-  inline qint64 motionElapsed(qint64 realMs, double scale) {
-    return scale == 1.0 ? realMs : qint64(std::llround(double(realMs) / scale));
-  }
-  inline qint64 motionElapsed(qint64 realMs) { return motionElapsed(realMs, motionScale()); }
-  // An animation started at its tuned length, scaled by the speed in force as it starts.
-  inline void startTuned(QVariantAnimation* anim, int ms,
-                         QAbstractAnimation::DeletionPolicy policy = QAbstractAnimation::KeepWhenStopped) {
-    anim->setDuration(motionMs(ms));
-    anim->start(policy);
-  }
-
   // Qt has no portable reduce-motion hint; this env var is the opt-out that overrides the mode.
   inline bool motionReduced() {
     return motionMode() == MotionMode::NONE
@@ -182,7 +156,7 @@ namespace stencil::support {
 
   // Checked inside the DisintegrateOverlay factories, so every cloud is behind it.
   inline bool isDustAllowed() {
-    const MotionMode m = motionMode();
+    const MotionMode m = motionFlow();
     return m != MotionMode::SLIDE && m != MotionMode::TRANSITION && m != MotionMode::NONE && !motionReduced();
   }
 
@@ -203,7 +177,7 @@ namespace stencil::support {
   // …but 'slide' and 'none' in force, a session override included, get the mark and its light,
   // never a cloud. Browser twin: motionPrefs.js showDustAllowed().
   inline bool showDustAllowed() {
-    const MotionMode m = motionMode();
+    const MotionMode m = motionFlow();
     return m != MotionMode::SLIDE && m != MotionMode::TRANSITION && m != MotionMode::NONE && !showMotionReduced();
   }
   inline ParticleStyle showParticleStyle() { return particleStyleOf(motionMode()); }
@@ -213,9 +187,9 @@ namespace stencil::support {
     return isDustAllowed() && QGuiApplication::platformName() != QLatin1String("offscreen");
   }
 
-  // 'slide' in force for the genie (support/genie), on the same platform terms.
+  // 'slide' or 'neon' in force for the genie (support/genie), on the same platform terms.
   inline bool isSlideMotionOk() {
-    return motionMode() == MotionMode::SLIDE && !motionReduced() &&
+    return motionFlow() == MotionMode::SLIDE && !motionReduced() &&
            QGuiApplication::platformName() != QLatin1String("offscreen");
   }
 

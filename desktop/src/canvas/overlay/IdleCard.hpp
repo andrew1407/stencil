@@ -1,6 +1,8 @@
 #pragma once
 #include <QRectF>
+#include <functional>
 
+class QColor;
 class QPainter;
 class QString;
 class QVariantAnimation;
@@ -22,8 +24,12 @@ namespace stencil::gui {
     void setHover(bool on);
     // At rest at once: a hover from before the picture came must not light the card it leaves.
     void dropHover();
-    // The card grows in from the centre the editor just emptied (browser @keyframes idleCardArrive).
-    void startArrival();
+    // The card arrives in the interface's motion: gathered from particles, slid up (Neon glowing as it lands) or
+    // grown about its centre (browser ui/motion/control/idleArrival.js). Nothing under motion off.
+    void arrive();
+    // Held out of sight now and arriving a turn later, if still shown and `stillEmpty()`: the clear that emptied
+    // the editor may hide it under its dust first, and then it arrives as it shows.
+    void arriveSoon(const std::function<bool()>& stillEmpty);
     // Widget space, as last painted: the RESTING rect, never the lifted one.
     const QRectF& cardRect() const { return cardBox; }
 
@@ -31,7 +37,14 @@ namespace stencil::gui {
     bool armed = false;    // pressed on the card: a release still over it fires, as a button's click
 
    private:
+    enum class Arrival { GROW, SLIDE, NEON, GATHER };
+    bool gather();   // the particle arrival; false where no cloud can play
+    void playEnter(int ms);
+    // The arrival's flight over the card about to be painted at `box`, `accent` for Neon's glow.
+    void wearArrival(QPainter& p, const QRectF& box, const QColor& accent) const;
+
     QWidget* host;
+    Arrival arrival = Arrival::GROW;
     QRectF cardBox;
     bool hover = false;
     double hoverT = 0.0;   // hover blend 0..1, over 0.2s as the browser transitions it

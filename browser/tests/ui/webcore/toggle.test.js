@@ -75,11 +75,11 @@ test('on: stamped, pixel-drawn in the theme it was wearing; still and Gray store
   assert.equal(doc.documentElement.getAttribute('data-skin'), 'webcore');
   assert.equal(doc.documentElement.getAttribute('data-theme'), 'dark', 'the chosen theme stands');
   assert.equal(motionReduced(), true, 'the interface stops moving');
-  assert.equal(motionPrefs().drawing, false, 'the lines stop animating');
+  assert.equal(motionPrefs().drawing, 'none', 'the lines stop animating');
   await tick();   // the accent pours a frame later
   assert.equal(store.get(THEME_STORAGE_KEY), 'dark', 'the stored theme is untouched');
   assert.deepEqual(JSON.parse(store.get(MOTION_STORAGE_KEY)).mode, 'none', 'still is stored: a relaunch keeps it');
-  assert.equal(JSON.parse(store.get(MOTION_STORAGE_KEY)).drawing, false);
+  assert.equal(JSON.parse(store.get(MOTION_STORAGE_KEY)).drawing, 'none');
   assert.equal(app.accent, 'grey', 'the word sets Gray');
   assert.equal(store.get(ACCENT_STORAGE_KEY), 'grey');
   assert.equal(store.get(SKIN_STORAGE_KEY), 'webcore', 'the skin itself is kept for the next launch');
@@ -95,7 +95,7 @@ test('on: stamped, pixel-drawn in the theme it was wearing; still and Gray store
   assert.equal(doc.documentElement.hasAttribute('data-skin'), false);
   assert.equal(doc.documentElement.getAttribute('data-theme'), 'dark');
   assert.equal(motionPrefs().mode, 'particles', 'the motion it replaced is back');
-  assert.equal(motionPrefs().drawing, true);
+  assert.equal(motionPrefs().drawing, 'particles');
   assert.equal(JSON.parse(store.get(MOTION_STORAGE_KEY)).mode, 'particles');
   assert.equal(app.accent, 'violet', 'and the accent');
   assert.equal(store.get(ACCENT_STORAGE_KEY), 'violet');
@@ -131,7 +131,7 @@ test('the word\'s look survives the relaunch: still and Gray are what the next l
   const next = makeApp();
   assert.equal(await restoreSkin(next), true);
   assert.equal(motionPrefs().mode, 'none');
-  assert.equal(motionPrefs().drawing, false);
+  assert.equal(motionPrefs().drawing, 'none');
   assert.equal(store.get(ACCENT_STORAGE_KEY), 'grey');
   await toggleWebcore(next);
   assert.equal(motionPrefs().mode, 'none', 'off after a relaunch keeps them: they are the user\'s now');
@@ -147,7 +147,7 @@ test('a motion choice made while it is on persists, and the skin stays', async (
   assert.equal(webcoreActive(), true);
   await toggleWebcore(app);
   assert.equal(motionPrefs().mode, 'water', 'off keeps what the user chose');
-  assert.equal(motionPrefs().drawing, true, 'and gives back the switch they left alone');
+  assert.equal(motionPrefs().drawing, 'particles', 'and gives back the switch they left alone');
 });
 
 test('an empty editor leaves incognito, gets the picture under its name and the word as one step', async (t) => {

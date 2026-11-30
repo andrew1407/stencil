@@ -50,6 +50,10 @@ namespace stencil::gui {
     void setToggleHint(const QString& hint);
     // ms <= 0 = jump. Every route into the collapse turns it.
     void spinCollapseChevron(qreal fromDeg, qreal toDeg, int ms);
+    // The angle a show or a theme change puts the chevron back at: 0 beside the canvas, ±90 stacked under it.
+    void setChevronRest(qreal deg) { chevronRest = deg; }
+    // Stacked and folded, the header alone is the card (browser .coord-collapsed: 10px 12px all round).
+    void setFoldedHeader(bool on);
     // Off in fullscreen, where the panel hides on its own (browser: the clone drops its chevron).
     void setCollapseChevronVisible(bool on);
     // A Lines row's line and point colour chips, the anchors their pickers grow from.
@@ -122,6 +126,7 @@ namespace stencil::gui {
     void cellCursor(QTableWidget* t, int row, int col) const;
     QBrush emptyWash() const;
 
+    qreal chevronRest = 0;
     QToolButton* collapseBtn = nullptr;  // header chevron: hide the panel (browser panel header)
     // Lives in the header row beside the chevron (browser .coord-panel-header); `tabs` hides its
     // own bar.

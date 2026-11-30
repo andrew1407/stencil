@@ -69,3 +69,22 @@ test('a wait a decoded picture ends at once takes no copies (keep: false)', asyn
   await go();
   assert.equal(made.length, 0);
 });
+
+test('a held card arrives as the exit plays, and not once a picture landed in the wait', async (t) => {
+  withDocument(t);
+  const classes = new Set();
+  const wrap = { classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c) }, addEventListener() {} };
+  globalThis.document.getElementById = (id) => (id === 'idle-create-wrap' ? wrap : null);
+  const app = editor([]);
+  const shown = later();
+  takeCanvasLeave(app, true, () => {}, { after: shown.after })();
+  assert.ok(!classes.has('idle-arriving'), 'out of sight while held: nothing plays unseen');
+  await shown.go();
+  assert.ok(classes.has('idle-arriving'), 'the card grows in as it shows');
+  classes.clear();
+  const landed = later();
+  takeCanvasLeave(app, true, () => {}, { after: landed.after })();
+  app.image = {};
+  await landed.go();
+  assert.ok(!classes.has('idle-arriving'));
+});

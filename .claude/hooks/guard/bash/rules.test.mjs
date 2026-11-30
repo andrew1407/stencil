@@ -1,9 +1,9 @@
-// Unit tests for the guard's Bash rules. Run: node --test .claude/hooks/guard/*.test.mjs
+// Unit tests for the guard's Bash rules. Run: node --test .claude/hooks/guard/bash/*.test.mjs
 // Pure logic — no process spawning, no real filesystem writes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decide } from '../guard.mjs';
-import { ctx } from './testCtx.mjs';
+import { decide } from '../../guard.mjs';
+import { ctx } from '../testCtx.mjs';
 
 const bash = (command) => decide({ tool_name: 'Bash', tool_input: { command } }, ctx);
 const read = (file_path) => decide({ tool_name: 'Read', tool_input: { file_path } }, ctx);

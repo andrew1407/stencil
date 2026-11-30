@@ -56,6 +56,7 @@ namespace stencil::gui {
     parts.assembly.wireSignals();
 
     parts.assembly.restorePersistedState(restoreLast);
+    parts.assembly.setupNarrowLayout();
   }
 
   // Defined here so unique_ptr members of forward-declared types see their complete type.

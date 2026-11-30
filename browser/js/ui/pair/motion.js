@@ -7,7 +7,7 @@ import { GHOST_MS } from '../motion/dust/canvasDustGrid.js';
 import { BOX_RESIZE_MS } from '../motion/easeBoxHeight.js';
 import { genieAway, genieIn, settleGenie, MENU_GENIE_MS } from '../motion/genie/window.js';
 import { leaveThenRemove, MODE_ROW_MS } from '../motion/enterLeave.js';
-import { motionMode, motionMs, motionReduced } from '../motion/motionPrefs.js';
+import { motionFlow, motionMs, motionReduced } from '../motion/motionPrefs.js';
 import { disintegrate } from '../motion/disintegrate.js';
 import { leftHome, rowLeave } from '../projects/list/rowMotion.js';
 
@@ -35,9 +35,9 @@ const clipOf = (el) => {
   return new DOMRect(left, top, Math.max(0, Math.min(p.right, v.right) - left), Math.max(0, Math.min(p.bottom, v.bottom) - top));
 };
 // `pace` > 1 flies quicker (Guests by code's GUESTS_PACE); the height slide keeps the window's clock.
-const flightMs = (pace = 1) => Math.round((motionMode() === 'slide' ? MENU_GENIE_MS : MODE_ROW_MS) / pace);
+const flightMs = (pace = 1) => Math.round((motionFlow() === 'slide' ? MENU_GENIE_MS : MODE_ROW_MS) / pace);
 const edgeFly = (el, show, pace = 1) => {
-  const mode = motionMode();
+  const mode = motionFlow();
   if (mode !== 'slide' && mode !== 'transition') return null;
   const home = () => leftHome(el.getBoundingClientRect(), el.parentElement?.getBoundingClientRect?.());
   const clip = () => clipOf(el);
@@ -82,7 +82,7 @@ export const FOLD_OPEN_PACE = 2;
 const FOLD_ROW = Object.freeze({ ...PAIR_ROW, gatherMs: Math.round(GHOST_MS / FOLD_OPEN_PACE),
   fly: (el, show) => edgeFly(el, show, show ? FOLD_OPEN_PACE : 1) });
 // How long a leaving row of `recipe` holds its slot before it folds: its edge flight, or 0 in a dust mode.
-export const leaveHoldMs = (recipe = PAIR_ROW) => (['slide', 'transition'].includes(motionMode())
+export const leaveHoldMs = (recipe = PAIR_ROW) => (['slide', 'transition'].includes(motionFlow())
   ? motionMs(flightMs(recipe === GUEST_ROW ? GUESTS_PACE : 1)) : 0);
 // A row of actions dusts the controls on show, not its whole width (user report: Start hosting's cloud
 // spanned the window).
@@ -149,7 +149,7 @@ const rightHome = (el) => {
   return r.height > 0 && v ? { left: v.right - 3, top: r.top + r.height / 2 - 8, width: 2, height: 16 } : null;
 };
 const controlFly = (el, show) => {
-  const mode = motionMode(), ms = flightMs();
+  const mode = motionFlow(), ms = flightMs();
   if (mode === 'transition') {
     slides.get(el)?.cancel();
     slides.set(el, el.animate(show ? RIGHT : [...RIGHT].reverse(), { duration: motionMs(ms), fill: show ? 'backwards' : 'forwards',
@@ -169,8 +169,8 @@ export const showControl = (el, show, animate = false) => {
   slides.get(el)?.cancel();
   // Hidden it takes no room: kept, it wrapped onto a line of its own in a phone-wide window (user report).
   const settle = () => { el.hidden = !show; el.style.visibility = ''; el.inert = false; };
-  if (!animate || motionReduced() || motionMode() === 'none') { settle(); return; }
-  const mode = motionMode();
+  if (!animate || motionReduced() || motionFlow() === 'none') { settle(); return; }
+  const mode = motionFlow();
   if (mode === 'slide' || mode === 'transition') {
     if (show) settle();
     const hold = controlFly(el, show);

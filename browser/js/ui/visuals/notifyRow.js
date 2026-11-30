@@ -28,5 +28,5 @@ export const wireNotifyRow = (app, requestPermission = SystemSink.requestPermiss
     app.settings.setNotifyChannel(want);
   });
   subscribe(NOTIFY_EVENT, sync);
-  return { populate: sync, reset: () => { if (notifyChannel() !== DEFAULT_NOTIFY_CHANNEL) app.settings.setNotifyChannel(DEFAULT_NOTIFY_CHANNEL); } };
+  return { populate: sync, isDefault: () => notifyChannel() === DEFAULT_NOTIFY_CHANNEL, reset: () => { if (notifyChannel() !== DEFAULT_NOTIFY_CHANNEL) app.settings.setNotifyChannel(DEFAULT_NOTIFY_CHANNEL); } };
 };

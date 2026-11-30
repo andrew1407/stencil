@@ -2,6 +2,8 @@
 // input's one knob here, Send-after-pause (ms). Language is fixed to English — change it only via
 // stencil.voiceInputLanguage (console/settingsFacade.js).
 import { loadVoiceSettings, saveVoiceSettings, clampSilenceMs, SILENCE_MS_DEFAULT } from '../../llm/voice/settings.js';
+import { loadToolbarLayout, saveToolbarLayout, isDefaultToolbarLayout } from '../../core/settings/toolbarLayout.js';
+import { TOOLBAR_ITEM_IDS } from '../toolbar/arrange.js';
 
 // The slider applies live and the box on change, both through the shared motion setter.
 export const wireSpeedRow = ({ range, number, key, app }) => {
@@ -24,6 +26,7 @@ export const wireVoiceSilenceRow = () => {
   });
   return {
     populate: () => { el.value = loadVoiceSettings().silenceMs; },
+    isDefault: () => Number(loadVoiceSettings().silenceMs) === SILENCE_MS_DEFAULT,
     reset: () => saveVoiceSettings({ ...loadVoiceSettings(), silenceMs: SILENCE_MS_DEFAULT }),
   };
 };
@@ -32,4 +35,7 @@ export const wireVoiceSilenceRow = () => {
 export const wireToolbarLookRow = (root) => {
   const btn = root.querySelector('#vs-toolbar-look');
   btn?.addEventListener('click', () => document.querySelector('stencil-toolbar-look-modal')?.open(btn));
+  // Reset All puts the toolbar back too; an untouched one is not re-announced to its watchers.
+  const isDefault = () => isDefaultToolbarLayout(loadToolbarLayout(TOOLBAR_ITEM_IDS), TOOLBAR_ITEM_IDS);
+  return { populate: () => {}, isDefault, reset: () => { if (!isDefault()) saveToolbarLayout(null, TOOLBAR_ITEM_IDS); } };
 };

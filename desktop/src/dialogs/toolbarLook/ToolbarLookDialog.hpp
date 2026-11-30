@@ -5,6 +5,7 @@
 #include "toolbarLayout.hpp"
 
 class QPushButton;
+class QScrollArea;
 
 // Visuals ▸ Top menu look ▸ Edit…: edits a copy of the toolbar layout, handed back only on Save; Cancel,
 // Close and Escape drop it. Browser twin: ui/toolbarLook/modal.js.
@@ -23,6 +24,7 @@ namespace stencil::gui {
    private:
     void sync();
     void askReset();
+    void fitBoard(QScrollArea* scroll, const QWidget* parent);
 
     ToolbarLookBoard* boardView = nullptr;
     QPushButton* save = nullptr;

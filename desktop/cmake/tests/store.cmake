@@ -11,7 +11,7 @@ stencil_headless_test(stencil_holddraw_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/canvas/holdDrawCanvas.headless.cpp tests/canvas/holdDrawSelection.headless.cpp ${STENCIL_CANVAS_SOURCES}
     src/canvas/overlay/IdleCard.cpp ${STENCIL_THEME_SOURCES} resources/app.qrc
@@ -22,7 +22,7 @@ stencil_headless_test(stencil_image_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/canvas/imageFixture.headless.cpp tests/canvas/imageFixtureInk.headless.cpp ${STENCIL_CANVAS_SOURCES} src/canvas/overlay/IdleCard.cpp
     src/canvas/overlay/IncognitoOverlay.cpp src/support/icon/iconSet.cpp src/support/control/numericInput.cpp
@@ -72,7 +72,7 @@ stencil_headless_test(stencil_projecttransfer_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/app/project/projectTransfer.headless.cpp src/app/project/ProjectTransferController.cpp src/app/project/ProjectTransferImport.cpp
     src/app/meta/SharedState.cpp

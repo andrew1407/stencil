@@ -24,9 +24,11 @@ namespace core = stencil::core;
 static bool near(double a, double b, double eps = 1e-9) { return std::fabs(a - b) < eps; }
 
 void canvasWiring();
+void strokeLooks();
 
 int main(int argc, char** argv) {
   QApplication app(argc, argv);   // offscreen via QT_QPA_PLATFORM
+  stencil::support::setDrawingStyle(stencil::support::DrawingStyle::TRANSITION);   // the plain flight; strokeLooks has the rest
 
   // ── The constants the browser shares (surface/motion.js) ──────────────────────────
   check(near(fx::FLY_MIN_MS, 150.0) && near(fx::FLY_MAX_MS, 420.0) && near(fx::FLY_PX_PER_MS, 2.4),
@@ -161,6 +163,7 @@ int main(int argc, char** argv) {
   // ── The wiring, on the real widget: a click paints the vertex ON ITS WAY, an export
   // never does, and the resting picture is what is left behind.
   canvasWiring();
+  strokeLooks();
 
   // The counter every check() feeds — without this the suite passed with failures in it.
   std::printf("strokeGrowth: %s\n", failures ? "FAILED" : "OK");

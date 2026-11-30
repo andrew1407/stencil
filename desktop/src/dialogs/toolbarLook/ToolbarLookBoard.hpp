@@ -59,6 +59,8 @@ namespace stencil::gui {
     const support::ToolbarLayoutSection* sectionData(const QString& id) const;   // null when the layout has none
     void commit(const support::ToolbarLayout& next);
     QWidget* buildSection(const support::ToolbarLayoutSection& sec);
+    QWidget* buildPlus();   // the ＋ tile (ToolbarLookBoardPlus.cpp)
+    void setPlusState(bool hot, bool idle);
     QWidget* buildItem(const support::ToolbarLayoutSection& sec, const support::ToolbarLayoutItem& it);
     void rename(const QString& sectionId, QWidget* header);
     // The parts' events, in eventFilter's order (ToolbarLookBoardDrag.cpp): true when one is taken.
@@ -92,7 +94,7 @@ namespace stencil::gui {
     FlowLayout* flow = nullptr;
     QPointer<QFrame> gap;          // the placeholder while a drag runs
     QPointer<QWidget> carried;     // the item or section being dragged, hidden meanwhile
-    QPointer<QWidget> plusTile;    // the ＋ tile, lit while an item hovers it
+    QPointer<QWidget> plusTile;    // the ＋ tile: beckons while an item is carried, lit while one is over it
     QPointer<QWidget> pressed;      // the item or section a press may start dragging
     QPointer<QWidget> pressedVia;   // the widget that took that press, whose moves are watched
     QPoint pressAt;

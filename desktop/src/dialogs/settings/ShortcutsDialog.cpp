@@ -22,6 +22,8 @@ namespace stencil::gui {
 
   ShortcutsDialog::ShortcutsDialog(const QVector<Entry>& entries, QWidget* parent)
       : QDialog(parent) {
+    const TablePads pads = tablePads(parent);
+    sidePad = pads.side;
     setWindowTitle("Keyboard Shortcuts");
     const QColor muted = palette().color(QPalette::PlaceholderText);
 
@@ -33,16 +35,13 @@ namespace stencil::gui {
     scroll = body.scroll;
 
     // Column geometry shared by the head and every row.
-    const auto tableRow = [](QWidget* parent) {
+    const auto tableRow = [padX = pads.cellX](QWidget* parent) {
       auto* h = new QHBoxLayout(parent);
-      h->setContentsMargins(CELL_PAD_X, CELL_PAD_Y, CELL_PAD_X, CELL_PAD_Y);
-      h->setSpacing(CELL_PAD_X * 2);
+      h->setContentsMargins(padX, CELL_PAD_Y, padX, CELL_PAD_Y);
+      h->setSpacing(padX * 2);
       return h;
     };
-    const auto fixedCol = [](QWidget* w, int width) {
-      w->setFixedWidth(width);
-      return w;
-    };
+    const auto fixedCol = [](QWidget* w, int width) { w->setFixedWidth(width); return w; };
     QList<QWidget*> comboCol, defaultCol;   // every widget in each keycap column
 
     // The table head, pinned ABOVE the scrolling rows (the browser's sticky <thead>).
@@ -65,7 +64,7 @@ namespace stencil::gui {
       h->addWidget(fixedCol(new QWidget(head), RESET_COL_W));
     }
     headWrap = new QHBoxLayout;
-    headWrap->setContentsMargins(SIDE_PAD, 0, SIDE_PAD, 0);
+    headWrap->setContentsMargins(sidePad, 0, sidePad, 0);
     headWrap->addWidget(head);
     chrome.body->insertLayout(0, headWrap);
     // The scrollbar narrows the rows but not the head: watch the VIEWPORT (it resizes
@@ -135,17 +134,18 @@ namespace stencil::gui {
     }
     // Widen each keycap column to its widest chord, head included, so a four-cap
     // combo never clips (the browser's max-content columns).
-    const auto fit = [](QList<QWidget*>& col, int floor) {
+    const auto fit = [tight = pads.tight](QList<QWidget*>& col, int floor) {
       int w = floor;
       for (QWidget* x : col) w = qMax(w, x->sizeHint().width() + 4);
-      for (QWidget* x : col) x->setFixedWidth(w);
+      // Tight, minmax(0, max-content): a keycap column gives way before Action does.
+      for (QWidget* x : col) { x->setFixedWidth(w); if (tight) x->setMinimumWidth(0); }
       return w;
     };
     const int comboW = fit(comboCol, COMBO_COL_W);
     const int defaultW = fit(defaultCol, DEFAULT_COL_W);
     // Wide enough for the two keycap columns and a readable Action column.
-    const int needW = 2 * SIDE_PAD + 2 * CELL_PAD_X + 3 * (2 * CELL_PAD_X) + RESET_COL_W +
-                      comboW + defaultW + ACTION_MIN_W;
+    const int needW = 2 * sidePad + 2 * pads.cellX + 3 * (2 * pads.cellX) + RESET_COL_W +
+                      comboW + defaultW + pads.actionMin;
     dialogW = qMax(SHORTCUTS_WIDTH, needW);
 
     empty = modalEmptyLabel(tr("No matching shortcuts."), body.content);
@@ -182,7 +182,7 @@ namespace stencil::gui {
     QScrollBar* vbar = scroll->verticalScrollBar();
     const bool needed = vbar->maximum() > vbar->minimum();
     const int bar = needed ? vbar->sizeHint().width() : 0;
-    headWrap->setContentsMargins(SIDE_PAD, 0, SIDE_PAD + bar, 0);
+    headWrap->setContentsMargins(sidePad, 0, sidePad + bar, 0);
   }
 
   // A combo in the tooltips' keycaps (NativeText, so macOS draws ⌥⇧⌘ as glyphs), or

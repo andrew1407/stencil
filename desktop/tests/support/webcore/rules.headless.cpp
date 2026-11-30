@@ -116,16 +116,17 @@ int main(int argc, char** argv) {
   std::printf("the session switches:\n");
   {
     check(skin() == Skin::DEFAULT && !isWebcore() && !forcedDark().has_value(), "off at boot");
-    const int gen = skinGeneration();
+    const int face = skinFace();
     setSkin(Skin::WEBCORE);
-    check(isWebcore() && skinGeneration() == gen + 1, "on bumps the generation");
+    const int worn = skinFace();
+    check(isWebcore() && worn != face, "on wears another face");
     setSkin(Skin::WEBCORE);
-    check(skinGeneration() == gen + 1, "…once per change");
+    check(skinFace() == worn, "…the same one however often asked");
     setForcedDark(false);
     check(forcedDark().has_value() && !*forcedDark(), "a forced light");
     clearForcedDark();
     setSkin(Skin::DEFAULT);
-    check(!forcedDark().has_value() && !isWebcore() && skinGeneration() == gen + 2, "off again");
+    check(!forcedDark().has_value() && !isWebcore() && skinFace() == face, "off again, the face it had");
     check(stencil::gui::themePalette(false, "violet").bgPage.name() == "#f0f0f0", "no hook: the app's own palette");
     installSkinLook(&webcoreLook());
     check(stencil::gui::themePalette(false, "violet").bgPage.name() == "#008080", "the look installed: the skin's");

@@ -61,6 +61,7 @@ namespace stencil::gui {
     QWidget* head = nullptr;
     QHBoxLayout* headWrap = nullptr;   // pads the head to the rows' side edges
     int dialogW = 0;                   // the shell width the keycap columns need
+    int sidePad = 0;                   // the body's side padding the head lines up with
     QScrollArea* scroll = nullptr;
 
     // Show only rows whose action, combo or default contains `query` (case-insensitive).

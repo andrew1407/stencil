@@ -6,6 +6,6 @@ export declare const wireSpeedRow: (opts: {
   app: { settings: { setMotion: (key: string, value: unknown) => Record<string, number> } };
 }) => SpeedRow;
 /** Wires the Visuals & Settings modal's Send-after-pause row to settings.js. */
-export declare function wireVoiceSilenceRow(): { populate(): void; reset(): void };
-/** Wires Top menu look ▸ Edit… inside the Visuals window `root`. */
-export declare const wireToolbarLookRow: (root: Element) => void;
+export declare function wireVoiceSilenceRow(): { populate(): void; isDefault(): boolean; reset(): void };
+/** Wires Top menu look ▸ Edit… inside the Visuals window `root`; `reset` puts the saved layout back to the default. */
+export declare const wireToolbarLookRow: (root: Element) => { populate(): void; isDefault(): boolean; reset(): void };

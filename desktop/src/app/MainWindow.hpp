@@ -4,6 +4,7 @@
 #include "FullscreenController.hpp"
 #include "HeldKeys.hpp"
 #include "HotkeyTable.hpp"
+#include "NarrowLayout.hpp"
 #include "PaintedTheme.hpp"
 #include "PanelSlide.hpp"
 #include "PopoverHost.hpp"
@@ -46,7 +47,6 @@ namespace stencil::net::pair {
   struct PairBacking;
   struct PairEntry;
 }
-
 namespace stencil::gui {
 
   class ArrowPanner;
@@ -198,8 +198,7 @@ namespace stencil::gui {
     QComboBox* zoom = nullptr;
     SessionController session;
     ProjectNameBar nameBar;
-    bool toolbarsShown = true;
-    bool tearingDown = false;
+    bool toolbarsShown = true, tearingDown = false;
     UnitsController units;
     WindowActions acts;
     ToolbarControls tools;
@@ -225,6 +224,7 @@ namespace stencil::gui {
     std::unique_ptr<ProjectTitleController> projectTitle;
     std::unique_ptr<ArrowPanner> arrowPan;
     std::unique_ptr<PairController> pairing;
+    std::unique_ptr<NarrowLayout> narrow;   // the narrow-window steps (app/narrow/)
     RemoteLink linkBeforePairing;
   };
 }  // namespace stencil::gui

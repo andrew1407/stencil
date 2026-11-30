@@ -450,7 +450,7 @@
         "font-size": "14px",
         "font-family": "Arial, sans-serif"
       },
-      "text": "Drawing animation"
+      "text": "Multiple windows"
     },
     {
       "path": ":root/div[1]/div[3]/div[5]/span[1]",
@@ -472,7 +472,6 @@
       "classes": "",
       "style": {
         "display": "block",
-        "background-color": "rgb(124, 58, 237)",
         "border-width": "1px",
         "border-radius": "3px",
         "font-size": "13px",
@@ -505,32 +504,119 @@
         "font-size": "14px",
         "font-family": "Arial, sans-serif"
       },
-      "text": "Multiple windows"
+      "text": "Drawing animation"
     },
     {
       "path": ":root/div[1]/div[3]/div[6]/span[1]",
       "tag": "span",
-      "classes": "vs-ctrl vs-ctrl-check",
+      "classes": "vs-ctrl",
       "style": {
         "display": "flex",
         "color": "rgb(0, 0, 0)",
         "border-color": "rgb(0, 0, 0)",
         "font-size": "13px",
         "font-family": "Arial, sans-serif",
-        "justify-content": "flex-end",
         "align-items": "center"
       }
     },
     {
-      "path": ":root/div[1]/div[3]/div[6]/span[1]/input[1]",
-      "tag": "input",
-      "classes": "",
+      "path": ":root/div[1]/div[3]/div[6]/span[1]/span[1]",
+      "tag": "span",
+      "classes": "accent-dd cs-dd",
       "style": {
         "display": "block",
-        "border-width": "1px",
-        "border-radius": "3px",
+        "position": "relative",
+        "color": "rgb(0, 0, 0)",
+        "border-color": "rgb(0, 0, 0)",
         "font-size": "13px",
-        "font-family": "Arial"
+        "font-family": "Arial, sans-serif"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[6]/span[1]/span[1]/button[1]",
+      "tag": "button",
+      "classes": "accent-dd-trigger",
+      "style": {
+        "display": "inline-flex",
+        "position": "relative",
+        "color": "rgb(0, 0, 0)",
+        "background-color": "rgb(255, 255, 255)",
+        "border-color": "color(srgb 0 0 0 / 0.25)",
+        "border-width": "1px",
+        "border-radius": "6px",
+        "font-size": "13px",
+        "font-family": "Arial, sans-serif",
+        "text-align": "left",
+        "align-items": "center",
+        "overflow": "hidden"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[6]/span[1]/span[1]/button[1]/span[1]",
+      "tag": "span",
+      "classes": "cs-cur-icon",
+      "style": {
+        "display": "flex",
+        "color": "rgb(0, 0, 0)",
+        "border-color": "rgb(0, 0, 0)",
+        "font-size": "13px",
+        "font-family": "Arial, sans-serif",
+        "text-align": "left",
+        "align-items": "center"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[6]/span[1]/span[1]/button[1]/span[1]/svg[1]",
+      "tag": "svg",
+      "classes": "mm-icon mm-particles",
+      "style": {
+        "display": "block",
+        "color": "rgb(0, 0, 0)",
+        "border-color": "rgb(0, 0, 0)",
+        "font-size": "13px",
+        "font-family": "Arial, sans-serif",
+        "text-align": "left",
+        "overflow": "hidden"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[6]/span[1]/span[1]/button[1]/span[2]",
+      "tag": "span",
+      "classes": "accent-dd-name cs-cur",
+      "style": {
+        "display": "block",
+        "color": "rgb(0, 0, 0)",
+        "border-color": "rgb(0, 0, 0)",
+        "font-size": "13px",
+        "font-family": "Arial, sans-serif",
+        "text-align": "left"
+      },
+      "text": "Particles"
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[6]/span[1]/span[1]/button[1]/span[3]",
+      "tag": "span",
+      "classes": "accent-dd-caret",
+      "style": {
+        "display": "block",
+        "color": "rgb(136, 136, 136)",
+        "border-color": "rgb(136, 136, 136)",
+        "font-size": "11px",
+        "font-family": "Arial, sans-serif",
+        "text-align": "left"
+      }
+    },
+    {
+      "path": ":root/div[1]/div[3]/div[6]/span[1]/span[1]/button[1]/span[3]/svg[1]",
+      "tag": "svg",
+      "classes": "ic ic-chevron-down",
+      "style": {
+        "display": "inline-block",
+        "color": "rgb(136, 136, 136)",
+        "border-color": "rgb(136, 136, 136)",
+        "font-size": "11px",
+        "font-family": "Arial, sans-serif",
+        "text-align": "left"
       }
     },
     {

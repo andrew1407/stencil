@@ -94,6 +94,7 @@ list(APPEND STENCIL_GUI_SOURCES
   src/dialogs/toolbarLook/ToolbarLookBoardDrag.cpp
   src/dialogs/toolbarLook/ToolbarLookBoardFaces.cpp
   src/dialogs/toolbarLook/ToolbarLookBoardMotion.cpp
+  src/dialogs/toolbarLook/ToolbarLookBoardPlus.cpp
   src/dialogs/toolbarLook/ToolbarLookBoardSlot.cpp
   src/dialogs/settings/AssistantSettingsDialog.cpp
   src/dialogs/settings/LlmSettingsForm.cpp
@@ -117,6 +118,7 @@ list(APPEND STENCIL_GUI_SOURCES
   src/dialogs/meta/keywords/KeywordChipsMotion.cpp
   src/dialogs/crop/CropDialog.cpp
   src/dialogs/crop/CropDialogDrag.cpp
+  src/dialogs/crop/CropDialogSize.cpp
   src/dialogs/meta/InfoDialog.cpp
   src/dialogs/settings/ShortcutsDialog.cpp
   src/dialogs/settings/ShortcutsDialogRows.cpp

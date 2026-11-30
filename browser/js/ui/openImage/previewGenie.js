@@ -2,8 +2,8 @@
 // (Choose File, or Preview): Sliding pours it, as every window pours; Transition grows it out of that
 // control's box. Desktop twin: chipDust.cpp mediaFlight.
 import { genieEnabled } from '../motion/genie/window.js';
-import { playGenie, GENIE_OPEN_MS, GENIE_CLOSE_MS } from '../motion/genie/flight.js';
-import { motionMode, motionMs, motionReduced } from '../motion/motionPrefs.js';
+import { playGenie, GENIE_OPEN_MS, GENIE_CLOSE_MS } from '../motion/genie/play.js';
+import { motionFlow, motionMs, motionReduced } from '../motion/motionPrefs.js';
 import { BOX_RESIZE_MS as GROW_MS } from '../motion/easeBoxHeight.js';
 
 const cancels = new WeakMap();   // picture → the cancel of its flight in progress
@@ -58,7 +58,7 @@ export const flyMedia = (el, from, opening, done = null) => {
   if (motionReduced() || !el?.getBoundingClientRect) return 0;
   cancels.get(el)?.();   // one flight per picture: a swap mid-arrival takes over from it
   const isSlide = genieEnabled();
-  if (!isSlide && (motionMode() !== 'transition' || !el.animate)) return 0;
+  if (!isSlide && (motionFlow() !== 'transition' || !el.animate)) return 0;
   const win = el.getBoundingClientRect();
   const icon = from?.getBoundingClientRect?.();
   if (!(win.width > 0 && win.height > 0 && icon?.width > 0)) return 0;

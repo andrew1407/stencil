@@ -77,6 +77,7 @@ class MainWindowGuiTest : public QObject {
     for (QPushButton* b : dlg.findChildren<QPushButton*>())
       if (b->text() == QStringLiteral("Reset All")) reset = b;
     QVERIFY(reset);
+    dismissModal(QStringLiteral("Reset"));
     reset->click();
     QCOMPARE(slider->value(), 37);
     QCOMPARE(spin->text(), QStringLiteral("0.37"));

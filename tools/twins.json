@@ -237,6 +237,16 @@
       "to": "browser-extension/src/lib/rectTween.js"
     },
     {
+      "name": "cropSize",
+      "from": "browser/js/core/parse/cropSize.js",
+      "to": "browser-extension/src/lib/image/cropSize.js"
+    },
+    {
+      "name": "cropSizeFields",
+      "from": "browser/js/ui/cropSize/fields.js",
+      "to": "browser-extension/src/lib/image/cropSizeFields.js"
+    },
+    {
       "name": "rowWindow",
       "from": "browser/js/ui/panel/rowWindow.js",
       "to": "browser-extension/src/lib/virtualList/rowWindow.js"
@@ -265,6 +275,21 @@
       "name": "genieFlight",
       "from": "browser/js/ui/motion/genie/flight.js",
       "to": "browser-extension/src/lib/motion/genie/flight.js"
+    },
+    {
+      "name": "genieNeon",
+      "from": "browser/js/ui/motion/genie/neon.js",
+      "to": "browser-extension/src/lib/motion/genie/neon.js"
+    },
+    {
+      "name": "genieNeonLight",
+      "from": "browser/js/ui/motion/genie/neonLight.js",
+      "to": "browser-extension/src/lib/motion/genie/neonLight.js"
+    },
+    {
+      "name": "genieNeonRim",
+      "from": "browser/js/ui/motion/genie/neonRim.js",
+      "to": "browser-extension/src/lib/motion/genie/neonRim.js"
     },
     {
       "name": "leaveCopy",
@@ -377,6 +402,16 @@
       "to": "browser-extension/src/lib/rectTween.d.ts"
     },
     {
+      "name": "cropSizeDts",
+      "from": "browser/js/core/parse/cropSize.d.ts",
+      "to": "browser-extension/src/lib/image/cropSize.d.ts"
+    },
+    {
+      "name": "cropSizeFieldsDts",
+      "from": "browser/js/ui/cropSize/fields.d.ts",
+      "to": "browser-extension/src/lib/image/cropSizeFields.d.ts"
+    },
+    {
       "name": "rowWindowDts",
       "from": "browser/js/ui/panel/rowWindow.d.ts",
       "to": "browser-extension/src/lib/virtualList/rowWindow.d.ts"
@@ -405,6 +440,21 @@
       "name": "genieFlightDts",
       "from": "browser/js/ui/motion/genie/flight.d.ts",
       "to": "browser-extension/src/lib/motion/genie/flight.d.ts"
+    },
+    {
+      "name": "genieNeonDts",
+      "from": "browser/js/ui/motion/genie/neon.d.ts",
+      "to": "browser-extension/src/lib/motion/genie/neon.d.ts"
+    },
+    {
+      "name": "genieNeonLightDts",
+      "from": "browser/js/ui/motion/genie/neonLight.d.ts",
+      "to": "browser-extension/src/lib/motion/genie/neonLight.d.ts"
+    },
+    {
+      "name": "genieNeonRimDts",
+      "from": "browser/js/ui/motion/genie/neonRim.d.ts",
+      "to": "browser-extension/src/lib/motion/genie/neonRim.d.ts"
     },
     {
       "name": "cappedBodyDts",

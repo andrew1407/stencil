@@ -737,6 +737,28 @@
     "opacity": "1",
     "transform": "none"
    },
+   "@keyframes idleCardNeon|60%": {
+    "opacity": "1",
+    "box-shadow": "0 0 0 2px var(--accent), 0 0 18px var(--accent)"
+   },
+   "@keyframes idleCardNeon|from": {
+    "opacity": "0",
+    "transform": "translateY(28px)",
+    "box-shadow": "0 0 0 2px var(--accent), 0 0 22px var(--accent)"
+   },
+   "@keyframes idleCardNeon|to": {
+    "opacity": "1",
+    "transform": "none",
+    "box-shadow": "none"
+   },
+   "@keyframes idleCardSlide|from": {
+    "opacity": "0",
+    "transform": "translateY(28px)"
+   },
+   "@keyframes idleCardSlide|to": {
+    "opacity": "1",
+    "transform": "none"
+   },
    "@keyframes keycapShake|0%, 100%": {
     "transform": "none"
    },
@@ -941,6 +963,12 @@
    "@keyframes micHaloPulse|50%": {
     "opacity": "1"
    },
+   "@keyframes mmBeam|from": {
+    "stroke-dashoffset": "1"
+   },
+   "@keyframes mmBeam|to": {
+    "stroke-dashoffset": "0"
+   },
    "@keyframes mmDrop|0%": {
     "transform": "translateY(-9px) scale(0.6)",
     "opacity": "0"
@@ -978,6 +1006,20 @@
    },
    "@keyframes mmFlame|80%": {
     "transform": "scale(1.04, 0.96)"
+   },
+   "@keyframes mmFrame|0%, 35%": {
+    "stroke-dashoffset": "1",
+    "opacity": "0.4"
+   },
+   "@keyframes mmFrame|100%": {
+    "stroke-dashoffset": "0",
+    "opacity": "1"
+   },
+   "@keyframes mmFrame|80%": {
+    "opacity": "1"
+   },
+   "@keyframes mmFrame|88%": {
+    "opacity": "0.5"
    },
    "@keyframes mmGenie|0%": {
     "d": "path(\"M10 13.2 L10 13.35 L10 13.5 L10 13.65 L10 13.8 L10 13.95 L10 14.1 L10 14.25 L10 14.4 L12.4 14.4 L12.4 14.25 L12.4 14.1 L12.4 13.95 L12.4 13.8 L12.4 13.65 L12.4 13.5 L12.4 13.35 L12.4 13.2 Z\")"
@@ -1496,6 +1538,12 @@
     "opacity": "0",
     "transform": "translateY(-4px) scale(0.05)"
    },
+   "@keyframes tlPlusBeat|0%, 100%": {
+    "transform": "scale(1)"
+   },
+   "@keyframes tlPlusBeat|50%": {
+    "transform": "scale(1.35)"
+   },
    "@keyframes tooltipIn|from": {
     "opacity": "0",
     "transform": "translateY(4px)"
@@ -1922,10 +1970,10 @@
     "margin": "0",
     "pointer-events": "none"
    },
-   "@media (prefers-reduced-motion: no-preference)|:root:is([data-motion=\"slide\"], [data-motion=\"transition\"]) .notify-toast.notify-leaving:not(.notify-shine)": {
+   "@media (prefers-reduced-motion: no-preference)|:root:is([data-motion=\"slide\"], [data-motion=\"neon\"], [data-motion=\"transition\"]) .notify-toast.notify-leaving:not(.notify-shine)": {
     "animation": "notifySlideLeave 0.26s cubic-bezier(0.55, 0, 0.75, 0.4) both"
    },
-   "@media (prefers-reduced-motion: no-preference)|:root:is([data-motion=\"slide\"], [data-motion=\"transition\"]) .notify-toast:not(.notify-shine)": {
+   "@media (prefers-reduced-motion: no-preference)|:root:is([data-motion=\"slide\"], [data-motion=\"neon\"], [data-motion=\"transition\"]) .notify-toast:not(.notify-shine)": {
     "animation": "notifySlideIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) backwards"
    },
    "@media (prefers-reduced-motion: reduce)|#app-tooltip": {
@@ -2033,7 +2081,7 @@
     "box-shadow": "var(--ghost-rim)",
     "filter": "var(--ghost-mark, none)"
    },
-   "@media (prefers-reduced-motion: reduce)|.idle-create.idle-arriving .idle-create-btn": {
+   "@media (prefers-reduced-motion: reduce)|.idle-create:is(.idle-arriving, .idle-arriving-slide, .idle-arriving-neon) .idle-create-btn": {
     "animation": "none"
    },
    "@media (prefers-reduced-motion: reduce)|.ig-edge": {
@@ -2072,7 +2120,7 @@
    "@media (prefers-reduced-motion: reduce)|.reveal-mode-in, .reveal-mode-out, :is(.reveal-mode-in, .reveal-mode-out) > *": {
     "animation": "none"
    },
-   "@media (prefers-reduced-motion: reduce)|.swap-dust": {
+   "@media (prefers-reduced-motion: reduce)|.swap-dust, .swap-neon": {
     "display": "none"
    },
    "@media (prefers-reduced-motion: reduce)|.swap-ghost": {
@@ -2083,6 +2131,9 @@
     "animation": "none"
    },
    "@media (prefers-reduced-motion: reduce)|.tip-key.key-shake": {
+    "animation": "none"
+   },
+   "@media (prefers-reduced-motion: reduce)|.tl-dragging-item .tl-new svg": {
     "animation": "none"
    },
    "@media (prefers-reduced-motion: reduce)|:root[data-skin=\"aqua\"] :is(.app-modal, #settings-modal)": {
@@ -3177,11 +3228,17 @@
     "transform": "translateX(-135%)",
     "opacity": "0"
    },
+   "|.accent-dd-opt:hover .mm-beam, .accent-dd-trigger:hover .mm-beam, .mm-play .mm-beam": {
+    "animation": "mmBeam 0.3s ease-out both"
+   },
    "|.accent-dd-opt:hover .mm-drop, .accent-dd-trigger:hover .mm-drop, .mm-play .mm-drop": {
     "animation": "mmDrop 1.125s cubic-bezier(0.16, 1, 0.3, 1) both"
    },
    "|.accent-dd-opt:hover .mm-flame, .accent-dd-trigger:hover .mm-flame, .mm-play .mm-flame": {
     "animation": "mmFlame 0.9s ease-out both"
+   },
+   "|.accent-dd-opt:hover .mm-frame, .accent-dd-trigger:hover .mm-frame, .mm-play .mm-frame": {
+    "animation": "mmFrame 0.6s ease-out both"
    },
    "|.accent-dd-opt:hover .mm-genie, .accent-dd-trigger:hover .mm-genie, .mm-play .mm-genie": {
     "animation": "mmGenie 0.45s linear both"
@@ -6884,6 +6941,12 @@
    "|.idle-create.idle-arriving .idle-create-btn": {
     "animation": "idleCardArrive 0.34s cubic-bezier(0.22, 1, 0.36, 1) both"
    },
+   "|.idle-create.idle-arriving-neon .idle-create-btn": {
+    "animation": "idleCardNeon 0.52s cubic-bezier(0.16, 1, 0.3, 1) both"
+   },
+   "|.idle-create.idle-arriving-slide .idle-create-btn": {
+    "animation": "idleCardSlide 0.34s cubic-bezier(0.16, 1, 0.3, 1) both"
+   },
    "|.idle-create.idle-held": {
     "visibility": "hidden"
    },
@@ -7441,6 +7504,9 @@
     "flex-direction": "column",
     "gap": "10px"
    },
+   "|.mm-beam, .mm-frame": {
+    "stroke-dashoffset": "0"
+   },
    "|.mm-flame": {
     "transform-box": "fill-box",
     "transform-origin": "50% 100%"
@@ -7466,6 +7532,9 @@
    },
    "|.mm-mote:nth-of-type(5)": {
     "animation-delay": "0.36s"
+   },
+   "|.mm-neon": {
+    "filter": "drop-shadow(0 0 1.5px currentColor)"
    },
    "|.mm-shaft": {
     "stroke-dashoffset": "0"
@@ -8895,6 +8964,13 @@
     "pointer-events": "none",
     "animation": "swapFaceOut 0.22s ease-in both"
    },
+   "|.swap-neon": {
+    "position": "fixed",
+    "left": "0",
+    "top": "0",
+    "z-index": "100011",
+    "pointer-events": "none"
+   },
    "|.swapping": {
     "position": "relative"
    },
@@ -9074,6 +9150,9 @@
     "background": "var(--accent)",
     "color": "var(--on-accent)"
    },
+   "|.tl-dragging-item .tl-new svg": {
+    "animation": "tlPlusBeat 1.8s ease-in-out infinite"
+   },
    "|.tl-dragging-item .tl-section:has(.tl-placeholder:not(.tl-placeholder-away))": {
     "border-color": "var(--accent)"
    },
@@ -9171,13 +9250,12 @@
     "min-width": "64px",
     "min-height": "64px",
     "border-radius": "6px",
-    "border": "1px dashed var(--ui-outline)",
+    "border": "2px dashed var(--ui-outline)",
     "color": "var(--text-muted)",
     "transition": "transform 0.15s ease-out, background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s"
    },
    "|.tl-new.tl-drop-into": {
-    "transform": "scale(1.15)",
-    "border": "2px dashed var(--accent)",
+    "border-color": "var(--accent)",
     "color": "var(--accent)",
     "background": "color-mix(in srgb, var(--accent) 14%, transparent)"
    },
@@ -9204,7 +9282,7 @@
     "background": "color-mix(in srgb, var(--accent) 14%, transparent)"
    },
    "|.tl-placeholder-away": {
-    "display": "none"
+    "visibility": "hidden"
    },
    "|.tl-placeholder-section": {
     "border-radius": "6px"
@@ -9477,6 +9555,10 @@
    "|::view-transition-group(root)": {
     "animation": "none"
    },
+   "|::view-transition-group(swap-neon-light), ::view-transition-new(swap-neon-light)": {
+    "animation": "none",
+    "mix-blend-mode": "normal"
+   },
    "|::view-transition-new(root)": {
     "z-index": "1",
     "animation": "themeSwapReveal var(--swap-ms, 280ms) cubic-bezier(0.4, 0.25, 0.95, 1) both"
@@ -9591,6 +9673,12 @@
     "border": "3px double var(--remote-gold)",
     "box-shadow": "none"
    },
+   "|:root:is([data-motion=\"slide\"], [data-motion=\"neon\"]) .kw-chip.filter-entering": {
+    "animation": "kwChipSlideIn 0.51s cubic-bezier(0.16, 1, 0.3, 1) both"
+   },
+   "|:root:is([data-motion=\"slide\"], [data-motion=\"neon\"]) .kw-chip.leaving": {
+    "animation-name": "kwChipSlideLeave"
+   },
    "|:root[data-accent-light]": {
     "--on-accent": "#1a1a1a",
     "--accent-tick": "url(\"data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Cpath%20d='M3.5%208.5L6.4%2011.4L12.5%204.5'%20fill='none'%20stroke='%231a1a1a'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E\")"
@@ -9678,12 +9766,6 @@
    },
    "|:root[data-motion=\"none\"] .app-logo-wrap::before": {
     "transition-duration": "0.25s !important"
-   },
-   "|:root[data-motion=\"slide\"] .kw-chip.filter-entering": {
-    "animation": "kwChipSlideIn 0.51s cubic-bezier(0.16, 1, 0.3, 1) both"
-   },
-   "|:root[data-motion=\"slide\"] .kw-chip.leaving": {
-    "animation-name": "kwChipSlideLeave"
    },
    "|:root[data-motion=\"transition\"] #projects-list > .leaving": {
     "animation-name": "rowSlideLeave"
@@ -11563,16 +11645,16 @@
    "|:root[data-skin] :is(.tip-key, .tip-key.key-shake, .ctx-item, .accent-dd-opt, .project-row, .project-thumb img, .info-item, .hotkey-cell, .hotkey-default, .idle-create-btn, .idle-create-icon, .lines-row, .connect-row, .chat-suggest, .deselect-btn, .coordinates-table tbody tr, button, select, .btn-icon, .btn-icon-text)": {
     "transform": "none !important"
    },
-   "|:where(:root[data-motion=\"slide\"]) .leaving": {
+   "|:where(:root:is([data-motion=\"slide\"], [data-motion=\"neon\"])) .leaving": {
     "animation": "rowSlideLeave 0.34s cubic-bezier(0.55, 0, 0.75, 0.4) both"
    },
-   "|:where(:root[data-motion=\"slide\"]) .leaving.leave-hold": {
+   "|:where(:root:is([data-motion=\"slide\"], [data-motion=\"neon\"])) .leaving.leave-hold": {
     "animation-name": "rowSlideAway"
    },
-   "|:where(:root[data-motion=\"slide\"]) .materializing": {
+   "|:where(:root:is([data-motion=\"slide\"], [data-motion=\"neon\"])) .materializing": {
     "animation": "rowSlideIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) both"
    },
-   "|:where(:root[data-motion=\"slide\"]) .materializing.materialize-in-place": {
+   "|:where(:root:is([data-motion=\"slide\"], [data-motion=\"neon\"])) .materializing.materialize-in-place": {
     "animation-name": "rowSlideInPlace"
    },
    "|:where(:root[data-motion=\"transition\"]) .leaving": {
@@ -11916,6 +11998,9 @@
    },
    "|html.theme-swap-genie::view-transition-new(root)": {
     "animation": "themeSwapGenie var(--swap-ms, 560ms) linear both"
+   },
+   "|html.theme-swap-neon::view-transition-new(root)": {
+    "animation": "themeSwapNeon var(--swap-ms, 728ms) linear both"
    },
    "|html.theme-swapping, html.theme-swapping *, html.theme-swapping *::after, html.theme-swapping *::before": {
     "transition": "background-color 0.45s ease, background-image 0.45s ease, color 0.45s ease, border-color 0.45s ease, outline-color 0.45s ease, fill 0.45s ease, stroke 0.45s ease, box-shadow 0.45s ease !important"
@@ -12846,6 +12931,10 @@
    "|.tl-section.tl-off .tl-sec-title",
    "|.tl-new",
    "|.tl-dragging-section .tl-new",
+   "@keyframes tlPlusBeat|0%, 100%",
+   "@keyframes tlPlusBeat|50%",
+   "|.tl-dragging-item .tl-new svg",
+   "@media (prefers-reduced-motion: reduce)|.tl-dragging-item .tl-new svg",
    "|.tl-item, .tl-sec-head",
    "|.tl-board",
    "|html.tl-grabbing, html.tl-grabbing *",
@@ -13296,9 +13385,9 @@
    "@keyframes kwChipLeave|14%",
    "@keyframes kwChipLeave|15%",
    "@keyframes kwChipLeave|to",
-   "|:root[data-motion=\"slide\"] .kw-chip.filter-entering",
+   "|:root:is([data-motion=\"slide\"], [data-motion=\"neon\"]) .kw-chip.filter-entering",
    "|:root[data-motion=\"transition\"] .kw-chip.filter-entering",
-   "|:root[data-motion=\"slide\"] .kw-chip.leaving",
+   "|:root:is([data-motion=\"slide\"], [data-motion=\"neon\"]) .kw-chip.leaving",
    "|:root[data-motion=\"transition\"] .kw-chip.leaving",
    "@keyframes kwChipSlideIn|from",
    "@keyframes kwChipSlideIn|40%",
@@ -14174,8 +14263,8 @@
    "|.notify-toast.notify-leaving",
    "@keyframes notifyLeave|from",
    "@keyframes notifyLeave|to",
-   "@media (prefers-reduced-motion: no-preference)|:root:is([data-motion=\"slide\"], [data-motion=\"transition\"]) .notify-toast:not(.notify-shine)",
-   "@media (prefers-reduced-motion: no-preference)|:root:is([data-motion=\"slide\"], [data-motion=\"transition\"]) .notify-toast.notify-leaving:not(.notify-shine)",
+   "@media (prefers-reduced-motion: no-preference)|:root:is([data-motion=\"slide\"], [data-motion=\"neon\"], [data-motion=\"transition\"]) .notify-toast:not(.notify-shine)",
+   "@media (prefers-reduced-motion: no-preference)|:root:is([data-motion=\"slide\"], [data-motion=\"neon\"], [data-motion=\"transition\"]) .notify-toast.notify-leaving:not(.notify-shine)",
    "@keyframes notifySlideIn|from",
    "@keyframes notifySlideIn|to",
    "@keyframes notifySlideLeave|from",
@@ -14196,7 +14285,14 @@
    "@keyframes idleCardArrive|from",
    "@keyframes idleCardArrive|to",
    "|.idle-create.idle-arriving .idle-create-btn",
-   "@media (prefers-reduced-motion: reduce)|.idle-create.idle-arriving .idle-create-btn",
+   "@keyframes idleCardSlide|from",
+   "@keyframes idleCardSlide|to",
+   "@keyframes idleCardNeon|from",
+   "@keyframes idleCardNeon|60%",
+   "@keyframes idleCardNeon|to",
+   "|.idle-create.idle-arriving-slide .idle-create-btn",
+   "|.idle-create.idle-arriving-neon .idle-create-btn",
+   "@media (prefers-reduced-motion: reduce)|.idle-create:is(.idle-arriving, .idle-arriving-slide, .idle-arriving-neon) .idle-create-btn",
    "|.idle-create-btn",
    "|.idle-create-btn:hover",
    "|.idle-create-btn",
@@ -14266,7 +14362,10 @@
    "|html.dd-preview-cursor",
    "|html.dd-preview-cursor::view-transition",
    "|.swap-dust",
-   "@media (prefers-reduced-motion: reduce)|.swap-dust",
+   "|html.theme-swap-neon::view-transition-new(root)",
+   "|::view-transition-group(swap-neon-light), ::view-transition-new(swap-neon-light)",
+   "|.swap-neon",
+   "@media (prefers-reduced-motion: reduce)|.swap-dust, .swap-neon",
    "|:root",
    "|#controls-body",
    "|#controls-body > *",
@@ -14312,13 +14411,13 @@
    "@keyframes rowLeave|from",
    "@keyframes rowLeave|60%",
    "@keyframes rowLeave|to",
-   "|:where(:root[data-motion=\"slide\"]) .leaving",
+   "|:where(:root:is([data-motion=\"slide\"], [data-motion=\"neon\"])) .leaving",
    "|:where(:root[data-motion=\"transition\"]) .leaving",
    "|.leaving.leave-hold",
    "@keyframes rowLeaveHold|from",
    "@keyframes rowLeaveHold|60%",
    "@keyframes rowLeaveHold|to",
-   "|:where(:root[data-motion=\"slide\"]) .leaving.leave-hold",
+   "|:where(:root:is([data-motion=\"slide\"], [data-motion=\"neon\"])) .leaving.leave-hold",
    "|:where(:root[data-motion=\"transition\"]) .leaving.leave-hold",
    "@keyframes rowSlideAway|from",
    "@keyframes rowSlideAway|70%",
@@ -14365,13 +14464,13 @@
    "@keyframes rowMaterialize|from",
    "@keyframes rowMaterialize|40%",
    "@keyframes rowMaterialize|to",
-   "|:where(:root[data-motion=\"slide\"]) .materializing",
+   "|:where(:root:is([data-motion=\"slide\"], [data-motion=\"neon\"])) .materializing",
    "|:where(:root[data-motion=\"transition\"]) .materializing",
    "|.materializing.materialize-in-place",
    "@keyframes rowMaterializeInPlace|from",
    "@keyframes rowMaterializeInPlace|40%",
    "@keyframes rowMaterializeInPlace|to",
-   "|:where(:root[data-motion=\"slide\"]) .materializing.materialize-in-place",
+   "|:where(:root:is([data-motion=\"slide\"], [data-motion=\"neon\"])) .materializing.materialize-in-place",
    "|:where(:root[data-motion=\"transition\"]) .materializing.materialize-in-place",
    "@keyframes rowSlideInPlace|from",
    "@keyframes rowSlideInPlace|to",
@@ -14496,6 +14595,16 @@
    "@keyframes mmGenie|83%",
    "@keyframes mmGenie|92%",
    "@keyframes mmGenie|100%",
+   "|.mm-neon",
+   "|.mm-beam, .mm-frame",
+   "|.accent-dd-opt:hover .mm-beam, .accent-dd-trigger:hover .mm-beam, .mm-play .mm-beam",
+   "|.accent-dd-opt:hover .mm-frame, .accent-dd-trigger:hover .mm-frame, .mm-play .mm-frame",
+   "@keyframes mmBeam|from",
+   "@keyframes mmBeam|to",
+   "@keyframes mmFrame|0%, 35%",
+   "@keyframes mmFrame|80%",
+   "@keyframes mmFrame|88%",
+   "@keyframes mmFrame|100%",
    "|.mm-shaft",
    "|.accent-dd-opt:hover .mm-shaft, .accent-dd-trigger:hover .mm-shaft, .mm-play .mm-shaft",
    "@keyframes mmShaft|from",

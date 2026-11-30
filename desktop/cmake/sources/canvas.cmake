@@ -35,6 +35,7 @@ set(STENCIL_CANVAS_SOURCES
   src/canvas/draw/CanvasStrokeFx.cpp
   src/canvas/paint/CanvasTransform.cpp
   src/canvas/draw/strokeGrowth.cpp
+  src/canvas/draw/strokeLooks.cpp
   src/canvas/overlay/idleCardMotion.cpp
   src/model/imageTurn.cpp)
 

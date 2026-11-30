@@ -26,8 +26,9 @@ namespace stencil::gui {
           add(over.x(), over.y());
         }
       }
-      // Stroke half-width plus the wake's extra 7, the ripple's 4.2x point radius, the bow cap.
-      const double pad = line.thickness + line.pointSize * 4.2 + stroke::BOW_MAX + 8.0;
+      // Stroke half-width plus the wake's extra 7, the ripple's 4.2x point radius, the bow cap; a flight also
+      // the Particles motes' widest scatter (60 px up and out, strokeLooks.cpp) and Neon's glow.
+      const double pad = line.thickness + line.pointSize * 4.2 + stroke::BOW_MAX + 8.0 + (flying ? 64.0 : 0.0);
       return {x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad};
     }
 

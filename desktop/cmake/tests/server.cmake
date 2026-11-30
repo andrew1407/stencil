@@ -6,7 +6,7 @@
 stencil_headless_test(stencil_serverauth_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp src/support/aqua/AquaCheckDelegate.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp src/support/aqua/AquaCheckDelegate.cpp
     ${STENCIL_CONTROLREVEAL_SOURCES}
     ${STENCIL_FILTERFADE_SOURCES}
     ${STENCIL_DISINTEGRATE_SOURCES}
@@ -32,7 +32,7 @@ stencil_headless_test(stencil_projectsbatch_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/tune/motionTable.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp src/support/aqua/AquaCheckDelegate.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp src/support/aqua/AquaCheckDelegate.cpp
     ${STENCIL_CONTROLREVEAL_SOURCES}
     ${STENCIL_FILTERFADE_SOURCES}
     ${STENCIL_APPTOOLTIP_SOURCES}
@@ -68,7 +68,7 @@ stencil_headless_test(stencil_projectsdialogrows_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/tune/motionTable.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp src/support/aqua/AquaCheckDelegate.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp src/support/aqua/AquaCheckDelegate.cpp
     ${STENCIL_CONTROLREVEAL_SOURCES}
     ${STENCIL_FILTERFADE_SOURCES}
     ${STENCIL_APPTOOLTIP_SOURCES}

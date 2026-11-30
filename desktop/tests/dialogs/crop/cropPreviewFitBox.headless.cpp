@@ -97,6 +97,21 @@ int main(int argc, char** argv) {
           "setAlbum(same value) leaves an already-correct rect alone");
   }
 
+  {
+    // A typed side (browser twin: cropSize.test.js): the other by the aspect, about the same centre,
+    // clamped to the biggest box that fits, and moved back inside the picture at an edge.
+    QImage square(1000, 1000, QImage::Format_RGB32);
+    CropPreview p(square, 10.0, 20.0, stencil::core::CropRect{400, 400, 100, 200}, nullptr, false);
+    p.setCropSide(false, 200);
+    auto r = p.cropRect();
+    check(r.x == 350 && r.y == 300 && r.width == 200 && r.height == 400, "a typed width drives the height");
+    p.setCropSide(true, 9999);
+    r = p.cropRect();
+    check(r.width == 500 && r.height == 1000 && r.y == 0, "a side past the picture clamps to the biggest box");
+    p.setCropSide(true, 0);
+    check(std::abs(p.cropRect().height - 1.0) < 1e-9, "…and under 1 clamps to 1");
+  }
+
   std::printf("%s\n", failures == 0 ? "RESULT: ALL PASS" : "RESULT: FAILURES");
   return failures == 0 ? 0 : 1;
 }

@@ -1,7 +1,7 @@
 import { popoverPosition, wireModalOpenGestures } from '../tip/popover.js';
 import { onScreenTwin } from '../fullscreen/twin.js';
 import { peekEngaged, wirePeekBox } from '../tip/altPeek.js';
-import { wireModalDrag, scrollToStart } from './drag.js';
+import { wireModalDrag, showBox } from './drag.js';
 import { wireModalResize } from './resize.js';
 import { sweepDust } from '../motion/surface/tiles.js';
 import { isTypingTarget, opensSoftKeyboard } from '../../utils.js';
@@ -32,8 +32,6 @@ const awayHome = (raw, up, box) => {
   if (raw?.width > 0 && raw.height > 0 && !onScreenRect(raw)) return raw.bottom <= 0 || !box ? null : edgeBelow(box);
   return up ? null : canvasAnchorRect();
 };
-// Shown, it opens at its start: a hidden box takes no scroll, and an `aside` one (the console) keeps its tail.
-const showBox = (overlay, box, aside, ...classes) => { overlay.classList.add(...classes); if (!aside) scrollToStart(box); };
 
 // `aside` shells (the console) open beside whatever is up and are never closed by another open.
 export const wireModalShell = (overlay, openBtn, closeBtn, { onOpen, onClose, escapeClose = true, originEl: originFor = null, stacked = false, focusOnOpen = null, aside = false } = {}) => {

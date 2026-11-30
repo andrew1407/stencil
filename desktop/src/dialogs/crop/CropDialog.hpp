@@ -5,7 +5,9 @@
 #include <QWidget>
 
 class QHBoxLayout;
+class QLabel;
 class QPushButton;
+class QSpinBox;
 class QVariantAnimation;
 
 // Image-crop dialog (browser/js/ui/modal/cropModal.js): the full ORIGINAL image under a crop
@@ -33,6 +35,10 @@ namespace stencil::gui {
     // A DIFFERENT page picked (not a flip): no reciprocal aspect to carry the old box
     // across, so this is a fresh default at the new aspect — same as a first Crop tick.
     void setPageSize(double pageWidthCm, double pageHeightCm);
+    // A typed side (browser twin: core/parse/cropSize.js sizeCropSide): clamped to [1, maxCrop()'s],
+    // the other side by the aspect, the centre kept unless the box would leave the picture.
+    void setCropSide(bool height, double value);
+    core::CropRect maxCrop() const { return core::centeredCrop(iw, ih, aspect); }
     void setFitBox(const QSize& box);         // pinned: a fixed size, the picture fitted into `box`
     void setPreferredBox(const QSize& box);   // elastic: that size is only the hint, any size re-fits
     // Swap the pixels under the box — a scrubbed video frame. The cropBox survives while
@@ -95,11 +101,19 @@ namespace stencil::gui {
 
     core::CropRect cropRect() const;
 
+   protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;   // Enter in a size field commits it
+
    private:
     void fitToScreen(const ModalChrome& chrome, const QHBoxLayout* footer, const QSize& image);
+    QWidget* buildSizeRow();   // [W] × [H] px · Portrait (browser #crop-dims)
+    void syncSize();           // the fields, their max and the orientation word from the preview
 
     CropPreview* preview = nullptr;
     QPushButton* orientationBtn = nullptr;
+    QSpinBox* sizeW = nullptr;
+    QSpinBox* sizeH = nullptr;
+    QLabel* sizeOrient = nullptr;
   };
 
 }

@@ -1,7 +1,7 @@
 // A hover tip's flights: the dust it gathers from, Sliding's pour out of its control and back, Transition's grow
 // and shrink, and the fold a toolbar strip pours through. Clocks from common/config/motion.json via tune.js.
 // Desktop twin: support/tip/tipFlight.hpp and tipFlight.cpp.
-import { motionMode, motionMs, motionReduced } from '../motionPrefs.js';
+import { motionFlow, motionMs, motionReduced } from '../motionPrefs.js';
 import { SURFACE_DRIVEN_CLASS, SURFACE_IN_MS, dockAwayPoint, dockEdgeLane } from '../surface/motion.js';
 import { settleSurface, surfaceIn, surfaceOut } from '../surface/surfaces.js';
 import { TUNE } from '../tune.js';
@@ -24,7 +24,7 @@ const TIP_GROW_MS = TUNE.TIP_GROW_MS;
 const TIP_SHRINK_MS = TUNE.TIP_SHRINK_MS;
 const TIP_SLIDE_IN_MS = TUNE.TIP_SLIDE_IN_MS;
 const TIP_SLIDE_OUT_MS = TUNE.TIP_SLIDE_OUT_MS;
-const isTransitionTip = () => motionMode() === 'transition' && !motionReduced();
+const isTransitionTip = () => motionFlow() === 'transition' && !motionReduced();
 // Transition's grow alone, for a tip that flies no other way (the canvas readout); false in any other mode.
 export const tipGrowIn = (el) => {
   if (!el?.classList || !isTransitionTip()) return false;
@@ -56,7 +56,7 @@ const pourOut = (el, point) => {
   return poured;
 };
 export const tipFallbackOut = (el, point) =>
-  !!el?.classList && !!point && !motionReduced() && (TIP_OUT[motionMode()] ?? pourOut)(el, point);
+  !!el?.classList && !!point && !motionReduced() && (TIP_OUT[motionFlow()] ?? pourOut)(el, point);
 // For a tip hidden with display:none (the canvas readout): a copy by class and markup stands where it was
 // and shrinks away. False outside Transition.
 export const tipCopyAway = (el) => {

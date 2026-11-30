@@ -70,7 +70,7 @@ namespace stencil::gui {
     hasCloud = withCloud;
     cloudKind = next;
     // With no cloud flying, under slide or transition a roaming mark wears neonOn's breathing light.
-    const support::MotionMode mode = support::motionMode();
+    const support::MotionMode mode = support::motionFlow();
     const bool slideNeon = support::roams(showWord)
                            && (mode == support::MotionMode::SLIDE || mode == support::MotionMode::TRANSITION);
     glows = hasCloud || effect == StageEffect::NEON || effect == StageEffect::SUN || slideNeon;

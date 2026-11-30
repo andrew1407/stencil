@@ -43,19 +43,24 @@
     write();
     // The OLD palette, read before `fn` flips it — the wake is the paint coming off.
     const paint = dustPaint();
-    const release = K.swapWindows(dustAt, !!fromTop);   // every open window its own reveal, named before the capture
+    const wins = K.swapWindows(dustAt, !!fromTop);   // every open window its own reveal, named before the capture
+    let light = null;
     const t = document.startViewTransition(function () {
       // Transitions off while the snapshot is captured, or it records mid-ease colours.
       root.classList.add('theme-instant');
       fn();
-      // The control can move as the palette lands, so the origin is re-asked.
+      // The control can move as the palette lands, so the origin is re-asked; Neon's light joins the new state only.
       write();
+      if (K.readMotion() === 'neon') light = K.mountNeonSwap(wins.boxes, dustAt);
     });
-    const settle = function () { root.classList.remove('theme-instant'); release(); };
+    // A skipped or failed transition never runs `ready`: the light goes with the transition either way.
+    const settle = function () { root.classList.remove('theme-instant'); wins.release(); if (light) light.stop(); };
     t.finished.then(settle, settle);
     // Off `ready`, so a mote's delay and the ring's clock start on the same frame; an
     // engine without `ready` simply gets no dust.
-    if (t.ready && t.ready.then) t.ready.then(function () { spawnDust(dustAt, paint); }, function () {});
+    if (t.ready && t.ready.then) t.ready.then(function () {
+      if (light) light.play(K.NEON_SWAP_MS); else spawnDust(dustAt, paint);
+    }, function () {});
   };
 
   K.swap = swap;

@@ -96,7 +96,7 @@ stencil_headless_test(stencil_llmexecutor_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/llm/plan/executor/llmExecutor.headless.cpp tests/llm/plan/executor/llmExecutorPlan.headless.cpp
     tests/llm/plan/executor/llmExecutorCoords.headless.cpp tests/llm/plan/executor/llmExecutorSettings.headless.cpp

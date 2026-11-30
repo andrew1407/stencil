@@ -18,7 +18,7 @@ export function paintFormulaToggle(checked: boolean): void;
 export function paintFormulaError(hasError: boolean): void;
 export function paintTooltipOption(id: string, on: boolean): void;
 export function paintMotionMode(mode: string): void;
-export function paintMotionDrawing(on: boolean): void;
+export function paintMotionDrawing(style: string): void;
 
 /** A control's trimmed text, '' when it is not mounted. */
 export function readControl(id: string): string;

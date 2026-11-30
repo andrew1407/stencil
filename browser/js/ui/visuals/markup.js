@@ -1,7 +1,7 @@
 // ── Markup: the Visuals & Settings modal ────────────────────────────────────
 // The searchable rows of visual defaults: accent mount, motion mode, drawing colours.
 import { icon } from '../icons.js';
-import { MOTION_MODE_LABELS, MOTION_SPEED, CONSOLE_SPEED } from '../motion/motionPrefs.js';
+import { MOTION_MODE_LABELS, DRAWING_STYLE_LABELS, MOTION_SPEED, CONSOLE_SPEED } from '../motion/motionPrefs.js';
 import { NOTIFY_CHANNEL_LABELS } from '../../core/settings/notifyChannel.js';
 import { SILENCE_MS_MIN, SILENCE_MS_MAX } from '../../llm/voice/settings.js';
 import { THICKNESS_RANGE, POINT_SIZE_RANGE } from '../../core/settings/limits.js';
@@ -28,11 +28,13 @@ export const visualsModalInner = () => `
                     </select></span>
                 </div>
                 <div class="vs-section">Motion</div>
-                <div class="vs-row"><label for="vs-draw-anim">Drawing animation</label>
-                    <span class="vs-ctrl vs-ctrl-check"><input type="checkbox" id="vs-draw-anim"></span>
-                </div>
                 <div class="vs-row"><label for="vs-multi-window" data-title="Keep several windows open side by side: nothing is dimmed or blurred, a click outside closes none, and the app stays usable behind them">Multiple windows</label>
                     <span class="vs-ctrl vs-ctrl-check"><input type="checkbox" id="vs-multi-window"></span>
+                </div>
+                <div class="vs-row"><label data-title="How a line draws as you add its points">Drawing animation</label>
+                    <span class="vs-ctrl"><select id="vs-draw-anim" data-cs-skip>
+                        ${DRAWING_STYLE_LABELS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('')}
+                    </select></span>
                 </div>
                 <div class="vs-row"><label>Interface animation</label>
                     <span class="vs-ctrl"><select id="vs-motion-mode" data-cs-skip>

@@ -11,12 +11,13 @@ namespace motionprefs {
     check(support::motionModeFromKey("water") == MotionMode::WATER, "water");
     check(support::motionModeFromKey("fire") == MotionMode::FIRE, "fire");
     check(support::motionModeFromKey("slide") == MotionMode::SLIDE, "slide");
+    check(support::motionModeFromKey("neon") == MotionMode::NEON, "neon");
     check(support::motionModeFromKey("none") == MotionMode::NONE, "none");
     check(support::motionModeFromKey("sparkles") == MotionMode::PARTICLES,
           "an unknown key reads as the default, never as \"off\"");
     check(support::motionModeFromKey(QString()) == MotionMode::PARTICLES, "…and so does an empty one");
     for (const MotionMode m : {MotionMode::PARTICLES, MotionMode::WATER, MotionMode::FIRE,
-                               MotionMode::SLIDE, MotionMode::NONE})
+                               MotionMode::SLIDE, MotionMode::NEON, MotionMode::NONE})
       check(support::motionModeFromKey(support::motionModeKey(m)) == m, "key round-trips");
   }
 
@@ -33,6 +34,9 @@ namespace motionprefs {
     check(support::isDustAllowed() && support::particleStyle() == ParticleStyle::FIRE, "fire: …as embers");
     support::setMotionMode(MotionMode::SLIDE);
     check(!support::isDustAllowed(), "slide: no particles of any style");
+    support::setMotionMode(MotionMode::NEON);
+    check(!support::isDustAllowed() && support::motionFlow() == MotionMode::SLIDE && support::isNeonMotion(),
+          "neon: Sliding's flights, painted as light, no particles");
     support::setMotionMode(MotionMode::PARTICLES);
 
     // The palette: the theme's accent and its shade, violet until the theme speaks.

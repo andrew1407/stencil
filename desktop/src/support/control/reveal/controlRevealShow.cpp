@@ -1,13 +1,25 @@
 #include "controlReveal.hpp"
 #include "modeGhost.hpp"
+#include "../../genie/GenieGhost.hpp"
+#include "../../motionPrefs.hpp"
 
 namespace stencil::gui {
 
   namespace {
+    // Under Neon the group lights up (or goes dark) as a Neon window does, from its left edge (browser revealControls
+    // pours it through the genie, which Neon paints); false where it cannot fly, and the slide takes over.
+    bool neonReveal(QWidget* host, const QPixmap& pm, const QRect& at, bool opening, int ms, std::function<void()> done = {}) {
+      if (!support::isNeonMotion() || !host || pm.isNull()) return false;
+      const QRect g(host->mapToGlobal(at.topLeft()), at.size());
+      return support::genie::fly(host, pm, g, QRect(g.left(), g.center().y() - 1, 2, 2), opening, /*asWindow=*/false,
+                                 std::move(done), ms);
+    }
+
     // The group's picture leaves in its cloud, or under Sliding / Transition slides out or shrinks inside its
     // closing slot over the veiled group; the veil it returns (null for a cloud) comes off as the slot shuts.
     QPointer<QGraphicsOpacityEffect> flyOut(QWidget* w, QWidget* host, const QPixmap& pm, const QRect& at) {
       if (ctl::flyReveal(w, pm, at, /*gather=*/false, CONTROL_REVEAL_OUT_MS)) return nullptr;
+      if (neonReveal(host, pm, at, /*opening=*/false, CONTROL_REVEAL_OUT_MS)) return veilBehindDust(w);
       if (!playModeGhost(host, pm, at, at, /*in=*/false, Qt::Horizontal, CONTROL_REVEAL_OUT_MS)) return nullptr;
       return veilBehindDust(w);
     }
@@ -20,6 +32,7 @@ namespace stencil::gui {
         if (guard && veil && guard->graphicsEffect() == veil) guard->setGraphicsEffect(nullptr);
       };
       if (!ctl::flyReveal(guard, pm, at, /*gather=*/true, CONTROL_REVEAL_IN_MS)) {
+        if (neonReveal(host, pm, at, /*opening=*/true, CONTROL_REVEAL_IN_MS, unveil)) return;
         if (!playModeGhost(host, pm, at, at, /*in=*/true, Qt::Horizontal, CONTROL_REVEAL_IN_MS, unveil)) unveil();
         return;
       }

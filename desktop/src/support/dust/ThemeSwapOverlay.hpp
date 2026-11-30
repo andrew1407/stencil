@@ -21,6 +21,9 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <memory>
+
+namespace stencil::support::genie::light { struct Buffers; }
 
 namespace stencil::gui {
 
@@ -95,8 +98,12 @@ namespace stencil::gui {
 
    private:
     ThemeSwapOverlay(QWidget* host, const QPixmap& snap);
+    void setOpaque(bool on);
 
     QPixmap snap;
+    // The window in its NEW palette, taken as the wipe starts: the hole shows it, so the overlay is opaque and the
+    // widgets under it skip a repaint a frame (~5 ms at 2x). Dropped when the wipe lands, the wake over the live window.
+    QPixmap fresh;
     QPoint origin{-1, -1};   // host coords; -1 = fall back to the centre
     double full = 0.0;       // the radius that reaches the furthest corner (start())
     double timeMs = 0.0;     // the shared clock: wipe over [0, swapMs()], wake beyond it
@@ -109,13 +116,17 @@ namespace stencil::gui {
     // Read when the wipe is captured, so a 'slide' swap still cuts its style's edge.
     support::ParticleStyle style = support::particleStyle();
     // The hole per interface animation (browser motion/surface/themeSwapShape.js): Transition's band from
-    // the left edge, Sliding's genie silhouette out of the control (down from the top for an accent), the
-    // particle modes' ragged ring.
-    enum class Shape { RING, WIPE, GENIE };
+    // the left edge, Sliding's genie silhouette out of the control (down from the top for an accent), Neon's opening
+    // lit from the left edge (browser motion/genie/neonSwap.js), the particle modes' ragged ring.
+    enum class Shape { RING, WIPE, GENIE, NEON };
     Shape shape = Shape::RING;
     bool fromTop = false;   // an accent change: Sliding pours it down from the top, a theme change out of its control
     int wipeMs() const;
     QRegion holeAt(double t, const QPoint& c) const;
+    // Neon's beams, traced frame and lightning seam over the window, in the NEW accent.
+    void paintNeonFront(QPainter& p, const QPointF& c, double t) const;
+    std::shared_ptr<support::genie::light::Buffers> neonBuffers;   // the light's own (genie/neonFrame.hpp), from start()
+    QColor neonAccent;                                             // the NEW accent, read once at start()
   };
 
 }  // namespace stencil::gui

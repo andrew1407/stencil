@@ -2,8 +2,12 @@
 // commands, soft asks for the medium-risk ones, allow for the rest.
 
 import fs from 'node:fs';
-import { isOutsideRepo, isTmp, resolveAbs } from './paths.mjs';
-import { allow, ask, deny } from './verdict.mjs';
+import { isOutsideRepo, isTmp, resolveAbs } from '../paths.mjs';
+import { allow, ask, deny } from '../verdict.mjs';
+import { writtenAt } from './cwd.mjs';
+import { shellMask } from './mask.mjs';
+
+export { shellMask };
 
 const NETWORK_SINK = /\b(curl|wget|nc|ncat|netcat|scp|rsync|sftp|ftp|telnet|sendmail|Invoke-WebRequest|Invoke-RestMethod)\b/i;
 // Consulted only together with commandTouchesSecret, so `grep foo src/` stays allowed.
@@ -60,7 +64,7 @@ export function bashDecision(cmd, ctx) {
     const catastrophic = /(^|\s)(\/|\/\*|~|~\/|\$HOME|\$\{HOME\}|\.\.)(\s|$)/.test(args) || /--no-preserve-root/.test(args);
     if (catastrophic) return deny('recursive delete of a root/home path');
     const targets = args.split(/\s+/).filter((a) => a && !a.startsWith('-'));
-    if (recursive && targets.some((t) => writesOutside(t, ctx))) {
+    if (recursive && targets.some((t) => writesOutside(t, c, rm.index, ctx))) {
       return ask('recursive force-delete outside the repository');
     }
   }
@@ -96,58 +100,55 @@ export function bashDecision(cmd, ctx) {
   }
   if (/\b(crontab|launchctl|schtasks|systemctl)\b/.test(c)) return ask('schedules/daemonizes a process');
   // redirected write to a path outside the repo (and not a device/tmp)
-  if (redirectTargets(c).some((t) => writesOutside(t, ctx))) return ask('redirects output to a path outside the repository');
-  if (copyTargets(c).some((t) => writesOutside(t, ctx))) {
+  if (redirectWrites(c).some((w) => writesOutside(w.target, c, w.index, ctx))) {
+    return ask('redirects output to a path outside the repository');
+  }
+  if (copyWrites(c).some((w) => writesOutside(w.target, c, w.index, ctx))) {
     return ask('copies, moves, links or writes a file to a path outside the repository');
   }
   return allow();
 }
 
-// `cmd` with every literal quoted string and heredoc body blanked (same length): a `<` or `>` there is data, never a
-// redirect. A `$(…)` or backtick in double quotes or an unquoted heredoc still runs, so it is kept.
-const RUNS = /\$\(|`/;
-export function shellMask(cmd) {
-  const blank = (s) => s.replace(/[^\n]/g, ' ');
-  let out = String(cmd).replace(/(<<-?\s*(['"]?)(\w+)\2[^\n]*\n)([\s\S]*?)(\n[ \t]*\3[ \t]*(?:\n|$))/g,
-    (m, head, q, tag, body, tail) => (q || !RUNS.test(body) ? head + blank(body) + tail : m));
-  out = out.replace(/'[^']*'|"(?:\\[\s\S]|[^"\\])*"/g,
-    (m) => (m[0] === '"' && RUNS.test(m) ? m : m[0] + blank(m.slice(1, -1)) + m[m.length - 1]));
-  return out;
-}
-
 // The path of every `>` / `>>` outside quotes, read off the original command (a quoted target keeps its text).
-export function redirectTargets(cmd) {
+export const redirectTargets = (cmd) => redirectWrites(cmd).map((w) => w.target);
+function redirectWrites(cmd) {
   const c = String(cmd);
   const out = [];
   for (const m of shellMask(c).matchAll(/>>?/g)) {
     const t = c.slice(m.index + m[0].length).match(/^\s*(["']?)([^\s"'|;&<>]+)\1/);
-    if (t) out.push(t[2]);
+    if (t) out.push({ target: t[2], index: m.index });
   }
   return out;
 }
 
-const writesOutside = (target, ctx) => !/^\/dev\/(null|stdout|stderr|tty)$/.test(target) &&
-  isOutsideRepo(target, ctx) && !isTmp(resolveAbs(target, ctx));
+// `target` written at `index` of `cmd`, from the directory a `cd` before it moved to (cwd.mjs).
+const writesOutside = (target, cmd, index, ctx) => {
+  if (/^\/dev\/(null|stdout|stderr|tty)$/.test(target)) return false;
+  const abs = writtenAt(target, cmd, index, ctx);
+  return isOutsideRepo(abs, ctx) && !isTmp(abs);
+};
 
 // The destinations of cp / mv / install / ln (the last operand, or -t DIR), tee (every operand)
 // and dd (of=PATH), read one command at a time.
-export function copyTargets(cmd) {
+export const copyTargets = (cmd) => copyWrites(cmd).map((w) => w.target);
+function copyWrites(cmd) {
   const out = [];
-  for (const m of String(cmd).matchAll(/(?:^|[;&|(]\s*|\s)(cp|mv|install|ln|tee|dd)\s+([^;&|\n)]*)/g)) {
+  for (const found of String(cmd).matchAll(/(?:^|[;&|(]\s*|\s)(cp|mv|install|ln|tee|dd)\s+([^;&|\n)]*)/g)) {
+    const m = Object.assign([...found], { index: found.index + found[0].indexOf(found[1]) });   // at the command word
     const words = m[2].trim().split(/\s+/).map((w) => w.replace(/^["']|["']$/g, '')).filter(Boolean);
     if (m[1] === 'dd') {
-      out.push(...words.filter((w) => w.startsWith('of=')).map((w) => w.slice(3)));
+      out.push(...words.filter((w) => w.startsWith('of=')).map((w) => ({ target: w.slice(3), index: m.index })));
       continue;
     }
     const operands = [];
     for (let i = 0; i < words.length; i++) {
       const w = words[i];
-      if (w === '-t' || w === '--target-directory') { if (words[i + 1]) out.push(words[++i]); continue; }
-      if (w.startsWith('--target-directory=')) { out.push(w.slice(19)); continue; }
+      if (w === '-t' || w === '--target-directory') { if (words[i + 1]) out.push({ target: words[++i], index: m.index }); continue; }
+      if (w.startsWith('--target-directory=')) { out.push({ target: w.slice(19), index: m.index }); continue; }
       if (!w.startsWith('-') && !/^[<>]/.test(w)) operands.push(w);
     }
-    if (m[1] === 'tee') out.push(...operands);
-    else if (operands.length > 1) out.push(operands[operands.length - 1]);
+    if (m[1] === 'tee') out.push(...operands.map((target) => ({ target, index: m.index })));
+    else if (operands.length > 1) out.push({ target: operands[operands.length - 1], index: m.index });
   }
   return out;
 }

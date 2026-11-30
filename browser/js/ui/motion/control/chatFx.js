@@ -1,7 +1,7 @@
 // A chat entry's motion without or beside its cloud: materialize (the slot opening while the motes gather),
 // the cloud's tracking over a scrolling transcript, Sliding's pour out of the tail home and Transition's grow.
 // Desktop twin: llm/panel/chatWidgets.cpp and llm/dock/card/chatCardMotion.cpp.
-import { dustEnabled, motionMode, motionMs, motionReduced } from '../motionPrefs.js';
+import { dustEnabled, motionFlow, motionMs, motionReduced } from '../motionPrefs.js';
 import { genieIn, settleGenie, MENU_GENIE_MS } from '../genie/window.js';
 import { disintegrate } from '../disintegrate.js';
 import { FILTER_DUST_DRIFT, FILTER_DUST_MS, LEAVE_MS, flashLanding, rowClock, wipeDurationMs } from '../enterLeave.js';
@@ -150,7 +150,7 @@ const ENTER_WITHOUT_DUST = Object.freeze({
   slide: (el) => pourIn(el),
   transition: (el) => flashLanding(el, CHAT_GROW_CLASS, CHAT_SLIDE_MS),
 });
-const enterWithoutDust = (el) => (ENTER_WITHOUT_DUST[motionMode()] ?? ((row) => flashLanding(row, CHAT_SLIDE_CLASS, CHAT_SLIDE_MS)))(el);
+const enterWithoutDust = (el) => (ENTER_WITHOUT_DUST[motionFlow()] ?? ((row) => flashLanding(row, CHAT_SLIDE_CLASS, CHAT_SLIDE_MS)))(el);
 // The chat panel's own dust flight out of and back into its toolbar icon (ms); a close keeps
 // the panel up for the whole flight out.
 export const CHAT_SURFACE_IN_MS = TUNE.CHAT_SURFACE_IN_MS;

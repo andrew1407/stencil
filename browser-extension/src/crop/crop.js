@@ -14,6 +14,7 @@ import { installSkins } from '../lib/skin/install.js';
 import { wireSkinHold } from '../lib/skin/hold.js';
 import { createCropStage } from './stage.js';
 import { createCropControls } from './controls.js';
+import { createCropSize } from './size.js';
 import { buildHandoffPayload } from './handoff.js';
 
 // Inside the in-page crop modal (an iframe): notify the host overlay on boot and on close.
@@ -54,7 +55,10 @@ const aspect = () => {
   return cropAspect(d.width, d.height, state.album);
 };
 
-const { imgEl, overlay, fitToWindow, resetCrop, swapCrop, layoutOverlay } = createCropStage({ state, aspect });
+let size = null;
+const { imgEl, overlay, fitToWindow, resetCrop, swapCrop, layoutOverlay, renderPreview } =
+  createCropStage({ state, aspect, onCrop: () => size?.render() });
+size = createCropSize({ state, aspect, onSized: () => { layoutOverlay(); renderPreview(); } });
 const { syncPageControls, syncOrientationButtons, onCustom } = createCropControls({ state, resetCrop, swapCrop });
 
 // Why a launch arrived with no image (its session write was refused); '' = none.

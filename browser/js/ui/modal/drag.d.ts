@@ -17,6 +17,9 @@ export declare function placeOffset(
 /** Scrolls the box and everything in it back to its start, a textarea or editable aside; shown boxes only. */
 export declare function scrollToStart(box: Element | null): void;
 
+/** Shows a window (adds `classes`) at its start, and closes an open select's list under it. */
+export declare function showBox(overlay: Element, box: Element | null, aside: boolean, ...classes: string[]): void;
+
 export interface ModalDrag {
   /** Drops the offset (called on every open). */
   reset(): void;

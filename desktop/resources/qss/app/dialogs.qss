@@ -181,7 +181,6 @@ QLabel#tlSectionTitle[lit="true"] { color: %TEXT%; }
 QToolButton#tlRename { background: %ACCENT%; border: 1px solid %ACCENT%; border-radius: 5px; padding: 0;
                        min-width: 22px; max-width: 22px; min-height: 22px; max-height: 22px; }
 QToolButton#tlRename:hover { background: %ACCENT2%; border-color: %ACCENT2%; }
-QToolButton#tlPlusGlyph { background: transparent; border: none; }
 QToolButton#tlItem QToolButton#tlGlyph, QToolButton#tlItem QToolButton#tlGlyph:hover { background: transparent; border: none; padding: 0; }
 QToolButton#tlItem { border: none; border-radius: 4px; min-width: 28px; min-height: 28px; padding: 0 6px; }
 QToolButton#tlItem[look="accent"] { background: %ACCENT%; color: %ON_ACCENT%; }
@@ -212,9 +211,7 @@ QToolButton#tlItem[off="true"][captioned="false"]:hover, QToolButton#tlItem[off=
 }
 QToolButton#tlItem[off="true"] QLabel { color: %DISABLED_TEXT%; }
 QToolButton#tlItem[off="true"] QFrame#tlSelect, QToolButton#tlItem[off="true"] QLabel#tlNumber { background: transparent; border-color: %UI_OUTLINE%; }
-QFrame#tlNew { border: 1px dashed %UI_OUTLINE%; border-radius: 6px; min-width: 64px; min-height: 64px; }
-QFrame#tlNew[hot="true"] { border: 2px dashed %ACCENT%; background: %ACCENT_TINT%; min-width: 76px; min-height: 76px; }
-QFrame#tlNew[idle="true"] { border-color: %DISABLED_BG%; }
 QFrame#tlPlaceholder, QFrame#tlSectionPlaceholder { border: 2px dashed %ACCENT%; border-radius: 4px; background: %ACCENT_TINT%; }
 QFrame#tlSectionPlaceholder { border-radius: 6px; }
+QFrame#tlPlaceholder[away="true"] { border-color: transparent; background: transparent; }
 QLabel#tlHint { color: %MUTED%; font-size: 12px; }

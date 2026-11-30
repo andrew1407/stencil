@@ -66,9 +66,6 @@ namespace stencil::gui {
         b->setProperty("fillSync", true);
         QObject::connect(a, &QAction::changed, b, paint);
       }
-      // Qt matches property selectors at polish time.
-      b->style()->unpolish(b);
-      b->style()->polish(b);
       b->update();
     }
   }

@@ -1,5 +1,6 @@
 #include "CanvasScene.hpp"
 #include "liveMarks.hpp"
+#include "strokeLooks.hpp"
 
 #include <QPainter>
 #include <QPen>
@@ -21,7 +22,7 @@ namespace stencil::gui {
       if (moving) {
         if (const stroke::Flight* f = live->flights->at(lineIdx, pt)) {
           const stroke::Phase ph = stroke::phase(now - f->start, f->fly);
-          if (ph.fly < 1.0) at = stroke::flyPoint(f->from, f->to, ph.fly, f->bow);
+          if (ph.fly < 1.0) at = stroke::lookPoint(*f, ph.fly);
         }
       }
       poly << QPointF(at.x() * scale, at.y() * scale);
@@ -35,7 +36,9 @@ namespace stencil::gui {
     const stroke::Flight* f = live->flights->at(lineIdx, line.points[ptIdx]);
     if (!f) return 1.0;
     const double now = live->now();
-    return f->waiting(now) ? 0.0 : stroke::vertexScale(stroke::phase(now - f->start, f->fly));
+    if (f->waiting(now)) return 0.0;
+    const stroke::Phase ph = stroke::phase(now - f->start, f->fly);
+    return stroke::hidesVertex(*f, ph) ? 0.0 : stroke::vertexScale(ph);
   }
 
   // The heat a flying vertex drags behind it: a fat, faint stroke in the line's own
@@ -48,6 +51,11 @@ namespace stencil::gui {
     for (int i = 0; i < static_cast<int>(line.points.size()); ++i) {
       const stroke::Flight* f = live.flights->at(lineIdx, line.points[i]);
       if (!f || f->waiting(now)) continue;
+      if (f->look == support::DrawingStyle::NEON) {
+        stroke::paintLookUnder(p, *f, stroke::phase(now - f->start, f->fly), {poly, i, stroke, line.thickness, line.pointSize});
+        continue;
+      }
+      if (f->look != support::DrawingStyle::TRANSITION) continue;
       const double a = stroke::wake(stroke::phase(now - f->start, f->fly).span);
       if (a < 0.01) continue;
       QColor heat = stroke;
@@ -81,6 +89,8 @@ namespace stencil::gui {
         p.setPen(Qt::NoPen);
         p.setBrush(pointFill);
         p.drawEllipse(f->to, r, r);
+      } else if (f->look != support::DrawingStyle::TRANSITION) {
+        stroke::paintLookOver(p, *f, ph, {poly, i, pointFill, line.thickness, r});
       } else if (ph.fly < 1.0) {
         const stroke::Ring sp = stroke::spark(ph.fly);
         QColor glow = pointFill;

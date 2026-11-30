@@ -2,7 +2,7 @@
 // the bottom edge of the view, or the drop point, as a window pours (motion/genie/); Transition
 // wipes it in from the view's bottom edge upward and away from the top down. Both stay inside the
 // view, however far the picture overflows it. Desktop twin: support/genie/canvasSlide.cpp.
-import { motionMode, motionReduced } from '../motionPrefs.js';
+import { motionFlow, motionReduced } from '../motionPrefs.js';
 import { genieIn, genieShotAway, pointBox, settleGenie } from '../genie/window.js';
 import { GENIE_OPEN_MS, followDrift } from '../genie/flight.js';
 import { flashLanding } from '../enterLeave.js';
@@ -26,7 +26,7 @@ const inView = (p, vp) => {
   return p && r && p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom ? p : null;
 };
 
-const mode = () => (motionReduced() ? 'none' : motionMode());
+const mode = () => (motionReduced() ? 'none' : motionFlow());
 
 // The page scrolled so the view is on screen, at once, before a flight measures it: stacked under a narrow
 // window the view sits below the toolbar's fold, and a picture poured there played unseen (user report).

@@ -28,7 +28,7 @@
     to   { opacity: 1; transform: none; max-height: var(--enter-h, 200px); }
 }
 /* …and Sliding / Transition's arrivals, the leaves reversed (reveal.css rowSlideLeave / rowShrinkLeave). */
-:where(:root[data-motion="slide"]) .materializing { animation: rowSlideIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) both; }
+:where(:root:is([data-motion="slide"], [data-motion="neon"])) .materializing { animation: rowSlideIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) both; }
 :where(:root[data-motion="transition"]) .materializing { animation: rowGrowIn 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
 /* …into a slot a held leave kept open (chatFx.js materialize inPlace): the box is already there. */
 .materializing.materialize-in-place { animation-name: rowMaterializeInPlace; }
@@ -37,7 +37,7 @@
     40%  { opacity: 0; transform: translateX(-14px) scale(0.97); }
     to   { opacity: 1; transform: none; }
 }
-:where(:root[data-motion="slide"]) .materializing.materialize-in-place { animation-name: rowSlideInPlace; }
+:where(:root:is([data-motion="slide"], [data-motion="neon"])) .materializing.materialize-in-place { animation-name: rowSlideInPlace; }
 :where(:root[data-motion="transition"]) .materializing.materialize-in-place { animation-name: rowGrowInPlace; }
 @keyframes rowSlideInPlace { from { transform: translateX(-104%); } to { transform: none; } }
 @keyframes rowGrowInPlace { from { opacity: 0; transform: scale(0.78); } to { opacity: 1; transform: none; } }

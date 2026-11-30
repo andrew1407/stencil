@@ -3,6 +3,7 @@
 // control used inside it, else the page's control where that lies over it, else its own centre.
 // Extension twin: lib/dust/swapWindows.js.
 import { swapEdgePolygon } from './themeSwap.js';
+import { neonSwapKeyframes, neonSwapSide } from '../genie/neonSwap.js';
 import { SWAP_GENIE_KEYFRAMES, WIPE_CLIP_FROM, WIPE_CLIP_TO, swapGenieKeyframes } from './themeSwapShape.js';
 
 // What counts as an open window over the page.
@@ -29,8 +30,9 @@ const originIn = (el, r, page, doc) => {
 // which drops the names once the transition is over. `page` is the page's own origin, in px; `selector`
 // and `doc` are the page's own unless a test hands it another; `fromTop` is an accent change's pour.
 export function nameSwapWindows(page, mode, ms, ease, selector = SWAP_WINDOWS, doc = globalThis.document, fromTop = false) {
-  if (typeof doc?.querySelectorAll !== 'function') return { css: '', release: () => {} };
+  if (typeof doc?.querySelectorAll !== 'function') return { css: '', release: () => {}, boxes: [] };
   const named = [];
+  const boxes = [];
   const css = [];
   for (const el of doc.querySelectorAll(selector)) {
     const r = el.getBoundingClientRect?.();
@@ -39,9 +41,13 @@ export function nameSwapWindows(page, mode, ms, ease, selector = SWAP_WINDOWS, d
     const o = originIn(el, r, page, doc);
     el.style.viewTransitionName = name;
     named.push(el);
+    boxes.push(r);
     let anim = `${frames} ${ms}ms ${ease} both`;
     if (mode === 'slide') {
       css.push(swapGenieKeyframes(o.x, o.y, r.width, r.height, fromTop).replace(SWAP_GENIE_KEYFRAMES, frames));
+      anim = `${frames} ${ms}ms linear both`;
+    } else if (mode === 'neon') {   // lit from its left edge, or its top if taller, on the light's clock (genie/neonSwap.js)
+      css.push(neonSwapKeyframes(frames, neonSwapSide(r.width, r.height)));
       anim = `${frames} ${ms}ms linear both`;
     } else {
       const wipe = mode === 'transition';
@@ -54,5 +60,5 @@ export function nameSwapWindows(page, mode, ms, ease, selector = SWAP_WINDOWS, d
              `::view-transition-old(${name}) { animation: none; mix-blend-mode: normal; }`,
              `::view-transition-new(${name}) { animation: ${anim}; mix-blend-mode: normal; }`);
   }
-  return { css: css.join('\n'), release: () => { for (const el of named) el.style.viewTransitionName = ''; } };
+  return { css: css.join('\n'), release: () => { for (const el of named) el.style.viewTransitionName = ''; }, boxes };
 }

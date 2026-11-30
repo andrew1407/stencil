@@ -89,6 +89,7 @@ namespace stencil::gui {
 
   // Browser .vs-ctrl > input's 10px inset for every number field under `root`: Qt lays a spin box's
   // editor at its left edge whatever its QSS padding says. 10 lines its text up with a QLineEdit's.
+  // Each also steps on the wheel only once focused, the wheel otherwise scrolling the window.
   inline constexpr int SPIN_TEXT_INSET_PX = 10;
   void insetModalSpinText(QWidget* root);
 

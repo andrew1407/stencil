@@ -19,10 +19,10 @@
 /* Sliding and Transition: in from the free area's left edge and back out to it, where the dust flies
    (Sliding's genie pour takes over when it runs: .genie-driven). A show's notice keeps its shine. */
 @media (prefers-reduced-motion: no-preference) {
-    :root:is([data-motion="slide"], [data-motion="transition"]) .notify-toast:not(.notify-shine) {
+    :root:is([data-motion="slide"], [data-motion="neon"], [data-motion="transition"]) .notify-toast:not(.notify-shine) {
         animation: notifySlideIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) backwards;
     }
-    :root:is([data-motion="slide"], [data-motion="transition"]) .notify-toast.notify-leaving:not(.notify-shine) {
+    :root:is([data-motion="slide"], [data-motion="neon"], [data-motion="transition"]) .notify-toast.notify-leaving:not(.notify-shine) {
         animation: notifySlideLeave 0.26s cubic-bezier(0.55, 0, 0.75, 0.4) both;
     }
 }
@@ -54,7 +54,7 @@
 /* A settings row washes no background: its own control carries the hover (user report). */
 .info-item:hover { background: var(--bg-coord-hover); }
 
-/* Grows in only on a hidden → shown turn, never the first paint. Desktop twin: CanvasWidget's idleCardEnterT. */
+/* Grows in (Transition, and the fallback) only on a hidden → shown turn, never the first paint. Desktop twin: IdleCard. */
 @keyframes idleCardArrive {
     from { opacity: 0; transform: scale(0.86); }
     to   { opacity: 1; transform: none; }
@@ -62,8 +62,20 @@
 .idle-create.idle-arriving .idle-create-btn {
     animation: idleCardArrive 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+/* Sliding: it rises into place; Neon: the same, ringed in the accent's glow as it lands (ui/motion/control/idleArrival.js). */
+@keyframes idleCardSlide {
+    from { opacity: 0; transform: translateY(28px); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes idleCardNeon {
+    from { opacity: 0; transform: translateY(28px); box-shadow: 0 0 0 2px var(--accent), 0 0 22px var(--accent); }
+    60%  { opacity: 1; box-shadow: 0 0 0 2px var(--accent), 0 0 18px var(--accent); }
+    to   { opacity: 1; transform: none; box-shadow: none; }
+}
+.idle-create.idle-arriving-slide .idle-create-btn { animation: idleCardSlide 0.34s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.idle-create.idle-arriving-neon .idle-create-btn { animation: idleCardNeon 0.52s cubic-bezier(0.16, 1, 0.3, 1) both; }
 @media (prefers-reduced-motion: reduce) {
-    .idle-create.idle-arriving .idle-create-btn { animation: none; }
+    .idle-create:is(.idle-arriving, .idle-arriving-slide, .idle-arriving-neon) .idle-create-btn { animation: none; }
 }
 .idle-create-btn { transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease; }
 .idle-create-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 24px var(--shadow); }

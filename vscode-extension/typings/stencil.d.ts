@@ -27,7 +27,7 @@ type CompareMode = 'none' | 'original' | 'vertical' | 'horizontal';
 type FullscreenModeName = 'none' | 'windowed' | 'fullscreen';
 type Unit = 'cm' | 'mm' | 'in';
 type DrawMode = 'line' | 'rect';
-type MotionMode = 'particles' | 'water' | 'fire' | 'slide' | 'transition' | 'none';
+type MotionMode = 'particles' | 'water' | 'fire' | 'slide' | 'neon' | 'transition' | 'none';
 type NotifyChannel = 'toast' | 'system';
 type ExportVariant = 'current' | 'original' | 'tint' | 'split';
 type ChatDock = 'left' | 'right' | 'top' | 'bottom' | 'float';
@@ -350,15 +350,25 @@ interface StencilSettings {
    */
   formulaY: string;
   /**
-   * Whether a stroke animates as it is drawn.
+   * How a stroke draws: 'particles' (the default), 'neon', 'transition' or 'none'; true / false set the default / 'none'.
    *
    * ```js
-   * stencil.drawingAnimations = false;
+   * stencil.drawingAnimations = 'neon';
    * ```
    *
    * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
    */
-  drawingAnimations: boolean;
+  drawingAnimations: 'particles' | 'neon' | 'transition' | 'none' | boolean;
+  /**
+   * Every drawing animation there is to choose from.
+   *
+   * ```js
+   * stencil.drawingAnimations = stencil.drawingStyles[1];
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  readonly drawingStyles: ('particles' | 'neon' | 'transition' | 'none')[];
   /**
    * Which motion the interface uses.
    *

@@ -47,18 +47,8 @@ namespace stencil::gui {
       delete item;
     }
     for (const support::ToolbarLayoutSection& sec : layout.sections) flow->addWidget(buildSection(sec));
-    auto* plus = new QFrame(this);
-    plus->setObjectName("tlNew");
-    plus->setProperty("tlNew", true);
-    plus->setToolTip(tr("Drag an icon here to start a new section"));
-    auto* plusLay = new QVBoxLayout(plus);
-    auto* plusGlyph = new QToolButton(plus);
-    plusGlyph->setObjectName("tlPlusGlyph");
-    plusGlyph->setIcon(themedIcon("plus", palette().color(QPalette::PlaceholderText), 18));
-    plusGlyph->setAttribute(Qt::WA_TransparentForMouseEvents);
-    plusLay->addWidget(plusGlyph, 0, Qt::AlignCenter);
-    flow->addWidget(plus);
-    plusTile = plus;
+    plusTile = buildPlus();
+    flow->addWidget(plusTile);
     for (int i = 0; i < flow->count(); ++i) flow->itemAt(i)->widget()->show();   // made after the board shows: hidden until told
     updateGeometry();
     QTimer::singleShot(0, this, [this] { refreshPointer(); });   // once the new rows are laid out

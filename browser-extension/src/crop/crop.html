@@ -8,6 +8,7 @@
   <script src="../lib/prefs/prefs.js"></script>
   <script src="../lib/dust/swapGeometry.js"></script>
   <script src="../lib/dust/swapGenie.js"></script>
+  <script src="../lib/dust/neonSwap.js"></script>
   <script src="../lib/dust/swapWindows.js"></script>
   <script src="../lib/dust/grains.js"></script>
   <script src="../lib/dust/wake.js"></script>
@@ -113,7 +114,12 @@
       <div class="group">
         <label class="lbl">Preview</label>
         <div class="preview-frame"><canvas id="preview"></canvas></div>
-        <div id="crop-info" class="crop-info"></div>
+        <div id="crop-info" class="crop-info">
+          <input id="crop-size-w" class="num" type="number" min="1" step="1" aria-label="Crop width (px)" data-title="Crop width in pixels — the height follows the page aspect">
+          <span class="times">×</span>
+          <input id="crop-size-h" class="num" type="number" min="1" step="1" aria-label="Crop height (px)" data-title="Crop height in pixels — the width follows the page aspect">
+          <span>px · <span id="crop-size-orient">Album</span> · from <span id="crop-size-source"></span></span>
+        </div>
       </div>
 
       <div class="group">

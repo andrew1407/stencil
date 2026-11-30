@@ -6,6 +6,8 @@
 #include "../../../src/support/control/dblReset.hpp"
 
 #include <QCheckBox>
+#include <QSpinBox>
+#include <QWheelEvent>
 #include <QPushButton>
 
 namespace sup = stencil::support;
@@ -24,21 +26,45 @@ class MainWindowGuiTest : public QObject {
   }
 
  private slots:
+  // A number field steps on the wheel only once focused, as the browser's do: scrolling the window over the
+  // hold-to-draw delay walked it 50 ms a notch (support/modal/modalChromePrompt.cpp insetModalSpinText).
+  void aSpinBoxIgnoresTheWheelUntilFocused() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    stencil::gui::SettingsDialog dlg(win.settings, &win);
+    dlg.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&dlg));
+    QSpinBox* hold = nullptr;
+    for (QSpinBox* spin : dlg.findChildren<QSpinBox*>()) if (spin->maximum() == 3000 && spin->minimum() == 100) hold = spin;
+    QVERIFY(hold);
+    const int was = hold->value();
+    const auto wheel = [&] {
+      const QPointF at(hold->rect().center());
+      QWheelEvent e(at, hold->mapToGlobal(at), QPoint(), QPoint(0, 120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+      QCoreApplication::sendEvent(hold, &e);
+    };
+    dlg.setFocus();
+    wheel();
+    QCOMPARE(hold->value(), was);   // passing over it, the window scrolls instead
+    hold->setFocus();
+    QTRY_VERIFY(hold->hasFocus());
+    wheel();
+    QVERIFY(hold->value() != was);   // clicked into, it steps
+  }
   void initTestCase() { prepareGuiTestCase(); }
   void cleanup() { sup::setSkin(sup::Skin::DEFAULT); }
 
   void theResetsReturnToTheSkinsLook() {
     MainWindow win(nullptr, /*restoreLast=*/false);
-    const struct { sup::Skin skin; QString mode; bool drawing; QString accent; } cases[] = {
-        {sup::Skin::DEFAULT, QStringLiteral("particles"), true, QStringLiteral("violet")},
-        {sup::Skin::WEBCORE, QStringLiteral("none"), false, QStringLiteral("grey")},
-        {sup::Skin::AQUA, QStringLiteral("slide"), true, QStringLiteral("blue")},
+    const struct { sup::Skin skin; QString mode; QString drawing; QString accent; } cases[] = {
+        {sup::Skin::DEFAULT, QStringLiteral("particles"), QStringLiteral("particles"), QStringLiteral("violet")},
+        {sup::Skin::WEBCORE, QStringLiteral("none"), QStringLiteral("none"), QStringLiteral("grey")},
+        {sup::Skin::AQUA, QStringLiteral("slide"), QStringLiteral("transition"), QStringLiteral("blue")},
     };
     for (const auto& c : cases) {
       sup::setSkin(c.skin);
       stencil::gui::Settings odd = win.settings;
       odd.motionMode = QStringLiteral("water");
-      odd.drawingAnimations = !c.drawing;
+      odd.drawingAnimations = c.drawing == QLatin1String("neon") ? QStringLiteral("none") : QStringLiteral("neon");
       odd.accentColor = QStringLiteral("teal");
       stencil::gui::SettingsDialog dlg(odd, &win);
       QCOMPARE(dlg.findChild<QComboBox*>("motionModeCombo")->property(sup::RESET_DEFAULT_PROPERTY).toString(), c.mode);
@@ -47,6 +73,7 @@ class MainWindowGuiTest : public QObject {
       QPushButton* resetAll = nullptr;
       for (QPushButton* b : dlg.findChildren<QPushButton*>()) if (b->text() == QLatin1String("Reset All")) resetAll = b;
       QVERIFY(resetAll);
+      dismissModal(QStringLiteral("Reset"));
       resetAll->click();
       const stencil::gui::Settings out = dlg.result();
       QCOMPARE(out.motionMode, c.mode);

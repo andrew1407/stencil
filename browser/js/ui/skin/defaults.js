@@ -1,5 +1,5 @@
 // The defaults a reset returns to: under a skin, the look its word sets (webcore: still, no line drawing,
-// Gray; aqua: Sliding, Blue), else the app's own. Read when the reset lands, so the skin on then decides.
+// Gray; aqua: Sliding, Transition line drawing, Blue), else the app's own. Read when the reset lands, so the skin on then decides.
 // Desktop twin: support/skin/skinDefaults.hpp.
 import { DEFAULT_ACCENT } from '../../core/settings/accents.js';
 import { DEFAULT_MOTION_MODE, DEFAULT_DRAWING_ANIMATIONS } from '../motion/motionPrefs.js';

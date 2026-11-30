@@ -1,5 +1,6 @@
 #include "controlSwap.hpp"
 #include "../../theme/faceSwap.hpp"
+#include "checkNeon.hpp"
 
 namespace stencil::gui {
 
@@ -68,6 +69,7 @@ namespace stencil::gui {
     // The f(x,y) pill hides its tick and carries the state in the chip's fill.
     if (on.toImage() == off.toImage()) return;
     const QRect at(box->mapTo(host, r.topLeft()), r.size());
+    if (support::isNeonMotion()) { CheckNeonOverlay::play(host, at, checked); return; }   // traced and shot in as light
     DisintegrateOverlay* fx = DisintegrateOverlay::overPixmaps(
         on, off, at, host,
         checked ? DisintegrateOverlay::Sweep::GATHER : DisintegrateOverlay::Sweep::FALL,

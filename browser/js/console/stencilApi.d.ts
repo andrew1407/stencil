@@ -22,7 +22,7 @@ export type CompareMode = 'none' | 'original' | 'vertical' | 'horizontal';
 export type FullscreenModeName = 'none' | 'windowed' | 'fullscreen';
 export type Unit = 'cm' | 'mm' | 'in';
 export type DrawMode = 'line' | 'rect';
-export type MotionMode = 'particles' | 'water' | 'fire' | 'slide' | 'transition' | 'none';
+export type MotionMode = 'particles' | 'water' | 'fire' | 'slide' | 'neon' | 'transition' | 'none';
 export type NotifyChannel = 'toast' | 'system';
 export type ExportVariant = 'current' | 'original' | 'tint' | 'split';
 export type ChatDock = 'left' | 'right' | 'top' | 'bottom' | 'float';
@@ -71,7 +71,9 @@ export interface StencilSettings {
   allowFormulas: boolean;
   formulaX: string;
   formulaY: string;
-  drawingAnimations: boolean;
+  /** How a stroke draws: 'particles' (the default), 'neon', 'transition' or 'none'; true / false set the default / 'none'. */
+  drawingAnimations: 'particles' | 'neon' | 'transition' | 'none' | boolean;
+  readonly drawingStyles: ('particles' | 'neon' | 'transition' | 'none')[];
   motionMode: MotionMode;
   readonly motionModes: MotionMode[];
   /** How fast the interface animates, 0.1–1 (clamped); 0.37, the default, is the tuned pace. */

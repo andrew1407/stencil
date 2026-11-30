@@ -85,8 +85,7 @@ namespace stencil::gui {
       if (w.tools.imageInfoHost) w.tools.imageInfoHost->setVisible(false);
       if (w.tools.imageInfoDock) w.tools.imageInfoDock->setVisible(false);   // …its pinned band with it
       w.selPanel->setVisible(false);   // hidden in fullscreen; revealed on right-edge hover
-      w.fs.barsShown = false;
-      w.fs.panelShown = false;
+      w.fs.barsShown = w.fs.panelShown = false;
       w.fs.active = true;
       syncFullscreenGlyph();
       markFullscreenBars(true);
@@ -101,6 +100,7 @@ namespace stencil::gui {
       // One pass where the pointer already rests (the Fullscreen button sits in the top band).
       QTimer::singleShot(16, &w, [this] { fsHoverTick(); });
     }
+    if (w.narrow && (w.fs.active || glide)) w.narrow->refresh();   // fullscreen is wide; leaving the screen, the resize re-reads it
     if (w.fs.chat) w.fs.chat->sync();   // its lock shows, and an unpinned chat goes or comes back
     // Guarded so it never re-enters through a toggled slot.
     if (w.acts.fullscreen) { QSignalBlocker b(w.acts.fullscreen); w.acts.fullscreen->setChecked(w.fs.active); }

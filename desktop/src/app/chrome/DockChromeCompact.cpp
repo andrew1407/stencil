@@ -12,6 +12,7 @@ namespace stencil::gui {
   // Shared by the open and the already-there check, so the two can never disagree.
   QRect DockChrome::compactChatRect(QWidget* anchor) const {
     if (!w.chatDock || !anchor) return {};
+    if (w.narrow && w.narrow->chatModal()) return w.narrow->chatModalRect();   // browser chat/touch.css: .chat-open is the modal
     const QRect anchorRect(anchor->mapToGlobal(QPoint(0, 0)), anchor->size());
     const QRect screen = anchor->screen()->availableGeometry();
     return support::popoverRect(anchorRect, w.chatDock->compactDefaultSize(), screen);
@@ -42,6 +43,7 @@ namespace stencil::gui {
       const Qt::DockWidgetArea area = w.dockWidgetArea(w.chatDock);
       if (area != Qt::NoDockWidgetArea) chatCompactPrevArea = area;
     }
+    if (w.narrow && w.narrow->chatModal()) w.narrow->formChatModal();   // it remembers the dock it leaves
     w.chatDock->setFloating(true);
     w.chatDock->setGeometry(compactChatRect(anchor));
     support::veilForReveal(*w.chatDock);

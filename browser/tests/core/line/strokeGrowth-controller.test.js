@@ -6,6 +6,10 @@ import assert from 'node:assert';
 import { STROKE_FLY_R0 } from '../../../js/ui/motion.js';
 import { StrokeFx } from '../../../js/core/line/strokeFx.js';
 import { harness, lineOf } from '../../helpers/strokeGrowthHarness.js';
+import { setMotionPrefs } from '../../../js/ui/motion/motionPrefs.js';
+
+// The plain flight's clock and path: the Transition style (core/line/strokeLooks.js holds the others).
+setMotionPrefs({ drawing: 'transition' });
 
 
 test('an appended vertex leaves the point it extends, and lands exactly where it was put', () => {

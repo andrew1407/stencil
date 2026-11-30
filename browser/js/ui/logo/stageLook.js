@@ -1,7 +1,7 @@
 // What a stage wears — the mark's art, its cloud's style and whether that cloud flies — resolved
 // from the live skin, motion mode, accent and theme, and again on the frame after any of them moves.
 // Desktop twin: app/logo/LogoStage.cpp.
-import { showDustAllowed, showMotionStyle, motionMode } from '../motion/motionPrefs.js';
+import { showDustAllowed, showMotionStyle, motionFlow } from '../motion/motionPrefs.js';
 import { faviconSvg } from '../../core/settings/accents.js';
 import { subscribe, EVENTS } from '../../eventBus/appBus.js';
 import { SHOWS, showStyle, roams } from './stageRules.js';
@@ -25,7 +25,7 @@ export const createStageLook = (name, app, doc) => {
       look.style = style;
       look.dusty = dusty;
       // No cloud flying: the light-only shows glow, and under slide a roaming mark wears neonOn's light.
-      look.glows = !style || dusty || (roams(name) && ['slide', 'transition'].includes(motionMode()));
+      look.glows = !style || dusty || (roams(name) && ['slide', 'transition'].includes(motionFlow()));
       look.lamp = !!style && dusty;   // a cloud flies through a steady lamp; otherwise the light breathes
       const hex = markHex(app), svg = faviconSvg(hex);
       if (svg !== art) { art = svg; next = stageMark(doc, hex); }

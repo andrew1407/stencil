@@ -3,9 +3,11 @@
 // ghost that spans both. The Sliding motion mode's window open/close (support/modal/modalRevealFlight.hpp).
 // Browser port: js/ui/motion/genie/flight.js.
 #include "genieWarp.hpp"
+#include "neonPaint.hpp"
 #include "stripPaint.hpp"
 
 #include <QEasingCurve>
+#include <memory>
 #include <QImage>
 #include <QPixmap>
 #include <QPointer>
@@ -22,6 +24,10 @@ namespace stencil::support::genie {
   inline constexpr int CLOSE_MS = 480;
   // Room past the union of window and icon, so the funnel's rounding never clips (px).
   inline constexpr int MARGIN_PX = 4;
+  // From this area (px²) a Neon flight steps at half the display rate (GenieGhost.cpp fly).
+  inline constexpr int NEON_HALF_RATE_PX = 600 * 400;
+  // How long a landed ghost stays over what it unveiled (ms): two frames at 60 Hz.
+  inline constexpr int LANDING_HOLD_MS = 34;
   // Strips per damage rect: a frame repaints the funnel's footprint, not the ghost's whole box, so the
   // widgets underneath (the canvas, a sliding dock) repaint only where the picture was or now is.
   inline constexpr int DAMAGE_STRIPS = 8;
@@ -39,10 +45,11 @@ namespace stencil::support::genie {
    public:
     // `win` and `icon` are in the coordinates of the ghost's parent (global for a window ghost).
     GenieGhost(QWidget* parent, QPixmap shot, const QRect& win, const QRect& icon, Side side);
-    QRect span() const { return win.united(icon).adjusted(-MARGIN_PX, -MARGIN_PX, MARGIN_PX, MARGIN_PX); }
+    QRect span() const { const int m = neon ? NEON_PAD_PX : MARGIN_PX; return win.united(icon).adjusted(-m, -m, m, m); }
     void place() { setGeometry(span()); }
     // Re-cuts the bands for progress `p` and repaints only where the picture was or now is.
     void setProgress(double p);
+    bool isNeon() const { return neon; }
 
    protected:
     void paintEvent(QPaintEvent* e) override;
@@ -53,6 +60,11 @@ namespace stencil::support::genie {
     // The strips' cover in parent coordinates, DAMAGE_STRIPS to a rect, a pixel past the seam overlap.
     QRegion footprint() const;
 
+    // Under Neon the frame is painted as light (neonPaint.hpp), the accent read once as the flight starts.
+    bool neon = false;
+    std::optional<NeonLook> look;
+    std::shared_ptr<light::Buffers> buffers;   // the light's own, freed with the ghost
+    double progress = 0.0;
     QPixmap shot;
     QRect win;
     QRect icon;
@@ -69,12 +81,15 @@ namespace stencil::support::genie {
 
   // Steps `ghost` end to end on the app's frame pulse (support/vsync), after the space beside it, on
   // the clock alone so a slow frame never slows the flight; then runs `done` and retires the ghost.
+  // A window's flight length (ms, before the speed setting): CLOSE_MS, or OPEN_MS × NEON_MODAL_OPEN_PACE under Neon.
+  int windowFlightMs(bool isOpening);
+
   void runGhost(GenieGhost* ghost, bool isOpening, int ms, std::function<void()> done);
 
   // The flight on `host` (a child ghost) or as its own frameless window (`asWindow`, rects GLOBAL); false without a host or
   // picture. `ms` unset plays OPEN_MS / CLOSE_MS; `flown` takes the ghost, whose deletion ends it, `done` unrun.
   bool fly(QWidget* host, const QPixmap& shot, const QRect& winGlobal, const QRect& iconGlobal,
            bool isOpening, bool asWindow, std::function<void()> done, std::optional<int> ms = std::nullopt,
-           QPointer<QWidget>* flown = nullptr);
+           QPointer<QWidget>* flown = nullptr, const QRect& clipGlobal = QRect());
 
 }  // namespace stencil::support::genie

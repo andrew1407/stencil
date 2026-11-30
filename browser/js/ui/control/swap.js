@@ -1,4 +1,6 @@
 import { markIn, markOut } from '../motion/surface/marks.js';
+import { neonMotion } from '../motion/motionPrefs.js';
+import { checkNeon } from '../motion/control/checkNeon.js';
 
 // A checkbox's checked indicator is a mark: it forms and scatters like every mark
 // (motion.js markIn / markOut); the box itself never moves. One delegated listener,
@@ -32,6 +34,7 @@ const checkedInk = (el) => {
 // cannot be dusted does nothing — the state itself has already changed.
 function playCheckDust(el, on) {
   if (!el?.getBoundingClientRect || el.hasAttribute?.(NO_SWAP_ATTR)) return false;
+  if (neonMotion()) return checkNeon(el, on);   // traced and shot in as light (motion/control/checkNeon.js)
   const ink = checkedInk(el);
   if (!ink) return false;
   const paint = { fill: ink, edge: ink };
@@ -54,6 +57,7 @@ export function swapCheckGlyph(el, html) {
   const had = !!el.innerHTML;
   const has = !!html;
   if (had === has) { el.innerHTML = html; return; }
+  if (neonMotion()) { if (!has) checkNeon(el, false); el.innerHTML = html; if (has) checkNeon(el, true); return; }   // measured with its glyph
   if (has) { el.innerHTML = html; markIn(el); return; }
   markOut(el);
   el.innerHTML = html;

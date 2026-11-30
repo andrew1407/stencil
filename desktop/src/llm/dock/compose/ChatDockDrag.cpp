@@ -82,6 +82,36 @@ namespace stencil::gui {
     }
   }
 
+  namespace {
+    // Over the bar while the chat is the modal: installed last, it sees the presses before the drag does.
+    class TitleDragBlock : public QObject {
+     public:
+      explicit TitleDragBlock(QObject* bar) : QObject(bar) { setObjectName(QStringLiteral("chatModalDragBlock")); }
+     protected:
+      bool eventFilter(QObject*, QEvent* e) override {
+        const QEvent::Type t = e->type();
+        return t == QEvent::MouseButtonPress || t == QEvent::MouseMove || t == QEvent::MouseButtonRelease
+               || t == QEvent::MouseButtonDblClick;
+      }
+    };
+  }  // namespace
+
+  // Its placement row, the fullscreen lock in it included, and the float button go; the bar no longer drags.
+  void ChatDock::setModalShape(bool on) {
+    if (modalShape == on) return;
+    modalShape = on;
+    if (QWidget* group = chrome.dockBtns.isEmpty() ? nullptr : chrome.dockBtns.first()->parentWidget()) group->setVisible(!on);
+    if (chrome.floatBtn) chrome.floatBtn->setVisible(!on);
+    if (!chrome.titleBar) return;
+    delete chrome.titleBar->findChild<QObject*>(QStringLiteral("chatModalDragBlock"), Qt::FindDirectChildrenOnly);
+    if (!on) return;
+    chrome.titleBar->installEventFilter(new TitleDragBlock(chrome.titleBar));
+    if (manualDrag) {
+      manualDrag = manualDragging = false;
+      chrome.titleBar->releaseMouse();
+    }
+  }
+
   bool ChatDock::dragPollActive() const { return dragPoll && dragPoll->isActive(); }
 
   bool ChatDock::getDragActive() const { return manualDragging || dragPollActive(); }

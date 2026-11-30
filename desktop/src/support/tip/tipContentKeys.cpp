@@ -103,7 +103,7 @@ namespace stencil::gui {
       const qreal dpr = qBound(1.0, scr ? scr->devicePixelRatio() : 1.0, 3.0);
       const QString key = label + (joiner ? "|+|" : "|k|") + f.toString() + '|' +
                           QString::number(dpr) + '|' + QString::number(scale) + '|' +
-                          QString::number(support::skinGeneration()) + '|' +
+                          QString::number(support::skinFace()) + '|' +
                           pal.bgContainer.name(QColor::HexArgb) +   // a transparent face is a face
                           pal.borderMain.name() + pal.textKey.name() + pal.textMuted.name() +
                           pal.textMain.name();

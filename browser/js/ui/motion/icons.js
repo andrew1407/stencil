@@ -52,6 +52,11 @@ export const MOTION_ICONS = Object.freeze({
   slide: svg('slide',
     `<path class="mm-genie" d="${genieGlyphPath(GENIE_GLYPH_REST_P)}"/>` +
     '<path class="mm-dock" d="M8.2 14.4 H14.2"/>'),
+  neon: svg('neon',
+    '<rect class="mm-frame" x="6" y="2.5" width="7.5" height="7.5" rx="1.6" pathLength="1" stroke-dasharray="1"/>' +
+    '<path class="mm-beam" d="M2.5 13.5 L6 10" pathLength="1" stroke-dasharray="1"/>' +
+    '<path class="mm-beam" d="M2.5 13.5 L13.5 10" pathLength="1" stroke-dasharray="1" stroke-width="1"/>' +
+    '<path class="mm-beam" d="M2.5 13.5 L6 2.5" pathLength="1" stroke-dasharray="1" stroke-width="1"/>'),
   transition: svg('transition',
     `<path class="mm-shaft" d="M4.5 11.5 L11.5 4.5" stroke-dasharray="${TRANSITION_SHAFT_LEN}"/>` +
     '<path class="mm-head" d="M6.5 4.5 H11.5 V9.5"/>'),

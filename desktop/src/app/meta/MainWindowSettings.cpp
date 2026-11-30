@@ -85,6 +85,7 @@ namespace stencil::gui {
     if (pairing) pairing->leave();
     // The chat dock rides along but resets on boot (session-transient); incognito never writes
     // (persistSettings).
+    if (narrow) narrow->settleWide();   // the dock layout is saved as the wide window lays it out
     settings.windowState = QString::fromLatin1(editor->saveState(TOOLBAR_LAYOUT_VERSION).toBase64());
     persistSettings();
     session.flushPending();
@@ -118,7 +119,7 @@ namespace stencil::gui {
       for (MainWindow* each : SiblingWindows::windows()) if (each->pairing) emit each->pairing->changed();
     // Motion first: every animation asks these switches, the dialog's own closing flight included.
     support::setMotionMode(support::motionModeFromKey(s.motionMode));
-    support::setDrawingAnimations(s.drawingAnimations);
+    support::setDrawingStyle(support::drawingStyleFromKey(s.drawingAnimations));
     const bool collapse = support::multiWindow() && !s.multiWindow, spread = !support::multiWindow() && s.multiWindow;
     support::setMultiWindow(s.multiWindow);
     if (collapse) parts.popoverGestures.collapseToOneWindow();

@@ -5,6 +5,8 @@ import { slideCanvasAway } from './canvasSlide.js';
 import { ghostOut } from '../dust/canvasDustDraw.js';
 import { GHOST_MS } from '../dust/canvasDustGrid.js';
 import { flashLanding } from '../enterLeave.js';
+import { motionMs } from '../motionPrefs.js';
+import { arriveIdleCard } from './idleArrival.js';
 
 export const HOLDING_CLASS = 'canvas-holding';
 // The newest leave per editor owns the canvas: an older one still waiting plays nothing.
@@ -36,11 +38,17 @@ export const takeCanvasLeave = (app, hadPicture, settle, { after = null, keep = 
     });
     free(shots);
     const slid = hadPicture && slideCanvasAway(app.canvas);
-    if (app.ctx && hadPicture && !slid && ghostOut(app.canvas, { layers }) && vp()) flashLanding(vp(), 'canvas-clearing', GHOST_MS);
+    const dusted = app.ctx && hadPicture && !slid && ghostOut(app.canvas, { layers }) && !!vp();
+    if (dusted) flashLanding(vp(), 'canvas-clearing', GHOST_MS);
     settle();
+    // The card was out of sight (held, or under the dust): it arrives as it shows, not unseen at the clear.
+    const arrive = () => { if (turns.get(app) === turn && !app.image) arriveIdleCard(); };
+    if (dusted) setTimeout(arrive, motionMs(GHOST_MS));
+    else if (waits) arrive();
   };
+  let turn = null;
   return () => {
-    const turn = {};
+    turn = {};
     turns.set(app, turn);
     if (!waits) { play(); return; }
     vp()?.classList.add(HOLDING_CLASS);

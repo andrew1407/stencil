@@ -1,32 +1,101 @@
 #include "IdleCard.hpp"
 #include "idleCardMotion.hpp"
+#include "../../support/motion/DisintegrateOverlay.hpp"
 #include "../../support/motion/ShimmerOverlay.hpp"
 #include "../../support/motionPrefs.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
 
 #include <QEasingCurve>
+#include <QPainter>
+#include <QTimer>
 #include <QVariantAnimation>
 
-// The idle card's motion: the arrival when a picture leaves, and the hover's blend, glyph settle and
+// The idle card's motion: the arrival when a picture leaves (by the interface's motion mode), and the hover's blend, glyph settle and
 // glass sweep. Each runs on the host, which repaints on every tick.
 
 namespace stencil::gui {
 
-  // The card grows in from the centre the editor just emptied (browser @keyframes idleCardArrive).
-  void IdleCard::startArrival() {
+  void IdleCard::arrive() {
+    if (support::motionReduced()) return;
+    if (support::isDustAllowed() && gather()) return;
+    arrival = support::isNeonMotion() ? Arrival::NEON
+              : support::motionFlow() == support::MotionMode::SLIDE ? Arrival::SLIDE : Arrival::GROW;
+    playEnter(arrival == Arrival::NEON ? IDLE_CARD_NEON_MS : IDLE_CARD_ARRIVE_MS);
+  }
+
+  void IdleCard::arriveSoon(const std::function<bool()>& stillEmpty) {
+    if (enterAnim) enterAnim->stop();
+    enterT = 0.0;   // out of sight until the turn below
+    QTimer::singleShot(0, host, [this, stillEmpty] {
+      if (hidden) return;   // the clear's dust holds it: setIdleHintHidden(false) brings it
+      if (stillEmpty()) arrive();
+      else enterT = 1.0;
+    });
+  }
+
+  // Painted at rest and photographed, then gathered from that picture's motes while the card is held back.
+  bool IdleCard::gather() {
+    if (enterAnim) enterAnim->stop();
+    enterT = 1.0;
+    host->grab();   // paints the card at rest, and cardBox with it
+    QWidget* port = host->parentWidget();
+    const QRect at = cardBox.toAlignedRect();
+    if (!port || at.isEmpty()
+        || !DisintegrateOverlay::overRect(host, at, port, DisintegrateOverlay::Sweep::GATHER, false,
+                                          IDLE_CARD_GATHER_CELLS, support::motionMs(IDLE_CARD_GATHER_MS)))
+      return false;
+    arrival = Arrival::GATHER;
+    playEnter(IDLE_CARD_GATHER_MS);
+    return true;
+  }
+
+  void IdleCard::playEnter(int ms) {
     if (!enterAnim) {
       enterAnim = new QVariantAnimation(host);
-      enterAnim->setDuration(IDLE_CARD_ARRIVE_MS);
-      enterAnim->setEasingCurve(QEasingCurve::OutCubic);
       QObject::connect(enterAnim, &QVariantAnimation::valueChanged, host,
               [this](const QVariant& v) { enterT = v.toDouble(); host->update(); });
     }
     enterAnim->stop();
     enterAnim->setStartValue(0.0);
     enterAnim->setEndValue(1.0);
+    // The motes carry a gather's motion: its clock runs straight, the card showing only as they land.
+    enterAnim->setEasingCurve(arrival == Arrival::GATHER ? QEasingCurve::Linear : QEasingCurve::OutCubic);
     enterT = 0.0;
-    enterAnim->setDuration(support::motionMs(IDLE_CARD_ARRIVE_MS));
+    enterAnim->setDuration(support::motionMs(ms));
     enterAnim->start();
+  }
+
+  void IdleCard::wearArrival(QPainter& p, const QRectF& box, const QColor& accent) const {
+    const double e = std::clamp(enterT, 0.0, 1.0);
+    if (e >= 1.0) return;
+    const QPointF c = box.center();
+    switch (arrival) {
+      case Arrival::GATHER:
+        p.setOpacity(std::clamp((e - IDLE_CARD_FORM_FROM) / (1.0 - IDLE_CARD_FORM_FROM), 0.0, 1.0));
+        return;
+      case Arrival::GROW: {
+        const double k = IDLE_CARD_ARRIVE_FROM + (1.0 - IDLE_CARD_ARRIVE_FROM) * e;
+        p.translate(c);
+        p.scale(k, k);
+        p.translate(-c);
+        p.setOpacity(e);
+        return;
+      }
+      case Arrival::SLIDE:
+      case Arrival::NEON:
+        p.translate(0, (1.0 - e) * IDLE_CARD_SLIDE_PX);
+        p.setOpacity(std::min(1.0, e * 1.6));
+        if (arrival == Arrival::NEON) {   // the accent's ring and glow, fading as it lands (browser idleCardNeon)
+          for (int i = 4; i >= 0; --i) {
+            QColor glow = accent;
+            glow.setAlphaF((1.0 - e) * (i == 0 ? 0.9 : 0.16));
+            p.setPen(QPen(glow, i == 0 ? 2.0 : 2.0 + i * 4.0));
+            p.setBrush(Qt::NoBrush);
+            p.drawRoundedRect(box, 10, 10);
+          }
+        }
+        return;
+    }
   }
 
   void IdleCard::dropHover() {

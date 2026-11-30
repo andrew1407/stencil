@@ -10,6 +10,7 @@
 
 #include "DisintegrateOverlay.hpp"   // cellNoise: the app's one scatter hash
 #include "models.hpp"
+#include "motionPrefs.hpp"   // DrawingStyle: the look a flight keeps
 
 namespace stencil::gui::stroke {
 
@@ -79,6 +80,7 @@ namespace stencil::gui::stroke {
     double fly = FLY_MIN_MS;
     double start = 0.0;    // ms on the widget's clock; may be in the FUTURE (staggered)
     bool hold = false;     // until `start`, a lone dot on its spot with no segment yet
+    support::DrawingStyle look = support::DrawingStyle::TRANSITION;   // the style in force as it left (strokeLooks.hpp)
     bool waiting(double now) const { return hold && now < start; }
   };
 

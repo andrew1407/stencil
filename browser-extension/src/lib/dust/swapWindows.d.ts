@@ -4,9 +4,10 @@
 export interface SwapWindowsKit {
   /** The selector of the open dialogs, menus and lists that each get their own swap reveal. */
   SWAP_WINDOWS: string;
-  /** Names every open window for the view transition; `css` plays each one's reveal, `release` drops the names. */
+  /** Names every open window for the view transition; `css` plays each one's reveal, `release` drops the names,
+   *  `boxes` are the named windows' client rects. */
   nameSwapWindows(page: { x: number; y: number } | null, mode: string, ms: number, ease: string,
-                  selector?: string, doc?: Document, fromTop?: boolean): { css: string; release: () => void };
-  /** Names and writes every open window's reveal for the swap about to start; returns the release. */
-  swapWindows(page: { x: number; y: number } | null, fromTop?: boolean): () => void;
+                  selector?: string, doc?: Document, fromTop?: boolean): { css: string; release: () => void; boxes: DOMRect[] };
+  /** Names and writes every open window's reveal for the swap about to start; returns them (release, boxes). */
+  swapWindows(page: { x: number; y: number } | null, fromTop?: boolean): { css: string; release: () => void; boxes: DOMRect[] };
 }

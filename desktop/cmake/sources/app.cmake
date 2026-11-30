@@ -154,6 +154,10 @@ set(STENCIL_GUI_SOURCES
   src/app/setup/WindowAssemblyChat.cpp
   src/app/setup/WindowAssemblyState.cpp
   src/app/setup/WindowAssemblyWidgets.cpp
+  src/app/setup/WindowAssemblyNarrow.cpp
+  src/app/narrow/NarrowLayout.cpp
+  src/app/narrow/NarrowLayoutPanel.cpp
+  src/app/narrow/NarrowLayoutChat.cpp
   src/app/setup/WindowAssemblySwatch.cpp
   src/app/project/copy/ProjectCopy.cpp
   src/app/project/copy/ProjectCopySource.cpp

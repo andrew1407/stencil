@@ -95,7 +95,8 @@ namespace stencil::gui {
     headerW->setCursor(Qt::OpenHandCursor);
     new HeaderDrag(headerW, dlg);
     auto* header = new QHBoxLayout(headerW);
-    header->setContentsMargins(PAD_X, HEADER_PAD_Y, PAD_X, HEADER_PAD_Y);
+    const ModalPads pads = modalPads(dlg);
+    header->setContentsMargins(pads.x, pads.header, pads.x, pads.header);
     if (support::isWebcore()) header->setContentsMargins(8, 3, 4, 3);
     if (support::isAqua()) header->setContentsMargins(10, 6, 10, 6);   // browser aqua: 6px strip, dot at 10px
     header->setSpacing(8);
@@ -136,7 +137,7 @@ namespace stencil::gui {
     c.root->addWidget(modalDivider(dlg));
 
     c.body = new QVBoxLayout;
-    c.body->setContentsMargins(PAD_X, BODY_PAD_Y, PAD_X, BODY_PAD_Y);
+    c.body->setContentsMargins(pads.x, pads.body, pads.x, pads.body);
     c.body->setSpacing(BODY_SPACING);
     c.root->addLayout(c.body, 1);
     // Deferred a turn, because the caller fills the body after this returns.

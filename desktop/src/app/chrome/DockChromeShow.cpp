@@ -154,6 +154,7 @@ namespace stencil::gui {
       w.addDockWidget(chatCompactPrevArea, w.chatDock);
       w.chatDock->setFloating(false);
     }
+    if (shouldShow && w.narrow && w.narrow->chatModal()) w.narrow->formChatModal();   // a narrow window's modal pops in
     if (!w.tearingDown && shouldAnimate && w.chatDock->isFloating() && shouldShow != wasVisible) {
       flyFloatingChat(shouldShow);
       return;

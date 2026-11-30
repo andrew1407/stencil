@@ -98,7 +98,7 @@
 }
 /* Sliding and Transition (enterLeave.js MODE_ROW_MS): the row slides out its side or shrinks away, then
    its space closes. :where() keeps the list rule's weight, so a chat entry, chip or table row keeps its own. */
-:where(:root[data-motion="slide"]) .leaving { animation: rowSlideLeave 0.34s cubic-bezier(0.55, 0, 0.75, 0.4) both; }
+:where(:root:is([data-motion="slide"], [data-motion="neon"])) .leaving { animation: rowSlideLeave 0.34s cubic-bezier(0.55, 0, 0.75, 0.4) both; }
 :where(:root[data-motion="transition"]) .leaving { animation: rowShrinkLeave 0.34s cubic-bezier(0.4, 0, 0.6, 1) both; }
 /* …or, held (enterLeave.js LEAVE_HOLD_CLASS), the slot stays for the row that takes it over: every mode's
    own exit without the collapse. */
@@ -108,7 +108,7 @@
     60%  { opacity: 0; transform: translateX(-14px) scale(0.97); }
     to   { opacity: 0; transform: translateX(-14px) scale(0.97); }
 }
-:where(:root[data-motion="slide"]) .leaving.leave-hold { animation-name: rowSlideAway; }
+:where(:root:is([data-motion="slide"], [data-motion="neon"])) .leaving.leave-hold { animation-name: rowSlideAway; }
 :where(:root[data-motion="transition"]) .leaving.leave-hold { animation-name: rowShrinkAway; }
 @keyframes rowSlideAway { from { transform: none; } 70% { opacity: 1; } to { opacity: 0; transform: translateX(-104%); } }
 @keyframes rowShrinkAway { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.78); } }

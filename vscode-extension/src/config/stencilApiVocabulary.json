@@ -242,9 +242,16 @@
     },
     "drawingAnimations": {
       "group": "settings",
-      "signature": "stencil.drawingAnimations: boolean",
-      "summary": "Whether a stroke animates as it is drawn.",
-      "example": "stencil.drawingAnimations = false;"
+      "signature": "stencil.drawingAnimations: 'particles' | 'neon' | 'transition' | 'none' | boolean",
+      "summary": "How a stroke draws: 'particles' (the default), 'neon', 'transition' or 'none'; true / false set the default / 'none'.",
+      "example": "stencil.drawingAnimations = 'neon';"
+    },
+    "drawingStyles": {
+      "group": "settings",
+      "signature": "stencil.drawingStyles: ('particles' | 'neon' | 'transition' | 'none')[]",
+      "summary": "Every drawing animation there is to choose from.",
+      "readOnly": true,
+      "example": "stencil.drawingAnimations = stencil.drawingStyles[1];"
     },
     "execScript": {
       "group": "script",

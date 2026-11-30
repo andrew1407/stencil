@@ -9,7 +9,7 @@ export { COMPARE_MODES } from './registry.js';
 export interface SetOptions { persist?: boolean; }
 export type TooltipOptionKey = 'enabled' | 'page' | 'screen' | 'coords';
 export type VisualColorKey = 'fill' | 'selGlow' | 'hoverRing' | 'focusRing';
-export interface MotionPrefs { mode: string; drawing: boolean; }
+export interface MotionPrefs { mode: string; drawing: string; }
 
 export declare class SettingsController {
   constructor(app: DrawingApp);

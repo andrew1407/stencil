@@ -6,6 +6,8 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QToolTip>
 #include <QVBoxLayout>
 #include <QGuiApplication>
@@ -71,6 +73,24 @@ namespace stencil::gui {
     sync();
 
     sizeModalTall(this, qBound(MODAL_WIDTH, roomBeside(parent) - SIDE_GAP_PX, WIDE_PX));
+    fitBoard(body.scroll, parent);
+  }
+
+  // Taller than a modal's usual cap where the editor has the room, so the whole board shows (user report: its last
+  // row opened cut under the footer); past that room it scrolls as before.
+  void ToolbarLookDialog::fitBoard(QScrollArea* scroll, const QWidget* parent) {
+    // Hidden, nothing is laid out yet: the header and footer from their hints, the column at the dialog's width
+    // less the frame and the scrollbar's gutter (modalChrome.cpp GutterScrollArea), the whole board at that width.
+    const int chromeH = layout()->sizeHint().height() - scroll->sizeHint().height();
+    scroll->verticalScrollBar()->ensurePolished();   // its QSS width, not the platform's
+    int columnW = width() - 2 * scroll->frameWidth() - scroll->verticalScrollBar()->sizeHint().width();
+    for (QWidget* up = scroll->parentWidget(); up; up = up == this ? nullptr : up->parentWidget())
+      if (up->layout()) columnW -= up->layout()->contentsMargins().left() + up->layout()->contentsMargins().right();
+    const int want = chromeH + scroll->widget()->layout()->totalHeightForWidth(columnW);
+    const QWidget* host = parent ? parent->window() : nullptr;
+    const QScreen* screen = host ? host->screen() : QGuiApplication::primaryScreen();
+    const int room = qMin(host ? host->height() : INT_MAX, screen ? screen->availableGeometry().height() : height()) - SIDE_GAP_PX;
+    if (want > height()) resize(width(), qMin(want, room));
   }
 
   void ToolbarLookDialog::sync() {

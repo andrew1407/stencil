@@ -5,13 +5,12 @@ import { tweenRect } from '../lib/rectTween.js';
 
 const VIEWPORT_PAD = 10;   // keep in sync with .viewport padding in crop.css
 
-export const createCropStage = ({ state, aspect }) => {
+export const createCropStage = ({ state, aspect, onCrop }) => {
   const viewport = document.getElementById('viewport');
   const imgEl = document.getElementById('image');
   const overlay = document.getElementById('overlay');
   const cropBox = document.getElementById('crop-box');
   const previewCanvas = document.getElementById('preview');
-  const cropInfo = document.getElementById('crop-info');
   const masks = {
     top: overlay.querySelector('.mask-top'),
     bottom: overlay.querySelector('.mask-bottom'),
@@ -116,7 +115,7 @@ export const createCropStage = ({ state, aspect }) => {
     Object.assign(masks.bottom.style, { left: 0, top: `${top + h}px`, width: `${W}px`, height: `${H - top - h}px` });
     Object.assign(masks.left.style, { left: 0, top: `${top}px`, width: `${left}px`, height: `${h}px` });
     Object.assign(masks.right.style, { left: `${left + w}px`, top: `${top}px`, width: `${W - left - w}px`, height: `${h}px` });
-    cropInfo.textContent = `${state.crop.width}×${state.crop.height}px from ${state.imgW}×${state.imgH}`;
+    onCrop?.();
   };
 
   const renderPreview = () => {

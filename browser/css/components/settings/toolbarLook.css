@@ -87,11 +87,21 @@ stencil-visuals-modal .vs-row:has(+ .info-empty) { border-bottom: none; }
 .tl-new {
     display: flex; align-items: center; justify-content: center;
     min-width: 64px; min-height: 64px; border-radius: 6px;
-    border: 1px dashed var(--ui-outline); color: var(--text-muted);
+    border: 2px dashed var(--ui-outline); color: var(--text-muted);   /* as thick as .tl-placeholder */
     transition: transform 0.15s ease-out, background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
 }
 /* A section cannot start a new one, so the tile steps back while one is carried. */
 .tl-dragging-section .tl-new { opacity: 0.35; }
+/* An icon carried, the ＋ inside beats, growing and shrinking, over the tile too; the tile lights only once it is over it.
+   Desktop twin: ToolbarLookBoardPlus.cpp. */
+@keyframes tlPlusBeat {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.35); }
+}
+.tl-dragging-item .tl-new svg { animation: tlPlusBeat 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+    .tl-dragging-item .tl-new svg { animation: none; }
+}
 /* Items and captions drag rather than scroll under a finger; a section's open body still scrolls the board on a phone. */
 .tl-item, .tl-sec-head { touch-action: none; }
 .tl-board { user-select: none; }
@@ -111,10 +121,11 @@ html.tl-grabbing, html.tl-grabbing * { cursor: grabbing !important; }
 .tl-board:is(.tl-dragging-item, .tl-dragging-section) .tl-section:hover { border-color: var(--ui-outline); box-shadow: none; }
 .tl-board:is(.tl-dragging-item, .tl-dragging-section) .tl-section:hover .tl-sec-title { color: var(--section-title, var(--text-muted)); }
 .tl-dragging-item .tl-section:has(.tl-placeholder:not(.tl-placeholder-away)) { border-color: var(--accent); }
-.tl-placeholder-away { display: none; }
-/* Only an item over it lights the tile: it grows to take the item, and shrinks back when the item moves on. */
+/* Blank over ＋, but keeping its room: closing it would reflow the board and carry the tile off the pointer. */
+.tl-placeholder-away { visibility: hidden; }
+/* Only an item over it lights the tile, in the accent: colours only, its size and border width kept. */
 .tl-new.tl-drop-into {
-    transform: scale(1.15); border: 2px dashed var(--accent); color: var(--accent);
+    border-color: var(--accent); color: var(--accent);
     background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 .tl-save:not(:disabled) { background: var(--accent); color: var(--on-accent); }

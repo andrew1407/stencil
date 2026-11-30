@@ -1,12 +1,15 @@
-import { motionMode, motionMs, motionReduced } from '../motionPrefs.js';
+import { motionMode, motionMs, motionReduced, neonMotion } from '../motionPrefs.js';
+import { NEON_SWAP_KEYFRAMES, NEON_SWAP_MS, mountNeonSwap, neonSwapKeyframes, neonSwapSide } from '../genie/neonSwap.js';
 import { SWAP_GENIE_MS, WIPE_CLIP_FROM, WIPE_CLIP_TO, swapGenieKeyframes } from './themeSwapShape.js';
 import { spawnSwapDust, swapDustPaint } from '../dust/swapDust.js';
 import { THEME_INSTANT_CLASS, THEME_SWAP_CLASS, THEME_SWAP_MS, swapEdgePolygon, swapPercent } from './themeSwap.js';
 import { cliModeOn } from '../../../console/shell/gate.js';
 import { nameSwapWindows } from './themeSwapWindows.js';
 // Transition wipes in from the left; Sliding pours out of the control or down from the top (themeSwapShape.js) on keyframes
-// written per swap into a sheet of its own; the particle modes keep their ragged ring.
+// written per swap into a sheet of its own; Neon lights the page from its left edge as a Neon window opens
+// (genie/neonSwap.js); the particle modes keep their ragged ring.
 export const SWAP_GENIE_CLASS = 'theme-swap-genie';
+export const SWAP_NEON_CLASS = 'theme-swap-neon';
 // The ring and the wipe's curve (animations/themeSwap.css themeSwapReveal), for the windows' own reveals.
 const SWAP_EASE_CSS = 'cubic-bezier(0.4, 0.25, 0.95, 1)';
 const sheets = {};
@@ -21,6 +24,9 @@ const writeSheet = (key, text) => {
 };
 const writeShape = (root, px, fromTop) => {
   const mode = motionMode();
+  const neon = mode === 'neon' && !!px && writeSheet('neon', neonSwapKeyframes(NEON_SWAP_KEYFRAMES, neonSwapSide(px.w, px.h)));
+  root.classList?.toggle?.(SWAP_NEON_CLASS, neon);
+  if (neon) root.style.setProperty('--swap-ms', `${motionMs(NEON_SWAP_MS)}ms`);
   if (mode === 'transition') {
     root.style.setProperty('--swap-clip-from', WIPE_CLIP_FROM);
     root.style.setProperty('--swap-clip-to', WIPE_CLIP_TO);
@@ -32,10 +38,10 @@ const writeShape = (root, px, fromTop) => {
 // Every open window's own reveal (themeSwapWindows.js), named before the old state is captured.
 const nameWindows = (page, fromTop) => {
   const mode = motionMode();
-  const wins = nameSwapWindows(page, mode, motionMs(mode === 'slide' ? SWAP_GENIE_MS : THEME_SWAP_MS), SWAP_EASE_CSS,
-                               undefined, undefined, fromTop);
+  const ms = mode === 'neon' ? NEON_SWAP_MS : mode === 'slide' ? SWAP_GENIE_MS : THEME_SWAP_MS;
+  const wins = nameSwapWindows(page, mode, motionMs(ms), SWAP_EASE_CSS, undefined, undefined, fromTop);
   writeSheet('windows', wins.css);
-  return wins.release;
+  return wins;
 };
 
 // `fromTop`: an accent change, which Sliding pours down from the top; a theme change pours out of its control.
@@ -84,18 +90,20 @@ export function themeSwap(apply, origin = null, { fromTop = false } = {}) {
 // Raised BEFORE startViewTransition: the browser drops :hover as the transition starts,
 // and hover-latches (ui/toolbar/toolbar.js logo) tell that synthetic leave from a real one by this.
   root.classList.add(THEME_INSTANT_CLASS);
-  const release = nameWindows(last, fromTop);
-  const settle = () => { root.classList.remove(THEME_INSTANT_CLASS); release(); };
-  let t;
+  const wins = nameWindows(last, fromTop);
+  let t, light = null;
+  // A skipped or failed transition never runs `ready`: the light goes with the transition either way.
+  const settle = () => { root.classList.remove(THEME_INSTANT_CLASS); wins.release(); light?.stop(); };
   try {
-// The re-ask rides inside the update callback: after the palette is written, before capture.
-    t = document.startViewTransition(() => { apply(); write(at()); });
+// The re-ask rides inside the update callback: after the palette is written, before capture; Neon's light
+// joins the new state only, as a layer of its own.
+    t = document.startViewTransition(() => { apply(); write(at()); if (neonMotion()) light = mountNeonSwap(wins.boxes, last); });
   } catch {
     settle(); apply(); return;   // a sync throw never ran the callback — the write still must happen
   }
   t.finished.then(settle, settle);   // also on a skipped/failed transition
 // Dust only once the wipe's animation is running (ready), so both clocks start on one frame.
-  t.ready?.then?.(() => spawnSwapDust(last, paint), () => {});
+  t.ready?.then?.(() => (light ? light.play(motionMs(NEON_SWAP_MS)) : spawnSwapDust(last, paint)), () => {});
 }
 
 // Prefer the element actually ON SCREEN: the fullscreen layer clones the toolbar, ids and all.

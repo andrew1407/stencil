@@ -14,7 +14,8 @@ namespace stencil::support {
       void (*paint)(QPainter&, const QColor&, double);
     };
     const MotionIconRow ROWS[] = {
-        {"none", 450, mmpaint::paintNone},     {"slide", 450, mmpaint::paintSlide},   {"transition", 450, mmpaint::paintTransition},
+        {"none", 450, mmpaint::paintNone},     {"slide", 450, mmpaint::paintSlide},   {"neon", 600, mmpaint::paintNeon},
+        {"transition", 450, mmpaint::paintTransition},
         {"water", 1125, mmpaint::paintWater},  {"fire", 900, mmpaint::paintFire},
         {"particles", 825 + 4 * 90, mmpaint::paintParticles},
     };

@@ -84,10 +84,7 @@ namespace stencil::gui {
       carried = source;
       markTarget();
     });
-    if (plusTile && kind != QLatin1String("item")) {   // a section cannot start a new one: the tile steps back
-      plusTile->setProperty("idle", true);
-      repolish(plusTile);
-    }
+    setPlusState(false, kind != QLatin1String("item"));   // a section cannot start a new one: the tile steps back
   }
 
   std::optional<ToolbarLookBoard::Spot> ToolbarLookBoard::gapSpot() const {
@@ -108,10 +105,10 @@ namespace stencil::gui {
     if (!isPlusTurning && !isGapMoving) return;
     slide([&] {
       if (isPlusTurning) {
-        // Only an item over it lights the tile, grown to take it; the gap steps out of the row it last passed.
-        plusTile->setProperty("hot", spot.isPlus);
-        repolish(plusTile);
-        if (gap) gap->setVisible(!spot.isPlus);
+        // Only an item over it lights the tile, grown to take it; the gap goes blank but keeps its room, or the
+        // row it last passed would close and reflow the board, the tile out from under the pointer.
+        setPlusState(spot.isPlus, false);
+        if (gap) { gap->setProperty("away", spot.isPlus); repolish(gap); }
       }
       if (isGapMoving) placeGap(spot);
       markTarget();
@@ -146,7 +143,7 @@ namespace stencil::gui {
 
   // The section the item's gap stands in wears the accent ring (browser .tl-section:has(.tl-placeholder)).
   void ToolbarLookBoard::markTarget() {
-    QWidget* in = gap && gap->isVisibleTo(this) && gap->objectName() == QLatin1String("tlPlaceholder") ? upTo(gap, "tlSection") : nullptr;
+    QWidget* in = gap && gap->isVisibleTo(this) && !gap->property("away").toBool() && gap->objectName() == QLatin1String("tlPlaceholder") ? upTo(gap, "tlSection") : nullptr;
     for (QWidget* sec : findChildren<QWidget*>("tlSection"))
       if (sec->property("target").toBool() != (sec == in)) {
         sec->setProperty("target", sec == in);
@@ -155,11 +152,6 @@ namespace stencil::gui {
   }
 
   void ToolbarLookBoard::closeGap() {
-    if (plusTile) {
-      plusTile->setProperty("hot", false);
-      plusTile->setProperty("idle", false);
-      repolish(plusTile);
-    }
     if (gap) {
       if (FlowLayout* lay = flowOf(gap->parentWidget())) delete lay->takeAt(lay->indexOf(gap));
       gap->deleteLater();
@@ -167,6 +159,7 @@ namespace stencil::gui {
     if (carried) carried->show();
     gap = nullptr;
     carried = nullptr;
+    setPlusState(false, false);
     markTarget();
     markDragging(false);
   }

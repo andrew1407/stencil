@@ -18,8 +18,8 @@
   const nameSwapWindows = function (page, mode, ms, ease, selector, doc, fromTop) {
     selector = selector || SWAP_WINDOWS;
     doc = doc || document;
-    const named = [], css = [];
-    if (!doc || typeof doc.querySelectorAll !== 'function') return { css: '', release: function () {} };
+    const named = [], boxes = [], css = [];
+    if (!doc || typeof doc.querySelectorAll !== 'function') return { css: '', release: function () {}, boxes: [] };
     const all = doc.querySelectorAll(selector);
     for (let i = 0; i < all.length; i++) {
       const el = all[i], r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
@@ -27,9 +27,13 @@
       const name = NAME + named.length, frames = name + '-reveal', o = originIn(el, r, page, doc);
       el.style.viewTransitionName = name;
       named.push(el);
+      boxes.push(r);
       let anim = frames + ' ' + ms + 'ms ' + ease + ' both';
       if (mode === 'slide') {
         css.push(K.swapGenieKeyframes(o.x, o.y, r.width, r.height, !!fromTop).replace('themeSwapGenie', frames));
+        anim = frames + ' ' + ms + 'ms linear both';
+      } else if (mode === 'neon') {   // lit from its left edge, or its top if taller (lib/dust/neonSwap.js)
+        css.push(K.neonKeyframes(frames, K.neonSide(r.width, r.height)));
         anim = frames + ' ' + ms + 'ms linear both';
       } else {
         const wipe = mode === 'transition';
@@ -42,19 +46,20 @@
                '::view-transition-old(' + name + ') { animation: none; mix-blend-mode: normal; }',
                '::view-transition-new(' + name + ') { animation: ' + anim + '; mix-blend-mode: normal; }');
     }
-    return { css: css.join('\n'), release: function () { named.forEach(function (el) { el.style.viewTransitionName = ''; }); } };
+    return { css: css.join('\n'), release: function () { named.forEach(function (el) { el.style.viewTransitionName = ''; }); }, boxes: boxes };
   };
   // Names and writes every open window's reveal for the swap about to start; returns the release.
   let sheet = null;
   const swapWindows = function (page, fromTop) {
     const mode = K.readMotion();
-    const wins = nameSwapWindows(page, mode, mode === 'slide' ? K.SWAP_GENIE_MS : K.SWAP_MS, 'cubic-bezier(0.4, 0.25, 0.95, 1)',
+    const ms = mode === 'neon' ? K.NEON_SWAP_MS : mode === 'slide' ? K.SWAP_GENIE_MS : K.SWAP_MS;
+    const wins = nameSwapWindows(page, mode, ms, 'cubic-bezier(0.4, 0.25, 0.95, 1)',
       null, null, fromTop);
     if (typeof document.createElement === 'function' && document.head) {
       if (!sheet || !sheet.isConnected) { sheet = document.createElement('style'); document.head.appendChild(sheet); }
       sheet.textContent = wins.css;
     }
-    return wins.release;
+    return wins;
   };
   K.SWAP_WINDOWS = SWAP_WINDOWS; K.nameSwapWindows = nameSwapWindows; K.swapWindows = swapWindows;
 })();

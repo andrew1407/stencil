@@ -1,6 +1,6 @@
 // A row arriving/leaving on the KEYWORD-CHIP recipe (tiles.js CHIP_*): the particles carry
 // the line while the row's height slides under them. Desktop twin: slideCropDims.
-import { motionMode, motionMs, motionReduced } from '../motionPrefs.js';
+import { motionFlow, motionMs, motionReduced } from '../motionPrefs.js';
 import { disintegrate } from '../disintegrate.js';
 import { speckPainter } from '../surface/painters.js';
 import { BOX_RESIZE_MS } from '../easeBoxHeight.js';
@@ -24,7 +24,7 @@ const FLIGHT_FRAMES = Object.freeze({
 const flights = new WeakMap();
 // The Animation, or null when the mode flies a cloud (or nothing). A hide holds its last frame.
 export const modeFlight = (el, show, ms = BOX_RESIZE_MS) => {
-  const frames = FLIGHT_FRAMES[motionMode()];
+  const frames = FLIGHT_FRAMES[motionFlow()];
   flights.get(el)?.cancel();
   if (!frames || !el?.animate || motionReduced()) return null;
   const f = el.animate(show ? frames : [...frames].reverse(), {

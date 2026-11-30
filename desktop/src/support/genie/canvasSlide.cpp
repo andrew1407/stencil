@@ -7,6 +7,7 @@
 #include "../skinPrefs.hpp"
 #include "theme.hpp"
 
+#include <QCoreApplication>
 #include <QColor>
 #include <QEasingCurve>
 #include <QPainter>
@@ -81,7 +82,7 @@ namespace stencil::support {
       double t = 0.0;
     };
 
-    MotionMode playable() { return motionReduced() ? MotionMode::NONE : motionMode(); }
+    MotionMode playable() { return motionReduced() ? MotionMode::NONE : motionFlow(); }
 
     // The middle of the view's bottom edge, GLOBAL: the strip a picture pours out of and back into.
     QRect bottomStrip(QWidget* view) {
@@ -108,6 +109,9 @@ namespace stencil::support {
       QWidget* c = guard;
       if (c) c->setProperty(ARRIVING_PROPERTY, false);
       QWidget* view = c ? c->parentWidget() : nullptr;
+      // The scroll area places a freshly fitted canvas on a posted layout pass: measured before it, the page flew
+      // from where it used to be, over the toolbar (user report).
+      QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
       if (!c || !view || c->width() < 1 || !c->isVisible()) return;
       const QRect vis = c->visibleRegion().boundingRect();
       if (vis.isEmpty()) return;
@@ -117,10 +121,14 @@ namespace stencil::support {
         return;
       }
       const QPixmap shot = c->grab(vis);
+      // Measured BEFORE the cover: an opaque child over the whole canvas leaves none of it visible, and a flight
+      // asked for a 0x0 window plays nothing (the arrival never showed).
+      const QRect shown = shownGlobal(c);
       genie::SurfaceCover* cover = genie::fillCover(c, desk());   // the desk under the picture in flight
       QPointer<genie::SurfaceCover> coverGuard(cover);
-      if (!genie::fly(c->window(), shot, shownGlobal(c), bottomStrip(view), /*isOpening=*/true, /*asWindow=*/false,
-                      [coverGuard] { if (coverGuard) coverGuard->deleteLater(); }, ARRIVE_MS))
+      const QRect viewGlobal(view->mapToGlobal(QPoint(0, 0)), view->size());
+      if (!genie::fly(c->window(), shot, shown, bottomStrip(view), /*isOpening=*/true, /*asWindow=*/false,
+                      [coverGuard] { if (coverGuard) coverGuard->deleteLater(); }, ARRIVE_MS, nullptr, viewGlobal))
         cover->deleteLater();
     });
   }
@@ -135,7 +143,8 @@ namespace stencil::support {
     if (vis.isEmpty()) return;
     const QPixmap shot = canvas->grab(vis);
     if (mode == MotionMode::SLIDE) {
-      genie::fly(canvas->window(), shot, shownGlobal(canvas), bottomStrip(view), /*isOpening=*/false, /*asWindow=*/false, {});
+      genie::fly(canvas->window(), shot, shownGlobal(canvas), bottomStrip(view), /*isOpening=*/false, /*asWindow=*/false, {},
+                 std::nullopt, nullptr, QRect(view->mapToGlobal(QPoint(0, 0)), view->size()));
       return;
     }
     // Over the view, not the canvas: the canvas is about to shrink to the idle card.

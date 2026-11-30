@@ -21,6 +21,8 @@ namespace stencil::gui {
     // One line while the owner's maximumWidth is capped, so a controlReveal slot wipes
     // edge-on instead of re-flowing into a column (browser .reveal-group-transition nowrap).
     void setHoldsLineWhileCapped(bool on) { holdWhileCapped = on; }
+    int horizontalGap() const { return hSpace; }
+    void setHorizontalGap(int px) { if (px != hSpace) { hSpace = px; invalidate(); } }
     ~FlowLayout() override {
       QLayoutItem* item;
       while ((item = takeAt(0))) delete item;

@@ -3,7 +3,7 @@
 // the app); the same descriptors are also spread onto the facade itself, so
 // `stencil.lineColor` and `stencil.settings.lineColor` are one setter.
 import { ACCENTS, isAccent, normalizeHex, toHexColor } from '../core/settings/accents.js';
-import { motionPrefs, MOTION_MODES } from '../ui/motion/motionPrefs.js';
+import { motionPrefs, MOTION_MODES, DRAWING_STYLES } from '../ui/motion/motionPrefs.js';
 import { notifyChannel } from '../core/settings/notifyChannel.js';
 import { loadVoiceSettings, saveVoiceSettings, isLanguageTag, clampSilenceMs, SILENCE_MS_MIN, SILENCE_MS_MAX } from '../llm/voice/settings.js';
 import { validateHexColor } from '../core/parse/validation.js';
@@ -89,7 +89,8 @@ export const createSettingsFacade = ({ app, guard }) => {
     get formulaX() { return app.formulaX; }, set formulaX(v) { app.settings.setFormula('x', v); },
     get formulaY() { return app.formulaY; }, set formulaY(v) { app.settings.setFormula('y', v); },
     get drawingAnimations() { return motionPrefs().drawing; },
-    set drawingAnimations(v) { app.settings.setMotion('drawing', !!v); },
+    set drawingAnimations(v) { app.settings.setMotion('drawing', typeof v === 'string' ? v : !!v); },
+    get drawingStyles() { return DRAWING_STYLES.slice(); },
     get motionMode() { return motionPrefs().mode; },
     set motionMode(v) { app.settings.setMotion('mode', v); },
     get motionModes() { return MOTION_MODES.slice(); },

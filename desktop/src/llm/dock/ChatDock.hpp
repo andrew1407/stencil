@@ -83,8 +83,8 @@ namespace stencil::gui {
     bool getChatSwapSides() const { return chatSwapSides; }
     QSize floatingDefaultSize() const;
     QSize compactDefaultSize() const;
-    // Compact = pinned beside its icon, but still draggable; only the bar's dblclick is dead.
-    void setCompactPopover(bool on);
+    void setCompactPopover(bool on);   // pinned beside its icon, still draggable; only the bar's dblclick is dead
+    void setModalShape(bool on);   // a narrow window's centred modal (browser chat/touch.css): no placement, no drag
     void focusInput();
     // Alt-peek release treats un-sent composer text as engagement.
     bool hasComposerText() const;
@@ -202,7 +202,7 @@ namespace stencil::gui {
     QString placementKey;   // what the chips last showed: area|floating|accent|text
     void updatePlacementState();
     // The title-drag events are CONSUMED: Qt's own (window-server) move swallows the release.
-    bool manualDrag = false, manualDragging = false, compactPopover = false;
+    bool manualDrag = false, manualDragging = false, compactPopover = false, modalShape = false;
     QPoint manualGrabOffset;
     // ~16 ms poll: the native floating-window drag (macOS) swallows move/release events.
     QTimer* dragPoll = nullptr;

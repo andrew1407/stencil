@@ -13,6 +13,11 @@
 #include "../../support/motionPrefs.hpp"
 #include "../../support/console/consolePace.hpp"
 #include "modalChrome.hpp"
+#include "defaultVisuals.hpp"
+#include "toolbarLayout.hpp"
+#include "../../support/skin/skinDefaults.hpp"
+#include <QHBoxLayout>
+#include <vector>
 
 namespace stencil::gui {
 
@@ -53,6 +58,72 @@ namespace stencil::gui {
   void SettingsDialog::applyLive() {
     if (speedSettle) speedSettle->stop();   // this apply carries the speed too
     if (onChange) onChange(result());
+    syncResetAll();
+  }
+
+  // Footer (browser .settings-footer): the live-apply hint beside Reset All.
+  void SettingsDialog::buildFooter(ModalChrome& chrome) {
+    QHBoxLayout* footer = addModalFooter(chrome, tr("Changes apply live and are saved automatically."));
+    resetAll = new QPushButton(tr("Reset All"), this);
+    makeModalCta(resetAll, "rotate-ccw");   // browser #vs-reset: the accent-filled CTA
+    resetAll->setToolTip("Restore the default visuals (theme accent, line, highlight defaults)");
+    resetAll->setAutoDefault(false);
+    connect(resetAll, &QPushButton::clicked, this, &SettingsDialog::askResetVisuals);
+    footer->addWidget(resetAll);
+    syncResetAll();
+  }
+
+  // Every row Reset All puts back, with how to tell it is already there: one list, so the check and the reset never
+  // drift apart (browser ui/visuals/resetAll.js atDefaults over each row's isDefault).
+  std::vector<SettingsDialog::DefaultRow> SettingsDialog::defaultRows() {
+    const defaultVisuals::Table& def = defaultVisuals::table();   // the browser's VIS_DEFAULTS (modal.js)
+    const support::SkinDefaults look = support::skinDefaults();   // the mode and drawing the skin's under one
+    const Settings d;
+    const auto same = [](const QString& a, const QString& b) { return a.compare(b, Qt::CaseInsensitive) == 0; };
+    const auto near = [](double a, double b) { return qAbs(a - b) < 0.005; };   // the spins' hundredths
+    const auto pick = [](QComboBox* box, const QString& key) { box->setCurrentIndex(qMax(0, box->findData(key))); };
+    const auto combo = [=](QComboBox* box, const QString& key) -> DefaultRow {
+      return {[box, key] { return box->currentData().toString() == key; }, [=] { pick(box, key); }};
+    };
+    std::vector<DefaultRow> rows;
+    const struct { QPushButton* btn; QString* hex; QString def; } wells[] = {
+        {color, &colorHex, def.color},         {fillColor, &fillHex, def.fillColor},
+        {selGlow, &selGlowHex, def.selGlow},   {hoverRing, &hoverRingHex, def.hoverRing},
+        {focusRing, &focusRingHex, def.focusRing},
+    };
+    for (const auto& w : wells)
+      rows.push_back({[=] { return same(*w.hex, w.def); },
+                      [this, w] { *w.hex = w.def; setColorSwatch(w.btn, QColor(*w.hex), QSize(ctrlW, CTRL_H), /*withHex=*/true); }});
+    rows.push_back({[=] { return near(thickness->value(), def.thickness); }, [=] { thickness->setValue(def.thickness); }});
+    rows.push_back({[=] { return near(pointSize->value(), def.pointSize); }, [=] { pointSize->setValue(def.pointSize); }});
+    rows.push_back({[=] { return holdDelay->value() == def.holdDrawDelay; }, [=] { holdDelay->setValue(def.holdDrawDelay); }});
+    rows.push_back(combo(style, def.style));
+    rows.push_back(combo(accent, look.accent));
+    // The motion pair reads what is stored, as a skin may be holding another in force.
+    rows.push_back({[=] { return result().drawingAnimations == look.drawing; }, [=] { pick(drawAnim, look.drawing); }});
+    rows.push_back({[=] { return result().motionMode == look.motionMode; }, [=] { pick(motionMode, look.motionMode); }});
+    rows.push_back({[=] { return multiWindow->isChecked() == d.multiWindow; }, [=] { multiWindow->setChecked(d.multiWindow); }});
+    rows.push_back({[=] { return near(motionSpeedSpin->value(), d.motionSpeed); }, [=] { setMotionSpeedRow(d.motionSpeed); }});
+    rows.push_back({[=] { return near(consoleSpeedSpin->value(), d.consoleSpeed); },
+                    [=] { setSpeedPair(consoleSpeedSpin, consoleSpeed, d.consoleSpeed); }});
+    rows.push_back(combo(notifyChannel, d.notifyChannel));
+    if (menuBarPlace) rows.push_back(combo(menuBarPlace, d.nativeMenuBar ? QStringLiteral("system") : QStringLiteral("window")));
+    rows.push_back(combo(pairAccess, d.pairAccess));
+    rows.push_back({[=] { return fsEdgeReveal->isChecked() == d.fsEdgeReveal; }, [=] { fsEdgeReveal->setChecked(d.fsEdgeReveal); }});
+    rows.push_back({[this] { return support::isDefaultToolbarLayout(support::parseToolbarLayout(toolbarLayoutJson)); },
+                    [this] { toolbarLayoutJson.clear(); }});   // "" = the default top menu look
+    return rows;
+  }
+
+  bool SettingsDialog::atDefaults() {
+    if (support::motionOverridden()) return false;
+    for (const DefaultRow& row : defaultRows())
+      if (!row.isDefault()) return false;
+    return true;
+  }
+
+  void SettingsDialog::syncResetAll() {
+    if (resetAll) resetAll->setEnabled(!atDefaults());
   }
 
   Settings SettingsDialog::result() const {
@@ -76,7 +147,7 @@ namespace stencil::gui {
     s.holdDrawDelay = holdDelay->value();
     // Untouched, the motion rows hand back what is STORED: they were seeded from what is in
     // force, and a skin's stillness must not persist through an unrelated edit.
-    s.drawingAnimations = motionTouched ? drawAnim->isChecked() : heldDrawAnim;
+    s.drawingAnimations = motionTouched ? drawAnim->currentData().toString() : heldDrawAnim;
     s.multiWindow = multiWindow->isChecked();
     s.motionMode = motionTouched ? motionMode->currentData().toString() : heldMotionMode;
     s.motionSpeed = support::clampMotionSpeed(motionSpeedSpin->value());

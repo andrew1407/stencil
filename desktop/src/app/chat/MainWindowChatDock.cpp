@@ -28,6 +28,7 @@ namespace stencil::gui {
   // (setFixedWidth) each frame and release the constraint at the end.
   void MainWindow::setPanelShown(bool show, bool animate) {
     if (!selPanel) return;
+    if (narrow && narrow->foldStacked(show, animate)) return;   // stacked under the canvas, it folds up instead
     if (support::motionReduced()) animate = false;   // `none`: no fold, no slide
     // A width read mid-slide is not one the user chose: only a settled panel updates the restore width.
     const bool settled = !panelSlide.anim;

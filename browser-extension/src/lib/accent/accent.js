@@ -1,7 +1,7 @@
 // The extension pages' accent, applied before first paint, plus the window.StencilAccent facade.
 // Eighth of NINE classic <script>s (MV3 forbids inline page scripts; a module would defer and
 // flash) loaded in each page's <head> BEFORE lib/theme/, sharing one scope through
-// window.StencilKit — in order: prefs, swapGeometry, swapGenie, swapWindows, dustGrains, dustWake, themeSwap, this, shellPrefs.
+// window.StencilKit — in order: prefs, swapGeometry, swapGenie, neonSwap, swapWindows, dustGrains, dustWake, themeSwap, this, shellPrefs.
 (function () {
   const K = window.StencilKit;
   const ACCENTS = K.ACCENTS, DEFAULT = K.DEFAULT, KEY = K.KEY, applyFavicon = K.applyFavicon, faviconSvg = K.faviconSvg;

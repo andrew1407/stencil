@@ -6,7 +6,8 @@ namespace stencil::gui {
 
   // The constructor's phases: the canvas area and its filters, the docks, the chat dock and its
   // session, the overlays, the page and zoom controls, the sync controllers, the signal wiring
-  // and the persisted state. It connects and routes to the window and its parts, nothing more.
+  // and the persisted state, then the narrow-window steps. It connects and routes to the window
+  // and its parts, nothing more.
   class WindowAssembly {
    public:
     explicit WindowAssembly(MainWindow& w) : w(w) {}
@@ -25,6 +26,7 @@ namespace stencil::gui {
     void wireSignals();
     void wireLineRows();
     void restorePersistedState(bool restoreLast);
+    void setupNarrowLayout();
 
    private:
     MainWindow& w;

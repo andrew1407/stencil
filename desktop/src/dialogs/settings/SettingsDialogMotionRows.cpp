@@ -29,7 +29,10 @@ namespace stencil::gui {
     // The browser's MOTION_MODE_LABELS, in its order (ui/motion/motionPrefs.js): label, stored key.
     constexpr std::pair<const char*, const char*> MOTION_MODE_LABELS[] = {
         {"Dust", "particles"}, {"Water", "water"}, {"Fire", "fire"},
-        {"Sliding", "slide"}, {"Transition", "transition"}, {"None", "none"}};
+        {"Neon", "neon"}, {"Sliding", "slide"}, {"Transition", "transition"}, {"None", "none"}};
+    // …and DRAWING_STYLE_LABELS: how a stroke draws as its points fly in.
+    constexpr std::pair<const char*, const char*> DRAWING_STYLE_LABELS[] = {
+        {"Particles", "particles"}, {"Neon", "neon"}, {"Transition", "transition"}, {"None", "none"}};
 
     // The Menu bar row's item for Settings.nativeMenuBar: "system" the platform's own bar, "window" the in-window one.
     QString menuBarKey(bool native) { return native ? QStringLiteral("system") : QStringLiteral("window"); }
@@ -64,36 +67,29 @@ namespace stencil::gui {
     // value (browser setMotionPrefs clears it on every call).
     const auto touched = [this] { motionTouched = true; support::clearMotionOverride(); };
 
-    addCheck(r, drawAnim, support::drawingAnimations(),
-          "On: a new point flies to where you put it, popping and rippling as it lands.\n"
-          "Off: every point goes straight down.");
-    addRow(r, tr("Drawing animation"), drawAnim, /*column=*/false);
-
-    connect(drawAnim, &QCheckBox::clicked, this, touched);
-
     addCheck(r, multiWindow, current.multiWindow,   // the browser row's data-title, word for word
           "Keep several windows open side by side: nothing is dimmed or blurred, a click outside "
           "closes none, and the app stays usable behind them");
     addRow(r, tr("Multiple windows"), multiWindow, /*column=*/false);
 
-    motionMode = addCombo(r, QString());   // no tooltip — the browser's dropdown has none (the glyphs say it)
-    motionMode->setObjectName(QStringLiteral("motionModeCombo"));
-    for (const auto& [label, key] : MOTION_MODE_LABELS) motionMode->addItem(label, key);
-    // Each mode's glyph (support/icon/motionIcons.hpp — the browser's motion/icons.js): on the
-    // trigger at rest, and on the popup rows animated as they are hovered.
-    {
-      // In the text colour, like the labels (never the accent — user decision).
+    // Each choice's glyph (support/icon/motionIcons.hpp — the browser's motion/icons.js): on the trigger at rest, and
+    // on the popup rows animated as they are hovered; in the text colour, like the labels (never the accent — user decision).
+    const auto glyphCombo = [this, &r](const char* name, const auto& labels, const QString& now) {
+      QComboBox* combo = addCombo(r, QString());   // no tooltip — the browser's dropdown has none (the glyphs say it)
+      combo->setObjectName(QLatin1String(name));
       const QColor ink = palette().color(QPalette::Text);
-      for (int i = 0; i < motionMode->count(); ++i)
-        motionMode->setItemIcon(i, support::motionModeIcon(motionMode->itemData(i).toString(), ink));
-      auto* mm = static_cast<SearchComboBox*>(motionMode);   // addCombo(r, ) builds SearchComboBoxes
-      mm->setListDelegate(new support::MotionIconDelegate(mm->popupList(), mm));
-      new support::MotionIconFace(mm);   // the face's glyph plays on change and on hover
-    }
-    {
-      const int idx = motionMode->findData(support::motionModeKey(support::motionMode()));
-      motionMode->setCurrentIndex(idx >= 0 ? idx : 0);
-    }
+      for (const auto& [label, key] : labels) combo->addItem(support::motionModeIcon(key, ink), label, key);
+      auto* face = static_cast<SearchComboBox*>(combo);   // addCombo(r, ) builds SearchComboBoxes
+      face->setListDelegate(new support::MotionIconDelegate(face->popupList(), face));
+      new support::MotionIconFace(face);   // the face's glyph plays on change and on hover
+      combo->setCurrentIndex(qMax(0, combo->findData(now)));
+      return combo;
+    };
+    drawAnim = glyphCombo("drawAnimCombo", DRAWING_STYLE_LABELS, support::drawingStyleKey(support::drawingStyle()));
+    addRow(r, tr("Drawing animation"), drawAnim);
+    connect(drawAnim, &QComboBox::activated, this, [this, touched] { touched(); applyLive(); });
+
+    motionMode = glyphCombo("motionModeCombo", MOTION_MODE_LABELS, support::motionModeKey(support::motionMode()));
     addRow(r, tr("Interface animation"), motionMode);
     connect(motionMode, &QComboBox::activated, this, [this, touched] { touched(); applyLive(); });
 
@@ -163,17 +159,6 @@ namespace stencil::gui {
     slider->setValue(qRound(speed * 100));
   }
 
-  // Reset All's motion half, as the browser's reset does: the mode and drawing the skin's under one.
-  void SettingsDialog::resetMotionRows() {
-    const Settings d;
-    const support::SkinDefaults look = support::skinDefaults();
-    drawAnim->setChecked(look.drawing);
-    multiWindow->setChecked(d.multiWindow);
-    motionMode->setCurrentIndex(qMax(0, motionMode->findData(look.motionMode)));
-    setMotionSpeedRow(d.motionSpeed);
-    setSpeedPair(consoleSpeedSpin, consoleSpeed, d.consoleSpeed);
-  }
-
   void SettingsDialog::buildNotifyRows(Rows& r, const Settings& current) {
     addSection(r, tr("Notifications"));
     notifyChannel = addCombo(r, tr("In the app: the notice stack in the window's corner.\n"
@@ -213,15 +198,6 @@ namespace stencil::gui {
     addRow(r, tr("New guests join as"), pairAccess);
     support::setResetDefault(pairAccess, Settings().pairAccess);
     connect(pairAccess, &QComboBox::activated, this, &SettingsDialog::applyLive);
-  }
-
-  // Reset All's notifications, menu bar and pairing half, as the browser's reset does.
-  void SettingsDialog::resetNotifyRows() {
-    const Settings d;
-    notifyChannel->setCurrentIndex(qMax(0, notifyChannel->findData(d.notifyChannel)));
-    if (menuBarPlace) menuBarPlace->setCurrentIndex(qMax(0, menuBarPlace->findData(menuBarKey(d.nativeMenuBar))));
-    pairAccess->setCurrentIndex(qMax(0, pairAccess->findData(d.pairAccess)));
-    fsEdgeReveal->setChecked(d.fsEdgeReveal);
   }
 
 }

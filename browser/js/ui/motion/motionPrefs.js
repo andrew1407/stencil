@@ -1,7 +1,7 @@
 // Two app-wide motion switches (Visuals modal / stencil.drawingAnimations, stencil.motionMode):
-// `drawing` is the canvas stroke motion (core/line/strokeFx.js); `mode` is how the interface moves —
+// `drawing` is how a stroke draws (core/line/strokeFx.js: 'particles' | 'neon' | 'transition' | 'none'); `mode` is how the interface moves —
 // 'particles' | 'water' | 'fire' (cloud.js styleFrame), 'slide' (a window's picture poured out of its
-// opener, motion/genie/), 'transition' (each surface's own CSS size-and-fade entrance), 'none'. prefers-reduced-motion: reduce reads as 'none' whatever is stored.
+// opener, motion/genie/), 'neon' (Sliding's flight drawn as laser beams and a neon frame), 'transition' (each surface's own CSS size-and-fade entrance), 'none'. prefers-reduced-motion: reduce reads as 'none' whatever is stored.
 // App-wide under its own localStorage key; mirrored onto <html data-motion> (animations/motionModes.css).
 
 import { publish, EVENTS } from '../../eventBus/appBus.js';
@@ -21,14 +21,30 @@ export const DEFAULT_MULTI_WINDOW = false;
 const MOTION_WATER = 'water';
 const MOTION_FIRE = 'fire';
 const MOTION_SLIDE = 'slide';
+const MOTION_NEON = 'neon';
 const MOTION_TRANSITION = 'transition';
 const MOTION_NONE = 'none';
-export const MOTION_MODES = Object.freeze([MOTION_PARTICLES, MOTION_WATER, MOTION_FIRE, MOTION_SLIDE, MOTION_TRANSITION, MOTION_NONE]);
+export const MOTION_MODES = Object.freeze([MOTION_PARTICLES, MOTION_WATER, MOTION_FIRE, MOTION_NEON, MOTION_SLIDE, MOTION_TRANSITION, MOTION_NONE]);
 // The style (cloud.js PARTICLE_STYLES) each particle mode paints in.
 export const PARTICLE_MODES = Object.freeze([MOTION_PARTICLES, MOTION_WATER, MOTION_FIRE]);
 const PARTICLE_STYLE_OF = { [MOTION_PARTICLES]: 'dust', [MOTION_WATER]: 'water', [MOTION_FIRE]: 'fire' };
 export const DEFAULT_MOTION_MODE = MOTION_PARTICLES;
-export const DEFAULT_DRAWING_ANIMATIONS = true;
+// The stroke's look as a vertex flies in: motes gathering onto it, a neon laser drawing it, the plain spark and
+// wake ('transition'), or none. A stored true (the old switch) reads as the default, false as 'none'.
+export const DRAWING_STYLES = Object.freeze(['particles', 'neon', 'transition', 'none']);
+export const DRAWING_STYLE_LABELS = Object.freeze([['particles', 'Particles'], ['neon', 'Neon'], ['transition', 'Transition'], ['none', 'None']]);
+export const DEFAULT_DRAWING_ANIMATIONS = 'particles';
+// The setter's reading: a word must be one of the styles; a boolean is the old switch.
+export const checkedDrawingStyle = (v) => {
+  if (typeof v === 'string' && !DRAWING_STYLES.includes(v.trim().toLowerCase()))
+    throw new Error(`Unknown drawing animation: ${v} (use ${DRAWING_STYLES.join(' | ')})`);
+  return normalizeDrawingStyle(v);
+};
+export const normalizeDrawingStyle = (v) => {
+  if (typeof v !== 'string') return v ? DEFAULT_DRAWING_ANIMATIONS : 'none';
+  const s = v.trim().toLowerCase();
+  return DRAWING_STYLES.includes(s) ? s : DEFAULT_DRAWING_ANIMATIONS;
+};
 // The Visuals "Animation speed": every interface flight runs DEFAULT / speed times its tuned length.
 export const MOTION_SPEED = Object.freeze({ ...MOTION.speed });
 export const DEFAULT_MOTION_SPEED = MOTION_SPEED.default;
@@ -42,6 +58,7 @@ export const MOTION_MODE_LABELS = Object.freeze([
   [MOTION_PARTICLES, 'Dust'],
   [MOTION_WATER, 'Water'],
   [MOTION_FIRE, 'Fire'],
+  [MOTION_NEON, 'Neon'],
   [MOTION_SLIDE, 'Sliding'],
   [MOTION_TRANSITION, 'Transition'],
   [MOTION_NONE, 'None'],
@@ -71,7 +88,7 @@ const defaultMotionPrefs = () => ({
 const mergePatch = (base, patch = {}) => {
   const next = { ...base };
   if (patch.mode !== undefined) next.mode = normalizeMotionMode(patch.mode);
-  if (patch.drawing !== undefined) next.drawing = !!patch.drawing;
+  if (patch.drawing !== undefined) next.drawing = normalizeDrawingStyle(patch.drawing);
   if (patch.multiWindow !== undefined) next.multiWindow = !!patch.multiWindow;
   if (patch.speed !== undefined) next.speed = clampMotionSpeed(patch.speed);
   if (patch.consoleSpeed !== undefined) next.consoleSpeed = clampConsoleSpeed(patch.consoleSpeed);
@@ -97,6 +114,9 @@ const effective = () => (override ? { ...prefs, ...override } : prefs);
 
 export const motionPrefs = () => ({ ...effective() });
 export const motionMode = () => effective().mode;
+// The mode whose positions and directions a flight follows: Neon flies Sliding's, painted in light.
+export const motionFlow = () => (effective().mode === MOTION_NEON ? MOTION_SLIDE : effective().mode);
+export const neonMotion = () => effective().mode === MOTION_NEON;
 export const drawingAnimations = () => effective().drawing;
 // Many windows at once, none dimming or blocking the app. Desktop twin: support/motionPrefs.hpp multiWindow().
 export const multiWindow = () => effective().multiWindow;
@@ -118,7 +138,7 @@ export const motionClock = (real = () => globalThis.performance?.now?.() ?? Date
 };
 export const storedMotionMode = () => prefs.mode;
 export const showMotionStyle = () => PARTICLE_STYLE_OF[effective().mode] || 'dust';
-export const showDustAllowed = () => PARTICLE_MODES.includes(effective().mode);   // slide/transition/none fly none
+export const showDustAllowed = () => PARTICLE_MODES.includes(effective().mode);   // slide/neon/transition/none fly none
 
 // Asked at call time so a mid-session change is followed.
 export const prefersReducedMotion = () =>
@@ -134,7 +154,9 @@ export const dustEnabled = () => PARTICLE_MODES.includes(effective().mode) && !p
 export const particleStyle = () => (dustEnabled() ? PARTICLE_STYLE_OF[effective().mode] : null);
 
 // The canvas stroke motion, which the user can turn off on its own.
-export const drawMotionEnabled = () => effective().drawing && !motionReduced();
+export const drawMotionEnabled = () => effective().drawing !== 'none' && !motionReduced();
+// The style a stroke flies in now: 'none' while nothing may move.
+export const drawingStyle = () => (drawMotionEnabled() ? effective().drawing : 'none');
 
 // Mirrors what prePaintTheme.js writes before first paint.
 export const applyMotionAttr = (root = typeof document !== 'undefined' ? document.documentElement : null) => {

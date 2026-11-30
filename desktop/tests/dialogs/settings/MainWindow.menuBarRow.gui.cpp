@@ -149,11 +149,14 @@ class MainWindowGuiTest : public QObject {
     MainWindow win(nullptr, /*restoreLast=*/false);
     stencil::gui::Settings odd = win.settings;
     odd.nativeMenuBar = false;
+    odd.toolbarLayout = QStringLiteral(R"({"sections":[{"id":"history","title":"Mine","items":[{"id":"undo","hidden":true}]}]})");
     stencil::gui::SettingsDialog dlg(odd, &win);
     QCOMPARE(dlg.findChild<QComboBox*>(QStringLiteral("menuBarCombo"))->currentData().toString(), QString("window"));
+    dismissModal(QStringLiteral("Reset"));
     for (QPushButton* b : dlg.findChildren<QPushButton*>())
       if (b->text() == QLatin1String("Reset All")) b->click();
     QVERIFY(dlg.result().nativeMenuBar);
+    QVERIFY2(dlg.result().toolbarLayout.isEmpty(), "and the top menu look is back to the default");
   }
 };
 

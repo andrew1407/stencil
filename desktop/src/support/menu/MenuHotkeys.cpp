@@ -1,6 +1,9 @@
 #include "MenuHotkeys.hpp"
 #include "../skin/SkinLookStrategy.hpp"
 #include "../skinPrefs.hpp"
+#include "../narrow/widthSteps.hpp"
+
+#include <QApplication>
 
 namespace stencil::support {
 
@@ -12,6 +15,8 @@ namespace stencil::support {
   // `compact` is for a FLAT list of hotkey rows, never one with submenu-opener rows. Never
   // setFixedWidth: calcActionRects() sizes the shortcut column from sizeHint, so the chip spills.
   MenuHotkeyChips::MenuHotkeyChips(QMenu* root, bool compact) : compact(compact) {
+    const QWidget* host = root && root->parentWidget() ? root->parentWidget() : QApplication::activeWindow();
+    hideHints = widthStepOf(host) == WidthStep::SMALL;
     if (this->compact && root) root->setStyleSheet(gui::compactMenuQss(isAqua()));
     wire(root, gui::currentPalette());
   }
@@ -74,6 +79,12 @@ namespace stencil::support {
       row.menu = menu;
       row.originalText = a->text();
       row.originalShortcut = a->shortcut();
+      if (hideHints) {   // no chip and no native column: the label alone, put back by the destructor
+        a->setText(label);
+        a->setShortcut(QKeySequence());
+        rows.push_back(row);
+        continue;
+      }
       row.chip = new gui::TipBody(menu);
       row.chip->setAttribute(Qt::WA_TransparentForMouseEvents);
       // Aqua's 3px rows: an 11px cap (browser css/aqua/menus.css .ctx-hotkey .tip-key) clears the row above.

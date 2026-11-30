@@ -116,17 +116,26 @@ namespace motionprefs {
   std::printf("persistence:\n");
   {
     Settings s;
-    check(s.motionMode == "particles" && s.drawingAnimations,
-          "the defaults match the browser's (particles, drawing on)");
+    check(s.motionMode == "particles" && s.drawingAnimations == "particles",
+          "the defaults match the browser's (particles, particle drawing)");
     s.motionMode = "slide";
-    s.drawingAnimations = false;
+    s.drawingAnimations = "neon";
     const Settings back = fileStore::settingsFromJson(fileStore::settingsToJson(s));
-    check(back.motionMode == "slide" && !back.drawingAnimations, "both round-trip");
+    check(back.motionMode == "slide" && back.drawingAnimations == "neon", "both round-trip");
+    QJsonObject was;
+    was["drawingAnimations"] = false;
+    check(fileStore::settingsFromJson(was).drawingAnimations == "none", "the old switch off reads as None…");
+    was["drawingAnimations"] = true;
+    check(fileStore::settingsFromJson(was).drawingAnimations == "particles", "…and on as the default");
+    was["drawingAnimations"] = "sparkles";
+    check(fileStore::settingsFromJson(was).drawingAnimations == "particles", "an unknown word: the default");
+    check(support::drawingStyleFromKey(support::drawingStyleKey(support::DrawingStyle::TRANSITION))
+          == support::DrawingStyle::TRANSITION, "the style keys round-trip");
     s.motionMode = "fire";
     check(fileStore::settingsFromJson(fileStore::settingsToJson(s)).motionMode == "fire", "…and so do the new modes");
     // An older settings.json has neither key and must come back moving, not silent.
     const Settings old = fileStore::settingsFromJson(QJsonObject());
-    check(old.motionMode == "particles" && old.drawingAnimations,
+    check(old.motionMode == "particles" && old.drawingAnimations == "particles",
           "absent keys -> the defaults, never \"no animation\"");
   }
 

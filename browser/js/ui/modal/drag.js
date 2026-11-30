@@ -1,6 +1,7 @@
 // Windows move by their header, the way the desktop's do. The offset is the box's inline
 // `translate`, which no entrance keyframe animates, cleared on every open, so a window returns to
 // where its flight puts it rather than remembering a nudge from an hour ago.
+import { publish, EVENTS } from '../../eventBus/appBus.js';
 
 // Controls in the header (Close, and the chat's own chrome) keep their click.
 const isGrabbable = (el) => el && !el.closest('button, input, select, textarea, a, [role="button"]');
@@ -48,6 +49,14 @@ export const scrollToStart = (box) => {
   for (const el of box ? [box, ...box.querySelectorAll('*')] : []) {
     if ((el.scrollTop || el.scrollLeft) && !el.matches('textarea, [contenteditable]')) { el.scrollTop = 0; el.scrollLeft = 0; }
   }
+};
+
+// Shows the window (adds `classes`) at its start; an `aside` one, the console, keeps its tail. Whatever floats
+// over the page, an open select's list, gives way to it.
+export const showBox = (overlay, box, aside, ...classes) => {
+  overlay.classList.add(...classes);
+  if (!aside) scrollToStart(box);
+  publish(EVENTS.windowOpened, undefined, { target: globalThis.document });
 };
 
 // `boxOf` is the shell's own accessor — the box is re-created by some windows.

@@ -1,6 +1,6 @@
 // Unit tests for the guard entry: dispatch, the fail-closed wrapper, and the process itself —
 // a rules folder that is missing or broken must print an ask, never exit quietly as an allow.
-// Run: node --test .claude/hooks/guard.test.mjs .claude/hooks/guard/*.test.mjs
+// Run: node --test .claude/hooks/guard.test.mjs .claude/hooks/guard/*.test.mjs .claude/hooks/guard/bash/*.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';

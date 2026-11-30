@@ -163,7 +163,7 @@ class MainWindowGuiTest : public QObject {
       QCOMPARE(dlg.findChild<QComboBox*>("motionModeCombo")->currentData().toString(), QString("none"));
       const stencil::gui::Settings out = dlg.result();
       QCOMPARE(out.motionMode, QString("none"));   // untouched rows write back what is stored
-      QVERIFY(!out.drawingAnimations);
+      QCOMPARE(out.drawingAnimations, QString("none"));
     }
     type(win, QStringLiteral("webcore"));
     QCOMPARE(support::motionMode(), support::MotionMode::WATER);
@@ -176,9 +176,9 @@ class MainWindowGuiTest : public QObject {
     MainWindow win(nullptr, /*restoreLast=*/false);
     QVERIFY(shown(win));
     win.settings.accentColor = QStringLiteral("grey");
-    for (bool pen : {true, false}) {
+    for (const char* pen : {"particles", "none"}) {
       win.settings.motionMode = QStringLiteral("particles");
-      win.settings.drawingAnimations = pen;
+      win.settings.drawingAnimations = QString::fromLatin1(pen);
       win.applySettings(win.settings, /*persist=*/false);
       holdLogo(win);
       QVERIFY2(stageOf(win)->isOpen(), "dust flying: the dust show, whatever the pen does");

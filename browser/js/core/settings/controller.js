@@ -1,6 +1,6 @@
 import { setVal } from '../../utils.js';
 import { COMMIT_DEBOUNCE_MS } from '../../ui/control/numericInput.js';
-import { MOTION_MODES, setMotionPrefs, motionPrefs } from '../../ui/motion/motionPrefs.js';
+import { MOTION_MODES, checkedDrawingStyle, setMotionPrefs, motionPrefs } from '../../ui/motion/motionPrefs.js';
 import { NOTIFY_CHANNELS, setNotifyChannel } from './notifyChannel.js';
 import {
   applyMirror, paintFormulaToggle, paintFormulaError,
@@ -14,7 +14,7 @@ import { viewerRefuses } from '../app/viewerLock.js';
 
 export { COMPARE_MODES } from './registry.js';
 // The on/off motion prefs, each with the Visuals checkbox it repaints.
-const MOTION_SWITCHES = { drawing: paintMotionDrawing, multiWindow: paintMotionMultiWindow };
+const MOTION_SWITCHES = { drawing: [checkedDrawingStyle, paintMotionDrawing], multiWindow: [(v) => !!v, paintMotionMultiWindow] };
 
 // `persist:false` is the live-drag (input) path that commits on the trailing change.
 export class SettingsController {
@@ -195,8 +195,8 @@ export class SettingsController {
       setMotionPrefs({ mode: m });
       paintMotionMode(m);
     } else if (Object.hasOwn(MOTION_SWITCHES, key)) {
-      setMotionPrefs({ [key]: !!value });
-      MOTION_SWITCHES[key](value);
+      const [read, paint] = MOTION_SWITCHES[key];
+      paint(setMotionPrefs({ [key]: read(value) })[key]);
     } else if (key === 'speed' || key === 'consoleSpeed') {
       setMotionPrefs({ [key]: value });   // clamped as it is stored
     } else {

@@ -7,5 +7,5 @@ export const wireFsRevealRow = (root) => {
   const box = root.querySelector('#vs-fs-edge-reveal');
   const sync = () => { if (box) box.checked = fsEdgeReveal(); };
   box?.addEventListener('change', () => { setFsEdgeReveal(box.checked); });
-  return { populate: sync, reset: () => { setFsEdgeReveal(true); sync(); } };
+  return { populate: sync, isDefault: () => fsEdgeReveal() === true, reset: () => { setFsEdgeReveal(true); sync(); } };
 };

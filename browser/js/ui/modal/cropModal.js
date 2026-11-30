@@ -7,6 +7,7 @@ import { pinWidestFace } from '../motion/control/fx.js';
 import { RECT_TWEEN_MS, tweenRect } from '../motion/rectTween.js';
 import { motionMs } from '../motion/motionPrefs.js';
 import { wireCropFit } from './cropFit.js';
+import { wireCropSizeFields } from '../cropSize/fields.js';
 
 // A rect over the original image, locked to the page aspect; confirm stores it without
 // replacing the original. Geometry runs in the shared core (cropGeometry.js → wasm).
@@ -37,7 +38,12 @@ export class StencilCropModal extends StencilElement {
                         </div>
                     </div>
                 </div>
-                <div id="crop-dims" style="font-size:13px;color:var(--text-muted);"></div>
+                <div id="crop-dims" style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-muted);">
+                    <input type="number" id="crop-size-w" min="1" step="1" aria-label="Crop width (px)" data-title="Crop width in pixels — the height follows the page aspect" style="width:72px;padding:4px 8px;text-align:center;font-size:13px;">
+                    <span>×</span>
+                    <input type="number" id="crop-size-h" min="1" step="1" aria-label="Crop height (px)" data-title="Crop height in pixels — the width follows the page aspect" style="width:72px;padding:4px 8px;text-align:center;font-size:13px;">
+                    <span>px · <span id="crop-dims-orient">Portrait</span></span>
+                </div>
             </div>
             <div class="settings-footer">
                 <!-- Hint first, every button after it: text left, buttons right — and when the
@@ -59,7 +65,7 @@ export class StencilCropModal extends StencilElement {
     const img = document.getElementById('crop-image-el');
     const box = document.getElementById('crop-box');
     const shade = document.getElementById('crop-shade');
-    const dims = document.getElementById('crop-dims');
+    const dimsOrient = this.$('crop-dims-orient');
     const orientBtn = document.getElementById('crop-orientation');
 
     let rect = { x: 0, y: 0, width: 0, height: 0 };
@@ -93,9 +99,9 @@ export class StencilCropModal extends StencilElement {
       shownAlbum = album;
       orientBtn.innerHTML = icon('swap', { size: 14 }) + `<span>${album ? 'Album' : 'Portrait'}</span>`;
     };
-    const renderDims = () => {
-      dims.textContent = `${Math.round(rect.width)} × ${Math.round(rect.height)} px · ${album ? 'Album (landscape)' : 'Portrait'}`;
-    };
+    const sizeFields = wireCropSizeFields({ width: this.$('crop-size-w'), height: this.$('crop-size-h'),
+      read: () => ({ rect, aspect, iw, ih }), apply: (r) => { rect = r; renderBox(); } });
+    const renderDims = () => { sizeFields.render(); dimsOrient.textContent = album ? 'Album (landscape)' : 'Portrait'; };
     const renderBox = () => {
       settle();
       box.style.display = 'block';

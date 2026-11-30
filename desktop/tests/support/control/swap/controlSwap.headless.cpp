@@ -47,6 +47,7 @@ int main(int argc, char** argv) {
 
   checkScatter(host, box, boxGeom);
   menuRowDust();
+  checkNeonFrames();
   comboValueExchange(host, combo, lay, comboGeom);
   optOutAndReducedMotion(host, lay, box, combo, boxGeom, comboGeom);
 

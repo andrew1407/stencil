@@ -4,7 +4,7 @@
 stencil_headless_test(stencil_notifications_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/support/notify/Notifications.headless.cpp ${STENCIL_NOTIFY_SOURCES}
     src/support/logo/logoStageRules.cpp src/support/logo/logoStageConfig.cpp
@@ -18,7 +18,7 @@ stencil_headless_test(stencil_notifications_headless
 stencil_headless_test(stencil_toastpour_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/support/notify/toastPour.headless.cpp ${STENCIL_NOTIFY_SOURCES}
     src/support/logo/logoStageRules.cpp src/support/logo/logoStageConfig.cpp
@@ -31,7 +31,7 @@ stencil_headless_test(stencil_toastpour_headless
 stencil_headless_test(stencil_notifychannel_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/support/notify/channel.headless.cpp ${STENCIL_NOTIFY_SOURCES}
     src/support/logo/logoStageRules.cpp src/support/logo/logoStageConfig.cpp
@@ -45,7 +45,7 @@ stencil_headless_test(stencil_notifychannel_headless
 stencil_headless_test(stencil_connectrow_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp src/support/aqua/AquaCheckDelegate.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp src/support/aqua/AquaCheckDelegate.cpp
     ${STENCIL_FILTERFADE_SOURCES}
     ${STENCIL_CONTROLREVEAL_SOURCES}
     ${STENCIL_DISINTEGRATE_SOURCES}
@@ -69,7 +69,7 @@ stencil_headless_test(stencil_connectrow_headless
 stencil_headless_test(stencil_modalchrome_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp src/support/aqua/AquaCheckDelegate.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp src/support/aqua/AquaCheckDelegate.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/support/modal/modalChrome.headless.cpp tests/support/modal/modalChromePrompt.headless.cpp
     tests/support/modal/modalChromeFooter.headless.cpp ${STENCIL_MODALCHROME_SOURCES}
@@ -83,7 +83,7 @@ stencil_headless_test(stencil_modalchrome_headless
 stencil_headless_test(stencil_openintargets_headless
   SOURCES tests/dialogs/meta/openInTargets.headless.cpp src/dialogs/meta/OpenInTargetsDialog.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp src/support/aqua/AquaCheckDelegate.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp src/support/aqua/AquaCheckDelegate.cpp
     ${STENCIL_DUSTKIT_SOURCES} ${STENCIL_DISINTEGRATE_SOURCES} ${STENCIL_MODALCHROME_SOURCES}
     src/support/icon/iconSet.cpp
     ${STENCIL_MODALREVEAL_SOURCES} resources/app.qrc src/support/sheets/dialogSheets.cpp
@@ -94,7 +94,7 @@ stencil_headless_test(stencil_openintargets_headless
 stencil_headless_test(stencil_copyprojectdialog_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp src/support/aqua/AquaCheckDelegate.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp src/support/aqua/AquaCheckDelegate.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/dialogs/projects/copy/copyProjectDialog.headless.cpp ${STENCIL_MODALCHROME_SOURCES}
     src/dialogs/projects/copy/CopyProjectDialog.cpp
@@ -107,7 +107,7 @@ stencil_headless_test(stencil_copyprojectdialog_headless
 stencil_headless_test(stencil_modalheaderdrag_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp src/support/aqua/AquaCheckDelegate.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp src/support/aqua/AquaCheckDelegate.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/support/modal/modalHeaderDrag.headless.cpp ${STENCIL_MODALCHROME_SOURCES}
     src/support/icon/iconSet.cpp
@@ -118,7 +118,7 @@ stencil_headless_test(stencil_modalheaderdrag_headless
 stencil_headless_test(stencil_projectmeta_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp src/support/aqua/AquaCheckDelegate.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp src/support/aqua/AquaCheckDelegate.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/dialogs/meta/projectMetaDialogs.headless.cpp src/dialogs/meta/DescriptionDialog.cpp
     src/dialogs/meta/keywords/KeywordsDialog.cpp src/dialogs/meta/keywords/KeywordChips.cpp
@@ -155,7 +155,7 @@ stencil_headless_test(stencil_chipclocks_headless
 stencil_headless_test(stencil_keywordchips_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp src/support/aqua/AquaCheckDelegate.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp src/support/aqua/AquaCheckDelegate.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/dialogs/meta/keywords/keywordChips.headless.cpp
     src/dialogs/meta/keywords/KeywordsDialog.cpp src/dialogs/meta/keywords/KeywordChips.cpp

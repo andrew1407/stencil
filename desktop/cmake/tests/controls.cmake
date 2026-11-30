@@ -11,6 +11,12 @@ stencil_headless_test(stencil_geniewarp_headless
   SOURCES tests/support/motion/genieWarp.headless.cpp
   LIBS Qt6::Core)
 
+# Neon's frame (support/genie/neonPaint.hpp): beams, the traced frame and the lit picture of a Sliding flight.
+stencil_headless_test(stencil_genieneon_headless
+  SOURCES tests/support/motion/genieNeon.headless.cpp
+    src/support/genie/neonPaint.cpp
+  LIBS Qt6::Gui)
+
 # The genie's band painting (support/genie/stripPaint.hpp): merged draws, the transposed sideways paint.
 stencil_headless_test(stencil_geniestrippaint_headless
   SOURCES tests/support/motion/genieStripPaint.headless.cpp
@@ -33,7 +39,7 @@ stencil_headless_test(stencil_displayname_headless
 stencil_headless_test(stencil_faceswap_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/support/theme/faceSwap.headless.cpp ${STENCIL_FACESWAP_SOURCES}
     src/support/icon/iconSet.cpp       # the glyphs it turns
@@ -46,13 +52,13 @@ stencil_headless_test(stencil_faceswap_headless
 stencil_headless_test(stencil_controlswap_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_CONTROLREVEAL_SOURCES}
     ${STENCIL_CONTROLSWAP_SOURCES}
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/support/control/swap/controlSwap.headless.cpp tests/support/control/swap/controlSwapCheck.headless.cpp
     tests/support/control/swap/controlSwapValue.headless.cpp tests/support/control/swap/controlSwapReduced.headless.cpp
-    tests/support/control/swap/menuCheckSwap.headless.cpp
+    tests/support/control/swap/menuCheckSwap.headless.cpp tests/support/control/swap/checkNeon.headless.cpp
     ${STENCIL_THEME_SOURCES} src/support/icon/iconSet.cpp
     ${STENCIL_FACESWAP_SOURCES} src/support/menu/menuReveal.cpp src/support/menu/popupSlide.cpp
     ${STENCIL_MODALREVEAL_SOURCES}
@@ -81,7 +87,7 @@ stencil_headless_test(stencil_dblreset_headless
 stencil_headless_test(stencil_iconmotion_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_ICONMOTION_SOURCES}
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/support/icon/iconMotion.headless.cpp tests/support/icon/iconMotionCanon.headless.cpp

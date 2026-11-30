@@ -215,8 +215,17 @@
      "box-shadow": "0 0 0 1px rgba(0,0,0,.5)"
     },
     "|.crop-info": {
+     "display": "flex",
+     "flex-wrap": "wrap",
+     "align-items": "center",
+     "gap": "6px",
      "color": "var(--muted)",
      "font-size": "11px"
+    },
+    "|.crop-info .num": {
+     "width": "72px",
+     "padding": "4px 8px",
+     "text-align": "center"
     },
     "|.custom-dims": {
      "display": "flex",
@@ -488,6 +497,7 @@
     "|.preview-frame",
     "|#preview",
     "|.crop-info",
+    "|.crop-info .num",
     "|.check, .radio",
     "|.check input, .radio input",
     "|.radio b",
@@ -1237,6 +1247,12 @@
   },
   "src/lib/animations/motionIcons.css": {
    "rules": {
+    "@keyframes mmBeam|from": {
+     "stroke-dashoffset": "1"
+    },
+    "@keyframes mmBeam|to": {
+     "stroke-dashoffset": "0"
+    },
     "@keyframes mmDrop|0%": {
      "transform": "translateY(-9px) scale(0.6)",
      "opacity": "0"
@@ -1274,6 +1290,20 @@
     },
     "@keyframes mmFlame|80%": {
      "transform": "scale(1.04, 0.96)"
+    },
+    "@keyframes mmFrame|0%, 35%": {
+     "stroke-dashoffset": "1",
+     "opacity": "0.4"
+    },
+    "@keyframes mmFrame|100%": {
+     "stroke-dashoffset": "0",
+     "opacity": "1"
+    },
+    "@keyframes mmFrame|80%": {
+     "opacity": "1"
+    },
+    "@keyframes mmFrame|88%": {
+     "opacity": "0.5"
     },
     "@keyframes mmGenie|0%": {
      "d": "path(\"M10 13.2 L10 13.35 L10 13.5 L10 13.65 L10 13.8 L10 13.95 L10 14.1 L10 14.25 L10 14.4 L12.4 14.4 L12.4 14.25 L12.4 14.1 L12.4 13.95 L12.4 13.8 L12.4 13.65 L12.4 13.5 L12.4 13.35 L12.4 13.2 Z\")"
@@ -1332,11 +1362,17 @@
     "@keyframes mmShaft|to": {
      "stroke-dashoffset": "0"
     },
+    "|.accent-dd-opt:hover .mm-beam, .accent-dd-trigger:hover .mm-beam, .mm-play .mm-beam": {
+     "animation": "mmBeam 0.3s ease-out both"
+    },
     "|.accent-dd-opt:hover .mm-drop, .accent-dd-trigger:hover .mm-drop, .mm-play .mm-drop": {
      "animation": "mmDrop 1.125s cubic-bezier(0.16, 1, 0.3, 1) both"
     },
     "|.accent-dd-opt:hover .mm-flame, .accent-dd-trigger:hover .mm-flame, .mm-play .mm-flame": {
      "animation": "mmFlame 0.9s ease-out both"
+    },
+    "|.accent-dd-opt:hover .mm-frame, .accent-dd-trigger:hover .mm-frame, .mm-play .mm-frame": {
+     "animation": "mmFrame 0.6s ease-out both"
     },
     "|.accent-dd-opt:hover .mm-genie, .accent-dd-trigger:hover .mm-genie, .mm-play .mm-genie": {
      "animation": "mmGenie 0.45s linear both"
@@ -1360,6 +1396,9 @@
     },
     "|.cs-cur-icon:empty": {
      "display": "none"
+    },
+    "|.mm-beam, .mm-frame": {
+     "stroke-dashoffset": "0"
     },
     "|.mm-flame": {
      "transform-box": "fill-box",
@@ -1387,6 +1426,9 @@
     "|.mm-mote:nth-of-type(5)": {
      "animation-delay": "0.36s"
     },
+    "|.mm-neon": {
+     "filter": "drop-shadow(0 0 1.5px currentColor)"
+    },
     "|.mm-shaft": {
      "stroke-dashoffset": "0"
     }
@@ -1411,6 +1453,16 @@
     "@keyframes mmGenie|83%",
     "@keyframes mmGenie|92%",
     "@keyframes mmGenie|100%",
+    "|.mm-neon",
+    "|.mm-beam, .mm-frame",
+    "|.accent-dd-opt:hover .mm-beam, .accent-dd-trigger:hover .mm-beam, .mm-play .mm-beam",
+    "|.accent-dd-opt:hover .mm-frame, .accent-dd-trigger:hover .mm-frame, .mm-play .mm-frame",
+    "@keyframes mmBeam|from",
+    "@keyframes mmBeam|to",
+    "@keyframes mmFrame|0%, 35%",
+    "@keyframes mmFrame|80%",
+    "@keyframes mmFrame|88%",
+    "@keyframes mmFrame|100%",
     "|.mm-shaft",
     "|.accent-dd-opt:hover .mm-shaft, .accent-dd-trigger:hover .mm-shaft, .mm-play .mm-shaft",
     "@keyframes mmShaft|from",
@@ -2137,10 +2189,10 @@
     "|.status:not(:empty)": {
      "animation": "stStatusIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both"
     },
-    "|:where(:root[data-motion=\"slide\"]) .leaving": {
+    "|:where(:root:is([data-motion=\"slide\"], [data-motion=\"neon\"])) .leaving": {
      "animation": "stRowSlideLeave 0.34s cubic-bezier(0.55, 0, 0.75, 0.4) both"
     },
-    "|:where(:root[data-motion=\"slide\"]) .materializing": {
+    "|:where(:root:is([data-motion=\"slide\"], [data-motion=\"neon\"])) .materializing": {
      "animation": "stRowSlideIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) both"
     },
     "|:where(:root[data-motion=\"transition\"]) .leaving": {
@@ -2165,7 +2217,7 @@
     "@keyframes stRowLeave|from",
     "@keyframes stRowLeave|60%",
     "@keyframes stRowLeave|to",
-    "|:where(:root[data-motion=\"slide\"]) .leaving",
+    "|:where(:root:is([data-motion=\"slide\"], [data-motion=\"neon\"])) .leaving",
     "|:where(:root[data-motion=\"transition\"]) .leaving",
     "@keyframes stRowSlideLeave|from",
     "@keyframes stRowSlideLeave|55%",
@@ -2188,7 +2240,7 @@
     "|.materializing",
     "@keyframes stRowMaterialize|from",
     "@keyframes stRowMaterialize|to",
-    "|:where(:root[data-motion=\"slide\"]) .materializing",
+    "|:where(:root:is([data-motion=\"slide\"], [data-motion=\"neon\"])) .materializing",
     "|:where(:root[data-motion=\"transition\"]) .materializing",
     "@keyframes stRowSlideIn|from",
     "@keyframes stRowSlideIn|35%",
@@ -2222,7 +2274,7 @@
     "@keyframes themeSwapReveal|to": {
      "clip-path": "var(--swap-clip-to, circle(var(--swap-r, 150%) at var(--swap-x, 50%) var(--swap-y, 50%)))"
     },
-    "@media (prefers-reduced-motion: reduce)|.swap-dust": {
+    "@media (prefers-reduced-motion: reduce)|.swap-dust, .swap-neon": {
      "display": "none"
     },
     "|.accent-dd-menu.dd-preview-hold .accent-dd-opt :is(.ic, .ic *, [class^=\"mm-\"])": {
@@ -2238,8 +2290,19 @@
      "z-index": "100011",
      "pointer-events": "none"
     },
+    "|.swap-neon": {
+     "position": "fixed",
+     "left": "0",
+     "top": "0",
+     "z-index": "100011",
+     "pointer-events": "none"
+    },
     "|::view-transition-group(root)": {
      "animation": "none"
+    },
+    "|::view-transition-group(swap-neon-light), ::view-transition-new(swap-neon-light)": {
+     "animation": "none",
+     "mix-blend-mode": "normal"
     },
     "|::view-transition-new(root)": {
      "z-index": "1",
@@ -2264,6 +2327,9 @@
     "|html.theme-swap-genie::view-transition-new(root)": {
      "animation": "themeSwapGenie var(--swap-ms, 560ms) linear both"
     },
+    "|html.theme-swap-neon::view-transition-new(root)": {
+     "animation": "themeSwapNeon var(--swap-ms, 728ms) linear both"
+    },
     "|html.theme-swapping, html.theme-swapping *, html.theme-swapping *::after, html.theme-swapping *::before": {
      "transition": "background-color 0.45s ease, background-image 0.45s ease, color 0.45s ease, border-color 0.45s ease, outline-color 0.45s ease, fill 0.45s ease, stroke 0.45s ease, box-shadow 0.45s ease !important"
     }
@@ -2283,7 +2349,10 @@
     "|html.dd-preview-cursor",
     "|html.dd-preview-cursor::view-transition",
     "|.swap-dust",
-    "@media (prefers-reduced-motion: reduce)|.swap-dust"
+    "|html.theme-swap-neon::view-transition-new(root)",
+    "|::view-transition-group(swap-neon-light), ::view-transition-new(swap-neon-light)",
+    "|.swap-neon",
+    "@media (prefers-reduced-motion: reduce)|.swap-dust, .swap-neon"
    ]
   },
   "src/lib/aqua/chrome.css": {

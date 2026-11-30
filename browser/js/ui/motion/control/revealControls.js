@@ -1,7 +1,7 @@
 // A control group's reveal: its slot slides open or shut on its own clock while the group's mark comes apart
 // into motes, slides whole (Sliding) or grows (Transition); a bar holding such groups and a text swap ride it.
 // Desktop twin: support/control/reveal/ (revealControls, edgeFlight, modeGhost).
-import { dustEnabled, motionMode, motionMs, motionReduced } from '../motionPrefs.js';
+import { dustEnabled, motionFlow, motionMs, motionReduced } from '../motionPrefs.js';
 import { MARK_IN_MS, MARK_LEAVING_CLASS, MARK_OUT_MS, markIn, markOut } from '../surface/marks.js';
 import { groupPainter } from '../surface/painters.js';
 import { SURFACE_FORMING_CLASS } from '../surface/motion.js';
@@ -120,7 +120,7 @@ const growFx = (el, { dir, ms }) => {
   return off;
 };
 const MODE_FX = Object.freeze({ slide: slideFx, transition: growFx });
-const modeFx = (el, fx) => (MODE_FX[motionMode()] ?? noFx)(el, fx);
+const modeFx = (el, fx) => (MODE_FX[motionFlow()] ?? noFx)(el, fx);
 
 // The outermost wrapping flex row around `el`: a group sliding open inside it re-wraps the rows partway,
 // and everything below (the canvas an arrival had just measured) jumped a row (user report).

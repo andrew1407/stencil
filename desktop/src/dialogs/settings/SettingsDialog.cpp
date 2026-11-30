@@ -27,7 +27,6 @@
 namespace stencil::gui {
 
   namespace {
-    constexpr int CTRL_H = 30;   // the browser's ONE control column height (--vs-ctrl-h)
     constexpr const char* DEF_NOTIFY_CHANNEL = "toast";
   }  // namespace
 
@@ -59,15 +58,7 @@ namespace stencil::gui {
     r.col->addWidget(empty);
     r.col->addStretch(1);
 
-    // Footer (browser .settings-footer): the live-apply hint beside Reset All.
-    QHBoxLayout* footer =
-        addModalFooter(chrome, tr("Changes apply live and are saved automatically."));
-    auto* resetAll = new QPushButton(tr("Reset All"), this);
-    makeModalCta(resetAll, "rotate-ccw");   // browser #vs-reset: the accent-filled CTA
-    resetAll->setToolTip("Restore the default visuals (theme accent, line, highlight defaults)");
-    resetAll->setAutoDefault(false);
-    connect(resetAll, &QPushButton::clicked, this, &SettingsDialog::resetVisuals);
-    footer->addWidget(resetAll);
+    buildFooter(chrome);
     // What a double-click puts each row back to (support/control/dblReset.hpp).
     // Accent and motion: the skin's look while one is on (support/skin/skinDefaults.hpp).
     const Settings d;
@@ -193,23 +184,7 @@ namespace stencil::gui {
   }
 
   void SettingsDialog::resetVisuals() {
-    const defaultVisuals::Table& def = defaultVisuals::table();   // the browser's VIS_DEFAULTS (modal.js)
-    const struct { QPushButton* btn; QString* hex; QString def; } wells[] = {
-        {color, &colorHex, def.color},         {fillColor, &fillHex, def.fillColor},
-        {selGlow, &selGlowHex, def.selGlow},   {hoverRing, &hoverRingHex, def.hoverRing},
-        {focusRing, &focusRingHex, def.focusRing},
-    };
-    for (const auto& w : wells) {
-      *w.hex = w.def;
-      setColorSwatch(w.btn, QColor(*w.hex), QSize(ctrlW, CTRL_H), /*withHex=*/true);
-    }
-    thickness->setValue(def.thickness);
-    pointSize->setValue(def.pointSize);
-    holdDelay->setValue(def.holdDrawDelay);
-    style->setCurrentIndex(qMax(0, style->findData(def.style)));
-    accent->setCurrentIndex(qMax(0, accent->findData(support::skinDefaults().accent)));
-    resetMotionRows();
-    resetNotifyRows();
+    for (const DefaultRow& row : defaultRows()) row.reset();
     motionTouched = true;   // a reset is the user's own pick: it ends a skin's session override
     support::clearMotionOverride();
     applyLive();

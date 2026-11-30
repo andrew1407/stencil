@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import process from 'node:process';
-import { bashDecision } from './bash.mjs';
+import { bashDecision } from './bash/rules.mjs';
 import { fileDecision, searchDecision } from './files.mjs';
 import { evaluateScriptDecision, uploadFileDecision } from './page.mjs';
 import { navigationDecision, webFetchDecision, webSearchDecision } from './urls.mjs';

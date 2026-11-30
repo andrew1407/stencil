@@ -4,6 +4,7 @@
 #include <QFont>
 #include <QVector>
 #include <functional>
+#include <vector>
 
 class QComboBox;
 class QCheckBox;
@@ -24,6 +25,8 @@ class QWidget;
 // and live in AssistantSettingsDialog (the chat dock's gear).
 
 namespace stencil::gui {
+
+  struct ModalChrome;
 
   class SettingsDialog : public QDialog {
     Q_OBJECT
@@ -59,14 +62,12 @@ namespace stencil::gui {
     // Section builders, in the order the browser's modal lists them.
     void buildAppearanceRows(Rows& r, const Settings& current);
     void buildMotionRows(Rows& r, const Settings& current);
-    void resetMotionRows();
     // A speed as a number and a slider in hundredths, kept in step (browser vs-motion-speed / vs-console-speed).
     QWidget* buildSpeedPair(Rows& r, QDoubleSpinBox*& spin, QSlider*& slider, const char* name,
                             double min, double max, double step, double current);
     static void setSpeedPair(QDoubleSpinBox* spin, QSlider* slider, double speed);   // both, without either echoing
     void setMotionSpeedRow(double speed) { setSpeedPair(motionSpeedSpin, motionSpeed, speed); }
     void buildNotifyRows(Rows& r, const Settings& current);
-    void resetNotifyRows();
     void buildDrawingRows(Rows& r, const Settings& current);
     void buildToolbarLookRow(Rows& r, const Settings& current);   // the list's last: Top menu look ▸ Edit…
 
@@ -77,6 +78,14 @@ namespace stencil::gui {
     void applyLive();  // fires onChange with the current result()
     void applyFilter(const QString& query);
     void resetVisuals();   // the browser's VIS_DEFAULTS + the default accent
+    void buildFooter(ModalChrome& chrome);   // the live-apply hint beside Reset All
+    // A row Reset All puts back: whether it already holds its default, and how to put it back.
+    static constexpr int CTRL_H = 30;   // the browser's ONE control column height (--vs-ctrl-h)
+    struct DefaultRow { std::function<bool()> isDefault; std::function<void()> reset; };
+    std::vector<DefaultRow> defaultRows();
+    bool atDefaults();         // nothing Reset All would change
+    void syncResetAll();       // Reset All is off while everything is at its default (browser #vs-reset)
+    void askResetVisuals();   // Reset All: confirmed first, as the browser's #vs-reset
 
     // A section caption and the rows under it, for the search filter.
     struct Group {
@@ -90,7 +99,7 @@ namespace stencil::gui {
     // The motion rows SHOW what is in force — a skin may be holding the interface still over
     // the stored switches — so an untouched dialog hands the stored ones back unchanged.
     QString heldMotionMode;
-    bool heldDrawAnim = true;
+    QString heldDrawAnim = QStringLiteral("particles");
     bool motionTouched = false;
 
     std::function<void(const Settings&)> onChange;
@@ -103,7 +112,7 @@ namespace stencil::gui {
     QComboBox* style = nullptr;
     QPushButton* fillColor = nullptr;      // area fill for newly-locked shapes
     QSpinBox* holdDelay = nullptr;
-    QCheckBox* drawAnim = nullptr;         // canvas stroke motion (browser vs-draw-anim)
+    QComboBox* drawAnim = nullptr;         // particles | neon | transition | none (browser vs-draw-anim)
     QCheckBox* multiWindow = nullptr;      // windows side by side (browser vs-multi-window)
     QComboBox* motionMode = nullptr;       // particles | water | fire | slide | none (browser vs-motion-mode)
     QDoubleSpinBox* motionSpeedSpin = nullptr;   // the animation speed (browser vs-motion-speed)
@@ -124,6 +133,7 @@ namespace stencil::gui {
     QString hoverRingHex;
     QString focusRingHex;
     QString toolbarLayoutJson;   // Top menu look, as stored ("" = the canon); its window edits it
+    QPushButton* resetAll = nullptr;
     QList<QWidget*> columnFields;   // every control sized to the column
     // The browser's ONE control column (--vs-ctrl-w), and its width now, scaled with the window.
     static constexpr int CTRL_W = 180;

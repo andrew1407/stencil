@@ -22,6 +22,36 @@ class MainWindowGuiTest : public QObject {
  private slots:
   void initTestCase() { prepareGuiTestCase(); }
 
+
+  // Over ＋ the tile lights where it stands: the gap goes blank but keeps its room, as the row it left closing
+  // reflowed the board and carried the tile out from under the pointer (user report).
+  void thePlusTileLightsWhereItStands() {
+    MainWindow w(nullptr, /*restoreLast=*/false);
+    w.resize(1400, 900);
+    w.show();
+    ToolbarLookDialog dlg(QString(), &w);
+    dlg.show();
+    QApplication::processEvents();
+    ToolbarLookBoard* board = dlg.board();
+    QFrame* plus = nullptr;
+    for (QFrame* f : board->findChildren<QFrame*>("tlNew")) if (f->isVisible()) plus = f;
+    QWidget* visuals = nullptr;
+    for (QWidget* b : board->findChildren<QWidget*>("tlItem")) if (b->isVisible() && b->property("tlItemId") == "visuals") visuals = b;
+    QVERIFY(plus && visuals);
+    const QPoint grip = visuals->rect().center();
+    QTest::mousePress(visuals, Qt::LeftButton, {}, grip);
+    QTest::mouseMove(visuals, grip + QPoint(12, 12));
+    const QRect before = plus->geometry();
+    for (int i = 0; i < 2; ++i) QTest::mouseMove(board, plus->mapTo(board, plus->rect().center()));
+    QVERIFY2(plus->property("hot").toBool(), "the tile lights under the item");
+    QCOMPARE(plus->geometry(), before);
+    QFrame* gap = board->findChild<QFrame*>("tlPlaceholder");
+    QVERIFY2(gap && gap->isVisible() && gap->property("away").toBool(), "the gap blank, its room kept");
+    QTest::mouseRelease(board, Qt::LeftButton, {}, plus->mapTo(board, plus->rect().center()));
+    QApplication::processEvents();
+    QCOMPARE(board->layoutData().sections.last().items.first().id, QStringLiteral("visuals"));
+  }
+
   void aDropOnTheBoardMovesWhatItCarries() {
     MainWindow w(nullptr, /*restoreLast=*/false);
     w.resize(1400, 900);

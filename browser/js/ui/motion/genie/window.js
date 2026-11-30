@@ -1,9 +1,9 @@
 // A window's Sliding flight: hidden at its post, photographed (genie/shot.js) and flown out of or into
 // its icon (genie/flight.js), shown again as it lands. A newer open or close supersedes a picture
 // still being taken. Without a picture the window's own CSS flight (modalFromIcon/modalToIcon) plays.
-import { motionMode, motionMs, motionReduced } from '../motionPrefs.js';
+import { motionFlow, motionMs, motionReduced } from '../motionPrefs.js';
 import { snapshot } from './shot.js';
-import { playGenie, GENIE_OPEN_MS, GENIE_CLOSE_MS } from './flight.js';
+import { playGenie, GENIE_OPEN_MS, GENIE_CLOSE_MS, modalOpenMs } from './play.js';
 import { genieFacing } from './warp.js';
 import { cssAway, holdCopy } from '../surface/leaveCopy.js';
 
@@ -45,7 +45,7 @@ export const settleTransforms = (box) => {
   for (const a of box?.getAnimations?.() ?? []) if (TRANSFORMS.has(a.transitionProperty)) a.finish();
 };
 
-export const genieEnabled = () => motionMode() === 'slide' && !motionReduced()
+export const genieEnabled = () => motionFlow() === 'slide' && !motionReduced()
   && typeof globalThis.document?.createElement === 'function' && typeof globalThis.Image === 'function';
 
 export function createWindowGenie(boxOf) {
@@ -77,7 +77,7 @@ export function createWindowGenie(boxOf) {
       box.classList.add(GENIE_DRIVEN_CLASS);
       box.classList.remove(GENIE_HOLD_CLASS);
       cancel = playGenie(shot, win, icon, {
-        opening, zIndex, ms: motionMs(opening ? GENIE_OPEN_MS : GENIE_CLOSE_MS),
+        opening, zIndex, ms: motionMs(opening ? modalOpenMs() : GENIE_CLOSE_MS),
         done: () => {
           cancel = null;
           if (mine !== generation) return;
@@ -210,7 +210,7 @@ export const MENU_GROW_CLASS = 'menu-grow-in';
 const MENU_GROW_MS = 260;
 export const menuOpen = (box, from) => {
   if (menuIn(box, from)) return true;
-  if (motionMode() !== 'transition' || motionReduced() || !box?.classList) return false;
+  if (motionFlow() !== 'transition' || motionReduced() || !box?.classList) return false;
   const b = box.getBoundingClientRect?.();
   const f = typeof from?.getBoundingClientRect === 'function' ? from.getBoundingClientRect() : from;
   if (b && f && Number.isFinite(f.left)) {
@@ -227,4 +227,4 @@ export const menuOpen = (box, from) => {
 };
 // A menu hidden at once: Sliding pours its picture into `to`, Transition shrinks a copy of it back; false leaves it to the dust.
 export const menuAway = (box, to) => genieAway(box, to, { ms: MENU_GENIE_MS })
-  || (motionMode() === 'transition' && !motionReduced() && cssAway(box));
+  || (motionFlow() === 'transition' && !motionReduced() && cssAway(box));

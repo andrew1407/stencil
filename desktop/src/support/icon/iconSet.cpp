@@ -190,7 +190,7 @@ namespace stencil::gui {
                         + '@' + QString::number(dpr)
                         + (gap > 0 ? "|g" + QString::number(gap) : QString())
                         + '/' + mutedInk().name()    // …the disabled glyph's ink moves with the theme
-                        + '#' + QString::number(support::skinGeneration());   // …and a skin swaps the art
+                        + '#' + QString::number(support::skinFace());   // …and a skin swaps the art
     if (const QIcon* hit = cache.find(key)) return *hit;
 
     const QIcon icon = iconFromMarkup(inner, color, size, dpr, true, gap);

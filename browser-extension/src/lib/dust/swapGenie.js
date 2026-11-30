@@ -1,5 +1,6 @@
 // The palette swap's reveal per interface animation: Transition wipes in from the left edge, Sliding pours
-// a theme change out of its control and an accent change down from the top, on the genie's own silhouette. Browser motion/surface/themeSwapShape.js over genie/warp.js
+// a theme change out of its control and an accent change down from the top, on the genie's own silhouette; Neon opens
+// the page from its left edge as a Neon window opens (lib/dust/neonSwap.js). Browser motion/surface/themeSwapShape.js over genie/warp.js
 // genieOutline, the same numbers, held to them by tests/lib/dust/accentSwap.test.js. Classic script — see accent.js.
 (function () {
   const K = window.StencilKit;
@@ -63,6 +64,7 @@
   // no sheet to write into keeps the ring.
   let genieSheet = null;
   const writeSwapShape = function (root, px, fromTop) {
+    if (K.writeNeonShape(root, px)) { if (root.classList && root.classList.toggle) root.classList.toggle(SWAP_GENIE_CLASS, false); return; }
     const mode = K.readMotion();
     if (mode === 'transition') {
       root.style.setProperty('--swap-clip-from', WIPE_CLIP_FROM);

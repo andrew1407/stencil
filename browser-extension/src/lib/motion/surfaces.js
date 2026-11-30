@@ -8,7 +8,7 @@ import { applyGenieVars, clearGenieVars } from './genie/vars.js';
 import { snapshot } from './genie/shot.js';
 import { genieFacing } from './genie/warp.js';
 import { cssAway, holdCopy } from './leaveCopy.js';
-import { playGenie, GENIE_OPEN_MS, GENIE_CLOSE_MS } from './genie/flight.js';
+import { playGenie, GENIE_CLOSE_MS, modalOpenMs } from './genie/play.js';
 import { disintegrate } from './disintegrate.js';
 import { speckPainter } from './painters.js';
 import { SURFACE_COLS, SURFACE_DRIVEN_CLASS, SURFACE_FORMING_CLASS, SURFACE_IN_MS,
@@ -105,6 +105,12 @@ export function settleGenie(box) {
 }
 
 const TRANSFORM_PROPS = new Set(['transform', 'scale', 'translate', 'rotate']);
+// Shown as it lands with any fade its unhiding started run to its end: a fade-in after the picture is gone blinked a
+// tooltip (user report). Browser genie/window.js unveil.
+const unveil = (box) => {
+  globalThis.getComputedStyle?.(box).opacity;
+  for (const a of box.getAnimations?.({ subtree: true }) ?? []) if (a.transitionProperty === 'opacity') a.finish();
+};
 
 // Photographs the box, then flies it; without a picture its CSS flight plays (`cssClass`, `cssMs`).
 const flyGenie = (box, from, { opening, cssClass, cssMs, ms }) => {
@@ -125,7 +131,10 @@ const flyGenie = (box, from, { opening, cssClass, cssMs, ms }) => {
     const land = () => {
       flight.cancel = null;
       settleGenie(box);
-      if (opening && shot) { box.classList.add(GENIE_HOLD_CLASS); flightOf(box).shot = shot; }
+      if (!(opening && shot)) return;
+      box.classList.add(GENIE_HOLD_CLASS);
+      flightOf(box).shot = shot;
+      unveil(box);
     };
     if (!shot) {
       box.classList.remove(GENIE_HOLD_CLASS, GENIE_DRIVEN_CLASS);
@@ -136,7 +145,7 @@ const flyGenie = (box, from, { opening, cssClass, cssMs, ms }) => {
     box.classList.add(GENIE_DRIVEN_CLASS);
     box.classList.remove(GENIE_HOLD_CLASS);
     flight.cancel = playGenie(shot, rest, iconFor(rest, from), {
-      opening, ms: ms ?? (opening ? GENIE_OPEN_MS : GENIE_CLOSE_MS), done: () => { if (run === flightOf(box).run) land(); },
+      opening, ms: ms ?? (opening ? modalOpenMs() : GENIE_CLOSE_MS), done: () => { if (run === flightOf(box).run) land(); },
     });
   });
   return true;

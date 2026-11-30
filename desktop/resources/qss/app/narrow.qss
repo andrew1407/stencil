@@ -1,0 +1,32 @@
+
+      /* Narrow windows (browser css/animations/responsive.css). The window wears narrow960 / narrow680 /
+         narrow460 at or under each width (app/narrow/NarrowLayout) and a dialog its host's; wide, none match. */
+      /* ≤680 .controls { padding: 8px 10px } from 12px 15px: the tool row's 4px 6px by the same two thirds. */
+      QMainWindow#stencilWindow[narrow680="true"] QToolBar#mainToolbar { padding: 3px 4px; }
+      /* ≤680 .hotkey-table { font-size: 12.5px }, whole px here. */
+      QDialog[narrow680="true"] QLabel#hotkeyAction, QDialog[narrow680="true"] QLabel#hotkeyTh { font-size: 12px; }
+      /* Folded under the canvas, the header alone is the card (browser .coordinates-panel.coord-collapsed). */
+      QDockWidget[panelFolded="true"] QWidget#selPanelTitle { border-bottom-left-radius: 5px; border-bottom-right-radius: 5px; }
+      /* ≤460 button, input, select { font-size: 13px } from 14px: one under the desktop's 13px system face. */
+      QMainWindow#stencilWindow[narrow460="true"] QPushButton, QMainWindow#stencilWindow[narrow460="true"] QLineEdit,
+      QMainWindow#stencilWindow[narrow460="true"] QComboBox, QMainWindow#stencilWindow[narrow460="true"] QAbstractSpinBox,
+      QDialog[narrow460="true"] QPushButton, QDialog[narrow460="true"] QLineEdit,
+      QDialog[narrow460="true"] QComboBox, QDialog[narrow460="true"] QAbstractSpinBox { font-size: 12px; }
+      /* ≤460 .controls button { padding: 7px 9px } from 8px 12px; the rows that pad their own keep their shape. */
+      QMainWindow#stencilWindow[narrow460="true"] QToolBar#mainToolbar QToolButton { padding: 4px 5px; }
+      QMainWindow#stencilWindow[narrow460="true"] QToolBar#mainToolbar QToolButton[zoomFit="true"] { padding-left: 6px; }
+      QMainWindow#stencilWindow[narrow460="true"] QToolBar#mainToolbar QToolButton#drawFaceBtn { padding: 4px %FACE_PAD_X%px; }
+      QMainWindow#stencilWindow[narrow460="true"] QToolBar#mainToolbar QToolButton[nameAffordance="true"] { padding: 2px 6px; }
+      /* ≤460 .coordinates-table { font-size: 11px } and its cells' 4px 4px. */
+      QMainWindow#stencilWindow[narrow460="true"] QTableWidget#pointsTable,
+      QMainWindow#stencilWindow[narrow460="true"] QTableWidget#linesList { font-size: 11px; }
+      QMainWindow#stencilWindow[narrow460="true"] QTableWidget#pointsTable::item,
+      QMainWindow#stencilWindow[narrow460="true"] QTableWidget#linesList::item { padding: 4px 4px; }
+      QMainWindow#stencilWindow[narrow460="true"] QTableWidget#pointsTable QHeaderView::section,
+      QMainWindow#stencilWindow[narrow460="true"] QTableWidget#linesList QHeaderView::section { padding: 4px 4px; font-size: 11px; }
+      /* A script editor under 440px takes the popover's bar scale (browser scriptEditor.css @container modal 440px). */
+      QDialog#stencilScriptDialog[narrow460="true"] QPushButton[accentCta="true"],
+      QDialog#stencilScriptDialog[narrow460="true"] QPushButton[dangerCta="true"],
+      QDialog#stencilScriptDialog[narrow460="true"] QPushButton[successCta="true"] {
+        font-size: 12px; padding: 4px 6px; min-height: 14px; icon-size: 13px;
+      }

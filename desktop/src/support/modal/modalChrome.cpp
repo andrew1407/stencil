@@ -55,7 +55,8 @@ namespace stencil::gui {
   int modalFooterLineWidth(const ModalChrome& chrome, const QHBoxLayout* footer) {
     if (!footer) return 0;
     int items = 0;
-    int need = PAD_X * 2 + 2 + footerButtonsWidth(footer, chrome.footerHint, &items);
+    const QWidget* shell = chrome.root ? chrome.root->parentWidget() : nullptr;
+    int need = modalPads(shell).x * 2 + 2 + footerButtonsWidth(footer, chrome.footerHint, &items);
     QLabel* hint = chrome.footerHint;
     if (hint && !hint->text().isEmpty()) {
       hint->ensurePolished();   // the QSS font, before it is measured
@@ -148,7 +149,7 @@ namespace stencil::gui {
     search->setPlaceholderText(placeholder);
     search->setClearButtonEnabled(true);
     auto* bar = new QHBoxLayout;
-    bar->setContentsMargins(PAD_X, 12, PAD_X, 6);
+    bar->setContentsMargins(modalPads(shell).x, 12, modalPads(shell).x, 6);
     bar->addWidget(search, 1);
     chrome.root->insertLayout(2, bar);
     return search;
@@ -170,7 +171,8 @@ namespace stencil::gui {
     b.content = new QWidget(b.scroll);
     b.content->setAutoFillBackground(false);
     b.layout = new QVBoxLayout(b.content);
-    b.layout->setContentsMargins(PAD_X, topPad, PAD_X, BODY_PAD_Y);
+    const ModalPads pads = modalPads(shell);
+    b.layout->setContentsMargins(pads.x, topPad == BODY_PAD_Y ? pads.body : topPad, pads.x, pads.body);
     b.layout->setSpacing(0);
     b.scroll->setWidget(b.content);
     chrome.body->addWidget(b.scroll, 1);

@@ -30,7 +30,7 @@ namespace stencil::gui {
     support::Skin skin;
     QLatin1String name;         // the key fileStore::saveSkin keeps
     QString motionMode;   // the look the word stores (support::skinLook)
-    std::optional<bool> drawing;
+    std::optional<QString> drawing;
     QString accent;
     void (*applyLook)(bool isOn);
     QString (*projectName)();
@@ -52,7 +52,7 @@ namespace stencil::gui {
     // The show on now, so the next one can shed it without a restyle of its own.
     const SkinShow*& wornShow() { static const SkinShow* show = nullptr; return show; }
     // What the word's look replaced, given back by an off in the same process (browser adopt.js).
-    struct Replaced { const SkinShow* show; QString motionMode; bool drawing; QString accent; };
+    struct Replaced { const SkinShow* show; QString motionMode; QString drawing; QString accent; };
     std::optional<Replaced>& replaced() { static std::optional<Replaced> r; return r; }
   }  // namespace
 

@@ -25,7 +25,7 @@ namespace stencil::gui {
       void apply() {
         const QList<QWidget*> all = buttons();
         if (all.isEmpty()) return;   // the caller has not added its buttons yet
-        const int avail = host->width() - 2 - PAD_X * 2;
+        const int avail = host->width() - 2 - modalPads(host).x * 2;
         const int gap = actions->spacing();
         // Greedy lines (flex-wrap); hidden buttons ride along, taking no room.
         QList<QList<QWidget*>> lines{{}};
@@ -73,8 +73,9 @@ namespace stencil::gui {
         // leading above them read as a taller top gap than the buttons' bottom one (user report).
         hint->ensurePolished();
         const QFontMetrics fm(hint->font());
-        const int lead = std::clamp(fm.ascent() - fm.xHeight(), 0, FOOTER_PAD_Y);
-        stack->setContentsMargins(PAD_X, on ? FOOTER_PAD_Y - lead : FOOTER_PAD_Y, PAD_X, FOOTER_PAD_Y);
+        const ModalPads pads = modalPads(host);
+        const int lead = std::clamp(fm.ascent() - fm.xHeight(), 0, pads.footer);
+        stack->setContentsMargins(pads.x, on ? pads.footer - lead : pads.footer, pads.x, pads.footer);
         if (on) {
           actions->removeWidget(hint);
           actions->insertStretch(0, 1);   // the buttons pack RIGHT on a line of their own
@@ -140,14 +141,15 @@ namespace stencil::gui {
     auto* footer = new QHBoxLayout;
     footer->setSpacing(8);
     if (hint.isEmpty() && !liveHint) {
-      footer->setContentsMargins(PAD_X, FOOTER_PAD_Y, PAD_X, FOOTER_PAD_Y);
+      footer->setContentsMargins(modalPads(dlg).x, modalPads(dlg).footer, modalPads(dlg).x, modalPads(dlg).footer);
       footer->addStretch(1);
       chrome.root->addLayout(footer);
       return footer;
     }
     // The padding moves to the stack so every line shares it.
     auto* stack = new QVBoxLayout;
-    stack->setContentsMargins(PAD_X, FOOTER_PAD_Y, PAD_X, FOOTER_PAD_Y);
+    const ModalPads pads = modalPads(dlg);
+    stack->setContentsMargins(pads.x, pads.footer, pads.x, pads.footer);
     stack->setSpacing(8);
     footer->setContentsMargins(0, 0, 0, 0);
     auto* h = new QLabel(hint, dlg);
@@ -173,7 +175,7 @@ namespace stencil::gui {
         // Only while the dialog IS the window: as a popover it is re-parented into the main window.
         if (win && win == owner) {
           // The stack pads both lines; the root insets 1px a side.
-          const int need = PAD_X * 2 + 2 + footerButtonsWidth(footer, h);
+          const int need = modalPads(dlg).x * 2 + 2 + footerButtonsWidth(footer, h);
           if (need > win->minimumWidth()) win->setMinimumWidth(need);
         }
         if (wrap) wrap->apply();

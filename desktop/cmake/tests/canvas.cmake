@@ -6,7 +6,7 @@ stencil_headless_test(stencil_crop_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/dialogs/crop/cropCanvas.headless.cpp ${STENCIL_CANVAS_SOURCES} src/canvas/overlay/IdleCard.cpp
     ${STENCIL_THEME_SOURCES} resources/app.qrc
@@ -22,7 +22,7 @@ stencil_headless_test(stencil_popover_headless
 stencil_headless_test(stencil_themeswapease_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_THEMESWAP_SOURCES}
     tests/support/theme/themeSwapEase.headless.cpp tests/support/theme/themeSwapEaseDust.headless.cpp
   LIBS Qt6::Widgets)
@@ -56,7 +56,7 @@ stencil_headless_test(stencil_partialpaint_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/canvas/paint/partialPaint.headless.cpp ${STENCIL_CANVAS_SOURCES} src/canvas/overlay/IdleCard.cpp
     ${STENCIL_THEME_SOURCES} resources/app.qrc
@@ -67,7 +67,7 @@ stencil_headless_test(stencil_cleanpreview_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/canvas/paint/cleanPreview.headless.cpp ${STENCIL_CANVAS_SOURCES} src/canvas/overlay/IdleCard.cpp
     ${STENCIL_THEME_SOURCES} resources/app.qrc
@@ -78,7 +78,7 @@ stencil_headless_test(stencil_asyncfilter_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/canvas/paint/asyncFilter.headless.cpp ${STENCIL_CANVAS_SOURCES} src/canvas/overlay/IdleCard.cpp
     ${STENCIL_THEME_SOURCES} resources/app.qrc
@@ -89,7 +89,7 @@ stencil_headless_test(stencil_strokedash_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/canvas/draw/strokeDash.headless.cpp ${STENCIL_CANVAS_SOURCES} src/canvas/overlay/IdleCard.cpp
     ${STENCIL_THEME_SOURCES} resources/app.qrc
@@ -100,7 +100,7 @@ stencil_headless_test(stencil_pointertuning_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/canvas/input/pointerTuning.headless.cpp ${STENCIL_CANVAS_SOURCES} src/canvas/overlay/IdleCard.cpp
     ${STENCIL_THEME_SOURCES} resources/app.qrc
@@ -111,7 +111,7 @@ stencil_headless_test(stencil_gestureroutes_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/canvas/input/gestureRoutes.headless.cpp ${STENCIL_CANVAS_SOURCES} src/canvas/overlay/IdleCard.cpp
     ${STENCIL_THEME_SOURCES} resources/app.qrc
@@ -123,7 +123,7 @@ stencil_headless_test(stencil_markmetrics_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/canvas/scene/markMetrics.headless.cpp ${STENCIL_CANVAS_SOURCES} src/canvas/overlay/IdleCard.cpp
     ${STENCIL_THEME_SOURCES} resources/app.qrc
@@ -134,7 +134,7 @@ stencil_headless_test(stencil_scenerendercopy_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/canvas/scene/sceneRenderCopy.headless.cpp ${STENCIL_CANVAS_SOURCES} src/canvas/overlay/IdleCard.cpp
     ${STENCIL_THEME_SOURCES} resources/app.qrc
@@ -144,7 +144,7 @@ stencil_headless_test(stencil_scenerendercopy_headless
 stencil_headless_test(stencil_themeswapclocks_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_THEMESWAP_SOURCES}
     tests/support/theme/themeSwapClocks.headless.cpp resources/app.qrc
   LIBS Qt6::Widgets)
@@ -170,7 +170,7 @@ stencil_headless_test(stencil_chainedit_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/canvas/draw/chainEdit.headless.cpp ${STENCIL_CANVAS_SOURCES} src/canvas/overlay/IdleCard.cpp
     ${STENCIL_THEME_SOURCES} resources/app.qrc
@@ -181,7 +181,7 @@ stencil_headless_test(stencil_chainbreak_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/canvas/draw/chainBreak.headless.cpp ${STENCIL_CANVAS_SOURCES} src/canvas/overlay/IdleCard.cpp
     ${STENCIL_THEME_SOURCES} resources/app.qrc
@@ -193,7 +193,7 @@ stencil_headless_test(stencil_canvashistory_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/canvas/canvasHistory.headless.cpp tests/canvas/canvasHistoryFilter.headless.cpp
     tests/canvas/canvasHistoryFit.headless.cpp
@@ -216,7 +216,7 @@ stencil_headless_test(stencil_hiddenmarks_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/canvas/input/hiddenMarks.headless.cpp ${STENCIL_CANVAS_SOURCES} src/canvas/overlay/IdleCard.cpp
     ${STENCIL_THEME_SOURCES} resources/app.qrc
@@ -227,9 +227,10 @@ stencil_headless_test(stencil_strokegrowth_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
     src/support/genie/SurfaceCover.cpp
     src/support/genie/stripPaint.cpp
-    src/support/genie/GenieGhost.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/canvas/draw/strokeGrowth.headless.cpp tests/canvas/draw/strokeGrowthCanvas.headless.cpp
+    tests/canvas/draw/strokeLooks.headless.cpp
     ${STENCIL_CANVAS_SOURCES} src/canvas/overlay/IdleCard.cpp
     ${STENCIL_THEME_SOURCES} resources/app.qrc
   LIBS stencil_core Qt6::Widgets)

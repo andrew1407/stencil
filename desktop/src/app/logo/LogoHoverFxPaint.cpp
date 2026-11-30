@@ -142,8 +142,12 @@ namespace stencil::gui {
   void LogoHoverFx::syncGeometry() {
     const QPoint tl = logo->mapTo(parentWidget(), QPoint(0, 0));
     setGeometry(QRect(tl, logo->size()).adjusted(-MARGIN, -MARGIN, MARGIN, MARGIN));
-    // Fullscreen's edge reveal SLIDES the toolbars' height, so the logo is clipped without a Hide event; visibleRegion() is the honest question.
-    if (logo->visibleRegion().isEmpty()) hide();
+    // Fullscreen's edge reveal SLIDES the toolbars' height, so the logo is clipped without a Hide event. Its ancestors
+    // decide, never visibleRegion(): a theme wipe over the window emptied that and hid the mark for good (user report).
+    QRect seen(logo->mapTo(logo->window(), QPoint(0, 0)), logo->size());
+    for (QWidget* up = logo->parentWidget(); up && up != logo->window(); up = up->parentWidget())
+      seen &= QRect(up->mapTo(up->window(), QPoint(0, 0)), up->size());
+    if (seen.isEmpty()) hide();
   }
 }  // namespace stencil::gui
 

@@ -66,13 +66,15 @@ namespace stencil::gui {
     if (idle.hidden == on) return;
     idle.hidden = on;
     if (on) unsetCursor();
+    // Shown once the dust lands: it arrives now, not unseen at the clear (browser canvasLeave.js).
+    else if (image.isNull()) idle.arrive();
     update();
   }
 
   void CanvasWidget::clearImage() {
     if (!image.isNull()) support::playCanvasLeave(this);   // photographed before the picture goes
     // Arrives when a picture LEAVES, never on an already-empty editor (browser `idle-arriving`).
-    if (!image.isNull() && !support::motionReduced()) idle.startArrival();
+    if (!image.isNull() && !support::motionReduced()) idle.arriveSoon([this] { return image.isNull(); });
     // Only a pointer that moves onto the card now lights it (user report).
     if (!image.isNull()) idle.dropHover();
     resetStrokeFx();

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { animationsCss } from '../../helpers/sources.js';
 import { MOTION_ICONS, motionModeIcon, NONE_LINE_LEN } from '../../../src/lib/motionIcons.js';
-const MOTION_MODES = ['particles', 'water', 'fire', 'slide', 'transition', 'none'];
+const MOTION_MODES = ['particles', 'water', 'fire', 'neon', 'slide', 'transition', 'none'];
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 

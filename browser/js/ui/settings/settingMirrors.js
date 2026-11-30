@@ -87,6 +87,6 @@ export const paintTooltipOption = (id, on) => {
 };
 
 export const paintMotionMode = (mode) => setVal('vs-motion-mode', mode);
-export const paintMotionDrawing = (on) => setChecked(el('vs-draw-anim'), !!on);
+export const paintMotionDrawing = (style) => setVal('vs-draw-anim', style);
 export const paintMotionMultiWindow = (on) => setChecked(el('vs-multi-window'), !!on);
 export const paintNotifyChannel = (channel) => setVal('vs-notify-channel', channel);

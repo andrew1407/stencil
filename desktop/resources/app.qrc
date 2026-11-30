@@ -55,6 +55,7 @@
     <file alias="app/dialogs.qss">qss/app/dialogs.qss</file>
     <file alias="app/console.qss">qss/app/console.qss</file>
     <file alias="app/overlays.qss">qss/app/overlays.qss</file>
+    <file alias="app/narrow.qss">qss/app/narrow.qss</file>
     <!-- The webcore skin's overlay, appended after the app sheet while the word is on (support/webcore). -->
     <file alias="webcore/chrome.qss">qss/webcore/chrome.qss</file>
     <file alias="webcore/menus.qss">qss/webcore/menus.qss</file>

@@ -47,7 +47,7 @@ namespace stencil::support {
     const QRect hostBox(host->mapToGlobal(QPoint(0, 0)), host->size());
     const QRect span = win.united(icon);
     const bool own = gui::DisintegrateOverlay::floatOver(host, span, surface) || !hostBox.contains(span);
-    return genie::fly(host, shot, win, icon, opening, own, std::move(done));
+    return genie::fly(host, shot, win, icon, opening, own, std::move(done), genie::windowFlightMs(opening));
   }
 
   // An icon's centre x (GLOBAL) while it is on its window; INT_MIN once a folded row has moved it off.

@@ -4,6 +4,7 @@ import { attachMenuScrollbar } from './menuScrollbar.js';
 import { markSwap, motionMs } from '../motion.js';
 import { buildSelectFace } from './customSelectFace.js';
 import { wireAltPeek } from '../tip/altPeek.js';
+import { subscribe, EVENTS } from '../../eventBus/appBus.js';
 import { isTypingInFocus } from '../../utils.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 
@@ -187,8 +188,9 @@ export function enhanceSelect(selectEl, { search = false, icons = null, preview 
       trigger.focus();
     }
   };
-  const open = () => openMenu(st);
-  const close = () => closeMenu(st);
+  // Open, it gives way to a window opening over it (a hotkey's), as to a press outside.
+  const open = () => { openMenu(st); st.unwatch ??= subscribe(EVENTS.windowOpened, close, { target: document }); };
+  const close = () => { closeMenu(st); st.unwatch?.(); st.unwatch = null; };
   // The pick applies first, so the exit and the trigger's swap play under the newly picked
   // value. The raw setter keeps the wrapped one's sync for after the dispatch.
   const choose = (v) => {

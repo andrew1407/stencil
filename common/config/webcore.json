@@ -1,6 +1,6 @@
 {
   "_doc": "The webcore skin: the session-only Windows-95 look the `webcore` cheat word (logoStage.json) toggles on the browser and the desktop. `tokens` are the CSS custom properties css/webcore/tokens.css declares (the stylesheet is the source of truth; tests/config/webcore.test.js pins this copy against it) and the desktop's webcorePalette reads them over the qrc alias. `image` is the picture the word paints when no image is loaded, on an integer `cell`-px grid so the two painters agree pixel for pixel: `skyBands` top to bottom, `hill` a repeating parabola of `spanCells` lifted `ampCells` above `horizonShare`, `grass` crest to foot with a checker dither at each band edge, and every cloud a list of [dx, dy, w, h] cell blocks off its anchor. `word` is STENCIL as seven closed, locked, filled lines: each glyph one polygon on a 5×7 cell grid, laid `widthShare` wide across the sky, centred on `centerYShare` of the height. `look` is the look the word sets while it is on: its motion mode (and line drawing) and its accent preset.",
-  "look": { "motion": { "mode": "none", "drawing": false }, "accent": "grey" },
+  "look": { "motion": { "mode": "none", "drawing": "none" }, "accent": "grey" },
   "tokens": {
     "light": {
       "--wc-face": "#c0c0c0",

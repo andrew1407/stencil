@@ -10,5 +10,5 @@ export const wirePairRow = (root) => {
   enhanceSelect(select);
   const sync = () => { select.value = newGuestAccess(); };
   select.addEventListener('change', () => { setNewGuestAccess(select.value); });
-  return { populate: sync, reset: () => setNewGuestAccess(PAIR.access.default) };
+  return { populate: sync, isDefault: () => newGuestAccess() === PAIR.access.default, reset: () => setNewGuestAccess(PAIR.access.default) };
 };

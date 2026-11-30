@@ -6,7 +6,7 @@ import { hotkeys } from '../../core/settings/hotkeys.js';
 import { CHANGE, FLUSH } from '../../core/app/changes.js';
 import { settleMark } from '../motion/surface/marks.js';
 import { revealControls } from '../motion/control/revealControls.js';
-import { motionReduced } from '../motion/motionPrefs.js';
+import { arriveIdleCard } from '../motion/control/idleArrival.js';
 import { updateStencilSyncUI } from '../../core/project/fileIO.js';
 import { syncDrawToggleUI, syncDrawModeUI } from '../panel/drawToggleUI.js';
 import { updateProjectTitle } from '../projects/window/projectTitle.js';
@@ -16,9 +16,7 @@ import { HOST_OWNS } from '../../net/pair/links.js';
 import { viewerGates } from './viewerGate.js';
 import { isPairAddress } from '../../net/urlRules.js';
 
-const IDLE_ARRIVE_CLASS = 'idle-arriving';
 const NOTHING_TO_REMOVE = 'Open an image first — nothing to remove';
-const IDLE_ARRIVE_ANIMATION = 'idleCardArrive';   // css/animations/overlay/hovers.css
 const followers = new Set();
 
 // `fn(names)` runs after every sweep or flush with the areas that ran, so a surface mirroring the
@@ -69,24 +67,8 @@ const canvasGates = (app) => {
   if (idleCreate) {
     const wasShown = idleCreate.style.display !== 'none';
     idleCreate.style.display = noImage ? '' : 'none';
-    if (noImage && !wasShown && !motionReduced()) {
-      idleCreate.classList.remove(IDLE_ARRIVE_CLASS);
-      void idleCreate.offsetWidth;   // restart the keyframe on a second removal
-      idleCreate.classList.add(IDLE_ARRIVE_CLASS);
-      dropArrivalOnEnd(idleCreate);
-    }
+    if (noImage && !wasShown) arriveIdleCard(idleCreate);
   }
-};
-
-// The arrival plays once: animationend drops the class, so a re-render never replays it; a run cancelled
-// by hiding keeps it, and the next show re-arms it anyway.
-const arrivalWired = new WeakSet();
-const dropArrivalOnEnd = (wrap) => {
-  if (arrivalWired.has(wrap)) return;
-  arrivalWired.add(wrap);
-  wrap.addEventListener('animationend', (e) => {
-    if (e.animationName === IDLE_ARRIVE_ANIMATION) wrap.classList.remove(IDLE_ARRIVE_CLASS);
-  });
 };
 
 // Start/Stop stays clickable while drawing — that is how you stop. Syncing the mode toggle

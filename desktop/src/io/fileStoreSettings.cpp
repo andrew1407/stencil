@@ -89,7 +89,11 @@ namespace stencil::gui {
     s.imageFilter = o.value("imageFilter").toString(s.imageFilter);
     s.filterColor = o.value("filterColor").toString(s.filterColor);
     s.holdDrawDelay = o.value("holdDrawDelay").toInt(s.holdDrawDelay);
-    s.drawingAnimations = o.value("drawingAnimations").toBool(s.drawingAnimations);
+    {
+      const QJsonValue v = o.value("drawingAnimations");
+      const QString key = v.isBool() ? (v.toBool() ? "particles" : "none") : v.toString();
+      if (key == "particles" || key == "neon" || key == "transition" || key == "none") s.drawingAnimations = key;
+    }
     s.multiWindow = o.value("multiWindow").toBool(s.multiWindow);
     s.fsEdgeReveal = o.value("fsEdgeReveal").toBool(s.fsEdgeReveal);
     s.toolbarLayout = o.value("toolbarLayout").toString(s.toolbarLayout);

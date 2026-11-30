@@ -1,5 +1,5 @@
 // js/ui/skin/defaults.js: a reset returns to the look of the skin on — webcore still, no line drawing, Gray;
-// aqua Sliding, Blue — else the app's own; the double-click table and the Visuals reset read it as they land.
+// aqua Sliding, Transition line drawing, Blue — else the app's own (Particles); the double-click table and the Visuals reset read it as they land.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom } from '../helpers/dom.js';
@@ -28,13 +28,12 @@ test('no skin: the app\'s own defaults', () => {
 
 test('webcore: still, no line drawing, Gray', () => {
   wear('webcore');
-  assert.deepEqual(now(), { mode: 'none', drawing: false, accent: 'grey', row: 'none', drawRow: false });
+  assert.deepEqual(now(), { mode: 'none', drawing: 'none', accent: 'grey', row: 'none', drawRow: 'none' });
 });
 
-test('aqua: Sliding and Blue, the line drawing the app\'s own', () => {
+test('aqua: Sliding and Blue, the line drawing as Transition', () => {
   wear('aqua');
-  assert.deepEqual(now(), { mode: 'slide', drawing: DEFAULT_DRAWING_ANIMATIONS, accent: 'blue', row: 'slide',
-    drawRow: DEFAULT_DRAWING_ANIMATIONS });
+  assert.deepEqual(now(), { mode: 'slide', drawing: 'transition', accent: 'blue', row: 'slide', drawRow: 'transition' });
   wear(null);
   assert.equal(defaultAccent(), DEFAULT_ACCENT, 'the skin off: the app\'s own again');
 });

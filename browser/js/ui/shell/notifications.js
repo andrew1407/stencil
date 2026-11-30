@@ -1,6 +1,6 @@
 import { StencilElement, hostTag, define } from '../base.js';
 import { icon } from '../icons.js';
-import { motionMode, motionMs } from '../motion/motionPrefs.js';
+import { motionFlow, motionMs } from '../motion/motionPrefs.js';
 import { retargetDust } from '../motion/surface/tiles.js';
 import { dockAwayPoint, SURFACE_MENU_IN_MS } from '../motion/surface/motion.js';
 import { surfaceIn, surfaceOut } from '../motion/surface/surfaces.js';
@@ -60,9 +60,9 @@ const toastEdge = (toast) => {
     : null;
 };
 // Landed, a toast stays held, or its CSS entrance (notifySlideIn) replays on the spot; a show's notice has none, and its shine runs.
-const pourIn = (toast, shine) => motionMode() === 'slide' && genieIn(toast, toastEdge(toast),
+const pourIn = (toast, shine) => motionFlow() === 'slide' && genieIn(toast, toastEdge(toast),
   { ms: MENU_GENIE_MS, landed: shine ? () => toast.classList.remove(GENIE_HOLD_CLASS) : null });
-const pourOut = (toast) => motionMode() === 'slide' && genieAway(toast, toastEdge(toast), { ms: MENU_GENIE_MS });
+const pourOut = (toast) => motionFlow() === 'slide' && genieAway(toast, toastEdge(toast), { ms: MENU_GENIE_MS });
 
 // No curve override: one timing function drives travel and alpha, and the default ease-out is
 // the only shape with no tail. Near-zero stagger: at toast size a wave leaves stragglers.

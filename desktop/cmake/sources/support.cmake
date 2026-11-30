@@ -41,7 +41,8 @@ set_source_files_properties(src/support/modal/about/footer.cpp
 set(STENCIL_MODALREVEAL_SOURCES
   src/support/modal/modalReveal.cpp
   src/support/modal/modalDismiss.cpp
-  src/support/modal/ModalBackdrop.cpp)
+  src/support/modal/ModalBackdrop.cpp
+  src/support/narrow/widthSteps.cpp)
 set(STENCIL_APPTOOLTIP_SOURCES
   src/support/tip/AppTooltip.cpp
   src/support/tip/AppTooltipShow.cpp
@@ -121,7 +122,8 @@ set(STENCIL_CONTROLSWAP_SOURCES
   src/support/control/swap/controlSwap.cpp
   src/support/control/swap/controlSwapValue.cpp
   src/support/control/swap/controlSwapFilter.cpp
-  src/support/control/swap/menuCheckSwap.cpp)
+  src/support/control/swap/menuCheckSwap.cpp
+  src/support/control/swap/checkNeon.cpp)
 
 # The toggle face swap is split across two TUs defining one header's functions (the
 # frame maths and painting, then the live driver); every target that swaps a face needs
@@ -170,6 +172,7 @@ list(APPEND STENCIL_GUI_SOURCES
   src/support/menu/popupSlide.cpp
   ${STENCIL_MODALREVEAL_SOURCES}
   src/support/genie/GenieGhost.cpp
+  src/support/genie/neonPaint.cpp
   src/support/genie/stripPaint.cpp
   src/support/genie/ghostLabel.cpp
   src/support/genie/SurfaceCover.cpp

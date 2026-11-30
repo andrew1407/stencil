@@ -1,17 +1,18 @@
 import { StencilElement, hostTag, define, wireModalShell, attachSearchFilter, rowMatches } from '../base.js';
 import { visualsModalInner } from './markup.js';
 import { setVal, setRadioGroup, notify } from '../../utils.js';
-import { defaultAccent, defaultMotionMode, defaultDrawing } from '../skin/defaults.js';
+import { defaultAccent } from '../skin/defaults.js';
 import { buildAccentPicker } from '../accent/picker.js';
 import { motionModeIcon } from '../motion/icons.js';
 import { enhanceSelect } from '../control/customSelect.js';
-import { motionPrefs, motionOverridden, MOTION_EVENT, DEFAULT_MULTI_WINDOW, DEFAULT_MOTION_SPEED, DEFAULT_CONSOLE_SPEED } from '../motion/motionPrefs.js';
+import { motionPrefs, motionOverridden, MOTION_EVENT } from '../motion/motionPrefs.js';
 import { subscribe, EVENTS } from '../../eventBus/appBus.js';
 import { wireSpeedRow, wireVoiceSilenceRow, wireToolbarLookRow } from './rows.js';
 import { wireNotifyRow } from './notifyRow.js';
 import { wirePairRow } from './pairRow.js';
 import { wireFsRevealRow } from './fsRevealRow.js';
 import { clampThickness, clampPointSize } from '../../core/settings/limits.js';
+import { RESET_ASK, motionDefaults, atDefaults, wireResetState } from './resetAll.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 // ── Component: visual defaults modal ────────────────────────────
 export class StencilVisualsModal extends StencilElement {
@@ -51,7 +52,8 @@ export class StencilVisualsModal extends StencilElement {
     attachSearchFilter(search, applyFilter);
 
     const VIS_DEFAULTS = { ...constants.DEFAULT_VISUALS, holdDrawDelay: constants.HOLD_DRAW.delayMs };
-    const ownRows = [wireVoiceSilenceRow(), wireNotifyRow(app), wireFsRevealRow(overlay), wirePairRow(overlay)];   // each fills and resets itself
+    const ownRows = [wireVoiceSilenceRow(), wireNotifyRow(app), wireFsRevealRow(overlay), wirePairRow(overlay), wireToolbarLookRow(overlay)];   // each fills and resets itself
+    const syncReset = wireResetState(overlay, resetBtn, () => atDefaults(app, VIS_DEFAULTS, ownRows));
 
     // Main theme — a custom colour-swatch dropdown (./picker.js).
     const accentMount = document.getElementById('vs-accent');
@@ -94,23 +96,23 @@ export class StencilVisualsModal extends StencilElement {
 
     // ── Motion: the stroke animation, side-by-side windows, and the interface, all
     // app-wide (ui/motion/motionPrefs.js), routed through the shared setter the console uses. ──
-    const [motionMode, speed, speedValue, cSpeed, cSpeedValue] = ['vs-motion-mode', 'vs-motion-speed', 'vs-motion-speed-value', 'vs-console-speed', 'vs-console-speed-value'].map((id) => document.getElementById(id));
+    const [motionMode, drawing, speed, speedValue, cSpeed, cSpeedValue] = ['vs-motion-mode', 'vs-draw-anim', 'vs-motion-speed', 'vs-motion-speed-value', 'vs-console-speed', 'vs-console-speed-value'].map((id) => document.getElementById(id));
     const speedRow = wireSpeedRow({ range: speed, number: speedValue, key: 'speed', app });
     const consoleRow = wireSpeedRow({ range: cSpeed, number: cSpeedValue, key: 'consoleSpeed', app });
     // Enhanced HERE, with each mode's glyph (animated on hover), not by the app-wide pass
     // — data-cs-skip on the <select> keeps that pass off it, or its plain rows would win.
-    enhanceSelect(motionMode, { icons: motionModeIcon });
-    const checks = [['vs-draw-anim', 'drawing'], ['vs-multi-window', 'multiWindow']].map(([id, k]) => [document.getElementById(id), k]);
+    for (const select of [motionMode, drawing]) enhanceSelect(select, { icons: motionModeIcon });
+    const checks = [['vs-multi-window', 'multiWindow']].map(([id, k]) => [document.getElementById(id), k]);
     const syncMotion = () => {
       const m = motionPrefs();
       for (const [box, key] of checks) box.checked = m[key];
-      motionMode.value = m.mode;
+      [motionMode.value, drawing.value] = [m.mode, m.drawing];
       speedRow.paint(m.speed);
       consoleRow.paint(m.consoleSpeed);
     };
     syncMotion();
     for (const [box, key] of checks) box.addEventListener('change', () => app.settings.setMotion(key, box.checked));
-    motionMode.addEventListener('change', () => app.settings.setMotion('mode', motionMode.value));
+    for (const [select, key] of [[motionMode, 'mode'], [drawing, 'drawing']]) select.addEventListener('change', () => app.settings.setMotion(key, select.value));
     // Moved from the console (or another dialog) while this one is open.
     subscribe(MOTION_EVENT, syncMotion);
 
@@ -188,27 +190,24 @@ export class StencilVisualsModal extends StencilElement {
     }
 
     // Only what is off its default is set: the same accent flooded the page again, the same motion mode re-announced.
-    resetBtn.addEventListener('click', () => {
+    resetBtn.addEventListener('click', async () => {
+      if (!(await app.confirm(...RESET_ASK))) return;
       Object.assign(app, VIS_DEFAULTS);
       if (app.customAccent || app.accent !== defaultAccent()) app.accents.setAccent(defaultAccent());
-      const motionDefaults = [['drawing', defaultDrawing()],
-        ['multiWindow', DEFAULT_MULTI_WINDOW], ['mode', defaultMotionMode()], ['speed', DEFAULT_MOTION_SPEED],
-        ['consoleSpeed', DEFAULT_CONSOLE_SPEED]];
       const held = motionPrefs();
-      for (const [k, v] of motionDefaults) if (motionOverridden() || held[k] !== v) app.settings.setMotion(k, v);
+      for (const [k, v] of motionDefaults()) if (motionOverridden() || held[k] !== v) app.settings.setMotion(k, v);
       for (const row of ownRows) row.reset();
       setVal('line-color', app.color);
       setVal('line-thickness', app.thickness);
       setVal('point-size', app.pointSize);
       setVal('line-style', app.style);
       populate();
-      app.renderer.redraw(); app.storage.saveSoon();
+      app.renderer.redraw(); app.storage.saveSoon(); syncReset();
       notify('Visual defaults reset', 'ok');
     });
 
-    wireToolbarLookRow(overlay);
     wireModalShell(overlay, openBtn, closeBtn, {
-      onOpen: () => { populate(); search.value = ''; applyFilter(); },
+      onOpen: () => { populate(); search.value = ''; applyFilter(); syncReset(); },
       focusOnOpen: search,
     });
   }

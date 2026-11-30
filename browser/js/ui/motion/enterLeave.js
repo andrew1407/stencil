@@ -1,4 +1,4 @@
-import { dustEnabled, motionMode, motionMs, motionReduced } from './motionPrefs.js';
+import { dustEnabled, motionFlow, motionMs, motionReduced } from './motionPrefs.js';
 import { disintegrate, scrollerOf } from './disintegrate.js';
 import { flipFrom } from './flip.js';
 import { speckPainter } from './surface/painters.js';
@@ -40,7 +40,7 @@ export const LEAVING_CLASS = 'leaving';
 // Sliding and Transition have no cloud to read: a row's own slide or shrink is the whole flight, on a clock
 // long enough to be seen (css/animations/reveal/reveal.css rowSlideLeave / rowShrinkLeave, 0.34s).
 export const MODE_ROW_MS = 340;
-export const shouldRowFly = () => motionMode() === 'slide' || motionMode() === 'transition';   // rows fly whole, not as motes
+export const shouldRowFly = () => motionFlow() === 'slide' || motionFlow() === 'transition';   // rows fly whole, not as motes
 export const rowClock = (ms) => (shouldRowFly() ? Math.max(ms, MODE_ROW_MS) : ms);
 
 // `hold`: the slot stays open, in every mode, for the row arriving into it next (renderList.js inPlace).

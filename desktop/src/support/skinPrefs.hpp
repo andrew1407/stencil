@@ -25,7 +25,6 @@ namespace stencil::support {
 
   namespace detail {
     inline Skin& skinState() { static Skin s = Skin::DEFAULT; return s; }
-    inline int& skinGenerationState() { static int g = 0; return g; }
     inline std::optional<bool>& forcedDarkState() { static std::optional<bool> f; return f; }
     inline bool& skinDarkState() { static bool d = false; return d; }
     inline SkinBevel& skinBevelState() { static SkinBevel b; return b; }
@@ -39,20 +38,14 @@ namespace stencil::support {
   inline bool& skinRestored() { static bool done = false; return done; }
   inline bool isWebcore() { return skin() == Skin::WEBCORE; }
   inline bool isAqua() { return skin() == Skin::AQUA; }
-  // Bumped on every change, so a cache keyed on it forgets the other skin's art.
-  inline int skinGeneration() { return detail::skinGenerationState(); }
-  inline void setSkin(Skin s) {
-    if (detail::skinState() != s) ++detail::skinGenerationState();
-    detail::skinState() = s;
-  }
+  inline void setSkin(Skin s) { detail::skinState() = s; }
 
-  // The theme the skin's art is drawn for; pushed by MainWindow::applyTheme. It bumps the
-  // generation, so the icon cache forgets the other face (browser: setPixelIcons(on, dark)).
+  // The theme the skin's art is drawn for; pushed by MainWindow::applyTheme (browser: setPixelIcons(on, dark)).
   inline bool skinDark() { return detail::skinDarkState(); }
-  inline void setSkinDark(bool dark) {
-    if (detail::skinDarkState() != dark) ++detail::skinGenerationState();
-    detail::skinDarkState() = dark;
-  }
+  inline void setSkinDark(bool dark) { detail::skinDarkState() = dark; }
+  // Which art is worn, the skin and its theme in one number: a cache keyed on it keeps both faces, so a theme flip
+  // back finds its icons (a counter here re-rendered every icon on every flip).
+  inline int skinFace() { return int(detail::skinState()) * 2 + int(detail::skinDarkState()); }
 
   // The theme painted instead of the stored mode, until the user chooses one.
   inline std::optional<bool> forcedDark() { return detail::forcedDarkState(); }

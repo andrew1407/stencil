@@ -16,11 +16,14 @@ const easeOutSine = (t) => Math.sin((t * Math.PI) / 2);
 const BOUNDS_PAD_PX = 4;
 
 // Paints the warp at progress `p` onto `ctx` (CSS px; the context carries the device scale).
-export function paintGenie(ctx, shot, win, icon, side, p) {
+const clear = (ctx) => {
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.restore();
+};
+export function paintGenie(ctx, shot, win, icon, side, p) {
+  clear(ctx);
   const sw = shot.width, sh = shot.height;
   for (const { target: t, source: s } of genieWarp(win, icon, side, p)) {
     if (!(t.width > 0 && t.height > 0)) continue;
@@ -42,19 +45,20 @@ export const followDrift = (follow) => {
 };
 
 // `win` and `icon` are client rects; `opening` plays it out of the icon. `done` runs once, as it
-// lands or is cancelled. Returns `cancel()`.
-export function playGenie(shot, win, target, { opening, ms, zIndex = 100005, done, clip = null, follow = null } = {}) {
+// lands or is cancelled. `painter` ({ pad, paint }) draws each frame in place of the warp. Returns `cancel()`.
+export function playGenie(shot, win, target, { opening, ms, zIndex = 100005, done, clip = null, follow = null, painter = null } = {}) {
   const icon = genieSink(target);
   const doc = globalThis.document;
+  const pad = painter?.pad ?? BOUNDS_PAD_PX;
   const canvas = doc.createElement('canvas');
   const dpr = globalThis.devicePixelRatio || 1;
   // Only as big as the flight (inside the viewport): a page-sized canvas cleared and composited on
   // every frame is what made a large window's flight stutter.
   const vw = globalThis.innerWidth, vh = globalThis.innerHeight;
-  const left = Math.max(0, Math.floor(Math.min(win.left, icon.left) - BOUNDS_PAD_PX));
-  const top = Math.max(0, Math.floor(Math.min(win.top, icon.top) - BOUNDS_PAD_PX));
-  const right = Math.min(vw, Math.ceil(Math.max(win.left + win.width, icon.left + icon.width) + BOUNDS_PAD_PX));
-  const bottom = Math.min(vh, Math.ceil(Math.max(win.top + win.height, icon.top + icon.height) + BOUNDS_PAD_PX));
+  const left = Math.max(0, Math.floor(Math.min(win.left, icon.left) - pad));
+  const top = Math.max(0, Math.floor(Math.min(win.top, icon.top) - pad));
+  const right = Math.min(vw, Math.ceil(Math.max(win.left + win.width, icon.left + icon.width) + pad));
+  const bottom = Math.min(vh, Math.ceil(Math.max(win.top + win.height, icon.top + icon.height) + pad));
   const w = Math.max(1, right - left), h = Math.max(1, bottom - top);
   canvas.className = GENIE_CANVAS_CLASS;
   canvas.setAttribute('aria-hidden', 'true');
@@ -76,7 +80,9 @@ export function playGenie(shot, win, target, { opening, ms, zIndex = 100005, don
   const side = genieFlowSide(win, icon);
   const progressAt = (t) => (opening ? 1 - easeOutSine(t) : easeInOutSine(t));
   const drift = followDrift(follow);
-  paintGenie(ctx, shot, win, icon, side, progressAt(0));
+  const paint = painter ? (p) => { clear(ctx); painter.paint(ctx, shot, win, icon, side, p); }
+    : (p) => paintGenie(ctx, shot, win, icon, side, p);
+  paint(progressAt(0));
 
   let frame = 0;
   let over = false;
@@ -91,7 +97,7 @@ export function playGenie(shot, win, target, { opening, ms, zIndex = 100005, don
   const step = (now) => {
     const t = Math.min(1, Math.max(0, (now - t0) / Math.max(1, ms)));
     canvas.style.transform = drift();
-    paintGenie(ctx, shot, win, icon, side, progressAt(t));
+    paint(progressAt(t));
     if (t >= 1) finish();
     else frame = globalThis.requestAnimationFrame(step);
   };

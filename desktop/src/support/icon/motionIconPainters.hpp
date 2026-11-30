@@ -31,6 +31,37 @@ namespace stencil::support::mmpaint {
     p.drawLine(QPointF(8.2, 14.4), QPointF(14.2, 14.4));
   }
 
+  // `path` drawn from its start to `k` (0..1) of its length.
+  inline void drawPartial(QPainter& p, const QPainterPath& path, double k) {
+    if (k <= 0.01) return;
+    if (k >= 0.999) { p.drawPath(path); return; }
+    QPainterPath part(path.pointAtPercent(0));
+    const int n = 32;
+    for (int i = 1; i <= n; i++) part.lineTo(path.pointAtPercent(k * i / n));
+    p.drawPath(part);
+  }
+  // Neon: three beams shot from the corner (browser mmBeam, the first half), then the frame they hit lights round
+  // from its corner (mmFrame, from 35%) with one flicker near its end (browser icons.js neon).
+  inline void paintNeon(QPainter& p, const QColor&, double t) {
+    const QPointF from(2.5, 13.5);
+    const double kb = mmEaseOut(std::clamp(t / 0.5, 0.0, 1.0));
+    const QPointF ends[] = {{6, 10}, {13.5, 10}, {6, 2.5}};
+    const QPen pen = p.pen();
+    for (int i = 0; i < 3; i++) {
+      QPen thin = pen;
+      if (i > 0) thin.setWidthF(1.0);
+      p.setPen(thin);
+      if (kb > 0.01) p.drawLine(from, from + (ends[i] - from) * kb);
+    }
+    p.setPen(pen);
+    const double kf = mmEaseOut(std::clamp((t - 0.35) / 0.65, 0.0, 1.0));
+    const double flicker = t > 0.8 && t < 0.88 ? 0.5 : 1.0;
+    p.setOpacity(t >= 1.0 ? 1.0 : (0.4 + 0.6 * kf) * flicker);
+    QPainterPath frame;
+    frame.addRoundedRect(QRectF(6, 2.5, 7.5, 7.5), 1.6, 1.6);
+    drawPartial(p, frame, t >= 1.0 ? 1.0 : kf);
+  }
+
   // Transition: the arrow (browser mmShaft / mmHead), what Sliding wore before the genie.
   inline void paintTransition(QPainter& p, const QColor&, double t) {
     // Browser mmShaft (stroke-dashoffset 9.9 → 0) over the first 35%; mmHead over the last third.

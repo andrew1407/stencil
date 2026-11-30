@@ -39,8 +39,11 @@ const toggleSkin = async (effect, app, { scene = true, toast = true } = {}) => {
   if (!skin.active()) {
     for (const other of Object.values(SKIN)) if (other !== skin && other.active()) await other.toggle(app, undefined, { scene: false });
   }
+  // Off, the notice comes while the skin's own motion is still in force: once the look is given back it would play
+  // the user's (a Neon pour over a still skin's goodbye; user report).
+  if (toast && skin.active()) notify(skin.offToast, 'ok', { shine: true });
   const on = await skin.toggle(app, undefined, { scene });
-  if (toast) notify(on ? TOAST_TEXT : skin.offToast, 'ok', { shine: true });
+  if (toast && on) notify(TOAST_TEXT, 'ok', { shine: true });
   return on;
 };
 

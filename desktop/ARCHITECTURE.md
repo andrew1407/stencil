@@ -379,6 +379,12 @@ classDiagram
 - **The chat's placement.** The central widget is an inner `QMainWindow`, the editor shell
   (`MainWindow::editor`), whose `saveState` is `Settings::windowState`. `ChatDock` is the outer
   window's only dock, so it runs the full window edge; `DockChrome::dockChatTo` places it.
+- **Narrow windows.** `NarrowLayout` (`app/narrow/`) reads the window's width on every resize into the
+  browser's `responsive.css` steps (`support/narrow/widthSteps.hpp`: ≤960, ≤680, ≤460), worn as the window's
+  `narrow960`/`narrow680`/`narrow460` flags that `qss/app/narrow.qss` selects on. Under 960 the points panel
+  docks at the editor's bottom and folds to its header, under 680 an open chat floats as a centred modal over
+  a backdrop, and widening gives back the side, width and dock each had; fullscreen and the saved dock layout
+  count as wide. A dialog takes its host's flags as it polishes, and `installModalFit` caps it as it shows.
 - **A logo show.** Holding the header mark, or typing a show's name, reaches `LogoStage`
   (`app/logo/`), a full-window child; `logoStage.json` is the table a show resolves from. Shows
   are exclusive, and while up the stage filters `qApp` with Escape the way out. The pink show runs

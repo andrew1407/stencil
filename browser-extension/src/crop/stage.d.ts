@@ -16,5 +16,6 @@ export interface CropStage {
 }
 
 export declare function createCropStage(
-  opts: { state: CropState; aspect: () => number },
+  /** `onCrop` runs after every overlay layout, to redraw the size read-out. */
+  opts: { state: CropState; aspect: () => number; onCrop?: () => void },
 ): CropStage;

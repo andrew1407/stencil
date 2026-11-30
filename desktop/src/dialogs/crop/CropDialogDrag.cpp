@@ -103,10 +103,7 @@ namespace stencil::gui {
     if (initial.width <= 0) preview->setAlbum(album);
     chrome.body->addWidget(preview, 1);   // the stretch: a resized window re-fits the picture
 
-    auto* dims = new QLabel(this);
-    dims->setObjectName(QStringLiteral("cropDims"));
-    dims->setAlignment(Qt::AlignCenter);
-    chrome.body->addWidget(dims);
+    chrome.body->addWidget(buildSizeRow());
 
     QHBoxLayout* footer = addModalFooter(
         chrome, tr("Drag to move · drag a corner to resize (aspect locked to the page)."));
@@ -135,12 +132,8 @@ namespace stencil::gui {
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
     connect(applyBtn, &QPushButton::clicked, this, &QDialog::accept);
 
-    auto refresh = [this, dims] {
-      const core::CropRect r = preview->cropRect();
-      dims->setText(QString("%1 × %2 px · %3")
-                        .arg(qRound(r.width))
-                        .arg(qRound(r.height))
-                        .arg(preview->getAlbum() ? tr("Album (landscape)") : tr("Portrait")));
+    auto refresh = [this] {
+      syncSize();
       orientationBtn->setText(preview->getAlbum() ? tr("Album") : tr("Portrait"));
     };
     connect(preview, &CropPreview::cropChanged, this, refresh);

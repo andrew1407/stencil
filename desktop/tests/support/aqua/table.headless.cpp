@@ -112,9 +112,9 @@ int main(int argc, char** argv) {
     buildAquaStylesheet(false, "blue");
     check(aquaPalette(false).bgPage.name() == "#2c63bf" && aquaPalette(false).accent.name() == "#2563eb", "the light palette");
     check(aquaPalette(true).inputBg.name() == "#1e2024", "the graphite palette");
-    const int gen = skinGeneration();
+    const int face = skinFace();
     setSkin(Skin::AQUA);
-    check(isAqua() && !isWebcore() && skinGeneration() == gen + 1, "the aqua skin is its own state");
+    check(isAqua() && !isWebcore() && skinFace() != face, "the aqua skin is its own state");
     setSkin(Skin::DEFAULT);
   }
 

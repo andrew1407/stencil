@@ -606,7 +606,7 @@ jobs:
           node-version: '26'
       - name: Run guard tests
         if: needs.changes.outputs.guard == 'true'
-        run: node --test .claude/hooks/guard.test.mjs .claude/hooks/guard/*.test.mjs
+        run: node --test .claude/hooks/guard.test.mjs .claude/hooks/guard/*.test.mjs .claude/hooks/guard/bash/*.test.mjs
       - name: Run tools tests (doc paths resolve, twins in step, caps held)
         run: node --test tools/*.test.mjs tools/repo/*.test.mjs
 

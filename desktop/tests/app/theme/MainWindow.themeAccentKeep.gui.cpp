@@ -10,6 +10,25 @@ class MainWindowGuiTest : public QObject {
 
   // What is NOT an outside press: the logo itself (a sticky popover cycles the accent
   // under it), a press inside the box, and a press in a dialog the popover opened.
+  // A click on a hovered logo cycles the accent under a theme wipe: the mark it paints stays up through the wipe
+  // and after, though the wipe covers it for a while (user report: it vanished and never came back).
+  void theLogoStaysThroughAnAccentWipe() {
+    const auto motion = withMotion();
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    QVERIFY(showWithPicture(win));
+    QWidget* fx = win.tools.logoFx;
+    QVERIFY(fx);
+    QEvent enter(QEvent::Enter);
+    QApplication::sendEvent(win.tools.logoBtn, &enter);
+    QTRY_VERIFY(fx->isVisible());
+    win.parts.theme.cycleAccentPreset();
+    QVERIFY2(win.painted.swapping(), "the accent swap runs its wipe");
+    for (int i = 0; i < 12; ++i) {
+      QTest::qWait(60);
+      QVERIFY2(fx->isVisible(), qPrintable(QStringLiteral("the logo's mark gone %1 ms in").arg((i + 1) * 60)));
+    }
+  }
+
   void accentPopoverKeepsOpenInsideAndOnItsLogo() {
     MainWindow win(nullptr, /*restoreLast=*/false);
     QVERIFY(showWithPicture(win));

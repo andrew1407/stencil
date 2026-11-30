@@ -117,12 +117,14 @@ test('every switch is in the Visuals modal and on the console facade', async () 
   assert.match(markup, /<div class="vs-section">Motion<\/div>/);
   for (const id of ['vs-draw-anim', 'vs-multi-window', 'vs-motion-mode', 'vs-motion-speed', 'vs-console-speed']) assert.match(markup, new RegExp(`id="${id}"`));
   assert.doesNotMatch(markup, /vs-modal-backdrop|Dim and blur/, 'Multiple windows alone decides the backdrop');
-  // The checkboxes are one table — id ↔ motionPrefs key — read on open, written on change.
+  // The controls are read on open and written on change: the drawing style and the mode are selects, Multiple windows a box.
   setMotionPrefs({ mode: 'water', drawing: false });
   const { calls, overlay } = await mountVisuals(doc, MOTION_MODES);
   overlay.__stencilModal.open();
   const $ = (id) => doc.getElementById(id);
-  assert.deepEqual([$('vs-draw-anim').checked, $('vs-motion-mode').value], [false, 'water']);
+  assert.deepEqual([$('vs-draw-anim').value, $('vs-motion-mode').value], ['none', 'water'], 'a stored false reads as None');
+  $('vs-draw-anim').value = 'neon';
+  $('vs-draw-anim').dispatch('change');
   $('vs-multi-window').checked = true;
   $('vs-multi-window').dispatch('change');
   $('vs-motion-mode').value = 'fire';
@@ -136,16 +138,18 @@ test('every switch is in the Visuals modal and on the console facade', async () 
   $('vs-motion-speed-value').value = '0.5';
   $('vs-motion-speed-value').dispatch('change');
   assert.equal($('vs-motion-speed').value, '0.5');
-  assert.deepEqual(calls, [['multiWindow', true], ['mode', 'fire'], ['speed', '0.8'], ['speed', '0.5']]);
+  assert.deepEqual(calls, [['drawing', 'neon'], ['multiWindow', true], ['mode', 'fire'], ['speed', '0.8'], ['speed', '0.5']]);
   // Reset All restores every one of them along with the colours, from the same table.
   // Only what is off its default: the stub took none of the picks above, so the stored water and drawing-off remain.
   calls.length = 0;
   $('vs-reset').dispatch('click');
-  assert.deepEqual(calls, [['drawing', true], ['mode', 'particles']]);
+  await new Promise(setImmediate);   // past the confirm
+  assert.deepEqual(calls, [['drawing', 'particles'], ['mode', 'particles']]);
   // At its defaults already, a reset sets nothing (the same mode re-announced, the same accent flooded again).
-  setMotionPrefs({ mode: 'particles', drawing: true });
+  setMotionPrefs({ mode: 'particles', drawing: 'particles' });
   calls.length = 0;
   $('vs-reset').dispatch('click');
+  await new Promise(setImmediate);   // past the confirm
   assert.deepEqual(calls, []);
   // The facade's settings namespace goes through the ONE setter.
   const { createSettingsFacade } = await import('../../../js/console/settingsFacade.js');
@@ -162,5 +166,11 @@ test('every switch is in the Visuals modal and on the console facade', async () 
   const mirror = doc.register('vs-motion-mode', createStubElement('select'));
   assert.equal(controller.setMotion('mode', ' Fire ').mode, 'fire');
   assert.equal(mirror.value, 'fire', 'settingMirrors paints the select');
+  assert.throws(() => controller.setMotion('drawing', 'sparkles'), /Unknown drawing animation/);
+  const drawMirror = doc.register('vs-draw-anim', createStubElement('select'));
+  assert.equal(controller.setMotion('drawing', ' Neon ').drawing, 'neon');
+  assert.equal(drawMirror.value, 'neon');
+  assert.equal(controller.setMotion('drawing', false).drawing, 'none', 'the old switch: off is None');
+  assert.equal(controller.setMotion('drawing', true).drawing, 'particles', 'and on is the default');
   setMotionPrefs({ mode: 'particles', drawing: true });
 });

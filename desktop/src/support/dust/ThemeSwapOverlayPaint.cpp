@@ -1,6 +1,9 @@
 #include "ThemeSwapOverlay.hpp"
 #include "../genie/GenieGhost.hpp"   // genie::OPEN_MS, genie::outline
+#include "../genie/neonFrame.hpp"
+#include "../genie/neonPaint.hpp"
 #include "../vsync/FramePulse.hpp"
+#include "../vsync/PaintCost.hpp"
 
 namespace stencil::gui {
 
@@ -19,6 +22,11 @@ namespace stencil::gui {
   // Call AFTER the restyle, so the new palette is what shows through.
   void ThemeSwapOverlay::start() {
     setGeometry(parentWidget()->rect());
+    // The restyle has run; its relayouts are flushed so the photograph is the window as it now stands.
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::PolishRequest);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+    fresh = parentWidget()->grab();
+    setOpaque(!fresh.isNull());
     raise();
     show();
     const QPointF c = origin.x() >= 0 ? QPointF(origin) : QRectF(rect()).center();
@@ -32,11 +40,18 @@ namespace stencil::gui {
     const double scale = support::motionScale();
     auto* tick = new support::FrameTicker(this, [this, total, scale] {
       timeMs = std::min(double(total), clock.nsecsElapsed() / 1e6 / scale);
+      if (timeMs >= wipeMs() && !fresh.isNull()) { fresh = QPixmap(); setOpaque(false); }
       // The WHOLE overlay repaints each frame: widgets UNDERNEATH repaint after the restyle and would
       // surface through a ring-only repaint. A clipped pixmap blit is cheap; a per-frame PATH clip is not.
       update();
       if (timeMs >= total) deleteLater();
     });
+    // Neon repaints the whole window a frame: half rate once its paints outrun the frame (vsync/PaintCost.hpp).
+    if (shape == Shape::NEON) {
+      neonAccent = support::particleAccent();
+      neonBuffers = std::make_shared<support::genie::light::Buffers>();
+      new support::PaintCost(window(), this);
+    }
     tick->start();
   }
 
@@ -47,8 +62,14 @@ namespace stencil::gui {
     // over the whole window and stuttered; region clipping is spans. Antialiasing off.
     const QPoint c = origin.x() >= 0 ? origin : rect().center();
     if (timeMs < wipeMs()) {
-      p.setClipRegion(QRegion(rect()).subtracted(holeAt(std::min(1.0, timeMs / wipeMs()), c)));
+      const QRegion hole = holeAt(std::min(1.0, timeMs / wipeMs()), c);
+      if (!fresh.isNull()) {
+        p.setClipRegion(hole);
+        p.drawPixmap(0, 0, fresh);
+      }
+      p.setClipRegion(QRegion(rect()).subtracted(hole));
       p.drawPixmap(0, 0, snap);
+      if (shape == Shape::NEON) { p.setClipping(false); paintNeonFront(p, QPointF(c), timeMs / wipeMs()); }
     }
     if (!dust) return;
     // Clip inside the circle. Grains are ~5px discs blitted from the sprite cache (dustKit.hpp MoteSprites).
@@ -69,11 +90,26 @@ namespace stencil::gui {
     p.setOpacity(1.0);
   }
 
-  int ThemeSwapOverlay::wipeMs() const { return shape == Shape::GENIE ? support::genie::OPEN_MS : swapMs(); }
+  // Opaque, Qt paints nothing under the overlay; see-through, the live window shows wherever it leaves bare.
+  void ThemeSwapOverlay::setOpaque(bool on) {
+    setAttribute(Qt::WA_TranslucentBackground, !on);
+    setAttribute(Qt::WA_OpaquePaintEvent, on);
+    setAttribute(Qt::WA_NoSystemBackground, true);
+    update();
+  }
+
+  int ThemeSwapOverlay::wipeMs() const {
+    if (shape == Shape::NEON) return support::genie::windowFlightMs(true);
+    return shape == Shape::GENIE ? support::genie::OPEN_MS : swapMs();
+  }
 
   // Where the new palette shows at wipe-time `t` (0..1); a torn polygon still clips as cheap spans.
   QRegion ThemeSwapOverlay::holeAt(double t, const QPoint& c) const {
     if (shape == Shape::WIPE) return QRegion(0, 0, qRound(width() * swapEase(t)), height());
+    if (shape == Shape::NEON) {   // lit from the left, or from the top when taller than wide (browser neonSwapSide)
+      const double lit = support::genie::neonLit(t);
+      return height() > width() ? QRegion(0, 0, width(), qRound(height() * lit)) : QRegion(0, 0, qRound(width() * lit), height());
+    }
     if (shape == Shape::GENIE) {
       // A theme change pours out of the control through the nearest edge; an accent change comes down from the
       // whole top edge to the bottom. On the window flight's out-sine (browser themeSwapShape.js swapGeniePolygon).
@@ -98,11 +134,24 @@ namespace stencil::gui {
     return QRegion(front);
   }
 
+  // Browser twin: motion/genie/neonSwap.js paintNeonSwap — the window's Neon opening, shot from `c` (the control that
+  // made the change) and lit from the left (the top when taller than wide), with no picture of its own: the new
+  // palette shows through the hole behind the seam. The frame sits 4 px inside.
+  void ThemeSwapOverlay::paintNeonFront(QPainter& p, const QPointF& c, double t) const {
+    const QRectF win = QRectF(rect()).adjusted(4, 4, -4, -4);
+    const QRectF icon(c.x() - 1, c.y() - 1, 2, 2);
+    const auto side = height() > width() ? support::genie::Side::UP : support::genie::Side::LEFT;
+    if (!neonBuffers) return;
+    support::genie::paintNeon(p, QPixmap(), win, icon, side, 1.0 - std::min(1.0, t), support::genie::neonLook(neonAccent),
+                              *neonBuffers);
+  }
+
   ThemeSwapOverlay::ThemeSwapOverlay(QWidget* host,
                                      const QPixmap& snap) : QWidget(host), snap(snap) {
     setObjectName(OBJECT_NAME);   // findable without a Q_OBJECT (this class stays MOC-free)
-    const support::MotionMode mode = support::motionMode();
-    shape = mode == support::MotionMode::TRANSITION ? Shape::WIPE : mode == support::MotionMode::SLIDE ? Shape::GENIE : Shape::RING;
+    const support::MotionMode mode = support::motionFlow();
+    shape = support::isNeonMotion() ? Shape::NEON : mode == support::MotionMode::TRANSITION ? Shape::WIPE
+          : mode == support::MotionMode::SLIDE ? Shape::GENIE : Shape::RING;
     // Click-through: the wipe is decoration and must never eat input.
     setAttribute(Qt::WA_TransparentForMouseEvents, true);
     setAttribute(Qt::WA_NoSystemBackground, true);

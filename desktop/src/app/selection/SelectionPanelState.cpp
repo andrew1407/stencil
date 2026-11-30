@@ -4,6 +4,8 @@
 #include "iconSet.hpp"
 #include "../../support/theme/themeTokens.hpp"
 #include <QKeyEvent>
+#include <QLayout>
+#include <QStyle>
 #include <QLabel>
 #include <QPalette>
 #include <QTableWidget>
@@ -31,6 +33,7 @@ namespace stencil::gui {
     // Back at 0° (›): the last spin ended with the panel hidden.
     if (collapseBtn) collapseBtn->setIcon(themedIcon("chevron-right", iconColor, TOGGLE_GLYPH));
     this->iconColor = iconColor;
+    if (chevronRest != 0) spinCollapseChevron(chevronRest, chevronRest, 0);
     this->binColor = binColor.isValid() ? binColor : iconColor;
     // Both tabs' rows, built before a skin switch as often as after it.
     for (QTableWidget* table : {points, lines})
@@ -64,7 +67,16 @@ namespace stencil::gui {
 
   void SelectionPanel::showEvent(QShowEvent* event) {
     QDockWidget::showEvent(event);
-    spinCollapseChevron(0, 0, 0);
+    spinCollapseChevron(chevronRest, chevronRest, 0);
+  }
+
+  void SelectionPanel::setFoldedHeader(bool on) {
+    QWidget* title = titleBarWidget();
+    if (!title || property("panelFolded").toBool() == on) return;
+    setProperty("panelFolded", on ? QVariant(true) : QVariant());
+    if (QLayout* row = title->layout()) row->setContentsMargins(12, 10, 12, on ? 10 : 0);
+    title->style()->unpolish(title);
+    title->style()->polish(title);
   }
 
   void SelectionPanel::setToggleHint(const QString& hint) {
