@@ -17,8 +17,10 @@ namespace stencil::gui {
     Q_OBJECT
    public:
     static constexpr int MARGIN = 10;   // paint room around the button (ring + glow)
+    static constexpr int NEON_MARGIN = 50;   // the retrowave mark's 16px drop-shadow, a 16px sigma
     static constexpr int PULSE_MS = 1200;   // one breath per loop (browser logoPulse)
     static constexpr int SPIN_MS = 8000;    // one ray revolution (browser logoRaysSpin)
+    static constexpr int RISE_MS = 200;     // retrowave's hover transition (backdrop.css .app-logo)
     LogoHoverFx(QToolButton* logo, std::function<QPixmap()> makePixmap,
                 std::function<QColor()> accent);
 
@@ -56,6 +58,9 @@ namespace stencil::gui {
     QPixmap pm;      // the mark at the CURRENT accent (cached per hover / theme change)
     qreal beat = 0.0;
     qreal angle = 0.0;
+    QVariantAnimation* riseAnim = nullptr;   // retrowave's 0.2s ease-out into the lit hover and back out of it
+    qreal rise = 0.0;
+    void riseTo(qreal to);
     bool hovering = false;   // true from start() to stop(), whether or not the loop runs
   };
 

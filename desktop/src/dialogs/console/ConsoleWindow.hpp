@@ -16,6 +16,8 @@ class QPlainTextEdit;
 
 namespace stencil::support { class TypewriterReveal; }
 
+class QPaintEvent;
+
 namespace stencil::gui {
 
   class ConsoleWindow : public QDialog {
@@ -55,6 +57,8 @@ namespace stencil::gui {
 
    protected:
     bool eventFilter(QObject* o, QEvent* e) override;
+    void paintBlockCaret(QPaintEvent* e);
+    bool paintingPrompt = false;   // the prompt's own paint, sent from the block caret's
 
    private:
     void applyEffect(support::ConsoleEffect effect);

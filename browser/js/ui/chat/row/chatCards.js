@@ -113,9 +113,8 @@ export const chatAskCard = (ask, { onSubmit, previews = [] } = {}) => {
     const pic = byIndex.get(i);
     if (pic) {
       const img = document.createElement('img');
-      img.className = 'chat-ask-thumb';
-      img.src = pic;
-      img.alt = '';
+      Object.assign(img, { className: 'chat-ask-thumb', src: pic, alt: '' });
+      wireThumbPreview(img, opt.label);   // hovered, the option's picture larger, as every chat picture
       row.appendChild(img);
     }
     const label = document.createElement('span');

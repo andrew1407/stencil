@@ -1,7 +1,7 @@
 // Assistant transcript widgets: the message rows, the pending chips and the thumbnail magnifier, DOM-injected
 // so `node --test` drives them with a stub. Browser twin: browser/js/ui/chat/composer/chatThumbPreview.js for the
 // magnifier, ui/chat/row/ for the rows.
-import { leaveThenRemove } from '../motion.js';
+import { leaveThenRemove, motionMode, rectCenter, surfaceOut, tipFallbackOut, tipIn, TIP_DUST_OUT_MS, TIP_SHRINK_MS } from '../motion.js';
 import { setTip } from '../tip/tip.js';
 
 // Attach-failure cards clear themselves after this long; everything else waits for the ×.
@@ -39,14 +39,27 @@ export const makeDismissible = (el, { doc, autoMs = 0, timer = setTimeout, onDis
 // regions scroll and would clip it. Mirror of the browser's chat/composer/chatThumbPreview.js.
 let openPreview = null;
 let placeOpen = null;   // re-places the open preview where its thumbnail stands
-export const hideThumbPreview = () => { openPreview?.remove?.(); openPreview = null; placeOpen = null; };
-// Alt HELD doubles the glance; pressed or released mid-hover it re-places itself.
+let homeOpen = null;    // the open preview's thumbnail centre, null until it is placed
+// It comes and goes as a tip does, out of and back into its thumbnail: the dust, Sliding's and Neon's pour,
+// Transition's grow and shrink. Transition shrinks the box itself, so it stays until the shrink has run.
+const SHRINK_HOLD_MS = TIP_SHRINK_MS + 20;
+export const hideThumbPreview = () => {
+  const box = openPreview, home = homeOpen?.();
+  openPreview = null; placeOpen = null; homeOpen = null;
+  if (!box) return;
+  const played = !!home && (surfaceOut(box, home, { ms: TIP_DUST_OUT_MS }) || tipFallbackOut(box, home));
+  if (played && motionMode() === 'transition') setTimeout(() => box.remove?.(), SHRINK_HOLD_MS);
+  else box.remove?.();
+};
+// Alt HELD doubles the glance; pressed or released mid-hover it re-places itself and plays its entrance again.
 const altPreview = (on) => {
-  if (!openPreview?.classList) return;
+  if (!openPreview?.classList || openPreview.classList.contains('chat-thumb-preview-xl') === on) return;
   openPreview.classList.toggle('chat-thumb-preview-xl', on);
   placeOpen?.();
+  const home = homeOpen?.();
+  if (home) tipIn(openPreview, home);
 };
-globalThis.addEventListener?.('keydown', (e) => { if (e.key === 'Alt') altPreview(true); });
+globalThis.addEventListener?.('keydown', (e) => { if (e.key === 'Alt' && !e.repeat) altPreview(true); });
 globalThis.addEventListener?.('keyup', (e) => { if (e.key === 'Alt') altPreview(false); });
 export const wireThumbPreview = (img, { doc = globalThis.document, caption = '', src } = {}) => {
   if (!img?.addEventListener || !doc?.createElement) return;
@@ -83,8 +96,16 @@ export const wireThumbPreview = (img, { doc = globalThis.document, caption = '',
       box.style.top = `${Math.round(Math.max(8, top))}px`;
       box.classList.add('chat-thumb-preview-in');
     };
+    let placed = false;
+    const firstPlace = () => {
+      place();
+      if (openPreview !== box || placed) return;
+      placed = true;
+      homeOpen = () => rectCenter(img);
+      tipIn(box, homeOpen());
+    };
     placeOpen = place;
-    if (big.complete) place(); else big.addEventListener('load', place, { once: true });
+    if (big.complete) firstPlace(); else big.addEventListener('load', firstPlace, { once: true });
   };
   img.addEventListener('mouseenter', show);
   img.addEventListener('mouseleave', hideThumbPreview);

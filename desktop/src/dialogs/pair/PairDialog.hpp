@@ -189,8 +189,8 @@ namespace stencil::gui {
     Hooks h;
     ModalChrome chrome;
     QTabWidget* tabs = nullptr;
-    QLabel* statusLabel = nullptr;
-    QLabel* verifyLabel = nullptr;
+    QWidget* statusBand = nullptr;   // the status row, up only while a pairing is under way or has just ended
+    QLabel *statusLabel = nullptr, *verifyLabel = nullptr;
     struct PeerRow { Peer peer; QFrame* row = nullptr; QComboBox* access = nullptr; };
     QWidget* guestSection = nullptr;
     FoldSection* guestFold = nullptr;

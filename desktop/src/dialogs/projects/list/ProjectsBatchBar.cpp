@@ -105,7 +105,7 @@ namespace stencil::gui {
     // Browser icons.js setSelectAllFace.
     const bool all = allFilteredChecked();
     selectAllBtn->setText(all ? tr("Deselect all") : tr("Select all"));
-    selectAllBtn->setIcon(labelIcon(all ? "x" : "check", QColor("#ffffff"), 13));
+    selectAllBtn->setIcon(labelIcon(all ? "x" : "check", modalCtaInk(), 13));
   }
 
   // Over the CURRENT filtered view; deselect clears the WHOLE selection.

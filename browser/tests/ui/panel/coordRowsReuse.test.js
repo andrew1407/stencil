@@ -1,6 +1,6 @@
 // Re-listing the line the points table already shows (js/ui/panel/coordRows.js): the rows are
-// kept and rewritten, rows are added or dropped at the end, and the table that results is the one a
-// fresh build of the same points gives — an open cell editor cleared, a row mid-exit rebuilt.
+// kept and rewritten, newest first rows are added or dropped at the top, and the table that results is
+// the one a fresh build of the same points gives — an open cell editor cleared, a row mid-exit rebuilt.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMenuDom } from '../../helpers/menuDom.js';
@@ -29,17 +29,19 @@ test('a re-list keeps the rows and ends exactly as a fresh build of the new poin
   const points = [{ x: 1, y: 2 }, { x: 30, y: 40 }, { x: 55, y: 66 }];
   const t = tableOn(points, { focusedPtIdx: 1 });
   t.table.update(points, 0);
-  const first = t.body.children[0];
+  const before = [...t.body.children];
   points[0].x = 90;
   points.push({ x: 12, y: 13 });
   t.app.focusedPtIdx = 3;
   t.table.update(points, 0);
-  assert.equal(t.body.children[0], first, 'the row is kept');
+  assert.deepEqual(t.body.children.slice(1), before, 'the rows are kept, the new point a new row on top');
   assert.deepEqual(shown(t.body), fresh(points, { focusedPtIdx: 3 }));
+  const bottom = t.body.children.slice(2);
   points.splice(1, 2);
   t.app.focusedPtIdx = -1;
   t.table.update(points, 0);
-  assert.deepEqual(shown(t.body), fresh(points), 'rows dropped at the end, the rest renumbered');
+  assert.deepEqual(t.body.children, bottom, 'rows dropped from the top, the bottom rows kept');
+  assert.deepEqual(shown(t.body), fresh(points), 'the kept rows renumbered');
   assert.equal(t.body.children.length, 2);
 });
 

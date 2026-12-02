@@ -24,7 +24,7 @@ test('with `follow`, the canvas translates by the element\'s drift on every fram
   const canvas = globalThis.document.body.children.at(-1);
   assert.equal(canvas.tagName, 'CANVAS');
   frames.shift()(100);
-  assert.equal(canvas.style.transform, '', 'still, while the frame stands');
+  assert.equal(canvas.style.transform ?? '', '', 'still, while the frame stands: nothing is written');
   frameTop = 465;   // the toolbar above re-wrapped: the frame moved 65px down
   frames.shift()(200);
   assert.equal(canvas.style.transform, 'translate(0px, 65px)', 'the flight follows the frame');
@@ -37,4 +37,21 @@ test('with `follow`, the canvas translates by the element\'s drift on every fram
   frameTop = 500;
   frames.shift()(100);
   assert.equal(plain.style.transform ?? '', '', 'a flight with nothing to follow stays where it was laid');
+});
+
+test('each frame reads the followed box and the live clip before it writes either style', () => {
+  const log = [];
+  let frameTop = 400;
+  const frame = { getBoundingClientRect: () => { log.push('read follow'); return box(0, frameTop, 700, 300); } };
+  const clip = { getBoundingClientRect: () => { log.push('read clip'); return box(0, frameTop, 700, 300); } };
+  frames.length = 0;
+  playGenie({ width: 100, height: 100 }, box(10, 410, 680, 280), box(300, 698, 80, 2),
+    { opening: true, ms: 500, follow: frame, clip });
+  const canvas = globalThis.document.body.children.at(-1);
+  const style = canvas.style;
+  canvas.style = new Proxy(style, { set: (t, k, v) => { if (k === 'transform' || k === 'clipPath') log.push(`write ${k}`); t[k] = v; return true; } });
+  frameTop = 465;
+  log.length = 0;
+  frames.shift()(100);
+  assert.deepEqual(log, ['read follow', 'read clip', 'write transform', 'write clipPath']);
 });

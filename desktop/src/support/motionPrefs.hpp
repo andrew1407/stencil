@@ -173,6 +173,7 @@ namespace stencil::support {
   // A logo show is ASKED for, so no setting of the user's silences it: it plays whatever the
   // interface is set to, wearing their own style or dust. Only the test switch stills it.
   inline MotionMode storedMotionMode() { return detail::storedState().mode; }
+  inline DrawingStyle storedDrawingStyle() { return detail::storedState().drawing; }
   inline bool showMotionReduced() { return !qEnvironmentVariableIsEmpty("STENCIL_NO_ANIM"); }
   // …but 'slide' and 'none' in force, a session override included, get the mark and its light,
   // never a cloud. Browser twin: motionPrefs.js showDustAllowed().

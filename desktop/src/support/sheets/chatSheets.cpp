@@ -44,7 +44,7 @@ namespace stencil::support {
                // .chat-hbtn has no padding/border, so the 13 px glyph fills the 23 px chip.
                "#chatTitleBar QToolButton{padding:0;border:none;background:transparent;"
                "border-radius:5px;}"
-               "#chatTitleBar QToolButton:hover{background:%6;}"
+               "#chatTitleBar QToolButton:hover{background:%6;}"   // a neon skin's: the light's hovered tile
                "#chatBody{background:%1;border:1px solid %2;border-top:none;}"
                "#chatBody QScrollArea{background:%1;border:none;}"
                "#chatInputArea{background:%1;border-top:1px solid %2;}"
@@ -62,8 +62,10 @@ namespace stencil::support {
                "#chatAttachRemove{border:none;background:transparent;color:%4;"
                "font-size:13px;padding:0 2px;}"
                "#chatAttachRemove:hover{color:%5;}")
-        .arg(pal.bgControls.name(), pal.borderMain.name(), pal.inputBg.name(),
-             pal.inputText.name(), pal.accent.name(), pal.bgContainer.name(),
+        // A neon skin's chat is a window on its panel, edged in the neon (browser windows.css #chat-panel).
+        .arg((pal.neonPanel.isValid() ? pal.neonPanel : pal.bgControls).name(), (pal.neon.isValid() ? pal.neon : pal.borderMain).name(),
+             pal.inputBg.name(),
+             pal.inputText.name(), pal.accent.name(), pal.neon.isValid() ? QStringLiteral("transparent") : pal.bgContainer.name(),
              QStringLiteral("rgba(%1,%2,%3,%4)")
                  .arg(pal.textMuted.red())
                  .arg(pal.textMuted.green())
@@ -91,7 +93,7 @@ namespace stencil::support {
     const QString& otherRadii = swapped ? flatBR : flatBL;
     return QStringLiteral(
                "#chatCardUser{background:%3;border:1px solid %4;%10}"
-               "#chatCardAssistant{background:%2;border:1px solid %1;%11}"
+               "#chatCardAssistant{background:%2;border:1px solid %12;%11}"
                // --text-muted through the STYLESHEET — under QSS a palette colour loses.
                "#chatCardMuted{background:%8;border:1px solid %1;border-radius:10px;}"
                "#chatCardMuted QLabel{color:%7;background:transparent;}"
@@ -103,12 +105,12 @@ namespace stencil::support {
                "#chatResult QLabel{color:%7;background:transparent;}")
         .arg(pal.borderMain.name(), pal.bgContainer.name(),
              // browser color-mix(accent 14%/32%)
-             rgba(pal.accent, 0.14), rgba(pal.accent, 0.32),
+             rgba(pal.accent, 0.14), pal.neon.isValid() ? rgba(pal.neon, 0.55) : rgba(pal.accent, 0.32),
              // color-mix(danger 45%/10%) + `color: var(--danger)`
              rgba(pal.danger, 0.45), rgba(pal.danger, 0.10),
              rgba(pal.textMuted, pal.textMuted.alphaF()), pal.bgControls.name(),
              pal.danger.name())
-        .arg(userRadii, otherRadii);
+        .arg(userRadii, otherRadii, pal.neon.isValid() ? rgba(pal.neon, 0.55) : pal.borderMain.name());
   }
 
   QString chatMenuPanelSheet() {
@@ -151,7 +153,7 @@ namespace stencil::support {
   // faint accent fill on hover. The boxes are qss/app/modals.qss's; only the palette is live.
   QString chatSuggestChipSheet(const gui::Palette& pal) {
     // A skin's chip is its own button (browser .chat-suggest: aqua glass, webcore raised): the overlay's.
-    if (isAqua() || isWebcore()) return QString();
+    if (isAqua() || isWebcore() || pal.neon.isValid()) return QString();
     return QStringLiteral("QPushButton{border:1px solid %1;background:%2;color:%3;}"
                           "QPushButton:hover{border-color:%4;background:rgba(%5,%6,%7,26);}")
         .arg(pal.borderMain.name(), pal.bgContainer.name(), pal.textMain.name(),
@@ -174,7 +176,7 @@ namespace stencil::support {
     };
     // Under a skin the trigger is its control: aqua's 21 px glass bead, webcore's raised button
     // (the overlay's own QToolButton rule, which an empty local sheet leaves standing).
-    if (isWebcore()) return QString();
+    if (isWebcore() || isRetrowave()) return QString();   // retrowave's: a neon tile, as every button
     if (isAqua()) {
       const SkinGlass& g = skinGlass();
       return QStringLiteral("QToolButton{padding:0;border:1px solid %1;border-radius:10px;background:%2;}")
@@ -188,8 +190,9 @@ namespace stencil::support {
 
   QString chatPlacementActiveSheet(const QColor& chip) {
     // Aqua's current dock is a blue gel bead; webcore's is pressed in by its own sheet, through the button's
-    // placementActive property (qss/webcore/chat.qss; browser .chat-dock-btn-active under css/aqua/ and css/webcore/).
-    if (isWebcore()) return QString();
+    // placementActive property (qss/webcore/chat.qss; browser .chat-dock-btn-active under css/aqua/ and css/webcore/);
+    // retrowave's is lit as an active tile by the light (tiles.css).
+    if (isWebcore() || isRetrowave()) return QString();
     if (isAqua()) {
       const SkinGlass& g = skinGlass();
       return QStringLiteral("background:%1;border:1px solid %2;border-radius:8px;")

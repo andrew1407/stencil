@@ -4,6 +4,8 @@
 #include "chatDockShared.hpp"
 #include "iconSet.hpp"
 #include "theme.hpp"
+#include "../../../support/skin/SkinLookStrategy.hpp"
+#include "../../../support/skinPrefs.hpp"
 #include "chatWidgets.hpp"
 
 #include <QPlainTextEdit>
@@ -36,9 +38,17 @@ namespace stencil::gui {
     return note;
   }
 
+  namespace {
+    // A neon skin lights a card's action glyphs in its neon (tiles.css: every .ic in its control's colour).
+    QColor cardGlyph(const QColor& plain) {
+      return support::skinTraits().hasNeonGlyphs ? support::skinLook().iconInk(Palette{}, support::skinDark()) : plain;
+    }
+  }  // namespace
+
   QToolButton* addChatRetryButton(QVBoxLayout* lay, const QColor& glyph,
                                   std::function<void()> onClick) {
     if (!lay) return nullptr;
+    if (lay->count() > 0) lay->addSpacing(6);   // browser .chat-msg-cta: the retry clear of the CTA above it
     auto* retry = makeGhostButton(lay->parentWidget(),
                                   QStringLiteral("Send this message again"));
     retry->setObjectName("chatRetry");
@@ -50,7 +60,7 @@ namespace stencil::gui {
     retry->setFixedSize(RETRY_EDGE, RETRY_EDGE);
     // Neutral glyph on EVERY card, error ones included: the browser's retry is a .chat-hbtn, which
     // sets its own --text-muted and never inherits --danger. The red belongs to the card's ground.
-    retry->setIcon(labelIcon("refresh", glyph, RETRY_ICON));
+    retry->setIcon(themedIcon("refresh", cardGlyph(glyph), RETRY_ICON));   // icon-only: no label gap to push it aside
     QObject::connect(retry, &QToolButton::clicked, retry,
                      [onClick] { if (onClick) onClick(); });
     lay->addWidget(retry, 0, Qt::AlignLeft);
@@ -66,8 +76,12 @@ namespace stencil::gui {
     cta->setObjectName(QStringLiteral("chatConfigureCta"));
     cta->setProperty("accentCta", true);
     cta->setCursor(Qt::PointingHandCursor);
-    cta->setIcon(labelIcon("gear", onAccentInk(accent), 14));
-    cta->setIconSize(QSize(14, 14));
+    // browser chatConfigureButton: a 13px gear 8px from its words (4 here beside the style's own 4).
+    cta->setIcon(themedIcon("gear", cardGlyph(onAccentInk(accent)), 13, 0, 4));
+    cta->setIconSize(QSize(13 + 4, 13));   // the glyph and its slack: a 13-wide box squeezed the gear smaller
+    QFont words = cta->font();
+    words.setPixelSize(14);   // browser .chat-msg: the app's 14px
+    cta->setFont(words);
     QObject::connect(cta, &QPushButton::clicked, cta,
                      [cta, onClick] { if (onClick) onClick(cta); });
     lay->addWidget(cta, 0, Qt::AlignLeft);

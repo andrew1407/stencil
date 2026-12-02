@@ -1,0 +1,77 @@
+/* Retrowave's ground and frames, as the concept lays them out: the sky under a faint neon grid behind the app, and
+   the toolbar, the canvas, the points panel and both status lines each framed in a glowing tube of the accent that
+   now and then flickers like an old lamp (js/ui/retrowave/lamps.js).
+   The header mark lights only under the pointer; scrollbars are drawn as tubes. */
+:root[data-skin="retrowave"] body {
+    background-color: var(--rw-night);
+    background-image:
+        repeating-linear-gradient(90deg, var(--rw-grid) 0 1px, transparent 1px 48px),
+        repeating-linear-gradient(0deg, var(--rw-grid) 0 1px, transparent 1px 48px),
+        var(--rw-sky);
+}
+:root[data-skin="retrowave"] .container { background: transparent; border-color: transparent; box-shadow: none; }
+:root[data-skin="retrowave"] :is(.controls-wrapper, .canvas-viewport, .coordinates-panel, .coord-status, .drop-hint) {
+    --rw-frame: var(--rw-a);
+    border: 1.5px solid color-mix(in srgb, var(--rw-frame) calc(35% + 65% * var(--rw-on)), transparent) !important;
+    border-radius: 10px;
+    box-shadow: 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-frame) calc(85% * var(--rw-on)), transparent),
+                0 0 calc(30px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-frame) calc(40% * var(--rw-on)), transparent),
+                inset 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-frame) calc(18% * var(--rw-on)), transparent);
+}
+:root[data-skin="retrowave"] .controls-wrapper {
+    /* The night at 85% over the sky, lit from the top as a window's face is (windows.css). */
+    background: linear-gradient(180deg, color-mix(in srgb, var(--rw-a) 12%, transparent), transparent 140px),
+                color-mix(in srgb, var(--rw-night) 85%, transparent);
+    padding: 8px 12px;
+}
+:root[data-skin="retrowave"] .controls {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--rw-a) 10%, transparent), transparent 140px), var(--rw-night);
+}
+/* The table's header sits on the raised panel, by day a pale one: its words in the ink, never the accent's white. */
+:root[data-skin="retrowave"] .coordinates-table th { color: var(--rw-ink); }
+/* The status hint beside the name is a lit pill, not a dead one. */
+:root[data-skin="retrowave"] .hints-btn {
+    color: var(--rw-a);
+    border-color: color-mix(in srgb, var(--rw-a) 60%, transparent);
+    box-shadow: 0 0 calc(8px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-haze);
+    text-shadow: var(--rw-text-glow);
+}
+:root[data-skin="retrowave"] .coord-status { background: var(--rw-deep); }
+:root[data-skin="retrowave"] .drop-hint { background: color-mix(in srgb, var(--rw-a) 10%, var(--rw-night)); }
+/* The empty canvas is a night floor: a faint neon grid. */
+:root[data-skin="retrowave"] body.canvas-empty .canvas-viewport {
+    background:
+        repeating-linear-gradient(0deg, color-mix(in srgb, var(--rw-a) 30%, transparent) 0 1px, transparent 1px 36px),
+        repeating-linear-gradient(90deg, color-mix(in srgb, var(--rw-a) 30%, transparent) 0 1px, transparent 1px 56px),
+        var(--rw-night);
+}
+:root[data-skin="retrowave"] .canvas-container { box-shadow: 0 0 0 1px var(--rw-a), 0 0 calc(18px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 50%, transparent); }
+:root[data-skin="retrowave"] .canvas-viewport:is(.canvas-assembling, .canvas-clearing) .canvas-container { box-shadow: none; }
+:root[data-skin="retrowave"] .empty-message { color: var(--rw-muted); text-shadow: var(--rw-text-glow); }
+
+/* The mark is unlit at rest; hovered, its tile steps up a little and holds, its tube frame burning bright with a glow
+   around it in the accent's neon: no beat, no lift and no rays, as the other skins' mark has (animations/logoHover.css). */
+:root[data-skin="retrowave"] .app-logo { filter: none; transition: transform 0.2s ease-out, filter 0.2s ease-out; }
+:root[data-skin="retrowave"] .app-logo-wrap.logo-hover .app-logo {
+    animation: none;
+    transform: scale(1.1);
+    filter: drop-shadow(0 0 2px var(--rw-core)) drop-shadow(0 0 7px var(--rw-a)) drop-shadow(0 0 16px var(--rw-a));
+}
+:root[data-skin="retrowave"] .app-logo > rect:last-child { transition: stroke 0.2s ease-out, stroke-width 0.2s ease-out; }
+:root[data-skin="retrowave"] .app-logo-wrap.logo-hover .app-logo > rect:last-child { stroke: color-mix(in srgb, var(--rw-a) 45%, var(--rw-core)); stroke-width: 2.4; }
+:root[data-skin="retrowave"] .app-logo-wrap::before { content: none; }
+:root[data-skin="retrowave"] #project-name-input { text-shadow: var(--rw-text-glow); }
+
+:root[data-skin="retrowave"] *::-webkit-scrollbar { width: 10px; height: 10px; }
+:root[data-skin="retrowave"] *::-webkit-scrollbar-track,
+:root[data-skin="retrowave"] *::-webkit-scrollbar-corner { background: var(--rw-deep); }
+:root[data-skin="retrowave"] *::-webkit-scrollbar-thumb {
+    background: var(--rw-edge);
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--rw-a), 0 0 8px var(--rw-haze);
+}
+:root[data-skin="retrowave"] *::-webkit-scrollbar-thumb:hover { background: var(--rw-a); }
+/* Folded, the panel is its reopen arrow alone, a tile: no second tube round it. */
+:root[data-skin="retrowave"] .coordinates-panel.coord-collapsed {
+    border: 0 !important; box-shadow: none !important; overflow: visible;   /* its 34px fit the tile and its glow */
+}

@@ -41,6 +41,8 @@ namespace stencil::gui {
     QColor disabledText; // --disabled-text    (a dead control's label AND its glyph)
     // --on-accent: derived in themePalette(), not in the tables below.
     QColor onAccent;
+    // A neon skin's light (retrowave --rw-a), its panel (--rw-panel) and tile (--rw-tile); invalid under any other.
+    QColor neon, neonPanel, neonTile;
   };
 
   // Mirrors the browser (accents.js) / extension (logo/accent.js) data-accent presets.

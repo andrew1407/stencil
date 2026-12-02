@@ -40,6 +40,9 @@ const FUNCTIONS = [
   ['aquaRules', '../../browser/js/ui/aqua/rules.js', '../src/lib/aqua/rules.js', ['channels', 'mixHex', 'gelTokens']],
   ['aquaLogo', '../../browser/js/ui/aqua/logo.js', '../src/lib/aqua/rules.js', ['GEL', 'aquaLogoArt', 'aquaFavicon']],
   ['aquaIcons', '../../browser/js/ui/aqua/icons.js', '../src/lib/aqua/rules.js', ['aquaIconArt']],
+  // The retrowave tube every glyph becomes and its mark.
+  ['retrowaveIcons', '../../browser/js/ui/retrowave/icons.js', '../src/lib/retrowave/rules.js', ['OWN_WIDTH', 'layer', 'retrowaveIconArt']],
+  ['retrowaveLogo', '../../browser/js/ui/retrowave/logo.js', '../src/lib/retrowave/rules.js', ['retrowaveLogoArt', 'retrowaveFavicon']],
   // A selector's list waits out the double-click window: the dblclick reset's other half.
   ['dblReset', '../../browser/js/ui/control/reset/dblReset.js', '../src/lib/control/dblReset.js', ['deferSelectOpens']],
   // The stage's lock and lifecycle; only the bare-window test and the mark's selector are the page's own.

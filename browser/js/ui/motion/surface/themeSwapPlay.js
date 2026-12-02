@@ -44,9 +44,13 @@ const nameWindows = (page, fromTop) => {
   return wins;
 };
 
+// Inside a swap's update: a swap asked for there (a skin's accent and theme) is part of it, painted in place.
+let updating = 0;
+const within = (apply) => { updating++; try { apply(); } finally { updating--; } };
+
 // `fromTop`: an accent change, which Sliding pours down from the top; a theme change pours out of its control.
 export function themeSwap(apply, origin = null, { fromTop = false } = {}) {
-  if (typeof document === 'undefined') { apply(); return; }
+  if (typeof document === 'undefined' || updating) { apply(); return; }
   if (cliModeOn()) { apply(); return; }   // the CLI stage runs the Zig wipe itself; no flood, no dust
   const root = document.documentElement;
   const reduced = motionReduced();
@@ -57,7 +61,7 @@ export function themeSwap(apply, origin = null, { fromTop = false } = {}) {
     if (!root?.classList) { apply(); return; }
     root.classList.add(THEME_SWAP_CLASS);
     clearTimeout(root._themeSwapTimer);
-    apply();
+    within(apply);
     root._themeSwapTimer = setTimeout(() => root.classList.remove(THEME_SWAP_CLASS), motionMs(THEME_SWAP_MS));
     return;
   }
@@ -97,9 +101,9 @@ export function themeSwap(apply, origin = null, { fromTop = false } = {}) {
   try {
 // The re-ask rides inside the update callback: after the palette is written, before capture; Neon's light
 // joins the new state only, as a layer of its own.
-    t = document.startViewTransition(() => { apply(); write(at()); if (neonMotion()) light = mountNeonSwap(wins.boxes, last); });
+    t = document.startViewTransition(() => { within(apply); write(at()); if (neonMotion()) light = mountNeonSwap(wins.boxes, last); });
   } catch {
-    settle(); apply(); return;   // a sync throw never ran the callback — the write still must happen
+    settle(); within(apply); return;   // a sync throw never ran the callback — the write still must happen
   }
   t.finished.then(settle, settle);   // also on a skipped/failed transition
 // Dust only once the wipe's animation is running (ready), so both clocks start on one frame.

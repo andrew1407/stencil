@@ -12,6 +12,7 @@ int main(int argc, char** argv) {
 
   const QHash<QString, IconMotionSpec>& table = icm::table();
   tableAgainstTheCanon(table);
+  tagCacheUnderARim(table);
   glyphMeanings();
   driverOnALiveButton();
 

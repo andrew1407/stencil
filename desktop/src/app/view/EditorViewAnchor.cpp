@@ -19,6 +19,21 @@ namespace stencil::gui {
     return std::min(sx, sy) * 0.95;
   }
 
+  double EditorView::savedZoom() const {
+    const double scale = w.canvas->getScale();
+    return fitShown > 0 && scale == fitShown ? 0.0 : scale;
+  }
+
+  // A first picture reflows the toolbar after its load fits it: a picture still at that fit takes the new room;
+  // a zoom the user chose is left alone (browser zoom/pan.js followFit).
+  void EditorView::followFit() {
+    if (!w.canvas->hasImage() || fitShown < 0 || w.canvas->getScale() != fitShown) return;
+    const double fit = fitScale();
+    if (std::abs(fit - fitShown) < 1e-6) return;
+    w.setZoom(fit, true, /*reveal=*/false);
+    fitShown = w.canvas->getScale();
+  }
+
   EditorView::ViewAnchor EditorView::viewAnchor() const {
     ViewAnchor a;
     if (!w.canvas->hasImage()) return a;

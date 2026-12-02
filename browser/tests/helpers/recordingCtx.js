@@ -13,3 +13,17 @@ export const recordingCtx = (canvas = { width: 10, height: 10 }) => {
 export const argsOf = (calls, name) => calls.filter(([k]) => k === name).map(([, ...a]) => a);
 // Where the first call to `name` sits in the recording, or -1.
 export const indexOf = (calls, name) => calls.findIndex(([k]) => k === name);
+
+// A painter's context as `ctx.calls`: each method called, by name (or `[name, ...args]` with `args`), its gradients inert
+// stand-ins and every drawImage source in `ctx.images`. Property sets are kept, never recorded.
+export const paintRecorder = ({ args = false } = {}) => {
+  const calls = [], images = [];
+  const grad = { addColorStop: () => {} };
+  return new Proxy({ calls, images }, {
+    get: (t, k) => (k in t ? t[k] : /^create.*Gradient$/.test(k) ? () => grad : (...a) => {
+      calls.push(args ? [k, ...a] : k);
+      if (k === 'drawImage') images.push(a[0]);
+    }),
+    set: (t, k, v) => { t[k] = v; return true; },
+  });
+};

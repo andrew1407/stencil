@@ -100,7 +100,10 @@ export const createLocalRow = ({
       bits.push(fmtDate(meta.updatedAt));
       const exp = expiryLabel(meta);
       if (exp.text) bits.push(exp.text);
-      sub.textContent = bits.join(' · ');
+      const dates = document.createElement('span');
+      dates.className = 'project-dates';
+      dates.textContent = bits.join(' · ');
+      sub.appendChild(dates);
       if (exp.expired) sub.classList.add('project-expired');
       else if (exp.soon) sub.classList.add('project-expiring');
       if (isPeerOpen(meta)) {

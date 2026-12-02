@@ -42,6 +42,15 @@ namespace stencil::support {
     if (l && l->hasHeightForWidth()) w->setMinimumHeight(std::max(1, naturalMinimumHeight(w)));
   }
 
+  // Every widget from `from` up to (not including) `stop` re-asked for its hint, its layout dropped: each caches the
+  // hint it last read, and a parent still laid out the child it had.
+  inline void reaskUp(QWidget* from, const QWidget* stop) {
+    for (QWidget* w = from; w && w != stop; w = w->parentWidget()) {
+      if (QLayout* l = w->layout()) l->invalidate();
+      w->updateGeometry();
+    }
+  }
+
   // Runs `w`'s own layout afresh, then every layout request still queued.
   inline void relayout(QWidget* w) {
     if (QLayout* l = w ? w->layout() : nullptr) { l->invalidate(); l->activate(); }

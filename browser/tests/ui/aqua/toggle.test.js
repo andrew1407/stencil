@@ -4,12 +4,12 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom, createStubElement } from '../../helpers/dom.js';
+import { installMemoryStorage } from '../../helpers/memoryStorage.js';
 
 let doc, store, toasts;
 beforeEach(() => {
   globalThis.window ??= new EventTarget();   // the bus the accent change rides
-  store = new Map();
-  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  store = installMemoryStorage()._map;   // its backing Map: the cases read and seed raw entries
   toasts = [];
   const balloon = createStubElement('stencil-notifications', { notify: (msg, type, opts) => toasts.push({ msg, type, opts }) });
   const link = createStubElement('link');

@@ -65,8 +65,8 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY(comboPopup(style));
     QComboBox* page = nullptr;   // a selector the open list does not cover
     for (QComboBox* c : win.findChildren<QComboBox*>())
-      if (c != style && c->isVisible() && c->isEnabled() &&
-          !comboPopup(style)->geometry().contains(centreOf(c)))
+      if (c != style && c->isVisible() && c->isEnabled() && !comboPopup(style)->geometry().contains(centreOf(c)) &&
+          (QApplication::widgetAt(centreOf(c)) == c || c->isAncestorOf(QApplication::widgetAt(centreOf(c)))))   // in reach
         page = c;
     QVERIFY2(page, "no second selector clear of the open list");
     QCursor::setPos(centreOf(page));
@@ -118,6 +118,7 @@ class MainWindowGuiTest : public QObject {
     QTest::mouseClick(rows->viewport(), Qt::LeftButton, Qt::AltModifier, row.center());
     QTRY_VERIFY(!comboPopup(style));
     QCOMPARE(style->currentIndex(), want);
+    reactivate(win);   // offscreen hands no window the activation back as the list closes
     altKey(QEvent::KeyRelease);
   }
 };

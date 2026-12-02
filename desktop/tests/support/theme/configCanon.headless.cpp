@@ -46,7 +46,7 @@ int main(int argc, char** argv) {
     const QJsonObject canon = readConfig(":/config/logoStage.json").object();
     const auto& cfg = stencil::support::logoStageConfig();
     check(!canon.isEmpty(), "logoStage.json qrc alias resolves and parses");
-    const QJsonObject shows = canon.value("shows").toObject();
+    QJsonObject shows = canon.value("shows").toObject();
     check(shows.size() == cfg.shows.size(), "every show in the canon is read");
     bool named = true;
     for (auto it = shows.begin(); it != shows.end(); ++it)

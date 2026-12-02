@@ -4,25 +4,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStubElement, installDom } from '../../../helpers/dom.js';
+import { paintRecorder } from '../../../helpers/recordingCtx.js';
 
 const frames = [];
-const recorder = () => {
-  const calls = [], images = [];
-  const grad = { addColorStop: () => {} };
-  const ctx = new Proxy({ calls, images }, {
-    get: (t, k) => (k in t ? t[k] : (k === 'createLinearGradient' || k === 'createRadialGradient')
-      ? () => grad : (...a) => { calls.push(k); if (k === 'drawImage') images.push(a[0]); return undefined; }),
-    set: (t, k, v) => { t[k] = v; return true; },
-  });
-  return ctx;
-};
+const recorder = () => paintRecorder();
 installDom({ createElement: (tag) => createStubElement(tag, tag === 'canvas' ? { getContext: () => recorder() } : {}) }, {
   innerWidth: 1000, innerHeight: 800, devicePixelRatio: 1,
   performance: { now: () => 0 },
   requestAnimationFrame: (fn) => frames.push(fn),
   cancelAnimationFrame: () => {},
 });
-const { neonRim, paintNeon, neonLook, NEON_PAD_PX } = await import('../../../../js/ui/motion/genie/neon.js');
+const { neonRim, paintNeon, neonLook, neonColors, NEON_PAD_PX } = await import('../../../../js/ui/motion/genie/neon.js');
 const { playGenie, neonPainter } = await import('../../../../js/ui/motion/genie/play.js');
 const { setMotionOverride } = await import('../../../../js/ui/motion/motionPrefs.js');
 const box = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
@@ -89,4 +81,14 @@ test('a modal opens 1.3× slower under Neon only; its close keeps pace', async (
   setMotionOverride({ mode: 'neon' });
   assert.equal(NEON_MODAL_OPEN_PACE, 1.3);
   assert.equal(modalOpenMs(), Math.round(GENIE_OPEN_MS * 1.3));
+});
+
+test('a neon light stays readable over its face, and a hueless accent gets tinted neighbours', () => {
+  const [blackTube, ice, , lilac] = neonColors([0, 0, 0], true);
+  assert.ok(Math.min(...blackTube) > 140, 'black lifts toward white on the dark face');
+  assert.notDeepEqual(ice, blackTube);
+  assert.notDeepEqual(lilac, ice, 'two different neighbours, not one grey');
+  const [whiteTube] = neonColors([255, 255, 255], false);
+  assert.ok(Math.max(...whiteTube) < 160, 'white deepens toward black on the light face');
+  assert.deepEqual(neonColors([124, 58, 237], true)[0], [124, 58, 237], 'a colour that already reads is kept');
 });

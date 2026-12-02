@@ -112,38 +112,42 @@
   } catch (e) { /* no window — not a page context */ }
 })();
 
-// The skins (browser css/webcore/, css/aqua/): the one on is stored and stamped on every page. Its word
-// stores its look as the user's own (webcore: still and Gray, aqua: Sliding and Blue); an off on the same
-// page gives back what the look replaced, unless the user picked their own. Browser twin: ui/skin/adopt.js.
+// The skin on (browser twin ui/skin/adopt.js) is stamped on every page; its word stores LOOK as the user's own,
+// and an off gives back what that replaced, unless the user picked their own since.
 (function () {
   const readPref = window.StencilKit.readPref, writePref = window.StencilKit.writePref;
   const readMotion = function () { return window.StencilMotion.get(); };
-  const SKEY = 'stencil_skin', SKIN = 'webcore', AQUA = 'aqua';
-  const LOOK = Object.freeze({ webcore: { motion: 'none', accent: 'grey' }, aqua: { motion: 'slide', accent: 'blue' } });
-  const readName = function () { return readPref(SKEY, function (v) { return v === SKIN || v === AQUA; }, ''); };
+  const SKEY = 'stencil_skin', SKIN = 'webcore', AQUA = 'aqua', RETROWAVE = 'retrowave';
+  const LOOK = Object.freeze({ webcore: { motion: 'none', accent: 'grey' }, aqua: { motion: 'slide', accent: 'blue' },
+    retrowave: { motion: 'neon', accent: 'violet', theme: 'dark' } });
+  const readName = function () { return readPref(SKEY, function (v) { return Object.hasOwn(LOOK, v); }, ''); };
   const applySkin = function (name) {
     if (name) document.documentElement.setAttribute('data-skin', name);
     else document.documentElement.removeAttribute('data-skin');
   };
   const accentNow = function () { return window.StencilAccent ? window.StencilAccent.get() : ''; };
-  let replaced = null;   // { name, motion, accent } the word's look replaced on this page
+  const themeNow = function () { return window.StencilTheme.get(); };
+  let replaced = null;   // { name, motion, accent, theme } the word's look replaced on this page
   const wearLook = function (motion, accent) {
     if (readMotion() !== motion) window.StencilMotion.set(motion);
     if (window.StencilAccent && accentNow() !== accent) window.StencilAccent.set(accent);
   };
-  // Each half of the look the user left alone goes back to what it replaced.
+  // Each half of the look the user left alone goes back to what it replaced; the face only if the word changed it.
   const giveBack = function () {
     const was = replaced, look = was && LOOK[was.name];
     replaced = null;
     if (!look) return;
     wearLook(readMotion() === look.motion ? was.motion : readMotion(), accentNow() === look.accent ? was.accent : accentNow());
+    if (was.theme && themeNow() === look.theme) window.StencilTheme.set(was.theme);
   };
   const setName = function (name) {
     const was = readName();
     if (was && was !== name) giveBack();
     if (name && name !== was) {
-      replaced = { name: name, motion: readMotion(), accent: accentNow() };
-      wearLook(LOOK[name].motion, LOOK[name].accent);
+      const look = LOOK[name], themed = !!look.theme && window.StencilTheme.resolved() !== look.theme;
+      replaced = { name: name, motion: readMotion(), accent: accentNow(), theme: themed ? themeNow() : '' };
+      wearLook(look.motion, look.accent);
+      if (themed) window.StencilTheme.set(look.theme);
     }
     writePref(SKEY, name); applySkin(name); return name;
   };
@@ -156,7 +160,8 @@
   };
   applySkin(readName());
   const webcore = switchFor(SKIN);
-  window.StencilSkin = { storageKey: SKEY, get: webcore.get, set: webcore.set, name: readName, aqua: switchFor(AQUA) };
+  window.StencilSkin = { storageKey: SKEY, get: webcore.get, set: webcore.set, name: readName, aqua: switchFor(AQUA),
+    retrowave: switchFor(RETROWAVE) };
   try {
     window.addEventListener('storage', function (e) {   // another page turned a skin on or off
       if (e.key === SKEY || e.key === null) applySkin(readName());

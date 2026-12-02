@@ -53,7 +53,7 @@ export const paintPageFitState = (fit, anchor) => {
 // Both formula input groups plus the toolbar pill. The pill's `.on` is set deterministically:
 // the CSS :has() selector does not restyle reliably on a programmatic state change.
 export const paintFormulaToggle = (checked) => {
-  revealControls(el('formula-inputs'), checked);
+  revealControls(el('formula-inputs'), checked, 'inline-flex', { from: el('allow-formulas')?.closest?.('.pill-toggle') });
   revealControls(el('ctx-formula-inputs'), checked, 'block');
   setChecked(el('ctx-allow-formulas'), checked);
   const mainCb = el('allow-formulas');

@@ -1,6 +1,6 @@
 // MainWindow GUI e2e — the narrow-window steps (app/narrow/NarrowLayout, browser css/animations/responsive.css):
-// the points panel stacking under the canvas at 960, a dialog's width cap, the chat as a centred modal at 680,
-// and widening putting back the side panel's width and the chat's dock. Shared ground is MainWindow.gui.hpp.
+// a dialog's width cap and the chat as a centred modal at 680, docking again once wide. The points panel stacked
+// under the canvas is MainWindow.narrowPanel.gui.cpp. Shared ground is MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
 #include "../../../src/app/narrow/NarrowLayout.hpp"
 
@@ -18,69 +18,6 @@ class MainWindowGuiTest : public QObject {
 
  private slots:
   void initTestCase() { prepareGuiTestCase(); }
-
-  // 961 keeps the side panel; 960 stacks it under the canvas at the editor's width with no grip; widened, the
-  // side and the user's width come back.
-  void thePanelStacksUnderTheCanvasAt960() {
-    MainWindow win(nullptr, false);
-    resizeTo(win, 1200, 800);
-    win.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&win));
-    resizeTo(win, 961, 800);
-    win.editor->resizeDocks({win.selPanel}, {330}, Qt::Horizontal);
-    settleLayout(&win, 60);
-    const int sideWidth = win.selPanel->width();
-    const int wideMinH = win.minimumSize().height();
-    QCOMPARE(win.editor->dockWidgetArea(win.selPanel), Qt::RightDockWidgetArea);
-    QCOMPARE(win.narrow->step(), stencil::support::WidthStep::WIDE);
-    QVERIFY(!win.property("narrow960").toBool());
-    QVERIFY(win.parts.dockChrome.panelGrip->isVisible());
-
-    resizeTo(win, 960, 800);
-    QVERIFY2(win.minimumSize().height() <= wideMinH + 12,
-             "stacked, the canvas gives up the header's floor: the window's own floor barely moves");
-    QCOMPARE(win.narrow->step(), stencil::support::WidthStep::TABLET);
-    QVERIFY(win.property("narrow960").toBool());
-    QCOMPARE(win.editor->dockWidgetArea(win.selPanel), Qt::BottomDockWidgetArea);
-    QVERIFY2(win.selPanel->width() >= win.editor->width() - 2, "stacked, the panel spans the editor");
-    QVERIFY2(!win.parts.dockChrome.panelGrip->isVisible(), "no drag handle under the canvas");
-    QVERIFY(win.selPanel->widget()->isVisible());
-
-    // The fold keeps the header (the tabs) and drops the list; the toggle opens it again.
-    win.acts.panel->setChecked(false);
-    settleLayout(&win, 60);
-    QVERIFY(win.selPanel->isVisible());
-    QVERIFY(!win.selPanel->widget()->isVisible());
-    QVERIFY(win.narrow->panelFolded());
-    QVERIFY(win.selPanel->property("panelFolded").toBool());
-    QVERIFY(win.selPanel->height() < 80);
-    win.acts.panel->setChecked(true);
-    settleLayout(&win, 60);
-    QVERIFY(win.selPanel->widget()->isVisible());
-    QVERIFY(!win.narrow->panelFolded());
-
-    resizeTo(win, 1200, 800);
-    QCOMPARE(win.editor->dockWidgetArea(win.selPanel), Qt::RightDockWidgetArea);
-    QTRY_VERIFY2(qAbs(win.selPanel->width() - sideWidth) <= 1, "the user's side width is back");
-    QVERIFY(win.parts.dockChrome.panelGrip->isVisible());
-    QVERIFY(!win.property("narrow960").isValid());
-  }
-
-  // Folded while stacked, widening hides the panel as the side fold does; the chevron reopens it.
-  void aFoldedStackedPanelWidensHidden() {
-    MainWindow win(nullptr, false);
-    resizeTo(win, 1200, 800);
-    win.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&win));
-    resizeTo(win, 900, 800);
-    win.acts.panel->setChecked(false);
-    settleLayout(&win, 60);
-    QVERIFY(win.narrow->panelFolded());
-    resizeTo(win, 1200, 800);
-    QVERIFY(win.selPanel->isHidden());
-    QCOMPARE(win.editor->dockWidgetArea(win.selPanel), Qt::RightDockWidgetArea);
-    QVERIFY(win.tools.panelReopenBtn->isVisible());
-  }
 
   // #settings-modal, .app-modal: capped at the window less 28px under 960, the window less 24px under 460.
   void aDialogIsCappedToTheNarrowWindow() {

@@ -2,6 +2,8 @@
 
 #include "iconSet.hpp"
 #include "../../../support/skinPrefs.hpp"
+#include "../../../support/retrowave/glow.hpp"
+#include "../../../support/retrowave/tokens.hpp"
 
 #include <QApplication>
 #include <QFontMetrics>
@@ -23,7 +25,7 @@ namespace stencil::gui {
       p->fillRect(QRect(r.left(), r.bottom(), r.width(), 1), rb);
       p->fillRect(QRect(r.right(), r.top(), 1, r.height()), rb);
     }
-    // The "…": webcore's raised button, aqua's glass tile (7px, ink dots), else the accent chip.
+    // The "…": webcore's raised button, aqua's glass tile (7px, ink dots), retrowave's neon tile, else the accent chip.
     void paintKebab(QPainter* p, const QRect& chip, bool onKebab, bool skin, const QColor& accent,
                     const QColor& text) {
       p->save();
@@ -41,6 +43,13 @@ namespace stencil::gui {
         p->drawRoundedRect(QRectF(chip).adjusted(0.5, 0.5, -0.5, -0.5), 7, 7);
         p->setPen(Qt::NoPen);
         p->setBrush(g.ink);
+      } else if (support::isRetrowave()) {   // tiles.css: a dark tile in a neon tube, its dots lit in the same light
+        const support::RetrowaveTokens& t = support::retrowaveTokensNow();
+        p->setBrush(onKebab ? support::rwMix(t.a, 0.18, t.tile) : t.tile);
+        p->setPen(QPen(t.a, 1.5));
+        p->drawRoundedRect(QRectF(chip).adjusted(0.75, 0.75, -0.75, -0.75), 8, 8);
+        p->setPen(Qt::NoPen);
+        p->setBrush(t.a);
       } else {
         p->setBrush(onKebab ? accent.lighter(115) : accent);
         p->drawRoundedRect(chip, 8, 8);
@@ -89,6 +98,11 @@ namespace stencil::gui {
     else { edge = o.palette.color(QPalette::Dark); }
     p->save();
     if (skin) edge = ring = QColor();   // the skin's row is a plain white strip
+    if (support::isRetrowave() && !remote && !fileOrigin && paired.isEmpty()) {   // tiles.css .project-row: a lit tube
+      const support::RetrowaveTokens& t = support::retrowaveTokensNow();
+      support::paintShadows(*p, opt.rect.adjusted(1, 1, -1, -1), 8, {{8 * t.glowBase, support::rwAlpha(t.a, 0.35)}});
+      edge = support::rwAlpha(t.a, 0.75);
+    }
     p->setRenderHint(QPainter::Antialiasing, true);
     p->setBrush(Qt::NoBrush);
     // A paired host's: two thin gold lines a pixel apart (browser .project-paired), a server's one and a glow.
@@ -118,7 +132,7 @@ namespace stencil::gui {
       const QColor def = o.palette.color(QPalette::Text);
       QColor nameCol = idx.data(Qt::UserRole + 4).value<QColor>();
       // A skin's unset name is its ink (browser --project-name-fg), the plain grey only outside one.
-      if (!nameCol.isValid() || skin || (support::isAqua() && nameCol == UNSET_NAME_GREY)) nameCol = def;
+      if (!nameCol.isValid() || skin || (support::skin() != support::Skin::DEFAULT && nameCol == UNSET_NAME_GREY)) nameCol = def;
       // Browser .project-name / .project-sub sizes (14 / 12 px), not the app font.
       QFont nameF(o.font);
       nameF.setBold(true);

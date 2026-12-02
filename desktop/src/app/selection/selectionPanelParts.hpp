@@ -2,6 +2,7 @@
 // The points table's columns, chevron metrics and row delegate, private to the SelectionPanel*.cpp TUs.
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QSignalBlocker>
 #include <QTableWidget>
 #include <QTabWidget>
 #include <algorithm>
@@ -83,14 +84,33 @@ namespace stencil::gui {
   inline constexpr int LAZY_ROWS = 200;
   inline constexpr int LAZY_MARGIN = 20;
 
-  // The rows `t` shows, widened by LAZY_MARGIN; first > last when it has none. A viewport of height 0
-  // (its tab not the one shown) shows the top only.
+  // Both lists run newest first (browser panel/tableWindow.js newestAt): logical row i stays item i, so every
+  // signal, edit and hover keeps its index, and the vertical header shows the rows bottom-up.
+  inline void showNewestFirst(QTableWidget* t) {
+    QHeaderView* h = t->verticalHeader();
+    const int n = t->rowCount();
+    {
+      const QSignalBlocker quiet(h);   // the view relays itself out once below, not once per move (20k rows: 6 s)
+      if (n > 1 && h->sectionsMoved() && h->visualIndex(0) == 0) h->reset();   // rebuilt in order: swap, never n moves
+      if (!h->sectionsMoved())
+        for (int v = 0; v < n / 2; ++v) h->swapSections(v, n - 1 - v);
+      else
+        for (int v = 0; v < n; ++v)   // rows added since: each new one moves to the top
+          if (const int at = h->visualIndex(n - 1 - v); at != v) h->moveSection(at, v);
+    }
+    t->doItemsLayout();
+  }
+
+  // The rows `t` shows (logical, as a span of indices), widened by LAZY_MARGIN; first > last when it has none.
+  // A viewport of height 0 (its tab not the one shown) shows the top only.
   inline std::pair<int, int> shownRows(const QTableWidget* t) {
     const int n = t->rowCount();
+    const QHeaderView* head = t->verticalHeader();
     const int h = t->viewport()->height();
-    const int top = t->rowAt(0);
-    const int bottom = h > 0 ? t->rowAt(h - 1) : top;
-    return {std::max(0, (top < 0 ? 0 : top) - LAZY_MARGIN), std::min(n - 1, (bottom < 0 ? n - 1 : bottom) + LAZY_MARGIN)};
+    const int top = head->visualIndexAt(0);
+    const int bottom = h > 0 ? head->visualIndexAt(h - 1) : top;
+    const int a = head->logicalIndex(top < 0 ? 0 : top), b = head->logicalIndex(bottom < 0 ? n - 1 : bottom);
+    return {std::max(0, std::min(a, b) - LAZY_MARGIN), std::min(n - 1, std::max(a, b) + LAZY_MARGIN)};
   }
 
   inline void clearRowWidgets(QTableWidget* table, int r) {

@@ -25,6 +25,15 @@ export const createStubElement = (tag = 'div', overrides = {}) => {
     removeProperty(k) { delete style[k]; },
     getPropertyValue(k) { return style[k] ?? ''; },
   };
+  // Real-DOM semantics: inserting a node that already has a parent moves it.
+  const adopt = (c) => {
+    if (!c || typeof c !== 'object') return;
+    const kids = c.parentNode?.children;
+    const i = kids ? kids.indexOf(c) : -1;
+    if (i >= 0) kids.splice(i, 1);
+    c.parentNode = el;
+    c.parentElement = el;
+  };
   const el = {
     tagName: String(tag).toUpperCase(),
     id: '', hidden: false, disabled: false, value: '', title: '',
@@ -60,7 +69,7 @@ export const createStubElement = (tag = 'div', overrides = {}) => {
     get childElementCount() { return el.children.length; },
     get firstElementChild() { return el.children[0] ?? null; },
     appendChild(c) {
-      if (c && typeof c === 'object') { c.parentNode = el; c.parentElement = el; }
+      adopt(c);
       el.children.push(c);
       return c;
     },
@@ -75,11 +84,13 @@ export const createStubElement = (tag = 'div', overrides = {}) => {
       return c;
     },
     replaceChild(next, old) {
+      if (next !== old) adopt(next);
       const i = el.children.indexOf(old);
       if (i >= 0) el.children.splice(i, 1, next);
       return old;
     },
     insertBefore(next, at) {
+      adopt(next);
       const i = at === null || at === undefined ? -1 : el.children.indexOf(at);
       el.children.splice(i < 0 ? el.children.length : i, 0, next);
       return next;

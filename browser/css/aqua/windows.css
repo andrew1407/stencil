@@ -1,6 +1,6 @@
 /* The aqua skin's windows: pinstripe modals under a brushed-metal title bar with the three
    traffic-light dots (close is the red one), and a sheet's drop from the top edge. */
-:root[data-skin="aqua"] .app-modal-overlay,
+:root[data-skin="aqua"] .app-modal-overlay:not(.modal-popover),
 :root[data-skin="aqua"] #chat-backdrop { background: rgba(0, 20, 60, 0.18); }
 :root[data-skin="aqua"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal) {
     background: var(--aq-pinstripe);

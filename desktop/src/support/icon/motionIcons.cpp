@@ -86,10 +86,10 @@ namespace stencil::support {
     const bool hovered = index.row() == hoverRow;
     const double ms = hovered ? double(support::motionElapsed(clock.elapsed(), scale)) : 1e9;
     // The browser's 16px, not PM_SmallIconSize (half again as big on a Mac).
-    opt.decorationSize = QSize(MOTION_ICON_PX, MOTION_ICON_PX);
+    opt.decorationSize = QSize(glyphs.rowPx, glyphs.rowPx);
     const double dpr = p->device() ? p->device()->devicePixelRatio() : 1.0;
     // Always the row's TEXT colour: HighlightedText's white vanished on the light theme's accent wash.
-    opt.icon = glyphs.frame(mode, opt.palette.color(QPalette::Text), ms, MOTION_ICON_PX, dpr);
+    opt.icon = glyphs.frame(mode, opt.palette.color(QPalette::Text), ms, glyphs.rowPx, dpr);
     opt.features |= QStyleOptionViewItem::HasDecoration;
     const QWidget* w = opt.widget;
     QStyle* style = w ? w->style() : QApplication::style();
@@ -141,7 +141,7 @@ namespace stencil::support {
   bool MotionIconFace::eventFilter(QObject* watched, QEvent* e) {
     if (watched == combo) {
       if (e->type() == QEvent::Enter) play();
-      else if (e->type() == QEvent::PaletteChange) reink();
+      else if (e->type() == QEvent::PaletteChange || e->type() == QEvent::StyleChange) reink();
     }
     return QObject::eventFilter(watched, e);
   }

@@ -39,6 +39,8 @@ namespace stencil::gui {
     QWidget* makeToolSection(const QString& title, const QList<QAction*>& actions,
                              const QList<QWidget*>& extras = {}, const QList<QWidget*>& leading = {});
     void buildProjectNameGroup(QToolBar* bar);
+    // The "?" comes or goes by its slot's width, the name beside it sliding (browser toolbar.js slideHint).
+    void slideStatusHint(bool show);
     void wireShareButtonMenu();
     void buildNameCopyChip(QHBoxLayout* nameLay, const std::function<void(QToolButton*)>& sizeToRow);
     void buildPageFormulaToolbar();

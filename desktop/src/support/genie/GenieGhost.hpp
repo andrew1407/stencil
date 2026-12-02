@@ -88,6 +88,9 @@ namespace stencil::support::genie {
 
   // The flight on `host` (a child ghost) or as its own frameless window (`asWindow`, rects GLOBAL); false without a host or
   // picture. `ms` unset plays OPEN_MS / CLOSE_MS; `flown` takes the ghost, whose deletion ends it, `done` unrun.
+  // A point (global) as the 16×2 strip a pour narrows into and opens out of (browser genie/window.js pointBox).
+  inline QRect originStrip(const QPoint& at) { return QRect(at.x() - 8, at.y() - 1, 16, 2); }
+
   bool fly(QWidget* host, const QPixmap& shot, const QRect& winGlobal, const QRect& iconGlobal,
            bool isOpening, bool asWindow, std::function<void()> done, std::optional<int> ms = std::nullopt,
            QPointer<QWidget>* flown = nullptr, const QRect& clipGlobal = QRect());

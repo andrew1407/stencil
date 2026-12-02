@@ -140,6 +140,7 @@ namespace stencil::gui {
       }
       if (n <= LAZY_ROWS) addPointDelButton(r);
     }
+    showNewestFirst(points);   // after the cells: its one relayout comes once they are all written
     materializePointRows();
     if (selectedPoint >= 0 && selectedPoint < points->rowCount())
       points->selectRow(selectedPoint);

@@ -3,18 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMemoryStorage } from '../../helpers/memoryStorage.js';
+import { paintRecorder } from '../../helpers/recordingCtx.js';
 
 installMemoryStorage();
 const { paintCheckNeon } = await import('../../../js/ui/motion/control/checkNeon.js');
 
-const recorder = () => {
-  const calls = [];
-  const grad = { addColorStop: () => {} };
-  return new Proxy({ calls }, {
-    get: (t, k) => (k in t ? t[k] : /^create.*Gradient$/.test(k) ? () => grad : (...a) => { calls.push(k); }),
-    set: (t, k, v) => { t[k] = v; return true; },
-  });
-};
+const recorder = () => paintRecorder();
 const look = { radius: 10, colors: [[124, 58, 237], [60, 90, 240]] };
 const BOX = { x: 12, y: 12, w: 16, h: 16 };
 const strokes = (on, t) => { const ctx = recorder(); paintCheckNeon(ctx, BOX, on, t, look); return ctx.calls.filter((c) => c === 'stroke').length; };

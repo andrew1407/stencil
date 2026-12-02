@@ -7,6 +7,7 @@
 #include "SelectionPanel.hpp"
 #include "../../support/genie/GenieGhost.hpp"
 #include "../../support/genie/SurfaceCover.hpp"
+#include "../../support/retrowave/ground.hpp"
 
 #include <QCoreApplication>
 #include <QCursor>
@@ -97,12 +98,19 @@ namespace stencil::gui {
     barsCovers.clear();
   }
 
+  // The points panel as it stands, its title strip and card, never the column below it (browser coordFold.js);
+  // fullscreen's panel hangs over the canvas whole.
+  QRect DockChrome::panelCard() const { return w.fs.active ? w.selPanel->rect() : support::rwFrameBox(w.selPanel); }
+
   bool DockChrome::pourPanel(bool shouldShow, int full, int ms) {
     if (!support::isSlideMotionOk() || !w.selPanel) return false;
     QWidget* panel = w.selPanel;
     if (shouldShow) { panel->setFixedWidth(full); settleFoldLayout(); }   // photographed as it will stand
-    const QPixmap shot = windowShot(w, panel);
-    const QRect at(panel->mapToGlobal(QPoint(0, 0)), panel->size());
+    const QRect card = panelCard();   // the card flies, never the column below it (user report)
+    const QPixmap whole = windowShot(w, panel);
+    const qreal k = whole.devicePixelRatio();
+    const QPixmap shot = whole.copy(QRectF(QPointF(card.topLeft()) * k, QSizeF(card.size()) * k).toRect());
+    const QRect at(panel->mapToGlobal(card.topLeft()), card.size());
     if (shot.isNull() || !at.isValid()) return false;
     const bool isRight = w.editor->dockWidgetArea(w.selPanel) != Qt::LeftDockWidgetArea;
     if (!shouldShow) positionPanelReopenButton();   // the chevron's landing, before it shows
@@ -118,7 +126,8 @@ namespace stencil::gui {
     };
     // In fullscreen the panel hangs over the canvas ground: its opening space wears that ground, so only the picture flies.
     panelCover = !fsBefore.isNull() ? support::genie::besideCover(w.editor, w.scroll, isRight ? Qt::RightDockWidgetArea : Qt::LeftDockWidgetArea, fsBefore)
-               : w.fs.active && w.scroll ? support::genie::fillCover(panel, groundOf(w, w.scroll->viewport())) : coverOf(panel, shot);
+               : w.fs.active && w.scroll ? support::genie::fillCover(panel, groundOf(w, w.scroll->viewport())) : coverOf(panel, whole);
+    if (panelCover && !w.fs.active && fsBefore.isNull()) panelCover->setGeometry(card);   // over the card alone
     // Under its cover the panel is unseen: it stops repainting under each frame of the picture (30 a flight), back on landing.
     for (QWidget* part : {w.selPanel->titleBarWidget(), w.selPanel->widget()}) if (part) part->setUpdatesEnabled(false);
     const auto land = [this, shouldShow] { if (shouldShow) releasePanelVeil(); };

@@ -43,6 +43,7 @@ namespace stencil::support {
     if (raw.isNull()) return nullptr;
     auto* bd = new ModalBackdrop(host);
     bd->owner = dlg;
+    dlg->installEventFilter(bd);
     bd->setPhoto(raw);
     bd->show();
     bd->raise();
@@ -130,6 +131,28 @@ namespace stencil::support {
       p.setOpacity(level * mix);
     }
     p.drawPixmap(rect(), dimmed);
+    if (!ring() || !owner || !owner->isVisible()) return;
+    if (ringWaitsFor(owner, ringRetry)) return;
+    p.setOpacity(1.0);
+    ring()(p, QRect(mapFromGlobal(owner->geometry().topLeft()), owner->size()), level);
+  }
+
+  bool ModalBackdrop::ringWaitsFor(const QWidget* dlg, QTimer& retry) {
+    if (dlg->windowOpacity() >= 0.99) return false;
+    if (!retry.isActive()) retry.start(RING_RETRY_MS);
+    return true;
+  }
+
+  ModalBackdrop::Ring& ModalBackdrop::ring() {
+    static Ring painter;
+    return painter;
+  }
+
+  void ModalBackdrop::setRing(Ring painter) { ring() = std::move(painter); }
+
+  bool ModalBackdrop::eventFilter(QObject* o, QEvent* e) {
+    if (o == owner && ring() && (e->type() == QEvent::Move || e->type() == QEvent::Resize || e->type() == QEvent::Hide)) update();
+    return QWidget::eventFilter(o, e);
   }
 
   void ModalBackdrop::setPhoto(const QPixmap& window) {
@@ -180,7 +203,7 @@ namespace stencil::support {
 
   void ModalBackdrop::setOpaque(bool on) {
     opaque = on;
-    setAttribute(Qt::WA_OpaquePaintEvent, on);
+    setOpaquePaint(this, on);
     update();
   }
 
@@ -195,7 +218,9 @@ namespace stencil::support {
     setObjectName(QStringLiteral("modalBackdrop"));
     setAttribute(Qt::WA_TransparentForMouseEvents);   // the dialog is modal; this only paints
     setGeometry(host->rect());
-    setAttribute(Qt::WA_OpaquePaintEvent, true);
+    setOpaquePaint(this, true);
+    ringRetry.setSingleShot(true);
+    connect(&ringRetry, &QTimer::timeout, this, [this] { update(); });
   }
 
 }  // namespace stencil::support

@@ -1,0 +1,147 @@
+// The retrowave light (support/retrowave/faces, glow, lamps): each surface's state as the browser's box-shadows draw
+// it, the cached 9-slice that paints it (bounded, a hit reused), the three flicker curves of tokens.css, the lamps' pick
+// (frames take their share, a modal window only its own) and their timers given back on stop.
+#include "../../../src/support/retrowave/faces.hpp"
+#include "../../../src/support/retrowave/frames.hpp"
+#include "../../../src/support/retrowave/glow.hpp"
+#include "../../../src/support/retrowave/lamps.hpp"
+#include "skinPrefs.hpp"
+
+#include <QApplication>
+#include <QDialog>
+#include <QMainWindow>
+#include <QPainter>
+#include <QPushButton>
+#include <QToolBar>
+#include <QToolButton>
+#include <cmath>
+#include <cstdio>
+
+#include "../../support/check.hpp"
+
+using namespace stencil::support;
+
+namespace {
+  bool near(double a, double b, double eps = 0.01) { return std::abs(a - b) < eps; }
+}  // namespace
+
+int main(int argc, char** argv) {
+  QApplication app(argc, argv);
+  const RetrowaveTokens dark = retrowaveTokens(QColor("#7c3aed"), true), light = retrowaveTokens(QColor("#7c3aed"), false);
+
+  std::printf("the faces (tiles.css, glow.css, backdrop.css, windows.css):\n");
+  {
+    const RwFace rest = rwFace(RwKind::TILE, {}, dark);
+    check(rest.fill == dark.tile && rest.outer.size() == 1 && near(rest.outer[0].blur, 8) && near(rest.outer[0].color.alphaF(), 0.75) &&
+              rest.inset.size() == 1 && near(rest.inset[0].blur, 9) && rest.inset[0].inset, "a tile at rest: 8px out at 75%, 9px in at 30%");
+    RwState hover;
+    hover.hover = true;
+    const RwFace hot = rwFace(RwKind::TILE, hover, dark);
+    check(hot.fill == rwMix(dark.a, 0.18, dark.tile) && hot.ring == dark.a && hot.outer.size() == 2 && near(hot.outer[1].blur, 30),
+          "hovered, it burns brighter: a ring, 12px and 30px of light");
+    check(near(rwFace(RwKind::TILE, {}, light).outer[0].blur, 8 * 0.55), "by day the light reaches half as far");
+    RwState surge;
+    surge.on = 1.35;
+    check(near(rwFace(RwKind::FRAME, surge, dark).outer[1].blur, 30 * 1.35), "a surge past 1 reaches further");
+    RwState dip;
+    dip.on = 0.25;
+    check(near(rwFace(RwKind::FRAME, dip, dark).border.alphaF(), 0.35 + 0.65 * 0.25), "a dip dims the tube with its light");
+    RwState dead;
+    dead.disabled = true;
+    const RwFace off = rwFace(RwKind::TILE, dead, dark);
+    check(off.outer.isEmpty() && off.inset.isEmpty() && off.fill.alpha() == 0, "a dead control is an unlit outline");
+    RwState danger;
+    danger.danger = true;
+    check(rwFace(RwKind::TILE, danger, dark).border.rgb() == dark.danger.rgb(), "danger burns red");
+    check(rwFace(RwKind::FIELD, {}, dark).outer.isEmpty(), "a field at rest casts no light");
+    const RwFace win = rwFace(RwKind::WINDOW, {}, dark);
+    check(win.topBorder.rgb() == dark.b.rgb() && win.fill == dark.panel, "a window is topped in the deeper shade");
+  }
+
+  std::printf("the 9-slice light:\n");
+  {
+    QImage a(400, 300, QImage::Format_ARGB32_Premultiplied), b(400, 300, QImage::Format_ARGB32_Premultiplied);
+    a.fill(Qt::black);
+    b.fill(Qt::black);
+    const RwFace frame = rwFace(RwKind::FRAME, {}, dark);
+    const int before = rwShadowCacheSize();
+    { QPainter p(&a); paintShadows(p, QRect(60, 40, 200, 150), frame.radius, frame.outer); }
+    { QPainter p(&b); paintShadows(p, QRect(60, 40, 280, 220), frame.radius, frame.outer); }
+    check(rwShadowCacheSize() == before + 1, "two frames of different sizes share one slice");
+    if (const QByteArray dir = qgetenv("STENCIL_GUI_SHOTS"); !dir.isEmpty()) {
+      a.save(QString::fromLocal8Bit(dir) + "/glow-a.png");
+      b.save(QString::fromLocal8Bit(dir) + "/glow-b.png");
+    }
+    check(QColor(a.pixel(55, 80)).red() > 30 && QColor(a.pixel(120, 80)).red() == 0, "the light lies outside the box, none inside");
+    check(QColor(b.pixel(200, 35)).red() > 30 && near(QColor(b.pixel(200, 35)).red(), QColor(b.pixel(100, 35)).red(), 3),
+          "stretched along an edge, it holds its strength");
+    QImage in(100, 60, QImage::Format_ARGB32_Premultiplied);
+    in.fill(Qt::black);
+    { QPainter p(&in); paintShadows(p, QRect(0, 0, 100, 60), 8, rwFace(RwKind::TILE, {}, dark).inset); }
+    check(QColor(in.pixel(2, 30)).red() > QColor(in.pixel(50, 30)).red(), "an inset light is brightest at the rim");
+    for (int i = 0; i < 400; ++i) {
+      QPainter p(&a);
+      paintShadows(p, QRect(10, 10, 40 + i % 50, 30), 8, {{8.0 + i, QColor(255, 0, 0)}});
+    }
+    check(rwShadowCacheSize() <= 160, "the cache is bounded");
+  }
+
+  std::printf("the lamps (lamps.js, tokens.css):\n");
+  {
+    check(near(rwFlickerOn(0, 0), 1) && near(rwFlickerOn(0, 0.22), 0.25) && near(rwFlickerOn(0, 0.48), 1.35) && near(rwFlickerOn(0, 1), 1),
+          "rwFlicker: a dip and a swell, back to rest");
+    check(near(rwFlickerOn(1, 0.5), 0.1) && near(rwFlickerOn(1, 0.8), 1.4) && near(rwFlickerOn(2, 0.52), 0.2), "the fade and the stutter");
+    check(near(rwFlickerOn(0, 0.11), 0.625, 0.02), "eased in-out between keys: the midpoint is the mean");
+    check(rwPickLamp({}, 0.1, 0.5) == -1, "an empty pool lights nothing");
+    check(rwPickLamp({false, true, false}, 0.1, 0.9) == 1 && rwPickLamp({false, true, false}, 0.5, 0.9) == 2,
+          "a frame takes its share of the picks; past it, any tube");
+    QMainWindow win;
+    win.resize(400, 300);
+    auto* bar = new QToolBar(&win);
+    bar->setObjectName(QStringLiteral("mainToolbar"));
+    win.addToolBar(bar);
+    QVector<QToolButton*> buttons;
+    for (int i = 0; i < 6; ++i) buttons << static_cast<QToolButton*>(bar->widgetForAction(bar->addAction(QString::number(i))));
+    win.show();
+    check(RetrowaveFrames::kindOf(bar) == RwKind::FRAME && RetrowaveFrames::kindOf(buttons[0]) == RwKind::TILE, "the kinds");
+    int repaints = 0;
+    const auto isFrame = [](QWidget* w) { return RetrowaveFrames::kindOf(w) == RwKind::FRAME; };
+    bool front = false;
+    RetrowaveLamps asleep(&app, {[](QWidget*) {}, isFrame, [&front] { return front; }});
+    asleep.offer(bar);
+    asleep.wake();
+    check(!asleep.beating(), "an app in the background arms no flicker");
+    front = true;
+    emit app.applicationStateChanged(Qt::ApplicationActive);
+    check(asleep.beating(), "back in front, the beat is armed again");
+    front = false;
+    emit app.applicationStateChanged(Qt::ApplicationInactive);
+    check(!asleep.beating(), "sent to the background, the beat stops");
+    RetrowaveLamps lamps(&app, {[&](QWidget*) { ++repaints; }, isFrame, [] { return true; }});
+    lamps.offer(bar);
+    for (QToolButton* b : buttons) lamps.offer(b);
+    check(lamps.poolSize() == 7 && lamps.beating(), "the painted tubes make the pool, the beat armed");
+    for (int i = 0; i < 6; ++i) lamps.flickerNow();
+    check(lamps.litCount() == RW_MAX_LIT, "at most three burn at once");
+    QDialog modal(&win);
+    modal.setModal(true);
+    auto* inside = new QPushButton(QStringLiteral("ok"), &modal);
+    modal.show();
+    lamps.stop();
+    lamps.offer(inside);
+    QWidget* picked = lamps.flickerNow();
+    check(!QApplication::activeModalWidget() || picked == inside, "while a window blocks the app, only its tubes flicker");
+    modal.hide();
+    const int before = repaints;
+    lamps.stop();
+    check(lamps.litCount() == 0 && !lamps.beating() && repaints > before, "stop relights every tube and clears the beat");
+    auto* gone = new QToolButton(&win);
+    lamps.offer(gone);
+    const int pooled = lamps.poolSize();
+    delete gone;
+    lamps.flickerNow();
+    lamps.stop();
+    check(lamps.poolSize() == pooled - 1, "a destroyed tube leaves the pool");
+  }
+  return failures ? 1 : 0;
+}

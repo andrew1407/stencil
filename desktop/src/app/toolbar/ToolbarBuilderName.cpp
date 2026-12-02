@@ -7,6 +7,8 @@
 #include "tipContent.hpp"
 #include "colorDrag.hpp"
 #include "../../support/control/dblReset.hpp"
+#include "windowMotion.hpp"
+#include "../../support/control/reveal/revealNeon.hpp"
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -18,6 +20,7 @@
 namespace stencil::gui {
 
   namespace {
+    constexpr int HINT_SLIDE_MS = 320;   // the status hint's slot opening or shutting
     // The gold server / host mark before the name, shown by ProjectTitleController (browser #project-remote-badge).
     QLabel* remoteBadge(QWidget* parent) {
       auto* badge = new QLabel(parent);
@@ -25,6 +28,18 @@ namespace stencil::gui {
       badge->setFixedSize(13, 13);
       badge->hide();
       return badge;
+    }
+
+    // In a bare slot, closed: the label's fixed size cannot slide, the slot's width can.
+    QWidget* hintSlot(QWidget* parent, QLabel* hint) {
+      hint->setAlignment(Qt::AlignCenter);
+      hint->setFixedSize(18, 18);
+      auto* slot = new QWidget(parent);
+      auto* row = new QHBoxLayout(slot);
+      row->setContentsMargins(0, 0, 0, 0);
+      row->addWidget(hint, 0, Qt::AlignLeft | Qt::AlignVCenter);
+      slot->setMaximumWidth(0);
+      return slot;
     }
   }  // namespace
 
@@ -54,8 +69,7 @@ namespace stencil::gui {
     w.tools.statusHint = new QLabel(&w);
     w.tools.statusHint->setObjectName("statusHint");
     w.tools.statusHint->setText(QStringLiteral("?"));
-    w.tools.statusHint->setAlignment(Qt::AlignCenter);
-    w.tools.statusHint->setFixedSize(18, 18);
+    w.tools.statusHint->setProperty("neonRadius", 9.0);   // its Neon rim round, as its pill is
     w.tools.statusHint->setFocusPolicy(Qt::NoFocus);
     w.tools.statusHint->setAttribute(Qt::WA_TransparentForMouseEvents, false);   // hover still shows the tip
     w.tools.statusHint->setStyleSheet(support::statusHintSheet());
@@ -91,7 +105,8 @@ namespace stencil::gui {
                            [this] { w.projectHost.flows.setActiveProjectColor(QString()); });
     support::installColorDrag(w.nameBar.colorBtn, {[this] { return w.projectHost.flows.projectNameColor(); },
                                                    [this](const QColor& c) { w.projectHost.flows.setActiveProjectColor(c.name()); }});
-    w.tools.statusHintAction = tbName->addWidget(w.tools.statusHint);
+    w.tools.statusHintSlot = hintSlot(&w, w.tools.statusHint);
+    w.tools.statusHintAction = tbName->addWidget(w.tools.statusHintSlot);
     w.tools.statusHintAction->setVisible(false);
     w.nameBar.colorBtn->setContextMenuPolicy(Qt::CustomContextMenu);
     QObject::connect(w.nameBar.colorBtn, &QToolButton::customContextMenuRequested, &w,
@@ -159,5 +174,25 @@ namespace stencil::gui {
     });
     chip->installEventFilter(&w);
   }
-}  // namespace stencil::gui
+  void ToolbarBuilder::slideStatusHint(bool show) {
+    QWidget* slot = w.tools.statusHintSlot;
+    QAction* room = w.tools.statusHintAction;
+    if (!slot || !room) return;
+    const int to = show ? w.tools.statusHint->width() : 0;
+    if ((slot->maximumWidth() == to && room->isVisible() == show) || slot->property("hintSlideTo").toInt() == to + 1) return;
+    slot->setProperty("hintSlideTo", to + 1);   // the target in flight (+1: 0 means none)
+    if (show) room->setVisible(true);   // its slot opens from 0 and is taken away once closed: hidden, nothing shows
+    const auto landed = [slot, room, show] { slot->setProperty("hintSlideTo", 0); if (!show) room->setVisible(false); };
+    if (!slot->isVisible() || support::motionReduced()) { slot->setMaximumWidth(to); landed(); return; }
+    // Neon traces its rim in or out as the name's buttons do (browser revealControls' neonFx over the slot).
+    if (QLabel* hint = w.tools.statusHint; support::isNeonMotion() && hint->width() > 6)
+      playNeonReveal(hint, show, show ? NEON_REVEAL_IN_MS : NEON_REVEAL_OUT_MS, hint->grab(),
+                     QRect(hint->mapTo(hint->window(), QPoint(0, 0)), hint->size()), {}, nullptr);
+    QPointer<QWidget> guard(slot);
+    startExtentSlide(slot, slot->maximumWidth(), to, HINT_SLIDE_MS,
+                     [guard](int v) { if (guard) guard->setMaximumWidth(v); },
+                     [guard, landed] { if (guard) landed(); },
+                     show ? QEasingCurve::OutCubic : QEasingCurve::InOutCubic);
+  }
 
+}  // namespace stencil::gui

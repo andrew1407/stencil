@@ -36,6 +36,7 @@ const makeApp = ({ readOnly = false } = {}) => {
     rows: [],
     appendChild(r) { body.rows.push(r); },
     querySelectorAll: () => body.rows,
+    querySelector: (sel) => body.rows.find((r) => sel === `tr[data-pt-idx="${r.dataset.ptIdx}"]`) ?? null,
   });
   const signals = [];
   const changes = new Emitter();
@@ -65,12 +66,13 @@ const makeApp = ({ readOnly = false } = {}) => {
 // The coord line's points after the key: what the real removePoint left behind.
 const left = (app) => app.lines[2].points;
 
-// Build the table and return a keydown fired from row `i` (the body delegates it), plus the app.
+// Build the table and return a keydown fired from point `i`'s row (the body delegates it), plus the app;
+// `rows` are in DOM order, newest point first.
 const rowKeydown = (i, opts) => {
   createdRows = [];
   const app = makeApp(opts);
   new CoordTable(app).update(POINTS, 2);
-  const row = createdRows[i];
+  const row = createdRows.find((r) => r.dataset.ptIdx === i);
   const fire = (event) => app.coordinatesBody.listeners.keydown[0](
     { ...event, target: event.target ? { ...event.target, closest: () => row } : row });
   return { app, fire, rows: createdRows };
@@ -125,20 +127,32 @@ test('inert in the read-only compare view', () => {
   assert.equal(app.history.length, 0);
 });
 
-test('after a delete, focus lands on the row that took its place', () => {
+test('after a delete, focus lands on the row that took its place: the next older point', () => {
   const { fire, rows } = rowKeydown(1);
   fire(keyEvent('Delete').ev);
-  // The app's coord table is stubbed, so this one is not rebuilt: focus goes to the same index.
-  assert.ok(rows[1].focused, 'a run of deletes must keep working without re-clicking');
+  // The app's coord table is stubbed, so this one is not rebuilt: point 0's row slid up into the place.
+  assert.deepEqual(rows.map((r) => r.focused), [false, false, true], 'a run of deletes must keep working without re-clicking');
 });
 
-test('deleting the last row falls back to the new last row', () => {
+test('deleting the top (newest) row focuses the next older one, now on top', () => {
   const { app, fire, rows } = rowKeydown(2);
-  // Shrink the table the way a real removePoint→update() would before re-focusing.
-  app.coordinatesBody.rows = rows.slice(0, 2);
+  app.coordinatesBody.rows = rows.slice(1);
   fire(keyEvent('Delete').ev);
   assert.deepEqual(left(app), [POINTS[0], POINTS[1]]);
-  assert.ok(rows[1].focused, 'clamps to the last surviving row');
+  assert.ok(rows[1].focused, 'point 1, the new top row');
+});
+
+test('deleting the bottom (first) row falls back to the new bottom row', () => {
+  const { app, fire, rows } = rowKeydown(0);
+  // Relist the table the way a real removePoint→update() would before re-focusing: the bottom row gone, renumbered.
+  app.coordTable.update = () => {
+    app.coordinatesBody.rows = rows.slice(0, 2);
+    rows[0].dataset.ptIdx = 1;
+    rows[1].dataset.ptIdx = 0;
+  };
+  fire(keyEvent('Delete').ev);
+  assert.deepEqual(left(app), [POINTS[1], POINTS[2]]);
+  assert.deepEqual(rows.map((r) => r.focused), [false, true, false], 'point 0 now, the new bottom row');
 });
 
 test('a copy of the rows (the fullscreen list) is wired once and deletes from the line the table shows', () => {
@@ -166,8 +180,8 @@ test('a keyboard delete in the fullscreen copy focuses the row that took its pla
   app.coordTable = table;
   table.update(POINTS, 2);
   const live = createdRows.slice();
-  const copyOf = (n) => {
-    const rows = Array.from({ length: n }, (_, i) => createStubElement('tr', { dataset: { ptIdx: String(i) } }));
+  const copyOf = (n) => {   // newest first, as the live rows it clones
+    const rows = Array.from({ length: n }, (_, p) => createStubElement('tr', { dataset: { ptIdx: String(n - 1 - p) } }));
     for (const r of rows) r.closest = () => r;
     const body = createStubElement('tbody', { querySelector: (sel) => rows.find((r) => sel === `tr[data-pt-idx="${r.dataset.ptIdx}"]`) ?? null });
     return { rows, body };
@@ -183,7 +197,7 @@ test('a keyboard delete in the fullscreen copy focuses the row that took its pla
   next.body.listeners.keydown[0]({ ...keyEvent('Delete').ev, target: next.rows[1] });
   const last = copyOf(1);
   table.wireCopy(last.body);
-  assert.ok(last.rows[0].focused, 'the last row deleted: the new last one');
+  assert.ok(last.rows[0].focused, 'the bottom row deleted: the new bottom one');
   const later = copyOf(1);
   table.wireCopy(later.body);
   assert.ok(!later.rows[0].focused, 'once: a copy re-cloned for anything else takes no focus');

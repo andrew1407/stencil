@@ -3,10 +3,11 @@
 import { notify } from '../../utils.js';
 import { webcoreSkin } from '../webcore/toggle.js';
 import { aquaSkin } from '../aqua/toggle.js';
+import { retrowaveSkin } from '../retrowave/toggle.js';
 import { storedSkin } from '../skin/stored.js';
 import { closeOpenModal } from '../modal/registry.js';
 import { PRESS_SLOP_PX } from '../tip/popover.js';
-import { storedMotionMode } from '../motion/motionPrefs.js';
+import { storedMotionMode, drawingAnimations } from '../motion/motionPrefs.js';
 import { originOf } from '../motion/surface/themeSwapPlay.js';
 import { waitForImage } from '../../core/image/loadFlow.js';
 import { STAGE, HOLD_MS, TOAST_TEXT, SKINS, effectOf, resolveShow, heartLine } from './stageRules.js';
@@ -32,12 +33,13 @@ export const pinkVibe = async (app) => {
   return drawn;
 };
 
-// The session skins by effect, one at a time: turning one on first turns the other off through its own path.
-const SKIN = Object.freeze({ webcore: webcoreSkin, aqua: aquaSkin });
+// The session skins by effect (each session's own name, logoStage.json SKINS), one at a time: turning one on first
+// turns the other off through its own path, under the one flood the new skin brings.
+export const SKIN_SESSIONS = Object.freeze(Object.fromEntries([webcoreSkin, aquaSkin, retrowaveSkin].map((s) => [s.name, s])));
 const toggleSkin = async (effect, app, { scene = true, toast = true } = {}) => {
-  const skin = SKIN[effect];
+  const skin = SKIN_SESSIONS[effect];
   if (!skin.active()) {
-    for (const other of Object.values(SKIN)) if (other !== skin && other.active()) await other.toggle(app, undefined, { scene: false });
+    for (const other of Object.values(SKIN_SESSIONS)) if (other !== skin && other.active()) await other.toggle(app, undefined, { scene: false, flood: false });
   }
   // Off, the notice comes while the skin's own motion is still in force: once the look is given back it would play
   // the user's (a Neon pour over a still skin's goodbye; user report).
@@ -50,23 +52,23 @@ const toggleSkin = async (effect, app, { scene = true, toast = true } = {}) => {
 // The skin on at the last close, back at boot in the user's own motion and accent: no scene, no toast.
 export const restoreSkin = (app) => {
   const name = storedSkin();
-  return name && !SKIN[name].active() ? SKIN[name].toggle(app, undefined, { scene: false, entered: false }) : Promise.resolve(false);
+  return name && !SKIN_SESSIONS[name].active() ? SKIN_SESSIONS[name].toggle(app, undefined, { scene: false, entered: false }) : Promise.resolve(false);
 };
 
 // Another tab of this browser put a skin on or took it off: this tab wears the same, quietly and without
 // writing the stored skin back, or two tabs mid-switch (webcore → none → aqua) would undo each other.
 export const followStoredSkin = async (app) => {
   const name = storedSkin();
-  for (const [key, skin] of Object.entries(SKIN)) {
+  for (const [key, skin] of Object.entries(SKIN_SESSIONS)) {
     if (key !== name && skin.active()) await skin.toggle(app, undefined, { scene: false, store: false });
   }
-  if (name && !SKIN[name].active()) await SKIN[name].toggle(app, undefined, { scene: false, entered: false, store: false });
+  if (name && !SKIN_SESSIONS[name].active()) await SKIN_SESSIONS[name].toggle(app, undefined, { scene: false, entered: false, store: false });
 };
 
 // Pink counts as on while its tint is the page's filter; webcore while the skin is stamped.
 export const showActive = (name, app) => {
   const effect = effectOf(name);
-  if (SKINS.has(effect)) return SKIN[effect].active();
+  if (SKINS.has(effect)) return SKIN_SESSIONS[effect].active();
   if (effect === 'pink') return !!app?.image && app.imageFilter === 'custom'
     && String(app.filterColor).toLowerCase() === STAGE.pink.tint;
   return !!effect && currentLogoStage()?.name === name;
@@ -115,10 +117,11 @@ export const setShow = (name, app, on) => {
   else closeLogoStage();
 };
 
-// The show the header mark's hold opens right now, given the accent and the motion mode.
+// The show the header mark's hold opens right now, given the accent, the motion mode, the face and the line drawing.
 const faceOf = (doc = globalThis.document) =>
   (doc?.documentElement?.getAttribute?.('data-theme') === 'dark' ? 'dark' : 'light');
-export const heldShow = (app) => resolveShow(app?.accent, app?.customAccent, storedMotionMode(), faceOf());
+export const heldShow = (app) =>
+  resolveShow(app?.accent, app?.customAccent, storedMotionMode(), faceOf(), drawingAnimations());
 
 // A press held on the mark for holdMs. The release must not reach the logo's own click, which
 // would cycle the accent 220ms later. The handle drops a waiting hold, and says if this press fired.

@@ -74,6 +74,7 @@ namespace stencil::gui {
 
   bool hasIcon(const QString& name) { return iconTable().contains(name); }
   QString iconMarkup(const QString& name) { return activeMarkup(name); }
+  QString lineArtMarkup(const QString& name) { return iconTable().value(name); }
   QString iconSvgDocument(const QString& inner, const QColor& color) { return svgDoc(inner, color.name()); }
 
   bool iconRequestForKey(qint64 cacheKey, IconRequest* out) {

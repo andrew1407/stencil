@@ -1,3 +1,4 @@
+#include <QToolButton>
 #include "MainWindow.hpp"
 #include "naturalPage.hpp"
 #include "CanvasWidget.hpp"
@@ -32,7 +33,9 @@ namespace stencil::gui {
     const bool album = core::isAlbumOrientation(cur.width, cur.height);
     // cropRect lives in the rotated original's pixel space.
     CropDialog dlg(canvas->effectiveOriginalImage(), page.width, page.height, album, cur, this);
-    support::revealDialog(dlg, pop.dialogAnchor.data(), pop.dialogAnchorRect);   // flight + the dim behind
+    // From its own icon when nothing else named one: falling back to the window's top edge flew it from nowhere (user report).
+    QWidget* from = pop.dialogAnchor ? pop.dialogAnchor.data() : (tools.cropBtn && tools.cropBtn->isVisible() ? tools.cropBtn : nullptr);
+    support::revealDialog(dlg, from, pop.dialogAnchorRect);   // flight + the dim behind
     if (dlg.exec() != QDialog::Accepted) return;
 
     const core::CropRect next = dlg.cropRect();

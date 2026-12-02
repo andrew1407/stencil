@@ -57,6 +57,11 @@
       "test": "browser-extension/tests/dataParity.test.js"
     },
     {
+      "from": "common/config/retrowave.json",
+      "to": "browser-extension/src/lib/retrowave/retrowave.json",
+      "test": "browser-extension/tests/dataParity.test.js"
+    },
+    {
       "from": "common/config/iconsAqua.json",
       "to": "browser-extension/src/lib/aqua/iconsAqua.json",
       "test": "browser-extension/tests/dataParity.test.js"
@@ -287,6 +292,11 @@
       "to": "browser-extension/src/lib/motion/genie/neonLight.js"
     },
     {
+      "name": "genieNoise",
+      "from": "browser/js/ui/motion/genie/noise.js",
+      "to": "browser-extension/src/lib/motion/genie/noise.js"
+    },
+    {
       "name": "genieNeonRim",
       "from": "browser/js/ui/motion/genie/neonRim.js",
       "to": "browser-extension/src/lib/motion/genie/neonRim.js"
@@ -300,6 +310,16 @@
       "name": "leaveCopyDts",
       "from": "browser/js/ui/motion/surface/leaveCopy.d.ts",
       "to": "browser-extension/src/lib/motion/leaveCopy.d.ts"
+    },
+    {
+      "name": "retrowaveLamps",
+      "from": "browser/js/ui/retrowave/lamps.js",
+      "to": "browser-extension/src/lib/retrowave/lamps.js"
+    },
+    {
+      "name": "retrowaveLampsDts",
+      "from": "browser/js/ui/retrowave/lamps.d.ts",
+      "to": "browser-extension/src/lib/retrowave/lamps.d.ts"
     },
     {
       "name": "llmClient",
@@ -450,6 +470,11 @@
       "name": "genieNeonLightDts",
       "from": "browser/js/ui/motion/genie/neonLight.d.ts",
       "to": "browser-extension/src/lib/motion/genie/neonLight.d.ts"
+    },
+    {
+      "name": "genieNoiseDts",
+      "from": "browser/js/ui/motion/genie/noise.d.ts",
+      "to": "browser-extension/src/lib/motion/genie/noise.d.ts"
     },
     {
       "name": "genieNeonRimDts",
@@ -662,6 +687,25 @@
       "to": "browser-extension/src/lib/aqua/rules.js",
       "names": [
         "aquaIconArt"
+      ]
+    },
+    {
+      "name": "retrowaveIcons",
+      "from": "browser/js/ui/retrowave/icons.js",
+      "to": "browser-extension/src/lib/retrowave/rules.js",
+      "names": [
+        "OWN_WIDTH",
+        "layer",
+        "retrowaveIconArt"
+      ]
+    },
+    {
+      "name": "retrowaveLogo",
+      "from": "browser/js/ui/retrowave/logo.js",
+      "to": "browser-extension/src/lib/retrowave/rules.js",
+      "names": [
+        "retrowaveLogoArt",
+        "retrowaveFavicon"
       ]
     },
     {

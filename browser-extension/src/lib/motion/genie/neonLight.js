@@ -2,6 +2,10 @@
 // stacked strokes, the frame's tube, and flares stamped from a sprite per colour. In CSS px on a context that carries
 // the device scale. Desktop twin: support/genie/neonLight.hpp.
 
+import { hash } from './noise.js';
+
+export { hash };
+
 // Every line's width is scaled by this: the tubes and beams read finer (user report).
 export const NEON_THIN = 1 / 1.3;
 const WHITE = [255, 255, 255];
@@ -9,34 +13,34 @@ const WHITE = [255, 255, 255];
 const SPRITE_PX = 64;
 const SPRITE_CAP = 32;
 
+// The level a control's light plays at: over the page, under the windows (modalShell.css).
+export const NEON_LIGHT_Z = 100012;
+
 export const clamp01 = (v) => Math.min(1, Math.max(0, v));
 export const smooth = (v) => { const x = clamp01(v); return x * x * (3 - 2 * x); };
 export const lerp = (a, b, t) => a + (b - a) * t;
-// A stable 0–1 noise per integer pair: the flicker and the zigzag change by step, not by frame rate.
-export const hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+// 1, or `low` on the steps (`rate` per play) whose noise falls under `odds`: a tube's flicker.
+export const stutter = (t, rate, odds, low) => (hash(Math.floor(t * rate)) < odds ? low : 1);
 export const rgba = ([r, g, b], a) => `rgba(${r},${g},${b},${clamp01(a).toFixed(3)})`;
 
-export const polyline = (ctx, pts) => () => {
-  ctx.moveTo(pts[0][0], pts[0][1]);
-  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-};
-
-// `trace` stroked once per [width, alpha, colour?] layer; a layer without a colour takes `color`.
-export function strokeLayers(ctx, trace, color, alpha, layers) {
-  for (const [w, a, c] of layers) {
-    ctx.beginPath();
-    trace();
-    ctx.lineWidth = w * NEON_THIN;
-    ctx.strokeStyle = rgba(c ?? color, a * alpha);
+// The context's current path stroked once per [width, alpha, colour?] layer, each width times `width`; a layer
+// without a colour takes `color`. The path is laid once however many layers stroke it.
+export function strokeLayers(ctx, color, alpha, layers, width = 1) {
+  for (let i = 0; i < layers.length; i++) {
+    const layer = layers[i];
+    ctx.lineWidth = layer[0] * width * NEON_THIN;
+    ctx.strokeStyle = rgba(layer[2] ?? color, layer[1] * alpha);
     ctx.stroke();
   }
 }
 
 // A line drawn as light: wide and faint, then narrower and brighter, a white core last.
-export const glowStroke = (ctx, trace, color, alpha, width) => strokeLayers(ctx, trace, color, alpha, [
-  [width * 9, 0.06], [width * 5, 0.14], [width * 2.4, 0.35], [width, 0.9], [width * 0.45, 1, WHITE]]);
+const GLOW = [[9, 0.06], [5, 0.14], [2.4, 0.35], [1, 0.9], [0.45, 1, WHITE]];
+export const glowStroke = (ctx, color, alpha, width) => strokeLayers(ctx, color, alpha, GLOW, width);
 
 // The frame as a neon tube: a faint tint and a halo inside it, a bloom brighter toward the line, a white-hot core.
+const TUBE_HALO = [[30, 0.1], [14, 0.2], [6, 0.3]];
+const TUBE = [[22, 0.08], [11, 0.17], [5, 0.38], [2.6, 0.9], [1.3, 0.95, WHITE]];
 export function tubeStroke(ctx, trace, rimPath, color, alpha, lit) {
   ctx.save();
   ctx.beginPath();
@@ -44,16 +48,24 @@ export function tubeStroke(ctx, trace, rimPath, color, alpha, lit) {
   ctx.fillStyle = rgba(color, 0.07 * alpha * lit);
   ctx.fill();
   ctx.clip();
-  strokeLayers(ctx, trace, color, alpha, [[30, 0.1], [14, 0.2], [6, 0.3]]);
-  ctx.restore();
-  strokeLayers(ctx, trace, color, alpha, [[22, 0.08], [11, 0.17], [5, 0.38], [2.6, 0.9], [1.3, 0.95, WHITE]]);
+  ctx.beginPath();
+  trace();
+  strokeLayers(ctx, color, alpha, TUBE_HALO);
+  ctx.restore();   // the clip goes; the path is no part of the saved state, so it stays for the bloom
+  strokeLayers(ctx, color, alpha, TUBE);
 }
 
 const sprites = new Map();
+let spriteBy = new WeakMap();   // a look's colour array → its sprite, found without building its key
 const spriteOf = (color) => {
+  let sprite = spriteBy.get(color);
+  if (sprite === undefined) spriteBy.set(color, sprite = spriteFor(color));
+  return sprite;
+};
+const spriteFor = (color) => {
   const key = color.join(',');
   if (sprites.has(key)) return sprites.get(key);
-  if (sprites.size >= SPRITE_CAP) sprites.clear();
+  if (sprites.size >= SPRITE_CAP) { sprites.clear(); spriteBy = new WeakMap(); }
   let sprite = null;
   try {
     const c = globalThis.document?.createElement?.('canvas');
@@ -105,4 +117,32 @@ export function lightCanvas(w, h, className) {
   stage.style.height = `${h}px`;
   ctx.scale(dpr, dpr);
   return { stage, ctx };
+}
+
+// A light played over the page: a fixed canvas of `w × h` CSS px at (left, top), `paint(ctx, t, stage)` run each frame
+// of `ms` (t 0–1) and the canvas removed as it ends or is stopped, when `done` runs. Its stop; null where none can be made.
+export function playLight({ left, top, w, h }, className, zIndex, ms, paint, done = null) {
+  const made = lightCanvas(w, h, className);
+  if (!made) return null;
+  const { stage, ctx } = made;
+  Object.assign(stage.style, { position: 'fixed', left: `${left}px`, top: `${top}px`, pointerEvents: 'none', zIndex: String(zIndex) });
+  globalThis.document.body.appendChild(stage);
+  const t0 = globalThis.performance.now();
+  let raf = 0, stopped = false;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    globalThis.cancelAnimationFrame(raf);
+    stage.remove();
+    done?.();
+  };
+  const frame = (now) => {
+    const t = (now - t0) / Math.max(1, ms);
+    ctx.clearRect(0, 0, w, h);
+    if (t >= 1) { stop(); return; }
+    paint(ctx, t, stage);
+    raf = globalThis.requestAnimationFrame(frame);
+  };
+  raf = globalThis.requestAnimationFrame(frame);
+  return stop;
 }

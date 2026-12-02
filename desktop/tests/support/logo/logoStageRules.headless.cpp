@@ -34,7 +34,7 @@ int main(int argc, char** argv) {
     check(cfg.holdMs == 3000, "the hold is three seconds");
     check(cfg.glowNeonBeatMs * 2 == cfg.beatMs * 3, "the neon breathes 1.5x slower than the beat");
     check(!cfg.toast.isEmpty(), "the notice carries its text");
-    check(cfg.shows.size() == 13, "every show is read");
+    check(cfg.shows.size() == 14, "every show is read");
     // Every accent preset opens a show — the browser asserts the same. Two rows may share a
     // colour when their `motion` modes tell them apart (grey: dust while it flies, else webcore).
     QFile f(":/config/accents.json");
@@ -73,9 +73,15 @@ int main(int argc, char** argv) {
     check(resolveShow("blue", MotionMode::SLIDE, false) == "someFruitCompany", "blue sliding on light: the aqua skin");
     check(resolveShow("blue", MotionMode::SLIDE, true).isEmpty(), "the aqua row needs the light face");
     check(resolveShow("blue", MotionMode::WATER, false) == "waterShow", "blue in water: still the water show");
+    check(resolveShow("violet", MotionMode::NEON, true, "neon") == "retrowave", "violet, Neon, Neon-drawn and dark: the retrowave skin");
+    check(resolveShow("violet", MotionMode::NEON, false, "neon") == "neonOn" && resolveShow("violet", MotionMode::NEON, true, "particles") == "neonOn"
+          && resolveShow("violet", MotionMode::SLIDE, true, "neon") == "neonOn" && resolveShow("violet", MotionMode::NEON, true) == "neonOn",
+          "anything less is still neonOn");
     check(showByName("someFruitCompany")->effect == StageEffect::AQUA && !showHasCloud("someFruitCompany", nullptr),
           "the aqua skin opens no stage");
     check(showByName("neonOn") && !showByName("nope"), "a show is found by name, and only a real one");
+    check(showByName("retrowave")->effect == StageEffect::RETROWAVE && typedWords().contains("retrowave") &&
+          !showHasCloud("retrowave", nullptr), "the retrowave skin is a typed word and opens no stage");
     check(typedWords().contains("neonno") == false && typedWords().contains("neonon"),
           "the typed words are the names, lower-cased");
     check(typedWords().contains("webcore") && showByName("webcore")->effect == StageEffect::WEBCORE,

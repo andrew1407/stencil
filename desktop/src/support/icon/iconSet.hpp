@@ -26,6 +26,8 @@ namespace stencil::gui {
   // Seams for iconMotion.hpp, which poses a sub-part of the markup per frame and
   // rasterizes it down the same path as the rest pose.
   QString iconMarkup(const QString& name);
+  // The theme's own line-art for `name` (common/config/icons.json), whatever skin is worn; empty if unknown.
+  QString lineArtMarkup(const QString& name);
 
   QString iconSvgDocument(const QString& inner, const QColor& color);
 

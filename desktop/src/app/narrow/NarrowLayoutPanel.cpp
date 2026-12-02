@@ -7,10 +7,14 @@
 #include "toolbarMetrics.hpp"   // CENTRAL_SIDE_MARGIN
 #include "windowMotion.hpp"     // startExtentSlide
 #include "../../support/motionPrefs.hpp"
+#include "../../support/genie/GenieGhost.hpp"
+#include "../../support/motion/DisintegrateOverlay.hpp"
 
+#include <QLayout>
 #include <QMainWindow>
 #include <QPointer>
 #include <QTimer>
+#include <QToolButton>
 #include <QVariantAnimation>
 #include <algorithm>
 
@@ -35,6 +39,22 @@ namespace stencil::gui {
     return (title ? title->sizeHint().height() : 0) + m.top() + m.bottom();
   }
 
+  // The panel's height with STACKED_MIN_ROWS rows on the open tab: `hint` hugs the rows it has, fixed-height each.
+  int NarrowLayout::roomForRows(int hint) const {
+    const int h = ui.panel->heightForRows(STACKED_MIN_ROWS, hint);
+    return h >= 0 ? h : foldedHeight() + STACKED_MIN_ROWS_H;
+  }
+
+  // Open and settled, it grows to its rows (and room for STACKED_MIN_ROWS), never past its share; a taller one stays.
+  void NarrowLayout::growToRows() {
+    SelectionPanel* p = ui.panel;
+    if (!p || !ui.editor || !stacked || folded || foldAnim) return;
+    p->invalidateContent();
+    const int hint = p->sizeHint().height();
+    const int want = std::max(roomForRows(hint), std::min(hint, int(ui.editor->height() * STACKED_SHARE)));
+    if (p->height() < want) ui.editor->resizeDocks({p}, {want}, Qt::Vertical);
+  }
+
   void NarrowLayout::stackPanel(bool on) {
     SelectionPanel* p = ui.panel;
     if (!p || !ui.editor || on == stacked) return;
@@ -55,6 +75,7 @@ namespace stencil::gui {
       // Folded the browser's panel stays as its header; the desktop's hidden panel comes back as that.
       if (hidden) p->show();
       setFolded(hidden, false);
+      stackedHeight = 0;   // freshly stacked it hugs its rows; the fold above read the side panel's height
     } else {
       const bool wasFolded = folded;
       if (wasFolded) setFolded(false, false);
@@ -64,6 +85,9 @@ namespace stencil::gui {
       p->setMaximumHeight(QWIDGETSIZE_MAX);
       p->setContentsMargins(0, 0, PanelSlide::EDGE_GAP, 0);
       p->widget()->setMinimumHeight(0);
+      QSizePolicy drop = p->widget()->sizePolicy();
+      drop.setRetainSizeWhenHidden(false);
+      p->widget()->setSizePolicy(drop);
       if (ui.canvasView) ui.canvasView->setMinimumHeight(0);
       ui.editor->addDockWidget(sideArea, p);
       p->setMinimumWidth(PanelSlide::MIN_WIDTH);
@@ -94,9 +118,15 @@ namespace stencil::gui {
     folded = fold;
     p->setFoldedHeader(fold);
     const int closed = foldedHeight();
+    if (!fold) {   // measured shown and uncapped: the folded cap bounds the dock's hint, and its height fell to the floor
+      p->setMaximumHeight(QWIDGETSIZE_MAX);
+      body->show();
+      if (QLayout* l = body->layout()) l->activate();
+      if (QLayout* l = p->layout()) l->invalidate();
+    }
     // Its first height hugs its rows (browser: the card's own height), up to a share of the editor.
     const int hug = std::min(p->sizeHint().height(), int(ui.editor->height() * STACKED_SHARE));
-    const int open = std::max(closed + STACKED_MIN_ROWS_H, stackedHeight > 0 ? stackedHeight : hug);
+    const int open = std::max({roomForRows(p->sizeHint().height()), hug, stackedHeight});
     const PanelFoldClocks& clocks = panelFoldClocks();
     const int ms = fold ? clocks.panelOutMs : clocks.panelInMs;
     const qreal rest = fold ? CHEVRON_DOWN : CHEVRON_UP;
@@ -106,6 +136,10 @@ namespace stencil::gui {
     const auto finish = [this, panel, fold, open, closed] {
       if (!panel) return;
       if (fold) {
+        // Kept in the dock's layout while hidden, or the dock's width caps at its header's (Qt drops hidden items).
+        QSizePolicy keep = panel->widget()->sizePolicy();
+        keep.setRetainSizeWhenHidden(true);
+        panel->widget()->setSizePolicy(keep);
         panel->widget()->hide();
         panel->setMinimumHeight(0);
         panel->setMaximumHeight(closed);
@@ -119,12 +153,46 @@ namespace stencil::gui {
       }
       if (hooks.panelPlaced) hooks.panelPlaced();
     };
-    if (!fold) body->show();
     if (!animate || was == fold) { finish(); return; }
+    flyFold(fold, open, closed, ms);
     const int from = fold ? p->height() : closed;
     p->setFixedHeight(from);
     foldAnim = startExtentSlide(p, from, fold ? closed : open, ms,
                                 [panel](int v) { if (panel) panel->setFixedHeight(v); }, finish, panelSlideEase());
+  }
+
+  // The list's picture flies into (fold) or out of the chevron as its height runs (browser panel/coordFold.js
+  // flyStacked): grains under the particle modes, a pour under Sliding and Neon; Transition is the height alone.
+  void NarrowLayout::flyFold(bool fold, int open, int closed, int ms) {
+    SelectionPanel* p = ui.panel;
+    QWidget* body = p->widget();
+    auto* chevron = p->findChild<QToolButton*>(QStringLiteral("panelCollapseBtn"));
+    const bool dust = support::isDustMotionOk();
+    if (!chevron || !(dust || support::isSlideMotionOk())) return;
+    const QMargins m = p->contentsMargins();
+    const QPoint at = p->mapTo(ui.editor, QPoint(0, 0));
+    QRect picture(body->mapTo(ui.editor, QPoint(0, 0)), body->size());
+    if (!fold) {   // its open box: the panel's bottom stays put, so the list stands `open` above it
+      picture = QRect(at.x() + m.left(), at.y() + p->height() - open + closed - m.bottom(),
+                      p->width() - m.left() - m.right(), open - closed);
+      body->resize(picture.size());
+    }
+    if (picture.width() < 8 || picture.height() < 8) return;
+    const QPixmap snap = body->grab();
+    const QPoint home = chevron->mapTo(ui.editor, chevron->rect().center());
+    const auto unveil = liftVeil(body, veilBehindDust(body));
+    if (dust) {
+      const PanelFoldClocks& clocks = panelFoldClocks();
+      QWidget* fx = DisintegrateOverlay::overSurface(snap, picture, ui.editor, home, !fold,
+                                                     fold ? clocks.dustOutMs : clocks.dustInMs,
+                                                     body->palette().color(QPalette::WindowText));
+      if (fx) connect(fx, &QObject::destroyed, this, unveil);
+      else unveil();
+      return;
+    }
+    if (!support::genie::fly(ui.window, snap, QRect(ui.editor->mapToGlobal(picture.topLeft()), picture.size()),
+                             support::genie::originStrip(ui.editor->mapToGlobal(home)), !fold, /*asWindow=*/false, unveil, ms))
+      unveil();
   }
 
 }  // namespace stencil::gui

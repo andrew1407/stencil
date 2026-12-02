@@ -32,7 +32,9 @@ namespace stencil::gui {
     };
     h.completions = [](const QString& prefix) { return support::consoleCompletions(prefix, false); };
     h.speed = [this] { return speed(); };
-    h.accent = [this] {
+    h.accent = [this] {   // retrowave's echo and section lines in its paler neon (windows.css --rw-d)
+      const Palette p = themePalette(w.parts.theme.paintingDark(), w.settings.accentColor);
+      if (p.neon.isValid()) return p.textKey;
       const QColor a = accentPrimary(w.settings.accentColor);
       return a.isValid() ? a : QColor(DEFAULT_ACCENT_HEX);
     };
@@ -40,7 +42,11 @@ namespace stencil::gui {
     h.gold = [] { return cliGold(); };
     // The field's ink is the theme's text, the shell's light grey on its black field under webcore.
     h.ink = [this] { return support::isWebcore() ? QColor(0xc0, 0xc0, 0xc0) : themePalette(w.parts.theme.paintingDark(), w.settings.accentColor).textMain; };
-    h.muted = [this] { return support::isWebcore() ? QColor(0x80, 0x80, 0x80) : themePalette(w.parts.theme.paintingDark(), w.settings.accentColor).textMuted; };
+    // Retrowave's screen is all phosphor (windows.css .console-out): a muted line burns in ink too.
+    h.muted = [this] {
+      const Palette p = themePalette(w.parts.theme.paintingDark(), w.settings.accentColor);
+      return support::isWebcore() ? QColor(0x80, 0x80, 0x80) : p.neon.isValid() ? p.textMain : p.textMuted;
+    };
     window = new ConsoleWindow(&w, std::move(h));
     QObject::connect(window.data(), &ConsoleWindow::closing, &w, [this] {
       if (!window->isWindow()) return;   // the popover flies itself home (execMaybePopover)

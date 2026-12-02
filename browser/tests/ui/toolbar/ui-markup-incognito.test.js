@@ -43,6 +43,7 @@ const bubbleRig = () => {
     StubObserver.all.length = 0;
     const popup = doc.getElementById('hints-popup');
     popup.children.length = 0;
+    doc.getElementById('hints-btn').parentElement = doc.getElementById('hints-slot');   // nested as topbar.js nests them
     const bar = Object.create(StencilToolbar.prototype);
     bar.querySelector = () => null;
     bar.querySelectorAll = () => [];
@@ -66,7 +67,7 @@ const bubbleAt = ({ size, text = size, collapsed = true, incognito = false }) =>
     doc.body.classList.toggle('incognito-mode', incognito);
     for (const o of StubObserver.all) o.fn();
     const [sizeText] = doc.getElementById('hints-popup').children;
-    return { line: sizeText.nodeValue, shown: doc.getElementById('hints-btn').style.display !== 'none' };
+    return { line: sizeText.nodeValue, shown: doc.getElementById('hints-slot').style.display !== 'none' };
 };
 
 // The status line, repainted the way the toggle repaints it — updateIncognitoUI, not updateInfo.

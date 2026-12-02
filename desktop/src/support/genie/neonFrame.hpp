@@ -58,10 +58,12 @@ namespace stencil::support::genie::light {
       // Laid over, never added: the light adds up inside its buffers, but added to a light theme it washed out
       // white (user report); the browser's canvas is likewise a layer of its own over the page.
       window.setCompositionMode(QPainter::CompositionMode_SourceOver);
+      // Unantialiased and smooth, a stretch takes Qt's threaded span path: a dialog's light stretched 2x costs
+      // 0.7 ms against 2.5 nearest (Qt 6.12), which held a flight at half rate. Its partly covered far edge is clipped off.
+      window.setRenderHint(QPainter::Antialiasing, false);
+      window.setRenderHint(QPainter::SmoothPixmapTransform, true);
+      window.setClipRect(area.toAlignedRect(), Qt::IntersectClip);
       for (int k : {1, 0}) {
-        // The thin lines are at the logical size: a smooth stretch over a 2x window cost more than it showed;
-        // scaled below it (a large area), they are smoothed back up.
-        window.setRenderHint(QPainter::SmoothPixmapTransform, k == 1 || large);
         const QRectF whole(area.topLeft(), QSizeF(layer(k).image.size()) / scales[k]);
         // A run of lit bands under one rect clip: a region clip took the stretch off Qt's threaded path.
         for (int b = 0; b < BANDS; ++b) {

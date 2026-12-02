@@ -36,7 +36,8 @@ namespace stencil::gui {
       auto* f = new QSpinBox(row);
       f->setRange(1, 1);
       f->setKeyboardTracking(false);   // valueChanged on Enter, focus-out or a step, never mid-typing
-      f->setMinimumWidth(88);
+      f->setMinimumWidth(72);   // browser #crop-size-w: 72px, its number centred
+      f->setAlignment(Qt::AlignCenter);
       f->setToolTip(tip);
       f->installEventFilter(this);
       return f;

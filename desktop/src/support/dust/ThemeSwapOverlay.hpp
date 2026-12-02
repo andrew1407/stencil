@@ -23,6 +23,7 @@
 #include <cmath>
 #include <memory>
 
+namespace stencil::support::genie { struct NeonLook; }
 namespace stencil::support::genie::light { struct Buffers; }
 
 namespace stencil::gui {
@@ -126,7 +127,7 @@ namespace stencil::gui {
     // Neon's beams, traced frame and lightning seam over the window, in the NEW accent.
     void paintNeonFront(QPainter& p, const QPointF& c, double t) const;
     std::shared_ptr<support::genie::light::Buffers> neonBuffers;   // the light's own (genie/neonFrame.hpp), from start()
-    QColor neonAccent;                                             // the NEW accent, read once at start()
+    std::shared_ptr<const support::genie::NeonLook> neonLook;     // the NEW accent's light, made once at start()
   };
 
 }  // namespace stencil::gui

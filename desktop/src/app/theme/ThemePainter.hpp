@@ -14,6 +14,8 @@ class QMenu;
 
 namespace stencil::gui {
 
+  class ThemeSwapOverlay;
+
   class MainWindow;
   struct SkinShow;
 
@@ -27,6 +29,7 @@ namespace stencil::gui {
     // the skin over the stored settings, adopting nothing and opening no picture (a relaunch).
     bool toggleWebcore(bool entered = true);
     bool toggleAqua(bool entered = true);
+    bool toggleRetrowave(bool entered = true);
     // The skin on at the last quit, back on the process's first window.
     void restoreSkin();
     void syncImageInfoDockHeight();
@@ -69,6 +72,8 @@ namespace stencil::gui {
 
    private:
     bool toggleSkin(const SkinShow& show, bool entered);
+    // The window photographed before a skin goes on or off, to flood the new one out of the header mark (empty: none).
+    QList<QPointer<ThemeSwapOverlay>> floodFromMark();
     void shedSkin(const SkinShow& show);
     void dressWindows(bool on);
     void dressWindow(bool on);
@@ -77,7 +82,8 @@ namespace stencil::gui {
     void giveBackSkinLook(const SkinShow& show);
     void restyleConnectionRows();
     void unpinFaceWidths();
-    bool openSkinProject(const QString& name);
+    bool openSkinProject(const QString& name, const QString& onlyId = QString());
+    void settleSkinScene(const SkinShow& show);
     void skinScene(const SkinShow& show);
     void openLens(const QPoint& global);
     // `done` runs once the circle has closed (at once with no lens up).

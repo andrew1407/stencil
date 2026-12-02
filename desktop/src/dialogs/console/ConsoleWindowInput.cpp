@@ -1,7 +1,11 @@
 #include "ConsoleWindow.hpp"
 #include "consoleGrammar.hpp"
+#include "skinPrefs.hpp"
 
+#include <QCoreApplication>
 #include <QKeyEvent>
+#include <QPaintEvent>
+#include <QPainter>
 #include <QPointer>
 #include <QLineEdit>
 
@@ -28,7 +32,28 @@ namespace stencil::gui {
     });
   }
 
+  // Retrowave's prompt keeps a block caret (browser windows.css caret-shape: block): one cell over the prompt's own
+  // paint in difference, so the letter under it shows through inverted.
+  void ConsoleWindow::paintBlockCaret(QPaintEvent* e) {
+    paintingPrompt = true;
+    QCoreApplication::sendEvent(prompt, e);
+    paintingPrompt = false;
+    if (!prompt->hasFocus() || prompt->text().isEmpty()) return;   // empty, the bar: the browser's block is a half-moon there
+    const QFontMetrics fm(prompt->font());
+    const QString text = prompt->text();
+    const int at = prompt->cursorPosition();
+    const QChar under = at < text.size() ? text.at(at) : QLatin1Char(' ');
+    const QRect caret = prompt->inputMethodQuery(Qt::ImCursorRectangle).toRect();
+    QPainter p(prompt);
+    p.setCompositionMode(QPainter::CompositionMode_Difference);
+    p.fillRect(QRect(caret.center().x(), caret.top(), fm.horizontalAdvance(under), caret.height()), hooks.ink ? hooks.ink() : Qt::white);
+  }
+
   bool ConsoleWindow::eventFilter(QObject* o, QEvent* e) {
+    if (o == prompt && e->type() == QEvent::Paint && !paintingPrompt && support::isRetrowave()) {
+      paintBlockCaret(static_cast<QPaintEvent*>(e));
+      return true;
+    }
     if (o != prompt || e->type() != QEvent::KeyPress) return QDialog::eventFilter(o, e);
     auto* k = static_cast<QKeyEvent*>(e);
     switch (k->key()) {

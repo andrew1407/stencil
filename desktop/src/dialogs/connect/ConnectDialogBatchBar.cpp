@@ -93,7 +93,7 @@ namespace stencil::gui {
       const auto accentBtn = [](const QString& label, const QString& icon, const QString& tip) {
         auto* b = new QPushButton(label);
         b->setProperty("accentCta", true);
-        b->setIcon(labelIcon(icon, QColor("#ffffff"), 13));
+        b->setIcon(labelIcon(icon, modalCtaInk(), 13));
         b->setToolTip(tip);
         return b;
       };
@@ -108,7 +108,7 @@ namespace stencil::gui {
       auto* reSel = accentBtn(tr("Reconnect"), "refresh", tr("Reconnect the selected servers"));
       auto* discSel = new QPushButton(tr("Disconnect"));
       discSel->setObjectName(QStringLiteral("dangerButton"));
-      discSel->setIcon(labelIcon("trash", QColor("#ffffff"), 13));
+      discSel->setIcon(labelIcon("trash", modalCtaInk("--danger"), 13));
       discSel->setToolTip(tr("Disconnect (and forget) the selected servers"));
       // ONE group so the bar's swap is a single flight: a control's dust is photographed where it sits, and
       // siblings revealed in the same turn are still animating their width. Browser: .connect-batch-selected.

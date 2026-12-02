@@ -58,6 +58,7 @@ namespace stencil::support {
     QIcon (*frame)(const QString& key, const QColor& colour, double ms, int px, double dpr);
     double (*ms)(const QString& key);
     int hoverMs;
+    int rowPx = MOTION_ICON_PX;   // a list row's glyph (the page-fit rows' 20, browser pageFit.css)
   };
   const GlyphSet& motionGlyphs();
 

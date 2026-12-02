@@ -25,6 +25,10 @@ namespace stencil::support {
     bool hasPixelSwatch = false;       // the accent swatch is a square pixel chip with the skin's own ✓ art
     bool hasAlertSheet = false;        // a notice wears the skin's palette as a sheet (face, ink, frame)
     bool isDisabledIconGreyed = false; // a disabled baked icon is greyed and faded, as the browser's filter
+    bool hasNeonGlyphs = false;        // a toolbar glyph is lit in its control's neon whatever its fill (red on danger)
+    int pagePadPx = 0;                 // the editor's inset from the window outside fullscreen (browser .container padding)
+    int controlsPadX = 0;              // the toolbar row's own side and bottom inset while the page is inset (.controls)
+    int controlsPadBottom = 0;
     double logoHoverScale = 1.08;      // the mark's grow while hovered and still
     int fieldTextMarginPx = 11;        // a spin box's left text margin: with the border, the browser's 12px padding
     int accentMenuInsetPx = 8;         // the accent popover's padding (browser .logo-accent-menu)
@@ -74,7 +78,23 @@ namespace stencil::support {
     return t;
   }
 
+  // Not still (browser data-skin-still is webcore's and aqua's): its glyphs mime as the browser's do, a pose
+  // moving a part in all three of its neon layers at once; only the lens and the mark's hover change.
+  constexpr SkinTraits retrowaveTraits() {
+    SkinTraits t;
+    t.isLogoStill = true;
+    t.isLensAllowed = false;
+    t.isInfoInkMuted = false;   // tokens.css --project-name-fg and --text-info: the ink
+    t.logoHoverScale = 1.1;   // backdrop.css .app-logo-wrap.logo-hover: scale(1.1), its tube burning bright
+    t.hasNeonGlyphs = true;   // tiles.css: every .ic in --rw-c, the danger buttons' --danger
+    t.pagePadPx = 20;         // the page's own 20px round the framed boxes (layout .container)
+    t.controlsPadX = 23;      // with the bar's 6px: the wrapper's 13.5 and .controls' 15 (QSS pads a QToolBar evenly)
+    t.controlsPadBottom = 28; // the panel's 12, the wrapper's 9.5 and its 12px gap below, less the bar's 6
+    return t;
+  }
+
   inline constexpr SkinTraits WEBCORE_TRAITS = webcoreTraits();
   inline constexpr SkinTraits AQUA_TRAITS = aquaTraits();
+  inline constexpr SkinTraits RETROWAVE_TRAITS = retrowaveTraits();
 
 }  // namespace stencil::support

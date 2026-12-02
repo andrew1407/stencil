@@ -22,7 +22,7 @@ const rigWithDecode = (t) => {
     imageModel: { defaultCropRect: () => ({ x: 0, y: 0, width: 200, height: 100 }), rebuildCroppedImage() {} },
     updateCoordStatus() {},
   } });
-  Object.assign(r.app.zoomPan, { setZoom(z) { this.zoom = z; }, fitToWindow() {} });
+  Object.assign(r.app.zoomPan, { setZoom(z) { this.zoom = z; }, fitToWindow() {}, fitScale: () => 0 });
   // The arrival hands its layers over at the call: the scroll it saw is the scroll it snapshots.
   const arrivals = [];
   const layers = r.app.renderer.layers;
@@ -181,4 +181,26 @@ test('emptying resets the view\'s scale at once; a picture landing in the hold k
   await finished;
   await Promise.resolve();
   assert.equal(app.scale, 2, 'the landed picture\'s scale is not reset under it');
+});
+
+test('a saved zoom that is the frame\'s fit reopens as the fit, so it follows the room as the page settles', (t) => {
+  const r = rigWithDecode(t);
+  let fitted = 0;
+  Object.assign(r.app.zoomPan, { fitScale: () => 2.001, fitToWindow() { fitted++; } });
+  r.storage.activeId = 'p1';
+  r.storage.loadPayloadIntoApp(saved('data:image/png;base64,AAAA'), { landing: true });
+  assert.equal(fitted, 1, 'refitted rather than set');
+  assert.equal(r.app.zoomPan.zoom, undefined, 'the saved number is not applied');
+});
+
+test('a saved number is the user\'s own zoom, kept even an unscrolled shade past the fit; a fit saved as none refits', (t) => {
+  const r = rigWithDecode(t);
+  let fitted = 0;
+  Object.assign(r.app.zoomPan, { fitScale: () => 1.8, fitToWindow() { fitted++; } });
+  r.storage.activeId = 'p1';
+  r.storage.loadPayloadIntoApp({ image: 'data:image/png;base64,AAAA', layout: { zoom: 2, lines: [] } }, { landing: true });
+  assert.equal(r.app.zoomPan.zoom, 2, 'within a quarter of the fit and unscrolled, still the user\'s choice');
+  assert.equal(fitted, 0);
+  r.storage.loadPayloadIntoApp({ image: 'data:image/png;base64,AAAA', layout: { lines: [] } }, { landing: true });
+  assert.equal(fitted, 1, 'no zoom saved: it was at its fit, and takes the room it has now');
 });

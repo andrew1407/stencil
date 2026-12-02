@@ -105,7 +105,7 @@ export function genieIn(box, from, { ms = GENIE_OPEN_MS, onFly = null, clip = nu
   // Its own CSS entrance off BEFORE the measure: a list's starts at a third smaller (menuFromAnchor).
   box.classList.add(GENIE_DRIVEN_CLASS);
   settleTransforms(box);
-  const win = box.getBoundingClientRect();
+  const win = box.getBoundingClientRect(), followHome = follow?.getBoundingClientRect?.() ?? null;
   const icon = homeOf(from, win);
   if (!(win.width > 0 && win.height > 0 && icon)) { box.classList.remove(GENIE_DRIVEN_CLASS); return false; }
   const run = runs.get(box);
@@ -115,7 +115,7 @@ export function genieIn(box, from, { ms = GENIE_OPEN_MS, onFly = null, clip = nu
     if (!shot) { box.classList.remove(GENIE_DRIVEN_CLASS); onFly?.(); landed?.(); return; }
     if (keep) shots.set(box, shot);   // genieAway flies it home without waiting on a second picture
     cancels.set(box, playGenie(shot, win, icon, {
-      opening: true, ms: motionMs(ms), zIndex, clip, follow,
+      opening: true, ms: motionMs(ms), zIndex, clip, follow: follow && { el: follow, home: followHome },
       done: () => {
         cancels.delete(box);
         if (run !== runs.get(box)) return;

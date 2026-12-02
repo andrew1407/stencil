@@ -2,6 +2,7 @@
 #include "idleCardMotion.hpp"
 #include "../../support/motion/DisintegrateOverlay.hpp"
 #include "../../support/motion/ShimmerOverlay.hpp"
+#include "../../support/control/reveal/revealNeon.hpp"
 #include "../../support/motionPrefs.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
 
@@ -65,7 +66,7 @@ namespace stencil::gui {
     enterAnim->start();
   }
 
-  void IdleCard::wearArrival(QPainter& p, const QRectF& box, const QColor& accent) const {
+  void IdleCard::wearArrival(QPainter& p, const QRectF& box) const {
     const double e = std::clamp(enterT, 0.0, 1.0);
     if (e >= 1.0) return;
     const QPointF c = box.center();
@@ -82,20 +83,22 @@ namespace stencil::gui {
         return;
       }
       case Arrival::SLIDE:
-      case Arrival::NEON:
         p.translate(0, (1.0 - e) * IDLE_CARD_SLIDE_PX);
         p.setOpacity(std::min(1.0, e * 1.6));
-        if (arrival == Arrival::NEON) {   // the accent's ring and glow, fading as it lands (browser idleCardNeon)
-          for (int i = 4; i >= 0; --i) {
-            QColor glow = accent;
-            glow.setAlphaF((1.0 - e) * (i == 0 ? 0.9 : 0.16));
-            p.setPen(QPen(glow, i == 0 ? 2.0 : 2.0 + i * 4.0));
-            p.setBrush(Qt::NoBrush);
-            p.drawRoundedRect(box, 10, 10);
-          }
-        }
         return;
+      case Arrival::NEON: {   // wiped in from the left behind the beams (browser revealNeon.js wipe)
+        const double lit = std::clamp(e / IDLE_CARD_NEON_WIPE, 0.0, 1.0);
+        p.setClipRect(QRectF(box.left() - 2, box.top() - 2, (box.width() + 4) * lit, box.height() + 4));
+        p.setOpacity(0.4 + 0.6 * lit);
+        return;
+      }
     }
+  }
+
+  // Over the card once it is painted: Neon's rim traced in light (browser idleArrival.js → revealNeon.js).
+  void IdleCard::paintArrivalLight(QPainter& p, const QRectF& box, const QColor& accent) const {
+    if (arrival != Arrival::NEON || enterT >= 1.0) return;
+    paintRevealNeon(p, box, true, std::clamp(enterT, 0.0, 1.0), accent, 10.0);
   }
 
   void IdleCard::dropHover() {

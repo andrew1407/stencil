@@ -9,6 +9,25 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Added
 
+- The retrowave skin, as in the browser: type `retrowave`, or hold the mark on Violet with Neon motion, Neon line
+  drawing and the dark face, and the window becomes a synthwave night — a night sky under a faint neon grid, the
+  toolbar, canvas, panel, status lines, dialogs, menus and tips framed in glowing tubes lit from your accent, every
+  button a dark tile edged in neon that burns brighter under the pointer, each glyph a neon tube, the mark and
+  window art in the accent, and now and then one tube flickering like a tired lamp. An empty editor gets its night
+  picture with STENCIL in neon, and the same picture's project again next time. The word makes Neon, Neon drawing,
+  Violet and the dark face your own; typing it again gives back each one you left alone, and the skin on at quit
+  comes back at launch. Turning it on or off floods the window out of the header mark, as the browser does, and the
+  window is laid out as the browser's: the page 20px in from the edges, the header and toolbar in one framed box with
+  the controls in a night panel, the points panel one card with its tabs as neon tiles, tabs, titles and section
+  headings glowing, every glyph lit in its control's neon (red on danger), plain buttons as plain neon tiles and the
+  canvas readout framed in neon.
+- Fit to Window (the button, its hotkey and the View menu) grows or shrinks the picture to its fit in a short
+  eased zoom, its view sliding home, as the browser does; instant with motion off.
+- Under Neon motion the empty canvas's "＋ Blank image" card arrives traced in light when a picture is removed: its
+  rim is drawn in as two laser arms while the card wipes in behind them, as in the browser.
+- Under Neon motion the formula fields open out of the f(x,y) button as the project name's buttons appear: each
+  field traces its own border in light while it wipes in, together; closing flickers and cuts them away. The name's
+  buttons play it too, and other groups' Neon reveals trace their own rim while they wipe in, as in the browser.
 - Page fit in the toolbar's Edit section, after the filter, with an anchor picker in place of the
   crop button for the place modes, both drawn as animated glyphs. A picture opens cut to the page
   only under crop: every other fit keeps all of it, and switching re-frames a crop still at that
@@ -219,6 +238,73 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Fixed
 
+- Opening and closing a dialog no longer repaints the whole window under its dimmed backdrop on every frame of the
+  flight (a stylesheet quietly undid the backdrop's opaque flag), Neon's glow is laid over the window more cheaply,
+  and the retrowave skin no longer blends the clear middles of its lights, so window flights and theme and accent
+  swaps under Neon and the retrowave skin keep pace with the display.
+- Crop flies from and back to its own button when nothing else named one (it fell from the window's top edge), its
+  size fields' numbers are centred and its box and handles wear the browser's --accent-2.
+- The "?" hint comes and goes in the selected motion, the name sliding aside rather than jumping.
+- The points panel folds and opens as its card in every motion mode, never the column below it; its reopen
+  arrow sits beside the canvas inside retrowave's page inset, lit in the neon.
+- Folding or unfolding the controls no longer jumps the retrowave box at the end of the slide.
+- A chat card's retry sits clear of the Configure button above it, its gear is drawn whole (a box narrower than
+  the glyph and its slack had squeezed it) 8px from 14px words as in the browser, a hidden "…" leaves no dark
+  square behind, and under retrowave the "…" shows its three dots rather than a dash.
+- Retrowave: the project name and the size readout are in the ink, not the muted grey.
+- Moving off the project name before its buttons finished tracing in under Neon no longer leaves them showing.
+- Retrowave: the table header reads in the ink on the day face (it was white on pale), the chat header's glyphs are
+  neon, and the "…" dots of a menu button are lit tubes like every glyph.
+- The console's title is in its own monospace face and its prompt shows the `/help` hint, as the browser's do; under
+  retrowave its caret is a block once something is typed.
+- A window's Close shows the hand under the pointer; under retrowave it burns as any hovered control does.
+- Retrowave: the name's buttons, the chat cards' Configure, retry and "…" wear neon glyphs, the retry's centred; the
+  "?" hint is a lit pill; an active control (the open chat, a toggle) burns with a ring and two lights; the controls
+  box is lit from the top; and folded to its header the box sits evenly round it.
+- Retrowave: every glyph mimes its action on hover as the browser's do (it stood still), each part moving in all
+  three of its neon layers; the chat's header buttons light as tiles on hover rather than going black, and its
+  title glows and flickers with its lamp, its current placement is lit as an active tile, and
+  the project name's buttons are tiles whenever shown, tracing their rim in and out under Neon.
+- The Servers window's empty list reads in the muted text as the browser's does, and a focused Close stays a pill.
+- The Pairing window shows no status row while nothing is paired, its Host tab wears the server glyph and its
+  Select all / Clear all keeps its tick, as the browser's do.
+- Colours are colour-managed as in the browser: on a wide-gamut Mac screen every window showed its colours raw,
+  more saturated than meant, and the retrowave violet read pink beside the browser's.
+- A dialog closing with motion on no longer blinks away and back before its closing flight plays.
+- The page-fit selector shows its glyph and the mode's name as the browser's does (the glyph alone when a narrow
+  window squeezes it), in the toolbar's icon colour, its list rows with the browser's 20px glyphs; it showed an
+  empty box.
+- Retrowave, as in the browser: the hovered mark eases up over 0.2s into a white-cored neon glow, growing, its frame
+  brightening, and eases back down when the pointer leaves, its grid kept inside the tile; the Controls pill is round with neon words; tabs are full-size neon tubes 8px apart over their
+  rule, their light no longer cut square at the strip's edge and no glass sweep over them; a hovered keyword chip
+  and a hovered list row burn as neon tubes; scrollbars are neon tubes over a deep track; every menu, a compact one included, is a
+  neon window whose lit row is a tube; the chat sits on the neon panel with its suggestions as neon tiles, its
+  bubbles glowing in their edge's light, its glyphs neon and an idle send a dead tile;
+  the toolbar's section titles glow as a window's headings do; the accent picker's rows are menu rows; the console
+  is a CRT well of phosphor words; every base colour the browser's skin re-points (row labels included) is the same; a dialog glows past its edge over the dimmed window.
+- The formula fields no longer open over the right half of the f(x,y) button, nor squeeze it while they slide, in
+  any motion mode.
+- Holding or releasing Alt over a chat attachment's image preview now plays its entrance again at the new size
+  under every interface animation (dust, Neon, Sliding, Transition), as the project list's preview already did.
+- Hovering a picture in the assistant chat opens its larger preview again: it is sized from the screen, a quarter
+  of its width and a fifth of its height (doubled with Alt), never past the picture's own size, as the browser's is,
+  instead of a 220px card that declined to open over the transcript's own thumbnails. The pictures of a question's
+  options open it too.
+- The points table and the Lines tab list newest first: the point or line just added heads its list and the first
+  one ends it, a long list staying as quick to fill and scroll as before.
+- Below 960px the points panel's header chevron opens it again once folded under the canvas (a panel hidden on a
+  wide window came back folded, and the chevron could only fold it), the folded header spans the window instead of
+  shrinking to its tabs, and it opens at its rows' height rather than a single row. Its fold plays the motion mode:
+  the list's picture leaves into the chevron and comes back out of it as grains, a pour or neon light.
+- A reopened project whose saved zoom was the fit, or a fit saved under another toolbar (unscrolled and a little past
+  today's fit), opens as the fit, so it takes the room the toolbar leaves once it settles, as in the browser.
+- A new picture is fitted to the room the toolbar leaves once its controls have slid open, and the toolbar row is held
+  at that height from the start, so the picture lands where it stays instead of being pushed down a row and hanging
+  past the frame as the image actions wrap the toolbar (browser twin).
+- Under the Aqua and Webcore skins the "＋ Blank image" card arrives in the motion mode as everywhere else, where it
+  only faded in (Aqua) or simply appeared (Webcore).
+- Neon motion's lights stay readable over the face: a black accent is lifted on the dark face and a white one deepened
+  on the light face, and a hueless accent's beams alternate with ice blue and lilac, as in the browser.
 - *Projects to share* stays open while hosting, as in the browser: a tick shares that project with the
   guests at once and an untick takes it back, and a project the guests were led to shows ticked. It locked
   once hosting began before, while following still shared every project the host opened.

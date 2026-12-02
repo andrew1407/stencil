@@ -79,10 +79,11 @@ namespace stencil::gui {
     if (QLayout* l = w.editor->layout()) l->activate();   // the grab must see the open panel, not the rail
     // Children only, on a clear sheet: the page under the hugging card is no part of the panel.
     const qreal dpr = w.selPanel->devicePixelRatioF();
-    QPixmap snap(w.selPanel->size() * dpr);
+    const QRect card = panelCard();   // Neon's light traced the column's height: only the card flies (user report)
+    QPixmap snap(card.size() * dpr);
     snap.setDevicePixelRatio(dpr); snap.fill(Qt::transparent);
-    w.selPanel->render(&snap, QPoint(), QRegion(), QWidget::DrawChildren);
-    const QRect picture(w.selPanel->mapTo(dustHost, QPoint(0, 0)), w.selPanel->size());
+    w.selPanel->render(&snap, QPoint(), QRegion(card), QWidget::DrawChildren);
+    const QRect picture(w.selPanel->mapTo(dustHost, card.topLeft()), card.size());
     const Qt::DockWidgetArea area = w.editor->dockWidgetArea(w.selPanel) == Qt::LeftDockWidgetArea
                                         ? Qt::LeftDockWidgetArea : Qt::RightDockWidgetArea;
     QPointer<gui::DisintegrateOverlay> fx = gui::DisintegrateOverlay::overSurface(
@@ -116,8 +117,7 @@ namespace stencil::gui {
 
   // The cloud's point (editor-local) as the small global strip a pour narrows to.
   QRect DockChrome::barHome(const QPoint& p) const {
-    const QPoint g = w.editor->mapToGlobal(p);
-    return QRect(g.x() - 8, g.y() - 1, 16, 2);
+    return support::genie::originStrip(w.editor->mapToGlobal(p));
   }
 
   // The dock's height runs from nothing to its own, or back, the editor following (user report: it jumped by the

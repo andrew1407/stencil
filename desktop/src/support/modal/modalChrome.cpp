@@ -1,5 +1,6 @@
 #include "modalChrome.hpp"
 #include "../skin/SkinLookStrategy.hpp"
+#include "../skinPrefs.hpp"
 
 #include "clickToToggle.hpp"
 #include <QCheckBox>
@@ -186,24 +187,32 @@ namespace stencil::gui {
     if (growFields) form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
   }
 
+  // A CTA's glyph: white on its filled face, or under a neon skin the light its tile burns in (`token`, the accent when
+  // unset), as the browser's .ic takes --rw-c (css/retrowave/tiles.css).
+  QColor modalCtaInk(const char* token) {
+    if (!support::skinTraits().hasNeonGlyphs) return QColor("#ffffff");
+    const QColor lit = token ? support::skinLook().token(token, support::skinDark()) : QColor();
+    return lit.isValid() ? lit : support::skinLook().iconInk(Palette{}, support::skinDark());
+  }
+
   void makeModalCta(QPushButton* btn, const QString& iconName) {
     if (!btn) return;
     // A dynamic property: theme.cpp matches QPushButton[accentCta="true"]; objectName stays free for tests.
     btn->setProperty("accentCta", true);
     // labelIcon carries the browser's 6px gap to its label.
-    if (!iconName.isEmpty()) btn->setIcon(labelIcon(iconName, QColor("#ffffff"), 15));
+    if (!iconName.isEmpty()) btn->setIcon(labelIcon(iconName, modalCtaInk(), 15));
   }
 
   void makeModalDanger(QPushButton* btn, const QString& iconName) {
     if (!btn) return;
     btn->setProperty("dangerCta", true);   // theme.cpp's #dangerButton face, by property
-    if (!iconName.isEmpty()) btn->setIcon(labelIcon(iconName, QColor("#ffffff"), 15));
+    if (!iconName.isEmpty()) btn->setIcon(labelIcon(iconName, modalCtaInk("--danger"), 15));
   }
 
   void makeModalGo(QPushButton* btn, const QString& iconName) {
     if (!btn) return;
     btn->setProperty("successCta", true);   // theme.cpp's green face, by property
-    if (!iconName.isEmpty()) btn->setIcon(labelIcon(iconName, QColor("#ffffff"), 15));
+    if (!iconName.isEmpty()) btn->setIcon(labelIcon(iconName, modalCtaInk("--success"), 15));
   }
 
   void markModalPrimary(QPushButton* btn) {

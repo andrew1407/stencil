@@ -26,7 +26,7 @@ const IDS = [
     'ctx-allow-formulas', 'ctx-formula-inputs', 'ctx-formula-x', 'ctx-formula-y', 'ctx-formula-error',
     'ctx-tooltip-menu', 'ctx-tooltip-sub', 'ctx-tt-enabled', 'ctx-tt-page', 'ctx-tt-screen', 'ctx-tt-coords',
     'fs-top-trigger', 'fs-right-trigger', 'fs-controls-panel', 'fs-selection-panel',
-    'fs-points-panel', 'global-drop-overlay', 'toggle-controls', 'hints-btn', 'hints-popup', 'controls-body',
+    'fs-points-panel', 'global-drop-overlay', 'toggle-controls', 'hints-slot', 'hints-btn', 'hints-popup', 'controls-body',
     'image-filter', 'filter-color', 'crop-image', 'line-color', 'line-thickness',
     'point-size', 'line-style', 'draw-toggle', 'draw-mode-toggle', 'undo', 'redo', 'show-points',
     'show-lines', 'clear-all-lines', 'zoom-out', 'zoom-input', 'zoom-menu', 'zoom-in', 'zoom-fit', 'page-size', 'unit-select', 'custom-size-group',
@@ -86,7 +86,7 @@ const IDS = [
 ];
 
 test('fixture has exactly 283 IDs', () => {
-    assert.strictEqual(IDS.length, 291);
+    assert.strictEqual(IDS.length, 292);
 });
 
 test('every static body ID is present exactly once', () => {

@@ -1,5 +1,6 @@
 #pragma once
 #include <QEvent>
+#include <algorithm>
 #include <QFrame>
 #include <QResizeEvent>
 #include <QToolBar>
@@ -22,6 +23,10 @@ namespace stencil::gui {
     void add(QWidget* w) { flow->addWidget(w); }
     // A hidden row gets no resize, so its pinned height is stale until asked.
     void remeasure() { sync(); }
+    // Held at least `h` tall while a group slides open (browser revealControls holdRow): the row takes the height it
+    // ends at from the start, so what sits under it moves once, not when the slide crosses a wrap. Counted.
+    void hold(int h) { ++holds; floor = std::max(floor, h); sync(); }
+    void unhold() { if (--holds <= 0) { holds = 0; floor = 0; } sync(); }
 
     // Both hints are the WRAPPED height: the stacked first-pass hint becomes the bar's
     // minimum, and the window never gives that height back.
@@ -55,10 +60,11 @@ namespace stencil::gui {
     void sync() {
       const int w = measureWidth();
       if (w <= 0) return;
-      const int h = flow->heightForWidth(w);
+      const int h = std::max(flow->heightForWidth(w), floor);
       if (h > 0 && h != height()) setFixedHeight(h);
     }
     FlowLayout* flow = nullptr;
+    int floor = 0, holds = 0;
   };
 
   // Browser .ctrl-sep align-self: stretch — a wrapped line's height is only known after placement.

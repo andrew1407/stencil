@@ -59,7 +59,8 @@ namespace stencil::gui {
                  "lists", "modals", "dialogs", "console", "overlays", "narrow"}},
         {"webcore", {"chrome", "menus", "fields", "chat", "checks", "tables", "windows",
                      "scrollbars", "notices"}},
-        {"aqua", {"chrome", "fields", "menus", "windows", "scrollbars"}}};
+        {"aqua", {"chrome", "fields", "menus", "windows", "scrollbars"}},
+        {"retrowave", {"chrome", "tiles", "fields", "windows", "scrollbars"}}};
     return order.value(sheet);
   }
 

@@ -9,8 +9,11 @@
 set(STENCIL_SHARE_LIBS)
 if(APPLE)
   list(APPEND STENCIL_GUI_SOURCES src/support/share/shareImageMac.mm
-                                  src/support/modal/modalDismissMac.mm)
+                                  src/support/modal/modalDismissMac.mm
+                                  src/app/events/popover/popoverHaloMac.mm
+                                  src/support/display/macWindowsMac.mm)
   set_source_files_properties(src/support/share/shareImageMac.mm src/support/modal/modalDismissMac.mm
+                              src/app/events/popover/popoverHaloMac.mm src/support/display/macWindowsMac.mm
     PROPERTIES COMPILE_FLAGS "-fobjc-arc")
   find_library(STENCIL_APPKIT_LIBRARY AppKit REQUIRED)
   list(APPEND STENCIL_SHARE_LIBS ${STENCIL_APPKIT_LIBRARY})

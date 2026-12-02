@@ -1,5 +1,7 @@
 import { wireNameEditor } from '../../../utils.js';
 import { markIn, markOut } from '../../motion/surface/marks.js';
+import { neonMotion } from '../../motion/motionPrefs.js';
+import { neonReveal } from '../../motion/control/revealNeon.js';
 import { validateProjectName } from '../../../core/parse/validation.js';
 import { updateProjectTitle } from '../../projects/window/projectTitle.js';
 export function wireProjectNameField(app) {
@@ -61,10 +63,11 @@ export function wireProjectNameField(app) {
       if (field) {
         field.addEventListener('mouseenter', () => {
           field.classList.add('name-hover');
-          for (const b of revealable()) markIn(b, { ms: 160 });
+          for (const b of revealable()) if (!markIn(b, { ms: 160 }) && neonMotion()) neonReveal(b, true, { ms: 260 });
         });
         field.addEventListener('mouseleave', () => {
-          for (const b of revealable()) markOut(b, { ms: 120 });   // photographed before the class hides them
+          // Photographed (dust) or measured (Neon) before the class hides them.
+          for (const b of revealable()) if (!markOut(b, { ms: 120 }) && neonMotion()) neonReveal(b, false, { ms: 220 });
           field.classList.remove('name-hover');
         });
       }

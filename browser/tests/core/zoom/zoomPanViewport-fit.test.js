@@ -124,3 +124,22 @@ test('the panel width is re-clamped when the window changes, keeping the prefere
   assert.ok(!/margin:\s*0\s+auto/.test(container), '.container must not size to its content');
   assert.match(container, /min-width:\s*0/, 'and must be allowed to shrink');
 });
+
+// followFit: a row above that grows after the load (a skin's toolbar wrapping) shrinks the room; a picture still at the
+// fit it was given refits, a zoom the user chose stays (user report: the picture hung past the frame's bottom).
+test('a picture still at its fit follows a late change of room; a chosen zoom stays', () => {
+  const vp = installDom({ ...ROOMY, containerBottom: 933 });
+  vp.clientWidth = 1061;
+  const app = fitApp(438, 619);
+  const zp = new ZoomPan(app);
+  zp.fitToWindow();
+  const first = app.scale;
+  vp.clientWidth = 300;                  // the room shrank under it
+  zp.followFit();
+  assert.ok(app.scale < first, 'refitted to the smaller room');
+  assert.equal(zp.fitShown, app.scale);
+  zp.setZoom(1.5);                        // the user's own zoom
+  vp.clientWidth = 1061;
+  zp.followFit();
+  assert.equal(app.scale, 1.5, 'left alone');
+});

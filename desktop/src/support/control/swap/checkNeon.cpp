@@ -1,10 +1,9 @@
 #include "checkNeon.hpp"
 
-#include "../../genie/neonPaint.hpp"   // neonRim, rimSpan, NEON_THIN
+#include "../../genie/neonControl.hpp"   // rimArms, spanTo, glowLine, flareAt
 #include "../../motionPrefs.hpp"
 #include "../../vsync/FramePulse.hpp"
 
-#include <QRadialGradient>
 #include <algorithm>
 #include <cmath>
 
@@ -16,25 +15,12 @@ namespace stencil::gui {
     constexpr double RADIUS_PX = 3.0;
     // The tick, in shares of the box: down into the elbow, then up to the right.
     constexpr double TICK[3][2] = {{0.22, 0.52}, {0.42, 0.72}, {0.8, 0.3}};
-    using support::genie::light::clamp01;
     using support::genie::light::ease;
     using support::genie::light::hash;
-    using support::genie::light::withAlpha;
 
-    // `pts` from its start to `k` (0–1) of its length (browser checkNeon.js partial).
-    QVector<QPointF> partial(const QVector<QPointF>& pts, double k) {
-      const QVector<double> lens = support::genie::rimLengths(pts);
-      return support::genie::rimSpan(pts, lens, 0, lens.back() * clamp01(k));
-    }
+    // `pts` as the check's light, `width` wide (browser checkNeon.js GLOW).
     void glow(QPainter& p, const QVector<QPointF>& pts, const QColor& c, double alpha, double width) {
-      if (pts.size() < 2 || alpha <= 0) return;
-      const std::pair<double, double> layers[] = {{5.0, 0.14}, {2.2, 0.4}, {1.0, 0.95}};
-      for (const auto& [k, a] : layers) {
-        p.setPen(QPen(withAlpha(c, a * alpha), width * k * support::genie::NEON_THIN, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-        p.drawPolyline(pts.constData(), int(pts.size()));
-      }
-      p.setPen(QPen(withAlpha(Qt::white, alpha), width * 0.45 * support::genie::NEON_THIN, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-      p.drawPolyline(pts.constData(), int(pts.size()));
+      support::genie::glowLine(p, pts, c, alpha, {{5.0, 0.14}, {2.2, 0.4}, {1.0, 0.95}}, 0.45, width);
     }
   }  // namespace
 
@@ -42,31 +28,18 @@ namespace stencil::gui {
     p.save();
     p.setRenderHint(QPainter::Antialiasing, true);
     p.setBrush(Qt::NoBrush);   // laid over, never added: on a light dialog added light washed out white
-    // The rim's two halves, each from the middle of the left side round to the middle of the right (browser neonRim).
-    const QVector<QPointF> rim = support::genie::neonRim(r, support::genie::Side::LEFT, RADIUS_PX);
-    const qsizetype half = (rim.size() + 1) / 2;
-    QVector<QPointF> down = rim.mid(half);
-    std::reverse(down.begin(), down.end());
     const double fade = on ? 1 - ease((t - 0.75) / 0.25) : 1 - ease((t - 0.55) / 0.45);
     const double traced = on ? ease(t / 0.55) : 1 - ease(t / 0.7);
-    glow(p, partial(rim.mid(0, half + 1), traced), accent, fade, 1.6);
-    glow(p, partial(down, traced), accent, fade, 1.6);
+    // The rim's two halves, each from the middle of the left side round to the middle of the right (browser rimArms).
+    for (const QVector<QPointF>& arm : support::genie::rimArms(r, RADIUS_PX)) glow(p, support::genie::spanTo(arm, traced), accent, fade, 1.6);
     QVector<QPointF> tick;
     for (const auto& [u, v] : TICK) tick.push_back({r.left() + r.width() * u, r.top() + r.height() * v});
     const double drawn = on ? ease((t - 0.3) / 0.45) : 1.0;
     const double flicker = on ? 1.0 : (hash(std::floor(t * 24)) < 0.3 ? 0.35 : 1.0) * (1 - ease((t - 0.1) / 0.5));
     if (drawn > 0) {
-      const QVector<QPointF> pts = partial(tick, drawn);
+      const QVector<QPointF> pts = support::genie::spanTo(tick, drawn);
       glow(p, pts, accent, fade * flicker, 2.2);
-      if (on && drawn < 1) {
-        QRadialGradient g(pts.back(), 6);
-        g.setColorAt(0, Qt::white);
-        g.setColorAt(0.25, withAlpha(accent, 0.8));
-        g.setColorAt(1, withAlpha(accent, 0));
-        p.setPen(Qt::NoPen);
-        p.setBrush(g);
-        p.drawEllipse(pts.back(), 6, 6);
-      }
+      if (on && drawn < 1) support::genie::flareAt(p, pts.back(), accent, 6, 1);
     }
     p.restore();
   }

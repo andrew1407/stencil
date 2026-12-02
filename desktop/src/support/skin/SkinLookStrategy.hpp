@@ -28,7 +28,8 @@ namespace stencil::support {
     virtual std::optional<stencil::gui::Palette> palette(bool dark) const = 0;
     // A base theme token as the skin repaints it (browser: `--bg-keywords: var(--aq-window)`); invalid where it leaves it alone.
     virtual QColor token(const char* css, bool dark) const = 0;
-    // A complete <svg> document for a glyph, or empty to fall through to the line-art.
+    // A glyph's markup — a complete <svg> with its colour baked in, or inner markup in currentColor — or empty to
+    // fall through to the line-art.
     virtual QString iconSvg(const QString& name) const = 0;
     // The same glyph as a raster, `scale` device pixels a 1/16 of its side; null for an unknown name.
     virtual QImage iconImage(const QString& name, bool dark, int scale) const = 0;
@@ -39,6 +40,8 @@ namespace stencil::support {
     // The particle cloud's two stops (browser --dust-accent / --dust-accent-2).
     virtual std::pair<QColor, QColor> particleStops(const QColor& accent, const stencil::gui::Palette& pal, bool dark) const = 0;
     virtual GripInk gripInk(const stencil::gui::Palette& pal, bool dark) const = 0;
+    // The ink the action and toolbar glyphs are drawn in.
+    virtual QColor iconInk(const stencil::gui::Palette& pal, bool) const { return pal.textMain; }
   };
 
   // The theme's own answers: no skin palette, tokens, icons, sheet or mark; the accent and the key ink.
@@ -66,5 +69,6 @@ namespace stencil::support {
   // Null takes the default back.
   inline void installSkinLook(const SkinLookStrategy* look) { detail::skinLookState() = look; }
   inline const SkinTraits& skinTraits() { return skinLook().traits(); }
+
 
 }  // namespace stencil::support

@@ -109,12 +109,20 @@ namespace stencil::gui {
     return out;
   }
 
-  const QVector<icm::Tag>& icm::tagsOf(const QString& glyph) {
-    static QHash<QString, QVector<Tag>> cache;
-    const auto it = cache.constFind(glyph);
-    if (it != cache.constEnd()) return it.value();
-    return *cache.insert(glyph, scanTags(iconMarkup(glyph)));
+  namespace {
+    // One entry per glyph: new art (a skin's neon layers, its day rim in each accent) replaces it, never adds one.
+    struct TagEntry { QString art; QVector<icm::Tag> tags; };
+    QHash<QString, TagEntry>& tagCache() { static QHash<QString, TagEntry> cache; return cache; }
   }
+
+  const QVector<icm::Tag>& icm::tagsOf(const QString& glyph) {
+    const QString art = iconMarkup(glyph);
+    TagEntry& e = tagCache()[glyph];
+    if (e.art != art) { e.tags = scanTags(art); e.art = art; }
+    return e.tags;
+  }
+
+  int icm::tagCacheSize() { return int(tagCache().size()); }
 
   bool icm::hasHook(const Tag& t, const QString& hook) {
     if (t.cls.isEmpty()) return false;

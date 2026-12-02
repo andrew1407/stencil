@@ -12,7 +12,7 @@ class MainWindowGuiTest : public QObject {
   // 6px like the browser's, that resizes the dock itself when dragged; the page sits flush outside.
   void chatResizeEdgeFollowsTheDockInEveryArea() {
     MainWindow win(nullptr, false);
-    win.resize(1200, 1000);   // room for a top/bottom dock to grow past the editor shell's minimum
+    win.resize(1200, 1100);   // room for a top/bottom dock to grow past the editor shell's minimum
     win.show();
     QVERIFY(QTest::qWaitForWindowExposed(&win));
     QVERIFY(win.chatDock);

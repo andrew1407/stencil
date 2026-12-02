@@ -12,7 +12,8 @@ const { wireLinesList } = await import('../../../../js/ui/panel/lines/events.js'
 const { default: constants } = await import('../../../../../common/config/constants.json', { with: { type: 'json' } });
 const { doubleClickMs: DOUBLE_CLICK_MS, doubleTapMs: DOUBLE_TAP_MS } = constants.POPOVER;
 
-const at = (i) => body.children[i];
+// Line i's row (by data-idx): the list runs newest first, so DOM position is not the index.
+const at = (i) => body.children.find((r) => r.dataset.idx === String(i));
 const cellOf = (row, col) => at(row).children[col];
 const lineSwatch = (i) => cellOf(i, 2).children[0];
 const pointSwatch = (i) => cellOf(i, 4).children[0];
@@ -54,7 +55,7 @@ test('the bin removes its own row and never selects it', async () => {
   let stopped = 0;
   body.dispatch('click', { target: bin, stopPropagation() { stopped++; } });
   await new Promise((r) => setTimeout(r, 400));
-  // The selection [0, 2] keeps line 3 alone, now the second row: a single selection again.
+  // The selection [0, 2] keeps line 3 alone, now line index 1 on top: a single selection again.
   assert.deepEqual([app.lines.length, app.lines[0].color, stopped, app.selectedLineIdx], [2, '', 1, 1]);
 });
 

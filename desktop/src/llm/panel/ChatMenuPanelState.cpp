@@ -18,7 +18,7 @@ namespace stencil::gui {
   void ChatMenuPanel::setBusy(bool on) {
     busy = on;
     updateSendEnabled();
-    send->setIcon(themedIcon(on ? "stop" : "send", paletteCache.onAccent, MENU_CHAT_ICON));
+    send->setIcon(chatSendIcon(on, paletteCache, MENU_CHAT_ICON));
     send->setToolTip(on ? QStringLiteral("Stop the response")
                          : QString());
     if (moreRows.attach) moreRows.attach->setVisible(!on);  // hidden mid-turn, browser parity
@@ -33,7 +33,7 @@ namespace stencil::gui {
 
   // Menu chrome tones: the transcript rows and the composer track the live
   // theme palette (the menu itself is styled app-wide).
-  void ChatMenuPanel::restyle(const Palette& pal) {
+  void ChatMenuPanel::restyle(const Palette& pal, const QColor& glyphInk) {
     paletteCache = pal;   // so a later swap toggle can re-issue this stylesheet
     danger = pal.danger;
     text = pal.textMain;
@@ -47,10 +47,10 @@ namespace stencil::gui {
         // colours and hairlines as the one in the dock.
         + support::chatCardStyleSheet(pal, chatSwapSides));
     // The accent's own line-art ink on the accent fill — identical to the dock's.
-    const QColor onAccent = pal.onAccent;
-    send->setIcon(themedIcon(busy ? "stop" : "send", onAccent, MENU_CHAT_ICON));
+    const QColor onAccent = pal.neon.isValid() ? pal.neon : pal.onAccent;   // a neon skin's glyphs are its neon
+    send->setIcon(chatSendIcon(busy, pal, MENU_CHAT_ICON));
     more->setIcon(themedIcon("dots", onAccent, MENU_CHAT_ICON));
-    restyleChatMoreMenu(moreRows, pal.textMain);   // the dock's own glyphs on the same rows
+    restyleChatMoreMenu(moreRows, glyphInk.isValid() ? glyphInk : pal.textMain);   // the dock's own glyphs on the same rows
     restyleChatCardMores(this, chip, border, accent, muted);
     splitter->setPillColors(pal.borderMain, pal.accent);
     styleSuggestionChips(suggest, pal);

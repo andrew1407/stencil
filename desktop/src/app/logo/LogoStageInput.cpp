@@ -5,6 +5,7 @@
 #include "typedLetter.hpp"
 #include "../../support/webcore/rules.hpp"
 #include "../../support/aqua/table.hpp"
+#include "../../support/retrowave/config.hpp"
 #include "../../support/skinPrefs.hpp"
 #include "../../support/uiTimings.hpp"
 
@@ -69,13 +70,14 @@ namespace stencil::gui {
     const support::StageShow* spec = support::showByName(name);
     if (!spec) return false;
     const QString& toast = support::logoStageConfig().toast;
-    if (spec->effect == StageEffect::WEBCORE || spec->effect == StageEffect::AQUA) {   // a skin toggle beside any show
-      const bool aqua = spec->effect == StageEffect::AQUA;
+    if (support::isSkinEffect(spec->effect)) {   // a skin toggle beside any show
+      const bool aqua = spec->effect == StageEffect::AQUA, retro = spec->effect == StageEffect::RETROWAVE;
+      const support::Skin skin = aqua ? support::Skin::AQUA : retro ? support::Skin::RETROWAVE : support::Skin::WEBCORE;
       // Off, the notice comes while the skin's own motion is still in force: once the look is given back it would
       // play the user's (a Neon pour over a still skin's goodbye; user report). Browser stageTrigger.js toggleSkin.
-      if (hooks.toast && support::skin() == (aqua ? support::Skin::AQUA : support::Skin::WEBCORE))
-        hooks.toast(aqua ? support::aquaConfig().offToast : support::webcoreConfig().offToast);
-      const auto& flip = aqua ? hooks.aqua : hooks.webcore;
+      if (hooks.toast && support::skin() == skin)
+        hooks.toast(aqua ? support::aquaConfig().offToast : retro ? support::retrowaveConfig().offToast : support::webcoreConfig().offToast);
+      const auto& flip = aqua ? hooks.aqua : retro ? hooks.retrowave : hooks.webcore;
       if (flip && flip() && hooks.toast) hooks.toast(toast);
       return true;
     }

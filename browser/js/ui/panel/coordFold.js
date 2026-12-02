@@ -4,16 +4,15 @@
 // both apps read from config/motion.json (animations/collapse.css; desktop setPanelShown).
 import { motionMs, motionReduced } from '../motion/motionPrefs.js';
 import { sweepDust } from '../motion/surface/tiles.js';
-import { FOLD_INSTANT_CLASS, FOLD_POURED, foldBox, foldDust } from '../motion/control/tips.js';
+import { FOLD_INSTANT_CLASS, FOLD_POURED, foldBox, foldDust, rectCenter } from '../motion/control/tips.js';
 import { TUNE } from '../motion/tune.js';
-import { genieEnabled } from '../motion/genie/window.js';
+import { genieEnabled, genieIn, genieOut } from '../motion/genie/window.js';
+import { surfaceIn, surfaceOut } from '../motion/surface/surfaces.js';
 import { isStacked } from '../../utils.js';
 
 const COLLAPSED = 'coord-collapsed';
 const FOLDING = 'coord-folding';
 export const VEILED_CLASS = 'coord-veiled';
-// A fold spans the column to its bottom, the card drawn at its own height (animations/collapse.css).
-export const TALL_CLASS = 'coord-tall';
 // The grains' flight, the layout's slide (under the veil or not) and the content fade; closing is no
 // slower than opening (user report). The desktop reads the same keys (app/chrome/PanelSlide.hpp).
 export const PANEL_DUST_IN_MS = TUNE.PANEL_DUST_IN_MS;
@@ -26,9 +25,6 @@ export const PANEL_CLOCK_VARS = Object.freeze({
   '--panel-slide-ms': PANEL_SLIDE_IN_MS, '--panel-slide-out-ms': PANEL_SLIDE_OUT_MS,
   '--panel-fade-ms': PANEL_FADE_MS,
 });
-// Past the longest fold clock, so no flight still measures or pictures the column when it goes (ms).
-const TALL_HOLD_MS = Math.max(PANEL_DUST_IN_MS, PANEL_DUST_OUT_MS, PANEL_SLIDE_IN_MS, PANEL_SLIDE_OUT_MS) + 200;
-
 // Sliding's home: a strip on the column's right edge level with the chevron, as the desktop's (DockChrome::pourPanel
 // lands on the chevron past the panel's edge): the column folds sideways into it, never up through its own card.
 const edgeHome = (panel, toggle) => () => {
@@ -55,6 +51,23 @@ const foldHeight = (body, panel, hidden, ms, running) => {
   return f;
 };
 
+// Stacked, the list's picture flies into (or out of) the chevron as its height folds: grains under the particle
+// modes, a pour under Sliding and Neon (desktop NarrowLayout::flyFold); Transition is the fold alone.
+const flyStacked = (body, chevron, hidden, ms, running) => {
+  if (!ms || !chevron || running?.playState === 'running') return;
+  const held = body.style.height;
+  body.style.height = '';   // its open box, measured and photographed before it folds from (or to) 0
+  const r = body.getBoundingClientRect();
+  if (r.width >= 8 && r.height >= 8) {
+    const dust = () => ({ box: { left: r.left, top: r.top, width: r.width, height: r.height },
+      ms: hidden ? PANEL_DUST_OUT_MS : PANEL_DUST_IN_MS, belowChat: true, picture: true });
+    if (!genieEnabled()) (hidden ? surfaceOut : surfaceIn)(body, rectCenter(chevron), dust());
+    else if (hidden) genieOut(body, chevron, null, { ms });
+    else genieIn(body, chevron, { ms, keep: false });
+  }
+  body.style.height = held;
+};
+
 const span = (a, b) => {
   const left = Math.min(a.left, b.left);
   const top = Math.min(a.top, b.top);
@@ -69,7 +82,6 @@ const pin = (el, box) => {
 export function createCoordFold(panel, header, body) {
   for (const [name, ms] of Object.entries(PANEL_CLOCK_VARS)) panel.style.setProperty(name, `${ms}ms`);
   let timer = 0;
-  let tallTimer = 0;
   let lift = null;   // the stacked list's height run
   // One class off, flushed, then the other, so the table's `display` never changes on the way: a
   // collapsed table dropped last kept it in the rail for its allow-discrete fade, and an open
@@ -82,33 +94,30 @@ export function createCoordFold(panel, header, body) {
   };
   return (hidden) => {
     clearTimeout(timer);
-    clearTimeout(tallTimer);
-    panel.classList.remove(VEILED_CLASS, FOLDING, TALL_CLASS);
+    panel.classList.remove(VEILED_CLASS, FOLDING);
     if (hidden) sweepDust(panel);
-    // Stacked, nothing slides: the table stays where it is as its own picture, unveiled.
-    const wide = !isStacked();
     const still = motionReduced();
-    const head = still || !wide ? null : foldBox(header, panel, COLLAPSED, false, FOLD_INSTANT_CLASS);
-    const table = still || !wide ? null : foldBox(body, panel, COLLAPSED, false, FOLD_INSTANT_CLASS);
-    const rest = head && table ? foldBox(panel, panel, COLLAPSED, false, FOLD_INSTANT_CLASS) : null;
-    const restCard = rest ? `${rest.height}px` : '';
-    if (rest) {
-      // Sliding's picture is the whole column as it stands, card and the page under it, as the desktop's dock
-      // pours (taken as the fold starts); on screen the column below the card stays unpainted.
-      panel.style.setProperty('--coord-card-h', restCard);
-      panel.style.setProperty('--coord-tall-fill', genieEnabled() ? 'var(--bg-container)' : 'transparent');
-      panel.classList.add(TALL_CLASS);
-      tallTimer = setTimeout(() => panel.classList.remove(TALL_CLASS), motionMs(TALL_HOLD_MS));
+    const slideMs = hidden ? PANEL_SLIDE_OUT_MS : PANEL_SLIDE_IN_MS;
+    const chevron = panel.querySelector('#toggle-coord-panel') ?? header;
+    if (isStacked()) {   // photographed open: before it collapses, or once it is laid out open again
+      const slide = still ? 0 : slideMs;
+      if (!hidden) panel.classList.remove(COLLAPSED);
+      panel.classList.add(FOLDING);
+      flyStacked(body, chevron, hidden, slide, lift);
+      panel.classList.toggle(COLLAPSED, hidden);
+      lift = foldHeight(body, panel, hidden, motionMs(slide), lift);
+      timer = setTimeout(() => panel.classList.remove(FOLDING), motionMs(slide));
+      return;
     }
-    const card = rest ? foldBox(panel, panel, COLLAPSED, false, FOLD_INSTANT_CLASS) : null;
-    const flew = foldDust(wide ? panel : body, panel, COLLAPSED, hidden, 'right', {
+    const head = still ? null : foldBox(header, panel, COLLAPSED, false, FOLD_INSTANT_CLASS);
+    const table = still ? null : foldBox(body, panel, COLLAPSED, false, FOLD_INSTANT_CLASS);
+    // The card's flight is the card as it stands, never the column below it (user report).
+    const card = head && table ? foldBox(panel, panel, COLLAPSED, false, FOLD_INSTANT_CLASS) : null;
+    const flew = foldDust(panel, panel, COLLAPSED, hidden, 'right', {
       box: head && table && (card ? span(card, span(head, table)) : span(head, table)), inMs: PANEL_DUST_IN_MS, outMs: PANEL_DUST_OUT_MS,
       picture: true, edge: true, toggle: () => panel.classList.toggle(COLLAPSED, hidden),
-      // Stacked, nothing pours sideways: Sliding folds the list's height under its fade like the other modes.
-      home: wide ? edgeHome(panel, panel.querySelector('#toggle-coord-panel') ?? header) : null,
-      pourMs: hidden ? PANEL_SLIDE_OUT_MS : PANEL_SLIDE_IN_MS,
+      home: edgeHome(panel, chevron), pourMs: slideMs,
     });
-    if (rest) panel.style.setProperty('--coord-tall-fill', 'transparent');
     if (flew === FOLD_POURED) return;   // Sliding: hidden under its picture, the width slides on its own
     panel.classList.add(FOLDING);
     if (flew && head && table) {
@@ -119,10 +128,8 @@ export function createCoordFold(panel, header, body) {
       timer = setTimeout(settle, motionMs(hidden ? PANEL_DUST_OUT_MS : PANEL_SLIDE_IN_MS), hidden);
       return;
     }
-    // Wide, the table is held out of the layout for half the slide (.coord-folding, animations/collapse.css),
-    // by when the out-sine ease is ~70% done; stacked, the list folds its height over the whole of it.
-    const slide = hidden ? PANEL_SLIDE_OUT_MS : PANEL_SLIDE_IN_MS;
-    if (!wide) lift = foldHeight(body, panel, hidden, still ? 0 : motionMs(slide), lift);
-    timer = setTimeout(() => panel.classList.remove(FOLDING), still ? 0 : motionMs(wide ? slide / 2 : slide));
+    // The table is held out of the layout for half the slide (.coord-folding, animations/collapse.css),
+    // by when the out-sine ease is ~70% done.
+    timer = setTimeout(() => panel.classList.remove(FOLDING), still ? 0 : motionMs(slideMs / 2));
   };
 }

@@ -1,6 +1,7 @@
       /* The console window (dialogs/console/ConsoleWindow; browser css/components/console/window.css):
          one monospace field on the modal shell, the prompt its last row, no backdrop behind it. */
-      QFrame#consoleBox, QPlainTextEdit#consoleOutput, QLineEdit#consolePrompt, QLabel#consolePromptMark {
+      QFrame#consoleBox, QPlainTextEdit#consoleOutput, QLineEdit#consolePrompt, QLabel#consolePromptMark,
+      QDialog#stencilConsoleDialog QLabel#modalTitle {
         font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
       }
       QFrame#consoleBox { background: %BG_PAGE%; border: 1px solid %BORDER%; border-radius: 8px; }

@@ -40,8 +40,9 @@ namespace stencil::gui {
     enum class Arrival { GROW, SLIDE, NEON, GATHER };
     bool gather();   // the particle arrival; false where no cloud can play
     void playEnter(int ms);
-    // The arrival's flight over the card about to be painted at `box`, `accent` for Neon's glow.
-    void wearArrival(QPainter& p, const QRectF& box, const QColor& accent) const;
+    // The arrival's flight over the card about to be painted at `box`; Neon's light is painted over it after.
+    void wearArrival(QPainter& p, const QRectF& box) const;
+    void paintArrivalLight(QPainter& p, const QRectF& box, const QColor& accent) const;
 
     QWidget* host;
     Arrival arrival = Arrival::GROW;

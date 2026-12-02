@@ -4,11 +4,11 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom, createStubElement } from '../../helpers/dom.js';
+import { installMemoryStorage } from '../../helpers/memoryStorage.js';
 
 let doc, store, toasts;
 beforeEach(() => {
-  store = new Map();
-  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  store = installMemoryStorage()._map;   // its backing Map: the cases read and seed raw entries
   toasts = [];
   const balloon = createStubElement('stencil-notifications', { notify: (msg, type, opts) => toasts.push({ msg, type, opts }) });
   const link = createStubElement('link');
@@ -73,6 +73,7 @@ test('on: stamped, pixel-drawn in the theme it was wearing; still and Gray store
   assert.equal(await toggleWebcore(app), true);
   assert.equal(webcoreActive(), true);
   assert.equal(doc.documentElement.getAttribute('data-skin'), 'webcore');
+  assert.equal(doc.documentElement.hasAttribute('data-skin-still'), true, 'a still interface');
   assert.equal(doc.documentElement.getAttribute('data-theme'), 'dark', 'the chosen theme stands');
   assert.equal(motionReduced(), true, 'the interface stops moving');
   assert.equal(motionPrefs().drawing, 'none', 'the lines stop animating');
@@ -93,6 +94,7 @@ test('on: stamped, pixel-drawn in the theme it was wearing; still and Gray store
   assert.equal(pouredStill, true, 'the accent pours back before the motion returns');
   await tick();
   assert.equal(doc.documentElement.hasAttribute('data-skin'), false);
+  assert.equal(doc.documentElement.hasAttribute('data-skin-still'), false, 'and stands still no longer');
   assert.equal(doc.documentElement.getAttribute('data-theme'), 'dark');
   assert.equal(motionPrefs().mode, 'particles', 'the motion it replaced is back');
   assert.equal(motionPrefs().drawing, 'particles');

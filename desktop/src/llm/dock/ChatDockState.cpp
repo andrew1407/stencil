@@ -35,7 +35,7 @@ namespace stencil::gui {
     if (chrome.clearBtn) chrome.clearBtn->setEnabled(!on);
     syncMoreMenuItems();
     // While in flight, the send button IS the stop button.
-    cmp.send->setIcon(themedIcon(on ? "stop" : "send", paletteCache.onAccent, ACCENT_ICON));
+    cmp.send->setIcon(chatSendIcon(on, paletteCache, ACCENT_ICON));
     cmp.send->setToolTip(on ? QStringLiteral("Stop the response")
                          : QString());
     updateSendEnabled();
@@ -65,7 +65,7 @@ namespace stencil::gui {
     if (cmp.gear && !richTooltip.isEmpty()) cmp.gear->setToolTip(richTooltip);
   }
 
-  void ChatDock::restyleIcons(const Palette& pal) {
+  void ChatDock::restyleIcons(const Palette& pal, const QColor& glyphInk) {
     // Browser .chat-panel parity; values ported from browser/css/components/chat/panel.css.
     paletteCache = pal;
     accentCache = pal.accent;
@@ -81,8 +81,8 @@ namespace stencil::gui {
     // The tails are painted, not styled: a theme change recolours them here.
     applyChatSwapToCards(log.transcript, log.transcriptLayout, chatSwapSides, accentCache,
                          chipCache, borderCache, dangerCache, pal.bgControls);
-    const QColor onAccent = pal.onAccent;
-    cmp.send->setIcon(themedIcon(isBusy() ? "stop" : "send", onAccent, ACCENT_ICON));
+    const QColor onAccent = pal.neon.isValid() ? pal.neon : pal.onAccent;   // a neon skin's glyphs are its neon
+    cmp.send->setIcon(chatSendIcon(isBusy(), pal, ACCENT_ICON));
     cmp.attach->setIcon(themedIcon("image", onAccent, ACCENT_ICON));
     cmp.gear->setIcon(themedIcon("gear", onAccent, ACCENT_ICON));
     chrome.clearBtn->setIcon(themedIcon("trash", onAccent, ACCENT_ICON));
@@ -90,16 +90,17 @@ namespace stencil::gui {
     for (QToolButton* b : findChildren<QToolButton*>())
       if (const QString name = b->property(RESULT_ICON_PROPERTY).toString(); !name.isEmpty())
         b->setIcon(themedIcon(name, onAccent, RESULT_ICON));
-    restyleChatMoreMenu(moreRows, pal.textMain);
+    restyleChatMoreMenu(moreRows, glyphInk.isValid() ? glyphInk : pal.textMain);
     restyleChatCardMores(this, chipCache, borderCache, accentCache, mutedCache);
     // Aqua's close is a red light with no glyph on it.
-    chrome.closeBtn->setIcon(support::isAqua() ? QIcon() : themedIcon("x", pal.textMain, 14));
+    const QColor headInk = pal.neon.isValid() ? pal.neon : pal.textMain;   // tiles.css: a neon skin's header glyphs are its neon
+    chrome.closeBtn->setIcon(support::isAqua() ? QIcon() : themedIcon("x", headInk, 14));
     arrangeChatTitleBar(chrome, support::isAqua());
     // A layout does not see a QSS border: qss/webcore/chat.qss's raised chatBody sides stay uncovered.
     if (QWidget* body = widget(); body && body->layout())
       body->layout()->setContentsMargins(support::isWebcore() ? QMargins(2, 0, 2, 2) : QMargins());
     updatePlacementState();
-    chrome.headerIcon->setPixmap(themedIcon("sparkle", pal.textMain, 16).pixmap(16, 16));
+    chrome.headerIcon->setPixmap(themedIcon("sparkle", headInk, 16).pixmap(16, 16));
     // browser .chat-drop-cue
     if (log.splitter) log.splitter->setPillColors(pal.borderMain, pal.accent);
     if (cmp.dropCue) {

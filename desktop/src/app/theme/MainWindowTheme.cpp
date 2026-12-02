@@ -3,6 +3,8 @@
 // Browser twin: ui/bindings/theme.js and the sessions under ui/skin/.
 #include "MainWindow.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
+#include "../../support/skin/skinMetrics.hpp"
+#include "../../support/retrowave/tokens.hpp"
 #include "../../support/skinPrefs.hpp"
 #include "ProjectTitleController.hpp"
 #include "ChatSessionController.hpp"
@@ -10,6 +12,8 @@
 #include "ToastStack.hpp"
 #include "toolbarMetrics.hpp"
 #include "CanvasWidget.hpp"
+#include "CanvasTooltip.hpp"
+#include "../../support/sheets/windowSheets.hpp"
 #include "../../support/dockGrip.hpp"
 #include "DropZonesOverlay.hpp"
 #include "ChatMenuPanel.hpp"
@@ -27,6 +31,7 @@
 #include "../../support/dust/ThemeSwapOverlay.hpp"
 #include "../../support/modal/ModalBackdrop.hpp"
 
+#include <QComboBox>
 #include <QCursor>
 #include <QScrollArea>
 #include <QToolButton>
@@ -60,6 +65,7 @@ namespace stencil::gui {
     const bool dark = parts.theme.paintingDark();
     const QString accent = settings.accentColor;
     support::setSkinDark(dark);   // before any icon is asked for: the skin's art has two faces
+    support::applySkinMetrics(editor);
     // A real palette change gets the browser's flood-from-the-centre wipe. Never under reduced
     // motion, and never while one is in flight - stacking snapshots tore the window.
     const bool paletteMoved = dark != painted.dark || accent != painted.accent;
@@ -100,14 +106,18 @@ namespace stencil::gui {
     // every swap.
     const Palette pal = themePalette(dark, accent);   // built once for the pass: every tint below reads it
     setTooltipPalette(pal);
+    if (overlays.tooltip) overlays.tooltip->setStyleSheet(support::canvasTooltipSheet());   // the canvas readout follows the skin
     const auto [first, second] = support::skinLook().particleStops(accentPrimary(accent), pal, dark);
     support::setParticlePalette(first, second, dark);
     // An open accent popover keeps its ✓ on the applied accent, whichever route moved it.
     parts.theme.remarkAccentPopover();
     // Scrollbar thumbs are painted pills (support/control/PillScrollBars.hpp); a stylesheet cannot round
     // or accent them.
-    ScrollBarPill::setColors(canvasScrollThumb(dark),
-                             canvasScrollThumbHover(dark, accent));
+    // Retrowave's are tubes: the edge colour ringed in the neon, all neon under the pointer, over the deep track.
+    const bool rw = support::isRetrowave();
+    const support::RetrowaveTokens& rt = support::retrowaveTokensNow();
+    ScrollBarPill::setTube(rw ? rt.deep : QColor(), rw ? rt.a : QColor());
+    ScrollBarPill::setColors(rw ? rt.edge : canvasScrollThumb(dark), rw ? rt.a : canvasScrollThumbHover(dark, accent));
     canvas->setDark(dark);
     canvas->setAccent(accent);
     overlays.incognito->setTheme(dark, accent);
@@ -120,13 +130,17 @@ namespace stencil::gui {
     }
     acts.theme->setText(dark ? "Light Theme" : "Dark Theme");
 
-    const QColor iconCol = pal.textMain;
+    const QColor iconCol = support::skinLook().iconInk(pal, dark);
     parts.theme.styleActionIcons(dark, iconCol);
     // styleActionIcons() reset the copy/save glyphs; re-apply the split-compare override on top.
     parts.exportMenus.syncSplitCopyDownloadSlot();
     parts.theme.retintMenuIconsForSystem(dark, iconCol);
-    if (selPanel) selPanel->restyleIcons(iconCol, pal.danger);
+    // A row's ✕ is red, or under a neon skin lit like every glyph (browser tiles.css: the coord table's buttons in --rw-c).
+    if (selPanel) selPanel->restyleIcons(iconCol, support::skinTraits().hasNeonGlyphs ? iconCol : pal.danger);
     if (selectedLineBar) selectedLineBar->restyleIcons(iconCol);
+    // The fit pair's glyphs are inked from the palette's Text (motionIcons.cpp reink); a neon skin lights them as its icons.
+    for (QComboBox* c : {tools.pageFit, tools.pageAnchor})
+      if (c) { QPalette cp = c->palette(); cp.setColor(QPalette::Text, support::skinTraits().hasNeonGlyphs ? iconCol : pal.inputText); c->setPalette(cp); }
     // The colour chips' palette frame (updateColorSwatch) is re-issued after the snapshot like
     // every other themed control.
     if (tools.lineColorBtn) updateColorSwatch(tools.lineColorBtn, tools.lineColorValue);
@@ -136,10 +150,12 @@ namespace stencil::gui {
       const QColor blank(projectHost.docSource.blankColor);
       updateColorSwatch(nameBar.blankColorBtn, blank.isValid() ? blank : QColor(Qt::white));
     }
-    if (chatDock) chatDock->restyleIcons(pal);
+    const QColor menuInk = support::skinTraits().hasNeonGlyphs ? iconCol : QColor();   // tiles.css: menu glyphs lit too
+    if (tools.statusHint) tools.statusHint->setStyleSheet(support::statusHintSheet());   // a skin lights it its own way
+    if (chatDock) chatDock->restyleIcons(pal, menuInk);
     if (fs.chat) fs.chat->restyle(pal);
     if (chatSession->chatMenuPanel)
-      asChatMenu(chatSession->chatMenuPanel)->restyle(pal);
+      asChatMenu(chatSession->chatMenuPanel)->restyle(pal, menuInk);
     if (ctxMenu.scriptPanel)
       asScriptMenu(ctxMenu.scriptPanel)->restyle(pal);
     if (tools.logoBtn) tools.logoBtn->setIcon(QIcon(parts.theme.makeLogoPixmap(HEADER_LOGO)));   // frame tracks the accent colour
@@ -174,6 +190,8 @@ namespace stencil::gui {
   QColor MainWindow::toolButtonIconColor(QAction* act, const QColor& normal) const {
     if (support::skinTraits().hasGlassToggles)   // glass carries the ink, a lit toggle's gel its own (qss/aqua/chrome.qss)
       return act && act->isChecked() && act->isEnabled() ? support::skinGlass().onGel : normal;
+    if (support::skinTraits().hasNeonGlyphs)
+      return tools.dangerIcons.contains(act) ? themePalette(resolveDark(settings.themeMode), settings.accentColor).danger : normal;
     for (QToolButton* b : findChildren<QToolButton*>()) {
       if (b->defaultAction() != act) continue;
       const QString fill = b->property("toolFill").toString();

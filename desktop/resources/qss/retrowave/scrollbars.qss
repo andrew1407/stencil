@@ -1,0 +1,9 @@
+      /* ── Scrollbars drawn as tubes (browser css/retrowave/backdrop.css) ── */
+      QScrollBar:vertical { background: %RW_DEEP%; width: 10px; margin: 0; border: 0; }
+      QScrollBar:horizontal { background: %RW_DEEP%; height: 10px; margin: 0; border: 0; }
+      QScrollBar::handle:vertical, QScrollBar::handle:horizontal {
+        background: %RW_EDGE%; border: 1px solid %RW_A%; border-radius: 4px; min-height: 24px; min-width: 24px;
+      }
+      QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover { background: %RW_A%; }
+      QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; border: 0; }
+      QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }

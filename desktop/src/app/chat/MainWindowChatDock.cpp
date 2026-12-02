@@ -8,6 +8,7 @@
 #include "../../support/genie/GenieGhost.hpp"   // support::genie::flightEase
 #include "SelectionPanel.hpp"
 #include "../../support/motion/DisintegrateOverlay.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 #include "ControlsPill.hpp"
 #include "ChatDock.hpp"
 #include "tipContent.hpp"
@@ -41,7 +42,7 @@ namespace stencil::gui {
     // the View menu turn it too, not only a click on the chevron.
     const PanelFoldClocks& clocks = panelFoldClocks();
     const int spinMs = animate ? (show ? clocks.panelInMs : clocks.panelOutMs) : 0;
-    if (show) spinIcon(tools.panelReopenBtn, "chevron-left", palette().color(QPalette::WindowText),
+    if (show) spinIcon(tools.panelReopenBtn, "chevron-left", support::skinTraits().hasNeonGlyphs ? painted.iconColor : palette().color(QPalette::WindowText),
                        PANEL_TOGGLE_GLYPH, 0, 180, spinMs);
     else selPanel->spinCollapseChevron(0, 180, spinMs);
     auto finish = [this, show, full] {
@@ -159,7 +160,8 @@ namespace stencil::gui {
     parts.dockChrome.positionChatEdge();
     if (tools.controlsPill) {
       // ONE glyph, turned: 0° is ↑, 180° is ↓; the pill paints it in the label's left padding so the button shrink-wraps the word.
-      const QColor ic = palette().color(QPalette::WindowText);
+      // A neon skin lights it in the sheet's own colour (tiles.css #toggle-controls), the pill's ButtonText.
+      const QColor ic = support::skinTraits().hasNeonGlyphs ? QColor() : palette().color(QPalette::WindowText);
       static_cast<ControlsPill*>(tools.controlsPill)->setChevron(tools.pillChevronDeg, ic, PILL_CHEVRON);
     }
     parts.dockChrome.updatePanelReopenButton();

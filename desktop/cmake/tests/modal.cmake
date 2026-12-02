@@ -122,7 +122,8 @@ stencil_headless_test(stencil_projectmeta_headless
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/dialogs/meta/projectMetaDialogs.headless.cpp src/dialogs/meta/DescriptionDialog.cpp
     src/dialogs/meta/keywords/KeywordsDialog.cpp src/dialogs/meta/keywords/KeywordChips.cpp
-    src/dialogs/meta/keywords/KeywordChipsMotion.cpp src/support/control/reveal/modeGhost.cpp
+    src/dialogs/meta/keywords/KeywordChipsMotion.cpp
+    src/dialogs/meta/keywords/chipNeon.cpp src/dialogs/meta/keywords/chipNeonGlow.cpp src/support/retrowave/tokens.cpp src/support/retrowave/glow.cpp src/support/control/reveal/modeGhost.cpp
     ${STENCIL_MODALCHROME_SOURCES} src/support/icon/iconSet.cpp
     ${STENCIL_MODALREVEAL_SOURCES} ${STENCIL_FILESTORE_SOURCES} src/io/deferredWrite.cpp
     resources/app.qrc
@@ -151,6 +152,13 @@ stencil_headless_test(stencil_chipclocks_headless
   SOURCES tests/support/dust/chipClocks.headless.cpp resources/app.qrc
   LIBS Qt6::Core)
 
+# Neon's keyword chip (dialogs/meta/keywords/chipNeon): kwChipNeonIn / kwChipNeonLeave's keyframes, the fold, the
+# light's colour per skin, its halo, and a play's overlay gone once it ends.
+stencil_headless_test(stencil_chipneon_headless
+  SOURCES tests/dialogs/meta/keywords/chipNeon.headless.cpp
+    src/dialogs/meta/keywords/chipNeon.cpp src/dialogs/meta/keywords/chipNeonGlow.cpp src/support/retrowave/tokens.cpp src/support/retrowave/glow.cpp
+  LIBS Qt6::Widgets)
+
 # The keywords FIELD (dialogs/KeywordChips), with its browser twin's parse and addTo cases.
 stencil_headless_test(stencil_keywordchips_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
@@ -159,7 +167,8 @@ stencil_headless_test(stencil_keywordchips_headless
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/dialogs/meta/keywords/keywordChips.headless.cpp
     src/dialogs/meta/keywords/KeywordsDialog.cpp src/dialogs/meta/keywords/KeywordChips.cpp
-    src/dialogs/meta/keywords/KeywordChipsMotion.cpp src/support/control/reveal/modeGhost.cpp
+    src/dialogs/meta/keywords/KeywordChipsMotion.cpp
+    src/dialogs/meta/keywords/chipNeon.cpp src/dialogs/meta/keywords/chipNeonGlow.cpp src/support/retrowave/tokens.cpp src/support/retrowave/glow.cpp src/support/control/reveal/modeGhost.cpp
     ${STENCIL_MODALCHROME_SOURCES} src/support/icon/iconSet.cpp
     ${STENCIL_MODALREVEAL_SOURCES} ${STENCIL_FILESTORE_SOURCES} src/io/deferredWrite.cpp
     resources/app.qrc

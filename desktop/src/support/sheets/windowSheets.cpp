@@ -1,11 +1,18 @@
 #include "windowSheets.hpp"
 #include "../aqua/still.hpp"
+#include "../retrowave/tokens.hpp"
+#include "../skinPrefs.hpp"
 
 // The editor window's per-widget sheet text; the widgets wearing each live under src/app/ and src/canvas/.
 
 namespace stencil::support {
 
   QString statusHintSheet() {
+    if (isRetrowave()) {   // backdrop.css .hints-btn: a lit pill, its "?" in the neon
+      const RetrowaveTokens& t = retrowaveTokensNow();
+      return QStringLiteral("QLabel#statusHint{color:%1;font-size:11px;font-weight:600;border:1px solid %2;border-radius:9px;"
+                            "background:transparent;}").arg(t.a.name(), rwAlpha(t.a, 0.6).name(QColor::HexArgb));
+    }
     return QString(
         "QLabel#statusHint{color:rgba(154,160,168,0.75);font-size:11px;font-weight:600;"
         "border:1px solid rgba(154,160,168,0.45);border-radius:9px;background:transparent;}");
@@ -78,6 +85,11 @@ namespace stencil::support {
   QString faceLeftPadSheet(int px) { return QStringLiteral("QToolButton{padding-left:%1px;}").arg(px); }
 
   QString canvasTooltipSheet() {
+    if (isRetrowave()) {   // windows.css .tooltip: a panel framed in a neon tube (painted, retrowave/frames.cpp), ink words
+      const RetrowaveTokens& t = retrowaveTokensNow();
+      return QStringLiteral("#canvasTooltip { background:%1; color:%2; border:2px solid transparent; border-radius:10px; }"
+                            " #canvasTooltip QLabel { color:%2; padding:4px 8px; background: transparent; }").arg(t.panel.name(), t.ink.name());
+    }
     return QString(
         "#canvasTooltip { background:#222; color:#eee; border:1px solid #555;"
         " border-radius:4px; }"

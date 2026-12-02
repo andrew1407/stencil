@@ -16,7 +16,7 @@ globalThis.document = {
 const { RowWindow, VIRTUAL_ROWS } = await import('../../../js/ui/panel/rowWindow.js');
 const { makeTableWindow } = await import('../../../js/ui/panel/tableWindow.js');
 
-const rig = ({ clientHeight = 280 } = {}) => {
+const rig = ({ clientHeight = 280, newestFirst = false } = {}) => {
   const listeners = {};
   const scroller = { scrollTop: 0, clientHeight, addEventListener: (t, fn) => { listeners[t] = fn; },
     getBoundingClientRect: () => ({ top: 100 }) };
@@ -33,7 +33,7 @@ const rig = ({ clientHeight = 280 } = {}) => {
     querySelectorAll() { return this.children.filter((r) => r.dataset.ptIdx !== undefined); },
   };
   const built = [];
-  const win = makeTableWindow(body, { columns: 6, indexAttr: 'data-pt-idx', build: (i) => {
+  const win = makeTableWindow(body, { columns: 6, indexAttr: 'data-pt-idx', newestFirst, build: (i) => {
     built.push(i);
     const row = node('tr');
     row.dataset.ptIdx = String(i);
@@ -94,6 +94,15 @@ test('reveal scrolls a far row clear of the sticky header and hands it back', ()
   assert.ok(scroller.scrollTop + scroller.clientHeight >= HEAD_PX + 9001 * ROW_PX, 'its bottom is in view');
   assert.equal(win.reveal(10)?.dataset.ptIdx, '10');
   assert.equal(scroller.scrollTop, 10 * ROW_PX, 'back up: the row sits right under the header');
+});
+
+test('newest first: the last row is on top, and reveal still takes and hands back a row index', () => {
+  const { win, scroller, indices } = rig({ newestFirst: true });
+  win.show(10000);
+  assert.equal(indices()[0], 9999, 'row count - 1 on top');
+  assert.equal(win.reveal(10)?.dataset.ptIdx, '10', 'row 10 itself, not the row at position 10');
+  assert.ok(scroller.scrollTop + scroller.clientHeight >= HEAD_PX + 9990 * ROW_PX, 'scrolled down to where it lies');
+  assert.equal(win.rendered(10)?.dataset.ptIdx, '10');
 });
 
 test('a sizer row goes last, after the spacers, and only for a long list', () => {

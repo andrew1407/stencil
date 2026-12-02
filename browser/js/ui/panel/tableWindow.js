@@ -18,4 +18,19 @@ const tableShape = (columns) => Object.freeze({
   },
 });
 
+// Both lists run newest first (user request): position p shows item n - 1 - p, the first one added at the bottom.
+export const newestAt = (n, p) => n - 1 - p;
+// The item that slid into removed item i's place among the `n` left: the next older one, or the oldest.
+export const olderAt = (n, i) => Math.min(Math.max(0, i - 1), n - 1);
+
+// Puts `nodes` in `body` in order, a node already in its place left there (a focused row, an open cell editor),
+// and drops whatever follows them.
+export const placeRows = (body, nodes) => {
+  nodes.forEach((node, p) => {
+    const at = body.children[p];
+    if (at !== node) body.insertBefore(node, at ?? null);
+  });
+  while (body.children.length > nodes.length) body.removeChild(body.children[body.children.length - 1]);
+};
+
 export const makeTableWindow = (body, { columns, ...opts }) => new RowWindow(body, { ...opts, shape: tableShape(columns) });

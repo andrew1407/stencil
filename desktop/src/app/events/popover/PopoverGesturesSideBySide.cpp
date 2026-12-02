@@ -6,6 +6,7 @@
 #include "modalReveal.hpp"
 #include "hoverResync.hpp"
 #include "ModalBackdrop.hpp"
+#include "popoverHalo.hpp"
 
 #include <QApplication>
 #include <QDialog>
@@ -75,6 +76,7 @@ namespace stencil::gui {
     dlg.setWindowModality(Qt::NonModal);
     support::revealDialog(dlg, w.pop.dialogAnchor.data(), w.pop.dialogAnchorRect, QRect(),
                           std::move(closeRectFor));
+    installWindowHalo(&dlg);
     const int result = holdOpen(dlg);
     for (const QPointer<QShortcut>& sc : chords) delete sc;   // a window kept for another run carries none
     return result;

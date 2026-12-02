@@ -1,7 +1,7 @@
 import { ACCENTS, accentHex, normalizeHex } from '../../core/settings/accents.js';
 import { defaultAccent } from '../skin/defaults.js';
 import { wireLogoAccentMenu } from './accentMenu.js';
-import { openColorPicker } from '../bindings/controls/colorTrial.js';
+import { colorTrial } from '../bindings/controls/colorTrial.js';
 
 // Double-click (or double-tap) the logo opens a native colour picker that tints this page's
 // accent only — not saved, not synced; a Visuals preset clears it. Exported for tests.
@@ -58,14 +58,14 @@ export function wireLogoColorPicker(logo, app) {
   logo.insertAdjacentElement('afterend', picker);
 
 // Same origin as the cycle: the native picker is an OS window, so there is no press to read.
-  const apply = () => app.accents.setCustomAccent(picker.value, logo);
-  picker.addEventListener('input', apply);   // live while dragging
-  picker.addEventListener('change', apply);  // final commit
-
+  // Live while dragging, a paint at most every few frames; the release commits, and a picker
+  // dismissed without one leaves the app's accent.
+  const trial = colorTrial(picker, { onTry: (hex) => (hex ? app.accents.dragCustomAccent(hex) : app.accents.endCustomAccentDrag()),
+    onCommit: (hex) => app.accents.setCustomAccent(hex, logo, { flood: false }) });
   const open = () => {
     const cur = app.customAccent || getComputedStyle(document.documentElement).getPropertyValue('--accent');
     picker.value = normalizeHex(cur) || accentHex(app.accent);
-    openColorPicker(picker, logo);
+    trial(logo);
   };
   logo.addEventListener('dblclick', () => {
     if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }

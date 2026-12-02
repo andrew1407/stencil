@@ -1,11 +1,14 @@
-// The points panel's fold STACKED under the canvas (animations/responsive.css, below 960px): nothing slides
-// sideways, the table is its own picture, and the list folds its height on the slide's clock (user report).
+// The points panel's fold STACKED under the canvas (animations/responsive.css, below 960px): the list's picture
+// flies into and out of the chevron, and the list folds its height on the slide's clock (user report).
 import test from 'node:test';
 import assert from 'node:assert';
 import { installCoordFoldRig } from '../../helpers/coordFoldRig.js';
+import { cloudAim, cloudKind } from '../../helpers/dustRig.js';
 
 const rig = await installCoordFoldRig();
-const { fold, panel, body, shut, frames, toggle } = rig;
+const { fold, panel, body, shut, frames, toggle, doc, rect } = rig;
+const CHEVRON = { x: 1180, y: 94 };
+doc.getElementById('toggle-coord-panel').getBoundingClientRect = () => rect(CHEVRON.x - 12, CHEVRON.y - 12, 24, 24);
 const { PANEL_SLIDE_IN_MS, PANEL_SLIDE_OUT_MS, VEILED_CLASS } = fold;
 test.mock.timers.enable({ apis: ['setTimeout'] });
 const reset = (mode, open) => rig.reset((ms) => test.mock.timers.tick(ms), mode, open);
@@ -13,12 +16,19 @@ const reset = (mode, open) => rig.reset((ms) => test.mock.timers.tick(ms), mode,
 const rigMedia = globalThis.matchMedia;
 globalThis.matchMedia = (q) => ({ matches: q === '(max-width: 960px)' || !!rigMedia?.(q).matches });
 
-test('stacked under the canvas nothing slides: the table is its own picture, unveiled', () => {
+test('stacked, the table leaves as its own picture into the chevron, and gathers back out of it', () => {
   reset('particles', true);
   toggle();
   assert.ok(shut() && !panel.classes.has(VEILED_CLASS));
-  assert.ok(body.__dustHost?.__cloud.motes.every((m) => m.cut === 1), 'the table\'s grains, cut out of it');
+  assert.match(cloudKind(body), /dust-leaving/);
+  assert.ok(body.__dustHost.__cloud.motes.every((m) => m.cut === 1), 'the table\'s grains, cut out of it');
   assert.equal(frames[0].length, 0, 'no speck waits on the table');
+  assert.ok(Math.abs(cloudAim(body.__dustHost).y - CHEVRON.y) < 20, 'up into the chevron\'s row');
+  test.mock.timers.tick(2000);
+  toggle();
+  assert.ok(!shut());
+  assert.match(cloudKind(body), /dust-forming/, 'opened, it gathers at its open box (user report: nothing played)');
+  assert.ok(Math.abs(cloudAim(body.__dustHost).y - CHEVRON.y) < 20, 'out of the chevron\'s row');
 });
 
 // Stacked, the list folded in one jump once its fade ended (user report): now its height runs on the slide's

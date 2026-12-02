@@ -1,0 +1,121 @@
+/* The retrowave skin's chrome: the night sky under a faint neon grid, and every button and selector a dark (by day,
+   pale) tile edged in a neon tube of the accent, its glyph lit in the same light (lib/retrowave/rules.js draws in
+   currentColor), each now and then flickering (lib/retrowave/lamps.js); whatever the pointer is over burns brighter.
+   Danger stays red. Browser twins: css/retrowave/backdrop.css, tiles.css and glow.css. */
+:root[data-skin="retrowave"],
+:root[data-skin="retrowave"] body {
+  background-color: var(--rw-night);
+  background-image:
+    repeating-linear-gradient(90deg, var(--rw-grid) 0 1px, transparent 1px 48px),
+    repeating-linear-gradient(0deg, var(--rw-grid) 0 1px, transparent 1px 48px),
+    var(--rw-sky);
+  color: var(--rw-ink);
+}
+:root[data-skin="retrowave"] ::selection { background: var(--rw-b); color: #ffffff; }
+:root[data-skin="retrowave"] a { color: var(--rw-d); text-shadow: 0 0 6px color-mix(in srgb, var(--rw-d) 45%, transparent); }
+:root[data-skin="retrowave"] :focus-visible { outline: none; box-shadow: 0 0 0 1px var(--rw-c), 0 0 12px var(--rw-c) !important; }
+
+:root[data-skin="retrowave"] :is(button, .icon-btn, .mini, .btn, .zbtn, .more-btn, .pin-btn, .pin-clear, .confirm-btn,
+.chat-send, .chat-retry, .chat-config-cta, .chat-suggest, .chat-ask-submit, .chat-jump-btn, .chat-clear, .msg-menu-btn,
+.x-dismiss, .chk, select, .page-select, .dialog-select, .accent-dd-trigger):not(:where(.accent-dd-opt, .action-menu button,
+.chat-more-item, .chip-x, .accent-swatch)) {
+  background: var(--rw-tile);
+  color: var(--rw-c);
+  border: 1.5px solid color-mix(in srgb, var(--rw-c) calc(40% + 60% * var(--rw-on)), transparent) !important;
+  border-radius: 8px;
+  box-shadow: 0 0 calc(8px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) calc(75% * var(--rw-on)), transparent),
+              inset 0 0 calc(9px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) calc(30% * var(--rw-on)), transparent);
+  text-shadow: 0 0 calc(6px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) calc(65% * var(--rw-on)), transparent);
+}
+:root[data-skin="retrowave"] :is(.btn, .btn-icon-text, .chk, select, .page-select, .dialog-select, .accent-dd-trigger,
+.confirm-btn, .chat-config-cta, .chat-suggest) { color: var(--rw-ink); }
+:root[data-skin="retrowave"] :is(button, .icon-btn, .mini, .btn, .btn-icon-text, select) .ic { color: var(--rw-c); }
+:root[data-skin="retrowave"] .chk:not(:has(> input:checked)) { color: var(--rw-ink); }
+/* A flickering control's glyph dims with the tube round it; its halo layer (rules.js) is its glow, no filter. */
+:root[data-skin="retrowave"] .rw-flicker:is(button, .icon-btn, .mini, .btn-icon-text) .ic { opacity: calc(0.5 + 0.5 * var(--rw-on)); }
+:root[data-skin="retrowave"] :is(button.active, .more-btn.active, .pin-btn.active, .seg button.active, .chk:has(> input:checked)) {
+  background: color-mix(in srgb, var(--rw-c) 26%, var(--rw-tile));
+  color: var(--rw-ink);
+  box-shadow: 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c), inset 0 0 12px color-mix(in srgb, var(--rw-c) 40%, transparent);
+}
+:root[data-skin="retrowave"] :is(button.danger, .pin-btn.danger, .pin-clear, .confirm-btn.danger):not(:disabled) { --rw-c: var(--danger); }
+:root[data-skin="retrowave"] :is(button.primary, .btn.primary, .dialog-actions button.primary, .chat-send, button[type="submit"]):not(:disabled) {
+  background: color-mix(in srgb, var(--rw-c) 30%, var(--rw-tile));
+  color: var(--rw-ink);
+}
+:root[data-skin="retrowave"] :is(button, select, input, textarea, .icon-btn, .mini, .chk):disabled,
+:root[data-skin="retrowave"] :is([aria-disabled="true"], .is-disabled) {
+  --rw-c: color-mix(in srgb, var(--rw-muted) 55%, transparent);
+  background: transparent;
+  box-shadow: none;
+  text-shadow: none;
+  opacity: 0.75;
+}
+:root[data-skin="retrowave"] :is(button, .icon-btn, .mini):disabled .ic { filter: none; }
+
+/* Hover: the tile burns brighter in its own neon; its glyph's core flares. */
+:root[data-skin="retrowave"] :is(button, select, .icon-btn, .mini, .btn, .btn-icon-text, .zbtn, .more-btn, .pin-btn,
+.pin-clear, .confirm-btn, .chat-send, .chat-suggest, .chat-clear, .chat-jump-btn, .msg-menu-btn, .x-dismiss, .chk,
+.accent-dd-trigger, .row, .ed-row, .src-row, .pin-row):hover:not(:disabled):not(:where(.accent-dd-opt, .action-menu button,
+.chat-more-item, .chip-x, .accent-swatch)) {
+  background: color-mix(in srgb, var(--rw-c) 18%, var(--rw-tile));
+  border-color: var(--rw-c) !important;
+  box-shadow: 0 0 0 1px var(--rw-c), 0 0 calc(12px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c),
+              0 0 calc(30px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) 50%, transparent),
+              inset 0 0 12px color-mix(in srgb, var(--rw-c) 35%, transparent) !important;
+}
+:root[data-skin="retrowave"] :is(button, .icon-btn, .mini, .btn-icon-text):hover:not(:disabled) .ic {
+  filter: drop-shadow(0 0 2px var(--rw-core)) drop-shadow(0 0 calc(7px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c));
+}
+
+:root[data-skin="retrowave"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+:root[data-skin="retrowave"] :is(textarea, .search, .num, .accent-dd-search, .pin-kw-input) {
+  background: var(--rw-deep);
+  color: var(--rw-ink);
+  border: 1.5px solid color-mix(in srgb, var(--rw-c) calc(30% + 40% * var(--rw-on)), transparent);
+  border-radius: 7px;
+}
+:root[data-skin="retrowave"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea):hover {
+  border-color: var(--rw-c);
+  box-shadow: 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) 50%, transparent);
+}
+:root[data-skin="retrowave"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea):focus,
+:root[data-skin="retrowave"] .chat-composer:focus-within {
+  outline: none;
+  border-color: var(--rw-c);
+  box-shadow: 0 0 0 1px var(--rw-c), 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c);
+}
+:root[data-skin="retrowave"] :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color: var(--rw-c); }
+:root[data-skin="retrowave"] input[type="color"] { border: 1.5px solid var(--rw-c); border-radius: 6px; background: var(--rw-tile); }
+
+/* By day a glyph is a tube with a dark rim: its halo layer (rules.js draws it first) becomes the rim. */
+:root[data-skin="retrowave"][data-theme="light"] .rw-neon > g:first-child {
+  stroke: var(--rw-ink-line);
+  stroke-width: 3.6;
+  opacity: 0.9;
+}
+:root[data-skin="retrowave"][data-theme="light"] :is(button, .icon-btn, .mini, .btn-icon-text, select) .ic { filter: none; }
+
+/* The mark is unlit at rest; hovered it steps up and holds, its tube frame burning bright in the accent's neon:
+   no beat, no lift and no rays (lib/animations/logoHover.css). */
+:root[data-skin="retrowave"] .logo-wrap::before { content: none; }
+:root[data-skin="retrowave"] .logo-wrap .logo { filter: none; transition: transform 0.2s ease-out, filter 0.2s ease-out; }
+:root[data-skin="retrowave"] .logo-wrap:hover .logo {
+  animation: none !important;
+  transform: scale(1.1);
+  filter: drop-shadow(0 0 2px var(--rw-core)) drop-shadow(0 0 7px var(--rw-a)) drop-shadow(0 0 16px var(--rw-a));
+}
+:root[data-skin="retrowave"] svg.logo > rect:last-child { transition: stroke 0.2s ease-out, stroke-width 0.2s ease-out; }
+:root[data-skin="retrowave"] .logo-wrap:hover svg.logo > rect:last-child { stroke: color-mix(in srgb, var(--rw-a) 45%, var(--rw-core)); stroke-width: 2.4; }
+
+/* Scrollbars as tubes; width/color back to auto, else Chrome ignores the pseudo-elements. */
+:root[data-skin="retrowave"] * { scrollbar-width: auto; scrollbar-color: auto; }
+:root[data-skin="retrowave"] *::-webkit-scrollbar { width: 10px; height: 10px; }
+:root[data-skin="retrowave"] *::-webkit-scrollbar-track,
+:root[data-skin="retrowave"] *::-webkit-scrollbar-corner { background: var(--rw-deep); }
+:root[data-skin="retrowave"] *::-webkit-scrollbar-thumb {
+  background: var(--rw-edge);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--rw-a), 0 0 8px var(--rw-haze);
+}
+:root[data-skin="retrowave"] *::-webkit-scrollbar-thumb:hover { background: var(--rw-a); }

@@ -31,14 +31,16 @@ export interface StencilMotion {
   onChange(fn: (mode: string) => void): void;
 }
 
-/** The skins: the one on is stored; turning one on stores its motion and accent as the user's. */
+/** The skins: the one on is stored; turning one on stores its motion, accent and face as the user's. */
 export interface StencilSkin {
   storageKey: string;
   /** True while the webcore skin is on. */
   get(): boolean;
   set(on: boolean): boolean;
-  /** The skin stamped now: 'webcore', 'aqua' or ''. */
+  /** The skin stamped now: 'webcore', 'aqua', 'retrowave' or ''. */
   name(): string;
-  /** The aqua skin's switch; turning one skin on turns the other off. */
+  /** The aqua skin's switch; turning one skin on turns any other off. */
   aqua: { get(): boolean; set(on: boolean): boolean };
+  /** The retrowave skin's switch; its look also turns the face dark, given back on off. */
+  retrowave: { get(): boolean; set(on: boolean): boolean };
 }

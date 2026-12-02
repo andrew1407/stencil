@@ -7,6 +7,7 @@
 #include "../../../support/menu/menuDangerRow.hpp"
 #include "../../../support/theme/theme.hpp"
 #include "../../../support/skinPrefs.hpp"
+#include "../../../support/skin/SkinLookStrategy.hpp"
 #include "menuIconColumn.hpp"
 #include "iconSet.hpp"
 #include "chatWidgets.hpp"
@@ -33,7 +34,7 @@ namespace stencil::gui {
       switch (support::skin()) {
         case support::Skin::AQUA: return support::skinGlass().ink;
         case support::Skin::WEBCORE: return support::skinBevel().ink;
-        case support::Skin::DEFAULT: break;
+        case support::Skin::DEFAULT: case support::Skin::RETROWAVE: break;
       }
       return blendColors(muted, chip, GHOST_REST_OPACITY);
     }
@@ -105,7 +106,8 @@ namespace stencil::gui {
                            const QColor& muted) {
       more->setStyleSheet(support::chatRowMenuButtonSheet(chip, border, GHOST_REST_OPACITY));
       if (auto* glow = qobject_cast<QGraphicsDropShadowEffect*>(more->graphicsEffect())) glow->setColor(accent);
-      more->setIcon(themedIcon("more", moreInk(muted, chip), 16));
+      const bool neon = support::skinTraits().hasNeonGlyphs;   // tiles.css: a neon skin's glyph is its neon
+      more->setIcon(themedIcon("more", neon ? support::skinLook().iconInk(Palette{}, support::skinDark()) : moreInk(muted, chip), 16));
     }
   }  // namespace
 

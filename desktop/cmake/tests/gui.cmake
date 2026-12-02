@@ -164,3 +164,14 @@ stencil_headless_test(stencil_aquacombocheck_headless
   SOURCES tests/support/aqua/AquaCheckDelegate.headless.cpp
   LIBS stencil_gui_objs Qt6::Test
   INCLUDE_TESTS)
+
+# The retrowave skin against the browser's (support/retrowave/): the neon trio per accent and face, the picture's
+# geometry and word, the icon tube and the overlay; and its light: the faces, the cached 9-slice and the lamps.
+stencil_headless_test(stencil_retrowave_headless
+  SOURCES tests/support/retrowave/retrowave.headless.cpp
+  LIBS stencil_gui_objs Qt6::Widgets
+  INCLUDE_TESTS)
+stencil_headless_test(stencil_retrowavelight_headless
+  SOURCES tests/support/retrowave/retrowaveLight.headless.cpp
+  LIBS stencil_gui_objs Qt6::Widgets
+  INCLUDE_TESTS)

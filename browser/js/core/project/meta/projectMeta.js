@@ -33,7 +33,8 @@ export const buildLayoutState = (app) => {
     showLines: app.showLines,
     imageFilter: app.imageFilter,
     filterColor: app.filterColor,
-    zoom: app.scale,
+    // A fit is saved as no zoom, so it reopens as the fit of whatever room it opens in (storage.js).
+    zoom: app.zoomPan?.fitShown != null && app.scale === app.zoomPan.fitShown ? undefined : app.scale,
     scrollLeft: viewport ? viewport.scrollLeft : 0,
     scrollTop: viewport ? viewport.scrollTop : 0,
     imageBaseName: app.imageBaseName || null,

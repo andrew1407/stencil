@@ -3,20 +3,14 @@
 // reveal runs on the light's own clock.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { paintRecorder } from '../../../helpers/recordingCtx.js';
 
 const { paintNeonSwap, neonSwapKeyframes, neonSwapSide, NEON_SWAP_MS } = await import('../../../../js/ui/motion/genie/neonSwap.js');
 const { neonLit } = await import('../../../../js/ui/motion/genie/neon.js');
 const { GENIE_OPEN_MS } = await import('../../../../js/ui/motion/genie/flight.js');
 const { nameSwapWindows } = await import('../../../../js/ui/motion/surface/themeSwapWindows.js');
 
-const recorder = () => {
-  const calls = [];
-  const grad = { addColorStop: () => {} };
-  return new Proxy({ calls }, {
-    get: (t, k) => (k in t ? t[k] : /^create.*Gradient$/.test(k) ? () => grad : (...a) => { calls.push([k, ...a]); }),
-    set: (t, k, v) => { t[k] = v; return true; },
-  });
-};
+const recorder = () => paintRecorder({ args: true });
 const look = { radius: 10, colors: [[124, 58, 237], [60, 90, 240]] };
 const WIN = { left: 4, top: 4, width: 792, height: 592 };
 const ICON = { left: 649, top: 39, width: 2, height: 2 };   // the control: the theme button, the logo

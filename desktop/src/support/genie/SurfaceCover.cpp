@@ -1,4 +1,5 @@
 #include "SurfaceCover.hpp"
+#include "../vsync/OpaquePaint.hpp"
 
 #include <QEvent>
 #include <QPainter>
@@ -13,7 +14,7 @@ namespace stencil::support::genie {
   SurfaceCover::SurfaceCover(QWidget* surface, Paint paint, Place place)
       : QWidget(surface), paint(std::move(paint)), place(std::move(place)) {
     setAttribute(Qt::WA_TransparentForMouseEvents);
-    setAttribute(Qt::WA_OpaquePaintEvent);
+    setOpaquePaint(this, true);
     surface->installEventFilter(this);
     setGeometry(this->place(*surface));
     raise();

@@ -39,8 +39,12 @@
     display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0;
     background: none; color: inherit; font: inherit; cursor: pointer;
 }
-/* A header, not a button: no fill, lift, tint or shimmer under the pointer. */
-.pair-modal .pair-panel .pair-section-row button.pair-fold:is(:hover, :active, :focus, :focus-visible) { background: none; transform: none; box-shadow: none; outline: none; }
+/* A header, not a button, in every skin and state: no fill, bevel, lift, tint, ring or shimmer. !important because
+   the skins' button, hover and focus-visible rules are (webcore's hover, retrowave's ring). */
+.pair-modal .pair-panel .pair-section-row button.pair-fold,
+.pair-modal .pair-panel .pair-section-row button.pair-fold:is(:hover, :active, :focus, :focus-visible) {
+    background: none !important; border: 0 !important; box-shadow: none !important; outline: none !important; transform: none !important;
+}
 .pair-fold::after { content: none; }
 .pair-fold > .ic { transition: transform 0.2s ease; }
 .pair-fold[aria-expanded="false"] > .ic { transform: rotate(-90deg); }

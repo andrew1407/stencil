@@ -12,9 +12,9 @@ test('every accent preset opens a show, told apart by motion, and every name is 
   for (const { key } of ACCENTS) {
     const owners = SHOW_NAMES.filter((n) => (SHOWS[n].accents || []).includes(key));
     assert.ok(owners.length >= 1, `${key} is owned by nobody`);
-    // A colour two rows share is told apart by their motion mode (and face), never by their order.
+    // A colour two rows share is told apart by their motion mode (face, line drawing), never by their order.
     if (owners.length > 1)
-      assert.equal(new Set(owners.map((n) => `${SHOWS[n].motion || ''}/${SHOWS[n].theme || ''}`)).size, owners.length,
+      assert.equal(new Set(owners.map((n) => `${SHOWS[n].motion || ''}/${SHOWS[n].theme || ''}/${SHOWS[n].drawing || ''}`)).size, owners.length,
                    `${key}: ${owners.join(', ')} open under the same motion mode`);
   }
   for (const name of SHOW_NAMES) assert.match(name, /^[a-z][A-Za-z0-9]*$/);
@@ -22,7 +22,7 @@ test('every accent preset opens a show, told apart by motion, and every name is 
   for (const n of SHOW_NAMES) {
     const hex = SHOWS[n].customHex;
     if (hex) assert.equal(hex, hex.toLowerCase(), `${n}: customHex is lower-case`);
-    if (SHOWS[n].motion) assert.ok(['particles', 'water', 'fire', 'slide', 'none'].includes(SHOWS[n].motion));
+    if (SHOWS[n].motion) assert.ok(['particles', 'water', 'fire', 'neon', 'slide', 'none'].includes(SHOWS[n].motion));
   }
   assert.ok(STAGE.holdMs >= 1000 && STAGE.toast.length > 0);
   // The skin's row opens by word, by call, and by a hold on grey with the interface still.

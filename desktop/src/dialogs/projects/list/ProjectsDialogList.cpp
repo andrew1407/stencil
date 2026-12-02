@@ -159,7 +159,7 @@ namespace stencil::gui {
     auto* clearAllBtn = new QPushButton("Clear All", this);
     this->clearAllBtn = clearAllBtn;
     clearAllBtn->setObjectName("dangerButton");
-    clearAllBtn->setIcon(labelIcon("trash", QColor("#ffffff"), 15));
+    clearAllBtn->setIcon(labelIcon("trash", modalCtaInk("--danger"), 15));
     clearAllBtn->setToolTip("Remove all local projects (server projects are not affected)");
     row->addWidget(blankBtn);
     row->addWidget(newBtn);

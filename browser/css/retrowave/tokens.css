@@ -1,0 +1,145 @@
+/* The retrowave skin's tokens. Every neon is lit from the one accent on screen, preset or custom: --rw-a is the accent
+   made a tube, --rw-b the same hue deeper and richer, --rw-d the same hue paler, so the whole page burns in one colour
+   whatever is picked. A night face and a day one. */
+/* How lit one tube is, 0–1 (js/ui/retrowave/lamps.js flickers one element at a time). Not inherited, so a flicker
+   restyles only the element it runs on, and registered so its keyframes ease rather than jump. */
+@property --rw-on { syntax: '<number>'; inherits: false; initial-value: 1; }
+/* How far the light reaches, typed so a use reads a value already computed. It never follows the flicker: inherited,
+   a flickering frame's reach cost its whole subtree a restyle every frame. */
+@property --rw-glow-k { syntax: '<number>'; inherits: true; initial-value: 1; }
+/* A surge reaches further too: max(1, --rw-on) on a flickering element, 1 elsewhere; not inherited, as --rw-on. */
+@property --rw-surge { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --rw-a { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --rw-b { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --rw-d { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --rw-ink-line { syntax: '<color>'; inherits: true; initial-value: transparent; }
+/* Three ways a tired tube fails, picked at random per flicker (lamps.js FLICKER_NAMES): a dip and a swell, a dying
+   fade that swells back, a wavering pulse. Above 1 the tube swells past its rest; few keys, eased between. */
+@keyframes rwFlicker {
+    0%, 100% { --rw-on: 1; }
+    22% { --rw-on: 0.25; } 48% { --rw-on: 1.35; } 74% { --rw-on: 0.45; }
+}
+@keyframes rwFlickerFade {
+    0%, 100% { --rw-on: 1; }
+    18% { --rw-on: 1.25; } 50% { --rw-on: 0.1; } 80% { --rw-on: 1.4; }
+}
+@keyframes rwFlickerStutter {
+    0%, 100% { --rw-on: 1; }
+    16% { --rw-on: 0.35; } 34% { --rw-on: 1.3; } 52% { --rw-on: 0.2; } 72% { --rw-on: 1.2; } 88% { --rw-on: 0.7; }
+}
+:root[data-skin="retrowave"] :is(.rw-flicker, .rw-flicker:is(button, .btn-icon, .btn-icon-text) .ic,
+.rw-flicker :is(.settings-header h2, .chat-title-text)) {
+    animation: var(--rw-flicker-name, rwFlicker) var(--rw-flicker-ms, 700ms) ease-in-out;
+    --rw-surge: max(1, var(--rw-on));
+}
+:root[data-skin="retrowave"] {
+    /* Chroma is boosted only as far as the accent has it; a hueless one (white a white tube, black lifted to silver)
+       takes ice blue and lilac as companions: (1 - min(c / 0.04, 1)) is 1 for a grey, 0 for any real colour. */
+    --rw-a: oklch(from var(--accent) clamp(calc(0.86 - min(c, 0.18)), l, calc(0.96 - min(c, 0.2)))
+        max(c * 1.3, min(c * 3, 0.22) * clamp(0, (l - 0.1) * 3, 1)) h);
+    --rw-b: oklch(from var(--accent) clamp(0.6, l, 0.7)
+        max(c * 1.35, min(c * 3, 0.24) * clamp(0, (l - 0.1) * 3, 1), 0.15 * (1 - min(c / 0.04, 1))) calc(h + 265 * (1 - min(c / 0.04, 1))));
+    --rw-d: oklch(from var(--accent) max(l, 0.85) max(c, 0.09 * (1 - min(c / 0.04, 1))) calc(h + 215 * (1 - min(c / 0.04, 1))));
+    --rw-c: var(--rw-a);   /* the neon a control is lit in */
+    --rw-core:  #ffffff;
+    --rw-night: #0a0220;
+    --rw-deep:  #120632;
+    --rw-panel: #160838;
+    --rw-raise: #22104f;
+    --rw-edge:  color-mix(in srgb, var(--rw-a) 35%, #2a1660);
+    --rw-ink:   #f4ecff;
+    --rw-muted: #a996cf;
+    --rw-tile:  color-mix(in srgb, #0b0326 88%, var(--rw-a));
+    --rw-glow-base: 1;   /* how far the light reaches: the day face halves it */
+    --rw-glow-k: var(--rw-glow-base);
+    --rw-haze:  color-mix(in srgb, var(--rw-a) 60%, transparent);
+    --rw-text-glow: 0 0 6px var(--rw-haze);
+    --rw-grid:  color-mix(in srgb, var(--rw-a) 14%, transparent);
+    --rw-sky:   linear-gradient(180deg, #07011a 0%, color-mix(in srgb, #12042e 85%, var(--rw-a)) 50%, color-mix(in srgb, #1c0838 70%, var(--rw-a)) 100%);
+
+    color-scheme: dark;
+    --accent-2:         var(--rw-b);
+    --dust-ink:         var(--rw-ink);
+    --dust-accent:      var(--rw-b);
+    --dust-accent-alt:  var(--rw-d);
+    --bg-page:          var(--rw-night);
+    --bg-container:     var(--rw-night);
+    --bg-controls:      var(--rw-night);
+    --bg-info:          var(--rw-deep);
+    --bg-coord-panel:   var(--rw-night);
+    --bg-coord-table:   var(--rw-deep);
+    --bg-coord-even:    var(--rw-panel);
+    --bg-coord-hover:   var(--rw-raise);
+    --bg-coord-th:      var(--rw-raise);
+    --bg-tooltip:       var(--rw-deep);
+    --bg-tt-th:         var(--rw-raise);
+    --bg-tt-td:         var(--rw-deep);
+    --bg-sel-panel:     var(--rw-panel);
+    --bg-drop-hint:     var(--rw-deep);
+    --bg-keywords:      var(--rw-deep);
+    --border-main:      var(--rw-edge);
+    --border-canvas:    var(--rw-edge);
+    --border-coord:     var(--rw-edge);
+    --border-tooltip:   var(--rw-a);
+    --border-sel:       var(--rw-edge);
+    --bg-sel-btn:       var(--rw-raise);
+    --bg-sel-btn-hov:   var(--rw-edge);
+    --text-sel-btn:     var(--rw-ink);
+    --border-hint:      var(--rw-edge);
+    --text-main:        var(--rw-ink);
+    --text-label:       var(--rw-ink);
+    --text-muted:       var(--rw-muted);
+    --section-title:    var(--rw-a);
+    --settings-title:   var(--rw-ink);
+    --settings-label:   var(--rw-ink);
+    --text-info:        var(--rw-ink);
+    --text-coord-h3:    var(--rw-a);
+    --text-sel-label:   var(--rw-ink);
+    --text-shortcut:    var(--rw-muted);
+    --text-key:         var(--rw-d);
+    --text-empty:       var(--rw-muted);
+    --project-name-fg:  var(--rw-ink);
+    --project-name-shadow: var(--rw-text-glow);
+    --text-tooltip:     var(--rw-ink);
+    --text-tt-header:   var(--rw-a);
+    --input-bg:         var(--rw-deep);
+    --input-text:       var(--rw-ink);
+    --shadow:           0 10px 30px rgba(5, 0, 20, 0.7);
+    --danger:           #ff3b6b;
+    --success:          #3dffb0;
+    --warning:          var(--rw-d);
+    --disabled-bg:      var(--rw-panel);
+    --disabled-text:    #6f5a94;
+    --sb-track:         var(--rw-deep);
+    --sb-thumb:         var(--rw-edge);
+    --sb-thumb-hover:   var(--rw-a);
+    --sb-thumb-active:  var(--rw-b);
+    --resizer-grip:     var(--rw-edge);
+}
+
+/* The day face: pale lavender glass, ink-dark text, and the same trio drawn deeper so a tube still reads on white. */
+:root[data-skin="retrowave"][data-theme="light"] {
+    --rw-a: oklch(from var(--accent) clamp(0.3, l, calc(0.5 + min(c, 0.08))) max(c * 1.3, min(c * 3, 0.22)) h);
+    --rw-b: oklch(from var(--accent) clamp(0.36, l, 0.5) max(c * 1.3, min(c * 3, 0.24), 0.14 * (1 - min(c / 0.04, 1)))
+        calc(h + 265 * (1 - min(c / 0.04, 1))));
+    --rw-d: oklch(from var(--accent) clamp(0.46, l, 0.66) max(c, 0.1 * (1 - min(c / 0.04, 1))) calc(h + 215 * (1 - min(c / 0.04, 1))));
+    --rw-ink-line: oklch(from var(--accent) 0.26 0.1 h);   /* the dark rim a glyph and a title wear by day */
+    --rw-core:  #ffffff;
+    --rw-night: #f3eefd;
+    --rw-deep:  #ffffff;
+    --rw-panel: #faf7ff;
+    --rw-raise: #ece4fb;
+    --rw-edge:  color-mix(in srgb, var(--rw-a) 35%, #d9cdf0);
+    --rw-ink:   #24123f;
+    --rw-muted: #6d5c8c;
+    --rw-tile:  color-mix(in srgb, #ffffff 92%, var(--rw-a));
+    --rw-glow-base: 0.55;
+    --rw-haze:  color-mix(in srgb, var(--rw-a) 30%, transparent);
+    --rw-grid:  color-mix(in srgb, var(--rw-a) 12%, transparent);
+    --rw-sky:   linear-gradient(180deg, #fbf8ff 0%, #f4eefe 55%, color-mix(in srgb, #ffffff 84%, var(--rw-a)) 100%);
+    color-scheme: light;
+    --shadow:           0 8px 24px rgba(60, 20, 120, 0.16);
+    --success:          #12a86e;
+    --disabled-bg:      #f1ecf9;
+    --disabled-text:    #a597c2;
+}

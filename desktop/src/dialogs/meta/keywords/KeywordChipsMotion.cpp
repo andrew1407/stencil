@@ -1,5 +1,6 @@
 #include "KeywordChips.hpp"
 #include "chipClocks.hpp"
+#include "chipNeon.hpp"
 #include "../../../support/motion/DisintegrateOverlay.hpp"
 #include "../../../support/control/FlowLayout.hpp"
 #include "../../../support/motionPrefs.hpp"
@@ -73,6 +74,19 @@ namespace stencil::gui {
                                             1.0);   // spread: a list row's own throw
   }
 
+  // Neon: each new chip shines in where it lands while the rest glide aside; its veil stays until that glide is over,
+  // as Sliding's does, since dropping it re-lays the row.
+  static void neonArrive(QWidget* host, const QList<QFrame*>& arrived, int enterMs) {
+    const int glideLeft = std::max(0, support::motionMs(support::flipMotion().ms) - support::motionMs(enterMs));
+    for (QFrame* chip : arrived) {
+      QPointer<QFrame> guard(chip);
+      const auto land = [guard, glideLeft] {
+        if (guard) QTimer::singleShot(glideLeft, guard, [guard] { if (guard) guard->setGraphicsEffect(nullptr); });
+      };
+      if (!playChipNeon(host, chip, veilBehindDust(chip), /*in=*/true, enterMs, land)) chip->setGraphicsEffect(nullptr);
+    }
+  }
+
   // The browser's kwChipLeave, in Qt: the chips scatter, their slots are HELD, and only then do
   // their widths collapse. Removing the widget outright made survivors jump over the grains.
   void KeywordChips::playLeave(const QList<QPointer<QFrame>>& going) {
@@ -81,10 +95,15 @@ namespace stencil::gui {
     const bool dust = support::isDustAllowed();
     const bool mode = !dust && modeGhostMotion();
     const bool quiet = !dust && !mode;
+    const bool neon = mode && support::isNeonMotion();   // kwChipNeonLeave: it blinks out, then folds
     const double hold = mode ? MODE_LEAVE_HOLD : LEAVE_HOLD;
     for (QFrame* chip : going) {
       chip->setProperty("kwLeaving", true);   // no longer one of the list's chips
       if (quiet) { chip->setParent(nullptr); chip->deleteLater(); continue; }
+      if (neon) {
+        playChipNeon(chipArea, chip, veilBehindDust(chip), /*in=*/false, leaveMs);
+        continue;
+      }
       if (mode) {
         playModeGhost(chipArea, pillShot(chip), chip->geometry(), chipArea->rect(), /*in=*/false, Qt::Horizontal,
                       int(leaveMs * MODE_LEAVE_HOLD), {}, /*pill=*/true);
@@ -115,10 +134,10 @@ namespace stencil::gui {
     fold->setStartValue(0.0);
     fold->setEndValue(1.0);
     QPointer<KeywordChips> self(this);
-    connect(fold, &QVariantAnimation::valueChanged, this, [self, going, widths, hold](const QVariant& v) {
+    connect(fold, &QVariantAnimation::valueChanged, this, [self, going, widths, hold, neon](const QVariant& v) {
       if (!self) return;
       const double t = v.toDouble();
-      const double shrink = t <= hold ? 1.0 : (1.0 - t) / (1.0 - hold);
+      const double shrink = neon ? chipNeonFold(t) : t <= hold ? 1.0 : (1.0 - t) / (1.0 - hold);
       for (int i = 0; i < going.size(); ++i) {
         if (!going[i]) continue;
         going[i]->setMinimumWidth(0);
@@ -164,6 +183,10 @@ namespace stencil::gui {
     const KeywordChipClocks& clocks = keywordChipClocks();
     // Sliding / Transition: the chip's picture slides in out of the well's edge or grows from 60%
     // while the rest glide aside (browser kwChipSlideIn / kwChipGrowIn); the chip shows as it lands.
+    if (mode && support::isNeonMotion()) {
+      neonArrive(chipArea, arrived, clocks.enterMs);
+      return;
+    }
     if (mode) {
       for (QFrame* chip : arrived) {
         const QPixmap shot = pillShot(chip);

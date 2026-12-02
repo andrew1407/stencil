@@ -96,6 +96,12 @@ const MANIFEST = [
     canonical: () => canonical('../../common/config/aqua.json'),
   },
   {
+    name: 'retrowave table: lib/retrowave/retrowave.json ↔ config/retrowave.json',
+    mode: 'full',
+    extension: () => canonical('../src/lib/retrowave/retrowave.json'),
+    canonical: () => canonical('../../common/config/retrowave.json'),
+  },
+  {
     name: 'aqua glossy icons: lib/aqua/iconsAqua.json ↔ config/iconsAqua.json',
     mode: 'full',
     extension: () => canonical('../src/lib/aqua/iconsAqua.json'),

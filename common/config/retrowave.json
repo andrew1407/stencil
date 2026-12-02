@@ -1,0 +1,125 @@
+{
+ "_doc": "The retrowave skin: the session-only synthwave night the `retrowave` cheat word (logoStage.json) toggles on the browser, the desktop and the extension (which wears it without the picture). `look` is the look the word sets while it is on and the hold needs: Violet, the Neon interface motion, Neon line drawing and the dark face. The stylesheets (css/retrowave/) paint the neon from the accent on screen, so a later pick re-lights the whole page. `image` is the picture the word puts on the canvas (over a saved project too), every coordinate a share of its width or height and every scatter seeded: `sky` gradient stops to the horizon at `horizonShare`, `stars` above it with a few `sparkles`, the `sun` a disc of `rShare` of the height in a violet-to-cyan gradient cut by `bands` slits that thicken toward its foot, `mountains` a low-poly ridge of [x, y] points along the whole horizon and `hills` the two nearer ones at the sides, each triangulated down to its base and drawn as neon wireframe, `palms` small neon palms (a leaning trunk and `fronds` drooping arcs) standing on the hills, `triangles` neon outlines at the edges, `floor` and `grid` the ground (`rows` easing to the horizon, `cols` rays out of the vanishing point, the `centerRays` nearest the middle in `center`), and `horizon` the line's glow. `word` is the STENCIL glyphs of webcore.json `word` in neon, laid `widthShare` wide and centred on `centerYShare` of the height. `logo.inner` is the header mark the word swaps in, and wrapped in an <svg> its favicon, on the 64 grid of svgArt.json favicon: a violet night with a few stars over a glowing horizon and a pink perspective grid floor, and over them an S letter drawn as an orange laser; `%1` is the accent the sky's violet takes. `icons` is how every line-art glyph of icons.json is redrawn as a neon tube in one style, all in the glyph's own colour (`currentColor`, so whatever lights a control lights its glyph): a `halo` [width, alpha], the `tube` width and a `core` [width, alpha] in --rw-core (white on the dark face, a pale tint on the light), on its 24 grid. `sceneVersion` is the picture's version: the skin reopens the project it made only while that version is the current one, and a newer picture makes a project of its own, the older one kept as the user left it.",
+ "look": {
+  "motion": {
+   "mode": "neon",
+   "drawing": "neon"
+  },
+  "accent": "violet",
+  "theme": "dark"
+ },
+ "sceneVersion": 2,
+ "image": {
+  "width": 1024,
+  "height": 768,
+  "horizonShare": 0.56,
+  "sky": [["#04010d", 0], ["#0d0326", 0.5], ["#2a0a52", 0.9], ["#4a0f6e", 1]],
+  "stars": {
+   "count": 190,
+   "seed": 7,
+   "color": "#f4e9ff",
+   "maxShare": 0.54,
+   "sparkles": 6
+  },
+  "sun": {
+   "cxShare": 0.5,
+   "cyShare": 0.37,
+   "rShare": 0.17,
+   "stops": [["#f472f6", 0], ["#c084fc", 0.45], ["#a5b4fc", 0.7], ["#22d3ee", 1]],
+   "glow": "#c026d3",
+   "glowShare": 0.1,
+   "bands": 9,
+   "bandFromShare": 0.36,
+   "bandMinShare": 0.004,
+   "bandMaxShare": 0.02
+  },
+  "mountains": {
+   "fill": "#090320",
+   "edge": "#22e6ff",
+   "wire": "#1aa7c9",
+   "ridges": [
+    [[0, 0.52], [0.05, 0.49], [0.1, 0.51], [0.16, 0.46], [0.22, 0.5], [0.28, 0.44], [0.34, 0.49], [0.4, 0.43], [0.45, 0.47], [0.5, 0.41], [0.55, 0.47], [0.6, 0.43], [0.66, 0.49], [0.72, 0.44], [0.78, 0.5], [0.84, 0.46], [0.9, 0.51], [0.95, 0.48], [1, 0.52]]
+   ]
+  },
+  "hills": {
+   "fill": "#0b0322",
+   "edge": "#ff3fd8",
+   "wire": "#b8239f",
+   "ridges": [
+    [[0, 0.66], [0, 0.52], [0.05, 0.55], [0.1, 0.5], [0.15, 0.56], [0.2, 0.6], [0.26, 0.66]],
+    [[0.74, 0.66], [0.8, 0.6], [0.85, 0.56], [0.9, 0.5], [0.95, 0.55], [1, 0.52], [1, 0.66]]
+   ]
+  },
+  "palm": {
+   "color": "#ff4fd8",
+   "fronds": 7,
+   "frondShare": 0.045
+  },
+  "palms": [
+   {
+    "xShare": 0.07,
+    "yShare": 0.53,
+    "hShare": 0.13,
+    "lean": 0.012
+   },
+   {
+    "xShare": 0.15,
+    "yShare": 0.56,
+    "hShare": 0.09,
+    "lean": -0.008
+   },
+   {
+    "xShare": 0.85,
+    "yShare": 0.56,
+    "hShare": 0.1,
+    "lean": 0.01
+   },
+   {
+    "xShare": 0.93,
+    "yShare": 0.52,
+    "hShare": 0.14,
+    "lean": -0.012
+   }
+  ],
+  "triangles": {
+   "color": "#e0f2ff",
+   "glow": "#22e6ff",
+   "shapes": [
+    [[0.005, 0.5], [0.045, 0.5], [0.02, 0.44]],
+    [[0.955, 0.5], [0.995, 0.5], [0.98, 0.43]]
+   ]
+  },
+  "floor": [["#0c0326", 0], ["#04010d", 1]],
+  "grid": {
+   "color": "#e83fd8",
+   "center": "#22e6ff",
+   "centerRays": 2,
+   "glow": "#a21caf",
+   "rows": 14,
+   "cols": 26,
+   "lineWidth": 1.8,
+   "glowWidth": 6
+  },
+  "horizon": "#f0abfc"
+ },
+ "word": {
+  "stroke": "#ffffff",
+  "thickness": 3,
+  "colors": ["#f472f6", "#c084fc", "#22d3ee", "#f472f6", "#c084fc", "#22d3ee", "#f472f6"],
+  "widthShare": 0.6,
+  "centerYShare": 0.12
+ },
+ "strings": {
+  "off": "Retrowave off — your own look is back",
+  "project": "retrowave",
+  "imageName": "retrowave.png"
+ },
+ "logo": {
+  "inner": "<defs><linearGradient id=\"stencilRwSky\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#1c0548\"/><stop offset=\"0.58\" stop-color=\"%1\"/><stop offset=\"0.6\" stop-color=\"#ff9cf0\"/><stop offset=\"0.63\" stop-color=\"#c026d3\"/><stop offset=\"1\" stop-color=\"#2a0a63\"/></linearGradient><clipPath id=\"stencilRwPanelClip\"><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"13\"/></clipPath></defs><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"13\" fill=\"url(#stencilRwSky)\"/><g fill=\"#f6eaff\" opacity=\"0.85\"><circle cx=\"12\" cy=\"11\" r=\"0.7\"/><circle cx=\"52\" cy=\"9\" r=\"0.6\"/><circle cx=\"9\" cy=\"27\" r=\"0.5\"/><circle cx=\"56\" cy=\"24\" r=\"0.7\"/><circle cx=\"47\" cy=\"30\" r=\"0.45\"/><circle cx=\"16\" cy=\"33\" r=\"0.45\"/></g><g clip-path=\"url(#stencilRwPanelClip)\" fill=\"none\"><path d=\"M32 37L-28 62M32 37L-10 62M32 37L4 62M32 37L14 62M32 37L23 62M32 37L32 62M32 37L41 62M32 37L50 62M32 37L60 62M32 37L74 62M32 37L92 62M2 39.5H62M2 43H62M2 48H62M2 55H62\" stroke=\"#ff4fd8\" stroke-width=\"2.6\" opacity=\"0.3\"/><path d=\"M32 37L-28 62M32 37L-10 62M32 37L4 62M32 37L14 62M32 37L23 62M32 37L32 62M32 37L41 62M32 37L50 62M32 37L60 62M32 37L74 62M32 37L92 62M2 39.5H62M2 43H62M2 48H62M2 55H62\" stroke=\"#ff7ae6\" stroke-width=\"0.9\"/><path d=\"M2 37H62\" stroke=\"#ff4fd8\" stroke-width=\"4\" opacity=\"0.45\"/><path d=\"M2 37H62\" stroke=\"#ffe0fa\" stroke-width=\"1.2\"/></g><g fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M43.5 18.5C40 12.5 25.5 11.5 21.5 18C17.5 25 25 28 32 30C39.5 32 46.5 35.5 42.5 42.5C38.5 49 24 48.5 20.5 42\" stroke=\"#ff6a00\" stroke-width=\"9\" opacity=\"0.3\"/><path d=\"M43.5 18.5C40 12.5 25.5 11.5 21.5 18C17.5 25 25 28 32 30C39.5 32 46.5 35.5 42.5 42.5C38.5 49 24 48.5 20.5 42\" stroke=\"#ff8c2b\" stroke-width=\"4.4\"/><path d=\"M43.5 18.5C40 12.5 25.5 11.5 21.5 18C17.5 25 25 28 32 30C39.5 32 46.5 35.5 42.5 42.5C38.5 49 24 48.5 20.5 42\" stroke=\"#fff1dc\" stroke-width=\"1.6\"/></g><rect x=\"2.75\" y=\"2.75\" width=\"58.5\" height=\"58.5\" rx=\"12.25\" fill=\"none\" stroke=\"#ff4fd8\" stroke-width=\"1.5\"/>"
+ },
+ "icons": {
+  "halo": [5, 0.32],
+  "tube": 2.1,
+  "core": [0.75, 0.85]
+ }
+}

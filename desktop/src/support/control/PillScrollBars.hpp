@@ -33,6 +33,13 @@ namespace stencil::gui {
         }
     }
 
+    // A neon skin's tube (browser css/retrowave/backdrop.css ::-webkit-scrollbar): `track` under each bar but a
+    // canvas's floating one, the thumb edged in `ring`. Invalid colours: the plain pill.
+    static void setTube(const QColor& track, const QColor& ring) {
+      colors().track = track;
+      colors().ring = ring;
+    }
+
     // Idempotent.
     static void adopt(QScrollBar* bar) {
       if (!bar || bar->property(PROPERTY).toBool()) return;
@@ -56,7 +63,7 @@ namespace stencil::gui {
 
    private:
     static constexpr const char* PROPERTY = "stencilScrollBarPill";
-    struct Colors { QColor thumb, hover; };
+    struct Colors { QColor thumb, hover, track, ring; };
     static Colors& colors() { static Colors c; return c; }
 
     // A QScrollBar's Polish (before its first paint) is the moment it is adopted.
@@ -115,6 +122,9 @@ namespace stencil::gui {
           p.fillRect(slider.adjusted(2, 2, -2, -2), support::skinAccent());
         return true;
       }
+      const bool tube = c.ring.isValid();
+      const bool floating = bar->parentWidget() && bar->parentWidget()->inherits("stencil::gui::OverlayScrollArea");
+      if (tube && !floating && c.track.isValid()) QPainter(bar).fillRect(bar->rect(), c.track);
       if (!slider.isValid()) return true;   // nothing to scroll: a bare, transparent slot
       const QRectF pill =
           opt.orientation == Qt::Vertical
@@ -122,9 +132,9 @@ namespace stencil::gui {
               : QRectF(slider.left(), slider.center().y() + 0.5 - thick / 2.0, slider.width(), thick);
       QPainter p(bar);
       p.setRenderHint(QPainter::Antialiasing);
-      p.setPen(Qt::NoPen);
+      p.setPen(tube ? QPen(c.ring, 1) : Qt::NoPen);
       p.setBrush(hot && c.hover.isValid() ? c.hover : c.thumb);
-      p.drawRoundedRect(pill, thick / 2.0, thick / 2.0);
+      p.drawRoundedRect(tube ? pill.adjusted(0.5, 0.5, -0.5, -0.5) : pill, thick / 2.0, thick / 2.0);
       return true;
     }
 

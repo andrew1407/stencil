@@ -8,6 +8,7 @@
 #include <QIcon>
 #include "../support/tip/SnappyTooltipStyle.hpp"
 #include "../support/vsync/AnimationDriver.hpp"
+#include "../support/display/macWindows.hpp"
 #include "pointerCursor.hpp"
 #ifdef STENCIL_PAIR_WEBRTC
 #include "fileStore.hpp"
@@ -117,6 +118,7 @@ int main(int argc, char** argv) {
   stencil::gui::installPointerCursor(&app);
   // Qt's animations on the display's refresh, beside every hand-stepped motion (support/vsync).
   stencil::support::AnimationDriver::installForApp();
+  stencil::support::installSrgbWindows();   // colour-managed as the browser is
 #ifdef STENCIL_PAIR_WEBRTC
   stencil::net::pair::installRtcSignaling();
   stencil::net::pair::installWindowRelay(stencil::gui::fileStore::stateDir() + QStringLiteral("/pairWindows"));

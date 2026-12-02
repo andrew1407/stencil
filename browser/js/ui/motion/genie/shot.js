@@ -6,21 +6,26 @@ const PSEUDOS = Object.freeze(['::before', '::after', '::placeholder']);
 // Still and whole wherever its flight has it; uncapped, as a % cap read its own width and shrank a bubble under its text (user report).
 const ROOT_STYLE = 'transform:none;animation:none;transition:none;opacity:1;clip-path:none;margin:0;'
   + 'position:relative;left:0;top:0;right:auto;bottom:auto;translate:none;scale:none;rotate:none;max-width:none;max-height:none;';
-// Parts a stylesheet paints through the engine's own pseudo-elements (a slider's track and thumb, a
-// colour well, a scroller's bar), which no computed style reports: their rules are carried instead.
+// Parts painted through the engine's pseudo-elements (slider, colour well, scroller's bar): no computed style has them.
 const PART = /::-webkit-(slider-|color-swatch|scrollbar)/;
+const valid = (host) => { try { document.documentElement.matches(host); return true; } catch { return false; } };
+// Each such selector once per picture, as the host it hangs on and the part it paints; one no element can match is dropped here.
 const partRules = () => {
   const out = [];
+  const add = (r) => {
+    for (const sel of r.selectorText.split(',')) {
+      const at = sel.indexOf('::'), host = sel.slice(0, at).trim() || '*';
+      if (at >= 0 && PART.test(sel) && valid(host)) out.push({ host, part: sel.slice(at).trim(), scrollbar: sel.includes('scrollbar'), style: r.style });
+    }
+  };
   const walk = (rules) => {
     for (const r of rules) {
-      if (r.selectorText && PART.test(r.selectorText)) out.push(r);
+      if (r.selectorText && PART.test(r.selectorText)) add(r);
       else if (r.cssRules && (!r.conditionText || r.constructor.name !== 'CSSMediaRule'
                || globalThis.matchMedia?.(r.conditionText).matches)) walk(r.cssRules);
     }
   };
-  for (const sheet of document.styleSheets) {
-    try { walk(sheet.cssRules); } catch { /* a cross-origin sheet: none of ours */ }
-  }
+  for (const sheet of document.styleSheets) try { walk(sheet.cssRules); } catch { /* a cross-origin sheet: none of ours */ }
   return out;
 };
 // `var(--x, fallback)` written out from `cs`, innermost first, as the picture has no custom properties.
@@ -34,18 +39,11 @@ const resolveVars = (text, cs) => {
   }
   return out;
 };
-// The rules among `rules` that paint a part of `src`, retargeted to its copy, `key`.
-const partsCss = (src, key, rules, cs) => {
-  const out = [];
-  for (const r of rules) {
-    for (const sel of r.selectorText.split(',')) {
-      const at = sel.indexOf('::');
-      if (at < 0 || !PART.test(sel)) continue;
-      let hit = false;
-      try { hit = src.matches(sel.slice(0, at).trim() || '*'); } catch { hit = false; }
-      if (hit) out.push(`[data-genie="${key}"]${sel.slice(at).trim()}{${resolveVars(r.style.cssText, cs)}}`);
-    }
-  }
+// The `parts` painting `src`, retargeted to its copy `key`; a scrollbar's only where `src` scrolls (a skin's `*::` one matched all).
+const partsCss = (src, key, parts, cs) => {
+  const out = [], scrolls = /auto|scroll/.test(cs.overflowX + cs.overflowY);
+  const mine = (p) => (scrolls || !p.scrollbar) && src.matches(p.host);
+  for (const p of parts) if (mine(p)) out.push(`[data-genie="${key}"]${p.part}{${resolveVars(p.style.cssText, cs)}}`);
   return out;
 };
 // The longhands that shape a still picture, as the browser lists them (one it lacks is dropped);
@@ -64,7 +62,7 @@ const SEEN = Object.freeze(['display', 'position', 'box-sizing', 'float', 'clear
   'color', 'font-family', 'font-size', 'font-weight', 'font-style', 'font-variant', 'font-stretch',
   'font-feature-settings', 'font-variant-numeric', 'line-height', 'letter-spacing', 'word-spacing',
   'text-align', 'text-indent', 'text-transform', 'text-decoration-line', 'text-decoration-color',
-  'text-decoration-style', 'text-shadow', 'text-overflow', 'white-space', 'word-break', 'overflow-wrap',
+  'text-decoration-style', 'text-shadow', 'text-overflow', 'white-space', 'white-space-collapse', 'text-wrap-mode', 'word-break', 'overflow-wrap',
   'vertical-align', 'direction', 'writing-mode', '-webkit-text-fill-color', '-webkit-line-clamp',
   '-webkit-box-orient', 'list-style-type', 'list-style-position', 'tab-size',
   'flex-direction', 'flex-wrap', 'flex-grow', 'flex-shrink', 'flex-basis', 'order',
@@ -98,14 +96,12 @@ const uaDefaults = (tag, names, frameRef) => {
       frame.setAttribute('aria-hidden', 'true');
       frame.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden;pointer-events:none';
       document.body.appendChild(frame);
-      frame.contentDocument.open();
-      frame.contentDocument.write('<!doctype html><html><body></body></html>');
-      frame.contentDocument.close();
+      const fd = frame.contentDocument;
+      fd.open(); fd.write('<!doctype html><html><body></body></html>'); fd.close();
       frameRef.frame = frame;
     }
     const doc = frameRef.frame.contentDocument;
-    const probe = doc.createElement(tag);
-    doc.body.appendChild(probe);
+    const probe = doc.body.appendChild(doc.createElement(tag));
     out = valuesOf(frameRef.frame.contentWindow.getComputedStyle(probe), names);
     probe.remove();
   } catch { out = null; }
@@ -165,23 +161,30 @@ export function cloneStyled(el, pending = null) {
   const frameRef = { frame: null };
   const sheetParts = partRules();
   const rules = [];
+  const hidden = new Set(), wrapped = new Set();   // undrawn boxes (their copies empty); rows wrapped onto lines
   from.forEach((src, i) => {
     const dst = to[i];
     // An icon's own gradients keep their ids: its url(#…) fills resolve in the picture's own document.
     if (!dst) return; if (src.namespaceURI !== SVG_NS) dst.removeAttribute('id');
+    if (hidden.has(src.parentElement)) { hidden.add(src); return; }
     const cs = getComputedStyle(src);
+    if (i > 0 && cs.display === 'none') { hidden.add(src); dst.setAttribute('style', 'display:none'); dst.replaceChildren(); return; }
     const mine = valuesOf(cs, names);
     vals.set(src, mine);
     // The box itself writes everything: its parent in the picture is a bare wrapper.
     const parentVals = i === 0 ? null : vals.get(src.parentElement);
     dst.setAttribute('style', styleText(names, mine, uaDefaults(src.localName, names, frameRef), parentVals));
+    if (wrapped.has(src.parentElement)) Object.assign(dst.style, { flex: `0 0 ${src.getBoundingClientRect().width}px`, boxSizing: 'border-box' });
     // The picture lays text a hair wider: bars, rows and text the real box keeps on one line stay so.
     if (/auto|scroll/.test(cs.overflowX) && src.scrollWidth <= src.clientWidth + 1) dst.style.overflowX = 'hidden';
     if (/auto|scroll/.test(cs.overflowY) && src.scrollHeight <= src.clientHeight + 1) dst.style.overflowY = 'hidden';
     const gutter = src.offsetWidth - src.clientWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
     if (/auto|scroll/.test(cs.overflowY + cs.overflowX) && gutter < 1) dst.style.scrollbarWidth = 'none';
     const [f, l] = [src.firstElementChild?.getBoundingClientRect(), src.lastElementChild?.getBoundingClientRect()];
-    if (cs.flexWrap === 'wrap' && f && l.top < f.bottom) dst.style.flexWrap = 'nowrap';   // one line, centred or not
+    // A row stays on its one line, or breaks where it does, each item at its own width; a bare text run wraps on its own.
+    if (cs.flexWrap === 'wrap' && f && ![...src.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())) {
+      if (l.top < f.bottom) dst.style.flexWrap = 'nowrap'; else wrapped.add(src);
+    }
     if (cs.whiteSpace === 'normal' && src.getClientRects().length === 1 && isOneLine(src, cs)) dst.style.whiteSpace = 'nowrap';
     for (const pseudo of PSEUDOS) {
       const ps = getComputedStyle(src, pseudo);
@@ -194,7 +197,7 @@ export function cloneStyled(el, pending = null) {
     if (parts.length) { dst.setAttribute('data-genie', String(i)); rules.push(...parts); }
   });
   frameRef.frame?.remove();
-  from.forEach((src, i) => { if (to[i]) copyLiveState(src, to[i], pending); });
+  from.forEach((src, i) => { if (to[i] && !hidden.has(src)) copyLiveState(src, to[i], pending); });
   clone.setAttribute('style', clone.getAttribute('style') + ROOT_STYLE);
   return { clone, css: rules.join('\n') };
 }
@@ -208,19 +211,15 @@ export async function snapshot(el, { scale = globalThis.devicePixelRatio || 1 } 
     const w = Math.ceil(el.offsetWidth || r.width), h = Math.ceil(el.offsetHeight || r.height);
     const pending = [], { clone, css } = cloneStyled(el, pending);
     await Promise.all(pending.map(inlineImg));
-    const wrap = document.createElementNS(XHTML, 'div');
-    const style = document.createElementNS(XHTML, 'style');
+    const wrap = document.createElementNS(XHTML, 'div'), style = document.createElementNS(XHTML, 'style');
     style.textContent = css;
     wrap.append(style, clone);
     const body = new XMLSerializer().serializeToString(wrap);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">`
       + `<foreignObject x="0" y="0" width="100%" height="100%">${body}</foreignObject></svg>`;
-    const img = new Image();
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    const img = Object.assign(new Image(), { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` });
     await img.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(r.width * scale);
-    canvas.height = Math.round(r.height * scale);
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(r.width * scale), height: Math.round(r.height * scale) });
     canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
     return canvas;
   } catch {

@@ -17,7 +17,7 @@ export const colorRuns = (grid, colorAt) => {
   return runs;
 };
 
-const round2 = (v) => Math.round(v * 100) / 100;
+export const round2 = (v) => Math.round(v * 100) / 100;
 
 // `word`: { text, glyphs, grid: [gw, gh], gapCells }; `style`: { widthShare, centerYShare, colors, stroke, thickness }.
 export const wordLinesOf = (w, h, word, style) => {

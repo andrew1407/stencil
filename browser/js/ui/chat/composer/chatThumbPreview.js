@@ -1,8 +1,8 @@
 // The hover magnifier over a chat thumbnail: one preview element app-wide, on <body>,
 // since the panel clips its own overflow (and the extension popup is 400px wide).
 // Extension twin: browser-extension/src/lib/chat/ui.js wireThumbPreview.
-import { surfaceIn, surfaceOut } from '../../motion/surface/surfaces.js';
-import { TIP_DUST_IN_MS, TIP_DUST_OUT_MS, rectCenter, tipFallbackIn, tipCopyAway } from '../../motion/control/tips.js';
+import { surfaceOut } from '../../motion/surface/surfaces.js';
+import { TIP_DUST_OUT_MS, rectCenter, tipIn, tipCopyAway } from '../../motion/control/tips.js';
 import { menuAway, pointBox } from '../../motion/genie/window.js';
 
 let thumbPreviewEl = null;
@@ -20,15 +20,18 @@ export const hideThumbPreview = () => {
   box.remove();
 };
 // Switching window never fires mouseleave, so hide on blur. Alt held doubles the glance
-// (chat-thumb-preview-xl) and re-places the open preview.
+// (chat-thumb-preview-xl), re-places the open preview and plays its entrance again at the new size.
 if (typeof window !== 'undefined') {
   window.addEventListener('blur', hideThumbPreview);
   const altPreview = (on) => {
     if (!thumbPreviewEl) return;
+    if (thumbPreviewEl.classList.contains('chat-thumb-preview-xl') === on) return;
     thumbPreviewEl.classList.toggle('chat-thumb-preview-xl', on);
-    previews.get(thumbPreviewEl)?.place();
+    const state = previews.get(thumbPreviewEl);
+    state?.place();
+    if (state?.shown) tipIn(thumbPreviewEl, state.home());
   };
-  window.addEventListener('keydown', (e) => { if (e.key === 'Alt') altPreview(true); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Alt' && !e.repeat) altPreview(true); });
   window.addEventListener('keyup', (e) => { if (e.key === 'Alt') altPreview(false); });
   window.addEventListener('scroll', hideThumbPreview, { capture: true });   // once: a scroll anywhere hides the one preview
 }
@@ -50,7 +53,7 @@ export const wireThumbPreview = (img, caption = '') => {
     state.shown = true;
     box.classList.add('chat-thumb-preview-in');
     const home = rectCenter(img);
-    if (isAppearing && home && !surfaceIn(box, home, { ms: TIP_DUST_IN_MS })) tipFallbackIn(box, home);
+    if (isAppearing) tipIn(box, home);
   };
   img.addEventListener('mouseenter', (e) => {
     hideThumbPreview();

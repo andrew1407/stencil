@@ -135,7 +135,7 @@ namespace stencil::gui {
     // The toolbar checkbox is the source of truth; the View action just drives it.
     QObject::connect(w.tools.allowFormulas, &QCheckBox::toggled, &w, [this](bool on) {
       w.settings.allowFormulas = on;
-      revealControls(w.tools.formulaGroup, on);
+      revealControls(w.tools.formulaGroup, on, true, w.tools.allowFormulas);
       if (w.acts.allowFormulas && w.acts.allowFormulas->isChecked() != on) {
         QSignalBlocker ba(w.acts.allowFormulas);
         w.acts.allowFormulas->setChecked(on);
@@ -203,9 +203,9 @@ namespace stencil::gui {
                      [this] { w.canvas->deselect(); });
     QObject::connect(w.canvas, &CanvasWidget::statusMessage, &w,
                      [this](const QString& text) { w.notify->success(text); });
-    // Routes through acts.panel so the View menu / Alt+X stay in sync.
+    // Through acts.panel (View menu, Alt+X); folded under the canvas, the same chevron unfolds it.
     QObject::connect(w.selPanel, &SelectionPanel::collapseRequested, &w,
-                     [this] { if (w.acts.panel) w.acts.panel->setChecked(false); });
+                     [this] { if (w.acts.panel) w.acts.panel->setChecked(w.narrow && w.narrow->panelFolded()); });
     w.selPanel->setToggleHint(w.keys.value("togglePointsList", "Alt+X"));   // shortcut in the chevron tooltip
 
     // Lines tab → index-keyed selection (Ctrl/⌘+Shift toggles multi-select) and removal.

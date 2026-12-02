@@ -1,21 +1,23 @@
-// The skins' words (browser js/ui/skin/session.js + adopt.js + scene.js): one skin at a time, on and off,
-// and the picture an empty editor gets with its word. The word stores its look as the user's own (webcore:
-// still and Gray, aqua: Sliding and Blue); a SkinShow is what one skin differs in.
+// The skins' words (browser js/ui/skin/session.js + adopt.js): one skin at a time, on and off. The word stores its
+// look as the user's own (webcore: still and Gray, aqua: Sliding and Blue, retrowave: Neon, Neon-drawn, Violet and
+// dark); a SkinShow is what one skin differs in. The picture an empty editor gets is ThemePainterSkinScene.cpp's.
 #include "MainWindow.hpp"
-#include "ThemePainter.hpp"
+#include "ThemePainterParts.hpp"
 #include "ToolbarBuilder.hpp"
 #include "CanvasWidget.hpp"
-#include "ChatPlanTarget.hpp"
 #include "ConnectDialog.hpp"
 #include "fileStore.hpp"
 #include "SiblingWindows.hpp"
 #include "SharedState.hpp"
 #include "../../support/motionPrefs.hpp"
+#include "../../support/dust/ThemeSwapOverlay.hpp"
+#include "theme.hpp"
 #include "../../support/skin/skinAppliers.hpp"
 #include "../../support/skin/skinDefaults.hpp"
 #include "../../support/aqua/table.hpp"
 #include "../../support/aqua/wallpaper.hpp"
-#include "../../support/skinPrefs.hpp"
+#include "../../support/retrowave/scene.hpp"
+#include "../../support/retrowave/geometry.hpp"
 #include "../../support/webcore/image.hpp"
 #include "../../support/webcore/rules.hpp"
 
@@ -25,19 +27,6 @@
 #include <utility>
 
 namespace stencil::gui {
-
-  struct SkinShow {
-    support::Skin skin;
-    QLatin1String name;         // the key fileStore::saveSkin keeps
-    QString motionMode;   // the look the word stores (support::skinLook)
-    std::optional<QString> drawing;
-    QString accent;
-    void (*applyLook)(bool isOn);
-    QString (*projectName)();
-    QImage (*paint)();
-    QVector<support::WordLine> (*words)(int w, int h);
-    void (ThemePainter::*wear)(bool isOn);   // the window's own share, before the restyle
-  };
 
   namespace {
     // A hovered autoRaise button draws QIcon::Active, which under webcore carries the menu
@@ -52,7 +41,7 @@ namespace stencil::gui {
     // The show on now, so the next one can shed it without a restyle of its own.
     const SkinShow*& wornShow() { static const SkinShow* show = nullptr; return show; }
     // What the word's look replaced, given back by an off in the same process (browser adopt.js).
-    struct Replaced { const SkinShow* show; QString motionMode; QString drawing; QString accent; };
+    struct Replaced { const SkinShow* show; QString motionMode; QString drawing; QString accent; std::optional<QString> themeMode; };
     std::optional<Replaced>& replaced() { static std::optional<Replaced> r; return r; }
   }  // namespace
 
@@ -60,7 +49,7 @@ namespace stencil::gui {
 
   bool ThemePainter::toggleWebcore(bool entered) {
     const support::SkinLook& look = support::skinLook(support::Skin::WEBCORE);
-    static const SkinShow show{support::Skin::WEBCORE, QLatin1String("webcore"), look.motionMode, look.drawing, look.accent,
+    static const SkinShow show{support::Skin::WEBCORE, QLatin1String("webcore"), look.motionMode, look.drawing, look.accent, look.theme,
                                &support::applyWebcoreLook,
                                [] { return support::webcoreConfig().projectName; },
                                &support::paintWebcoreImage, &support::wordLines, &ThemePainter::wearWebcore};
@@ -69,10 +58,20 @@ namespace stencil::gui {
 
   bool ThemePainter::toggleAqua(bool entered) {
     const support::SkinLook& look = support::skinLook(support::Skin::AQUA);
-    static const SkinShow show{support::Skin::AQUA, QLatin1String("aqua"), look.motionMode, look.drawing, look.accent,
+    static const SkinShow show{support::Skin::AQUA, QLatin1String("aqua"), look.motionMode, look.drawing, look.accent, look.theme,
                                &support::applyAquaLook,
                                [] { return support::aquaConfig().projectName; },
                                &support::paintAquaImage, &support::aquaWordLines, nullptr};
+    return toggleSkin(show, entered);
+  }
+
+  bool ThemePainter::toggleRetrowave(bool entered) {
+    const support::SkinLook& look = support::skinLook(support::Skin::RETROWAVE);
+    static const SkinShow show{support::Skin::RETROWAVE, QLatin1String("retrowave"), look.motionMode, look.drawing, look.accent,
+                               look.theme, &support::applyRetrowaveLook,
+                               [] { return support::retrowaveConfig().projectName; },
+                               &support::paintRetrowaveImage, &support::retrowaveWordLines, nullptr,
+                               support::retrowaveConfig().sceneVersion};
     return toggleSkin(show, entered);
   }
 
@@ -81,11 +80,13 @@ namespace stencil::gui {
     const QString name = fileStore::loadSkin();
     if (name == QLatin1String("webcore")) toggleWebcore(/*entered=*/false);
     else if (name == QLatin1String("aqua")) toggleAqua(/*entered=*/false);
+    else if (name == QLatin1String("retrowave")) toggleRetrowave(/*entered=*/false);
   }
 
   // One skin at a time: the one on is shed without a restyle of its own, the new look's covers both.
   // `entered` (the word) stores the skin's look as the user's and opens the scene; a relaunch wears what is stored.
   bool ThemePainter::toggleSkin(const SkinShow& show, bool entered) {
+    const QList<QPointer<ThemeSwapOverlay>> flood = entered ? floodFromMark() : QList<QPointer<ThemeSwapOverlay>>{};
     const bool isOn = support::skin() != show.skin;
     if (!isOn) shedSkin(show);
     else {
@@ -99,9 +100,21 @@ namespace stencil::gui {
     }
     dressWindows(isOn);
     fileStore::saveSkin(isOn ? QString(show.name) : QString());
-    if (!isOn || !entered || w.canvas->hasImage()) return isOn;
-    if (!openSkinProject(show.projectName())) skinScene(show);
+    if (isOn && entered && !w.canvas->hasImage()) settleSkinScene(show);
+    for (const QPointer<ThemeSwapOverlay>& fx : flood) if (fx) fx->start();
     return isOn;
+  }
+
+  // browser session.js dressed(): a skin put on or taken off by the user floods the window out of the header mark,
+  // its accent and theme riding that one flood; registered as the wipe in flight, so the restyles under it add none.
+  QList<QPointer<ThemeSwapOverlay>> ThemePainter::floodFromMark() {
+    if (support::motionReduced() || w.painted.swapping() || !w.isVisible()) return {};
+    QWidget* mark = w.tools.logoBtn;
+    const QPoint origin = mark && mark->isVisible() ? mark->mapTo(&w, mark->rect().center()) : QPoint(-1, -1);
+    const Palette old = themePalette(w.painted.dark, w.painted.accent);
+    QList<QPointer<ThemeSwapOverlay>> wipes = ThemeSwapOverlay::captureWindows(&w, origin, old.accent, old.textKey, w.painted.dark);
+    w.painted.wipe = wipes.value(0);
+    return wipes;
   }
 
   // The stored switches back in force, the look and the window's own share undone, what the word's
@@ -144,10 +157,16 @@ namespace stencil::gui {
   // The word's look made the user's settings, saved as any pick is; what it replaced is kept for an off.
   void ThemePainter::adoptSkinLook(const SkinShow& show) {
     Settings next = w.settings;
-    replaced() = Replaced{&show, next.motionMode, next.drawingAnimations, next.accentColor};
+    replaced() = Replaced{&show, next.motionMode, next.drawingAnimations, next.accentColor, std::nullopt};
     next.motionMode = show.motionMode;
     if (show.drawing) next.drawingAnimations = *show.drawing;
     next.accentColor = show.accent;
+    // browser adopt.js: a skin naming a face wears it, and gives back the mode it replaced.
+    if (!show.theme.isEmpty() && paintingDark() != (show.theme == QLatin1String("dark"))) {
+      replaced()->themeMode = next.themeMode;
+      next.themeMode = show.theme;
+      support::clearForcedDark();
+    }
     w.applySettings(next, /*persist=*/true);
   }
 
@@ -159,6 +178,7 @@ namespace stencil::gui {
     if (next.motionMode == show.motionMode) next.motionMode = was->motionMode;
     if (show.drawing && next.drawingAnimations == *show.drawing) next.drawingAnimations = was->drawing;
     if (next.accentColor == show.accent) next.accentColor = was->accent;
+    if (was->themeMode && next.themeMode == show.theme) next.themeMode = *was->themeMode;
     w.settings = next;
     if (!w.projectHost.incognito) SharedState::instance().saveSettings(next, &w);
   }
@@ -170,49 +190,6 @@ namespace stencil::gui {
       if (auto* d = qobject_cast<ConnectDialog*>(top)) open << d;
       for (ConnectDialog* d : open) d->restyleRows();
     }
-  }
-
-  // The local project the skin named before, reopened; false without one.
-  bool ThemePainter::openSkinProject(const QString& name) {
-    const QString want = name.trimmed().toLower();
-    for (const Project& p : w.projectHost.projectList) {
-      const QString id = QString::fromStdString(p.meta.id);
-      if (QString::fromStdString(p.meta.name).trimmed().toLower() != want || w.projectHost.projectOpenInOtherWindow(id))
-        continue;
-      if (w.projectHost.incognito) w.acts.incognito->setChecked(false);
-      if (w.projectHost.loadProjectIntoCanvas(id)) return true;
-    }
-    return false;
-  }
-
-  // Mirrors createBlankImage: a synthetic picture with no provenance, the word as one step on the user's
-  // own history, and a local project under the skin's name; a guest's editor leaves its host's project first.
-  void ThemePainter::skinScene(const SkinShow& show) {
-    w.parts.sourceOpener.leavePairedProject();   // a demo scene never becomes a shared project's picture
-    if (w.projectHost.incognito) w.acts.incognito->setChecked(false);
-    if (w.settings.imageFilter != QLatin1String("none")) w.applyImageFilter("none", /*asUndoStep=*/false);
-    w.projectHost.activeProjectId.clear();
-    w.canvas->loadFromImage(show.paint());
-    w.projectHost.docSource.setBytes({}, {});
-    w.projectHost.docSource.currentSource.clear();
-    w.projectHost.docSource.currentResource.clear();
-    w.projectHost.docSource.blankColor.clear();
-    w.canvas->setBlankPage(false);
-    const QSize picture = w.canvas->getImage().size();
-    core::Lines lines = w.canvas->getLines();
-    for (const support::WordLine& wl : show.words(picture.width(), picture.height())) {
-      core::Line line;
-      line.locked = true;
-      line.color = wl.color.toStdString();
-      line.fillColor = wl.fillColor.toStdString();
-      line.thickness = wl.thickness;
-      for (const QPointF& p : wl.points) line.points.push_back(core::Point{p.x(), p.y()});
-      lines.push_back(line);
-    }
-    ChatPlanTarget(w).commitLayoutLines(lines);
-    w.refreshActions();
-    w.fitToWindow();
-    w.projectHost.createLocalProject(show.projectName(), /*announce=*/false);
   }
 
 }  // namespace stencil::gui

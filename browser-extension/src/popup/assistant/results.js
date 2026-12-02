@@ -4,7 +4,7 @@
 // panel; `state.send` is late-bound because the ask card's Submit starts the NEXT turn.
 import { editableSrc } from '../../lib/image/model.js';
 import { askAnswerText } from '../../llm/plan/plan.js';
-import { AUTO_DISMISS_MS } from '../../lib/chat/ui.js';
+import { AUTO_DISMISS_MS, wireThumbPreview } from '../../lib/chat/ui.js';
 import { entryName } from './shared.js';
 
 export const createResults = ({ view, getItems, state }) => {
@@ -96,10 +96,9 @@ export const createResults = ({ view, getItems, state }) => {
         : '';
       if (src) {
         const img = document.createElement('img');
-        img.className = 'chat-ask-thumb';
-        img.alt = '';
-        img.src = src;
+        Object.assign(img, { className: 'chat-ask-thumb', alt: '', src });
         img.addEventListener('error', () => img.remove());
+        wireThumbPreview(img, { caption: opt.label });   // hovered, the option's picture larger, as every chat picture
         row.appendChild(img);
       }
       const label = document.createElement('span');

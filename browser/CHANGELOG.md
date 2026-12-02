@@ -9,6 +9,31 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Added
 
+- Fit to window (the button, its hotkey, the canvas menu and the double-click) grows or shrinks the picture
+  to its fit in a short eased zoom, its view sliding home; a load or a refit still lands at once.
+- Under Neon motion the formula inputs open out of the f(x,y) button as the project name's buttons appear: each
+  input traces its own border in light while it wipes in, together; closing flickers and cuts them away.
+- A third secret skin, retrowave: type `retrowave`, or hold the header mark on Violet with Neon motion,
+  Neon line drawing and the dark face. It turns the face dark and the motion and line drawing to Neon, and
+  wears its own art: a header mark and favicon with an orange laser S letter over a violet night and a pink grid floor, lit only
+  under the pointer in the accent's neon, where the tile steps up a little and its frame burns as a glowing tube, every glyph redrawn as a neon tube in one style lit in its
+  control's colour, buttons as outlined neon tiles, and the toolbar, canvas, points panel and status lines framed
+  in glowing tubes, all lit from the one accent, preset or custom (white burns as a white tube, black as silver, each
+  with ice-blue and lilac companions) (a dragged picker repaints a few times a second, never per
+  pointer move), so any colour re-lights the whole page; its frames, controls, glyphs, selectors, windows
+  and titles, fields, rows, menus, tips and the card flicker at random like a failing lamp, easing down and swelling past their glow, a new one about every second and only what is in sight (the canvas,
+  toolbar and open windows often among them; while a window blurs the page, only it and its contents), like an old neon tube,
+  on a night face and a day one; every window, menu and tip is framed in neon and whatever the pointer is over
+  burns brighter. It puts its own picture on the canvas with STENCIL over it in neon letters — a violet-to-cyan slit sun,
+  a low-poly wireframe ridge along the horizon, side hills with neon palms and a magenta grid floor — when the canvas
+  is empty, as the other secrets do; a picture already open is left as it is. Also `stencil.EasterEggs.retrowave()` /
+  `retrowaveMode`. Tabs stay tabs (each lit in neon, the chosen one in a rounded neon tube, only an unusable one faded), menu rows (glowing under the pointer) and
+  fold headers wear no frame, the console is a scanlined screen with a bare prompt line and a block cursor. Under Neon
+  motion a keyword chip shines in, its glow
+  then fading to rest, and blinks out like a dying tube when removed. Off gives back the look it replaced.
+- Neon motion has its own show and hide for the project name's buttons, the formula inputs and the empty canvas's
+  "＋ Blank image" card (which arrives only when a picture is removed): their rim is traced in light while they
+  wipe in, and flickers out as they go.
 - Page fit in the toolbar's Edit section, after the filter, with an anchor picker in place of the
   crop button for the place modes; each mode and anchor has its own animated glyph. A picture
   opens cut to the page only under crop: every other fit keeps all of it, and switching re-frames
@@ -259,6 +284,63 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 - A greyed *Select all* no longer draws its tick on hover: a disabled control's tick holds still.
 - A window's hotkey now opens it through the windows table, so a new window needs no extra
   binding.
+
+### Fixed
+
+- A fast zoom no longer runs the canvas's scrollbar thumb out past the end of its bar.
+- The "?" hint comes and goes in the selected motion, the name sliding aside rather than jumping.
+- The "?" hint and the name beside it glide as the controls fold and unfold, its Neon rim fitting the badge; the
+  rows land where the flight puts them instead of settling 8px lower after it.
+- The points panel folds and opens as its card in every motion mode, never stretched to the column below it.
+- Retrowave: the points panel reopens as its card, not a black slab the column's height that then shrank, and
+  folded it is its arrow's tile alone.
+- Crop flies from and back into its toolbar button; with no opener it fell from the top of the page.
+- The "?" hint sits first in the project name's field behind a rule, as on the desktop, not off at its far end.
+- Retrowave: the table header reads in the ink on the day face, and the "…" dots are lit tubes like every glyph.
+- Retrowave: the controls box is lit from the top, the "?" hint is a lit pill and an active control burns with a ring
+  and two lights.
+- Retrowave: an empty console prompt shows a bar caret (Chrome drew its block as a half-moon over the hint), a window's
+  Close burns as any hovered control does with the hand over it, the chat's × is a tile and its current placement is
+  lit as an active one.
+- Retrowave: chat bubbles glow in their edge's light, an idle send (nothing typed) reads as a dead tile, and the
+  toolbar's section titles glow as a window's headings do.
+- Holding or releasing Alt over a project's or a chat attachment's image preview now plays its entrance again at
+  the new size under every interface animation: Neon and Sliding pour it out of the thumbnail, Transition grows it,
+  the particle styles gather it; only the dust replayed before, and the chat preview replayed nothing. The pictures
+  of an assistant's question options now open the same hover preview as every other chat picture.
+- The Pairing window's "Projects to share" and "Tabs in this browser" headers wear no focus ring, bevel or fill in any
+  skin, focused, hovered or pressed: they read as headers, not buttons.
+- The points table and the Lines tab list newest first: the point or line just added heads its list and the first
+  one ends it. A new line's points now list as they are drawn, as the desktop's do, instead of the table keeping the
+  line it showed before until drawing stopped.
+- Below 960px the points panel's fold under the canvas plays the motion mode both ways: the list's picture leaves
+  into the chevron and comes back out of it as grains, a pour or neon light. Under particles it only left before,
+  and Sliding and Neon played nothing.
+- A picture opened at its fit refits when the room changes after it lands: a toolbar row that wrapped a moment after
+  load left it hanging past the canvas frame's bottom. A reopened project whose saved zoom was the fit, or a fit saved
+  under another toolbar (unscrolled and a little past today's fit), opens as the fit, as a secret skin's picture does.
+- The Projects window no longer reflows its rows as it lands: the date line and the badges kept one layout in the
+  window's flight and on screen.
+- A window's opening flight copies only what shows: hidden panels and the scrollbar rules of boxes that do not scroll
+  are left out, so the Settings window's picture is made in a few milliseconds instead of a quarter second.
+- A colour taken in the header mark's colour picker paints in place, without the palette's pour.
+- A new picture is fitted to the room the toolbar will leave once its controls have slid open, and the toolbar takes
+  that height from the first frame, so a picture (opened, pasted, a blank, a reopened project) lands where it stays
+  instead of arriving over the bars below the canvas and then shrinking or sliding down. Its flight and a leaving
+  picture's ride with it from the box it was measured at, first frame included, and clip to the canvas frame as it is; the "＋ Blank image" card arrives only once
+  the toolbar above it has stopped moving, its light following it. A landing picture takes its size at once (the
+  canvases ease only a zoom you make), so its flight lands at the shape it keeps. Under an open window the card arrives
+  in the page alone, and a control's neon light plays under any window that does not hold it.
+- Putting a secret skin on or taking it off (typed, or by holding the header mark) floods over the page out of the mark
+  as a theme change does, its accent and theme riding the same flood and the canvas refitted inside it, instead of the
+  page jumping to the new look.
+- The canvas tooltip's flight no longer wraps its "To edge" row: a window's flight picture keeps text on one line where the
+  window does.
+- The "＋ Blank image" card waits out of sight while a removed picture leaves, then arrives once in the motion mode
+  (gathered, slid up, grown or traced in neon) as the exit ends. It used to show mid-exit, gather twice under particles,
+  and arrive without motion under the Aqua and Webcore skins, whose still buttons pinned it.
+- Neon motion's lights stay readable over the face: a black accent is lifted toward white on the dark face and a white
+  one deepened on the light face, as the dust's tints are, and a hueless accent's beams alternate with ice blue and lilac.
 
 ## [1.0.0]
 

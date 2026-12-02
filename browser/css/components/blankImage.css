@@ -31,7 +31,7 @@
 /* Closing the blank modal restores focus here, and the UA ring then reads as a stray
    selection around the card; hover/active already say where the pointer is. */
 .idle-create-btn:focus, .idle-create-btn:focus-visible { outline: none; }
-/* Held while a skin's scene brings its picture in (control/state.js whileIdleHeld). */
+/* Held, keeping its place, while a skin's scene brings its picture in or a picture leaves (idleArrival.js holdIdleCard). */
 .idle-create.idle-held { visibility: hidden; }
 .idle-create-icon { font-size: 32px; line-height: 1; }
 /* Shown only where the card (144×93 at rest) fits whole with 16px clear on every side (desktop IdleCard.cpp

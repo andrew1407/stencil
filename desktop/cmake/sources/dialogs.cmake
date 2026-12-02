@@ -116,6 +116,8 @@ list(APPEND STENCIL_GUI_SOURCES
   src/dialogs/meta/keywords/KeywordsDialog.cpp
   src/dialogs/meta/keywords/KeywordChips.cpp
   src/dialogs/meta/keywords/KeywordChipsMotion.cpp
+  src/dialogs/meta/keywords/chipNeon.cpp
+  src/dialogs/meta/keywords/chipNeonGlow.cpp
   src/dialogs/crop/CropDialog.cpp
   src/dialogs/crop/CropDialogDrag.cpp
   src/dialogs/crop/CropDialogSize.cpp

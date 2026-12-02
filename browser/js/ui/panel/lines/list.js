@@ -7,7 +7,7 @@ import { pointColorOf } from '../../../core/line/render.js';
 import { selectionPredicate } from '../../../core/line/selection.js';
 import { wireLinesList, takeEyeToggled } from './events.js';
 import { paintNameCell } from './nameEdit.js';
-import { makeTableWindow } from '../tableWindow.js';
+import { makeTableWindow, newestAt, placeRows } from '../tableWindow.js';
 import constants from '../../../../../common/config/constants.json' with { type: 'json' };
 
 const STROKE = constants.DEFAULT_VISUALS.color;
@@ -126,7 +126,7 @@ const rowOf = (app, line, i, selected, flipped) => {
 const windows = new WeakMap();
 const windowOf = (body, app) => {
   if (!windows.has(body)) {
-    windows.set(body, makeTableWindow(body, { columns: COLUMNS, indexAttr: 'data-idx', build: (i) => {
+    windows.set(body, makeTableWindow(body, { columns: COLUMNS, indexAttr: 'data-idx', newestFirst: true, build: (i) => {
       const line = app.lines[i];
       const sel = selectionPredicate(app)(i);
       const flipped = takeEyeToggled(i);
@@ -156,16 +156,23 @@ export const renderLinesList = (app) => {
     return;
   }
   if (windowOf(body, app).show(app.lines.length)) return;
+  // Newest first, aligned from the bottom: a new line is a new row on top, the older rows kept as they are.
   const selected = selectionPredicate(app);
+  const n = app.lines.length;
   const old = [...body.children];
-  app.lines.forEach((line, i) => {
+  const shift = n - old.length;
+  const nodes = [];
+  for (let p = 0; p < n; p++) {
+    const i = newestAt(n, p);
+    const line = app.lines[i];
     const sel = selected(i);
     const flipped = takeEyeToggled(i);
     const sig = rowSig(app, line, i, sel);
-    if (!flipped && keepable(old[i], sig)) return;
+    const was = old[p - shift];
+    if (!flipped && keepable(was, sig)) { nodes.push(was); continue; }
     const row = rowOf(app, line, i, sel, flipped);
     row.dataset.sig = flipped ? '' : sig;   // a played flip is built again, without it, next time
-    if (old[i]) body.replaceChild(row, old[i]); else body.appendChild(row);
-  });
-  for (let i = old.length - 1; i >= app.lines.length; i--) body.removeChild(old[i]);
+    nodes.push(row);
+  }
+  placeRows(body, nodes);
 };

@@ -15,6 +15,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QTimer>
+#include <cmath>
 
 // Loading a local project onto the canvas.
 
@@ -62,7 +63,10 @@ namespace stencil::gui {
           // Browser parity: storage.js restores `layout.zoom` + scroll, else fitToWindow(). Guarded so
           // the restore does not re-persist itself.
           w.session.setRestoring(true);
-          if (pr->zoomScale > 0) {
+          // A fit is saved as no zoom (EditorView::savedZoom) and reopens as the fit, following this viewport's room; a
+          // number is a zoom the user chose and is kept, unless it is this viewport's fit (browser storage.js).
+          const double fit = w.fitScale();
+          if (pr->zoomScale > 0 && !(fit > 0 && std::abs(pr->zoomScale - fit) <= 0.005)) {
             w.setZoom(pr->zoomScale);
             // Deferred a turn (browser requestAnimationFrame): the scrollbar range reflects the zoom
             // only after the layout pass.

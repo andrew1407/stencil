@@ -5,13 +5,17 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
+#include <optional>
+
 // The logo stage's table, read once from common/config/logoStage.json over the qrc; the
 // defaults in LogoStageConfig stand for any key the file leaves out.
 
 namespace stencil::support {
 
   namespace {
-    StageEffect effectFromKey(const QString& k) {
+    // nullopt for an effect this surface has no show for: its row is skipped.
+    std::optional<StageEffect> effectFromKey(const QString& k) {
+      if (k == "neon") return StageEffect::NEON;
       if (k == "sun") return StageEffect::SUN;
       if (k == "fire") return StageEffect::FIRE;
       if (k == "water") return StageEffect::WATER;
@@ -24,18 +28,22 @@ namespace stencil::support {
       if (k == "fly") return StageEffect::FLY;
       if (k == "webcore") return StageEffect::WEBCORE;
       if (k == "aqua") return StageEffect::AQUA;
-      return StageEffect::NEON;
+      if (k == "retrowave") return StageEffect::RETROWAVE;
+      return std::nullopt;
     }
 
-    // One `shows` row: the effect, the accents that open it on a hold, and the motion, hex and theme it also needs.
-    StageShow readShow(const QString& name, const QJsonObject& o) {
+    // One `shows` row: the effect, the accents that open it on a hold, and the motion, hex, theme and drawing it also needs.
+    std::optional<StageShow> readShow(const QString& name, const QJsonObject& o) {
+      const auto effect = effectFromKey(o.value("effect").toString());
+      if (!effect) return std::nullopt;
       StageShow s;
       s.name = name;
-      s.effect = effectFromKey(o.value("effect").toString());
+      s.effect = *effect;
       for (const QJsonValue& a : o.value("accents").toArray()) s.accents << a.toString();
       s.motion = o.value("motion").toString();
       s.customHex = o.value("customHex").toString();
       s.theme = o.value("theme").toString();
+      s.drawing = o.value("drawing").toString();
       return s;
     }
 
@@ -56,7 +64,9 @@ namespace stencil::support {
       c.toastInk = root.value("toastInk").toString();
       c.toastGlow = root.value("toastGlow").toString();
       const QJsonObject shows = root.value("shows").toObject();
-      for (auto it = shows.begin(); it != shows.end(); ++it) c.shows.push_back(readShow(it.key(), it.value().toObject()));
+      for (auto it = shows.begin(); it != shows.end(); ++it) {
+        if (const auto show = readShow(it.key(), it.value().toObject())) c.shows.push_back(*show);
+      }
       const QJsonObject st = root.value("stage").toObject();
       c.logoShare = st.value("logoShare").toDouble(c.logoShare);
       c.bounceBigShare = st.value("bounceBigShare").toDouble(c.bounceBigShare);

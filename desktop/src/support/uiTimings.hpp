@@ -67,6 +67,17 @@ namespace stencil::support {
     return cubicBezier(v[0], v[1], v[2], v[3]);
   }
 
+  // A `ui` length (ms) of motion.json, read once per key; `fallback` in a build without the qrc.
+  inline int motionUiMs(const char* key, int fallback) {
+    static const QJsonObject ui = [] {
+      QFile f(QStringLiteral(":/config/motion.json"));
+      return f.open(QIODevice::ReadOnly)
+          ? QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("ui")).toObject() : QJsonObject();
+    }();
+    const int ms = ui.value(QLatin1String(key)).toInt(0);
+    return ms > 0 ? ms : fallback;
+  }
+
   // A box that moved glides from where it was: motion.json ui FLIP_MS / FLIP_EASING.
   struct FlipMotion {
     int ms = 560;

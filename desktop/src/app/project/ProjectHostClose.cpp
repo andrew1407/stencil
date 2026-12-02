@@ -68,9 +68,8 @@ namespace stencil::gui {
     pr->cropRect = w.canvas->getCropRect();
     pr->rotationQuarters = w.canvas->getRotationQuarters();
     pr->mirrored = w.canvas->getMirrored();
-    // Every save captures the current pan/zoom (browser #buildLayout() reads the live scale/scroll
-    // on every save()).
-    pr->zoomScale = w.canvas->getScale();
+    // Every save captures the current pan/zoom (browser buildLayoutState reads the live scale/scroll on every save()).
+    pr->zoomScale = w.parts.view.savedZoom();
     if (w.scroll) {
       pr->scrollLeft = w.scroll->horizontalScrollBar()->value();
       pr->scrollTop = w.scroll->verticalScrollBar()->value();

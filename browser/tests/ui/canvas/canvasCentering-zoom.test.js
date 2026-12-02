@@ -110,3 +110,15 @@ test('zoomToImagePoint pins the focal pixel through the centring margins', () =>
   // screen off, and the zoom would land somewhere else entirely.
   assert.deepEqual(seenAt(app, vp, 450, 300), before);
 });
+
+test('the user\'s fit eases to the fit scale, slides the view home and records the fit', () => {
+  const { app, vp, zp } = installViewport({ scale: 3 });
+  vp.scrollLeft = 400; vp.scrollTop = 250;
+  const fit = zp.fitScale();
+  zp.zoomToFit();
+  assert.equal(app.scale, fit);
+  assert.equal(app.renderedScale, fit);
+  assert.equal(vp.scrollLeft, 0);
+  assert.equal(vp.scrollTop, 0);
+  assert.equal(zp.fitShown, fit, 'landed through fitToWindow');
+});

@@ -87,6 +87,6 @@ export function wireToolbarButtons(app) {
     out: setupHoldZoom(app.zoomPan, document.getElementById('zoom-out'), -1),
   };
   const fitBtn = document.getElementById('zoom-fit');
-  fitBtn.addEventListener('click', () => app.zoomPan.fitToWindow());
+  fitBtn.addEventListener('click', () => app.zoomPan.zoomToFit());
   wireToolbarDrags(app, fitBtn.closest('stencil-toolbar'), holds);
 }

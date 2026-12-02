@@ -2,7 +2,7 @@
 // its flight must be over before the next begins. The clocks are common/config/motion.json's TIP_* values, held
 // to the extension's copy by tests/lib/motion/motionClocks.test.js; browser twin: ui/motion/control/tips.js.
 import { motionMode, motionReduced } from '../prefs/motionPrefs.js';
-import { genieIn, genieAway, pointBox } from './surfaces.js';
+import { genieIn, genieAway, pointBox, surfaceIn } from './surfaces.js';
 import { SURFACE_DRIVEN_CLASS } from './surfaceMotion.js';
 import { flashLanding } from './enterLeave.js';
 
@@ -17,7 +17,7 @@ export const TIP_GROW_CLASS = 'tip-grow-in';
 export const TIP_SHRINK_CLASS = 'tip-shrink-out';
 // ms: animations/overlays.css stTipGrowIn / stTipShrinkOut, and Sliding's pour, half again the grow.
 const TIP_GROW_MS = 220;
-const TIP_SHRINK_MS = 180;
+export const TIP_SHRINK_MS = 180;
 const TIP_SLIDE_IN_MS = 330;
 const TIP_SLIDE_OUT_MS = 270;
 const TIP_IN_MS = Object.freeze({ transition: TIP_GROW_MS });   // the grow where no pour plays; 0 in any other mode
@@ -32,6 +32,9 @@ export const tipFallbackIn = (el, point, landed = null) => {
   if (ms && landed) setTimeout(landed, ms);   // the extension's clock is unscaled (lib/motion.js motionMs)
   return ms;
 };
+// A tip's entrance from `point` in whatever mode is on: the dust gathers, Sliding and Neon pour, Transition grows.
+// An image preview Alt resizes plays it again, so the new size arrives the way the first one did.
+export const tipIn = (el, point, ms = TIP_DUST_IN_MS) => !!point && (surfaceIn(el, point, { ms }) || !!tipFallbackIn(el, point));
 // Transition shrinks the tip itself, so it stays laid out while it hides: a copy loses the id its look hangs on.
 const TIP_OUT = Object.freeze({
   transition: (el) => { el.classList.remove(TIP_GROW_CLASS); flashLanding(el, TIP_SHRINK_CLASS, TIP_SHRINK_MS); return true; },

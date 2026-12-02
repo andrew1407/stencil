@@ -1,0 +1,49 @@
+/* Retrowave's hover and focus: whatever the pointer is over burns brighter in its own neon, fields and rows included;
+   a menu row glows from inside its menu. */
+:root[data-skin="retrowave"] :is(button, select, .btn-icon, .btn-icon-text, .pill-toggle, .idle-create-btn,
+.coord-tab, .accent-dd-trigger, .project-row, .connect-row, .lines-row, .chat-suggest, .kw-chip):hover:not(:disabled):not(:where(
+.oi-tab, .pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item)) {
+    background: color-mix(in srgb, var(--rw-c) 18%, var(--rw-tile));
+    border-color: var(--rw-c) !important;
+    box-shadow: 0 0 0 1px var(--rw-c), 0 0 calc(12px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c),
+                0 0 calc(30px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) 50%, transparent),
+                inset 0 0 12px color-mix(in srgb, var(--rw-c) 35%, transparent) !important;
+}
+:root[data-skin="retrowave"] :is(button, .btn-icon, .btn-icon-text):hover:not(:disabled):not(.oi-tab, .pair-fold) .ic {
+    filter: drop-shadow(0 0 2px var(--rw-core)) drop-shadow(0 0 calc(7px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c));
+}
+:root[data-skin="retrowave"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+textarea, .script-editor-wrap):hover { border-color: var(--rw-c); box-shadow: 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) 50%, transparent); }
+:root[data-skin="retrowave"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+textarea):focus, :root[data-skin="retrowave"] :is(.script-editor-wrap, #chat-input-wrap):focus-within {
+    outline: none;
+    border-color: var(--rw-c);
+    box-shadow: 0 0 0 1px var(--rw-c), 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c);
+}
+:root[data-skin="retrowave"] :focus-visible { outline: none; box-shadow: 0 0 0 1px var(--rw-c), 0 0 12px var(--rw-c) !important; }
+
+/* Menu rows: the row's own tube, inset, so it never spills over its neighbours. */
+:root[data-skin="retrowave"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover,
+.accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover,
+.chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, .coordinates-table tbody tr:hover) {
+    background: color-mix(in srgb, var(--rw-a) 20%, transparent) !important;
+    box-shadow: inset 0 0 0 1px var(--rw-a), inset 0 0 12px var(--rw-haze);
+    color: var(--rw-ink);
+    text-shadow: var(--rw-text-glow);
+}
+:root[data-skin="retrowave"] ::selection { background: var(--rw-b); color: #ffffff; }
+:root[data-skin="retrowave"] a { color: var(--rw-d); text-shadow: 0 0 6px color-mix(in srgb, var(--rw-d) 45%, transparent); }
+/* A project or chat row menu item burns as a tube under the pointer, words and glyph lit; Remove burns red. */
+:root[data-skin="retrowave"] :is(.project-menu, .chat-row-menu) :is(.project-menu-item, .chat-row-menu-item):is(:hover, .is-drag-hover) {
+    --rw-c: var(--rw-a);
+    box-shadow: inset 0 0 0 1px var(--rw-c), inset 0 0 12px color-mix(in srgb, var(--rw-c) 45%, transparent),
+                0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) 70%, transparent);
+    text-shadow: 0 0 3px var(--rw-c), 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c);
+}
+:root[data-skin="retrowave"] .project-menu .project-menu-item.is-danger:is(:hover, .is-drag-hover) {
+    --rw-c: var(--danger);
+    background: color-mix(in srgb, var(--rw-c) 18%, transparent) !important; color: #ffd6e0;
+}
+:root[data-skin="retrowave"] :is(.project-menu-item, .chat-row-menu-item):is(:hover, .is-drag-hover) .ic {
+    filter: drop-shadow(0 0 2px var(--rw-core)) drop-shadow(0 0 calc(6px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c));
+}

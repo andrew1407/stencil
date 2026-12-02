@@ -23,7 +23,7 @@ export declare const followDrift: (follow: Element | null | undefined) => () => 
 /** Plays the genie between `win` and `icon` (client rects) on a canvas over the page; returns `cancel()`. */
 export declare function playGenie(shot: CanvasImageSource & { width: number; height: number }, win: GenieRect, icon: GenieRect,
                                   opts: { opening: boolean; ms: number; zIndex?: number; done?: () => void;
-                                          /** A client rect the flight never paints outside. */ clip?: DOMRect | null;
-                                          /** An element the flight rides with, moved by a layout mid-flight. */ follow?: Element | null;
+                                          /** A client rect the flight never paints outside, or an element read live each frame. */ clip?: DOMRect | Element | null;
+                                          /** An element the flight rides with, moved by a layout mid-flight; `home` its box when the flight was measured. */ follow?: Element | { el: Element; home: DOMRect } | null;
                                           /** Draws each frame in place of the warp, on a canvas padded by `pad` CSS px. */
                                           painter?: GeniePainter | null }): () => void;

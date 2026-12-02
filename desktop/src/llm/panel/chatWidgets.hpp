@@ -109,9 +109,8 @@ namespace stencil::gui {
   void trackChatCardDust(QWidget* card, DisintegrateOverlay* overlay, QScrollArea* scroll,
                          std::function<void()> settle);
 
-  // Hover preview for a thumbnail (browser chat/view.js wireThumbPreview): a top-level tooltip
-  // window clamped to a fraction of the screen, like the browser's vw/vh.
-  constexpr int PREVIEW_EDGE = 220;
+  // Hover preview for a thumbnail (browser chat/composer/chatThumbPreview.js): a top-level tooltip window clamped to
+  // a fraction of the screen, like the browser's 25vw / 20vh (css/components/chat/narrow.css .chat-thumb-preview img).
   constexpr double PREVIEW_SCREEN_W = 0.25;
   constexpr double PREVIEW_SCREEN_H = 0.20;
   class HoverPreview : public QObject {

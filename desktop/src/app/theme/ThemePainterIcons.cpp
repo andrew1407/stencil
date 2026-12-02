@@ -39,6 +39,13 @@ namespace stencil::gui {
   }  // namespace
 
   // Glyph names mirror browser/js/ui/toolbar/toolbar.js. Null-guarded.
+  namespace {
+    // A glass or neon skin's chips wear its own glyph colour (tiles.css: every .ic in the control's neon).
+    QColor chipInk(const QColor& skinGlyph, const QColor& onAccent) {
+      return support::skinTraits().hasGlassToggles || support::skinTraits().hasNeonGlyphs ? skinGlyph : onAccent;
+    }
+  }  // namespace
+
   void ThemePainter::styleActionIcons(bool dark, const QColor& iconColor) {
     w.painted.iconColor = iconColor;
     const int s = TOOL_ICON;
@@ -166,7 +173,7 @@ namespace stencil::gui {
 
     // Toolbuttons without a QAction. The ✓/✗ take the same accent-filled chip as the ✎/🎨 they
     // replace; a QIcon is the only way in.
-    const QColor affordanceInk = support::skinTraits().hasGlassToggles ? iconColor : themePalette(dark, w.settings.accentColor).onAccent;
+    const QColor affordanceInk = chipInk(iconColor, themePalette(dark, w.settings.accentColor).onAccent);
     const auto affordanceIcon = [&](const char* glyph) {
       // A plain themedIcon, not a composed pixmap: the icon-motion filter finds it by QIcon::cacheKey.
       return themedIcon(glyph, affordanceInk, NAME_CHIP_GLYPH);

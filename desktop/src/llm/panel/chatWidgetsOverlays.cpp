@@ -28,7 +28,8 @@ namespace stencil::gui {
         const QRect r(thumb->mapToGlobal(QPoint(0, 0)), thumb->size());
         if (!r.contains(QCursor::pos())) hide();
       } else if ((t == QEvent::KeyPress || t == QEvent::KeyRelease) &&
-                 static_cast<QKeyEvent*>(event)->key() == Qt::Key_Alt) {
+                 static_cast<QKeyEvent*>(event)->key() == Qt::Key_Alt &&
+                 !static_cast<QKeyEvent*>(event)->isAutoRepeat()) {
         show();   // re-measure for the Alt state — held doubles the glance
       }
     }
@@ -49,13 +50,20 @@ namespace stencil::gui {
   }
 
   void HoverPreview::show() {
-    const bool reshow = popup != nullptr;   // an Alt re-measure: no exit, no entrance
+    // An Alt re-measure plays no exit, but its new size arrives the way the first did (browser tips.js tipIn).
     if (popup) popup->deleteLater();
     popup = nullptr;
     qApp->removeEventFilter(this);
     if (full.isNull() || !thumb || !thumb->isVisible()) return;
-    // Already showing it large? Then there is nothing to magnify.
-    if (thumb->width() >= PREVIEW_EDGE * 3 / 4 || thumb->height() >= PREVIEW_EDGE * 3 / 4) return;
+    const QRect avail = thumb->screen() ? thumb->screen()->availableGeometry() : QRect(0, 0, 1280, 800);
+    // Alt HELD doubles the screen-fraction ceilings (browser .chat-thumb-preview-xl); never past the picture's own size.
+    const int f = (QGuiApplication::queryKeyboardModifiers() & Qt::AltModifier) ? 2 : 1;
+    const QSize cap(int(avail.width() * PREVIEW_SCREEN_W * f), int(avail.height() * PREVIEW_SCREEN_H * f));
+    const QSize shown = (full.width() <= cap.width() && full.height() <= cap.height())
+        ? full.size() : full.size().scaled(cap, Qt::KeepAspectRatio);
+    const QPixmap onThumb = thumb->pixmap();
+    const QSize thumbShown = onThumb.isNull() ? thumb->size() : (QSizeF(onThumb.size()) / onThumb.devicePixelRatio()).toSize();
+    if (shown.width() <= thumbShown.width() && shown.height() <= thumbShown.height()) return;   // nothing to magnify
     popup = new QWidget(nullptr, Qt::ToolTip | Qt::FramelessWindowHint);
     popup->setObjectName(QStringLiteral("chatThumbPreview"));
     popup->setAttribute(Qt::WA_DeleteOnClose);
@@ -69,20 +77,12 @@ namespace stencil::gui {
     auto* col = new QVBoxLayout(popup);
     col->setContentsMargins(6, 6, 6, 6);
     col->setSpacing(4);
-    const QRect avail =
-        thumb->screen() ? thumb->screen()->availableGeometry() : QRect(0, 0, 1280, 800);
-    // Alt HELD doubles the glance (browser .chat-thumb-preview-xl parity) —
-    // both the edge and the screen-fraction ceilings, so the doubling shows.
-    const int f = (QGuiApplication::queryKeyboardModifiers() & Qt::AltModifier) ? 2 : 1;
-    const QSize capSize(qMin(PREVIEW_EDGE * f, int(avail.width() * PREVIEW_SCREEN_W * f)),
-                        qMin(PREVIEW_EDGE * f, int(avail.height() * PREVIEW_SCREEN_H * f)));
     auto* pic = new QLabel(popup);
-    pic->setPixmap(QPixmap::fromImage(
-        full.scaled(capSize, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
+    pic->setPixmap(QPixmap::fromImage(full.scaled(shown, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
     col->addWidget(pic);
     if (!caption.isEmpty()) {
       auto* cap = makePlainLabel(caption, popup);   // a filename — data
-      cap->setMaximumWidth(capSize.width());
+      cap->setMaximumWidth(shown.width());
       cap->setWordWrap(true);
       applyMutedText(cap);
       col->addWidget(cap);
@@ -101,7 +101,7 @@ namespace stencil::gui {
     popup->move(qBound(screen.left() + 8, x, qMax(screen.left() + 8, screen.right() - w - 8)),
                  qBound(screen.top() + 8, y, qMax(screen.top() + 8, screen.bottom() - h - 8)));
     popup->show();
-    if (!reshow) support::revealTip(*popup, thumb);   // grown, poured or gathered out of the thumbnail
+    support::revealTip(*popup, thumb);   // grown, poured or gathered out of the thumbnail, in every mode
     qApp->installEventFilter(this);   // removed in hide() — see eventFilter
   }
 

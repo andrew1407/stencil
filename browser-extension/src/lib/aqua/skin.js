@@ -3,7 +3,7 @@
 // glossy art. Browser twins: js/ui/aqua/toggle.js, logo.js, icons.js.
 import { AQUA_LOGO, GEL_NAMES, aquaIconArt, aquaLogoArt, gelTokens, hasAquaIcon } from './rules.js';
 import { skinOn } from '../skin/switch.js';
-import { GLYPHS, MARKS, glyphOf, glyphsAt } from '../skin/page.js';
+import { GLYPHS, MARKS, glyphKeeper, glyphOf, glyphsAt } from '../skin/page.js';
 
 export const isAquaOn = (doc = globalThis.document) => skinOn(doc) === 'aqua';
 
@@ -12,12 +12,12 @@ export const AQUA_ACCENT = 'blue';
 
 // The line-art's own paint, set aside so the art's fills and strokes are the only ones.
 const KEPT_ATTRS = Object.freeze(['viewBox', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'src']);
-const kept = new WeakMap();   // element → what it wore before the skin
+const kept = glyphKeeper(KEPT_ATTRS, 'data-aq');
 
 const wear = (el, name, look) => {
   const isLogo = name === 'logo';
   if (kept.has(el) && !isLogo) return;
-  if (!kept.has(el)) kept.set(el, { inner: el.innerHTML, attrs: KEPT_ATTRS.map((a) => [a, el.getAttribute(a)]) });
+  kept.keep(el);
   if (el.tagName.toLowerCase() === 'img') {
     el.setAttribute('src', `data:image/svg+xml,${encodeURIComponent(aquaLogoArt(AQUA_LOGO.svg, look.accent, look.dark))}`);
   } else {
@@ -28,21 +28,12 @@ const wear = (el, name, look) => {
   el.setAttribute('data-aq', '');
 };
 
-const restore = (el) => {
-  const was = kept.get(el);
-  if (!was) return;
-  if (el.tagName.toLowerCase() !== 'img') el.innerHTML = was.inner;
-  for (const [a, v] of was.attrs) if (v === null) el.removeAttribute(a); else el.setAttribute(a, v);
-  el.removeAttribute('data-aq');
-  kept.delete(el);
-};
-
 // The glyphs `selector` names at or under `root`, in the glossy art (`on`) or as they were.
 export const swapAquaIcons = (root, on, look = {}, selector = GLYPHS) => {
   for (const el of glyphsAt(root, selector)) {
     const name = glyphOf(el, hasAquaIcon);
     if (!name) continue;
-    if (on) wear(el, name, look); else restore(el);
+    if (on) wear(el, name, look); else kept.restore(el);
   }
 };
 

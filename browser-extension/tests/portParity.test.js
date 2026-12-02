@@ -52,10 +52,14 @@ const MANIFEST = [
   ['genieFlight', '../../browser/js/ui/motion/genie/flight.js', '../src/lib/motion/genie/flight.js'],
   ['genieNeon', '../../browser/js/ui/motion/genie/neon.js', '../src/lib/motion/genie/neon.js'],
   ['genieNeonLight', '../../browser/js/ui/motion/genie/neonLight.js', '../src/lib/motion/genie/neonLight.js'],
+  ['genieNoise', '../../browser/js/ui/motion/genie/noise.js', '../src/lib/motion/genie/noise.js'],
   ['genieNeonRim', '../../browser/js/ui/motion/genie/neonRim.js', '../src/lib/motion/genie/neonRim.js'],
   // A surface held as a copy while it leaves (Sliding's fresh picture, Transition's exit): pure DOM, the whole file.
   ['leaveCopy', '../../browser/js/ui/motion/surface/leaveCopy.js', '../src/lib/motion/leaveCopy.js'],
   ['leaveCopyDts', '../../browser/js/ui/motion/surface/leaveCopy.d.ts', '../src/lib/motion/leaveCopy.d.ts'],
+  // The retrowave lamps' flicker; each page's frames and blocking windows are its own lampFrames.js.
+  ['retrowaveLamps', '../../browser/js/ui/retrowave/lamps.js', '../src/lib/retrowave/lamps.js'],
+  ['retrowaveLampsDts', '../../browser/js/ui/retrowave/lamps.d.ts', '../src/lib/retrowave/lamps.d.ts'],
   // The shared LLM client: per-surface wording/token defaults live in surface.js,
   // so the client itself differs only in its header + providers.json import path.
   ['llmClient', '../../browser/js/llm/client.js', '../src/llm/client.js'],
@@ -100,6 +104,7 @@ const MANIFEST = [
   ['genieFlightDts', '../../browser/js/ui/motion/genie/flight.d.ts', '../src/lib/motion/genie/flight.d.ts'],
   ['genieNeonDts', '../../browser/js/ui/motion/genie/neon.d.ts', '../src/lib/motion/genie/neon.d.ts'],
   ['genieNeonLightDts', '../../browser/js/ui/motion/genie/neonLight.d.ts', '../src/lib/motion/genie/neonLight.d.ts'],
+  ['genieNoiseDts', '../../browser/js/ui/motion/genie/noise.d.ts', '../src/lib/motion/genie/noise.d.ts'],
   ['genieNeonRimDts', '../../browser/js/ui/motion/genie/neonRim.d.ts', '../src/lib/motion/genie/neonRim.d.ts'],
   ['cappedBodyDts', '../../browser/js/net/cappedBody.d.ts', '../src/lib/connection/cappedBody.d.ts'],
   ['stageRulesDts', '../../browser/js/ui/logo/stageRules.d.ts', '../src/lib/logo/stageRules.d.ts'],

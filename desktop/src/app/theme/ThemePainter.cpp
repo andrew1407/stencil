@@ -15,6 +15,7 @@
 #include <QDockWidget>
 #include <QLabel>
 #include <QPainter>
+#include <QPainterPath>
 
 namespace stencil::gui {
 
@@ -71,8 +72,21 @@ namespace stencil::gui {
     // At LEAST 2x: devicePixelRatioF() often reports 1 before the window is on its Retina screen, and a 1x pixmap in a 2x button draws at HALF size.
     const qreal dpr = qMax(w.devicePixelRatioF(), 2.0);
     // Under a skin the mark is the skin's own art; only its ring takes the accent, as the frame below does.
-    if (const auto art = support::skinLook().logoArt(accentPrimary(w.settings.accentColor), w.painted.dark))
-      return iconFromMarkup(art->svg, art->ink, size, dpr).pixmap(QSize(size, size), dpr);
+    if (const auto art = support::skinLook().logoArt(accentPrimary(w.settings.accentColor), w.painted.dark)) {
+      const QPixmap drawn = iconFromMarkup(art->svg, art->ink, size, dpr).pixmap(QSize(size, size), dpr);
+      if (!support::isRetrowave()) return drawn;
+      QPixmap pm(drawn.size());   // the art's clipPath (its floor's rays) is past Qt's SVG: its tile clips them
+      pm.setDevicePixelRatio(dpr);
+      pm.fill(Qt::transparent);
+      QPainter p(&pm);
+      p.setRenderHint(QPainter::Antialiasing);
+      const double u = size / 64.0;   // the art's viewBox is 0..64, its tile 2..62 at radius 13
+      QPainterPath tile;
+      tile.addRoundedRect(QRectF(2 * u, 2 * u, 60 * u, 60 * u), 13 * u, 13 * u);
+      p.setClipPath(tile);
+      p.drawPixmap(0, 0, drawn);
+      return pm;
+    }
     static const QColor PLATE("#2b2f3a"), WELL("#3a3f4b"), MARK("#FFFF00"), OUTLINE("#000000"), DEFAULT_ACCENT(DEFAULT_ACCENT_HEX);
     QPixmap pm(qRound(size * dpr), qRound(size * dpr));
     pm.setDevicePixelRatio(dpr);

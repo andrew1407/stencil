@@ -46,6 +46,7 @@ stencil_headless_test(stencil_projectsbatch_headless
     src/dialogs/meta/ExpirationDialog.cpp src/dialogs/meta/ExpirationDialogCalendar.cpp
     src/dialogs/meta/DescriptionDialog.cpp src/dialogs/meta/keywords/KeywordsDialog.cpp
     src/dialogs/meta/keywords/KeywordChips.cpp src/dialogs/meta/keywords/KeywordChipsMotion.cpp
+    src/dialogs/meta/keywords/chipNeon.cpp src/dialogs/meta/keywords/chipNeonGlow.cpp src/support/retrowave/tokens.cpp src/support/retrowave/glow.cpp
     ${STENCIL_SERVERCLIENT_SOURCES} ${STENCIL_FETCHGUARD_SOURCES}
     ${STENCIL_FILESTORE_SOURCES} src/io/deferredWrite.cpp src/io/deepLink.cpp src/support/pageSizeCombo.cpp src/support/colorSwatch.cpp src/support/icon/iconInline.cpp src/support/cursor/pointerCursor.cpp
     ${STENCIL_THEME_SOURCES}
@@ -79,6 +80,7 @@ stencil_headless_test(stencil_projectsdialogrows_headless
     src/dialogs/meta/ExpirationDialog.cpp src/dialogs/meta/ExpirationDialogCalendar.cpp
     src/dialogs/meta/DescriptionDialog.cpp src/dialogs/meta/keywords/KeywordsDialog.cpp
     src/dialogs/meta/keywords/KeywordChips.cpp src/dialogs/meta/keywords/KeywordChipsMotion.cpp
+    src/dialogs/meta/keywords/chipNeon.cpp src/dialogs/meta/keywords/chipNeonGlow.cpp src/support/retrowave/tokens.cpp src/support/retrowave/glow.cpp
     ${STENCIL_SERVERCLIENT_SOURCES} ${STENCIL_FETCHGUARD_SOURCES}
     ${STENCIL_FILESTORE_SOURCES} src/io/deferredWrite.cpp src/io/deepLink.cpp src/support/pageSizeCombo.cpp src/support/colorSwatch.cpp src/support/icon/iconInline.cpp src/support/cursor/pointerCursor.cpp
     ${STENCIL_THEME_SOURCES}

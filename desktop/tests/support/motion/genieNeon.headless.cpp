@@ -48,6 +48,9 @@ int main(int argc, char** argv) {
   check(qAlpha(rest.pixel(250, 200)) == 255 && qAlpha(rest.pixel(90, 90)) == 0, "only the picture is left, whole");
   const NeonLook look = neonLook(QColor(0x7c, 0x3a, 0xed));
   check(look.colors[0] == QColor(0x7c, 0x3a, 0xed) && look.colors[1] != look.colors[0], "the accent and its hue neighbours");
+  const NeonLook black = neonLook(Qt::black, 10.0, true), white = neonLook(Qt::white, 10.0, false);
+  check(black.colors[0].lightness() > 140 && white.colors[0].lightness() < 160, "a tube reads over its face (browser neonColors)");
+  check(black.colors[1] != black.colors[3] && black.colors[1] != black.colors[0], "a hueless accent gets two tinted neighbours");
   // Two flights of different sizes each keep their own buffers: neither reallocates the other's (neonFrame.hpp).
   QImage canvas(600, 600, QImage::Format_ARGB32_Premultiplied);
   canvas.fill(Qt::transparent);

@@ -7,6 +7,7 @@ import { portableSource } from './store/projectSources.js';
 import { currentLayoutPayload } from './meta/projectMeta.js';
 import { loadImageFromFile } from '../image/loadFlow.js';
 import { newEditor } from '../launch/openFlow.js';
+import { landZoom } from '../zoom/pan.js';
 
 // The shape projectFile.buildProjectFile wants; JSON/IO live in ExportService + file.js.
 export const projectFileState = (app, { includeTheme = true } = {}) => {
@@ -85,7 +86,7 @@ export const applyProjectFileInPlace = (app, project, opts = {}) => {
   app.remoteSync.adoptServerPageFormat(layout);
   app.currentLine = null;
   app.history.reset(editorMemento(app));
-  app.zoomPan.fitToWindow();
+  landZoom(app, () => app.zoomPan.fitToWindow());
   app.updateInfo();
   app.coordTable.update(app.lines.length > 0 ? app.lines[app.lines.length - 1].points : null);
   app.renderer.redraw();

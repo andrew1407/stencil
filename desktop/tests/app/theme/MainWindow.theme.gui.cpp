@@ -147,7 +147,7 @@ class MainWindowGuiTest : public QObject {
       QApplication::sendEvent(logo, &enter);
       bool on = fx->property("fxActive").toBool();
       for (QVariantAnimation* a : fx->findChildren<QVariantAnimation*>())
-        on = on && (a->state() == QAbstractAnimation::Running) == looping;
+        if (a->objectName() != QLatin1String("logoRise")) on = on && (a->state() == QAbstractAnimation::Running) == looping;
       QEvent leave(QEvent::Leave);
       QApplication::sendEvent(logo, &leave);
       return on && !fx->property("fxActive").toBool();

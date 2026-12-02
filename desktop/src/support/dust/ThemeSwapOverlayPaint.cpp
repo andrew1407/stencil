@@ -3,6 +3,7 @@
 #include "../genie/neonFrame.hpp"
 #include "../genie/neonPaint.hpp"
 #include "../vsync/FramePulse.hpp"
+#include "../vsync/OpaquePaint.hpp"
 #include "../vsync/PaintCost.hpp"
 
 namespace stencil::gui {
@@ -48,7 +49,8 @@ namespace stencil::gui {
     });
     // Neon repaints the whole window a frame: half rate once its paints outrun the frame (vsync/PaintCost.hpp).
     if (shape == Shape::NEON) {
-      neonAccent = support::particleAccent();
+      neonLook = std::make_shared<const support::genie::NeonLook>(
+          support::genie::neonLook(support::particleAccent(), 10.0, support::isParticleDark()));
       neonBuffers = std::make_shared<support::genie::light::Buffers>();
       new support::PaintCost(window(), this);
     }
@@ -93,7 +95,7 @@ namespace stencil::gui {
   // Opaque, Qt paints nothing under the overlay; see-through, the live window shows wherever it leaves bare.
   void ThemeSwapOverlay::setOpaque(bool on) {
     setAttribute(Qt::WA_TranslucentBackground, !on);
-    setAttribute(Qt::WA_OpaquePaintEvent, on);
+    support::setOpaquePaint(this, on);
     setAttribute(Qt::WA_NoSystemBackground, true);
     update();
   }
@@ -141,9 +143,8 @@ namespace stencil::gui {
     const QRectF win = QRectF(rect()).adjusted(4, 4, -4, -4);
     const QRectF icon(c.x() - 1, c.y() - 1, 2, 2);
     const auto side = height() > width() ? support::genie::Side::UP : support::genie::Side::LEFT;
-    if (!neonBuffers) return;
-    support::genie::paintNeon(p, QPixmap(), win, icon, side, 1.0 - std::min(1.0, t), support::genie::neonLook(neonAccent),
-                              *neonBuffers);
+    if (!neonBuffers || !neonLook) return;
+    support::genie::paintNeon(p, QPixmap(), win, icon, side, 1.0 - std::min(1.0, t), *neonLook, *neonBuffers);
   }
 
   ThemeSwapOverlay::ThemeSwapOverlay(QWidget* host,

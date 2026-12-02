@@ -7,7 +7,12 @@
 #include "iconSet.hpp"
 #include "../../support/control/dblReset.hpp"
 #include "../../support/motion/DisintegrateOverlay.hpp"
+#include "../../support/easeWindowHeight.hpp"   // reaskUp
+#include <QAbstractItemModel>
+#include <QHeaderView>
+#include <QLayout>
 #include <QPushButton>
+#include <QTabWidget>
 #include <QScrollBar>
 #include <QTableWidget>
 #include <algorithm>
@@ -102,6 +107,28 @@ namespace stencil::gui {
     connect(lines->verticalScrollBar(), &QScrollBar::rangeChanged, this, [this] { materializeLineRows(); });
     connect(points->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] { materializePointRows(); });
     connect(points->verticalScrollBar(), &QScrollBar::rangeChanged, this, [this] { materializePointRows(); });
+  }
+
+  void SelectionPanel::watchContentHeight() {
+    const auto moved = [this] { emit contentHeightChanged(); };
+    for (QTableWidget* t : {points, lines}) {
+      connect(t->model(), &QAbstractItemModel::rowsInserted, this, moved, Qt::QueuedConnection);
+      connect(t->model(), &QAbstractItemModel::modelReset, this, moved, Qt::QueuedConnection);
+    }
+    if (tabs) connect(tabs, &QTabWidget::currentChanged, this, moved, Qt::QueuedConnection);
+  }
+
+  int SelectionPanel::heightForRows(int rows, int hint) const {
+    const QWidget* body = widget();
+    for (const QTableWidget* t : {points, lines})
+      if (t && body && t->isVisibleTo(body))
+        return hint + (rows - std::max(1, t->rowCount())) * t->verticalHeader()->defaultSectionSize();
+    return -1;
+  }
+
+  void SelectionPanel::invalidateContent() {
+    for (QTableWidget* t : {points, lines}) support::reaskUp(t, this);
+    if (QLayout* l = layout()) l->invalidate();
   }
 
   void SelectionPanel::materializeLineRows() {

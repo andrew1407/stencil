@@ -66,7 +66,11 @@ namespace stencil::gui {
 
   inline constexpr const char* MAX_WIDTH_PROPERTY = "maximumWidth";
 
-  void revealControls(QWidget* w, bool show, bool dust = true);
+  // `from`: the control that opens the group; under Neon the light is led out of it through each field.
+  void revealControls(QWidget* w, bool show, bool dust = true, QWidget* from = nullptr);
+  class WrapRow;
+  // Holds `row` at the height it ends at once its opening groups land, for as long as they slide.
+  void holdRevealedRow(WrapRow* row);
 
   void paintRevealInPlace(QWidget* w, QWidget* host, bool out,
                           int outMs = 200, int inMs = 260);

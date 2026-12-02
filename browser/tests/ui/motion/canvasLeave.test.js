@@ -73,18 +73,35 @@ test('a wait a decoded picture ends at once takes no copies (keep: false)', asyn
 test('a held card arrives as the exit plays, and not once a picture landed in the wait', async (t) => {
   withDocument(t);
   const classes = new Set();
-  const wrap = { classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c) }, addEventListener() {} };
+  const wrap = { classList: { add: (...c) => c.forEach((k) => classes.add(k)), remove: (...c) => c.forEach((k) => classes.delete(k)),
+    toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)), contains: (c) => classes.has(c) }, addEventListener() {} };
   globalThis.document.getElementById = (id) => (id === 'idle-create-wrap' ? wrap : null);
+  const tick = () => new Promise((r) => setTimeout(r, 5));
   const app = editor([]);
   const shown = later();
   takeCanvasLeave(app, true, () => {}, { after: shown.after })();
-  assert.ok(!classes.has('idle-arriving'), 'out of sight while held: nothing plays unseen');
+  assert.ok(classes.has('idle-held') && !classes.has('idle-arriving'), 'out of sight while held: nothing plays unseen');
   await shown.go();
-  assert.ok(classes.has('idle-arriving'), 'the card grows in as it shows');
+  await tick();
+  assert.ok(classes.has('idle-arriving') && !classes.has('idle-held'), 'the card grows in once the picture has gone');
   classes.clear();
   const landed = later();
   takeCanvasLeave(app, true, () => {}, { after: landed.after })();
   app.image = {};
   await landed.go();
-  assert.ok(!classes.has('idle-arriving'));
+  await tick();
+  assert.ok(!classes.has('idle-arriving') && !classes.has('idle-held'), 'a picture that landed in the wait leaves it unheld, unplayed');
+});
+
+test('a later leave with no picture does not strand the held card out of sight', async (t) => {
+  withDocument(t);
+  const classes = new Set();
+  const wrap = { classList: { add: (...c) => c.forEach((k) => classes.add(k)), remove: (...c) => c.forEach((k) => classes.delete(k)),
+    toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)), contains: (c) => classes.has(c) }, addEventListener() {} };
+  globalThis.document.getElementById = (id) => (id === 'idle-create-wrap' ? wrap : null);
+  const app = editor([]);
+  takeCanvasLeave(app, true, () => {})();
+  takeCanvasLeave(app, false, () => {})();
+  await new Promise((r) => setTimeout(r, 5));
+  assert.ok(classes.has('idle-arriving') && !classes.has('idle-held'), 'the first leave still brings the card in');
 });

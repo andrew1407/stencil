@@ -1,8 +1,8 @@
 import { core } from '../abi/stencilCore.js';
-import { zoomAroundCenter, zoomToImagePoint } from './animation.js';
+import { zoomAroundCenter, zoomToFit, zoomToImagePoint } from './animation.js';
 import {
-  canvasOrigin, canvasViewport, availContentHeight, availContentWidth, viewportChromeY,
-  originAt, syncViewportHeight, syncCoordPanelHeight,
+  canvasOrigin, canvasViewport, availContentHeight, availContentWidth, viewportChromeY, settledContentHeight,
+  originAt, syncViewportHeight, syncCoordPanelHeight, sizeAtOnce,
 } from '../../utils/viewportMetrics.js';
 import {
   updateZoomRectOverlay, hideZoomRectOverlay, updateRectDrawOverlay, setZoomInputValue,
@@ -82,6 +82,8 @@ export class ZoomPan {
   syncCoordPanelHeight() { syncCoordPanelHeight(); }
 
   zoomAroundCenter(newScale) { zoomAroundCenter(this, newScale); }
+  // The user's fit: eased to the fit scale, then fitToWindow (which a load or a refit calls directly).
+  zoomToFit() { zoomToFit(this); }
   // One press of `step` toward `sign` (+1 in, −1 out), proportional above 100%.
   stepZoom(sign, step) { this.zoomAroundCenter(this.app.scale + sign * zoomStepAt(this.app.scale, step)); }
   zoomToImagePoint(newScale, imgX, imgY) { zoomToImagePoint(this, newScale, imgX, imgY); }
@@ -108,7 +110,7 @@ export class ZoomPan {
   // measurements syncViewportHeight() sizes the viewport to (fixed insets clip the fit).
   fitScale() {
     const availW = this.availContentWidth();
-    const availH = Math.max(1, this.availContentHeight() - this.viewportChromeY());
+    const availH = Math.max(1, settledContentHeight() - this.viewportChromeY());
     // A small picture is magnified to fill the frame, as the desktop's fit does.
     const fit = this.clampScale(Math.min(availW / this.app.image.width, availH / this.app.image.height));
     // Round DOWN to the 1% the zoom input shows: rounding up re-introduces the overflow
@@ -149,21 +151,35 @@ export class ZoomPan {
     else settle();
   }
 
-  fitToWindow() {
+  // `fit`: the fit scale when the caller has just measured it (followFit), so the room is read once.
+  fitToWindow(fit = this.app.image ? this.fitScale() : 0) {
     if (!this.app.image) return;
-    this.setZoom(this.fitScale());
+    this.setZoom(fit);
 
     const viewport = document.getElementById('canvas-viewport');
     if (viewport) {
       viewport.scrollLeft = 0;
       viewport.scrollTop = 0;
     }
+    this.fitShown = this.app.scale;
     // A first picture reflows the toolbar AFTER its load fits it (settle.js, then updateInfo),
     // so the room is read again next frame and the fit follows it while nothing else moved the zoom.
-    if (typeof requestAnimationFrame !== 'function') return;
-    const applied = this.app.scale;
-    requestAnimationFrame(() => {
-      if (this.app.image && this.app.scale === applied && this.fitScale() !== applied) this.fitToWindow();
-    });
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => this.followFit());
   }
+
+  // A picture still at the fit it was given refits when its room changed (a row above grew late: a skin's toolbar,
+  // the size line); a zoom the user chose is left alone.
+  followFit() {
+    const scale = this.app.scale;
+    if (!this.app.image || this.fitShown == null || scale !== this.fitShown) return;
+    const fit = this.fitScale();
+    if (fit !== scale) this.fitToWindow(fit);
+  }
+
+  // The view re-measured after its room changed: the viewport, the panel, and a picture still at its fit.
+  syncRoom() { this.syncViewportHeight(); this.syncCoordPanelHeight(); this.followFit(); }
 }
+
+// A landing picture takes its size at once: an arrival measured mid-ease flew in at another shape and snapped
+// (user report). `apply` sets the zoom.
+export const landZoom = (app, apply) => sizeAtOnce(app.canvas, apply);

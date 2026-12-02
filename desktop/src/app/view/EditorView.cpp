@@ -15,8 +15,7 @@
 #include <QLabel>
 #include <QToolBar>
 
-// Zoom steps, precise scroll and the overlay scrollbars; the toolbar extent slide, the dust flights
-// that ride it, and the status hint's visibility.
+// Zoom steps, precise scroll and the overlay scrollbars; the toolbar slide, its dust and the status hint's reveal.
 
 namespace stencil::gui {
 
@@ -207,15 +206,14 @@ namespace stencil::gui {
   // the size line goes with the tool rows, the "?" takes over. Two readouts, one at a time.
   void EditorView::refreshStatusHintVisibility() {
     if (w.tools.imageSizeInfo) w.tools.imageSizeInfo->setVisible(w.toolbarsShown);
-    // The badge rides that line, and comes and goes in the selected motion: dust in the
-    // particle modes, the slot alone in `slide`, a plain show/hide under `none`.
+    // The badge rides that line, and comes and goes in the selected motion (dust, a slid slot, or at once).
     if (w.tools.incognitoTag) {
       w.reserveImageInfoHeight();
       revealControls(w.tools.incognitoTag, w.toolbarsShown && w.projectHost.incognito);
     }
     if (!w.tools.statusHintAction) return;
     const bool live = (w.canvas && w.canvas->hasImage()) || w.projectHost.incognito;
-    w.tools.statusHintAction->setVisible(live && !w.toolbarsShown);
+    w.parts.toolbarBuilder.slideStatusHint(live && !w.toolbarsShown);   // its slot slides, the name gliding aside
   }
 
   // Drawing with lines or points hidden puts down something that does not show: both come back,

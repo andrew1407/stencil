@@ -5,6 +5,7 @@
 #include "RemoteState.hpp"
 #include "ServerClient.hpp"
 #include "../../support/control/reveal/controlReveal.hpp"
+#include "../../support/control/reveal/revealNeon.hpp"
 #include "../../support/drag/colorDrag.hpp"
 #include "../../support/motion/DisintegrateOverlay.hpp"
 #include "../../support/motionPrefs.hpp"
@@ -12,6 +13,7 @@
 #include <QCursor>
 #include <QGraphicsOpacityEffect>
 #include <QLineEdit>
+#include <QPointer>
 
 // Editing the project name in place: enter, commit, cancel, and the chips' hover.
 
@@ -28,14 +30,32 @@ namespace stencil::gui {
     auto* fx = qobject_cast<QGraphicsOpacityEffect*>(widget->graphicsEffect());
     // Same state again: touch nothing, or an unrelated refresh snaps a forming veil to its end value.
     if (!changed && fx) return;
+    if (!fx) fx = veilBehindDust(widget);
+    if (prev.isValid() && changed && neonPaint(widget, out, fx)) return;
     if (!prev.isValid() || !changed || !support::isDustMotionOk() || !widget->isVisible()
         || widget->width() < 8 || widget->height() < 8) {
-      if (!fx) fx = veilBehindDust(widget);
       fx->setOpacity(out ? 0.0 : 1.0);
       return;
     }
     // One flight per control; settleReveal drops the previous one first.
     paintRevealInPlace(widget, host, out);
+  }
+
+  // Neon traces the chip's own rim in or out as it is wiped in or cut away (browser projectNameField.js neonReveal);
+  // false where no light can play, and the veil is set at once.
+  bool ProjectTitleController::neonPaint(QWidget* widget, bool out, QGraphicsOpacityEffect* fx) {
+    if (!support::isNeonMotion() || support::motionReduced() || !widget->isVisible() || widget->width() < 8) return false;
+    fx->setEnabled(false);
+    const QPixmap shot = widget->grab();
+    fx->setEnabled(true);
+    const QRect at(widget->mapTo(widget->window(), QPoint(0, 0)), widget->size());
+    QPointer<QGraphicsOpacityEffect> veil(fx);
+    QPointer<QWidget> chip(widget);
+    if (out) fx->setOpacity(0.0);
+    // Shown only if it is still meant to be: a hover left mid-trace paints it out, and this landing must not undo that.
+    return playNeonReveal(widget, !out, out ? NEON_REVEAL_OUT_MS : NEON_REVEAL_IN_MS, shot, at, {}, nullptr, [veil, chip, out] {
+      if (veil && chip && !out && !chip->property(support::PAINTED_OUT_PROPERTY).toBool()) veil->setOpacity(1.0);
+    });
   }
 
   // GEOMETRIC, not underMouse(): the three widgets have gaps between them, and every gap flickered the hover.

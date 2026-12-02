@@ -69,6 +69,7 @@ namespace stencil::gui {
     std::function<bool()> viewerRefused;
     std::function<fileStore::LayoutMeta()> currentLayoutMeta;
     std::function<double()> unitFactor;   // display units per cm
+    std::function<double()> fitScale;     // the zoom that fits the picture in the viewport now
     std::function<stencil::net::ConnectionManager*()> ensureConnections;
     std::function<QWidget*(QAction*)> buttonForAction;
     std::function<void(const Settings&, bool)> applySettings;

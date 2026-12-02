@@ -1,4 +1,5 @@
 #include "LogoHoverFx.hpp"
+#include "../../support/uiTimings.hpp"   // cubicBezier
 
 #include <QEvent>
 #include <QCursor>
@@ -37,6 +38,10 @@ namespace stencil::gui {
       setProperty("raysAngle", angle);
       update();
     });
+    riseAnim = new QVariantAnimation(this);
+    riseAnim->setObjectName(QStringLiteral("logoRise"));   // retrowave's alone: not part of the loop
+    riseAnim->setEasingCurve(support::cubicBezier(0, 0, 0.58, 1));   // CSS ease-out
+    QObject::connect(riseAnim, &QVariantAnimation::valueChanged, this, [this](const QVariant& v) { rise = v.toReal(); update(); });
     grace = new QTimer(this);
     grace->setSingleShot(true);
     grace->setInterval(150);

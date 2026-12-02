@@ -27,4 +27,13 @@ namespace stencil::gui {
     if (actions.settings) actions.settings->setIcon(themedIcon("gear", ink, MORE_GLYPH));
   }
 
+  QIcon chatSendIcon(bool busy, const Palette& pal, int px) {
+    const bool neon = pal.neon.isValid();
+    QIcon icon = themedIcon(busy ? "stop" : "send", neon ? pal.neon : pal.onAccent, px);
+    if (!neon) return icon;
+    const QIcon dead = themedIcon("send", pal.disabledText, px);
+    for (const QSize& size : dead.availableSizes()) icon.addPixmap(dead.pixmap(size), QIcon::Disabled);
+    return icon;
+  }
+
 }  // namespace stencil::gui

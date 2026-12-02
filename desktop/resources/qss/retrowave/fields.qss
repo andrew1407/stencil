@@ -1,0 +1,25 @@
+      /* ── Fields (browser css/retrowave/tiles.css, glow.css): deep wells in a half-lit tube that burns on hover
+         and focus; the light round them is painted. ── */
+      QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox:editable, QPlainTextEdit, QTextEdit {
+        background: %RW_DEEP%; color: %RW_INK%; border: 1px solid %RW_FIELD_EDGE%; border-radius: 7px;
+        selection-background-color: %RW_B%; selection-color: #ffffff;
+      }
+      QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover, QComboBox:editable:hover, QPlainTextEdit:hover,
+      QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:editable:focus, QPlainTextEdit:focus,
+      QTextEdit:focus { border: 1px solid %RW_A%; }
+      QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled { color: %RW_DEAD%; background: transparent; }
+      QSpinBox QLineEdit, QDoubleSpinBox QLineEdit, QComboBox QLineEdit { border: 0; background: transparent; }
+      QCheckBox, QRadioButton { color: %RW_INK%; }
+      QCheckBox::indicator, QRadioButton::indicator { border: 1px solid %RW_A%; background: %RW_DEEP%; }
+      QCheckBox::indicator:checked, QRadioButton::indicator:checked { background: %RW_A%; }
+      /* The console is a CRT well (browser windows.css): phosphor words, the prompt a line of the screen. */
+      QPlainTextEdit#consoleOutput, QLineEdit#consolePrompt, QLineEdit#consolePrompt:focus {
+        background: transparent; color: %RW_INK%; border: 0;
+      }
+      QLineEdit#consolePrompt[word="cmd"], QLabel#consolePromptMark { color: %RW_D%; }
+      QFrame#consoleBox { background: %RW_DEEP%; border: 1px solid %RW_RULE%; }
+      /* tiles.css .pill-toggle: f(x,y) is a tile like any button (painted), its words in the neon; on, they go ink. */
+      QCheckBox#formulaPill, QCheckBox#formulaPill:hover {
+        color: %RW_A%; background: transparent; border: 2px solid transparent; border-radius: 8px; padding: 5px 12px;
+      }
+      QCheckBox#formulaPill:checked { color: %RW_INK%; background: transparent; border: 2px solid transparent; }

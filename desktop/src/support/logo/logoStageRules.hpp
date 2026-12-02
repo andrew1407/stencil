@@ -12,9 +12,11 @@
 
 namespace stencil::support {
 
-  enum class StageEffect { NEON, SUN, FIRE, WATER, DUST, SHRINK, GROW, FOLLOW, ESCAPE, PINK, FLY, WEBCORE, AQUA };
+  enum class StageEffect { NEON, SUN, FIRE, WATER, DUST, SHRINK, GROW, FOLLOW, ESCAPE, PINK, FLY, WEBCORE, AQUA, RETROWAVE };
   // A skin show stamps a session look on the window instead of opening a stage.
-  inline bool isSkinEffect(StageEffect e) { return e == StageEffect::WEBCORE || e == StageEffect::AQUA; }
+  inline bool isSkinEffect(StageEffect e) {
+    return e == StageEffect::WEBCORE || e == StageEffect::AQUA || e == StageEffect::RETROWAVE;
+  }
 
   struct StageShow {
     QString name;
@@ -23,6 +25,7 @@ namespace stencil::support {
     QString motion;      // empty = any mode
     QString customHex;   // "*" = every other custom hex
     QString theme;       // "light" | "dark" the hold also needs; empty = either
+    QString drawing;     // the line drawing the hold also needs (motionPrefs drawingStyleKey); empty = any
   };
 
   struct LogoStageConfig {
@@ -65,8 +68,9 @@ namespace stencil::support {
   const LogoStageConfig& logoStageConfig();
 
   // The show a hold opens, or empty: a custom "#rrggbb" accent key picks by value, a preset by
-  // its row, a row naming a motion mode opens only under it, and one naming a theme only on it.
-  QString resolveShow(const QString& accentKey, MotionMode mode, bool dark);
+  // its row, a row naming a motion mode opens only under it, one naming a theme only on it, and one naming a line
+  // drawing only under it (a caller naming none never opens such a row).
+  QString resolveShow(const QString& accentKey, MotionMode mode, bool dark, const QString& drawing = QString());
   const StageShow* showByName(const QString& name);
   // A styled show (firework, waterShow, dustySpot) flies its own style whatever the mode is.
   inline bool showHasOwnStyle(const QString& name) {

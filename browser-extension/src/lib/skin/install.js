@@ -3,11 +3,12 @@
 // is added meanwhile. Browser twin: js/ui/skin/session.js.
 import { makeWebcoreSkin } from '../webcore/skin.js';
 import { makeAquaSkin } from '../aqua/skin.js';
+import { makeRetrowaveSkin } from '../retrowave/skin.js';
 import { faviconSvg, pageApp, pageAccentHex, pageDark } from '../logo/accents.js';
 import { setFavicon } from './page.js';
 import { skinOn } from './switch.js';
 
-const MAKERS = Object.freeze({ webcore: makeWebcoreSkin, aqua: makeAquaSkin });
+const MAKERS = Object.freeze({ webcore: makeWebcoreSkin, aqua: makeAquaSkin, retrowave: makeRetrowaveSkin });
 const installed = new WeakMap();   // document → dispose
 
 // The look a skin paints in: the accent hex on screen and the face.

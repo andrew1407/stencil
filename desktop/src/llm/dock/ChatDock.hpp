@@ -96,7 +96,7 @@ namespace stencil::gui {
                               std::function<bool()> leftButtonDown);
     enum class ProviderStatus { UNKNOWN, OK, UNREACHABLE };
     void setProviderStatus(const QString& richTooltip, ProviderStatus status);
-    void restyleIcons(const Palette& pal);
+    void restyleIcons(const Palette& pal, const QColor& glyphInk = QColor());   // glyphInk: the "…" rows' (a neon skin's)
 
     const QList<QImage>& attachedImages() const { return cmp.images; }
     const QStringList& attachedImageNames() const { return cmp.imageNames; }

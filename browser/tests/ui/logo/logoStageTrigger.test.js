@@ -159,3 +159,10 @@ test('every activation is gated: nothing runs while a stage is already up', () =
   assert.equal(toasts.length, 1, 'only the one that ran spoke');
   closeLogoStage();
 });
+
+test('every skin effect has its session, and every session is a skin effect: one list of names', async () => {
+  const { SKIN_SESSIONS } = await import('../../../js/ui/logo/stageTrigger.js');
+  const { SKINS } = await import('../../../js/ui/logo/stageRules.js');
+  assert.deepEqual(Object.keys(SKIN_SESSIONS).sort(), [...SKINS].sort());
+});
+

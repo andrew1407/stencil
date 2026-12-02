@@ -54,7 +54,7 @@ namespace stencil::gui {
         QSignalBlocker b(w.acts.allowFormulas);
         w.acts.allowFormulas->setChecked(allow);
       }
-      revealControls(w.tools.formulaGroup, allow);
+      revealControls(w.tools.formulaGroup, allow, true, w.tools.allowFormulas);
       {
         QSignalBlocker bx(w.tools.formulaX), by(w.tools.formulaY);
         w.tools.formulaX->setText(fx);

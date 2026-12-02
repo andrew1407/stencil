@@ -193,8 +193,6 @@ namespace stencil::support {
   }
 
   namespace {
-    // A short strip at the origin: the menu pours out of a point, as from under a title or the pointer.
-    QRect menuOriginStrip(const QPoint& at) { return QRect(at.x() - 8, at.y() - 1, 16, 2); }
     // The window a menu belongs to outlives the menu (a context menu is deleted after its exec).
     QWidget* menuHost(QWidget* menu) { return menu->parentWidget() ? menu->parentWidget()->window() : menu; }
   }  // namespace
@@ -202,13 +200,13 @@ namespace stencil::support {
   bool pourMenuIn(QWidget* menu, const QPoint& originGlobal) {
     if (!menu || !isSlideMotionOk()) return false;
     QPointer<QWidget> guard(menu);
-    return pourPicture(menu, *menu, menu->geometry(), menuOriginStrip(originGlobal), /*isOpening=*/true,
+    return pourPicture(menu, *menu, menu->geometry(), genie::originStrip(originGlobal), /*isOpening=*/true,
                        [guard] { if (guard) guard->setWindowOpacity(1.0); });
   }
 
   bool pourMenuOut(QWidget* menu, const QPoint& originGlobal) {
     if (!menu || !isSlideMotionOk() || !menu->isVisible()) return false;
-    return pourPicture(menuHost(menu), *menu, menu->geometry(), menuOriginStrip(originGlobal), /*isOpening=*/false);
+    return pourPicture(menuHost(menu), *menu, menu->geometry(), genie::originStrip(originGlobal), /*isOpening=*/false);
   }
 
 }  // namespace stencil::support

@@ -7,8 +7,7 @@ export function wireViewportSync(app) {
   const vp = document.getElementById('canvas-viewport');
   const syncViewport = () => {
     if (!vp || document.body.classList.contains('fullscreen-mode')) return;
-    app.zoomPan.syncViewportHeight();
-    app.zoomPan.syncCoordPanelHeight();
+    app.zoomPan.syncRoom();
   };
   syncViewport();
   // Again after the first paint: before the shell's layout is real the empty editor is

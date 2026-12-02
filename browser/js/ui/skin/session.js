@@ -9,8 +9,11 @@ import { whileIdleHeld } from '../control/state.js';
 import { settleSkinScene } from './scene.js';
 import { storeSkin } from './stored.js';
 import { adoptLook } from './adopt.js';
+import { themeSwap, originOf } from '../motion/surface/themeSwapPlay.js';
 
 export const SKIN_ATTR = 'data-skin';
+// Stamped beside it by a skin whose interface stands still (css/skin/still.css); inert while the skin is lifted.
+export const STILL_ATTR = 'data-skin-still';
 
 // The skin lifted off the page under the CLI stage, which looks the same under every skin.
 let held = null;
@@ -31,6 +34,15 @@ export const releaseSkin = (doc) => {
 const markHex = (v) => normalizeHex(v) || accentHex(v);
 const currentHex = (app) => markHex(app.customAccent || app.accent);
 const isDark = (doc) => doc.documentElement.getAttribute('data-theme') === 'dark';
+// A skin put on or taken off by the user floods the page out of the header mark, its accent and theme riding that one
+// flood. The view is re-measured in the same write, before the flood captures it (user report: the picture hung past the canvas).
+const dressed = (app, doc, apply, flood) => new Promise((done) => {
+  const write = () => {
+    try { apply(); app.zoomPan?.syncRoom(); } finally { done(); }
+  };
+  if (!flood) { write(); return; }
+  themeSwap(write, () => originOf(doc.querySelector?.('.app-logo')));
+});
 const paintFavicon = (app) => {
   if (app.customAccent) applyFaviconHex(app.customAccent); else applyAccentFavicon(app.accent);
 };
@@ -42,9 +54,19 @@ export const activeLook = (doc = document) => looks.get(activeSkin(doc)) ?? null
 export const createSkinSession = (skin) => {
   looks.set(skin.name, skin.look);
   let unwatch = [], giveBack = null;
+  // The flood whose write (the stamp) has not run yet, and the toggles waiting behind it: under a flood the stamp is
+  // written a frame later, and a second `on` that read it as off adopted the skin's own look as the user's.
+  let stamping = null, queued = null;
+  const dress = (app, doc, apply, flood) => {
+    let d = null, written = false;
+    d = dressed(app, doc, () => { written = true; if (stamping === d) stamping = null; apply(); }, flood);
+    if (!written) stamping = d;
+    return d;
+  };
   const active = (doc = document) => activeSkin(doc) === skin.name;
-  const off = (app, doc, store) => {
+  const shed = (app, doc, store) => {
     doc.documentElement.removeAttribute(SKIN_ATTR);
+    doc.documentElement.removeAttribute(STILL_ATTR);
     if (held === skin.name) held = null;
     for (const stop of unwatch) stop();
     unwatch = [];
@@ -54,15 +76,19 @@ export const createSkinSession = (skin) => {
     giveBack = null;
     paintFavicon(app);
     if (store) storeSkin(null);
-    return false;
   };
-  const on = async (app, doc, openScene, entered, store) => {
-    doc.documentElement.setAttribute(SKIN_ATTR, skin.name);
-    if (store) storeSkin(skin.name);
-    giveBack = entered ? adoptLook(app, skin.look) : null;
-    let painted = currentHex(app);
+  const off = async (app, doc, store, flood) => { await dress(app, doc, () => shed(app, doc, store), store && flood); return false; };
+  const on = async (app, doc, openScene, entered, store, flood) => {
+    let painted = null;
     const look = () => ({ hex: painted, dark: isDark(doc) });
-    skin.wear(app, doc, look());
+    await dress(app, doc, () => {
+      doc.documentElement.setAttribute(SKIN_ATTR, skin.name);
+      if (skin.still) doc.documentElement.setAttribute(STILL_ATTR, ''); else doc.documentElement.removeAttribute(STILL_ATTR);
+      if (store) storeSkin(skin.name);
+      giveBack = entered ? adoptLook(app, skin.look) : null;
+      painted = currentHex(app);
+      skin.wear(app, doc, look());
+    }, entered && store && flood);
     unwatch = [
       subscribe(EVENTS.accentChanged, (e) => { painted = markHex(e.detail); skin.repaint(doc, look()); }),
       subscribe(EVENTS.themeChanged, () => { (skin.onTheme ?? skin.repaint)(doc, look()); paintFavicon(app); }),
@@ -79,9 +105,18 @@ export const createSkinSession = (skin) => {
     if (openScene && !app.image) await whileIdleHeld(() => settleSkinScene(app, skin.scene), doc);
     return true;
   };
-  // Resolves to the state left: `scene: false` opens no page, `entered: false` adopts no look (a relaunch), and
-  // `store: false` stores nothing, the look given back included (a tab following another's, whose writes count).
-  const toggle = (app, doc = document, { scene = true, entered = true, store = true } = {}) =>
-    (active(doc) ? Promise.resolve(off(app, doc, store)) : on(app, doc, scene, entered, store));
+  // Resolves to the state left: `scene: false` opens no page, `entered: false` adopts no look (a relaunch),
+  // `store: false` stores nothing, the look given back included (a tab following another's, whose writes count),
+  // and `flood: false` dresses the page without a flood (the skin a switch takes off, under the new one's flood).
+  const flip = (app, doc, { scene = true, entered = true, store = true, flood = true } = {}) =>
+    (active(doc) ? off(app, doc, store, flood) : on(app, doc, scene, entered, store, flood));
+  // A toggle asked while a stamp is pending runs after it, and after any toggle already waiting.
+  const toggle = (app, doc = document, opts = {}) => {
+    const wait = queued ?? stamping;
+    if (!wait) return flip(app, doc, opts);
+    const run = wait.then(() => flip(app, doc, opts));
+    const mine = queued = run.then(() => {}, () => {}).then(() => { if (queued === mine) queued = null; });
+    return run;
+  };
   return { name: skin.name, offToast: skin.offToast, active, toggle };
 };

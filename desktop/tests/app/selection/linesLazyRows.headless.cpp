@@ -1,10 +1,12 @@
 // A long list or line in the selection panel (SelectionPanelLineRow.cpp, SelectionPanelRows.cpp): every
 // row's cells at once, its widgets only for the rows near the screen — made as a scroll brings them in,
 // dropped as it takes them away, or made for a picker's anchor; a short one makes them all, as it always did.
+// Both run newest first: the last line or point heads the list, the first one ends it.
 #include "SelectionPanel.hpp"
 
 #include <QApplication>
 #include <QGraphicsEffect>
+#include <QHeaderView>
 #include <QScrollBar>
 #include <QTabWidget>
 #include <QTableWidget>
@@ -47,6 +49,8 @@ int main(int argc, char** argv) {
   panel.setLines(linesOf(150), {});
   QApplication::processEvents();
   check(withWidgets(table) == 150, "a short list makes every row's widgets");
+  check(table->verticalHeader()->logicalIndex(0) == 149 && table->verticalHeader()->logicalIndex(149) == 0,
+        "newest first: the last line on top, the first at the bottom");
 
   core::Lines lines = linesOf(3000);
   panel.setLines(lines, {});
@@ -62,13 +66,14 @@ int main(int argc, char** argv) {
   check(table->viewport()->height() > 0 && onTab >= shown && onTab < 300
             && table->cellWidget(table->rowAt(table->viewport()->height() - 1), COL_DEL),
         "showing the tab makes the rows it shows, and only those");
+  check(table->rowAt(0) == 2999 && table->cellWidget(2999, COL_DEL), "the newest line heads the list");
 
   table->verticalScrollBar()->setValue(table->verticalScrollBar()->maximum());
   QApplication::processEvents();
-  check(table->cellWidget(2999, COL_DEL) != nullptr, "a scroll to the end makes the rows it shows");
-  check(table->cellWidget(0, COL_DEL) == nullptr && withWidgets(table) < 300,
+  check(table->cellWidget(0, COL_DEL) != nullptr, "a scroll to the end makes the rows it shows, the first line's last");
+  check(table->cellWidget(2999, COL_DEL) == nullptr && withWidgets(table) < 300,
         "…and drops the rows it left, so the widgets stay the rows near the screen");
-  const QWidget* hiddenChip = table->cellWidget(2999, COL_COLOR);   // 2999 % 7 == 3: a hidden line
+  const QWidget* hiddenChip = table->cellWidget(3, COL_COLOR);   // 3 % 7 == 3: a hidden line
   check(hiddenChip && hiddenChip->graphicsEffect(), "a hidden line's row fades as its widgets are made");
   for (int pass = 0; pass < 12; ++pass) {   // back and forth across the list
     auto* bar = table->verticalScrollBar();
@@ -103,16 +108,20 @@ int main(int argc, char** argv) {
   int bins = 0;
   for (int r = 0; r < points->rowCount(); ++r) bins += points->cellWidget(r, POINT_DEL) != nullptr;
   check(points->rowCount() == 20000 && points->item(19999, 0)->text() == "20000", "a long line lists every point");
-  check(bins > 0 && bins < 300, "…with a bin on the rows shown only");
+  check(bins > 0 && bins < 300 && points->rowAt(0) == 19999, "…with a bin on the rows shown only, the newest on top");
   points->verticalScrollBar()->setValue(points->verticalScrollBar()->maximum());
   QApplication::processEvents();
-  check(points->cellWidget(19999, POINT_DEL) != nullptr, "a scroll to the end makes its bins");
+  check(points->cellWidget(0, POINT_DEL) != nullptr, "a scroll to the end makes its bins, the first point's last");
   QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
   bins = 0;
   for (int r = 0; r < points->rowCount(); ++r) bins += points->cellWidget(r, POINT_DEL) != nullptr;
-  check(points->cellWidget(0, POINT_DEL) == nullptr && bins > 0 && bins < 300
+  check(points->cellWidget(19999, POINT_DEL) == nullptr && bins > 0 && bins < 300
             && points->findChildren<QWidget*>("pointDelBtn").size() < 300,
         "…and drops the bins of the rows it left");
+  panel.showLine(nullptr, -1);   // emptied, then a long line again: laid out newest first without a move per row
+  panel.showLine(&line, -1, std::vector<gui::SelectionPanel::PageRow>(line.points.size()));
+  QApplication::processEvents();
+  check(points->rowAt(0) == 19999, "a long line shown again after an empty one heads with its newest point");
   core::Line shortLine;
   for (int i = 0; i < 50; ++i) shortLine.points.push_back({1.0 * i, 1});
   panel.showLine(&shortLine, -1, std::vector<gui::SelectionPanel::PageRow>(50));

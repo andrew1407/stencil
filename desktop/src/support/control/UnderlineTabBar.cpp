@@ -26,6 +26,7 @@ namespace stencil::gui {
                        update();
                      });
     QObject::connect(this, &QTabBar::currentChanged, this, [this](int idx) {
+      relight();
       const QRectF to = underlineRect(idx);
       // First selection, a hidden bar, reduced motion: land.
       if (underline.isNull() || !isVisible() || support::motionReduced()) {
@@ -53,6 +54,7 @@ namespace stencil::gui {
     int w = PAD_X * 2 + fm.horizontalAdvance(tabText(index));
     if (!glyphs.value(index).isEmpty()) w += GLYPH + GAP;
     const int h = PAD_Y * 2 + std::max(fm.height(), int(GLYPH)) + UNDERLINE;
+    if (support::isRetrowave()) return QSize(w + 3 + RW_GAP, h - UNDERLINE + 3 + RW_TOP + RW_BELOW + 1);
     return QSize(w, h);
   }
 
@@ -88,6 +90,7 @@ namespace stencil::gui {
     QPainter p(this);
     if (support::isWebcore()) return paintSkinTabs(p);
     if (support::isAqua()) return paintAquaTabs(p);
+    if (support::isRetrowave()) return paintRetrowaveTabs(p);
     p.setRenderHint(QPainter::Antialiasing, true);
     const QColor muted = palette().color(QPalette::Mid);
     const QColor accent = palette().color(QPalette::Highlight);
@@ -178,7 +181,7 @@ namespace stencil::gui {
     animateHover(hoverIdx, 0.0);
     hoverIdx = lit;
     animateHover(hoverIdx, 1.0);
-    if (lit >= 0) sweep->sweepBand(tabRect(lit)); else sweep->cancel();
+    if (lit >= 0 && !support::isRetrowave()) sweep->sweepBand(tabRect(lit)); else sweep->cancel();   // no glass on a tube
   }
 
   void UnderlineTabBar::animateHover(int i, double to) {
@@ -186,6 +189,7 @@ namespace stencil::gui {
     if (support::motionReduced()) {
       hoverVal[i] = to;
       update();
+      relight();
       return;
     }
     QVariantAnimation*& a = hoverAnims[i];
@@ -197,6 +201,7 @@ namespace stencil::gui {
                        [this, i](const QVariant& v) {
                          hoverVal[i] = v.toDouble();
                          update();
+                         relight();
                        });
     }
     a->stop();

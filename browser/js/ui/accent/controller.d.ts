@@ -20,5 +20,10 @@ export declare class AccentController {
   applyAccent(key: string, originEl?: Element | null, opts?: { persist?: boolean }): string;
   previewAccent(key: string, originEl?: Element | null): void;
   endAccentPreview(originEl?: Element | null): void;
-  setCustomAccent(hex: string, originEl?: Element | null): string | null;
+  /** `flood` false paints in place (a colour picker's pick), never the pour. */
+  setCustomAccent(hex: string, originEl?: Element | null, opts?: { flood?: boolean }): string | null;
+  /** A picker being dragged: its latest colour painted at most every 60 ms, quietly; null when invalid. */
+  dragCustomAccent(hex: string): string | null;
+  /** A drag ended without a commit: the app's own accent painted again; nothing when no drag is open. */
+  endCustomAccentDrag(): void;
 }

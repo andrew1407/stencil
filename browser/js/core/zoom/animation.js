@@ -1,10 +1,13 @@
-import { canvasOrigin } from '../../utils/viewportMetrics.js';
+import { canvasOrigin, canvasViewport } from '../../utils/viewportMetrics.js';
 import { setZoomInputValue } from '../../utils/zoomOverlay.js';
+import MOTION from '../../../../common/config/motion.json' with { type: 'json' };
 
-// The two zooms that move the scroll offset with the scale; `zp` is the ZoomPan.
+// The zooms that move the scroll offset with the scale (centre, fit, focal point); `zp` is the ZoomPan.
 
 // app.renderedScale is the scale actually on screen; app.scale is kept in sync each frame
 // so rapid clicks start from the visual position, not the stale logical target.
+const shownScale = (app) => app.renderedScale ?? app.scale;
+
 export const zoomAroundCenter = (zp, newScale) => {
   const app = zp.app;
   if (!app.image) return;
@@ -14,13 +17,7 @@ export const zoomAroundCenter = (zp, newScale) => {
     return;
   }
   newScale = zp.clampScale(newScale);
-  // Cancel any in-flight animation; start from whatever is on screen NOW.
-  if (app.zoomAnimRaf) {
-    cancelAnimationFrame(app.zoomAnimRaf);
-    app.zoomAnimRaf = null;
-  }
-
-  const scaleStart = (app.renderedScale != null) ? app.renderedScale : app.scale;
+  const scaleStart = shownScale(app);
   const scrollX0 = vp.scrollLeft;
   const scrollY0 = vp.scrollTop;
 
@@ -34,14 +31,23 @@ export const zoomAroundCenter = (zp, newScale) => {
   const scrollX1 = imgCx * newScale - vp.clientWidth / 2 + o1.x;
   const scrollY1 = imgCy * newScale - vp.clientHeight / 2 + o1.y;
 
-  app.canvas.classList.add('zoom-no-transition');
+  tweenZoom(zp, vp, newScale, scrollX1, scrollY1);
+};
 
-  const DURATION = 200;
+// One eased zoom from the scale on screen to `newScale`, the scroll riding to (x1, y1); `done` runs as it lands.
+const tweenZoom = (zp, vp, newScale, scrollX1, scrollY1, { duration = 200, done = null } = {}) => {
+  const app = zp.app;
+  // Any flight in the air is dropped: this one starts from whatever is on screen NOW.
+  if (app.zoomAnimRaf) { cancelAnimationFrame(app.zoomAnimRaf); app.zoomAnimRaf = null; }
+  const scaleStart = shownScale(app);
+  const scrollX0 = vp.scrollLeft;
+  const scrollY0 = vp.scrollTop;
+  app.canvas.classList.add('zoom-no-transition');
   const ease = t => 1 - (1 - t) * (1 - t); // ease-out-quad
 
   const t0 = performance.now();
   const tick = now => {
-    const p = Math.min((now - t0) / DURATION, 1);
+    const p = Math.min((now - t0) / duration, 1);
     const e = ease(p);
 
     // app.scale in sync so hit-tests are correct.
@@ -72,9 +78,22 @@ export const zoomAroundCenter = (zp, newScale) => {
       app.zoomAnimRaf = null;
       app.renderer?.requestRedraw?.();
       if (app.image) zp.persistZoom();
+      done?.();
     }
   };
   app.zoomAnimRaf = requestAnimationFrame(tick);
+};
+
+// Fit to window as the user asks for it: the picture grows or shrinks to its fit (ms, eased) and its view slides
+// home, then lands through fitToWindow, which records the fit. Instant with no viewport or nothing to change.
+export const FIT_ZOOM_MS = MOTION.ui.FIT_ZOOM_MS;
+export const zoomToFit = (zp) => {
+  const app = zp.app;
+  if (!app.image) return;
+  const vp = canvasViewport();
+  const target = zp.fitScale();
+  if (!vp || typeof requestAnimationFrame !== 'function' || Math.abs(shownScale(app) - target) < 1e-4) { zp.fitToWindow(); return; }
+  tweenZoom(zp, vp, target, 0, 0, { duration: FIT_ZOOM_MS, done: () => zp.fitToWindow() });
 };
 
 // Focal zoom: the image-space point (imgX, imgY) stays under its on-screen position.
@@ -86,7 +105,7 @@ export const zoomToImagePoint = (zp, newScale, imgX, imgY) => {
   const vp = document.getElementById('canvas-viewport');
   if (!vp) { zp.setZoom(newScale); return; }
   if (app.zoomAnimRaf) { cancelAnimationFrame(app.zoomAnimRaf); app.zoomAnimRaf = null; }
-  const scaleStart = (app.renderedScale != null) ? app.renderedScale : app.scale;
+  const scaleStart = shownScale(app);
   // On-screen offset of the focal point, through the centring margins.
   const o0 = canvasOrigin();
   const offX = imgX * scaleStart + o0.x - vp.scrollLeft;

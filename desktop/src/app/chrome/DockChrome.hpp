@@ -73,6 +73,7 @@ namespace stencil::gui {
     // A cover for `surface` in the window's own background: what a pouring chat's space shows.
     QWidget* groundCover(QWidget* surface);
     bool pourPanel(bool shouldShow, int full, int ms);
+    QRect panelCard() const;
     bool pourBars(const QList<QToolBar*>& bars, bool shouldShow, int ms);
     void releaseBarsVeils();
     void freezeChatBody(bool isHorizontal);

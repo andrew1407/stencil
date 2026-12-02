@@ -21,6 +21,7 @@ export const webcoreSkin = createSkinSession({
   // Still lines, a still interface and Gray: the user's own once the word is typed (desktop toggleSkin).
   look: WEBCORE.look,
   offToast: OFF_TOAST,
+  still: true,
   favicon: (hex) => pixelIconSvg('logo', 16, hex, skinDark),
   scene: { imageName: IMAGE_NAME, projectName: PROJECT_NAME, image: WEBCORE.image, wordLines,
     blob: () => paintedBlob(WEBCORE.image, paintWebcoreImage, 'webcore') },

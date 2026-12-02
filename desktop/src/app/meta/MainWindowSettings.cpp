@@ -170,7 +170,7 @@ namespace stencil::gui {
       tools.allowFormulas->setChecked(s.allowFormulas);
       tools.formulaX->setText(s.formulaX);
       tools.formulaY->setText(s.formulaY);
-      revealControls(tools.formulaGroup, s.allowFormulas);
+      revealControls(tools.formulaGroup, s.allowFormulas, true, tools.allowFormulas);
       tools.formulaError->setVisible(false);
       if (acts.allowFormulas) {
         QSignalBlocker baf(acts.allowFormulas);

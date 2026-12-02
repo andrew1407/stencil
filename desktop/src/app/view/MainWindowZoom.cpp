@@ -2,15 +2,16 @@
 #include "CanvasWidget.hpp"
 #include "zoomPan.hpp"
 #include "pageFitCore.hpp"
+#include "controlReveal.hpp"
+#include "WrapRow.hpp"
 
 #include <QScrollBar>
 #include <QSignalBlocker>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QLabel>
 #include <QScrollArea>
 #include <QTimer>
-#include <algorithm>
-#include <cmath>
 
 // Zoom, fit and the cursor-anchored zoom; the page size and units the pointer readout converts
 // with, and the readout's idle line.
@@ -34,15 +35,15 @@ namespace stencil::gui {
 
   void MainWindow::fitToWindow() {
     if (!canvas->hasImage()) return;
+    // The room the toolbar leaves once its opening groups land, laid out now (browser zoom/pan.js fitScale over
+    // settledContentHeight): fitted to the old height, the picture hung past the frame as the row wrapped.
+    holdRevealedRow(wrapRowIn(findChild<QToolBar*>(QStringLiteral("mainToolbar"))));
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
     setZoom(parts.view.fitScale());
+    parts.view.fitShown = canvas->getScale();
     // A first picture reflows the toolbar after its load fits it (browser zoom/pan.js fitToWindow):
     // the room is read again once that lands, and the fit follows it while nothing else moved the zoom.
-    const double applied = canvas->getScale();
-    QTimer::singleShot(0, this, [this, applied] {
-      if (!canvas->hasImage() || canvas->getScale() != applied) return;
-      const double fit = core::clampScale(parts.view.fitScale());
-      if (std::abs(fit - applied) > 1e-6) setZoom(fit, true, /*reveal=*/false);
-    });
+    QTimer::singleShot(0, this, [this] { parts.view.followFit(); });
   }
 
   // Keeps the image pixel under the cursor fixed; mirrors zoom/pan.js zoomToward via

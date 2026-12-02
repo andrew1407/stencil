@@ -4,6 +4,7 @@
 #include "iconSet.hpp"
 #include "modalReveal.hpp"   // support::motionReduced()
 #include "ShimmerOverlay.hpp"   // the app-wide hover sweep, per tab
+#include "../retrowave/tabs/partLights.hpp"
 
 #include <QEasingCurve>
 #include <QHash>
@@ -20,7 +21,7 @@ namespace stencil::gui {
 
   class PaintedIconMotion;
 
-  class UnderlineTabBar : public QTabBar {
+  class UnderlineTabBar : public QTabBar, public support::RwLitParts {
    public:
     // Browser .oi-tab: padding 8px 16px, 14px glyphs (15 at Qt's optical size), 6px gap, 2px underline.
     static constexpr int PAD_X = 16;
@@ -30,10 +31,17 @@ namespace stencil::gui {
     static constexpr int UNDERLINE = 2;
     static constexpr int HOVER_MS = 150;
     static constexpr int SLIDE_MS = 220;
+    // Retrowave (tiles.css .oi-tabs / .oi-tab): each tab a 1.5px tube 8px apart, the row 10px over its rule, and room
+    // above the tubes for the open one's light.
+    static constexpr int RW_GAP = 8;
+    static constexpr int RW_BELOW = 10;
+    static constexpr int RW_TOP = 8;
 
     explicit UnderlineTabBar(QWidget* parent = nullptr);
 
     void setTabGlyph(int i, const QString& name);
+    // Retrowave's open and hovered tabs, each one's tube box: their light is painted by the strip's host.
+    QVector<support::RwPartLight> rwPartLights() const override;
 
    protected:
     QSize tabSizeHint(int index) const override;
@@ -52,6 +60,9 @@ namespace stencil::gui {
 
     void paintSkinTabs(QPainter& p);
     void paintAquaTabs(QPainter& p);
+    void paintRetrowaveTabs(QPainter& p);
+    QRect rwBox(int i) const;
+    void relight();   // the host repaints the light round the strip
 
     static QColor mix(const QColor& a, const QColor& b, double u);
     // A greyed tab's words and glyph, no face behind them (browser .oi-tab:disabled: the muted text at

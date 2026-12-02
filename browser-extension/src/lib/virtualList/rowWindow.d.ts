@@ -29,6 +29,8 @@ export interface RowWindowOptions {
   threshold?: number;
   /** True while a row must stay put (e.g. mid-drag): scrolling renders nothing until it is false. */
   isHeld?: () => boolean;
+  /** Lists row count - 1 on top; `build`, `reveal` and `rendered` take row indices either way. */
+  newestFirst?: boolean;
 }
 
 export declare class RowWindow {

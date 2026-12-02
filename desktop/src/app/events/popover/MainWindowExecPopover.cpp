@@ -2,6 +2,7 @@
 // while its own event loop runs, the close flight back to whatever opened it, and the dismissal.
 #include "MainWindow.hpp"
 #include "popoverFlight.hpp"
+#include "popoverHalo.hpp"
 #include "../../../support/motion/DisintegrateOverlay.hpp"   // the canvas scatters when cleared
 #include "mainWindowShellParts.hpp"
 #include "LogoHoverFx.hpp"
@@ -110,6 +111,7 @@ namespace stencil::gui {
         popoverEntrance(this, overlay, fx, shot, fromBox, box, POPOVER_OPEN_MS);
       }
     }
+    installPopoverHalo(overlay);
     pop.active = &dlg;
     pop.openAnchor = anchor;
     pop.overlay = overlay;

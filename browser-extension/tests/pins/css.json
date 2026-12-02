@@ -24,7 +24,10 @@
    "src/lib/webcore/windows.css",
    "src/lib/aqua/tokens.css",
    "src/lib/aqua/chrome.css",
-   "src/lib/aqua/windows.css"
+   "src/lib/aqua/windows.css",
+   "src/lib/retrowave/tokens.css",
+   "src/lib/retrowave/chrome.css",
+   "src/lib/retrowave/windows.css"
   ],
   "src/devtools/panel.html": [
    "src/lib/theme/palette.css",
@@ -56,7 +59,10 @@
    "src/lib/webcore/windows.css",
    "src/lib/aqua/tokens.css",
    "src/lib/aqua/chrome.css",
-   "src/lib/aqua/windows.css"
+   "src/lib/aqua/windows.css",
+   "src/lib/retrowave/tokens.css",
+   "src/lib/retrowave/chrome.css",
+   "src/lib/retrowave/windows.css"
   ],
   "src/options/options.html": [
    "src/lib/theme/palette.css",
@@ -83,7 +89,10 @@
    "src/lib/webcore/windows.css",
    "src/lib/aqua/tokens.css",
    "src/lib/aqua/chrome.css",
-   "src/lib/aqua/windows.css"
+   "src/lib/aqua/windows.css",
+   "src/lib/retrowave/tokens.css",
+   "src/lib/retrowave/chrome.css",
+   "src/lib/retrowave/windows.css"
   ],
   "src/popup/popup.html": [
    "src/lib/theme/palette.css",
@@ -114,7 +123,10 @@
    "src/lib/webcore/windows.css",
    "src/lib/aqua/tokens.css",
    "src/lib/aqua/chrome.css",
-   "src/lib/aqua/windows.css"
+   "src/lib/aqua/windows.css",
+   "src/lib/retrowave/tokens.css",
+   "src/lib/retrowave/chrome.css",
+   "src/lib/retrowave/windows.css"
   ],
   "src/sidepanel/sidepanel.html": [
    "src/lib/theme/palette.css",
@@ -146,7 +158,10 @@
    "src/lib/webcore/windows.css",
    "src/lib/aqua/tokens.css",
    "src/lib/aqua/chrome.css",
-   "src/lib/aqua/windows.css"
+   "src/lib/aqua/windows.css",
+   "src/lib/retrowave/tokens.css",
+   "src/lib/retrowave/chrome.css",
+   "src/lib/retrowave/windows.css"
   ]
  },
  "sheets": {
@@ -3059,6 +3074,499 @@
     "|:root[data-skin=\"aqua\"] #sec-assistant .chat-retry",
     "|:where(:root[data-skin=\"aqua\"]) .accent-dd-trigger",
     "|:root[data-skin=\"aqua\"] :is(select, .page-select, .dialog-select, .accent-dd-trigger)"
+   ]
+  },
+  "src/lib/retrowave/chrome.css": {
+   "rules": {
+    "|:root[data-skin=\"retrowave\"] *": {
+     "scrollbar-width": "auto",
+     "scrollbar-color": "auto"
+    },
+    "|:root[data-skin=\"retrowave\"] *::-webkit-scrollbar": {
+     "width": "10px",
+     "height": "10px"
+    },
+    "|:root[data-skin=\"retrowave\"] *::-webkit-scrollbar-corner, :root[data-skin=\"retrowave\"] *::-webkit-scrollbar-track": {
+     "background": "var(--rw-deep)"
+    },
+    "|:root[data-skin=\"retrowave\"] *::-webkit-scrollbar-thumb": {
+     "background": "var(--rw-edge)",
+     "border-radius": "999px",
+     "box-shadow": "inset 0 0 0 1px var(--rw-a), 0 0 8px var(--rw-haze)"
+    },
+    "|:root[data-skin=\"retrowave\"] *::-webkit-scrollbar-thumb:hover": {
+     "background": "var(--rw-a)"
+    },
+    "|:root[data-skin=\"retrowave\"] .chat-composer:focus-within, :root[data-skin=\"retrowave\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea):focus": {
+     "outline": "none",
+     "border-color": "var(--rw-c)",
+     "box-shadow": "0 0 0 1px var(--rw-c), 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c)"
+    },
+    "|:root[data-skin=\"retrowave\"] .chk:not(:has(> input:checked))": {
+     "color": "var(--rw-ink)"
+    },
+    "|:root[data-skin=\"retrowave\"] .logo-wrap .logo": {
+     "filter": "none",
+     "transition": "transform 0.2s ease-out, filter 0.2s ease-out"
+    },
+    "|:root[data-skin=\"retrowave\"] .logo-wrap::before": {
+     "content": "none"
+    },
+    "|:root[data-skin=\"retrowave\"] .logo-wrap:hover .logo": {
+     "animation": "none !important",
+     "transform": "scale(1.1)",
+     "filter": "drop-shadow(0 0 2px var(--rw-core)) drop-shadow(0 0 7px var(--rw-a)) drop-shadow(0 0 16px var(--rw-a))"
+    },
+    "|:root[data-skin=\"retrowave\"] .logo-wrap:hover svg.logo > rect:last-child": {
+     "stroke": "color-mix(in srgb, var(--rw-a) 45%, var(--rw-core))",
+     "stroke-width": "2.4"
+    },
+    "|:root[data-skin=\"retrowave\"] .rw-flicker:is(button, .icon-btn, .mini, .btn-icon-text) .ic": {
+     "opacity": "calc(0.5 + 0.5 * var(--rw-on))"
+    },
+    "|:root[data-skin=\"retrowave\"] ::selection": {
+     "background": "var(--rw-b)",
+     "color": "#ffffff"
+    },
+    "|:root[data-skin=\"retrowave\"] :focus-visible": {
+     "outline": "none",
+     "box-shadow": "0 0 0 1px var(--rw-c), 0 0 12px var(--rw-c) !important"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(.btn, .btn-icon-text, .chk, select, .page-select, .dialog-select, .accent-dd-trigger, .confirm-btn, .chat-config-cta, .chat-suggest)": {
+     "color": "var(--rw-ink)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is([aria-disabled=\"true\"], .is-disabled), :root[data-skin=\"retrowave\"] :is(button, select, input, textarea, .icon-btn, .mini, .chk):disabled": {
+     "--rw-c": "color-mix(in srgb, var(--rw-muted) 55%, transparent)",
+     "background": "transparent",
+     "box-shadow": "none",
+     "text-shadow": "none",
+     "opacity": "0.75"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(button, .icon-btn, .mini):disabled .ic": {
+     "filter": "none"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(button, .icon-btn, .mini, .btn, .btn-icon-text, select) .ic": {
+     "color": "var(--rw-c)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(button, .icon-btn, .mini, .btn, .zbtn, .more-btn, .pin-btn, .pin-clear, .confirm-btn, .chat-send, .chat-retry, .chat-config-cta, .chat-suggest, .chat-ask-submit, .chat-jump-btn, .chat-clear, .msg-menu-btn, .x-dismiss, .chk, select, .page-select, .dialog-select, .accent-dd-trigger):not(:where(.accent-dd-opt, .action-menu button, .chat-more-item, .chip-x, .accent-swatch))": {
+     "background": "var(--rw-tile)",
+     "color": "var(--rw-c)",
+     "border": "1.5px solid color-mix(in srgb, var(--rw-c) calc(40% + 60% * var(--rw-on)), transparent) !important",
+     "border-radius": "8px",
+     "box-shadow": "0 0 calc(8px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) calc(75% * var(--rw-on)), transparent), inset 0 0 calc(9px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) calc(30% * var(--rw-on)), transparent)",
+     "text-shadow": "0 0 calc(6px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) calc(65% * var(--rw-on)), transparent)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(button, .icon-btn, .mini, .btn-icon-text):hover:not(:disabled) .ic": {
+     "filter": "drop-shadow(0 0 2px var(--rw-core)) drop-shadow(0 0 calc(7px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c))"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(button, select, .icon-btn, .mini, .btn, .btn-icon-text, .zbtn, .more-btn, .pin-btn, .pin-clear, .confirm-btn, .chat-send, .chat-suggest, .chat-clear, .chat-jump-btn, .msg-menu-btn, .x-dismiss, .chk, .accent-dd-trigger, .row, .ed-row, .src-row, .pin-row):hover:not(:disabled):not(:where(.accent-dd-opt, .action-menu button, .chat-more-item, .chip-x, .accent-swatch))": {
+     "background": "color-mix(in srgb, var(--rw-c) 18%, var(--rw-tile))",
+     "border-color": "var(--rw-c) !important",
+     "box-shadow": "0 0 0 1px var(--rw-c), 0 0 calc(12px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c), 0 0 calc(30px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) 50%, transparent), inset 0 0 12px color-mix(in srgb, var(--rw-c) 35%, transparent) !important"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(button.active, .more-btn.active, .pin-btn.active, .seg button.active, .chk:has(> input:checked))": {
+     "background": "color-mix(in srgb, var(--rw-c) 26%, var(--rw-tile))",
+     "color": "var(--rw-ink)",
+     "box-shadow": "0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c), inset 0 0 12px color-mix(in srgb, var(--rw-c) 40%, transparent)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(button.danger, .pin-btn.danger, .pin-clear, .confirm-btn.danger):not(:disabled)": {
+     "--rw-c": "var(--danger)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(button.primary, .btn.primary, .dialog-actions button.primary, .chat-send, button[type=\"submit\"]):not(:disabled)": {
+     "background": "color-mix(in srgb, var(--rw-c) 30%, var(--rw-tile))",
+     "color": "var(--rw-ink)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea):hover": {
+     "border-color": "var(--rw-c)",
+     "box-shadow": "0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) 50%, transparent)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(input[type=\"checkbox\"], input[type=\"radio\"], input[type=\"range\"])": {
+     "accent-color": "var(--rw-c)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(textarea, .search, .num, .accent-dd-search, .pin-kw-input), :root[data-skin=\"retrowave\"] input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"color\"]):not([type=\"range\"])": {
+     "background": "var(--rw-deep)",
+     "color": "var(--rw-ink)",
+     "border": "1.5px solid color-mix(in srgb, var(--rw-c) calc(30% + 40% * var(--rw-on)), transparent)",
+     "border-radius": "7px"
+    },
+    "|:root[data-skin=\"retrowave\"] a": {
+     "color": "var(--rw-d)",
+     "text-shadow": "0 0 6px color-mix(in srgb, var(--rw-d) 45%, transparent)"
+    },
+    "|:root[data-skin=\"retrowave\"] input[type=\"color\"]": {
+     "border": "1.5px solid var(--rw-c)",
+     "border-radius": "6px",
+     "background": "var(--rw-tile)"
+    },
+    "|:root[data-skin=\"retrowave\"] svg.logo > rect:last-child": {
+     "transition": "stroke 0.2s ease-out, stroke-width 0.2s ease-out"
+    },
+    "|:root[data-skin=\"retrowave\"], :root[data-skin=\"retrowave\"] body": {
+     "background-color": "var(--rw-night)",
+     "background-image": "repeating-linear-gradient(90deg, var(--rw-grid) 0 1px, transparent 1px 48px), repeating-linear-gradient(0deg, var(--rw-grid) 0 1px, transparent 1px 48px), var(--rw-sky)",
+     "color": "var(--rw-ink)"
+    },
+    "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] .rw-neon > g:first-child": {
+     "stroke": "var(--rw-ink-line)",
+     "stroke-width": "3.6",
+     "opacity": "0.9"
+    },
+    "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] :is(button, .icon-btn, .mini, .btn-icon-text, select) .ic": {
+     "filter": "none"
+    }
+   },
+   "order": [
+    "|:root[data-skin=\"retrowave\"], :root[data-skin=\"retrowave\"] body",
+    "|:root[data-skin=\"retrowave\"] ::selection",
+    "|:root[data-skin=\"retrowave\"] a",
+    "|:root[data-skin=\"retrowave\"] :focus-visible",
+    "|:root[data-skin=\"retrowave\"] :is(button, .icon-btn, .mini, .btn, .zbtn, .more-btn, .pin-btn, .pin-clear, .confirm-btn, .chat-send, .chat-retry, .chat-config-cta, .chat-suggest, .chat-ask-submit, .chat-jump-btn, .chat-clear, .msg-menu-btn, .x-dismiss, .chk, select, .page-select, .dialog-select, .accent-dd-trigger):not(:where(.accent-dd-opt, .action-menu button, .chat-more-item, .chip-x, .accent-swatch))",
+    "|:root[data-skin=\"retrowave\"] :is(.btn, .btn-icon-text, .chk, select, .page-select, .dialog-select, .accent-dd-trigger, .confirm-btn, .chat-config-cta, .chat-suggest)",
+    "|:root[data-skin=\"retrowave\"] :is(button, .icon-btn, .mini, .btn, .btn-icon-text, select) .ic",
+    "|:root[data-skin=\"retrowave\"] .chk:not(:has(> input:checked))",
+    "|:root[data-skin=\"retrowave\"] .rw-flicker:is(button, .icon-btn, .mini, .btn-icon-text) .ic",
+    "|:root[data-skin=\"retrowave\"] :is(button.active, .more-btn.active, .pin-btn.active, .seg button.active, .chk:has(> input:checked))",
+    "|:root[data-skin=\"retrowave\"] :is(button.danger, .pin-btn.danger, .pin-clear, .confirm-btn.danger):not(:disabled)",
+    "|:root[data-skin=\"retrowave\"] :is(button.primary, .btn.primary, .dialog-actions button.primary, .chat-send, button[type=\"submit\"]):not(:disabled)",
+    "|:root[data-skin=\"retrowave\"] :is([aria-disabled=\"true\"], .is-disabled), :root[data-skin=\"retrowave\"] :is(button, select, input, textarea, .icon-btn, .mini, .chk):disabled",
+    "|:root[data-skin=\"retrowave\"] :is(button, .icon-btn, .mini):disabled .ic",
+    "|:root[data-skin=\"retrowave\"] :is(button, select, .icon-btn, .mini, .btn, .btn-icon-text, .zbtn, .more-btn, .pin-btn, .pin-clear, .confirm-btn, .chat-send, .chat-suggest, .chat-clear, .chat-jump-btn, .msg-menu-btn, .x-dismiss, .chk, .accent-dd-trigger, .row, .ed-row, .src-row, .pin-row):hover:not(:disabled):not(:where(.accent-dd-opt, .action-menu button, .chat-more-item, .chip-x, .accent-swatch))",
+    "|:root[data-skin=\"retrowave\"] :is(button, .icon-btn, .mini, .btn-icon-text):hover:not(:disabled) .ic",
+    "|:root[data-skin=\"retrowave\"] :is(textarea, .search, .num, .accent-dd-search, .pin-kw-input), :root[data-skin=\"retrowave\"] input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"color\"]):not([type=\"range\"])",
+    "|:root[data-skin=\"retrowave\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea):hover",
+    "|:root[data-skin=\"retrowave\"] .chat-composer:focus-within, :root[data-skin=\"retrowave\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea):focus",
+    "|:root[data-skin=\"retrowave\"] :is(input[type=\"checkbox\"], input[type=\"radio\"], input[type=\"range\"])",
+    "|:root[data-skin=\"retrowave\"] input[type=\"color\"]",
+    "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] .rw-neon > g:first-child",
+    "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] :is(button, .icon-btn, .mini, .btn-icon-text, select) .ic",
+    "|:root[data-skin=\"retrowave\"] .logo-wrap::before",
+    "|:root[data-skin=\"retrowave\"] .logo-wrap .logo",
+    "|:root[data-skin=\"retrowave\"] .logo-wrap:hover .logo",
+    "|:root[data-skin=\"retrowave\"] svg.logo > rect:last-child",
+    "|:root[data-skin=\"retrowave\"] .logo-wrap:hover svg.logo > rect:last-child",
+    "|:root[data-skin=\"retrowave\"] *",
+    "|:root[data-skin=\"retrowave\"] *::-webkit-scrollbar",
+    "|:root[data-skin=\"retrowave\"] *::-webkit-scrollbar-corner, :root[data-skin=\"retrowave\"] *::-webkit-scrollbar-track",
+    "|:root[data-skin=\"retrowave\"] *::-webkit-scrollbar-thumb",
+    "|:root[data-skin=\"retrowave\"] *::-webkit-scrollbar-thumb:hover"
+   ]
+  },
+  "src/lib/retrowave/tokens.css": {
+   "rules": {
+    "@keyframes rwFlickerFade|0%, 100%": {
+     "--rw-on": "1"
+    },
+    "@keyframes rwFlickerFade|18%": {
+     "--rw-on": "1.25"
+    },
+    "@keyframes rwFlickerFade|50%": {
+     "--rw-on": "0.1"
+    },
+    "@keyframes rwFlickerFade|80%": {
+     "--rw-on": "1.4"
+    },
+    "@keyframes rwFlickerStutter|0%, 100%": {
+     "--rw-on": "1"
+    },
+    "@keyframes rwFlickerStutter|16%": {
+     "--rw-on": "0.35"
+    },
+    "@keyframes rwFlickerStutter|34%": {
+     "--rw-on": "1.3"
+    },
+    "@keyframes rwFlickerStutter|52%": {
+     "--rw-on": "0.2"
+    },
+    "@keyframes rwFlickerStutter|72%": {
+     "--rw-on": "1.2"
+    },
+    "@keyframes rwFlickerStutter|88%": {
+     "--rw-on": "0.7"
+    },
+    "@keyframes rwFlicker|0%, 100%": {
+     "--rw-on": "1"
+    },
+    "@keyframes rwFlicker|22%": {
+     "--rw-on": "0.25"
+    },
+    "@keyframes rwFlicker|48%": {
+     "--rw-on": "1.35"
+    },
+    "@keyframes rwFlicker|74%": {
+     "--rw-on": "0.45"
+    },
+    "|:root[data-skin=\"retrowave\"]": {
+     "--rw-a": "oklch(from var(--accent) clamp(calc(0.86 - min(c, 0.18)), l, calc(0.96 - min(c, 0.2))) max(c * 1.3, min(c * 3, 0.22) * clamp(0, (l - 0.1) * 3, 1)) h)",
+     "--rw-b": "oklch(from var(--accent) clamp(0.6, l, 0.7) max(c * 1.35, min(c * 3, 0.24) * clamp(0, (l - 0.1) * 3, 1), 0.15 * (1 - min(c / 0.04, 1))) calc(h + 265 * (1 - min(c / 0.04, 1))))",
+     "--rw-d": "oklch(from var(--accent) max(l, 0.85) max(c, 0.09 * (1 - min(c / 0.04, 1))) calc(h + 215 * (1 - min(c / 0.04, 1))))",
+     "--rw-c": "var(--rw-a)",
+     "--rw-core": "#ffffff",
+     "--rw-night": "#0a0220",
+     "--rw-deep": "#120632",
+     "--rw-panel": "#160838",
+     "--rw-raise": "#22104f",
+     "--rw-edge": "color-mix(in srgb, var(--rw-a) 35%, #2a1660)",
+     "--rw-ink": "#f4ecff",
+     "--rw-muted": "#a996cf",
+     "--rw-tile": "color-mix(in srgb, #0b0326 88%, var(--rw-a))",
+     "--rw-glow-base": "1",
+     "--rw-glow-k": "var(--rw-glow-base)",
+     "--rw-haze": "color-mix(in srgb, var(--rw-a) 60%, transparent)",
+     "--rw-text-glow": "0 0 6px var(--rw-haze)",
+     "--rw-grid": "color-mix(in srgb, var(--rw-a) 14%, transparent)",
+     "--rw-sky": "linear-gradient(180deg, #07011a 0%, color-mix(in srgb, #12042e 85%, var(--rw-a)) 50%, color-mix(in srgb, #1c0838 70%, var(--rw-a)) 100%)",
+     "color-scheme": "dark",
+     "--accent-2": "var(--rw-b)",
+     "--bg": "var(--rw-night)",
+     "--panel": "var(--rw-panel)",
+     "--panel-2": "var(--rw-deep)",
+     "--line": "var(--rw-edge)",
+     "--text": "var(--rw-ink)",
+     "--muted": "var(--rw-muted)",
+     "--btn-ink": "var(--rw-ink)",
+     "--dust-ink": "var(--rw-ink)",
+     "--dust-accent": "var(--rw-b)",
+     "--dust-accent-alt": "var(--rw-d)",
+     "--yellow": "var(--rw-d)",
+     "--danger": "#ff3b6b",
+     "--ok": "#3dffb0",
+     "--check-a": "var(--rw-deep)",
+     "--check-b": "var(--rw-panel)",
+     "--sb-thumb": "var(--rw-edge)",
+     "--sb-thumb-hover": "var(--rw-a)",
+     "--sb-thumb-active": "var(--rw-b)",
+     "--drag-accent": "var(--rw-a)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(.rw-flicker, .rw-flicker:is(button, .icon-btn, .mini, .btn-icon-text) .ic, .rw-flicker :is(.dialog-title, header h1, .brand h1))": {
+     "animation": "var(--rw-flicker-name, rwFlicker) var(--rw-flicker-ms, 700ms) ease-in-out",
+     "--rw-surge": "max(1, var(--rw-on))"
+    },
+    "|:root[data-skin=\"retrowave\"][data-theme=\"light\"]": {
+     "--rw-a": "oklch(from var(--accent) clamp(0.3, l, calc(0.5 + min(c, 0.08))) max(c * 1.3, min(c * 3, 0.22)) h)",
+     "--rw-b": "oklch(from var(--accent) clamp(0.36, l, 0.5) max(c * 1.3, min(c * 3, 0.24), 0.14 * (1 - min(c / 0.04, 1))) calc(h + 265 * (1 - min(c / 0.04, 1))))",
+     "--rw-d": "oklch(from var(--accent) clamp(0.46, l, 0.66) max(c, 0.1 * (1 - min(c / 0.04, 1))) calc(h + 215 * (1 - min(c / 0.04, 1))))",
+     "--rw-ink-line": "oklch(from var(--accent) 0.26 0.1 h)",
+     "--rw-core": "#ffffff",
+     "--rw-night": "#f3eefd",
+     "--rw-deep": "#ffffff",
+     "--rw-panel": "#faf7ff",
+     "--rw-raise": "#ece4fb",
+     "--rw-edge": "color-mix(in srgb, var(--rw-a) 35%, #d9cdf0)",
+     "--rw-ink": "#24123f",
+     "--rw-muted": "#6d5c8c",
+     "--rw-tile": "color-mix(in srgb, #ffffff 92%, var(--rw-a))",
+     "--rw-glow-base": "0.55",
+     "--rw-haze": "color-mix(in srgb, var(--rw-a) 30%, transparent)",
+     "--rw-grid": "color-mix(in srgb, var(--rw-a) 12%, transparent)",
+     "--rw-sky": "linear-gradient(180deg, #fbf8ff 0%, #f4eefe 55%, color-mix(in srgb, #ffffff 84%, var(--rw-a)) 100%)",
+     "color-scheme": "light",
+     "--ok": "#12a86e"
+    },
+    "|@property --rw-a": {
+     "syntax": "'<color>'",
+     "inherits": "true",
+     "initial-value": "transparent"
+    },
+    "|@property --rw-b": {
+     "syntax": "'<color>'",
+     "inherits": "true",
+     "initial-value": "transparent"
+    },
+    "|@property --rw-d": {
+     "syntax": "'<color>'",
+     "inherits": "true",
+     "initial-value": "transparent"
+    },
+    "|@property --rw-glow-k": {
+     "syntax": "'<number>'",
+     "inherits": "true",
+     "initial-value": "1"
+    },
+    "|@property --rw-ink-line": {
+     "syntax": "'<color>'",
+     "inherits": "true",
+     "initial-value": "transparent"
+    },
+    "|@property --rw-on": {
+     "syntax": "'<number>'",
+     "inherits": "false",
+     "initial-value": "1"
+    },
+    "|@property --rw-surge": {
+     "syntax": "'<number>'",
+     "inherits": "false",
+     "initial-value": "1"
+    }
+   },
+   "order": [
+    "|@property --rw-on",
+    "|@property --rw-glow-k",
+    "|@property --rw-surge",
+    "|@property --rw-a",
+    "|@property --rw-b",
+    "|@property --rw-d",
+    "|@property --rw-ink-line",
+    "@keyframes rwFlicker|0%, 100%",
+    "@keyframes rwFlicker|22%",
+    "@keyframes rwFlicker|48%",
+    "@keyframes rwFlicker|74%",
+    "@keyframes rwFlickerFade|0%, 100%",
+    "@keyframes rwFlickerFade|18%",
+    "@keyframes rwFlickerFade|50%",
+    "@keyframes rwFlickerFade|80%",
+    "@keyframes rwFlickerStutter|0%, 100%",
+    "@keyframes rwFlickerStutter|16%",
+    "@keyframes rwFlickerStutter|34%",
+    "@keyframes rwFlickerStutter|52%",
+    "@keyframes rwFlickerStutter|72%",
+    "@keyframes rwFlickerStutter|88%",
+    "|:root[data-skin=\"retrowave\"] :is(.rw-flicker, .rw-flicker:is(button, .icon-btn, .mini, .btn-icon-text) .ic, .rw-flicker :is(.dialog-title, header h1, .brand h1))",
+    "|:root[data-skin=\"retrowave\"]",
+    "|:root[data-skin=\"retrowave\"][data-theme=\"light\"]"
+   ]
+  },
+  "src/lib/retrowave/windows.css": {
+   "rules": {
+    "|:root[data-skin=\"retrowave\"] .action-menu .sep": {
+     "background": "color-mix(in srgb, var(--rw-a) 45%, transparent)",
+     "box-shadow": "0 0 6px var(--rw-haze)"
+    },
+    "|:root[data-skin=\"retrowave\"] .dialog-title": {
+     "color": "var(--rw-ink)",
+     "border-bottom": "1px solid color-mix(in srgb, var(--rw-a) calc(25% + 30% * var(--rw-on)), transparent)",
+     "text-shadow": "0 0 4px var(--rw-a), 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-a)",
+     "letter-spacing": "0.04em",
+     "opacity": "calc(0.45 + 0.55 * var(--rw-on))"
+    },
+    "|:root[data-skin=\"retrowave\"] .list.drag-over": {
+     "background": "color-mix(in srgb, var(--rw-a) 14%, var(--rw-night))"
+    },
+    "|:root[data-skin=\"retrowave\"] .notify-toast .notify-icon": {
+     "color": "var(--rw-a)"
+    },
+    "|:root[data-skin=\"retrowave\"] .seg": {
+     "gap": "6px"
+    },
+    "|:root[data-skin=\"retrowave\"] .tip-key": {
+     "background": "var(--rw-tile)",
+     "color": "var(--rw-d)",
+     "border": "1px solid var(--rw-a)"
+    },
+    "|:root[data-skin=\"retrowave\"] .toast-glow": {
+     "display": "none"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(.accent-dd-opt, .action-menu button, .action-menu .drag-item, .chat-more-item)": {
+     "background": "transparent",
+     "border": "0 !important",
+     "box-shadow": "none",
+     "color": "var(--rw-ink)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(.accent-dd-opt, .action-menu button, .chat-more-item):hover .ic": {
+     "filter": "drop-shadow(0 0 2px var(--rw-core)) drop-shadow(0 0 calc(6px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c))"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(.accent-dd-opt:hover, .accent-dd-opt.dd-hover, .action-menu button:hover, .action-menu .drag-item:hover, .action-menu .drag-item.over, .action-menu .submenu:hover > .submenu-head, .chat-more-item:hover:not(:disabled))": {
+     "--rw-c": "var(--rw-a)",
+     "background": "color-mix(in srgb, var(--rw-c) 20%, transparent) !important",
+     "box-shadow": "inset 0 0 0 1px var(--rw-c), inset 0 0 12px color-mix(in srgb, var(--rw-c) 45%, transparent) !important",
+     "color": "var(--rw-ink)",
+     "text-shadow": "0 0 3px var(--rw-c), 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(.action-menu button.danger, .chat-more-item.danger):hover": {
+     "--rw-c": "var(--danger)",
+     "color": "#ffd6e0"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(.badge, .pin-kw, .pin-kind, #sec-assistant .chip)": {
+     "background": "color-mix(in srgb, var(--rw-a) 18%, var(--rw-tile))",
+     "color": "var(--rw-ink)",
+     "border": "1px solid var(--rw-a)",
+     "box-shadow": "0 0 calc(6px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-haze)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(.dialog, .confirm-box, #section-peek, .card)": {
+     "border-top-color": "color-mix(in srgb, var(--rw-b) calc(35% + 65% * var(--rw-on)), transparent) !important",
+     "background-image": "linear-gradient(180deg, color-mix(in srgb, var(--rw-a) 12%, transparent), transparent 140px)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(.dialog, .confirm-box, #section-peek, .panel, .card, .accent-dd-menu, .action-menu, .action-menu .flyout, .chat-more-menu, #app-tooltip, .chat-status-tip, .notify-toast)": {
+     "border": "1.5px solid color-mix(in srgb, var(--rw-a) calc(35% + 65% * var(--rw-on)), transparent) !important",
+     "background-color": "var(--rw-panel)",
+     "color": "var(--rw-ink)",
+     "box-shadow": "0 0 0 1px color-mix(in srgb, var(--rw-core) calc(30% * var(--rw-on)), transparent), 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(100% * var(--rw-on)), transparent), 0 0 calc(32px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(55% * var(--rw-on)), transparent), inset 0 0 calc(18px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(22% * var(--rw-on)), transparent), 0 10px 30px rgba(5, 0, 20, 0.7) !important"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(.dialog-back:not(.dialog-popover), .confirm-overlay)": {
+     "background": "color-mix(in srgb, var(--rw-night) 55%, transparent)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(.dlbl, label.f, .lbl, .peek-title, .action-menu .label)": {
+     "color": "color-mix(in srgb, var(--rw-a) calc(55% + 45% * var(--rw-on)), transparent)",
+     "text-shadow": "0 0 calc(8px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(70% * var(--rw-on)), transparent)",
+     "letter-spacing": "0.08em"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(.ed-row.current, .src-row.picked, .row.list-hl)": {
+     "background": "color-mix(in srgb, var(--rw-a) 20%, transparent)",
+     "box-shadow": "inset 0 0 0 1px var(--rw-a), inset 0 0 12px var(--rw-haze)",
+     "color": "var(--rw-ink)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(.list, .ed-list, .src-list)": {
+     "background": "color-mix(in srgb, var(--rw-night) 85%, transparent)",
+     "border": "1.5px solid color-mix(in srgb, var(--rw-a) calc(35% + 65% * var(--rw-on)), transparent) !important",
+     "border-radius": "10px",
+     "box-shadow": "0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(85% * var(--rw-on)), transparent), inset 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(18% * var(--rw-on)), transparent)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(.row, .ed-row, .src-row, .pin-row)": {
+     "border-color": "color-mix(in srgb, var(--rw-a) calc(30% + 45% * var(--rw-on)), transparent)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(.thumb, .ed-thumb, .pin-thumb)": {
+     "box-shadow": "0 0 0 1px var(--rw-edge), 0 0 8px var(--rw-haze)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(.tip-title, .tip-term, .tip-desc, .tip-line, .tip-hint, .tip-note, .tip-bullets li)": {
+     "color": "var(--rw-ink)"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(header h1, .brand h1)": {
+     "color": "var(--rw-ink)",
+     "text-shadow": "0 0 4px var(--rw-a), 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-a)",
+     "letter-spacing": "0.04em"
+    },
+    "|:root[data-skin=\"retrowave\"] :is(header, .filters)": {
+     "background": "color-mix(in srgb, var(--rw-night) 85%, transparent)",
+     "border-bottom": "1.5px solid color-mix(in srgb, var(--rw-a) calc(35% + 65% * var(--rw-on)), transparent)",
+     "box-shadow": "0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(85% * var(--rw-on)), transparent), 0 0 calc(30px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(40% * var(--rw-on)), transparent)"
+    },
+    "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] :is(.dialog, .confirm-box, #section-peek, .panel, .card, .accent-dd-menu, .action-menu, .action-menu .flyout, .chat-more-menu, #app-tooltip, .chat-status-tip, .notify-toast)": {
+     "box-shadow": "0 0 0 1px color-mix(in srgb, var(--rw-core) calc(30% * var(--rw-on)), transparent), 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(100% * var(--rw-on)), transparent), 0 0 calc(32px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(55% * var(--rw-on)), transparent), inset 0 0 calc(18px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(22% * var(--rw-on)), transparent), 0 8px 24px rgba(60, 20, 120, 0.16) !important"
+    },
+    "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] :is(.dialog-title, header h1, .brand h1)": {
+     "color": "var(--rw-ink-line)",
+     "text-shadow": "0 0 1px var(--rw-a), 0 0 6px color-mix(in srgb, var(--rw-a) 35%, transparent)"
+    },
+    "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] :is(.dlbl, label.f, .lbl, .peek-title, .action-menu .label)": {
+     "text-shadow": "none"
+    }
+   },
+   "order": [
+    "|:root[data-skin=\"retrowave\"] :is(header, .filters)",
+    "|:root[data-skin=\"retrowave\"] :is(header h1, .brand h1)",
+    "|:root[data-skin=\"retrowave\"] :is(.dlbl, label.f, .lbl, .peek-title, .action-menu .label)",
+    "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] :is(.dlbl, label.f, .lbl, .peek-title, .action-menu .label)",
+    "|:root[data-skin=\"retrowave\"] :is(.list, .ed-list, .src-list)",
+    "|:root[data-skin=\"retrowave\"] .list.drag-over",
+    "|:root[data-skin=\"retrowave\"] :is(.row, .ed-row, .src-row, .pin-row)",
+    "|:root[data-skin=\"retrowave\"] :is(.ed-row.current, .src-row.picked, .row.list-hl)",
+    "|:root[data-skin=\"retrowave\"] :is(.thumb, .ed-thumb, .pin-thumb)",
+    "|:root[data-skin=\"retrowave\"] :is(.badge, .pin-kw, .pin-kind, #sec-assistant .chip)",
+    "|:root[data-skin=\"retrowave\"] .seg",
+    "|:root[data-skin=\"retrowave\"] :is(.dialog, .confirm-box, #section-peek, .panel, .card, .accent-dd-menu, .action-menu, .action-menu .flyout, .chat-more-menu, #app-tooltip, .chat-status-tip, .notify-toast)",
+    "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] :is(.dialog, .confirm-box, #section-peek, .panel, .card, .accent-dd-menu, .action-menu, .action-menu .flyout, .chat-more-menu, #app-tooltip, .chat-status-tip, .notify-toast)",
+    "|:root[data-skin=\"retrowave\"] :is(.dialog, .confirm-box, #section-peek, .card)",
+    "|:root[data-skin=\"retrowave\"] :is(.dialog-back:not(.dialog-popover), .confirm-overlay)",
+    "|:root[data-skin=\"retrowave\"] .dialog-title",
+    "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] :is(.dialog-title, header h1, .brand h1)",
+    "|:root[data-skin=\"retrowave\"] :is(.tip-title, .tip-term, .tip-desc, .tip-line, .tip-hint, .tip-note, .tip-bullets li)",
+    "|:root[data-skin=\"retrowave\"] .tip-key",
+    "|:root[data-skin=\"retrowave\"] .notify-toast .notify-icon",
+    "|:root[data-skin=\"retrowave\"] .toast-glow",
+    "|:root[data-skin=\"retrowave\"] :is(.accent-dd-opt, .action-menu button, .action-menu .drag-item, .chat-more-item)",
+    "|:root[data-skin=\"retrowave\"] :is(.accent-dd-opt:hover, .accent-dd-opt.dd-hover, .action-menu button:hover, .action-menu .drag-item:hover, .action-menu .drag-item.over, .action-menu .submenu:hover > .submenu-head, .chat-more-item:hover:not(:disabled))",
+    "|:root[data-skin=\"retrowave\"] :is(.action-menu button.danger, .chat-more-item.danger):hover",
+    "|:root[data-skin=\"retrowave\"] :is(.accent-dd-opt, .action-menu button, .chat-more-item):hover .ic",
+    "|:root[data-skin=\"retrowave\"] .action-menu .sep"
    ]
   },
   "src/lib/theme/controls.css": {

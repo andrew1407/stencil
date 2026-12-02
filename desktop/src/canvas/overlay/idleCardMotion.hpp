@@ -15,11 +15,12 @@ namespace stencil::gui {
   // The whole play — the later of the two parts' ends (90 + 300).
   inline constexpr double IDLE_GLYPH_PLAY_MS = 390;
   // The card's own arrival when a picture leaves (browser css/animations/overlay/hovers.css idleCard*,
-  // ui/motion/control/idleArrival.js): grown from 0.86 (Transition), risen 28px (Sliding, Neon), or gathered.
+  // ui/motion/control/idleArrival.js): grown from 0.86 (Transition), risen 28px (Sliding), traced in light (Neon), or gathered.
   inline constexpr int IDLE_CARD_ARRIVE_MS = 340;
   inline constexpr double IDLE_CARD_ARRIVE_FROM = 0.86;
   inline constexpr double IDLE_CARD_SLIDE_PX = 28;
   inline constexpr int IDLE_CARD_NEON_MS = 520;
+  inline constexpr double IDLE_CARD_NEON_WIPE = 0.6;   // share of the Neon arrival the card's wipe takes (revealNeon.js)
   inline constexpr int IDLE_CARD_GATHER_MS = 520;     // browser IDLE_GATHER_MS
   inline constexpr int IDLE_CARD_GATHER_CELLS = 600;  // browser MARK_COLS × MARK_ROWS
   inline constexpr double IDLE_CARD_FORM_FROM = 0.62; // the card shows from here of the gather (browser markForm)

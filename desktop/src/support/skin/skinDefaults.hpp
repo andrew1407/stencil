@@ -1,5 +1,5 @@
 #pragma once
-// The look a skin's word stores (common/config/webcore.json, aqua.json `look`), read once from the qrc, and the
+// The look a skin's word stores (common/config/webcore.json, aqua.json, retrowave.json `look`), read once from the qrc, and the
 // defaults a reset returns to: under the session skin, that look, else the app's own. Read when the reset lands,
 // so the skin on then decides. Browser twin: ui/skin/defaults.js.
 #include "../skinPrefs.hpp"
@@ -17,8 +17,9 @@ namespace stencil::support {
   inline constexpr char APP_MOTION[] = "particles";
   inline constexpr char APP_DRAWING[] = "particles";
 
-  // A word's look: its motion mode, its drawing style (unset = left alone) and its preset accent.
-  struct SkinLook { QString motionMode; std::optional<QString> drawing; QString accent; };
+  // A word's look: its motion mode, its drawing style (unset = left alone), its preset accent and the face it
+  // wears ("light" | "dark"; empty = the user's, as browser adopt.js reads `theme`).
+  struct SkinLook { QString motionMode; std::optional<QString> drawing; QString accent; QString theme; };
 
   inline SkinLook readSkinLook(const QString& path) {
     QFile f(path);
@@ -27,15 +28,16 @@ namespace stencil::support {
     const QJsonValue drawing = motion.value("drawing");
     const std::optional<QString> style = drawing.isBool() ? std::optional<QString>(drawing.toBool() ? "particles" : "none")
         : drawing.isString() ? std::optional<QString>(drawing.toString()) : std::nullopt;
-    return {motion.value("mode").toString(), style, look.value("accent").toString()};
+    return {motion.value("mode").toString(), style, look.value("accent").toString(), look.value("theme").toString()};
   }
 
-  // WEBCORE's or AQUA's; any other skin stores none.
+  // WEBCORE's, AQUA's or RETROWAVE's; the default stores none.
   inline const SkinLook& skinLook(Skin s) {
     static const SkinLook webcore = readSkinLook(QStringLiteral(":/config/webcore.json"));
     static const SkinLook aqua = readSkinLook(QStringLiteral(":/config/aqua.json"));
+    static const SkinLook retrowave = readSkinLook(QStringLiteral(":/config/retrowave.json"));
     static const SkinLook none;
-    return s == Skin::WEBCORE ? webcore : s == Skin::AQUA ? aqua : none;
+    return s == Skin::WEBCORE ? webcore : s == Skin::AQUA ? aqua : s == Skin::RETROWAVE ? retrowave : none;
   }
 
   struct SkinDefaults { QString motionMode; QString drawing; QString accent; };

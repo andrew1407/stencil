@@ -12,6 +12,8 @@ export declare const tipGrowIn: (el: HTMLElement | null | undefined) => boolean;
 /** Sliding's pour or Transition's grow out of `point`; its run in ms, 0 (or false) where neither plays. `landed` runs as it lands. */
 export declare const tipFallbackIn: (el: HTMLElement | null | undefined, point: StagePoint | null | undefined,
   landed?: (() => void) | null) => number | false;
+/** The entrance from `point` in the mode on (dust, Sliding/Neon pour, Transition grow); false where none plays. */
+export declare const tipIn: (el: HTMLElement | null | undefined, point: StagePoint | null | undefined, ms?: number) => boolean;
 /** The matching exit, called while the tip is still shown; false where no flight plays. */
 export declare const tipFallbackOut: (el: HTMLElement | null | undefined, point: StagePoint | null | undefined) => boolean;
 /** Transition's exit for a tip already gone: a copy shrinks where it stood; false under any other mode. */

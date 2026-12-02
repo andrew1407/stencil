@@ -86,7 +86,7 @@ test('a drag moves no control until it lands, then only the undo pair', () => {
   assert.deepEqual(ran, [], 'pointer moves repaint no control');
   endSegmentDrag(app, false);
   off();
-  assert.deepEqual(ran, [['history', 'viewer']]);
+  assert.deepEqual(ran, [['history', 'stroke', 'viewer']]);
   assert.equal(doc.getElementById('undo').disabled, false, 'the drag is one undoable step');
   sameAsFullSweep(app, 'a drag');
 });
@@ -109,9 +109,26 @@ test('an undo repaints the undo pair, the line gates, the project row and the li
   app.undo();
   off();
   assert.equal(app.lines.length, 2, 'the undo really restored the step');
-  assert.deepEqual(ran, [['history', 'project', 'lines', 'list', 'viewer']]);
+  assert.deepEqual(ran, [['history', 'project', 'lines', 'list', 'stroke', 'viewer']]);
   assert.equal(doc.getElementById('redo').disabled, false);
   sameAsFullSweep(app, 'an undo');
+});
+
+test('a new line lists its points as they are drawn; a selected line keeps the table (user report)', () => {
+  const app = makeApp();
+  const listed = [];
+  app.coordTable = { update: (points, lineIdx) => listed.push([points.length, lineIdx]) };
+  Object.assign(app, { isDrawing: true, continueLineIdx: -1, selectedLineIdx: -1, coordLineIdx: 1, currentLine: { points: [] } });
+  changed(app, CHANGE.drawing);
+  assert.deepEqual(listed, [], 'an empty stroke leaves the line the table lists');
+  app.currentLine.points.push({ x: 1, y: 2 });
+  changed(app, CHANGE.history);
+  app.currentLine.points.push({ x: 3, y: 4 });
+  changed(app, CHANGE.history);
+  assert.deepEqual(listed, [[1, -1], [2, -1]], 'each point drawn lists the stroke');
+  app.selectedLineIdx = 0;
+  changed(app, CHANGE.history);
+  assert.equal(listed.length, 2, 'a selected line keeps the table');
 });
 
 test('a compare peek greys the editing areas, and leaves the image and project areas alone', () => {

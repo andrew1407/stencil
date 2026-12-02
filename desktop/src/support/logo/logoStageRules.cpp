@@ -20,8 +20,8 @@ namespace stencil::support {
     return out;
   }
 
-  // Two rows may share a colour, told apart by `motion` and `theme`.
-  QString resolveShow(const QString& accentKey, MotionMode mode, bool dark) {
+  // Two rows may share a colour, told apart by `motion`, `theme` and `drawing`.
+  QString resolveShow(const QString& accentKey, MotionMode mode, bool dark, const QString& drawing) {
     const LogoStageConfig& cfg = logoStageConfig();
     if (accentKey.startsWith('#')) {
       const QString hex = accentKey.trimmed().toLower();
@@ -32,13 +32,19 @@ namespace stencil::support {
       }
       return any ? any->name : QString();
     }
+    // The narrowest row that opens wins: the JSON object reads back in key order, not the file's, so the browser's
+    // row order (retrowave before neonOn) is kept by what each row asks for.
+    const StageShow* best = nullptr;
+    int bestNeeds = -1;
     for (const StageShow& s : cfg.shows) {
       if (!s.accents.contains(accentKey)) continue;
       if (!s.motion.isEmpty() && motionModeFromKey(s.motion) != mode) continue;
       if (!s.theme.isEmpty() && (s.theme == QLatin1String("dark")) != dark) continue;
-      return s.name;
+      if (!s.drawing.isEmpty() && s.drawing != drawing) continue;
+      const int needs = int(!s.motion.isEmpty()) + int(!s.theme.isEmpty()) + int(!s.drawing.isEmpty());
+      if (needs > bestNeeds) { best = &s; bestNeeds = needs; }
     }
-    return QString();
+    return best ? best->name : QString();
   }
 
   bool showHasCloud(const QString& name, ParticleStyle* out) {

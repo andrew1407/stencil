@@ -1,7 +1,7 @@
 import { isTypingTarget, perFrame } from '../../utils.js';
 import { leaveThenRemove } from '../motion/enterLeave.js';
 import { buildCoordRow, reuseCoordRows, paintCoordRow, coordSizerRow } from './coordRows.js';
-import { makeTableWindow } from './tableWindow.js';
+import { makeTableWindow, olderAt } from './tableWindow.js';
 import { setPointCoord, removePoint } from '../../core/line/editOps.js';
 // -1 is the stroke in progress; an index past the line set names nothing.
 const lineAt = (app, i) => (i === -1 ? app.currentLine : app.lines[i]);
@@ -42,14 +42,14 @@ export class CoordTable {
     }
     if (!reuseCoordRows(this.app, body, points)) {
       body.innerHTML = '';
-      points.forEach((point, index) => body.appendChild(buildCoordRow(this.app, point, index)));
+      for (let index = points.length - 1; index >= 0; index--) body.appendChild(buildCoordRow(this.app, points[index], index));
     }
     this.#capPanel();
   }
 
   #windowOf(body) {
     if (this.#window?.body !== body) {
-      this.#window = makeTableWindow(body, { columns: 6, indexAttr: 'data-pt-idx',
+      this.#window = makeTableWindow(body, { columns: 6, indexAttr: 'data-pt-idx', newestFirst: true,
         build: (i) => buildCoordRow(this.app, this.#points[i], i), sizer: () => coordSizerRow(this.app, this.#points),
         onRender: () => this.applyRowHighlight() });
     }
@@ -143,7 +143,7 @@ export class CoordTable {
       const index = indexOf(row);
       removePoint(this.app, this.#lineIdx, index);
       if (body === this.app.coordinatesBody) this.focusRowAfterRemoval(index);
-      else this.#copyFocus = index;
+      else this.#copyFocus = olderAt(this.#points?.length ?? 0, index);
     });
     body.addEventListener('dblclick', e => {
       const cell = e.target?.closest?.('.cell-px-x, .cell-px-y');
@@ -198,15 +198,12 @@ export class CoordTable {
   }
 
   // The table is rebuilt after a keyboard delete, so re-focus the row that slid into the
-  // deleted one's place (Qt's table keeps its current row too).
+  // deleted one's place (Qt's table keeps its current row too): newest first, the next older point.
   focusRowAfterRemoval(index) {
-    if (this.#window?.active) {
-      this.#window.reveal(Math.min(index, this.#window.count - 1))?.focus();
-      return;
-    }
-    const rows = this.app.coordinatesBody.querySelectorAll('tr[data-pt-idx]');
-    if (!rows.length) return;
-    (rows[Math.min(index, rows.length - 1)]).focus();
+    const n = this.#points?.length ?? 0;
+    const at = olderAt(n, index);
+    if (n && this.#window?.active) this.#window.reveal(at)?.focus();
+    else if (n) this.app.coordinatesBody.querySelector(`tr[data-pt-idx="${at}"]`)?.focus();
   }
 
   applyRowHighlight() {

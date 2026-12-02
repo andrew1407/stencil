@@ -1,0 +1,108 @@
+/* The retrowave skin's frames: the header, the lists, every dialog, menu, panel, tip and notice framed in a glowing
+   tube of the accent that now and then flickers (lib/retrowave/lamps.js), a dialog topped in its deeper shade, its
+   title a sign that dims with the frame; a menu row glows from inside its menu. Browser twins:
+   css/retrowave/backdrop.css, windows.css and glow.css. */
+:root[data-skin="retrowave"] :is(header, .filters) {
+  background: color-mix(in srgb, var(--rw-night) 85%, transparent);
+  border-bottom: 1.5px solid color-mix(in srgb, var(--rw-a) calc(35% + 65% * var(--rw-on)), transparent);
+  box-shadow: 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(85% * var(--rw-on)), transparent),
+              0 0 calc(30px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(40% * var(--rw-on)), transparent);
+}
+:root[data-skin="retrowave"] :is(header h1, .brand h1) {
+  color: var(--rw-ink);
+  text-shadow: 0 0 4px var(--rw-a), 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-a);
+  letter-spacing: 0.04em;
+}
+:root[data-skin="retrowave"] :is(.dlbl, label.f, .lbl, .peek-title, .action-menu .label) {
+  color: color-mix(in srgb, var(--rw-a) calc(55% + 45% * var(--rw-on)), transparent);
+  text-shadow: 0 0 calc(8px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(70% * var(--rw-on)), transparent);
+  letter-spacing: 0.08em;
+}
+:root[data-skin="retrowave"][data-theme="light"] :is(.dlbl, label.f, .lbl, .peek-title, .action-menu .label) { text-shadow: none; }
+:root[data-skin="retrowave"] :is(.list, .ed-list, .src-list) {
+  background: color-mix(in srgb, var(--rw-night) 85%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--rw-a) calc(35% + 65% * var(--rw-on)), transparent) !important;
+  border-radius: 10px;
+  box-shadow: 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(85% * var(--rw-on)), transparent),
+              inset 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(18% * var(--rw-on)), transparent);
+}
+:root[data-skin="retrowave"] .list.drag-over { background: color-mix(in srgb, var(--rw-a) 14%, var(--rw-night)); }
+:root[data-skin="retrowave"] :is(.row, .ed-row, .src-row, .pin-row) {
+  border-color: color-mix(in srgb, var(--rw-a) calc(30% + 45% * var(--rw-on)), transparent);
+}
+:root[data-skin="retrowave"] :is(.ed-row.current, .src-row.picked, .row.list-hl) {
+  background: color-mix(in srgb, var(--rw-a) 20%, transparent);
+  box-shadow: inset 0 0 0 1px var(--rw-a), inset 0 0 12px var(--rw-haze);
+  color: var(--rw-ink);
+}
+:root[data-skin="retrowave"] :is(.thumb, .ed-thumb, .pin-thumb) { box-shadow: 0 0 0 1px var(--rw-edge), 0 0 8px var(--rw-haze); }
+:root[data-skin="retrowave"] :is(.badge, .pin-kw, .pin-kind, #sec-assistant .chip) {
+  background: color-mix(in srgb, var(--rw-a) 18%, var(--rw-tile));
+  color: var(--rw-ink);
+  border: 1px solid var(--rw-a);
+  box-shadow: 0 0 calc(6px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-haze);
+}
+:root[data-skin="retrowave"] .seg { gap: 6px; }
+
+:root[data-skin="retrowave"] :is(.dialog, .confirm-box, #section-peek, .panel, .card, .accent-dd-menu, .action-menu,
+.action-menu .flyout, .chat-more-menu, #app-tooltip, .chat-status-tip, .notify-toast) {
+  border: 1.5px solid color-mix(in srgb, var(--rw-a) calc(35% + 65% * var(--rw-on)), transparent) !important;
+  background-color: var(--rw-panel);
+  color: var(--rw-ink);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--rw-core) calc(30% * var(--rw-on)), transparent),
+              0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(100% * var(--rw-on)), transparent),
+              0 0 calc(32px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(55% * var(--rw-on)), transparent),
+              inset 0 0 calc(18px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(22% * var(--rw-on)), transparent),
+              0 10px 30px rgba(5, 0, 20, 0.7) !important;
+}
+:root[data-skin="retrowave"][data-theme="light"] :is(.dialog, .confirm-box, #section-peek, .panel, .card, .accent-dd-menu,
+.action-menu, .action-menu .flyout, .chat-more-menu, #app-tooltip, .chat-status-tip, .notify-toast) {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--rw-core) calc(30% * var(--rw-on)), transparent),
+              0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(100% * var(--rw-on)), transparent),
+              0 0 calc(32px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(55% * var(--rw-on)), transparent),
+              inset 0 0 calc(18px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(22% * var(--rw-on)), transparent),
+              0 8px 24px rgba(60, 20, 120, 0.16) !important;
+}
+:root[data-skin="retrowave"] :is(.dialog, .confirm-box, #section-peek, .card) {
+  border-top-color: color-mix(in srgb, var(--rw-b) calc(35% + 65% * var(--rw-on)), transparent) !important;
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--rw-a) 12%, transparent), transparent 140px);
+}
+:root[data-skin="retrowave"] :is(.dialog-back:not(.dialog-popover), .confirm-overlay) { background: color-mix(in srgb, var(--rw-night) 55%, transparent); }
+:root[data-skin="retrowave"] .dialog-title {
+  color: var(--rw-ink);
+  border-bottom: 1px solid color-mix(in srgb, var(--rw-a) calc(25% + 30% * var(--rw-on)), transparent);
+  text-shadow: 0 0 4px var(--rw-a), 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-a);
+  letter-spacing: 0.04em;
+  opacity: calc(0.45 + 0.55 * var(--rw-on));
+}
+/* By day a title is ink with a thin neon edge, not a blur. */
+:root[data-skin="retrowave"][data-theme="light"] :is(.dialog-title, header h1, .brand h1) {
+  color: var(--rw-ink-line);
+  text-shadow: 0 0 1px var(--rw-a), 0 0 6px color-mix(in srgb, var(--rw-a) 35%, transparent);
+}
+:root[data-skin="retrowave"] :is(.tip-title, .tip-term, .tip-desc, .tip-line, .tip-hint, .tip-note, .tip-bullets li) { color: var(--rw-ink); }
+:root[data-skin="retrowave"] .tip-key { background: var(--rw-tile); color: var(--rw-d); border: 1px solid var(--rw-a); }
+:root[data-skin="retrowave"] .notify-toast .notify-icon { color: var(--rw-a); }
+:root[data-skin="retrowave"] .toast-glow { display: none; }
+
+/* Menu rows: the row's own tube, inset, so it never spills over its neighbours; Remove burns red. */
+:root[data-skin="retrowave"] :is(.accent-dd-opt, .action-menu button, .action-menu .drag-item, .chat-more-item) {
+  background: transparent;
+  border: 0 !important;
+  box-shadow: none;
+  color: var(--rw-ink);
+}
+:root[data-skin="retrowave"] :is(.accent-dd-opt:hover, .accent-dd-opt.dd-hover, .action-menu button:hover,
+.action-menu .drag-item:hover, .action-menu .drag-item.over, .action-menu .submenu:hover > .submenu-head,
+.chat-more-item:hover:not(:disabled)) {
+  --rw-c: var(--rw-a);
+  background: color-mix(in srgb, var(--rw-c) 20%, transparent) !important;
+  box-shadow: inset 0 0 0 1px var(--rw-c), inset 0 0 12px color-mix(in srgb, var(--rw-c) 45%, transparent) !important;
+  color: var(--rw-ink);
+  text-shadow: 0 0 3px var(--rw-c), 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c);
+}
+:root[data-skin="retrowave"] :is(.action-menu button.danger, .chat-more-item.danger):hover { --rw-c: var(--danger); color: #ffd6e0; }
+:root[data-skin="retrowave"] :is(.accent-dd-opt, .action-menu button, .chat-more-item):hover .ic {
+  filter: drop-shadow(0 0 2px var(--rw-core)) drop-shadow(0 0 calc(6px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c));
+}
+:root[data-skin="retrowave"] .action-menu .sep { background: color-mix(in srgb, var(--rw-a) 45%, transparent); box-shadow: 0 0 6px var(--rw-haze); }

@@ -15,14 +15,16 @@ export class RowWindow {
   #frame = 0;
   #sizerRow = null;
 
-  // `build(i)` makes row i, which carries its index in `indexAttr` (a spacer carries none).
-  // `sizer()`, when given, is an unseen last row that holds the columns at the whole list's widths.
-  // While `isHeld()` (a row being dragged), scrolling renders nothing, so the held row is never dropped.
+  // `build(i)` makes row i, tagged in `indexAttr`; `sizer()` is an unseen last row holding the whole list's widths.
+  // While `isHeld()` (a row dragged) scrolling renders nothing, so the held row is never dropped.
   constructor(body, { shape, indexAttr, build, sizer = null, onRender = () => {}, threshold = VIRTUAL_ROWS,
-                      isHeld = () => false }) {
-    Object.assign(this, { body, shape, indexAttr, build, sizer, onRender, threshold, isHeld,
+                      isHeld = () => false, newestFirst = false }) {
+    Object.assign(this, { body, shape, indexAttr, build, sizer, onRender, threshold, isHeld, newestFirst,
       rowSelector: `${shape.tag}[${indexAttr}]` });
   }
+
+  // Row i's position from the top, and the row at position i: the same flip.
+  #at(i) { return this.newestFirst ? this.#count - 1 - i : i; }
 
   get active() { return this.#count > this.threshold; }
   get count() { return this.#count; }
@@ -91,7 +93,7 @@ export class RowWindow {
     this.#span = span;
     const frag = document.createDocumentFragment();
     if (span.first > 0) frag.appendChild(this.#spacer(span.first * this.#rowPx));
-    for (let i = span.first; i <= span.last; i++) frag.appendChild(this.build(i));
+    for (let p = span.first; p <= span.last; p++) frag.appendChild(this.build(this.#at(p)));
     if (span.last < this.#count - 1) frag.appendChild(this.#spacer((this.#count - 1 - span.last) * this.#rowPx));
     if (this.#sizerRow) frag.appendChild(this.#sizerRow);
     this.body.replaceChildren(frag);
@@ -110,7 +112,7 @@ export class RowWindow {
   reveal(i, behavior = 'auto') {
     const scroller = this.#scroller();
     if (!this.active || !scroller) return null;
-    const top = this.#rowTop(scroller, i);
+    const top = this.#rowTop(scroller, this.#at(i));
     const headPx = this.shape.headPx?.(this.body) ?? 0;
     let to = null;
     if (top < scroller.scrollTop + headPx) to = top - headPx;

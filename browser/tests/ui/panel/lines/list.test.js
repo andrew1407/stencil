@@ -1,6 +1,6 @@
 // The Lines tab's rows (js/ui/panel/lines/list.js): each line is its number, its name, its own line
 // colour and thickness, its point colour and size, its point count, its eye and its bin, every cell
-// named by a tooltip, with the selection marked through one Set.
+// named by a tooltip, with the selection marked through one Set; the newest line is the top row.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installLinesTab, makeLinesApp } from '../../../helpers/linesTabRig.js';
@@ -11,7 +11,9 @@ const { default: constants } = await import('../../../../../common/config/consta
 const { thickMax, pointMax } = constants.LIMITS;
 
 const rows = () => body.children;
-const cellsOf = (i) => rows()[i].children;
+const rowOf = (i) => rows().find((r) => r.dataset.idx === String(i));
+const cellsOf = (i) => rowOf(i).children;
+const order = () => rows().map((r) => Number(r.dataset.idx));
 
 test('a row is its number, name, line colour, thickness, point colour, point size, count, eye and bin', () => {
   const app = makeLinesApp();
@@ -19,13 +21,14 @@ test('a row is its number, name, line colour, thickness, point colour, point siz
   app.lines[2].hidden = true;
   renderLinesList(app);
   const [index, name, lineCell, thick, pointCell, size, count, eye, bin] = cellsOf(0);
+  assert.deepEqual(order(), [2, 1, 0], 'newest line on top, the first one at the bottom');
   assert.equal(cellsOf(0).length, 9);
   assert.equal(index.textContent, '1');
   assert.deepEqual([name.className, name.textContent], ['lines-name', 'Roof ridge']);
   assert.deepEqual([cellsOf(1)[1].textContent, cellsOf(1)[1].classList.contains('lines-name-unset')], ['Line 2', true]);
   assert.equal(eye.children[0].getAttribute('aria-label'), 'Hide line 1');
-  assert.ok(!rows()[0].classList.contains('lines-row-hidden'));
-  assert.ok(rows()[2].classList.contains('lines-row-hidden'), 'a hidden line keeps its row, dimmed');
+  assert.ok(!rowOf(0).classList.contains('lines-row-hidden'));
+  assert.ok(rowOf(2).classList.contains('lines-row-hidden'), 'a hidden line keeps its row, dimmed');
   assert.ok(cellsOf(2)[7].children[0].classList.contains('lines-eye-off'));
   assert.equal(lineCell.children[0].className, 'lines-swatch');
   assert.deepEqual([lineCell.children[0].style.background, lineCell.children[0].style.borderColor], ['#ff0000', '#ff0000']);
@@ -66,7 +69,7 @@ test('an area keeps a compact marker: its fill inside the swatch, or a hollow ri
 test('the selection is marked through one Set; an empty list is one message across every column', () => {
   const app = makeLinesApp();
   renderLinesList(app);
-  assert.deepEqual(rows().map((r) => r.classList.contains('lines-row-selected')), [true, false, true]);
+  assert.deepEqual([0, 1, 2].map((i) => rowOf(i).classList.contains('lines-row-selected')), [true, false, true]);
   app.lines = [];
   renderLinesList(app);
   assert.equal(rows().length, 1);
@@ -77,15 +80,29 @@ test('the selection is marked through one Set; an empty list is one message acro
 test('a re-render rebuilds only the rows whose line changed, and ends as a fresh render', () => {
   const app = makeLinesApp();
   renderLinesList(app);
-  const before = [...rows()];
+  const before = [0, 1, 2].map(rowOf);
   app.lines[1].thickness = 9;
   renderLinesList(app);
-  assert.equal(rows()[0], before[0], 'an unchanged line keeps its row');
-  assert.notEqual(rows()[1], before[1], 'the changed line gets a new one');
-  assert.equal(rows()[2], before[2]);
+  assert.equal(rowOf(0), before[0], 'an unchanged line keeps its row');
+  assert.notEqual(rowOf(1), before[1], 'the changed line gets a new one');
+  assert.equal(rowOf(2), before[2]);
+  assert.deepEqual(order(), [2, 1, 0]);
   assert.equal(cellsOf(1)[3].textContent, '9');
   const seen = rows().map((r) => [r.className, r.children.map((c) => c.textContent)]);
   body.children.splice(0);
   renderLinesList(app);
   assert.deepEqual(rows().map((r) => [r.className, r.children.map((c) => c.textContent)]), seen, 'the same rows a fresh render builds');
+});
+
+test('a new line is a new row on top and the older rows keep theirs; removing it drops that top row', () => {
+  const app = makeLinesApp();
+  renderLinesList(app);
+  const before = [...rows()];
+  app.lines.push({ points: [{ x: 1, y: 1 }], color: '#123456', thickness: 2, pointSize: 4 });
+  renderLinesList(app);
+  assert.deepEqual(order(), [3, 2, 1, 0]);
+  assert.deepEqual(rows().slice(1), before, 'the older lines keep their rows');
+  app.lines.pop();
+  renderLinesList(app);
+  assert.deepEqual(rows(), before);
 });

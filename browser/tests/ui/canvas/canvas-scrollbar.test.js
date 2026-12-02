@@ -50,7 +50,10 @@ test('the canvas hides its native bars and styles its own, accent only on the ho
   assert.ok(css.includes('.canvas-sb-y:hover .canvas-sb-thumb, .canvas-sb-y.canvas-sb-drag .canvas-sb-thumb {\n    width: 9px; right: 1.5px; background: var(--sb-thumb-hover);'));
   assert.ok(css.includes('.canvas-sb-x:hover .canvas-sb-thumb, .canvas-sb-x.canvas-sb-drag .canvas-sb-thumb {\n    height: 9px; bottom: 1.5px; background: var(--sb-thumb-hover);'));
   // Thin (6px) pills at rest, the thumb grey.
-  assert.ok(css.includes('.canvas-sb-y .canvas-sb-thumb { width: 6px; right: 3px; }'));
+  assert.ok(css.includes('.canvas-sb-y .canvas-sb-thumb { width: 6px; right: 3px; transition: background-color 0.15s, width 0.15s, right 0.15s; }'));
+  // Only the swell across a bar eases: an eased length beside a jumping offset ran the thumb past its bar on a fast zoom.
+  assert.ok(css.includes('.canvas-sb-x .canvas-sb-thumb { height: 6px; bottom: 3px; transition: background-color 0.15s, height 0.15s, bottom 0.15s; }'));
+  assert.ok(!/^\.canvas-sb-thumb \{[^}]*transition:[^;}]*\b(width|height)\b/m.test(css), 'the shared thumb rule eases no length');
   assert.ok(css.includes('.canvas-sb-thumb {\n    position: absolute;\n    background: var(--sb-thumb);\n    border-radius: 999px;'));
   // Faded bars let the pointer through (desktop WA_TransparentForMouseEvents parity).
   assert.ok(css.includes('.canvas-sb.canvas-sb-on { opacity: 1; pointer-events: auto; }'));

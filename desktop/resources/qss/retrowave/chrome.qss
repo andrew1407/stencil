@@ -1,0 +1,44 @@
+
+      /* The retrowave overlay: appended after the app sheet while the skin is on (support/retrowave/sheet.cpp), so a
+         rule here wins its twin above at equal weight. %RW_*% are the browser's --rw-* tokens, every neon lit from the
+         accent (support/retrowave/tokens.cpp). QSS draws no light: each tube's glow is painted (retrowave/frames.cpp). */
+      /* The editor's ground is the night sky under a faint neon grid (painted); round it, the page is night. */
+      QMainWindow { background: %RW_NIGHT%; }
+      QMainWindow#stencilWindow, QWidget#centralBackdrop { background: %RW_NIGHT%; }
+      QMainWindow::separator, QMainWindow#stencilWindow::separator { background: transparent; }
+      QMainWindow[fsEditor="true"], QMainWindow[fsEditor="true"]::separator { background: %RW_NIGHT%; }
+      /* backdrop.css: the toolbar, the canvas, the panel and the status lines each framed in a tube (painted). */
+      QToolBar, QToolBar#headerToolbar {
+        background: %RW_BAR%; border: 2px solid transparent; border-radius: 10px;
+      }
+      /* backdrop.css .controls-wrapper: both bars stand in one box the ground paints (support/retrowave/ground.cpp).
+         QSS pads a QToolBar evenly (its left padding all round): the toolbar row's own margins take the rest. */
+      QToolBar#headerToolbar, QToolBar#mainToolbar { background: transparent; border: 0; border-radius: 0; }
+      QToolBar#headerToolbar { padding: 9px; }
+      QToolBar#mainToolbar { padding: 6px; }
+      QToolBar#mainToolbar[fsBar="true"] { background: %RW_BAR%; border: 2px solid transparent; border-radius: 10px; padding: 4px 6px 9px 6px; }
+      QToolBar::separator { background: %RW_EDGE%; width: 1px; }
+      QFrame#toolWrapSep { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 transparent, stop:0.5 %RW_SEP%, stop:1 transparent); }   /* tiles.css: a fading tube at 70% */
+      QWidget#imageInfoBar { background: %RW_DEEP%; border: 0; border-radius: 4px; }   /* the browser's #image-info */
+      QToolBar QLabel { color: %RW_MUTED%; }
+      QLabel#sectionLabel { color: %RW_A%; letter-spacing: 1px; }
+      QLabel#toggleCaption, QLabel { color: %RW_INK%; }
+      QScrollArea#canvasViewport, QScrollArea#canvasViewport[fsView="true"] {
+        background: %RW_NIGHT%; border: 2px solid transparent; border-radius: 10px;
+      }
+      QScrollArea#canvasViewport[fsView="true"] { border: none; border-radius: 0px; }
+      QLabel#coordStatus {
+        background: %RW_DEEP%; border: 2px solid transparent; border-radius: 10px; color: %RW_INK%;
+      }
+      QWidget#dropHintBar { background: %RW_DEEP%; border: 2px solid transparent; border-radius: 10px; }
+      QLabel#dropHintLabel { color: %RW_MUTED%; }
+      /* backdrop.css .coordinates-panel: one night card in a tube (painted round the title and the card together), its
+         tabs .coord-tab tiles inside it. */
+      QWidget#selPanelTitle { background: %RW_NIGHT%; border-top-left-radius: 10px; border-top-right-radius: 10px; }
+      QFrame#selPanelCard { background: %RW_NIGHT%; border: 0; border-radius: 0; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
+      QTabBar#selectionTabBar::tab {
+        background: %RW_TILE%; color: %RW_A%; border: 1px solid %RW_A%; border-radius: 8px;
+        padding: 3px 8px 4px 8px; margin: 2px 4px 2px 0px; font-weight: bold; font-size: 12px;
+      }
+      QTabBar#selectionTabBar::tab:selected { background: %RW_TAB_ON%; color: %RW_INK%; }
+      QTabBar#selectionTabBar::tab:hover:!selected { background: %RW_ROW%; color: %RW_INK%; }

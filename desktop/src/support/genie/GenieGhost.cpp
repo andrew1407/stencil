@@ -46,7 +46,7 @@ namespace stencil::support::genie {
 
   GenieGhost::GenieGhost(QWidget* parent, QPixmap shot, const QRect& win, const QRect& icon, Side side)
       : QWidget(parent), neon(isNeonMotion()), shot(std::move(shot)), win(win), icon(icon), side(side) {
-    if (neon) { look = neonLook(particleAccent()); buffers = std::make_shared<light::Buffers>(); }
+    if (neon) { look = neonLook(particleAccent(), 10.0, isParticleDark()); buffers = std::make_shared<light::Buffers>(); }
     setObjectName(QStringLiteral("stencilModalGenie"));
     setAttribute(Qt::WA_TransparentForMouseEvents);
     setAttribute(Qt::WA_NoSystemBackground);

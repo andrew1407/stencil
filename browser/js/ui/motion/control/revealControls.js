@@ -1,12 +1,14 @@
 // A control group's reveal: its slot slides open or shut on its own clock while the group's mark comes apart
 // into motes, slides whole (Sliding) or grows (Transition); a bar holding such groups and a text swap ride it.
 // Desktop twin: support/control/reveal/ (revealControls, edgeFlight, modeGhost).
-import { dustEnabled, motionFlow, motionMs, motionReduced } from '../motionPrefs.js';
+import { dustEnabled, motionFlow, motionMs, motionReduced, neonMotion } from '../motionPrefs.js';
 import { MARK_IN_MS, MARK_LEAVING_CLASS, MARK_OUT_MS, markIn, markOut } from '../surface/marks.js';
 import { groupPainter } from '../surface/painters.js';
 import { SURFACE_FORMING_CLASS } from '../surface/motion.js';
 import { TUNE } from '../tune.js';
 import { slideGhost, settleSlideGhost } from './modeGhost.js';
+import { NEON_FOLD_EASE, NEON_GROW_EASE, neonReveal } from './revealNeon.js';
+import { REVEALING_CLASS as REVEAL_GROUP_TRANSITION_CLASS, settledRowHeight, wrapRowOf as wrapRow } from '../../../utils/viewportMetrics.js';
 // A group's clock is longer than a mark's; the dust rides it too, so both land together.
 export const REVEAL_GROUP_IN_MS = TUNE.REVEAL_GROUP_IN_MS;
 export const REVEAL_GROUP_OUT_MS = TUNE.REVEAL_GROUP_OUT_MS;
@@ -67,7 +69,6 @@ export const revealBar = (el, want, { display = 'flex', ms = 0, setTimer = setTi
   return false;
 };
 
-const REVEAL_GROUP_TRANSITION_CLASS = 'reveal-group-transition';
 
 // `ease` is the slot's own curve: the app's usual bezier is half done in 30ms, which makes a
 // slot jump open and crawl — opening rides easeOutCubic, closing the modal's S.
@@ -75,6 +76,7 @@ const REVEAL_EASE_IN = TUNE.REVEAL_EASE_IN;
 const REVEAL_EASE_OUT = TUNE.REVEAL_EASE_OUT;
 const slideRevealSize = (el, sizeProp, from, to, ms, { defer = false, slack = 0, cleanup = null, ease = REVEAL_EASE_IN } = {}) => {
   el.classList.add(REVEAL_GROUP_TRANSITION_CLASS);
+  sliding.add(el);
   el.style.setProperty('--reveal-ease', ease);
   el.style[sizeProp] = from;
   void el.offsetWidth;   // commit FROM as the transition's start value
@@ -92,18 +94,18 @@ const slideRevealSize = (el, sizeProp, from, to, ms, { defer = false, slack = 0,
       el.style[sizeProp] = '';
       el.style.removeProperty('--reveal-ms');
       el.style.removeProperty('--reveal-ease');
+      sliding.delete(el);
+      wake();
     };
     settles.set(el, settle);
     timer = setTimeout(settle, motionMs(ms + slack));
   };
   if (!defer) { go(); return; }
-  const raf = typeof requestAnimationFrame === 'function'
-    ? requestAnimationFrame
-    : (fn) => setTimeout(fn, 16);
+  const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 16);
   raf(() => raf(go));
 };
 
-// Sliding and Transition have no cloud over the slot: the group's picture slides whole along its axis
+// Sliding, Neon and Transition have no cloud over the slot: the group's picture slides whole along its axis
 // (modeGhost.js), or the group grows (css/animations/reveal/groups.css revealGrow), on the slot's own clock.
 const modeTimers = new WeakMap();   // element → the timer that ends its grow
 const noFx = () => () => {};
@@ -119,53 +121,56 @@ const growFx = (el, { dir, ms }) => {
   if (dir === 'in') modeTimers.set(el, setTimeout(off, motionMs(ms) + 40));
   return off;
 };
+// Neon traces the group's rim in light and wipes it in behind (revealNeon.js) where Sliding would slide it.
+const neonFx = (el, { dir, ms, r, from }) => { neonReveal(el, dir === 'in', { ms, r, live: true, from }); return () => {}; };
 const MODE_FX = Object.freeze({ slide: slideFx, transition: growFx });
-const modeFx = (el, fx) => (MODE_FX[motionFlow()] ?? noFx)(el, fx);
+const modeFx = (el, fx) => (neonMotion() ? neonFx : MODE_FX[motionFlow()] ?? noFx)(el, fx);
+// A group Neon leads out of its opener, whose width rides the light's own eases (revealNeon.js).
+const ledByNeon = (from, isDusted) => !!from && !isDusted && neonMotion();
 
-// The outermost wrapping flex row around `el`: a group sliding open inside it re-wraps the rows partway,
-// and everything below (the canvas an arrival had just measured) jumped a row (user report).
-const wrapRow = (el) => {
-  if (typeof getComputedStyle !== 'function') return null;
-  let row = null;
-  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement)
-    if (getComputedStyle(p).flexWrap === 'wrap') row = p;
-  return row;
-};
-// The groups of this sweep whose slide has not started (no --reveal-ms yet) sat at their 0px start and wrapped the
-// row short, so it grew a line once they stood (user report): the row is measured with each at its natural width.
-const pendingGroups = (node, out = []) => {
-  for (const c of node.children ?? []) {
-    if (c.classList?.contains(REVEAL_GROUP_TRANSITION_CLASS) && !c.style?.getPropertyValue?.('--reveal-ms')) out.push(c);
-    pendingGroups(c, out);
-  }
-  return out;
-};
-const settledRowHeight = (row) => {
-  if (!row?.getBoundingClientRect) return 0;
-  const pending = pendingGroups(row);
-  const was = pending.map((g) => [g.style.maxWidth, g.style.maxHeight]);
-  for (const g of pending) { g.style.maxWidth = 'none'; g.style.maxHeight = 'none'; }
-  const h = row.getBoundingClientRect().height;
-  pending.forEach((g, i) => { [g.style.maxWidth, g.style.maxHeight] = was[i]; });
-  return h;
-};
 // Held at least `h` px tall for `ms`, the height an opening ends at; never closing, where the row may be a bar
-// that closes with the group (held, it stood full height and vanished, user report). Counted, released once.
+// that closes with the group (held, it stood full height and vanished, user report). Counted, released once, and only
+// once nothing in the row still slides: released early, the row was a line short for a frame.
 const holdRow = (row, h, ms) => {
   if (!row?.style || !(h > 0)) return;
-  rowHolds.set(row, (rowHolds.get(row) ?? 0) + 1);
+  rowHolds.set(row, (rowHolds.get(row) ?? 0) + 1); holding++;
   row.style.minHeight = `${Math.max(h, parseFloat(row.style.minHeight) || 0)}px`;
-  setTimeout(() => {
+  const release = () => {
+    holding--;
     const held = rowHolds.get(row) - 1;
-    rowHolds.set(row, held);
-    if (held === 0) row.style.minHeight = '';
-  }, ms);
+    rowHolds.set(row, held); if (held === 0) row.style.minHeight = '';
+    wake();
+  };
+  setTimeout(() => whenRevealsLand(release, row), ms);
+};
+
+// The groups whose slot slides now and what waits on them, told as each lands rather than polled. A group taken off the
+// page or its class mid-slide no longer counts.
+const sliding = new Set();
+const waiters = new Set();
+let holding = 0;   // row holds not yet released, page-wide
+const landed = (inside) => {
+  for (const el of sliding) {
+    if (el.isConnected === false || !el.classList?.contains(REVEAL_GROUP_TRANSITION_CLASS)) sliding.delete(el);
+    else if (!inside || inside.contains?.(el)) return false;
+  }
+  return true;
+};
+// A waiter runs once: one run may wake the others again, and those it ran are no longer waiting.
+const wake = () => { for (const w of [...waiters]) if (waiters.has(w) && w.ready()) { waiters.delete(w); w.run(); } };
+// Runs `fn` once no group slides inside `inside`, or, without one, none on the page and no row is held: at once if so.
+// Returns the cancel.
+export const whenRevealsLand = (fn, inside = null) => {
+  const w = { ready: () => landed(inside) && (!!inside || holding === 0), run: fn };
+  if (w.ready()) { fn(); return () => {}; }
+  waiters.add(w);
+  return () => { waiters.delete(w); };
 };
 
 // `dust: false` slides the slot without a cloud (desktop twin: revealControls' `dust`); `ms` overrides the slot's
 // clock so a group can land with something else. In `slide` the slot alone is the flight; only motionReduced() skips it.
 export function revealControls(el, show, display = 'inline-flex',
-                               { vertical: axis = null, dust = true, ms = 0 } = {}) {
+                               { vertical: axis = null, dust = true, ms = 0, from = null } = {}) {
   const inMs = ms || REVEAL_GROUP_IN_MS;
   const outMs = ms || REVEAL_GROUP_OUT_MS;
   if (!el?.style) return false;
@@ -187,10 +192,12 @@ export function revealControls(el, show, display = 'inline-flex',
     const isDusted = dust && markIn(el, { ms: inMs, painter: groupPainter(el) });
     const wasPlayed = isDusted || !motionReduced();
     if (size && wasPlayed) {
-      const row = vertical ? null : wrapRow(el);   // read at the natural size: the height the rows end at
-      holdRow(row, settledRowHeight(row), motionMs(inMs + 40) + 50);
-      if (!isDusted) modeFx(el, { dir: 'in', vertical, ms: inMs, r });
-      slideRevealSize(el, sizeProp, '0px', `${size}px`, inMs, { defer: true, slack: 40 });
+      // Read at the end of this pass, before any paint: the rest of the toolbar it re-wraps updates after this group.
+      const row = vertical ? null : wrapRow(el), holdMs = motionMs(inMs + 40) + 50;
+      if (row) queueMicrotask(() => holdRow(row, settledRowHeight(row), holdMs));
+      if (!isDusted) modeFx(el, { dir: 'in', vertical, ms: inMs, r, from });
+      slideRevealSize(el, sizeProp, '0px', `${size}px`, inMs,
+        { defer: true, slack: 40, ease: ledByNeon(from, isDusted) ? NEON_GROW_EASE : REVEAL_EASE_IN });
     }
     return wasPlayed;
   }
@@ -200,10 +207,11 @@ export function revealControls(el, show, display = 'inline-flex',
   const isDusted = dust && markOut(el, { ms: outMs, painter: groupPainter(el), veil: MARK_LEAVING_CLASS });
   const wasPlayed = isDusted || !motionReduced();
   if (size && wasPlayed) {
-    const off = isDusted ? () => {} : modeFx(el, { dir: 'out', vertical, ms: outMs, r });
+    const off = isDusted ? () => {} : modeFx(el, { dir: 'out', vertical, ms: outMs, r, from });
     leaving.add(el);
     slideRevealSize(el, sizeProp, `${size}px`, '0px', outMs,
-      { ease: REVEAL_EASE_OUT, cleanup: () => { leaving.delete(el); el.style.display = 'none'; off(); } });
+      { ease: ledByNeon(from, isDusted) ? NEON_FOLD_EASE : REVEAL_EASE_OUT,
+        cleanup: () => { leaving.delete(el); el.style.display = 'none'; off(); } });
   } else {
     el.style.display = 'none';   // declined (reduced motion, too small): instant, as before
   }

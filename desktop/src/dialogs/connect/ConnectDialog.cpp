@@ -1,6 +1,7 @@
 #include "ConnectDialog.hpp"
 #include "../../support/control/reveal/modeGhost.hpp"
 #include "connectDialogParts.hpp"
+#include "theme.hpp"
 #include "../../support/motion/DisintegrateOverlay.hpp"  // disconnected rows come apart
 #include "../../support/modal/modalChrome.hpp"          // the browser modal shell
 
@@ -118,7 +119,8 @@ namespace stencil::gui {
       if (!urls.contains(u)) selected.remove(u);
     if (urls.isEmpty()) {
       auto* empty = new QListWidgetItem(tr("No servers connected."), list);
-      empty->setForeground(palette().brush(QPalette::Disabled, QPalette::Text));
+      // browser .info-empty: --text-muted
+      empty->setForeground(themePalette(palette().color(QPalette::Window).lightness() < 128).textMuted);
       empty->setFlags(Qt::NoItemFlags);
       updateBatchBar();
       return;

@@ -5,15 +5,19 @@
   const SWAP_MS = K.SWAP_MS, dustPaint = K.dustPaint, edgePolygon = K.edgePolygon, motionReduced = K.motionReduced, originOf = K.originOf;
   const spawnDust = K.spawnDust;
   // `fromTop`: an accent change, which Sliding pours down from the top; a theme change pours out of its control.
+  // Inside a swap's own change, a change it makes (a skin's theme, its accent) rides that one flood, never a second.
+  let inside = false;
+  const within = function (fn) { inside = true; try { fn(); } finally { inside = false; } };
   const swap = function (fn, originId, fromTop) {
+    if (inside) { fn(); return; }
     const root = document.documentElement;
     // The wipe is motion too (browser parity: motion.js themeSwap motionReduced()).
     const reduced = motionReduced();
     if (reduced || typeof document.startViewTransition !== 'function') {
-      if (!root || !root.classList) { fn(); return; }
+      if (!root || !root.classList) { within(fn); return; }
       root.classList.add('theme-swapping');
       clearTimeout(root._themeSwapTimer);
-      fn();
+      within(fn);
       root._themeSwapTimer = setTimeout(function () { root.classList.remove('theme-swapping'); }, SWAP_MS);
       return;
     }
@@ -48,7 +52,7 @@
     const t = document.startViewTransition(function () {
       // Transitions off while the snapshot is captured, or it records mid-ease colours.
       root.classList.add('theme-instant');
-      fn();
+      within(fn);
       // The control can move as the palette lands, so the origin is re-asked; Neon's light joins the new state only.
       write();
       if (K.readMotion() === 'neon') light = K.mountNeonSwap(wins.boxes, dustAt);

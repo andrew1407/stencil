@@ -62,9 +62,15 @@
 .controls { margin-bottom: 0; }
 /* The fold lives in animations/collapse.css. */
 
-/* The "?" chip (js/ui/toolbar/toolbar.js sets `display`). */
+/* The name's field opens behind a rule, the "?" first in it, then the name (desktop parity: ToolbarBuilderName.cpp). */
+.project-name-field { border-left: 1px solid var(--border-main); padding-left: 12px; }
+/* The "?" chip's slot (js/ui/toolbar/toolbar.js reveals it): bare, with the field's gap inside its own width (the
+   negative margin cancels the flex gap after it), so its whole room slides open and the name never jumps. */
+/* min-width 0, or the flex item's content width overrules the sliding max-width; clipped past its glow's reach. */
+.hints-slot { display: none; order: -1; flex: 0 0 auto; margin-right: -8px; min-width: 0; overflow: clip; overflow-clip-margin: 8px; }
 .hints-btn {
-    display: none;
+    display: inline-flex;
+    margin-right: 8px;
     flex: 0 0 auto;
     position: relative;
     cursor: default;

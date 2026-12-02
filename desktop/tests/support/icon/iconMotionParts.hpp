@@ -93,6 +93,7 @@ inline void hover(QWidget* w, bool in) {
 }
 
 void tableAgainstTheCanon(const QHash<QString, IconMotionSpec>& table);
+void tagCacheUnderARim(const QHash<QString, IconMotionSpec>& table);
 void glyphMeanings();
 void driverOnALiveButton();
 void idleCardGlyph();

@@ -44,8 +44,7 @@ namespace stencil::gui {
       auto* thumb = new QLabel(card);
       thumb->setPixmap(QPixmap::fromImage(
           img.scaled(THUMB_EDGE, THUMB_EDGE, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
-      // No tooltip: the bubble thumbnail is already big. The hover preview declines to open for a
-      // thumbnail this size, so hovering here does nothing at all - which is right.
+      // No tooltip: the hover preview shows the picture larger, as the browser's chat-attached-thumb does.
       new HoverPreview(thumb, img, QString());
       row->addWidget(thumb);
     }
@@ -112,8 +111,8 @@ namespace stencil::gui {
       rowLay->addWidget(pick, 0);
       if (i < previews.size() && !previews[i].isNull()) {
         auto* thumb = new QLabel(row);
-        thumb->setPixmap(QPixmap::fromImage(
-            previews[i].scaled(56, 56, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
+        thumb->setPixmap(QPixmap::fromImage(previews[i].scaled(56, 56, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
+        new HoverPreview(thumb, previews[i], ask.options[i].label);   // hovered, the option's picture larger
         rowLay->addWidget(thumb, 0);
       }
       auto* label = makePlainLabel(ask.options[i].label, row);

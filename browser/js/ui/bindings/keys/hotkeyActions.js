@@ -64,7 +64,7 @@ export function hotkeyActions(app) {
       const cur = COMPARE_MODES.indexOf(app.compareMode);
       app.settings.setCompareMode(COMPARE_MODES[(cur + 1) % COMPARE_MODES.length]);
     },
-    resetZoom: () => app.zoomPan.fitToWindow(),
+    resetZoom: () => app.zoomPan.zoomToFit(),
     toggleControls: () => { const b = document.getElementById('toggle-controls');   if (b) b.click(); },
     togglePointsList: () => { const b = document.getElementById('toggle-coord-panel'); if (b) b.click(); },
     fullscreen: () => app.toggleFullscreen?.('screen'), fullscreenWindow: () => app.toggleFullscreen?.('window'),

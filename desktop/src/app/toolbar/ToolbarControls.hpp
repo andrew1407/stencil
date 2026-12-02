@@ -75,6 +75,7 @@ namespace stencil::gui {
     QWidget* connectionsSection = nullptr;
     QToolButton* panelReopenBtn = nullptr;
     QLabel* statusHint = nullptr;
+    QWidget* statusHintSlot = nullptr;   // the bare room it slides open in, so the name beside it glides
     QAction* statusHintAction = nullptr;
 
     QLabel *imageSizeInfo = nullptr, *incognitoTag = nullptr;

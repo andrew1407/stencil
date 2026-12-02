@@ -23,7 +23,7 @@ const rig = () => {
     rows: [],
     appendChild(r) { body.rows.push(r); },
     querySelectorAll: () => body.rows,
-    querySelector: (sel) => body.rows[Number(/"(\d+)"/.exec(sel)[1])] ?? null,
+    querySelector: (sel) => body.rows.find((r) => String(r.dataset.ptIdx) === /"(\d+)"/.exec(sel)[1]) ?? null,
   });
   Object.defineProperty(body, 'innerHTML', { set() { body.rows = []; }, get: () => '' });
   const app = {
@@ -37,6 +37,8 @@ const rig = () => {
   app.lines = [{ points }];
   return { app, body, points, table: new CoordTable(app) };
 };
+// Point i's row: the table lists newest first, so the rows run from the last point to the first.
+const rowFor = (body, i) => body.querySelector(`tr[data-pt-idx="${i}"]`);
 
 test('refreshRows rewrites the listed rows in place instead of rebuilding them', () => {
   const { body, points, table } = rig();
@@ -47,8 +49,9 @@ test('refreshRows rewrites the listed rows in place instead of rebuilding them',
   table.refreshRows(points, 0);
   assert.equal(created, 0, 'no row is created during a drag move');
   assert.deepEqual(body.rows, rows, 'the same rows stay in the table');
-  assert.equal(rows[2].cells[1].textContent, 105);
-  assert.equal(rows[2].cells[3].textContent, '10.50');
+  assert.deepEqual(rows.map((r) => r.dataset.ptIdx), [2, 1, 0], 'newest point on top');
+  assert.equal(rowFor(body, 2).cells[1].textContent, 105);
+  assert.equal(rowFor(body, 2).cells[3].textContent, '10.50');
 });
 
 test('refreshRows falls back to a rebuild when the table lists something else', () => {
@@ -82,15 +85,15 @@ test('a burst of drag moves rewrites the rows once a frame, with the newest poin
   try {
     for (let k = 1; k <= 5; k++) { points[0].x = 10 * k; table.refreshRows(points, 0); }
     assert.equal(frames.length, 1, 'one frame for the whole burst');
-    assert.notEqual(body.rows[0].cells[1].textContent, 50, 'nothing painted before the frame');
+    assert.notEqual(rowFor(body, 0).cells[1].textContent, 50, 'nothing painted before the frame');
     frames.shift()();
-    assert.equal(body.rows[0].cells[1].textContent, 50, 'the frame paints the newest move');
+    assert.equal(rowFor(body, 0).cells[1].textContent, 50, 'the frame paints the newest move');
 
     table.refreshRows(points, 0);
     app.coordLineIdx = 1;   // the table moved on to another line before the frame
     points[0].x = 999;
     frames.shift()();
-    assert.equal(body.rows[0].cells[1].textContent, 50, 'a stale refresh paints nothing');
+    assert.equal(rowFor(body, 0).cells[1].textContent, 50, 'a stale refresh paints nothing');
   } finally {
     delete globalThis.requestAnimationFrame;
   }

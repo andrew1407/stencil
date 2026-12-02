@@ -19,7 +19,8 @@ namespace stencil::gui {
     const QString key = tools.imageSizeInfo->font().key() + QLatin1Char('|') +
                         QString::number(tools.imageSizeInfo->font().pointSizeF()) +
                         QLatin1Char('|') + settings.themeMode + QLatin1Char('|') +
-                        settings.accentColor;
+                        settings.accentColor + QLatin1Char('|') +   // a skin re-spaces the line (skinMetrics.hpp)
+                        QString::number(tools.imageSizeInfo->contentsMargins().top());
     if (key != tools.imageInfoHeightKey || tools.imageSizeInfo->minimumHeight() <= 0) {
       const auto twinHeight = [](const QLabel& like, Qt::TextFormat format, const QString& text) {
         QLabel twin;

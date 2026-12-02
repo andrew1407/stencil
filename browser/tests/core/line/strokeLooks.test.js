@@ -3,20 +3,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMemoryStorage } from '../../helpers/memoryStorage.js';
+import { paintRecorder } from '../../helpers/recordingCtx.js';
 
 installMemoryStorage();
 const { StrokeFx } = await import('../../../js/core/line/strokeFx.js');
 const { STROKE_LOOKS } = await import('../../../js/core/line/strokeLooks.js');
 const { setMotionPrefs, drawingStyle } = await import('../../../js/ui/motion/motionPrefs.js');
 
-const recorder = () => {
-  const calls = [];
-  const grad = { addColorStop: () => {} };
-  return new Proxy({ calls }, {
-    get: (t, k) => (k in t ? t[k] : k === 'createRadialGradient' ? () => grad : (...a) => { calls.push(k); }),
-    set: (t, k, v) => { t[k] = v; return true; },
-  });
-};
+const recorder = () => paintRecorder();
 const count = (ctx, k) => ctx.calls.filter((c) => c === k).length;
 const frame = (over) => ({ at: { x: 60, y: 20 }, pts: [{ x: 0, y: 0 }, { x: 60, y: 20 }], i: 1, fly: 0.5, ripple: 0,
   from: { x: 0, y: 0 }, to: { x: 60, y: 20 },

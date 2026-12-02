@@ -309,7 +309,7 @@
         "font-family": "Arial, sans-serif",
         "text-align": "left"
       },
-      "text": "1"
+      "text": "3"
     },
     {
       "path": ":root/div[2]/table[1]/tbody[1]/tr[1]/td[2]",
@@ -324,7 +324,7 @@
         "font-family": "Arial, sans-serif",
         "text-align": "left"
       },
-      "text": "20"
+      "text": "60"
     },
     {
       "path": ":root/div[2]/table[1]/tbody[1]/tr[1]/td[3]",
@@ -339,7 +339,7 @@
         "font-family": "Arial, sans-serif",
         "text-align": "left"
       },
-      "text": "20"
+      "text": "140"
     },
     {
       "path": ":root/div[2]/table[1]/tbody[1]/tr[1]/td[4]",
@@ -354,7 +354,7 @@
         "font-family": "Arial, sans-serif",
         "text-align": "left"
       },
-      "text": "1.38"
+      "text": "4.13"
     },
     {
       "path": ":root/div[2]/table[1]/tbody[1]/tr[1]/td[5]",
@@ -369,7 +369,7 @@
         "font-family": "Arial, sans-serif",
         "text-align": "left"
       },
-      "text": "1.38"
+      "text": "9.63"
     },
     {
       "path": ":root/div[2]/table[1]/tbody[1]/tr[1]/td[6]",
@@ -576,7 +576,7 @@
         "font-family": "Arial, sans-serif",
         "text-align": "left"
       },
-      "text": "3"
+      "text": "1"
     },
     {
       "path": ":root/div[2]/table[1]/tbody[1]/tr[3]/td[2]",
@@ -591,7 +591,7 @@
         "font-family": "Arial, sans-serif",
         "text-align": "left"
       },
-      "text": "60"
+      "text": "20"
     },
     {
       "path": ":root/div[2]/table[1]/tbody[1]/tr[3]/td[3]",
@@ -606,7 +606,7 @@
         "font-family": "Arial, sans-serif",
         "text-align": "left"
       },
-      "text": "140"
+      "text": "20"
     },
     {
       "path": ":root/div[2]/table[1]/tbody[1]/tr[3]/td[4]",
@@ -621,7 +621,7 @@
         "font-family": "Arial, sans-serif",
         "text-align": "left"
       },
-      "text": "4.13"
+      "text": "1.38"
     },
     {
       "path": ":root/div[2]/table[1]/tbody[1]/tr[3]/td[5]",
@@ -636,7 +636,7 @@
         "font-family": "Arial, sans-serif",
         "text-align": "left"
       },
-      "text": "9.63"
+      "text": "1.38"
     },
     {
       "path": ":root/div[2]/table[1]/tbody[1]/tr[3]/td[6]",

@@ -13,15 +13,17 @@ const motionBack = (look, before) => {
   return Object.fromEntries(Object.keys(look).filter((k) => now[k] === look[k] && before[k] !== look[k]).map((k) => [k, before[k]]));
 };
 
-// `look`: { motion: Partial<MotionPrefs>, accent: preset key }. Returns the give-back for off.
+// `look`: { motion: Partial<MotionPrefs>, accent: preset key, theme?: 'light' | 'dark' }. Returns the give-back for off.
 export const adoptLook = (app, look) => {
   const was = motionPrefs();
   const before = {
     motion: Object.fromEntries(Object.keys(look.motion).map((k) => [k, was[k]])),
-    accent: app.accent, custom: app.customAccent || null,
+    accent: app.accent, custom: app.customAccent || null, theme: app.accents?.themeMode ?? null,
   };
   if (!sameMotion(look.motion)) setMotionPrefs(look.motion);
   if (before.custom || before.accent !== look.accent) app.accents?.setAccent?.(look.accent);
+  const themeSet = !!look.theme && app.theme !== look.theme;
+  if (themeSet) app.accents?.setThemeMode?.(look.theme);
   // The accent goes back first, under the skin's still motion, so it repaints as desktop's does: no wipe, no dust.
   return () => {
     const back = motionBack(look.motion, before.motion);
@@ -29,5 +31,6 @@ export const adoptLook = (app, look) => {
     if (!ownAccent && before.custom) app.accents?.setCustomAccent?.(before.custom);
     else if (!ownAccent && before.accent !== look.accent) app.accents?.setAccent?.(before.accent);
     if (Object.keys(back).length) setMotionPrefs(back);
+    if (themeSet && before.theme && app.accents?.themeMode === look.theme) app.accents.setThemeMode?.(before.theme);
   };
 };

@@ -40,6 +40,7 @@ set(STENCIL_GUI_SOURCES
   src/app/setup/WindowAssemblySignals.cpp
   src/app/events/popover/MainWindowExecPopover.cpp
   src/app/events/popover/popoverFlight.cpp
+  src/app/events/popover/popoverHalo.cpp
   src/app/actions/SettingsDialogs.cpp
   src/app/project/flows/ProjectFlows.cpp
   src/app/project/flows/ProjectFlowsRequests.cpp
@@ -191,6 +192,7 @@ set(STENCIL_GUI_SOURCES
   src/app/logo/LogoDrag.cpp
   src/app/logo/LogoLineAims.cpp
   src/app/theme/ThemePainterSkins.cpp
+  src/app/theme/ThemePainterSkinScene.cpp
   src/app/theme/ThemePainterLens.cpp
   src/app/theme/ThemeLens.cpp
   src/app/meta/DockZonesOverlay.cpp

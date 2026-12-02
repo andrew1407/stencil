@@ -55,7 +55,7 @@ namespace stencil::gui {
     void clearRows();
     void setBusy(bool on);
     void setProviderStatus(const QString& richTooltip, ChatDock::ProviderStatus status);
-    void restyle(const Palette& pal);
+    void restyle(const Palette& pal, const QColor& glyphInk = QColor());   // glyphInk: the "…" rows' (a neon skin's)
     // "Swap message sides": set from either "…" menu and rendered by both, so a mirrored
     // turn matches. Re-skins every existing row in place, same as the dock.
     void setChatSwapSides(bool on);

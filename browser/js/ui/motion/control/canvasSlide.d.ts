@@ -13,3 +13,5 @@ export declare function slideCanvasIn(box: HTMLElement | null, vp: Element | nul
 export declare function slideCanvasOut(box: HTMLElement | null, vp: Element | null): boolean;
 /** The same exit, found from the canvas itself. */
 export declare const slideCanvasAway: (canvas: Element | null | undefined) => boolean;
+/** ms the current mode's leave plays before the view is empty (0 when it has none). */
+export declare const canvasLeaveMs: () => number;

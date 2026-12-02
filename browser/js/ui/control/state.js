@@ -6,7 +6,7 @@ import { hotkeys } from '../../core/settings/hotkeys.js';
 import { CHANGE, FLUSH } from '../../core/app/changes.js';
 import { settleMark } from '../motion/surface/marks.js';
 import { revealControls } from '../motion/control/revealControls.js';
-import { arriveIdleCard } from '../motion/control/idleArrival.js';
+import { arriveIdleCard, holdIdleCard, idleCardHeld } from '../motion/control/idleArrival.js';
 import { updateStencilSyncUI } from '../../core/project/fileIO.js';
 import { syncDrawToggleUI, syncDrawModeUI } from '../panel/drawToggleUI.js';
 import { updateProjectTitle } from '../projects/window/projectTitle.js';
@@ -67,7 +67,9 @@ const canvasGates = (app) => {
   if (idleCreate) {
     const wasShown = idleCreate.style.display !== 'none';
     idleCreate.style.display = noImage ? '' : 'none';
-    if (noImage && !wasShown) arriveIdleCard(idleCreate);
+    // A picture leaving holds it; that leave brings it in when the picture has gone (motion/control/canvasLeave.js).
+    if (!noImage) holdIdleCard(false, idleCreate);
+    else if (!wasShown && !idleCardHeld(idleCreate)) arriveIdleCard(idleCreate);
   }
 };
 
@@ -132,6 +134,13 @@ const linesGates = (app) => {
   setDisabled('clear-all-lines', !hasLines || app.compareReadOnly());
 };
 
+// A new line's points list as they are drawn, as the desktop's panel line (CanvasWidget::panelLine): a selected
+// line keeps the table, and an empty stroke leaves the line it listed (user report: no points showed while drawing).
+const listStroke = (app) => {
+  const stroke = app.isDrawing && app.continueLineIdx < 0 && app.selectedLineIdx < 0 ? app.currentLine : null;
+  if (stroke && (stroke.points.length || app.coordLineIdx === -1)) app.coordTable?.update(stroke.points, -1);
+};
+
 // Recompose tooltips so the reason line appears/clears with the disabled state; an unchanged
 // tip is not rewritten, so the page-wide attribute observer sees only real changes.
 const recomposeTips = () => {
@@ -150,6 +159,7 @@ export const AREAS = Object.freeze([
   { name: 'project', on: [CHANGE.project, CHANGE.lines], gate: projectGates, after: projectFaces },
   { name: 'lines', on: [CHANGE.lines, CHANGE.compare], gate: linesGates },
   { name: 'list', on: [CHANGE.lines, CHANGE.selection], after: renderLinesList },
+  { name: 'stroke', on: [CHANGE.history, CHANGE.drawing], after: listStroke },
   // Last, over every channel the others gate on: a viewer guest's lock wins over each control's own gate.
   { name: 'viewer', on: [CHANGE.history, CHANGE.drawing, CHANGE.compare, CHANGE.project, CHANGE.lines],
     gate: (app) => viewerGates(app, () => updateButtons(app)) },
@@ -171,8 +181,8 @@ export function updateButtons(app) { runAreas(app, AREAS); }
 // it lands never show it; released either way. Desktop: one repaint, nothing to hold.
 export const whileIdleHeld = async (work, doc = document) => {
   const wrap = doc.getElementById?.('idle-create-wrap');
-  wrap?.classList?.add('idle-held');
-  try { return await work(); } finally { wrap?.classList?.remove('idle-held'); }
+  holdIdleCard(true, wrap);
+  try { return await work(); } finally { holdIdleCard(false, wrap); }
 };
 
 // Each area marks itself dirty on its channels; a FLUSH runs the dirty ones once, in sweep order.

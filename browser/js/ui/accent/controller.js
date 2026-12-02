@@ -20,10 +20,15 @@ const ACCENT_POUR = { fromTop: true };
 const themeOrigin = () => originOfId('theme-toggle') || originOfId('visuals-btn') || originOfId('settings-btn');
 const accentOrigin = () => originOfId('visuals-btn') || originOfId('theme-toggle') || originOfId('settings-btn');
 
+// ms between two paints of a dragged colour picker (dragCustomAccent).
+const DRAG_PAINT_MS = 60;
+
 // Theme/accent live on the document element (data-theme / data-accent / --accent);
 // this controller does the writes, the app keeps the getters.
 export class AccentController {
   #preview = null;
+  #dragHex = null;
+  #dragTimer = 0;
   constructor(app) {
     this.app = app;
   }
@@ -133,17 +138,47 @@ export class AccentController {
     }, () => originOf(originEl) || accentOrigin(), ACCENT_POUR);
   }
 
-// Page-only: no persistence, no broadcast. Returns '#rrggbb' or null when invalid.
-  setCustomAccent(hex, originEl = null) {
+// Page-only: no persistence, no broadcast. Returns '#rrggbb' or null when invalid. `flood` false paints in place: a
+// colour picker's pick is already on screen under the pointer, so it never pours.
+  setCustomAccent(hex, originEl = null, { flood = true } = {}) {
     const norm = normalizeHex(hex);
     if (!norm) return null;
     this.#preview = null;
-    themeSwap(() => {
-      document.documentElement.style.setProperty('--accent', norm);
-      applyFaviconHex(norm);
-      this.applyGlyphContrast(norm);
-    }, () => originOf(originEl) || accentOrigin(), ACCENT_POUR);
+    clearTimeout(this.#dragTimer);
+    this.#dragTimer = 0;
+    this.#dragHex = null;
+    const paint = () => { this.#paint(norm); applyFaviconHex(norm); };
+    if (flood) themeSwap(paint, () => originOf(originEl) || accentOrigin(), ACCENT_POUR);
+    else paint();
     this.announce(norm);
     return norm;
+  }
+
+  #paint(hex) {
+    document.documentElement.style.setProperty('--accent', hex);
+    this.applyGlyphContrast(hex);
+  }
+
+  // A colour picker being dragged: its latest colour painted at most every DRAG_PAINT_MS, quietly — no flood, no
+  // favicon, no notice — so the page never re-lights on every pixel the pointer moves. The picker's `change` commits.
+  dragCustomAccent(hex) {
+    const norm = normalizeHex(hex);
+    if (!norm) return null;
+    this.#dragHex = norm;
+    this.#dragTimer ||= setTimeout(() => { this.#dragTimer = 0; this.#paint(this.#dragHex); }, DRAG_PAINT_MS);
+    return norm;
+  }
+
+  // A drag that ended without its `change` (the picker dismissed, or back on its first colour): the accent the app
+  // holds is painted again over whatever the drag left.
+  endCustomAccentDrag() {
+    if (!this.#dragHex) return;
+    clearTimeout(this.#dragTimer);
+    this.#dragTimer = 0;
+    this.#dragHex = null;
+    const el = document.documentElement;
+    if (this.app.customAccent) { this.#paint(this.app.customAccent); return; }
+    el.style.removeProperty('--accent');
+    this.applyGlyphContrast(accentHex(el.getAttribute('data-accent') || this.app.accent || DEFAULT_ACCENT));
   }
 }

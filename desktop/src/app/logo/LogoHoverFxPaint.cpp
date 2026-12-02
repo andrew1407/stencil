@@ -1,6 +1,10 @@
 #include "LogoHoverFx.hpp"
+#include "../../support/LruCache.hpp"
 #include "../../support/motionPrefs.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
+#include "../../support/skinPrefs.hpp"
+#include "../../support/retrowave/glow.hpp"
+#include "../../support/retrowave/tokens.hpp"
 
 #include <QPainter>
 #include <QRadialGradient>
@@ -36,6 +40,44 @@ namespace stencil::gui {
       }
       p.setOpacity(1.0);
     }
+
+    // backdrop.css's hovered mark: drop-shadow(0 0 2px core), then 7px and 16px of the neon, each round the last. Drawn
+    // once fully lit at `full` size; `rise` (0–1, its 0.2s transition) lays it at that strength, grown to `at`.
+    void paintNeonGlow(QPainter& p, const QPixmap& pm, const QRectF& at, const QSizeF& full, const support::RetrowaveTokens& t,
+                       double rise) {
+      static gui::LruCache<size_t, QImage> kept(4);
+      const qreal dpr = pm.devicePixelRatio(), k = full.width() / (pm.width() / dpr);
+      const int pad = support::rwReach(32);   // a drop-shadow's length is its sigma, a box-shadow's twice it
+      const size_t id = qHashMulti(0, pm.cacheKey(), full.width(), dpr, t.a.rgba(), t.core.rgba());
+      const QImage* glow = kept.find(id);
+      if (!glow) {
+        QImage lit((pm.size() / dpr * k + QSize(2 * pad, 2 * pad)) * dpr, QImage::Format_ARGB32_Premultiplied);
+        lit.fill(Qt::transparent);
+        {
+          QPainter lp(&lit);
+          lp.setRenderHint(QPainter::SmoothPixmapTransform);
+          lp.drawPixmap(QRectF(QPointF(pad, pad) * dpr, QSizeF(pm.size()) * k), pm, QRectF(pm.rect()));
+        }
+        for (const auto& [blur, color] : {std::pair{2.0, t.core}, {7.0, t.a}, {16.0, t.a}}) {
+          QImage shade = lit;
+          QPainter sp(&shade);
+          sp.setCompositionMode(QPainter::CompositionMode_SourceIn);
+          sp.fillRect(shade.rect(), color);
+          sp.end();
+          support::rwBlur(shade, blur * dpr);
+          QPainter(&shade).drawImage(0, 0, lit);   // the shadow is under what it rings
+          lit = shade;
+        }
+        lit.setDevicePixelRatio(dpr);
+        glow = &kept.insert(id, lit);
+      }
+      if (rise >= 1) { p.drawImage(at.topLeft() - QPointF(pad, pad), *glow); return; }
+      const qreal s = at.width() / full.width();
+      p.save();
+      p.setOpacity(rise);
+      p.drawImage(QRectF(at.topLeft() - QPointF(pad, pad) * s, QSizeF(glow->size()) / dpr * s), *glow);
+      p.restore();
+    }
   }  // namespace
 
   // STENCIL_NO_ANIM is the one opt-out besides the skin (motionPrefs.hpp motionReduced).
@@ -57,11 +99,15 @@ namespace stencil::gui {
     const qreal beat = anim && !still ? this->beat : 0.0;
     const qreal lift = 2.0 * beat;               // translateY(-2px) at the peak
     // Still, the mark grows by its skin's share (aqua magnifies like a Dock icon, browser css/aqua/chrome.css).
-    const qreal scale = anim && still ? support::skinTraits().logoHoverScale : 1.0 + 0.12 * beat;
+    const bool neon = support::isRetrowave() && rise > 0.001;   // eased in and out, not held to the hover
+    const qreal grow = neon ? 1.0 + (support::skinTraits().logoHoverScale - 1.0) * rise : support::skinTraits().logoHoverScale;
+    const qreal scale = (anim || neon) && still ? grow : 1.0 + 0.12 * beat;
     const QPointF mc(c.x(), c.y() - lift);       // the levitating mark's centre
     const QSizeF s(mark.width() * scale, mark.height() * scale);
     const QRectF at(mc.x() - s.width() / 2, mc.y() - s.height() / 2, s.width(), s.height());
-    if (anim && still && support::skinTraits().hasLogoGlow) paintEdgeGlow(p, pm, at, accent);
+    const QSizeF full = rise >= 1 ? at.size() : mark * support::skinTraits().logoHoverScale;   // the glow's size, fully lit
+    if (neon) paintNeonGlow(p, pm, at, full, support::retrowaveTokensNow(), rise);
+    else if (anim && still && support::skinTraits().hasLogoGlow) paintEdgeGlow(p, pm, at, accent);
     // Accent glow, radial falloff — the CSS drop-shadow halo on the pulse's beat.
     if (anim && !still) {
       const qreal r = mark.width() * 0.5 * scale + 2.0 + 5.0 * this->beat;
@@ -93,6 +139,13 @@ namespace stencil::gui {
     }
     // The mark itself — the button's icon is blanked while the loop runs.
     p.drawPixmap(at, pm, QRectF(pm.rect()));
+    if (!neon) return;
+    const support::RetrowaveTokens& t = support::retrowaveTokensNow();
+    const double u = at.width() / 64;   // the tube frame burns bright: 1.5 to 2.4 wide, its pink to 45% neon over the core
+    static const QColor TUBE_PINK("#ff4fd8");
+    p.setPen(QPen(support::rwMix(support::rwMix(t.a, 0.45, t.core), rise, TUBE_PINK), (1.5 + 0.9 * rise) * u));
+    p.setBrush(Qt::NoBrush);
+    p.drawRoundedRect(QRectF(at.x() + 2.75 * u, at.y() + 2.75 * u, 58.5 * u, 58.5 * u), 12.25 * u, 12.25 * u);
   }
 
   void LogoHoverFx::start() {
@@ -107,6 +160,7 @@ namespace stencil::gui {
     show();
     hovering = true;
     setProperty("fxActive", true);
+    if (support::isRetrowave()) riseTo(1.0);
     if (stillHover()) { update(); return; }
     support::startTuned(pulse, PULSE_MS);
     support::startTuned(spin, SPIN_MS);
@@ -118,7 +172,22 @@ namespace stencil::gui {
     pulse->stop();
     spin->stop();
     setProperty("fxActive", false);
+    riseTo(0.0);
     showStatic();   // keep painting the resting mark (the button icon stays blanked)
+  }
+
+  // From where the light stands now, as a CSS transition turns back mid-way; at once with motion off.
+  void LogoHoverFx::riseTo(qreal to) {
+    riseAnim->stop();
+    if (!support::isRetrowave() || support::motionReduced() || !qEnvironmentVariableIsEmpty("STENCIL_NO_ANIM")) {
+      rise = support::isRetrowave() ? to : 0.0;
+      update();
+      return;
+    }
+    riseAnim->setStartValue(rise);
+    riseAnim->setEndValue(to);
+    riseAnim->setDuration(std::max(1, int(RISE_MS * std::abs(to - rise))));
+    riseAnim->start();
   }
 
   // The resting mark, never at the mercy of QToolButton's icon rendering.
@@ -141,7 +210,8 @@ namespace stencil::gui {
 
   void LogoHoverFx::syncGeometry() {
     const QPoint tl = logo->mapTo(parentWidget(), QPoint(0, 0));
-    setGeometry(QRect(tl, logo->size()).adjusted(-MARGIN, -MARGIN, MARGIN, MARGIN));
+    const int m = support::isRetrowave() ? NEON_MARGIN : MARGIN;
+    setGeometry(QRect(tl, logo->size()).adjusted(-m, -m, m, m));
     // Fullscreen's edge reveal SLIDES the toolbars' height, so the logo is clipped without a Hide event. Its ancestors
     // decide, never visibleRegion(): a theme wipe over the window emptied that and hid the mark for good (user report).
     QRect seen(logo->mapTo(logo->window(), QPoint(0, 0)), logo->size());

@@ -68,6 +68,7 @@ namespace stencil::gui {
     prompt->setFont(mono);
     prompt->setFrame(false);
     prompt->setClearButtonEnabled(false);
+    prompt->setPlaceholderText(QStringLiteral("/help"));   // browser console markup.js
     prompt->setProperty(NO_SHIMMER_PROPERTY, true);   // a terminal line wears no hover sweep (browser .console-input)
     prompt->installEventFilter(this);
     // The word being typed wears the accent once it names a command (line_edit/render.zig).

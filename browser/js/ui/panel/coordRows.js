@@ -3,6 +3,7 @@
 import { cmToUnit } from '../../utils.js';
 import { icon } from '../icons.js';
 import { pixelToPageCoords, pixelToPageCoordsAll } from '../../core/parse/pageMetrics.js';
+import { placeRows } from './tableWindow.js';
 
 export const buildCoordRow = (app, point, index) => {
   const pageCoords = pixelToPageCoords(app, point.x, point.y);
@@ -24,17 +25,20 @@ export const buildCoordRow = (app, point, index) => {
   return row;
 };
 
-// A re-list keeps the rows already there, rewritten as buildCoordRow writes them (an open cell
-// editor included), and adds or drops rows at the end; a row mid-exit means a full rebuild.
-// Only a cell whose text moved is written: a re-list after one point's edit touches one row's DOM.
+// A re-list keeps the rows already there (an open cell editor included), aligned from the bottom: newest first, a new
+// point is a new row on top. Only a cell whose text moved is written; a row mid-exit means a full rebuild.
 const setText = (el, text) => { if (el.textContent !== String(text)) el.textContent = text; };
 
 export const reuseCoordRows = (app, body, points) => {
   const rows = [...body.querySelectorAll('tr[data-pt-idx]')];
   const settled = (r) => !r.getAttribute('style') && String(r.className).split(/\s+/).every((c) => !c || c === 'row-focused' || c === 'row-highlighted');
   if (!rows.length || rows.length !== (body.children ?? rows).length || !rows.every(settled)) return false;
-  while (rows.length > points.length) rows.pop().remove();
-  rows.forEach((row, index) => {
+  const n = points.length;
+  const kept = rows.slice(Math.max(0, rows.length - n));
+  const fresh = [];
+  for (let i = n - 1; i >= kept.length; i--) fresh.push(buildCoordRow(app, points[i], i));
+  kept.forEach((row, k) => {
+    const index = kept.length - 1 - k;
     const point = points[index];
     const pageCoords = pixelToPageCoords(app, point.x, point.y);
     if (row.dataset.ptIdx !== String(index)) row.dataset.ptIdx = index;
@@ -47,7 +51,7 @@ export const reuseCoordRows = (app, body, points) => {
     setText(tds[3], cmToUnit(pageCoords.x, app.unit).toFixed(2));
     setText(tds[4], cmToUnit(pageCoords.y, app.unit).toFixed(2));
   });
-  for (let index = rows.length; index < points.length; index++) body.appendChild(buildCoordRow(app, points[index], index));
+  placeRows(body, [...fresh, ...kept]);
   return true;
 };
 

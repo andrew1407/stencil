@@ -195,7 +195,8 @@ namespace stencil::gui {
     p.fillPath(outside, QColor(0, 0, 0, SHADE_ALPHA));
 
     // The browser's 2px border sits INSIDE the crop box (border-box), so inset by 1.
-    const QColor accent = cropAccent(this);
+    const QColor accent2 = support::skinLook().token("--accent-2", support::skinDark());   // browser #crop-box, .crop-handle
+    const QColor accent = accent2.isValid() ? accent2 : cropAccent(this);
     QPen pen(accent);
     pen.setWidth(2);
     p.setPen(pen);

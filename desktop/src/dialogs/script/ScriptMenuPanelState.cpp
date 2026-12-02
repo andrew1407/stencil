@@ -2,6 +2,7 @@
 
 #include "ScriptEditorWidget.hpp"
 #include "../../support/icon/iconSet.hpp"
+#include "../../support/modal/modalChrome.hpp"
 #include "../../support/theme/theme.hpp"
 #include "scriptMenuPanelParts.hpp"
 
@@ -36,7 +37,7 @@ namespace stencil::gui {
     downloadBtn->setIcon(labelIcon(QStringLiteral("file-down"), ink, MENU_SCRIPT_ICON));
     uploadBtn->setIcon(labelIcon(QStringLiteral("file-up"), ink, MENU_SCRIPT_ICON));
     // White on the danger fill, like every other #dangerButton glyph (trash = delete).
-    clearBtn->setIcon(labelIcon(QStringLiteral("trash"), QColor(Qt::white), MENU_SCRIPT_ICON));
+    clearBtn->setIcon(labelIcon(QStringLiteral("trash"), modalCtaInk("--danger"), MENU_SCRIPT_ICON));
     runBtn->setIcon(labelIcon(QStringLiteral("play"), pal.onAccent, MENU_SCRIPT_ICON));
     edit->restyleFormats();   // the formats hold resolved colours; the verdict on screen stands
     // The glyphs just set change what the row needs, and the MENU sizes this panel while it is

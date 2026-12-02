@@ -1,13 +1,15 @@
-// Fullscreen's zoom hand-off: the canvas rides from the size it appeared at against the old viewport to
-// its true size in the new one, at the user's own zoom, whichever way the switch went (browser
-// fullscreen/layer.js captureView).
+// The view's eased zooms: fullscreen's hand-off, the canvas riding from the size it appeared at against the old
+// viewport to its true size in the new one (browser fullscreen/layer.js captureView), and the user's fit to window
+// (browser zoom/animation.js zoomToFit).
 #include "MainWindow.hpp"
 #include "EditorView.hpp"
 #include "CanvasWidget.hpp"
 #include "zoomPan.hpp"
+#include "../../support/motionPrefs.hpp"
 #include "../../support/uiTimings.hpp"
 
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QTimer>
 #include <QVariantAnimation>
 
@@ -53,6 +55,31 @@ namespace stencil::gui {
     QObject::connect(anim, &QVariantAnimation::finished, &w, [this, target] {
       w.fs.zoomAnim = nullptr;
       w.setZoom(target);   // land exactly on the user's zoom and resync the combo
+    });
+    anim->start(QAbstractAnimation::DeleteWhenStopped);
+  }
+
+  void EditorView::zoomToFit() {
+    if (fitAnim) fitAnim->stop();
+    if (!w.canvas || !w.canvas->hasImage() || !w.scroll) return;
+    const double from = w.canvas->getScale();
+    const double target = core::clampScale(fitScale());
+    if (support::motionReduced() || std::abs(from - target) < 1e-4) { w.fitToWindow(); return; }
+    const int x0 = w.scroll->horizontalScrollBar()->value(), y0 = w.scroll->verticalScrollBar()->value();
+    auto* anim = new QVariantAnimation(&w);
+    fitAnim = anim;
+    // ms, ease-out-quad: motion.json ui FIT_ZOOM_MS, as browser zoom/animation.js plays it.
+    anim->setDuration(support::motionMs(support::motionUiMs("FIT_ZOOM_MS", 280)));
+    anim->setEasingCurve(QEasingCurve::OutQuad);
+    anim->setStartValue(0.0);
+    anim->setEndValue(1.0);
+    QObject::connect(anim, &QVariantAnimation::valueChanged, &w, [this, from, target, x0, y0](const QVariant& t) {
+      const double e = t.toDouble();
+      w.canvas->setScale(from + (target - from) * e);
+      scrollTo(qRound(x0 * (1 - e)), qRound(y0 * (1 - e)));
+    });
+    QObject::connect(anim, &QVariantAnimation::finished, &w, [this] {
+      w.fitToWindow();   // lands exactly, resyncs the combo and records the fit
     });
     anim->start(QAbstractAnimation::DeleteWhenStopped);
   }

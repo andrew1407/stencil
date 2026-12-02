@@ -87,14 +87,26 @@ test('a canvas double-click erase keeps the selection and the table on their lin
   assert.deepEqual(selectedIndices(app).map((i) => app.lines[i]), held);
 });
 
+// Delete on line i's Lines row, the key event's target inside it.
+const rowKey = (i) => {
+  const row = listRows()[i];
+  const target = { tagName: 'TD', closest: (sel) => (sel === 'tr.lines-row' ? row : null) };
+  linesBody.dispatch('keydown', { key: 'Delete', target, preventDefault() {}, stopPropagation() {} });
+};
+
 test('the bins, the row keys and the hotkeys all leave the panels true', () => {
   const app = makeApp([line(20), line(60, 4), line(100), line(140)]);
   selectLineFromList(app, 1);
-  linesBody.dispatch('keydown', { key: 'Delete', target: listRows()[3], preventDefault() {}, stopPropagation() {} });
+  rowKey(3);
+  assert.equal(app.lines.length, 3, 'the Delete took its line');
   assertPanels(app, 'a Lines-row Delete');
+  assert.ok(listRows()[2].focused, 'newest first, the next older line slid into the deleted top row\'s place');
   const bin = { closest: (sel) => (sel === '.lines-remove' ? bin : sel === 'tr.lines-row' ? listRows()[0] : null) };
   linesBody.dispatch('click', { target: bin, stopPropagation() {} });
   assertPanels(app, 'a Lines-row bin');
+  rowKey(0);
+  assertPanels(app, 'a Delete on the bottom row');
+  assert.ok(listRows()[0].focused, 'the bottom row deleted: the new bottom one');
   deleteFirstTablePoint(app);
   assertPanels(app, 'a points-table Delete');
   const { HK_HANDLERS } = hotkeyActions(app);

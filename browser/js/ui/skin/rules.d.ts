@@ -5,6 +5,8 @@ export interface CellRun { x: number; y: number; w: number; h: number; color: st
 export interface CellGridBase { cols: number; rows: number }
 /** Same-colour runs along each row of a `grid`, `colorAt(cx, cy, grid)` naming each cell's colour. */
 export declare const colorRuns: <G extends CellGridBase>(grid: G, colorAt: (cx: number, cy: number, grid: G) => string) => CellRun[];
+/** `v` to two decimals: the precision a table's pixels are written at. */
+export declare const round2: (v: number) => number;
 /** The word's glyph table and its lettering style. */
 export interface WordTable { text: string; glyphs: Record<string, [number, number][]>; grid: [number, number]; gapCells: number }
 export interface WordStyle { widthShare: number; centerYShare: number; colors: string[]; stroke: string; thickness: number }

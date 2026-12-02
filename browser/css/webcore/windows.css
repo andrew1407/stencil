@@ -1,6 +1,6 @@
 /* The webcore skin's windows: modals with a navy title strip, their bodies and rows, the chips
    and the project rows. */
-:root[data-skin="webcore"] .app-modal-overlay,
+:root[data-skin="webcore"] .app-modal-overlay:not(.modal-popover),
 :root[data-skin="webcore"] #chat-backdrop { background: rgba(0, 0, 0, 0.25); backdrop-filter: none !important; }
 :root[data-skin="webcore"] .app-modal,
 :root[data-skin="webcore"] #settings-modal,

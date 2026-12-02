@@ -9,6 +9,7 @@ import { removeLine } from '../../../core/line/editOps.js';
 import { createSwatchPicker } from './swatchPicker.js';
 import { editLineNumber } from './numEdit.js';
 import { editLineName } from './nameEdit.js';
+import { olderAt } from '../tableWindow.js';
 import { dragsStarted } from '../../drag/iconDrag.js';
 import constants from '../../../../../common/config/constants.json' with { type: 'json' };
 
@@ -114,13 +115,9 @@ const wire = (body, host) => {
   });
 };
 
-// The row now at index i (or the last): a windowed list (panel/rowWindow.js) holds a span of rows, so
-// there it is found by index, not by position.
-const rowTakingPlace = (body, app, i) => {
-  if (body.querySelector('.row-window-spacer')) return body.querySelector(`.lines-row[data-idx="${Math.min(i, app.lines.length - 1)}"]`);
-  const rows = body.querySelectorAll('.lines-row');
-  return rows.length ? rows[Math.min(i, rows.length - 1)] : null;
-};
+// The row that slid into removed line i's place: newest first, the next older line (or the oldest left).
+const rowTakingPlace = (body, app, i) =>
+  (app.lines.length ? body.querySelector(`.lines-row[data-idx="${olderAt(app.lines.length, i)}"]`) : null);
 
 // `host` keeps the hidden picker field and must outlive the list's re-renders.
 export const wireLinesList = (body, host, app) => {

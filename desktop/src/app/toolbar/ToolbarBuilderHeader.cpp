@@ -176,6 +176,7 @@ namespace stencil::gui {
     };
     hooks.webcore = [this] { return w.parts.theme.toggleWebcore(); };
     hooks.aqua = [this] { return w.parts.theme.toggleAqua(); };
+    hooks.retrowave = [this] { return w.parts.theme.toggleRetrowave(); };
     hooks.dark = [this] { return w.parts.theme.paintingDark(); };
     hooks.stopClick = [this] { if (w.tools.logoClickTimer) w.tools.logoClickTimer->stop(); };
     // LogoHoverFx re-raises itself on hover, so it would paint over the stage; it stands

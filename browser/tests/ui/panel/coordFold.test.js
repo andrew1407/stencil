@@ -9,7 +9,7 @@ import { installCoordFoldRig } from '../../helpers/coordFoldRig.js';
 
 const rig = await installCoordFoldRig();
 const { doc, fold, css, panel, body, header, shut, HEAD, BODY, frames, lifted, toggle, mean, at, pins, px, rect } = rig;
-const { PANEL_DUST_IN_MS, PANEL_DUST_OUT_MS, PANEL_SLIDE_IN_MS, VEILED_CLASS, TALL_CLASS } = fold;
+const { PANEL_DUST_IN_MS, PANEL_DUST_OUT_MS, PANEL_SLIDE_IN_MS, VEILED_CLASS } = fold;
 test.mock.timers.enable({ apis: ['setTimeout'] });
 const reset = (mode, open) => rig.reset((ms) => test.mock.timers.tick(ms), mode, open);
 
@@ -41,20 +41,17 @@ for (const mode of ['particles', 'water', 'fire']) {
   });
 }
 
-// A fold spans the column to its bottom, as the desktop's dock (animations/collapse.css .coord-tall): a short
-// list still breaks over the whole column, while at rest the card keeps the height its rows give it.
-test('particles: a short list still breaks over the whole column, and the card goes back to its rows', () => {
+// A fold is the card as it stands, never the column below it (user report): a short list breaks over its own box.
+test('particles: a short list breaks over its own card, never the column below it', () => {
   const had = panel.getBoundingClientRect;
-  panel.getBoundingClientRect = () => (panel.classes.has(TALL_CLASS) ? rect(888, 70, 324, 800) : rect(888, 70, 324, 140));
+  panel.getBoundingClientRect = () => rect(888, 70, 324, 140);
   try {
     reset('particles', true);
     toggle();
-    assert.ok(panel.classes.has(TALL_CLASS), 'the fold takes the column');
-    assert.equal(panel.style['--coord-card-h'], '140px', 'the card drawn at its resting height');
+    assert.ok(!panel.classes.has('coord-tall'), 'the fold never takes the column');
     const host = panel.__dustHost;
-    assert.deepEqual([host.style.top, host.style.height], ['70px', '800px'], 'the cloud spans the column, not header and table');
+    assert.notEqual(host.style.height, '800px', 'the cloud spans the card and its rows, never the column');
     test.mock.timers.tick(2000);
-    assert.ok(!panel.classes.has(TALL_CLASS), 'and at rest the card is its rows again');
   } finally {
     panel.getBoundingClientRect = had;
   }
@@ -80,30 +77,23 @@ test('opening, the grains gather in from the right over the picture, the card ba
   assert.deepEqual(lifted, ['coord-folding', VEILED_CLASS], 'the table is never held out as it lands');
 });
 
-// Sliding pictures the whole column as it stands (the card, and the page under it painted in), as the desktop's
-// dock pours, taken as the fold starts; on screen it is unpainted again before anything paints.
-test('slide: its picture is the whole column as it stands, the card at its own height', async () => {
+// Sliding pictures the card as it stands, never the column below it (user report).
+test('slide: its picture is the card, the column never stretched or painted in', async () => {
   const hadRect = panel.getBoundingClientRect;
   const hadImage = globalThis.Image;
   const set = panel.style.setProperty;
-  const cardH = [];
-  const fill = [];
-  panel.getBoundingClientRect = () => (panel.classes.has(TALL_CLASS) ? rect(888, 70, 324, 800) : rect(888, 70, 324, 140));
-  panel.style.setProperty = (k, v) => { if (k === '--coord-card-h') cardH.push(v); if (k === '--coord-tall-fill') fill.push(v); return set.call(panel.style, k, v); };
+  const touched = [];
+  panel.getBoundingClientRect = () => rect(888, 70, 324, 140);
+  panel.style.setProperty = (k, v) => { if (k === '--coord-card-h' || k === '--coord-tall-fill') touched.push(k); return set.call(panel.style, k, v); };
   try {
     globalThis.Image = class {};
     reset('slide', true);
-    cardH.length = fill.length = 0;
+    touched.length = 0;
     toggle();
-    assert.deepEqual(cardH, ['140px'], 'the card is never drawn taller than it stands');
-    assert.deepEqual(fill, ['var(--bg-container)', 'transparent'], 'the page under it painted in for the picture, then not');
+    assert.ok(!panel.classes.has('coord-tall'), 'the column is never taken');
+    assert.deepEqual(touched, [], 'nothing stretched or painted in under the card');
     await new Promise((r) => setImmediate(r));   // the picture's promise settles here, not in the next case
     test.mock.timers.tick(2000);
-    globalThis.Image = hadImage;
-    reset('particles', true);
-    cardH.length = fill.length = 0;
-    toggle();
-    assert.deepEqual([cardH, fill], [['140px'], ['transparent', 'transparent']], 'the particle modes paint nothing in');
   } finally {
     panel.getBoundingClientRect = hadRect;
     panel.style.setProperty = set;

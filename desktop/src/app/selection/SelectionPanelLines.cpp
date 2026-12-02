@@ -49,6 +49,7 @@ namespace stencil::gui {
     lines->setObjectName("linesList");
     lines->viewport()->setCursor(Qt::PointingHandCursor);   // browser .lines-row
     watchRowsShown();
+    watchContentHeight();
     // Queued: the rename rebuilds this table, which must not happen inside the editor's own commit.
     const auto renamed = [this](int row, const QString& name) {
       QTimer::singleShot(0, this, [this, row, name] { emit lineNameEdited(row, name); });
@@ -171,6 +172,7 @@ namespace stencil::gui {
       }
       styleLineRow(i);
     }
+    showNewestFirst(this->lines);   // after the cells: its one relayout comes once they are all written
     materializeLineRows();
     eyeFlipRow = -1;
     if (prevCurrent >= 0)

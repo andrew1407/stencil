@@ -2,7 +2,8 @@ import { StencilElement, hostTag, define } from '../base.js';
 import { hotkeys } from '../../core/settings/hotkeys.js';
 import { icon } from '../icons.js';
 import { wireHoverDust, foldDust, CONTROLS_DUST_IN_MS, CONTROLS_DUST_OUT_MS } from '../motion/control/tips.js';
-import { revealControls } from '../motion/control/revealControls.js';
+import { revealControls, REVEAL_GROUP_IN_MS, REVEAL_GROUP_OUT_MS } from '../motion/control/revealControls.js';
+import { motionMs, motionReduced } from '../motion/motionPrefs.js';
 import { onWindowResize } from '../../utils.js';
 import { subscribe, EVENTS } from '../../eventBus/appBus.js';
 import { syncWrappedSeparators } from './separators.js';
@@ -20,6 +21,30 @@ import { followToolbarLayout } from './arrange.js';
 
 // The rows' CSS fold (animations/collapse.css --fold-ms / --fold-out-ms), which Sliding's picture flies on.
 const foldMs = (hidden) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(hidden ? '--fold-out-ms' : '--fold-ms'));
+
+// The badge comes and goes in the shared reveal (dust, Neon's rim round the badge itself); its bare slot
+// (topbar.js) opens and closes the room by an animation of its own, so the name glides (user report).
+const revealHint = (hintsBtn, live) => {
+  const slot = hintsBtn.parentElement;
+  if (!slot) { revealControls(hintsBtn, live, 'inline-flex'); return; }
+  // The slot's own last word, not the badge's display: a leaving badge stays displayed until its reveal lands,
+  // and a refresh meanwhile restarted the glide (user report).
+  const was = slot.dataset.live === 'on';
+  const before = !live && was ? slot.getBoundingClientRect?.().width ?? 0 : 0;   // measured only for a real close
+  if (live) slot.style.display = 'inline-flex';
+  revealControls(hintsBtn, live, 'inline-flex');
+  slot.dataset.live = live ? 'on' : '';
+  if (live === was) return;
+  const close = () => { if (!slot.dataset.live) slot.style.display = 'none'; };   // unless asked back meanwhile
+  if (typeof slot.animate !== 'function' || motionReduced()) { if (!live) close(); return; }
+  // The badge's natural width and its gap: the reveal has already begun to narrow the badge itself.
+  const natural = hintsBtn.scrollWidth + (parseFloat(getComputedStyle(hintsBtn).marginRight) || 0);
+  const w = live ? natural : before, frames = [{ maxWidth: '0px' }, { maxWidth: `${w}px` }];
+  const ms = motionMs(live ? REVEAL_GROUP_IN_MS : REVEAL_GROUP_OUT_MS);
+  const run = slot.animate(live ? frames : frames.reverse(),
+    { duration: ms, easing: live ? 'cubic-bezier(0.22, 0.61, 0.36, 1)' : 'cubic-bezier(0.45, 0, 0.55, 1)' });
+  if (!live) run.onfinish = close;
+};
 
 // Owns the controls markup and the collapse/hints behaviour; the individual inputs and buttons
 // are wired by DrawingApp via global ids.
@@ -98,7 +123,8 @@ ${toolbarPageSectionsHtml()}
       // and folded away it is hidden too (layout/infoLine.css).
       const collapsed = document.body.classList.contains('controls-collapsed');
       const live = (hasImage || incognito) && collapsed;
-      hintsBtn.style.display = live ? 'inline-flex' : 'none';
+      // Comes and goes in the motion as any control does (the name slides aside, never jumps).
+      revealHint(hintsBtn, live);
       sizeText.nodeValue = live ? (hasImage ? size : 'No image loaded') : '';
       popup.classList.toggle('has-incognito', live && incognito);
       // Comes and goes in the selected motion: dust, the slot alone in `slide`, nothing under `none`.

@@ -64,5 +64,3 @@
 :root[data-skin="aqua"] #fs-points-panel { box-shadow: var(--aq-window-ring); }
 /* A folding panel is its dust and its card, never the pinstripe behind them (animations/collapse.css). */
 :root[data-skin="aqua"] .coordinates-panel.coord-veiled { background: transparent; border-color: transparent; box-shadow: none; }
-:root[data-skin="aqua"] .coordinates-panel.coord-tall { background: var(--coord-tall-fill, transparent); }
-:root[data-skin="aqua"] .coordinates-panel.coord-tall::before { background: var(--aq-pinstripe); }

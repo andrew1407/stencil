@@ -76,7 +76,7 @@ export const wireCtxStyleActions = (app, { menu, closeMenu }) => {
 
   document.getElementById('ctx-fit-window').addEventListener('click', () => {
     closeMenu();
-    if (app && app.zoomPan && typeof app.zoomPan.fitToWindow === 'function') app.zoomPan.fitToWindow();
+    if (app && app.zoomPan && typeof app.zoomPan.zoomToFit === 'function') app.zoomPan.zoomToFit();
   });
 
   document.getElementById('ctx-tt-enabled').addEventListener('change', e => {

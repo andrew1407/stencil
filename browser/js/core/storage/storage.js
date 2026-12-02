@@ -2,7 +2,7 @@ import { PROJECT_ACTION } from '../../worker/messages.js';
 import { normalizePageSize } from '../settings/units.js';
 import { normalizeCropRect } from '../layout.js';
 import { editorMemento } from '../historyStack.js';
-import { createTrailingSave } from '../zoom/pan.js';
+import { createTrailingSave, landZoom } from '../zoom/pan.js';
 import { playCanvasArrival, takeCanvasLeave } from '../../ui/motion.js';
 import { showImageMissingBanner as paintImageMissingBanner } from '../../ui/shell/imageMissingBanner.js';
 import { paintPageSize, paintPageFit, paintDrawingControls, paintVisibilityChecks, paintFormulaFields,
@@ -15,6 +15,10 @@ import { applyStoredPage, applyStoredDrawing, applyStoredProvenance, applyStored
          applyStoredImage, applyImagelessPayload, refuseOversizedImage, adoptStoredLines } from './storedLayout.js';
 import { CHANGE, changed } from '../app/changes.js';
 import { settleReplacedLines } from '../line/selection.js';
+
+// A fit is saved as no zoom (projectMeta.js buildLayoutState) and reopens as the fit, following the room as the page
+// settles; a number is a zoom the user chose and is kept, unless it is this frame's fit.
+const savedAtFit = (layout, fit) => !layout.zoom || (fit > 0 && Math.abs(layout.zoom - fit) <= 0.005);
 
 // Thin DOM adapter over the DOM-free ProjectsStore for the ACTIVE project. `save()` is a
 // no-op in temporary mode.
@@ -161,13 +165,13 @@ export class Storage {
           this.app.history.reset(editorMemento(this.app), this.app.lines.length ? 0 : -1);
 
           this.app.updateButtons();   // before the fit and the arrival, as the loader's (image/settle.js)
-          if (layout.zoom) {
-            this.app.zoomPan.setZoom(layout.zoom);
+          const zp = this.app.zoomPan;
+          landZoom(this.app, () => {
+            if (savedAtFit(layout, zp.fitScale())) { zp.fitToWindow(); return; }
+            zp.setZoom(layout.zoom);
             // BEFORE the arrival, so the dust forms over the slice the user will see.
             scrollViewportTo(layout.scrollLeft, layout.scrollTop);
-          } else {
-            this.app.zoomPan.fitToWindow();
-          }
+          });
 
           this.app.updateInfo();
           this.app.renderer.redraw();

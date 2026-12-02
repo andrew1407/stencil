@@ -68,6 +68,13 @@ namespace stencil::gui {
     // The zoom and the image point under the viewport's centre; `fit` while the picture sits at its fit.
     struct ViewAnchor { double scale = 0; bool fit = false; double x = 0, y = 0; };
     double fitScale() const;
+    double fitShown = -1;   // the scale the last fitToWindow applied; a picture still at it follows its room
+    // The zoom a save writes: 0 while the picture sits at its fit, which reopens as the fit (browser projectMeta.js).
+    double savedZoom() const;
+    void followFit();
+    // The user's fit (the Fit action): eased to the fit scale with the view sliding home, landing through fitToWindow.
+    void zoomToFit();
+    QPointer<QVariantAnimation> fitAnim;   // gone with the animation it names
     ViewAnchor viewAnchor() const;
     // Back to the anchor's zoom with its point centred; a fitted anchor refits instead.
     void restoreAnchor(const ViewAnchor& a);

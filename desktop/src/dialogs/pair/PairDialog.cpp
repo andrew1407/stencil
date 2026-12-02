@@ -36,7 +36,7 @@ namespace stencil::gui {
     tabs->addTab(buildJoinTab(), tr("Join"));
     advancedTab = new PairAdvancedTab(h.advanced, [this](const QString& n, bool failed) { say(n, failed); }, this);
     tabs->addTab(advancedTab, tr("Advanced"));
-    strip->setTabGlyph(0, QStringLiteral("share"));
+    strip->setTabGlyph(0, QStringLiteral("server"));
     strip->setTabGlyph(1, QStringLiteral("link"));
     strip->setTabGlyph(2, QStringLiteral("gear"));
     chrome.body->addWidget(tabs);
@@ -92,10 +92,9 @@ namespace stencil::gui {
     return b;
   }
 
-  // One row, every part centred on it: the words, a guest's code, Disconnect, whose room stays while it
-  // is hidden so the row never changes height when a pairing starts or ends.
+  // One row, every part centred on it: the words, a guest's code, Disconnect, its room kept while hidden.
   void PairDialog::buildBand(QVBoxLayout* body) {
-    auto* band = new QWidget(this);
+    auto* band = statusBand = new QWidget(this);
     band->setObjectName(QStringLiteral("pairBand"));
     auto* row = new QHBoxLayout(band);
     row->setContentsMargins(0, 0, 0, 0);
@@ -135,6 +134,7 @@ namespace stencil::gui {
       markVerification(verifyLabel, s.verification);
     }
     bool moved = verifyLabel->isHidden() == showCode;
+    moved |= showDustRow(statusBand, s.status != QLatin1String("idle"), pageMotion());   // browser peers.js: none while idle
     verifyLabel->setVisible(showCode);
     showControl(disconnectBtn, active, true, this);
     moved |= syncPeers(s);

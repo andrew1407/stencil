@@ -60,6 +60,11 @@ namespace stencil::gui {
     QWidget* lineSwatchCell(int index);
     QWidget* pointSwatchCell(int index);
     QTableWidget* linesTable() const { return lines; }
+    // The panel's height with `rows` rows on the open tab, `hint` hugging the rows it has (fixed-height each); -1
+    // with no table shown.
+    int heightForRows(int rows, int hint) const;
+    // Every layout from the tables up to the dock re-asked: each caches its hint, and the dock still read the old rows.
+    void invalidateContent();
     // True while the view is read-only (compare): the lists then leave Delete/Backspace to the window.
     std::function<bool()> readOnly;
 
@@ -89,6 +94,8 @@ namespace stencil::gui {
     void pointCoordChanged(int index, int axis, double value);
 
     void collapseRequested();
+    // Rows came, the list was rebuilt or the tab switched: the panel's natural height moved (queued, after the table has laid out).
+    void contentHeightChanged();
 
    protected:
     bool eventFilter(QObject* obj, QEvent* event) override;
@@ -113,6 +120,7 @@ namespace stencil::gui {
     void ensureLineRowWidgets(int i);
     void materializeLineRows();   // the rows on screen get their widgets
     void watchRowsShown();   // both tables: a scroll or a grown viewport makes the rows it shows
+    void watchContentHeight();   // both tables' rows and the tab switch → contentHeightChanged
     void addPointDelButton(int r);
     void materializePointRows();
     QBrush rowWash(bool picked) const;

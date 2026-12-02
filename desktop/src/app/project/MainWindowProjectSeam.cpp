@@ -6,6 +6,7 @@
 #include "ProjectTransferController.hpp"
 #include "RemoteSyncController.hpp"
 #include "StencilFileSync.hpp"
+#include "EditorView.hpp"
 
 namespace stencil::gui {
 
@@ -21,6 +22,7 @@ namespace stencil::gui {
     seam.persistSettings = [this] { persistSettings(); };
     seam.newBlankImage = [this] { newBlankImage(); };
     seam.fitToWindow = [this] { fitToWindow(); };
+    seam.fitScale = [this] { return parts.view.fitScale(); };
     seam.pageSizeValue = [this] { return pageSizeValue(); };
     seam.viewerRefused = [this] { return !viewerRefusal(true).isEmpty(); };
     seam.currentLayoutMeta = [this] { return currentLayoutMeta(); };

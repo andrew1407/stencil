@@ -4,6 +4,7 @@
 #include "consoleGrammar.hpp"
 #include "../../support/console/TypewriterReveal.hpp"
 #include "../../support/uiTimings.hpp"
+#include "../../support/vsync/OpaquePaint.hpp"
 
 #include <QApplication>
 #include <QEvent>
@@ -35,7 +36,7 @@ namespace stencil::gui {
     setObjectName(QStringLiteral("cliStage"));
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
-    setAttribute(Qt::WA_OpaquePaintEvent);
+    support::setOpaquePaint(this, true);
     // The terminal's face wherever it runs: the platforms' fixed fonts first, the system's as the floor.
     mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
     mono.setFamilies({QStringLiteral("Menlo"), QStringLiteral("Consolas"), QStringLiteral("DejaVu Sans Mono"), mono.family()});

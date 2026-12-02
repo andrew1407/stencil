@@ -90,7 +90,7 @@ namespace stencil::gui {
     if (!SessionController::wantsViewWrite(sessionGates(), w.session.getRestoring())) return;
     Project* pr = w.projectHost.findProject(w.projectHost.activeProjectId.toStdString());
     if (!pr || !w.canvas || !w.scroll) return;
-    const double zoom = w.canvas->getScale();
+    const double zoom = w.parts.view.savedZoom();
     const int left = w.scroll->horizontalScrollBar()->value();
     const int top = w.scroll->verticalScrollBar()->value();
     if (!SessionController::viewMoved(zoom, left, top, pr->zoomScale, pr->scrollLeft,

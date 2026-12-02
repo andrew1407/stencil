@@ -87,6 +87,11 @@ const SHELL = [
   './css/aqua/menus.css',
   './css/aqua/windows.css',
   './css/aqua/notices.css',
+  './css/retrowave/tokens.css',
+  './css/retrowave/backdrop.css',
+  './css/retrowave/tiles.css',
+  './css/retrowave/glow.css',
+  './css/retrowave/windows.css',
   './js/index.js',
 ];
 

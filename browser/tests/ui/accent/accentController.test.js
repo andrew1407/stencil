@@ -151,6 +151,9 @@ test('committing the colour a preview already shows applies in place — no seco
     ctrl.previewAccent('aqua');
     ctrl.setAccent('blue');
     assert.equal(swaps, 3, 'a pick of a DIFFERENT colour than the preview still floods');
+    ctrl.setCustomAccent('#225588', null, { flood: false });
+    assert.equal(swaps, 3, "a colour picker's pick paints in place, no pour");
+    assert.equal(styleProps.get('--accent'), '#225588');
   } finally {
     delete docEl.classList;
   }
@@ -179,4 +182,39 @@ test('applyAccent / setCustomAccent toggle the data-accent-light flag both ways'
   assert.equal(docEl.hasAttribute('data-accent-light'), true);
   ctrl.setCustomAccent('#123456');                              // dark custom → off
   assert.equal(docEl.hasAttribute('data-accent-light'), false);
+});
+
+test('dragCustomAccent: a picker drag paints only its latest colour, once per beat, quietly; the release commits', async () => {
+  styleProps.clear();
+  const app = makeApp();
+  const ctrl = new AccentController(app);
+  for (const hex of ['#101010', '#202020', '#303030']) assert.equal(ctrl.dragCustomAccent(hex), hex);
+  assert.equal(styleProps.get('--accent'), undefined, 'nothing painted per pointer move');
+  await new Promise((r) => setTimeout(r, 90));
+  assert.equal(styleProps.get('--accent'), '#303030', 'the latest colour, once');
+  assert.equal(ctrl.dragCustomAccent('nope'), null);
+  ctrl.dragCustomAccent('#404040');
+  assert.equal(ctrl.setCustomAccent('#404040'), '#404040', 'the release commits at once');
+  await new Promise((r) => setTimeout(r, 90));
+  assert.equal(styleProps.get('--accent'), '#404040', 'and no stale drag paint lands after it');
+});
+
+test('a drag the picker closed on without a change gives the page back the accent the app holds', async () => {
+  styleProps.clear();
+  attrs.set('data-accent', 'blue');
+  const app = makeApp();
+  const ctrl = new AccentController(app);
+  ctrl.dragCustomAccent('#505050');
+  await new Promise((r) => setTimeout(r, 90));
+  assert.equal(styleProps.get('--accent'), '#505050', 'the drag painted');
+  ctrl.endCustomAccentDrag();
+  assert.equal(styleProps.get('--accent'), undefined, 'the preset the app holds shows again');
+  app.customAccent = '#00aa00';
+  ctrl.dragCustomAccent('#606060');
+  ctrl.endCustomAccentDrag();
+  await new Promise((r) => setTimeout(r, 90));
+  assert.equal(styleProps.get('--accent'), '#00aa00', 'a custom accent is repainted, and no pending drag lands after it');
+  ctrl.setCustomAccent('#101010');
+  ctrl.endCustomAccentDrag();
+  assert.equal(styleProps.get('--accent'), '#101010', 'after a commit there is no drag to end');
 });

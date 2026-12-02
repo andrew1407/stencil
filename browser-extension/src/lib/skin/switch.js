@@ -8,11 +8,15 @@ export const skinOn = (doc = globalThis.document) => {
   return SKINS.has(name) ? name : null;
 };
 
-// Each skin's `get`/`set` pair on the facade: webcore is the facade's own, aqua its `aqua` member.
+// Each skin's `get`/`set` pair on the facade: webcore is the facade's own, the others its member of their name.
 const SWITCHES = Object.freeze({
   webcore: (win) => win.StencilSkin,
   aqua: (win) => win.StencilSkin?.aqua,
+  retrowave: (win) => win.StencilSkin?.retrowave,
 });
+
+// True for a skin this page has a switch for.
+export const hasSkinSwitch = (name) => Object.hasOwn(SWITCHES, name);
 
 // Flips `name` and answers the state it is left in; false without the facade.
 export const toggleSkin = (name, win = globalThis) => {

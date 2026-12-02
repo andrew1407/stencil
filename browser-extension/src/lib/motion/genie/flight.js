@@ -32,15 +32,29 @@ export function paintGenie(ctx, shot, win, icon, side, p) {
   }
 }
 
-// A fixed picture's `transform` as `follow` (an element) drifts from where it stood when the picture was taken:
-// a layout moving it mid-flight (a toolbar re-wrapping above) never leaves the picture over what lies above.
-export const followDrift = (follow) => {
-  const home = follow?.getBoundingClientRect?.() ?? null;
+// [dx, dy] `follow` has moved since this was asked, client px, in one array reused every frame; `{ el, home }` counts
+// from `home`, the box measured before an async snapshot (a layout that moved it meanwhile flew the picture a row off, user report).
+const driftOffset = (follow) => {
+  const el = follow?.el ?? follow, at = new Float64Array(2);
+  const home = follow?.home ?? el?.getBoundingClientRect?.() ?? null;
   return () => {
-    if (!home) return '';
-    const now = follow.getBoundingClientRect();
-    const dx = now.left - home.left, dy = now.top - home.top;
-    return dx || dy ? `translate(${dx}px, ${dy}px)` : '';
+    if (home && el?.getBoundingClientRect) {
+      const now = el.getBoundingClientRect();
+      at[0] = now.left - home.left; at[1] = now.top - home.top;
+    }
+    return at;
+  };
+};
+const shiftCss = (dx, dy) => (dx || dy ? `translate(${dx}px, ${dy}px)` : '');
+// A fixed picture's `transform` as `follow` drifts from where it stood when the picture was taken (a toolbar
+// re-wrapping above mid-flight), the same string until it moves again.
+export const followDrift = (follow) => {
+  const offset = driftOffset(follow);
+  let dx = 0, dy = 0, css = '';
+  return () => {
+    const at = offset();
+    if (at[0] !== dx || at[1] !== dy) { dx = at[0]; dy = at[1]; css = shiftCss(dx, dy); }
+    return css;
   };
 };
 
@@ -51,7 +65,8 @@ export function playGenie(shot, win, target, { opening, ms, zIndex = 100005, don
   const doc = globalThis.document;
   const pad = painter?.pad ?? BOUNDS_PAD_PX;
   const canvas = doc.createElement('canvas');
-  const dpr = globalThis.devicePixelRatio || 1;
+  // A painter's light (Neon) at 2× at most, as every light canvas (neonLight.js): past it a 3× screen fills 2.25× the pixels.
+  const dpr = painter ? Math.min(globalThis.devicePixelRatio || 1, 2) : globalThis.devicePixelRatio || 1;
   // Only as big as the flight (inside the viewport): a page-sized canvas cleared and composited on
   // every frame is what made a large window's flight stutter.
   const vw = globalThis.innerWidth, vh = globalThis.innerHeight;
@@ -68,20 +83,36 @@ export function playGenie(shot, win, target, { opening, ms, zIndex = 100005, don
     position: 'fixed', left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px`,
     pointerEvents: 'none', zIndex: String(zIndex),
   });
-  // `clip` (a client rect): the flight never paints outside it — a chat entry stays inside its transcript.
-  if (clip) {
-    const cut = (n) => `${Math.max(0, Math.round(n))}px`;
-    canvas.style.clipPath = `inset(${cut(clip.top - top)} ${cut(right - clip.left - clip.width)} ${cut(bottom - clip.top - clip.height)} ${cut(clip.left - left)})`;
-  }
+  // `clip` (a client rect, or an element read live each frame as a layout moves it): the flight never paints outside
+  // it — a chat entry stays inside its transcript, a picture inside the view the toolbar above it pushes down.
+  const live = typeof clip?.getBoundingClientRect === 'function';
+  const cut = (n) => `${Math.max(0, Math.round(n))}px`;
+  let cl = NaN, ct = NaN, cw = NaN, ch = NaN;   // the clip last written: a frame that moved nothing writes no style
+  const clipRect = () => (live ? clip.getBoundingClientRect() : clip);
+  const clipTo = (c, dx, dy, moved) => {
+    if (!moved && c.left === cl && c.top === ct && c.width === cw && c.height === ch) return;
+    cl = c.left; ct = c.top; cw = c.width; ch = c.height;
+    canvas.style.clipPath = `inset(${cut(ct - top - dy)} ${cut(right + dx - cl - cw)} ${cut(bottom + dy - ct - ch)} ${cut(cl - left - dx)})`;
+  };
+  if (clip) clipTo(clipRect(), 0, 0, true);
   doc.body.appendChild(canvas);
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, -left * dpr, -top * dpr);
   ctx.imageSmoothingQuality = 'high';
   const side = genieFlowSide(win, icon);
   const progressAt = (t) => (opening ? 1 - easeOutSine(t) : easeInOutSine(t));
-  const drift = followDrift(follow);
+  const drift = driftOffset(follow);
   const paint = painter ? (p) => { clear(ctx); painter.paint(ctx, shot, win, icon, side, p); }
     : (p) => paintGenie(ctx, shot, win, icon, side, p);
+  // Placed by the drift already on its first frame: the box may have moved while the snapshot was made.
+  let dx = 0, dy = 0;
+  // Both rects read before either style is written: a read after the write forced a layout every frame.
+  const place = () => {
+    const at = drift(), c = live ? clipRect() : null, moved = at[0] !== dx || at[1] !== dy;
+    if (moved) { dx = at[0]; dy = at[1]; canvas.style.transform = shiftCss(dx, dy); }
+    if (live) clipTo(c, dx, dy, moved);
+  };
+  place();
   paint(progressAt(0));
 
   let frame = 0;
@@ -96,7 +127,7 @@ export function playGenie(shot, win, target, { opening, ms, zIndex = 100005, don
   const t0 = globalThis.performance.now();
   const step = (now) => {
     const t = Math.min(1, Math.max(0, (now - t0) / Math.max(1, ms)));
-    canvas.style.transform = drift();
+    place();
     paint(progressAt(t));
     if (t >= 1) finish();
     else frame = globalThis.requestAnimationFrame(step);

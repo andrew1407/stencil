@@ -25,13 +25,20 @@ namespace stencil::gui {
     writeJson(secretsPath(), QJsonDocument(o), /*ownerOnly=*/true);
   }
 
-  // Browser twin: ui/skin/stored.js drawingApp_skin.
-  QString fileStore::loadSkin() {
-    const QString name = readJson(stateDir() + "/skin.json").object().value("skin").toString();
-    return name == QLatin1String("webcore") || name == QLatin1String("aqua") ? name : QString();
+  // Browser twin: ui/skin/stored.js drawingApp_skin, and skin/scene.js drawingApp_skinScene_<name> for `scenes`.
+  QString fileStore::loadSkin(QJsonObject* scenes) {
+    const QJsonObject o = readJson(stateDir() + "/skin.json").object();
+    if (scenes) *scenes = o.value("scenes").toObject();
+    const QString name = o.value("skin").toString();
+    for (const char* known : {"webcore", "aqua", "retrowave"})
+      if (name == QLatin1String(known)) return name;
+    return QString();
   }
-  void fileStore::saveSkin(const QString& name) {
-    writeJson(stateDir() + "/skin.json", QJsonDocument(QJsonObject{{"skin", name}}));
+  void fileStore::saveSkin(const QString& name, const QJsonObject* scenes) {
+    QJsonObject o = readJson(stateDir() + "/skin.json").object();
+    o.insert("skin", name);
+    if (scenes) o.insert("scenes", *scenes);
+    writeJson(stateDir() + "/skin.json", QJsonDocument(o));
   }
 
   Settings fileStore::loadSettings() {

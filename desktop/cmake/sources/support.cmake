@@ -41,6 +41,7 @@ set_source_files_properties(src/support/modal/about/footer.cpp
 set(STENCIL_MODALREVEAL_SOURCES
   src/support/modal/modalReveal.cpp
   src/support/modal/modalDismiss.cpp
+  src/support/display/macWindows.cpp
   src/support/modal/ModalBackdrop.cpp
   src/support/narrow/widthSteps.cpp)
 set(STENCIL_APPTOOLTIP_SOURCES
@@ -52,6 +53,8 @@ set(STENCIL_APPTOOLTIP_SOURCES
 set(STENCIL_CONTROLREVEAL_SOURCES
   src/support/control/reveal/controlReveal.cpp
   src/support/control/reveal/controlRevealShow.cpp
+  src/support/control/reveal/revealNeon.cpp
+  src/support/control/reveal/revealRow.cpp
   src/support/control/reveal/modeGhost.cpp
   src/support/control/reveal/edgeFlight.cpp
   src/support/control/reveal/controlMotion.cpp
@@ -104,6 +107,23 @@ set(STENCIL_AQUA_SOURCES
   src/support/aqua/artCache.cpp
   src/support/aqua/AquaCheckDelegate.cpp
   src/support/aqua/look.cpp)
+
+# The retrowave skin (support/retrowave/): its tokens from the accent, its table and rules, the picture, the overlay
+# sheet and palette, the neon icons, the painted light and its lamps, and the application look. The window's toggle is
+# app/theme/ThemePainterSkins.cpp.
+set(STENCIL_RETROWAVE_SOURCES
+  src/support/retrowave/tokens.cpp
+  src/support/retrowave/config.cpp
+  src/support/retrowave/geometry.cpp
+  src/support/retrowave/scene.cpp
+  src/support/retrowave/icons.cpp
+  src/support/retrowave/sheet.cpp
+  src/support/retrowave/glow.cpp
+  src/support/retrowave/faces.cpp
+  src/support/retrowave/lamps.cpp
+  src/support/retrowave/frames.cpp
+  src/support/retrowave/ground.cpp
+  src/support/retrowave/look.cpp)
 
 set(STENCIL_THEMESWAP_SOURCES
   src/support/dust/ThemeSwapOverlay.cpp
@@ -195,6 +215,7 @@ list(APPEND STENCIL_GUI_SOURCES
   ${STENCIL_SKIN_SOURCES}
   ${STENCIL_WEBCORE_SOURCES}
   ${STENCIL_AQUA_SOURCES}
+  ${STENCIL_RETROWAVE_SOURCES}
   ${STENCIL_DISINTEGRATE_SOURCES}
   ${STENCIL_ICONMOTION_SOURCES}
   ${STENCIL_FACESWAP_SOURCES}
@@ -205,6 +226,7 @@ list(APPEND STENCIL_GUI_SOURCES
   src/support/control/UnderlineTabBar.cpp
   src/support/aqua/UnderlineTabBarAqua.cpp
   src/support/webcore/UnderlineTabBarWebcore.cpp
+  src/support/retrowave/tabs/UnderlineTabBarRetrowave.cpp
   src/support/control/numericInput.cpp
   src/support/drag/iconDrag.cpp
   src/support/drag/iconDragMachine.cpp

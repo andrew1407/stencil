@@ -3,7 +3,7 @@
 // dialog alive until its dust has landed, and the dialog-level entry both directions go through.
 #include "modalRevealParts.hpp"
 #include "../genie/GenieGhost.hpp"
-
+#include "../display/macWindows.hpp"
 
 #include <algorithm>
 #include <climits>
@@ -152,10 +152,10 @@ namespace stencil::support {
         if (home.isValid()) to = home;
       }
       if (to == target) return;
+      holdOnScreen(dlg, 50);   // three frames: the flight maps a frame or two late, the dialog stands in till then
       if (flySurfaceDust(host, shot, target, to, false, inkOf(*dlg), dlg)) return;
       if (flyGenie(host, shot, target, to, false, dlg, nullptr)) return;
       QLabel* ghost = makeGhost(host, shot, target, to, dlg);
-      // Painted NOW: one deferred frame is the gap the dialog's disappearance shows through.
       ghost->repaint();
       flyGhost(ghost, host, target, to, CLOSE_MS, 1.0, 0.0, closeEase(), nullptr);
     }

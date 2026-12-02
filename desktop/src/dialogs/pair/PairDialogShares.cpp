@@ -73,7 +73,7 @@ namespace stencil::gui {
     count->setVisible(shareList->count() > 0);
     const bool every = shareList->count() > 0 && ticked == shareList->count();
     shareAll->setText(every ? tr("Clear all") : tr("Select all"));
-    shareAll->setIcon(labelIcon(every ? QStringLiteral("x") : QStringLiteral("check"), QColor("#ffffff"), 15));
+    shareAll->setIcon(labelIcon(QStringLiteral("check"), modalCtaInk(), 15));   // both words, as the browser's
     setTipBase(shareAll, every ? tr("Untick every project") : tr("Tick every project to share"));
   }
 

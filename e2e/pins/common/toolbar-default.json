@@ -122,7 +122,8 @@
         "display": "flex",
         "position": "relative",
         "color": "rgb(0, 0, 0)",
-        "border-color": "rgb(0, 0, 0)",
+        "border-color": "rgb(0, 0, 0) rgb(0, 0, 0) rgb(0, 0, 0) rgb(221, 221, 221)",
+        "border-width": "0px 0px 0px 1px",
         "font-size": "16px",
         "font-family": "Arial, sans-serif",
         "align-items": "center"

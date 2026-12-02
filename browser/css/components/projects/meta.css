@@ -98,11 +98,21 @@ textarea.meta-text {
 }
 /* Sliding and Transition (no cloud): a new chip slides in out of the well's edge or grows out of its
    left end while the rest FLIP aside; a leaving one slides or shrinks away, THEN its width folds. */
-:root:is([data-motion="slide"], [data-motion="neon"]) .kw-chip.filter-entering { animation: kwChipSlideIn 0.51s cubic-bezier(0.16, 1, 0.3, 1) both; }
+:root[data-motion="slide"] .kw-chip.filter-entering { animation: kwChipSlideIn 0.51s cubic-bezier(0.16, 1, 0.3, 1) both; }
 :root[data-motion="transition"] .kw-chip.filter-entering {
     animation: kwChipGrowIn 0.51s cubic-bezier(0.22, 0.61, 0.36, 1) both; transform-origin: left center;
 }
-:root:is([data-motion="slide"], [data-motion="neon"]) .kw-chip.leaving { animation-name: kwChipSlideLeave; }
+:root[data-motion="slide"] .kw-chip.leaving { animation-name: kwChipSlideLeave; }
+/* Neon: a new chip shines in, its rim and words glowing, then the light fades to its resting look; a leaving one
+   blinks out like a dying tube, THEN its width folds. Same lengths as the other modes (keywordChips.js times them). */
+/* The light is the accent, or the skin's bright neon where it has one (retrowave's --rw-a, typed: never a var() fallback). */
+.kw-chip {
+    --kw-neon: var(--accent);
+    --kw-neon-glow: 0 0 0 1.5px var(--kw-neon), 0 0 12px var(--kw-neon), 0 0 28px color-mix(in srgb, var(--kw-neon) 70%, transparent);
+}
+:root[data-skin="retrowave"] .kw-chip { --kw-neon: var(--rw-a); }
+:root[data-motion="neon"] .kw-chip.filter-entering { animation: kwChipNeonIn 0.51s linear both; }
+:root[data-motion="neon"] .kw-chip.leaving { animation: kwChipNeonLeave 0.63s linear both; }
 :root[data-motion="transition"] .kw-chip.leaving { animation-name: kwChipShrinkLeave; transform-origin: left center; }
 @keyframes kwChipSlideIn {
     from { opacity: 0; transform: translateX(calc(-100% - 12px)); }
@@ -133,6 +143,30 @@ textarea.meta-text {
     }
     to   {
         opacity: 0; transform: scale(0.4); max-width: 0; padding-left: 0; padding-right: 0;
+        border-left-width: 0; border-right-width: 0; margin-right: calc(0px - var(--chip-gap, 6px));
+    }
+}
+@keyframes kwChipNeonIn {
+    from { opacity: 0; border-color: var(--kw-neon); box-shadow: 0 0 0 0 transparent; text-shadow: none; }
+    30%  { opacity: 1; border-color: var(--kw-neon); box-shadow: var(--kw-neon-glow); text-shadow: 0 0 8px var(--kw-neon); }
+    65%  { box-shadow: var(--kw-neon-glow); text-shadow: 0 0 8px var(--kw-neon); }
+    to   { opacity: 1; box-shadow: 0 0 0 0 transparent; text-shadow: none; }
+}
+@keyframes kwChipNeonLeave {
+    from { opacity: 1; max-width: var(--leave-w, 240px); border-color: var(--kw-neon); box-shadow: var(--kw-neon-glow);
+           text-shadow: 0 0 8px var(--kw-neon); }
+    8%   { opacity: 0.2; }
+    16%  { opacity: 0.95; }
+    24%  { opacity: 0.15; }
+    32%  { opacity: 0.7; }
+    40%  { opacity: 0.1; }
+    48%  {
+        opacity: 0; max-width: var(--leave-w, 240px); box-shadow: 0 0 0 0 transparent; text-shadow: none;
+        padding-left: 10px; padding-right: 4px; border-left-width: 1px; border-right-width: 1px; margin-right: 0;
+        animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    to   {
+        opacity: 0; max-width: 0; padding-left: 0; padding-right: 0;
         border-left-width: 0; border-right-width: 0; margin-right: calc(0px - var(--chip-gap, 6px));
     }
 }

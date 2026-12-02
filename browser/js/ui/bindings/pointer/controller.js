@@ -205,7 +205,7 @@ export class PointerController {
       const isAltLeftDouble = e.button === 0 && e.altKey;
       if (!isMiddleDouble && !isAltLeftDouble) return;
       e.preventDefault();
-      app.zoomPan.fitToWindow();
+      app.zoomPan.zoomToFit();
     };
     app.canvas.addEventListener('dblclick', resetZoom);
     viewport.addEventListener('dblclick', resetZoom);

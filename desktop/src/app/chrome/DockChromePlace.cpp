@@ -11,6 +11,7 @@
 #include "iconInline.hpp"
 #include "ChatDock.hpp"
 #include "../../support/dockGrip.hpp"   // DockEdgeOverlay
+#include "../../support/skin/SkinLookStrategy.hpp"
 #include "../../support/genie/GenieGhost.hpp"
 #include "../../support/genie/SurfaceCover.hpp"
 #include "ChatFullscreen.hpp"
@@ -177,7 +178,9 @@ namespace stencil::gui {
     // and panel sit below the SAME dock stack, so the Y already matches.
     const int y = (w.scroll ? w.scroll->mapTo(&w, QPoint(0, 0)).y() : 0) + PANEL_TOGGLE_TOP;
     const int right = w.editor ? w.editor->mapTo(&w, QPoint(w.editor->width(), 0)).x() : w.width();
-    w.tools.panelReopenBtn->move(right - w.tools.panelReopenBtn->width() - PANEL_TOGGLE_INSET, y);
+    // Inside a skin's page inset too, or it stood that much further from the canvas than the browser's rail.
+    const int inset = PANEL_TOGGLE_INSET + (w.fs.active ? 0 : support::skinTraits().pagePadPx);
+    w.tools.panelReopenBtn->move(right - w.tools.panelReopenBtn->width() - inset, y);
   }
 
   void DockChrome::setCanvasRightInset(int right) {
@@ -199,7 +202,8 @@ namespace stencil::gui {
     if (!w.panelSlide.anim) setCanvasRightInset(shouldShowBtn ? CANVAS_RIGHT_MARGIN_COLLAPSED : CENTRAL_SIDE_MARGIN);
     if (shouldShowBtn) {
       // Back to 0°.
-      spinIcon(w.tools.panelReopenBtn, "chevron-left", w.palette().color(QPalette::WindowText),
+      const QColor ink = support::skinTraits().hasNeonGlyphs ? w.painted.iconColor : w.palette().color(QPalette::WindowText);
+      spinIcon(w.tools.panelReopenBtn, "chevron-left", ink,   // a neon skin's glyph is its neon
                PANEL_TOGGLE_GLYPH, 0, 0, 0);
       positionPanelReopenButton();
       w.tools.panelReopenBtn->raise();

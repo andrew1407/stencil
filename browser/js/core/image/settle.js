@@ -11,6 +11,7 @@ import { portableSource } from '../project/store/projectSources.js';
 import { reportIncognitoSession } from '../launch/incognitoFlow.js';
 import { settleReplacedLines } from '../line/selection.js';
 import { viewerRefuses } from '../app/viewerLock.js';
+import { landZoom } from '../zoom/pan.js';
 
 // The second half of the load flow (loadFlow.js), once the original has decoded;
 // `plan` is what the first half worked out.
@@ -160,7 +161,7 @@ export const settleLoadedImage = async (app, file, opts, plan) => {
 // Before the fit and the arrival: the image's controls re-wrap the toolbar, and the view they leave is what both measure.
   app.updateButtons();
 // A blank recolor keeps the SAME dimensions, so refitting would only throw away the zoom/pan.
-  if (!opts.keepZoom) app.zoomPan.fitToWindow();
+  if (!opts.keepZoom) landZoom(app, () => app.zoomPan.fitToWindow());
   app.updateInfo();
   settleReplacedLines(app);
   app.renderer.redraw();

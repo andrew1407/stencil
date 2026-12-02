@@ -6,6 +6,7 @@
 #include "ToastStack.hpp"
 #include "mainWindowShared.hpp"
 #include "theme.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 #include "Notifications.hpp"
 #include "SelectionPanel.hpp"
 #include "windowMotion.hpp"   // chatOpenExtent
@@ -200,7 +201,8 @@ namespace stencil::gui {
   void DockChrome::setInfoGap(bool on) {
     if (QLayout* lay = w.tools.imageInfoHost ? w.tools.imageInfoHost->layout() : nullptr) {
       const QMargins m = lay->contentsMargins();
-      lay->setContentsMargins(m.left(), on ? 8 : 0, m.right(), m.bottom());
+      // A skin that frames the toolbar leaves its own 12px under the box (browser .controls-wrapper margin-bottom).
+      lay->setContentsMargins(m.left(), on && support::skinTraits().pagePadPx == 0 ? 8 : 0, m.right(), m.bottom());
       lay->activate();   // the row stands at its new place on the frame the dock starts moving
     }
   }

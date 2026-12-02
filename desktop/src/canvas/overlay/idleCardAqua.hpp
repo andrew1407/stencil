@@ -17,8 +17,8 @@
 
 namespace stencil::gui {
 
-  // The card's measures as IdleCard lays it out; `arrive` is the arrival, 1 = resting.
-  struct AquaCardLayout { int iconPx; qreal gap, padY, arrive; };
+  // The card's measures as IdleCard lays it out; its arrival is the painter's opacity (IdleCard::wearArrival).
+  struct AquaCardLayout { int iconPx; qreal gap, padY; };
 
   // Paints the card into `box` and returns it, the hit rect.
   inline QRectF paintAquaCard(QPainter& p, const QRectF& box, const QString& label, const QFont& font,
@@ -32,7 +32,6 @@ namespace stencil::gui {
       return fill;
     };
     p.save();
-    p.setOpacity(std::clamp(at.arrive, 0.0, 1.0));   // the arrival fades; the skin stills its grow
     p.setRenderHint(QPainter::Antialiasing);
     p.setPen(Qt::NoPen);
     // 0 1px 2px rgba(0,0,0,.22 | .3): two soft offsets stand in for the blur.

@@ -24,6 +24,7 @@ export const aquaSkin = createSkinSession({
   // Sliding and Blue: the user's own once the word is typed (desktop toggleSkin).
   look: AQUA.look,
   offToast: OFF_TOAST,
+  still: true,
   favicon: aquaFavicon,
   scene: { imageName: IMAGE_NAME, projectName: PROJECT_NAME, image: AQUA.image, wordLines,
     blob: () => paintedBlob(AQUA.image, paintAquaImage, 'aqua') },

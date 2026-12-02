@@ -4,7 +4,7 @@
 // view, however far the picture overflows it. Desktop twin: support/genie/canvasSlide.cpp.
 import { motionFlow, motionReduced } from '../motionPrefs.js';
 import { genieIn, genieShotAway, pointBox, settleGenie } from '../genie/window.js';
-import { GENIE_OPEN_MS, followDrift } from '../genie/flight.js';
+import { GENIE_CLOSE_MS, GENIE_OPEN_MS, followDrift } from '../genie/flight.js';
 import { flashLanding } from '../enterLeave.js';
 
 export const RISE_CLASS = 'canvas-rise';
@@ -45,7 +45,7 @@ const viewRect = (vp) => {
 // up from the VISIBLE bottom (a picture taller than the view would rise unseen below it).
 const ARRIVE = Object.freeze({
   slide: (box, vp, from) =>
-    genieIn(box, pointBox(inView(from, vp)) || bottomStrip(vp), { ms: CANVAS_ARRIVE_MS, clip: viewRect(vp), keep: false, follow: vp }),
+    genieIn(box, pointBox(inView(from, vp)) || bottomStrip(vp), { ms: CANVAS_ARRIVE_MS, clip: vp, keep: false, follow: box }),
   transition: (box, vp) => {
     settleGenie(box);   // a hold left by an earlier Sliding arrival would still the rise
     const b = box.getBoundingClientRect?.();
@@ -121,7 +121,7 @@ const sinkCopy = (shot, r, vp) => {
 
 // The leave by mode: Sliding pours the picture into the bottom strip, Transition wipes a copy away.
 const LEAVE = Object.freeze({
-  slide: (shot, r, vp) => genieShotAway(shot, r, bottomStrip(vp), { clip: viewRect(vp), follow: vp }),
+  slide: (shot, r, vp) => genieShotAway(shot, r, bottomStrip(vp), { clip: vp, follow: vp }),
   transition: (shot, r, vp) => { sinkCopy(shot, r, vp); return true; },
 });
 
@@ -135,6 +135,9 @@ export function slideCanvasOut(box, vp) {
   const shot = r && pictureShot(box, r);
   return !!shot && leave(shot, r, vp);
 }
+
+// ms the leave by mode plays before the view is empty: a window's close (Sliding, Neon) or the wipe (Transition).
+export const canvasLeaveMs = () => (mode() === 'slide' ? GENIE_CLOSE_MS : mode() === 'transition' ? RISE_MS : 0);
 
 // The same exit, found from the canvas itself (its container and the view it scrolls in).
 export const slideCanvasAway = (canvas) =>

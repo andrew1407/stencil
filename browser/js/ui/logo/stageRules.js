@@ -16,13 +16,14 @@ const ROAMING = new Set(['follow', 'escape', 'fly']);
 
 export const effectOf = (name) => SHOWS[name]?.effect ?? null;
 // The effects that stamp a session skin on the page rather than open a stage; one at a time.
-export const SKINS = new Set(['webcore', 'aqua']);
+export const SKINS = new Set(['webcore', 'aqua', 'retrowave']);
 export const isSkin = (name) => SKINS.has(effectOf(name));
 
 // A custom accent picks by its hex ('*' = every other one); a preset by its row, and a row with a
 // `motion` opens only under that mode (grey: dustySpot moving, webcore still), a row with a
-// `theme` only on that face ('light' | 'dark'; blue sliding on light: the aqua skin). null = nothing.
-export const resolveShow = (accentKey, customHex, motionMode, theme = null) => {
+// `theme` only on that face ('light' | 'dark'; blue sliding on light: the aqua skin), a row with a
+// `drawing` only under that line drawing (violet, Neon, Neon-drawn, dark: the retrowave skin). null = nothing.
+export const resolveShow = (accentKey, customHex, motionMode, theme = null, drawing = null) => {
   const hex = typeof customHex === 'string' ? customHex.trim().toLowerCase() : '';
   if (hex) {
     return SHOW_NAMES.find((n) => SHOWS[n].customHex === hex)
@@ -31,7 +32,7 @@ export const resolveShow = (accentKey, customHex, motionMode, theme = null) => {
   return SHOW_NAMES.find((n) => {
     const show = SHOWS[n];
     return (show.accents || []).includes(accentKey) && (!show.motion || show.motion === motionMode)
-      && (!show.theme || show.theme === theme);
+      && (!show.theme || show.theme === theme) && (!show.drawing || show.drawing === drawing);
   }) ?? null;
 };
 

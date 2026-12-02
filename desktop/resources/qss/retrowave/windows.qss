@@ -1,0 +1,44 @@
+      /* ── Windows (browser css/retrowave/windows.css): dialogs, menus, tips and notices framed in a neon tube of the
+         accent (painted), a window's title lit and its header ruled in light. ── */
+      QDialog { background: %RW_PANEL%; color: %RW_INK%; }
+      QWidget#modalShell, QWidget#searchComboPopup, QDialog#accentPopover {
+        background: %RW_PANEL%; border: 2px solid transparent; border-radius: 10px;
+      }
+      QWidget#modalHeader { background: transparent; border-bottom: 1px solid %RW_RULE%; }
+      QLabel#modalTitle { color: %RW_TITLE%; letter-spacing: 1px; }
+      QFrame#modalDivider { background: %RW_RULE%; }
+      QLabel#modalSection { color: %RW_A%; }
+      QLabel#modalFooterHint, QLabel#modalEmpty, QLabel#modalAbout { color: %RW_MUTED%; }
+      QWidget#modalBackdrop { background: %RW_VEIL%; }
+      QMenuBar { background: %RW_NIGHT%; color: %RW_INK%; }
+      QMenuBar::item:selected, QMenuBar::item:pressed { background: %RW_ROW%; color: %RW_INK%; }
+      QMenu { background: %RW_PANEL%; color: %RW_INK%; border: 2px solid transparent; border-radius: 10px; padding: 4px; }
+      QMenu::item { border: 1px solid transparent; }
+      /* The accent menu's rows are menu rows (glow.css .accent-dd-opt): unlit, a tube under the pointer or the preview. */
+      QDialog#accentPopover QPushButton { background: transparent; border: 1px solid transparent; border-radius: 6px; color: %RW_INK%; }
+      QDialog#accentPopover QPushButton[lit="true"], QDialog#accentPopover QPushButton:hover {
+        background: %RW_ROW%; border: 1px solid %RW_A%; color: %RW_INK%;
+      }
+      QMenu::item:selected, QMenu[accentRows="true"]::item:selected { background: %RW_ROW%; color: %RW_INK%; border: 1px solid %RW_A%; border-radius: 6px; }
+      QMenu::item:disabled { color: %RW_MUTED%; }
+      QMenu::separator { background: %RW_EDGE%; height: 1px; margin: 4px 6px; }
+      QComboBox QAbstractItemView {
+        background: %RW_PANEL%; color: %RW_INK%; border: 1px solid %RW_A%; selection-background-color: %RW_ROW%; selection-color: %RW_INK%;
+      }
+      /* glow.css .accent-dd-opt:hover: the row's own tube, inset; the current one on the raised panel. */
+      QListView#searchComboList::item { border: 1px solid transparent; }
+      QListView#searchComboList::item:selected { background: %RW_RAISE%; color: %RW_INK%; }
+      QListView#searchComboList::item:hover { background: %RW_ROW%; color: %RW_INK%; border: 1px solid %RW_A%; }
+      QToolTip, QFrame#stencilAppTooltip { background: %RW_DEEP%; color: %RW_INK%; border: 2px solid transparent; border-radius: 8px; }
+      QLabel#stencilAppTooltipBody { color: %RW_INK%; }
+      QStatusBar { background: %RW_NIGHT%; color: %RW_INK%; border-top: 1px solid %RW_EDGE%; }
+      /* Tabs read as tabs (tiles.css .oi-tab): lit words, the chosen one in a rounded tube. */
+      QTabBar::tab { color: %RW_A%; background: transparent; border: 1px solid transparent; border-radius: 10px; }
+      QTabBar::tab:hover { color: %RW_INK%; border: 1px solid %RW_RULE%; background: %RW_ROW%; }
+      QTabBar::tab:selected { color: %RW_INK%; border: 1px solid %RW_A%; background: %RW_TILE%; }
+      QTabBar::tab:disabled { color: %RW_DEAD%; }
+      QHeaderView::section, QTableWidget#pointsTable QHeaderView::section, QTableWidget#linesList QHeaderView::section {
+        color: %RW_INK%; background: %RW_RAISE%; border: 0; border-bottom: 1px solid %RW_EDGE%;
+      }
+      QAbstractItemView { background: %RW_DEEP%; color: %RW_INK%; alternate-background-color: %RW_PANEL%; }
+      QAbstractItemView::item:hover { background: %RW_ROW%; }

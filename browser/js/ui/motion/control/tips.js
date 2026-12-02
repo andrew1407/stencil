@@ -43,6 +43,9 @@ export const tipFallbackIn = (el, point, landed = null) => {
   if (landed) setTimeout(landed, motionMs(TIP_GROW_MS));
   return TIP_GROW_MS;
 };
+// A tip's entrance from `point` in whatever mode is on: the dust gathers, Sliding and Neon pour, Transition grows.
+// An image preview Alt resizes plays it again, so the new size arrives the way the first one did.
+export const tipIn = (el, point, ms = TIP_DUST_IN_MS) => !!point && (surfaceIn(el, point, { ms }) || !!tipFallbackIn(el, point));
 // Transition shrinks the tip itself, so it stays laid out while it hides: a copy loses the id its look hangs on.
 const TIP_OUT = Object.freeze({
   transition: (el) => { el.classList.remove(TIP_GROW_CLASS); flashLanding(el, TIP_SHRINK_CLASS, TIP_SHRINK_MS); return true; },

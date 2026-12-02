@@ -56,6 +56,8 @@ class MainWindowGuiTest : public QObject {
   void droppedOnAToolbarControlItGoesBackToItsDefault() {
     MainWindow win(nullptr, /*restoreLast=*/false);
     QVERIFY(openLoaded(win)->hasImage());
+    win.resize(780, 760);   // the toolbar wrapped inside the offscreen screen's 800px, where a drop can find it
+    QTest::qWait(50);
     const Settings d;
     win.tools.lineThickness->setValue(9);
     win.tools.lineStyle->setCurrentIndex(win.tools.lineStyle->findData(QStringLiteral("dotted")));

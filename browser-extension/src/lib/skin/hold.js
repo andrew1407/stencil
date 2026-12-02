@@ -7,17 +7,19 @@ import { pageFace } from '../logo/accents.js';
 import { toggleSkin } from './switch.js';
 
 // The stored accent, or under aqua the accent on screen (so the hold turns the skin off); the
-// user's own motion mode. null without the pre-paint facades.
+// user's own motion mode, which is also the drawing a page has, as it draws no lines of its own
+// (Neon motion meets retrowave's Neon drawing). null without the pre-paint facades.
 export const heldShow = (win = globalThis) => {
   const accent = win.StencilAccent, motion = win.StencilMotion;
   if (!accent || !motion || !win.StencilSkin) return null;
   const root = win.document?.documentElement;
   const custom = root?.style?.getPropertyValue('--accent') || null;
   const shown = win.StencilSkin.aqua?.get?.() ? root?.getAttribute?.('data-accent') : null;
-  return resolveShow(shown || accent.get(), custom, motion.stored?.() ?? motion.get(), pageFace(root ?? null));
+  const mode = motion.stored?.() ?? motion.get();
+  return resolveShow(shown || accent.get(), custom, mode, pageFace(root ?? null), mode);
 };
 
-// The skin the hold would flip ('webcore' | 'aqua'), or null.
+// The skin the hold would flip ('webcore' | 'aqua' | 'retrowave'), or null.
 export const heldSkin = (win = globalThis) => {
   const effect = effectOf(heldShow(win));
   return SKINS.has(effect) ? effect : null;

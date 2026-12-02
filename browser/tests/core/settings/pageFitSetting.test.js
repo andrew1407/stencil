@@ -74,6 +74,15 @@ test('the session layout carries the fit', () => {
   assert.deepEqual([layout.pageFit, layout.pageAnchor], ['placePortrait', 'topRight']);
 });
 
+test('a picture at its fit saves no zoom, so it reopens as the fit; a zoom the user chose is saved as it stands', () => {
+  const app = makeApp({ canvas: { width: 10, height: 10 }, scale: 0.42, zoomPan: { fitShown: 0.42 } });
+  assert.equal(buildLayoutState(app).zoom, undefined, 'at its fit');
+  assert.equal(JSON.parse(JSON.stringify(buildLayoutState(app))).zoom, undefined, 'and absent from the stored text');
+  app.scale = 0.5;
+  assert.equal(buildLayoutState(app).zoom, 0.5, 'zoomed away from it');
+  assert.equal(buildLayoutState({ ...app, zoomPan: undefined }).zoom, 0.5, 'never fitted: the number');
+});
+
 test('layoutLineLengthCm measures by the layout fit', () => {
   // A 400 × 200 px image on A4 (21 × 29.7). Crop turns the page landscape: 29.7 / 400 cm per px.
   const base = { pageSize: 'A4', imageWidth: 400, imageHeight: 200, lines: [{ points: [{ x: 0, y: 0 }, { x: 100, y: 0 }] }] };

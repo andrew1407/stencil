@@ -22,6 +22,9 @@ namespace stencil::gui {
   NarrowLayout::NarrowLayout(const Widgets& widgets, Hooks hooks) : ui(widgets), hooks(std::move(hooks)) {
     if (ui.window) ui.window->installEventFilter(this);
     if (ui.chat) ui.chat->installEventFilter(this);
+    if (!ui.panel) return;
+    // Rows coming or a tab switch regrow an open stacked panel, as the browser's card grows with its rows.
+    connect(ui.panel, &SelectionPanel::contentHeightChanged, this, [this] { growToRows(); });
   }
 
   NarrowLayout::~NarrowLayout() {

@@ -46,6 +46,9 @@ body.controls-collapsed .info {
 .controls-topbar, .controls-wrapper { transition: margin var(--fold-ms) var(--fold-ease); }
 body:not(.fullscreen-mode) .canvas-viewport { transition: margin-top var(--fold-ms) var(--fold-ease); }
 body.controls-collapsed :is(.controls-topbar, .controls-wrapper) { transition: margin var(--fold-out-ms) var(--fold-ease); }
+/* An unfold the flight carries lands where the rows will rest: the header's margin is already there, or the rows
+   rose into place under a picture that had landed 8px higher (user report). */
+body:not(.controls-collapsed) .controls-topbar:has(+ #controls-body.genie-driven) { transition: none; }
 body.controls-collapsed:not(.fullscreen-mode) .canvas-viewport { transition: margin-top var(--fold-out-ms) var(--fold-ease); }
 
 /* One chevron turned on the fold's curve (desktop: MainWindow::positionOverlayArrows + SelectionPanel); the
@@ -109,25 +112,6 @@ body:has(#fs-panel-resizer.dragging) .coordinates-panel { transition: none; }
     .coordinates-panel.coord-veiled #coord-body { display: block; opacity: 1; transition: none; }
     .coordinates-panel.coord-veiled .coord-tabs { display: inline-flex; opacity: 1; transition: none; }
     .coordinates-panel.coord-veiled #toggle-coord-panel { border: 1px solid var(--border-main) !important; }
-    /* A fold spans the column to its bottom, as the desktop's dock (panel/coordFold.js): the box takes the room
-       (--coord-panel-room) unpainted, and the card is drawn behind its content at its own height (--coord-card-h). */
-    .coordinates-panel.coord-tall {
-        height: var(--coord-panel-room, auto);
-        background: var(--coord-tall-fill, transparent);
-        isolation: isolate;
-    }
-    .coordinates-panel.coord-tall::before {
-        content: '';
-        position: absolute;
-        inset: 0 0 auto 0;
-        height: var(--coord-card-h, 100%);
-        background: var(--bg-coord-panel);
-        border-radius: inherit;
-        z-index: -1;
-        pointer-events: none;
-    }
-    .coordinates-panel.coord-tall.coord-collapsed::before,
-    .coordinates-panel.coord-tall.coord-veiled::before { display: none; }
 }
 @starting-style {
     .coordinates-panel:not(.coord-collapsed) #coord-body,

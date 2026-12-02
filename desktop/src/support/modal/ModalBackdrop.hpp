@@ -1,12 +1,16 @@
 #pragma once
 #include "motionPrefs.hpp"
+#include "../vsync/OpaquePaint.hpp"
 
 #include <QDialog>
 #include <QList>
 #include <QPixmap>
 #include <QPointer>
+#include <QTimer>
 #include <QVariantAnimation>
 #include <QWidget>
+
+#include <functional>
 
 namespace stencil::support {
 
@@ -44,19 +48,32 @@ namespace stencil::support {
     static void clearAll();
     // The dim and the blur come up and go together, as one fading surface.
     void fadeTo(double to, int ms, bool thenDrop);
+    // A skin's light round the dialog it dims for (retrowave's windows.css box-shadow, which a top-level cannot paint
+    // past its own edge): `box` the dialog's rect here, `level` how far the dim has come. Empty: none.
+    using Ring = std::function<void(QPainter&, const QRect& box, double level)>;
+    static void setRing(Ring ring);
+    static const Ring& skinRing() { return ring(); }
+    // How far past its box a skin's ring reaches: the widest outer light (30px at a 1.4 surge).
+    static constexpr int RING_REACH_PX = 52;
+    // True while `dlg` is still veiled for its flight, its light coming with it: `retry`, the asker's single-shot
+    // repaint every RING_RETRY_MS, is armed once rather than stacked per paint until it lands.
+    static constexpr int RING_RETRY_MS = 40;   // a frame or two of the flight
+    static bool ringWaitsFor(const QWidget* dlg, QTimer& retry);
     double opacityNow() const { return level; }
 
    protected:
     void paintEvent(QPaintEvent*) override;
+    bool eventFilter(QObject* o, QEvent* e) override;
 
    private:
     explicit ModalBackdrop(QWidget* host);
     // The blurred window under its scrim, composed once rather than blended per frame.
     void setPhoto(const QPixmap& window);
     static QList<ModalBackdrop*> on(QWidget* host);
+    static Ring& ring();
     // A skipped backdrop paints nothing rather than hiding: a hide/show flashed the window undimmed (user report).
     static QPixmap photograph(QWidget* host, const QList<QWidget*>& skip);
-    void setShooting(bool on) { shooting = on; setAttribute(Qt::WA_OpaquePaintEvent, !on && opaque); }
+    void setShooting(bool on) { shooting = on; setOpaquePaint(this, !on && opaque); }
     void crossTo(const QPixmap& window);
     void setOpaque(bool on);
     bool darkBelow() const;   // another backdrop here, fully dark for a dialog still up
@@ -73,6 +90,7 @@ namespace stencil::support {
     bool shooting = false;   // being photographed: it paints nothing
     bool live = false;       // accepted: a bare scrim over the live window
     bool stale = false;      // the window changed behind it since its photograph
+    QTimer ringRetry;
   };
 
 }  // namespace stencil::support

@@ -3,6 +3,7 @@
 // the favicon is the skin's own mark, as the browser's setFaviconArt makes it.
 import { pixelIconSvg } from '../webcore/icons.js';
 import { aquaFavicon } from '../aqua/rules.js';
+import { retrowaveFavicon } from '../retrowave/rules.js';
 import { normalizeHex } from '../accent/ink.js';
 
 export { normalizeHex };
@@ -19,6 +20,7 @@ export const pageFace = (el = root()) => (pageDark(el) ? 'dark' : 'light');
 const SKIN_FAVICONS = Object.freeze({
   webcore: (hex) => pixelIconSvg('logo', { accent: hex, dark: pageDark() }, 16),
   aqua: (hex) => aquaFavicon(hex),
+  retrowave: (hex) => retrowaveFavicon(hex),
 });
 export const faviconSvg = (hex) => {
   const skinned = SKIN_FAVICONS[root()?.getAttribute('data-skin')];

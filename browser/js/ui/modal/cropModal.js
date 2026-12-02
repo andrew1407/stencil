@@ -144,7 +144,7 @@ export class StencilCropModal extends StencilElement {
     };
 
     const { open, close } = wireModalShell(overlay, null, document.getElementById('crop-close'), {
-      onOpen: seedPreview,
+      originEl: () => document.getElementById('crop-image'), onOpen: seedPreview,   // from its own button, and back
       onClose: () => { settle(); box.style.display = 'none'; }
     });
 

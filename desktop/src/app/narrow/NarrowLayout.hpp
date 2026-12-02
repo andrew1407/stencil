@@ -41,7 +41,9 @@ namespace stencil::gui {
       // A docked chat's width floor: its own (false), or CHAT_NARROW_MIN_W, so the window can reach 680 past it.
       std::function<void(bool)> squeezeChat;
     };
-    // Open under the canvas, the panel shows at least this much under its header (a table head and a row).
+    // Open under the canvas, the panel has room for at least this many table rows (user report: one point, one row).
+    static constexpr int STACKED_MIN_ROWS = 3;
+    // …or, with no table to measure, this much under its header.
     static constexpr int STACKED_MIN_ROWS_H = 64;
     // The most of the editor's height its first, row-hugging height takes.
     static constexpr double STACKED_SHARE = 0.4;
@@ -74,6 +76,9 @@ namespace stencil::gui {
     void stackPanel(bool on);
     void setFolded(bool fold, bool animate);
     int foldedHeight() const;
+    int roomForRows(int hint) const;
+    void growToRows();
+    void flyFold(bool fold, int open, int closed, int ms);
     void releaseChatModal();
     void syncScrim();
 

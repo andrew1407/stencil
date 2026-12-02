@@ -1,5 +1,6 @@
 // The canon: every design resolves to a glyph in icons.json, and no frame changes the icon's box.
 #include "iconMotionParts.hpp"
+#include "skin/SkinLookStrategy.hpp"
 
 void tableAgainstTheCanon(const QHash<QString, IconMotionSpec>& table) {
   check(table.size() >= 60, "the icon-motion canon loads from the qrc");
@@ -69,4 +70,30 @@ void tableAgainstTheCanon(const QHash<QString, IconMotionSpec>& table) {
   check(sameBox, "no frame of any motion changes the icon's box (no control can reflow)");
   check(restIsRest, "a hold motion's rest pose is the untouched glyph");
   check(converges, "a settle motion moves, then lands back on the untouched glyph");
+}
+
+namespace {
+  // A skin whose glyphs bake in a rim colour that follows the accent, as retrowave's day face does.
+  struct RimLook : stencil::support::DefaultLookStrategy {
+    QColor rim;
+    QString iconSvg(const QString& name) const override {
+      return lineArtMarkup(name).replace(QLatin1String("currentColor"), rim.name());
+    }
+  };
+}
+
+void tagCacheUnderARim(const QHash<QString, IconMotionSpec>& table) {
+  RimLook look;
+  stencil::support::installSkinLook(&look);
+  bool tagsFollowArt = true;
+  for (int hue = 0; hue < 360; hue += 6) {
+    look.rim = QColor::fromHsv(hue, 200, 220);
+    for (auto it = table.begin(); it != table.end(); ++it) {
+      const QVector<icm::Tag>& tags = icm::tagsOf(it.key());
+      if (!tags.isEmpty() && !iconMarkup(it.key()).contains(tags.first().text)) tagsFollowArt = false;
+    }
+  }
+  stencil::support::installSkinLook(nullptr);
+  check(icm::tagCacheSize() <= int(table.size()), "the tag cache holds one entry per glyph however many rim colours pass");
+  check(tagsFollowArt, "a glyph's tags are scanned from the art it is drawn in now");
 }

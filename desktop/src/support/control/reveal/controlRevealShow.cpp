@@ -1,25 +1,31 @@
 #include "controlReveal.hpp"
 #include "modeGhost.hpp"
-#include "../../genie/GenieGhost.hpp"
+#include "revealNeon.hpp"
+#include "revealRow.hpp"
 #include "../../motionPrefs.hpp"
+#include "../WrapRow.hpp"
+#include "../../easeWindowHeight.hpp"   // reaskUp
+
+#include <QTimer>
+#include <QVariantAnimation>
+#include <vector>
 
 namespace stencil::gui {
 
   namespace {
-    // Under Neon the group lights up (or goes dark) as a Neon window does, from its left edge (browser revealControls
-    // pours it through the genie, which Neon paints); false where it cannot fly, and the slide takes over.
-    bool neonReveal(QWidget* host, const QPixmap& pm, const QRect& at, bool opening, int ms, std::function<void()> done = {}) {
-      if (!support::isNeonMotion() || !host || pm.isNull()) return false;
-      const QRect g(host->mapToGlobal(at.topLeft()), at.size());
-      return support::genie::fly(host, pm, g, QRect(g.left(), g.center().y() - 1, 2, 2), opening, /*asWindow=*/false,
-                                 std::move(done), ms);
+    // Under Neon the group's rim is traced in light, or with an opener the light is led out of it through each field,
+    // while its picture wipes in or is cut away (browser revealControls neonFx → revealNeon.js neonReveal).
+    bool neonReveal(QWidget* w, const QPixmap& pm, const QRect& at, bool opening, int ms, QWidget* from,
+                    const QVector<QRect>& fields, std::function<void()> done = {}) {
+      if (!support::isNeonMotion() || support::motionReduced()) return false;
+      return playNeonReveal(w, opening, ms, pm, at, fields, from, std::move(done));
     }
 
     // The group's picture leaves in its cloud, or under Sliding / Transition slides out or shrinks inside its
     // closing slot over the veiled group; the veil it returns (null for a cloud) comes off as the slot shuts.
-    QPointer<QGraphicsOpacityEffect> flyOut(QWidget* w, QWidget* host, const QPixmap& pm, const QRect& at) {
+    QPointer<QGraphicsOpacityEffect> flyOut(QWidget* w, QWidget* host, const QPixmap& pm, const QRect& at, QWidget* from) {
       if (ctl::flyReveal(w, pm, at, /*gather=*/false, CONTROL_REVEAL_OUT_MS)) return nullptr;
-      if (neonReveal(host, pm, at, /*opening=*/false, CONTROL_REVEAL_OUT_MS)) return veilBehindDust(w);
+      if (neonReveal(w, pm, at, /*opening=*/false, CONTROL_REVEAL_OUT_MS, from, neonFieldsOf(w))) return veilBehindDust(w);
       if (!playModeGhost(host, pm, at, at, /*in=*/false, Qt::Horizontal, CONTROL_REVEAL_OUT_MS)) return nullptr;
       return veilBehindDust(w);
     }
@@ -27,12 +33,12 @@ namespace stencil::gui {
     // …and arrives: out of its cloud, the veil lifting late, or under Sliding / Transition slid in or grown,
     // veiled until it lands; with neither the veil comes off at once (browser revealControls).
     void flyIn(QPointer<QWidget> guard, QWidget* host, const QPixmap& pm, const QRect& at,
-               QPointer<QGraphicsOpacityEffect> veil) {
+               QPointer<QGraphicsOpacityEffect> veil, QWidget* from, const QVector<QRect>& fields) {
       const auto unveil = [guard, veil] {
         if (guard && veil && guard->graphicsEffect() == veil) guard->setGraphicsEffect(nullptr);
       };
       if (!ctl::flyReveal(guard, pm, at, /*gather=*/true, CONTROL_REVEAL_IN_MS)) {
-        if (neonReveal(host, pm, at, /*opening=*/true, CONTROL_REVEAL_IN_MS, unveil)) return;
+        if (neonReveal(guard, pm, at, /*opening=*/true, CONTROL_REVEAL_IN_MS, from, fields, unveil)) return;
         if (!playModeGhost(host, pm, at, at, /*in=*/true, Qt::Horizontal, CONTROL_REVEAL_IN_MS, unveil)) unveil();
         return;
       }
@@ -44,23 +50,71 @@ namespace stencil::gui {
       QObject::connect(fade, &QPropertyAnimation::finished, guard, unveil);
       fade->start(QAbstractAnimation::DeleteWhenStopped);
     }
+
+    // A group Neon leads out of its opener rides the light's own eases (browser ledByNeon).
+    bool ledByNeon(QWidget* from) { return from && support::isNeonMotion(); }
+
   }  // namespace
+
+  // The row held at the height it ends at once every opening group stands at its parked width, a closing one gone (user
+  // report: it grew a line mid-slide and the canvas jumped a row). Browser twin: viewportMetrics.js settledContentHeight.
+  void holdRevealedRow(WrapRow* row) {
+    if (!row || row->width() <= 0) return;
+    std::vector<std::pair<QWidget*, int>> opening;
+    for (QWidget* g : row->findChildren<QWidget*>()) {
+      const QVariant parked = g->property(REVEAL_MAX_WIDTH_PROPERTY);
+      const QObject* slide = g->property(REVEAL_SLIDE_PROPERTY).value<QObject*>();
+      if (!parked.isValid() || !g->isVisibleTo(row) || (slide && !slide->property(REVEAL_OPENING_PROPERTY).toBool())) continue;
+      opening.emplace_back(g, g->maximumWidth());
+      g->setMaximumWidth(parked.toInt());
+    }
+    if (opening.empty()) return;
+    const auto reask = [&] {
+      for (const auto& [g, was] : opening) support::reaskUp(g, row);
+      row->getFlow()->invalidate();
+    };
+    reask();
+    const int ends = row->getFlow()->heightForWidth(row->width());
+    for (const auto& [g, was] : opening) g->setMaximumWidth(was);
+    reask();
+    row->hold(ends);
+    QPointer<WrapRow> guard(row);
+    QTimer::singleShot(support::motionMs(CONTROL_REVEAL_IN_MS) + 150, row, [guard] { if (guard) guard->unhold(); });
+  }
+
+  // An instant show or hide. Qt's setVisible lays the parents out bottom-up at once, the opener's row first at its old
+  // width, squeezing the opener (user report: the fields over the f(x,y) pill): so it shows at width 0, then its width
+  // comes back with the row laid out top-down (revealRow.cpp).
+  static void setVisibleInRow(QWidget* w, bool show) {
+    // Off screen nothing is squeezed in sight, and a row measured before its window lays out pins a stacked height.
+    if (!w->window() || !w->window()->isVisible()) { w->setVisible(show); return; }
+    if (!show) { w->setVisible(false); ctl::layOutRow(w); return; }
+    const int savedMax = ctl::parkMaxWidth(w);
+    w->setMaximumWidth(0);
+    w->setVisible(true);
+    ctl::handBackMaxWidth(w, savedMax);
+    if (ctl::layOutRow(w)) return;
+    for (QWidget* p = w->parentWidget(); p && p->layout(); p = p->parentWidget()) {   // no row: Qt's own bottom-up pass
+      p->layout()->activate();
+      if (p->isWindow()) break;
+    }
+  }
 
   // The slot slides with the dust, or the neighbour jumps sideways. Safe on null;
   // `dust=false` settles any flight and sets visibility outright.
-  void revealControls(QWidget* w, bool show, bool dust) {
+  void revealControls(QWidget* w, bool show, bool dust, QWidget* from) {
     if (!w) return;
     if (QObject* slide = w->property(REVEAL_SLIDE_PROPERTY).value<QObject*>())
       if (slide->property(REVEAL_OPENING_PROPERTY).toBool() != show) ctl::settleReveal(w);
     if (w->isVisibleTo(w->parentWidget()) == show) { w->setVisible(show); return; }
     ctl::settleReveal(w);
-    if (!dust) { w->setVisible(show); return; }
+    if (!dust) { setVisibleInRow(w, show); return; }
     QWidget* host = w->window();
     // A row not on screen (a hidden bar's first fill) just takes its state: a shrink nobody saw slid the rest (user report).
     const QWidget* row = w->parentWidget();
     if (w->property(NO_CONTROL_REVEAL_PROPERTY).toBool() || support::motionReduced()
         || !host || !host->isVisible() || (row && !row->isVisible())) {
-      w->setVisible(show);
+      setVisibleInRow(w, show);
       return;
     }
     if (!show) {
@@ -68,13 +122,13 @@ namespace stencil::gui {
       const QRect at(w->mapTo(host, QPoint(0, 0)), w->size());
       const int naturalW = w->width();
       const int savedMax = ctl::parkMaxWidth(w);
-      const QPointer<QGraphicsOpacityEffect> modeVeil = flyOut(w, host, pm, at);
+      const QPointer<QGraphicsOpacityEffect> modeVeil = flyOut(w, host, pm, at, from);
       auto* shrink = new QPropertyAnimation(w, MAX_WIDTH_PROPERTY, w);
       shrink->setDuration(support::motionMs(CONTROL_REVEAL_OUT_MS));
       shrink->setStartValue(naturalW);
       shrink->setEndValue(0);
       // Not InCubic: a strong ease-in barely moves for 200ms then snaps shut.
-      shrink->setEasingCurve(QEasingCurve::InOutCubic);
+      shrink->setEasingCurve(ledByNeon(from) ? neonFoldEase() : QEasingCurve(QEasingCurve::InOutCubic));
       QPointer<QWidget> guard(w);
       QObject::connect(shrink, &QPropertyAnimation::finished, w, [guard, savedMax, modeVeil] {
         if (!guard) return;
@@ -83,6 +137,7 @@ namespace stencil::gui {
         ctl::handBackMaxWidth(guard, savedMax);
       });
       ctl::trackSlide(w, shrink, /*isOpening=*/false);
+      ctl::followRow(shrink, w);
       shrink->start(QAbstractAnimation::DeleteWhenStopped);
       return;
     }
@@ -91,9 +146,10 @@ namespace stencil::gui {
     w->setMaximumWidth(0);
     QGraphicsOpacityEffect* veil = veilBehindDust(w);
     w->setVisible(true);
+    ctl::layOutRow(w);
     QPointer<QWidget> guard(w);
     QPointer<QGraphicsOpacityEffect> veilGuard(veil);
-    QTimer::singleShot(0, w, [guard, veilGuard, savedMax] {
+    QTimer::singleShot(0, w, [guard, veilGuard, savedMax, from = QPointer<QWidget>(from)] {
       if (!guard || !veilGuard || guard->graphicsEffect() != veilGuard) return;
       QWidget* host = guard->window();
       if (!guard->isVisible() || !host) {
@@ -104,27 +160,23 @@ namespace stencil::gui {
       // Detached for the grab: a QGraphicsEffect's cached source can outlive a same-turn
       // setOpacity() and grab a stale (black) frame.
       guard->setGraphicsEffect(nullptr);
-      guard->setMaximumWidth(savedMax);
-      // The live width (an expanding group is wider than its hint), floored at the hint:
-      // layouts reflow asynchronously and mid-swap the live width can be a stale sliver.
-      if (QWidget* p = guard->parentWidget())
-        if (QLayout* pl = p->layout()) pl->activate();
-      const QSize hint = guard->sizeHint().expandedTo(QSize(1, guard->height()));
-      const QSize natural(std::max(hint.width(), guard->width()), hint.height());
-      if (guard->size() != natural) guard->resize(natural);
+      QPoint landing;
+      const QSize natural = ctl::measureOpening(guard, savedMax, &landing);
       const QPixmap pm = ctl::groupShot(guard);
+      const QVector<QRect> fields = neonFieldsOf(guard);
       const int naturalW = natural.width();
-      const QRect at(guard->mapTo(host, QPoint(0, 0)), natural);
+      const QRect at(landing, natural);
       guard->setMaximumWidth(0);
       QGraphicsOpacityEffect* freshVeil = veilBehindDust(guard);
       QPointer<QGraphicsOpacityEffect> freshVeilGuard(freshVeil);
-      flyIn(guard, host, pm, at, freshVeilGuard);
+      flyIn(guard, host, pm, at, freshVeilGuard, from, fields);
       auto* grow = new QPropertyAnimation(guard, MAX_WIDTH_PROPERTY, guard);
       grow->setDuration(support::motionMs(CONTROL_REVEAL_IN_MS));
       grow->setStartValue(0);
       grow->setEndValue(naturalW);
-      grow->setEasingCurve(QEasingCurve::OutCubic);
+      grow->setEasingCurve(ledByNeon(from) ? neonGrowEase() : QEasingCurve(QEasingCurve::OutCubic));
       ctl::trackSlide(guard, grow, /*isOpening=*/true);
+      ctl::followRow(grow, guard);
       QObject::connect(grow, &QPropertyAnimation::finished, guard, [guard, savedMax] {
         if (guard) ctl::handBackMaxWidth(guard, savedMax);
       });

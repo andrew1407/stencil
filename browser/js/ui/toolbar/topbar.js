@@ -38,9 +38,9 @@ export const toolbarTopbarHtml = () => `            <div class="controls-topbar"
                          text), so the "?" reads as belonging to this project rather than
                          floating off in the toolbar. Owns its own hover bubble
                          (.hints-popup), so it opts OUT of the shared floating tooltip. -->
-                    <span id="hints-btn" class="hints-btn" data-no-tooltip>
+                    <span id="hints-slot" class="hints-slot"><span id="hints-btn" class="hints-btn" style="display:none" data-no-tooltip>
                         ?
                         <span class="hints-popup" id="hints-popup"></span>
-                    </span>
+                    </span></span>
                 </span>
             </div>`;

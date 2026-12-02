@@ -39,7 +39,7 @@ namespace stencil::support::genie {
       for (int i = 0; i < BEAMS; ++i) {
         const double h = ease((reveal - NEON_BEAMS.from - i * NEON_BEAMS.stagger) / NEON_BEAMS.span);
         if (h <= 0) continue;
-        const QPointF t = rimSpan(rim, lens, 0, (i + 0.5) / BEAMS * total).back();
+        const QPointF t = rimPoint(rim, lens, (i + 0.5) / BEAMS * total);
         const QPointF head = lerp(origin, t, h), tail = lerp(origin, t, std::max(0.0, h - 0.6));
         const QColor& c = look.colors[size_t(i) % look.colors.size()];
         const double thick = i % 3 == 0 ? 2.2 : 1.0;
@@ -125,10 +125,18 @@ namespace stencil::support::genie {
 
   double neonLit(double reveal) { return ease((reveal - NEON_LIGHT.from) / NEON_LIGHT.span); }
 
-  // The accent and two neighbours turned ±36° about the grey axis, as browser neon.js hueTurn does (an HSV turn gave
-  // darker, duller neighbours than the browser's).
-  NeonLook neonLook(const QColor& accent, double radius) {
-    const QColor base = accent.isValid() ? accent : QColor(0x7c, 0x3a, 0xed);
+  // The accent, kept readable over its face (lifted on dark, deepened on light), and two neighbours turned ±36° about the
+  // grey axis, or ice blue and lilac for a hueless accent; browser neon.js neonColors.
+  NeonLook neonLook(const QColor& accent, double radius, bool dark) {
+    const QColor raw = accent.isValid() ? accent : QColor(0x7c, 0x3a, 0xed);
+    const auto mixTo = [](const QColor& c, const QColor& to, double t) {
+      const auto ch = [t](int a, int b) { return int(std::lround(a + (b - a) * t)); };
+      return QColor(ch(c.red(), to.red()), ch(c.green(), to.green()), ch(c.blue(), to.blue()));
+    };
+    const double l = (0.2126 * raw.red() + 0.7152 * raw.green() + 0.0722 * raw.blue()) / 255;
+    const QColor base = dark && l < 0.32 ? mixTo(raw, Qt::white, 0.62) : !dark && l > 0.72 ? mixTo(raw, Qt::black, 0.48) : raw;
+    if (std::max({raw.red(), raw.green(), raw.blue()}) - std::min({raw.red(), raw.green(), raw.blue()}) < 28)
+      return {{base, mixTo(base, QColor(96, 190, 250), 0.6), base, mixTo(base, QColor(196, 140, 252), 0.6)}, radius};
     const auto turn = [&](double deg) {
       const double c = std::cos(deg * M_PI / 180), s = std::sin(deg * M_PI / 180), k = (1 - c) / 3, q = std::sqrt(1.0 / 3) * s;
       const double m[3] = {c + k, k - q, k + q};
@@ -160,16 +168,17 @@ namespace stencil::support::genie {
     return out;
   }
 
+  QPointF rimPoint(const QVector<QPointF>& pts, const QVector<double>& lens, double s, qsizetype* after) {
+    qsizetype i = 1;
+    while (i < lens.size() - 1 && lens[i] < s) ++i;
+    const double seg = lens[i] - lens[i - 1] > 0 ? lens[i] - lens[i - 1] : 1.0;
+    if (after) *after = i;
+    return lerp(pts[i - 1], pts[i], (s - lens[i - 1]) / seg);
+  }
+
   QVector<QPointF> rimSpan(const QVector<QPointF>& pts, const QVector<double>& lens, double a, double b) {
-    const auto at = [&](double s, qsizetype& idx) {
-      qsizetype i = 1;
-      while (i < lens.size() - 1 && lens[i] < s) ++i;
-      const double seg = lens[i] - lens[i - 1] > 0 ? lens[i] - lens[i - 1] : 1.0;
-      idx = i;
-      return lerp(pts[i - 1], pts[i], (s - lens[i - 1]) / seg);
-    };
     qsizetype i0 = 0, i1 = 0;
-    const QPointF p0 = at(a, i0), p1 = at(b, i1);
+    const QPointF p0 = rimPoint(pts, lens, a, &i0), p1 = rimPoint(pts, lens, b, &i1);
     QVector<QPointF> out{p0};
     for (qsizetype i = i0; i < i1; ++i) out.push_back(pts[i]);
     out.push_back(p1);

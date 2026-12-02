@@ -125,7 +125,7 @@ namespace stencil::gui {
     QObject::connect(w.acts.deselect, &QAction::triggered, w.canvas, &CanvasWidget::deselect);
     QObject::connect(w.acts.zoomIn, &QAction::triggered, &w, [this] { w.parts.view.zoomIn(); });
     QObject::connect(w.acts.zoomOut, &QAction::triggered, &w, [this] { w.parts.view.zoomOut(); });
-    QObject::connect(w.acts.fit, &QAction::triggered, &w, &MainWindow::fitToWindow);
+    QObject::connect(w.acts.fit, &QAction::triggered, &w, [this] { w.parts.view.zoomToFit(); });
     QObject::connect(w.acts.showPoints, &QAction::toggled, &w, [this](bool on) {
       w.canvas->setShowPoints(on);
       w.settings.showPoints = on;

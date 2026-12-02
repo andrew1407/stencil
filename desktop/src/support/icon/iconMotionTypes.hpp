@@ -88,6 +88,8 @@ namespace stencil::gui {
 
     const QVector<Tag>& tagsOf(const QString& glyph);
 
+    int tagCacheSize();
+
     bool hasHook(const Tag& t, const QString& hook);
 
     int hookedCount(const QString& glyph, const QString& hook);

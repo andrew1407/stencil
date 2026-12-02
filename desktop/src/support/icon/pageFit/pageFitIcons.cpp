@@ -41,14 +41,15 @@ namespace stencil::support {
       return hit == std::end(ROWS) ? ANCHOR_ROW : *hit;
     }
 
-    // Paints the combo's face as its frame, arrow and current glyph, leaving the label to the rows.
+    // The browser trigger's glyph and mode name while the combo has its width; squeezed by a narrow window, the
+    // glyph alone, centred before the arrow (the style's label box then dropped it: an empty face, user report).
     class GlyphOnlyFace : public QObject {
      public:
-      explicit GlyphOnlyFace(QComboBox* combo) : QObject(combo), combo(combo) { this->combo->installEventFilter(this); }
+      GlyphOnlyFace(QComboBox* combo, int full) : QObject(combo), combo(combo), full(full) { this->combo->installEventFilter(this); }
 
      protected:
       bool eventFilter(QObject* watched, QEvent* e) override {
-        if (watched != combo || e->type() != QEvent::Paint) return QObject::eventFilter(watched, e);
+        if (watched != combo || e->type() != QEvent::Paint || combo->width() >= full) return QObject::eventFilter(watched, e);
         QStylePainter painter(combo);
         QStyleOptionComboBox opt;
         opt.initFrom(combo);
@@ -56,14 +57,21 @@ namespace stencil::support {
         opt.currentIcon = combo->itemIcon(combo->currentIndex());
         opt.iconSize = combo->iconSize();
         painter.drawComplexControl(QStyle::CC_ComboBox, opt);
-        painter.drawControl(QStyle::CE_ComboBoxLabel, opt);
+        const QRect arrow = combo->style()->subControlRect(QStyle::CC_ComboBox, &opt, QStyle::SC_ComboBoxArrow, combo);
+        const int right = arrow.isValid() && arrow.left() > 0 ? arrow.left() : combo->width();
+        const QSize g = combo->iconSize();
+        const QPoint at(std::max(2, (right - g.width()) / 2 + 2), (combo->height() - g.height()) / 2);
+        painter.drawPixmap(at, opt.currentIcon.pixmap(g, combo->devicePixelRatioF()));
         return true;
       }
 
      private:
       QComboBox* combo;
+      int full;   // the width the glyph and the longest name take
     };
   }  // namespace
+
+  constexpr int ROW_PX = 20;
 
   double pageFitIconMs(const QString& key) { return rowFor(key).ms / MOTION_ICON_SPEEDUP; }
 
@@ -73,7 +81,8 @@ namespace stencil::support {
     p.setRenderHint(QPainter::Antialiasing, true);
     p.translate(box.topLeft());
     p.scale(box.width() / 16.0, box.width() / 16.0);
-    p.setPen(QPen(colour, 1.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    // A row's 20px glyph is drawn finer (browser .accent-dd-opt .pf-icon stroke-width 1.2).
+    p.setPen(QPen(colour, box.width() == ROW_PX ? 1.2 : 1.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     p.setBrush(Qt::NoBrush);
     rowFor(key).paint(p, key, t);
     p.restore();
@@ -91,7 +100,8 @@ namespace stencil::support {
   }
 
   const GlyphSet& pageFitGlyphs() {
-    static const GlyphSet set{pageFitIconFrame, pageFitIconMs, static_cast<int>(std::max(DRAW_MS, CENTER_MS) / MOTION_ICON_SPEEDUP)};
+    static const GlyphSet set{pageFitIconFrame, pageFitIconMs, static_cast<int>(std::max(DRAW_MS, CENTER_MS) / MOTION_ICON_SPEEDUP),
+                                  ROW_PX};
     return set;
   }
 
@@ -105,9 +115,11 @@ namespace stencil::support {
     new MotionIconFace(combo, pageFitGlyphs(), FACE_PX);
     combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     combo->setMinimumContentsLength(0);
-    combo->setSizePolicy(QSizePolicy::Fixed, combo->sizePolicy().verticalPolicy());
-    combo->setFixedWidth(combo->sizeHint().width() + combo->iconSize().width());
-    new GlyphOnlyFace(combo);
+    const int glyphOnly = combo->sizeHint().width() + combo->iconSize().width();
+    combo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    combo->setSizePolicy(QSizePolicy::Preferred, combo->sizePolicy().verticalPolicy());
+    combo->setMinimumWidth(glyphOnly);
+    new GlyphOnlyFace(combo, combo->sizeHint().width());   // the browser's select: as wide as its longest mode
   }
 
 }  // namespace stencil::support

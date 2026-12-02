@@ -36,18 +36,20 @@ namespace stencil::gui {
     const Qt::DockWidgetArea current =
         (!isFloating() && mw) ? mw->dockWidgetArea(this) : Qt::NoDockWidgetArea;
     // Also asked on every move (below), so a repaint happens only when something it shows changed.
-    const QString key = QStringLiteral("%1|%2|%3|%4").arg(static_cast<int>(current)).arg(static_cast<int>(isFloating()))
-                            .arg(accentCache.name(), textCache.name());
+    // The skin too: a switch changes what the active one wears, not only its colours.
+    const QString key = QStringLiteral("%1|%2|%3|%4|%5").arg(static_cast<int>(current)).arg(static_cast<int>(isFloating()))
+                            .arg(accentCache.name(), textCache.name()).arg(static_cast<int>(support::skin()));
     if (key == placementKey) return;
     placementKey = key;
     const QString activeQss = support::chatPlacementActiveSheet(chipCache);
     // The current dock's glyph: the accent, aqua's gel ink on its bead, webcore's plain ink.
     const auto placementInk = [&](bool active) {
+      if (paletteCache.neon.isValid()) return paletteCache.neon;   // retrowave: every header glyph in the neon, the tile shows which
       if (!active) return textCache;
       switch (support::skin()) {
         case support::Skin::WEBCORE: return textCache;
         case support::Skin::AQUA: return support::skinGlass().onGel;
-        case support::Skin::DEFAULT: break;
+        case support::Skin::DEFAULT: case support::Skin::RETROWAVE: break;
       }
       return accentCache;
     };

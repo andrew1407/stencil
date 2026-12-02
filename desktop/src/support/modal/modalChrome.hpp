@@ -1,4 +1,5 @@
 #pragma once
+#include <QColor>
 #include <QRect>
 #include <QString>
 #include <QVector>
@@ -94,6 +95,8 @@ namespace stencil::gui {
   void insetModalSpinText(QWidget* root);
 
   // Browser default `button`: accent fill, white text. Danger buttons keep objectName "dangerButton".
+  // A CTA's glyph colour: white on its filled face, the tile's neon under a neon skin (`token`: --danger, --success).
+  QColor modalCtaInk(const char* token = nullptr);
   void makeModalCta(QPushButton* btn, const QString& iconName = QString());
 
   // The same shared danger face, for a row that needs its objectName for something else.

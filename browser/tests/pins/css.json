@@ -819,6 +819,70 @@
     "border-right-width": "0",
     "margin-right": "calc(0px - var(--chip-gap, 6px))"
    },
+   "@keyframes kwChipNeonIn|30%": {
+    "opacity": "1",
+    "border-color": "var(--kw-neon)",
+    "box-shadow": "var(--kw-neon-glow)",
+    "text-shadow": "0 0 8px var(--kw-neon)"
+   },
+   "@keyframes kwChipNeonIn|65%": {
+    "box-shadow": "var(--kw-neon-glow)",
+    "text-shadow": "0 0 8px var(--kw-neon)"
+   },
+   "@keyframes kwChipNeonIn|from": {
+    "opacity": "0",
+    "border-color": "var(--kw-neon)",
+    "box-shadow": "0 0 0 0 transparent",
+    "text-shadow": "none"
+   },
+   "@keyframes kwChipNeonIn|to": {
+    "opacity": "1",
+    "box-shadow": "0 0 0 0 transparent",
+    "text-shadow": "none"
+   },
+   "@keyframes kwChipNeonLeave|16%": {
+    "opacity": "0.95"
+   },
+   "@keyframes kwChipNeonLeave|24%": {
+    "opacity": "0.15"
+   },
+   "@keyframes kwChipNeonLeave|32%": {
+    "opacity": "0.7"
+   },
+   "@keyframes kwChipNeonLeave|40%": {
+    "opacity": "0.1"
+   },
+   "@keyframes kwChipNeonLeave|48%": {
+    "opacity": "0",
+    "max-width": "var(--leave-w, 240px)",
+    "box-shadow": "0 0 0 0 transparent",
+    "text-shadow": "none",
+    "padding-left": "10px",
+    "padding-right": "4px",
+    "border-left-width": "1px",
+    "border-right-width": "1px",
+    "margin-right": "0",
+    "animation-timing-function": "cubic-bezier(0.2, 0.8, 0.2, 1)"
+   },
+   "@keyframes kwChipNeonLeave|8%": {
+    "opacity": "0.2"
+   },
+   "@keyframes kwChipNeonLeave|from": {
+    "opacity": "1",
+    "max-width": "var(--leave-w, 240px)",
+    "border-color": "var(--kw-neon)",
+    "box-shadow": "var(--kw-neon-glow)",
+    "text-shadow": "0 0 8px var(--kw-neon)"
+   },
+   "@keyframes kwChipNeonLeave|to": {
+    "opacity": "0",
+    "max-width": "0",
+    "padding-left": "0",
+    "padding-right": "0",
+    "border-left-width": "0",
+    "border-right-width": "0",
+    "margin-right": "calc(0px - var(--chip-gap, 6px))"
+   },
    "@keyframes kwChipShrinkLeave|50%": {
     "opacity": "0",
     "transform": "scale(0.4)",
@@ -1441,6 +1505,48 @@
     "padding-bottom": "0",
     "border-width": "0"
    },
+   "@keyframes rwFlickerFade|0%, 100%": {
+    "--rw-on": "1"
+   },
+   "@keyframes rwFlickerFade|18%": {
+    "--rw-on": "1.25"
+   },
+   "@keyframes rwFlickerFade|50%": {
+    "--rw-on": "0.1"
+   },
+   "@keyframes rwFlickerFade|80%": {
+    "--rw-on": "1.4"
+   },
+   "@keyframes rwFlickerStutter|0%, 100%": {
+    "--rw-on": "1"
+   },
+   "@keyframes rwFlickerStutter|16%": {
+    "--rw-on": "0.35"
+   },
+   "@keyframes rwFlickerStutter|34%": {
+    "--rw-on": "1.3"
+   },
+   "@keyframes rwFlickerStutter|52%": {
+    "--rw-on": "0.2"
+   },
+   "@keyframes rwFlickerStutter|72%": {
+    "--rw-on": "1.2"
+   },
+   "@keyframes rwFlickerStutter|88%": {
+    "--rw-on": "0.7"
+   },
+   "@keyframes rwFlicker|0%, 100%": {
+    "--rw-on": "1"
+   },
+   "@keyframes rwFlicker|22%": {
+    "--rw-on": "0.25"
+   },
+   "@keyframes rwFlicker|48%": {
+    "--rw-on": "1.35"
+   },
+   "@keyframes rwFlicker|74%": {
+    "--rw-on": "0.45"
+   },
    "@keyframes scrimFadeIn|from": {
     "background-color": "transparent",
     "backdrop-filter": "blur(0)",
@@ -1923,24 +2029,6 @@
     "display": "none",
     "opacity": "0",
     "transition": "none"
-   },
-   "@media (min-width: 961px)|.coordinates-panel.coord-tall": {
-    "height": "var(--coord-panel-room, auto)",
-    "background": "var(--coord-tall-fill, transparent)",
-    "isolation": "isolate"
-   },
-   "@media (min-width: 961px)|.coordinates-panel.coord-tall.coord-collapsed::before, .coordinates-panel.coord-tall.coord-veiled::before": {
-    "display": "none"
-   },
-   "@media (min-width: 961px)|.coordinates-panel.coord-tall::before": {
-    "content": "''",
-    "position": "absolute",
-    "inset": "0 0 auto 0",
-    "height": "var(--coord-card-h, 100%)",
-    "background": "var(--bg-coord-panel)",
-    "border-radius": "inherit",
-    "z-index": "-1",
-    "pointer-events": "none"
    },
    "@media (min-width: 961px)|.coordinates-panel.coord-veiled": {
     "background": "transparent",
@@ -3618,11 +3706,12 @@
     "position": "absolute",
     "background": "var(--sb-thumb)",
     "border-radius": "999px",
-    "transition": "background-color 0.15s, width 0.15s, height 0.15s, right 0.15s, bottom 0.15s"
+    "transition": "background-color 0.15s"
    },
    "|.canvas-sb-x .canvas-sb-thumb": {
     "height": "6px",
-    "bottom": "3px"
+    "bottom": "3px",
+    "transition": "background-color 0.15s, height 0.15s, bottom 0.15s"
    },
    "|.canvas-sb-x.canvas-sb-drag .canvas-sb-thumb, .canvas-sb-x:hover .canvas-sb-thumb": {
     "height": "9px",
@@ -3631,7 +3720,8 @@
    },
    "|.canvas-sb-y .canvas-sb-thumb": {
     "width": "6px",
-    "right": "3px"
+    "right": "3px",
+    "transition": "background-color 0.15s, width 0.15s, right 0.15s"
    },
    "|.canvas-sb-y.canvas-sb-drag .canvas-sb-thumb, .canvas-sb-y:hover .canvas-sb-thumb": {
     "width": "9px",
@@ -6204,7 +6294,8 @@
     "animation": "none !important"
    },
    "|.hints-btn": {
-    "display": "none",
+    "display": "inline-flex",
+    "margin-right": "8px",
     "flex": "0 0 auto",
     "position": "relative",
     "cursor": "default",
@@ -6241,6 +6332,15 @@
    },
    "|.hints-popup.dust-hold": {
     "display": "block"
+   },
+   "|.hints-slot": {
+    "display": "none",
+    "order": "-1",
+    "flex": "0 0 auto",
+    "margin-right": "-8px",
+    "min-width": "0",
+    "overflow": "clip",
+    "overflow-clip-margin": "8px"
    },
    "|.hotkey-cell": {
     "cursor": "pointer",
@@ -7144,7 +7244,9 @@
     "border": "1px solid var(--border-main)",
     "border-radius": "13px",
     "background-color": "var(--input-bg)",
-    "font-size": "13px"
+    "font-size": "13px",
+    "--kw-neon": "var(--accent)",
+    "--kw-neon-glow": "0 0 0 1.5px var(--kw-neon), 0 0 12px var(--kw-neon), 0 0 28px color-mix(in srgb, var(--kw-neon) 70%, transparent)"
    },
    "|.kw-chip-name": {
     "max-width": "200px",
@@ -7990,11 +8092,12 @@
     "color": "color-mix(in srgb, var(--text-muted) 40%, transparent)",
     "cursor": "not-allowed"
    },
-   "|.pair-modal .pair-panel .pair-section-row button.pair-fold:is(:hover, :active, :focus, :focus-visible)": {
-    "background": "none",
-    "transform": "none",
-    "box-shadow": "none",
-    "outline": "none"
+   "|.pair-modal .pair-panel .pair-section-row button.pair-fold, .pair-modal .pair-panel .pair-section-row button.pair-fold:is(:hover, :active, :focus, :focus-visible)": {
+    "background": "none !important",
+    "border": "0 !important",
+    "box-shadow": "none !important",
+    "outline": "none !important",
+    "transform": "none !important"
    },
    "|.pair-modal [hidden]": {
     "display": "none !important"
@@ -8411,7 +8514,9 @@
     "box-sizing": "border-box"
    },
    "|.project-name-field": {
-    "position": "relative"
+    "position": "relative",
+    "border-left": "1px solid var(--border-main)",
+    "padding-left": "12px"
    },
    "|.project-name-field.name-hover #project-color-btn, .project-name-field.name-hover #project-name-copy-btn": {
     "visibility": "visible"
@@ -9673,12 +9778,6 @@
     "border": "3px double var(--remote-gold)",
     "box-shadow": "none"
    },
-   "|:root:is([data-motion=\"slide\"], [data-motion=\"neon\"]) .kw-chip.filter-entering": {
-    "animation": "kwChipSlideIn 0.51s cubic-bezier(0.16, 1, 0.3, 1) both"
-   },
-   "|:root:is([data-motion=\"slide\"], [data-motion=\"neon\"]) .kw-chip.leaving": {
-    "animation-name": "kwChipSlideLeave"
-   },
    "|:root[data-accent-light]": {
     "--on-accent": "#1a1a1a",
     "--accent-tick": "url(\"data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Cpath%20d='M3.5%208.5L6.4%2011.4L12.5%204.5'%20fill='none'%20stroke='%231a1a1a'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E\")"
@@ -9747,6 +9846,12 @@
     "backdrop-filter": "none",
     "-webkit-backdrop-filter": "none"
    },
+   "|:root[data-motion=\"neon\"] .kw-chip.filter-entering": {
+    "animation": "kwChipNeonIn 0.51s linear both"
+   },
+   "|:root[data-motion=\"neon\"] .kw-chip.leaving": {
+    "animation": "kwChipNeonLeave 0.63s linear both"
+   },
    "|:root[data-motion=\"none\"] *, :root[data-motion=\"none\"] *::after, :root[data-motion=\"none\"] *::before": {
     "animation-duration": "0.01ms !important",
     "animation-delay": "0s !important",
@@ -9766,6 +9871,12 @@
    },
    "|:root[data-motion=\"none\"] .app-logo-wrap::before": {
     "transition-duration": "0.25s !important"
+   },
+   "|:root[data-motion=\"slide\"] .kw-chip.filter-entering": {
+    "animation": "kwChipSlideIn 0.51s cubic-bezier(0.16, 1, 0.3, 1) both"
+   },
+   "|:root[data-motion=\"slide\"] .kw-chip.leaving": {
+    "animation-name": "kwChipSlideLeave"
    },
    "|:root[data-motion=\"transition\"] #projects-list > .leaving": {
     "animation-name": "rowSlideLeave"
@@ -9918,7 +10029,7 @@
     "--sb-thumb-active": "var(--aq-gel-bottom)",
     "--resizer-grip": "var(--aq-edge)"
    },
-   "|:root[data-skin=\"aqua\"] #chat-backdrop, :root[data-skin=\"aqua\"] .app-modal-overlay": {
+   "|:root[data-skin=\"aqua\"] #chat-backdrop, :root[data-skin=\"aqua\"] .app-modal-overlay:not(.modal-popover)": {
     "background": "rgba(0, 20, 60, 0.18)"
    },
    "|:root[data-skin=\"aqua\"] #chat-close": {
@@ -10165,12 +10276,6 @@
    },
    "|:root[data-skin=\"aqua\"] .coord-tabs": {
     "gap": "0"
-   },
-   "|:root[data-skin=\"aqua\"] .coordinates-panel.coord-tall": {
-    "background": "var(--coord-tall-fill, transparent)"
-   },
-   "|:root[data-skin=\"aqua\"] .coordinates-panel.coord-tall::before": {
-    "background": "var(--aq-pinstripe)"
    },
    "|:root[data-skin=\"aqua\"] .coordinates-panel.coord-veiled": {
     "background": "transparent",
@@ -10743,6 +10848,502 @@
    "|:root[data-skin=\"aqua\"][data-theme=\"dark\"] button.danger:not(:disabled) svg": {
     "color": "var(--aq-red)"
    },
+   "|:root[data-skin=\"retrowave\"]": {
+    "--rw-a": "oklch(from var(--accent) clamp(calc(0.86 - min(c, 0.18)), l, calc(0.96 - min(c, 0.2))) max(c * 1.3, min(c * 3, 0.22) * clamp(0, (l - 0.1) * 3, 1)) h)",
+    "--rw-b": "oklch(from var(--accent) clamp(0.6, l, 0.7) max(c * 1.35, min(c * 3, 0.24) * clamp(0, (l - 0.1) * 3, 1), 0.15 * (1 - min(c / 0.04, 1))) calc(h + 265 * (1 - min(c / 0.04, 1))))",
+    "--rw-d": "oklch(from var(--accent) max(l, 0.85) max(c, 0.09 * (1 - min(c / 0.04, 1))) calc(h + 215 * (1 - min(c / 0.04, 1))))",
+    "--rw-c": "var(--rw-a)",
+    "--rw-core": "#ffffff",
+    "--rw-night": "#0a0220",
+    "--rw-deep": "#120632",
+    "--rw-panel": "#160838",
+    "--rw-raise": "#22104f",
+    "--rw-edge": "color-mix(in srgb, var(--rw-a) 35%, #2a1660)",
+    "--rw-ink": "#f4ecff",
+    "--rw-muted": "#a996cf",
+    "--rw-tile": "color-mix(in srgb, #0b0326 88%, var(--rw-a))",
+    "--rw-glow-base": "1",
+    "--rw-glow-k": "var(--rw-glow-base)",
+    "--rw-haze": "color-mix(in srgb, var(--rw-a) 60%, transparent)",
+    "--rw-text-glow": "0 0 6px var(--rw-haze)",
+    "--rw-grid": "color-mix(in srgb, var(--rw-a) 14%, transparent)",
+    "--rw-sky": "linear-gradient(180deg, #07011a 0%, color-mix(in srgb, #12042e 85%, var(--rw-a)) 50%, color-mix(in srgb, #1c0838 70%, var(--rw-a)) 100%)",
+    "color-scheme": "dark",
+    "--accent-2": "var(--rw-b)",
+    "--dust-ink": "var(--rw-ink)",
+    "--dust-accent": "var(--rw-b)",
+    "--dust-accent-alt": "var(--rw-d)",
+    "--bg-page": "var(--rw-night)",
+    "--bg-container": "var(--rw-night)",
+    "--bg-controls": "var(--rw-night)",
+    "--bg-info": "var(--rw-deep)",
+    "--bg-coord-panel": "var(--rw-night)",
+    "--bg-coord-table": "var(--rw-deep)",
+    "--bg-coord-even": "var(--rw-panel)",
+    "--bg-coord-hover": "var(--rw-raise)",
+    "--bg-coord-th": "var(--rw-raise)",
+    "--bg-tooltip": "var(--rw-deep)",
+    "--bg-tt-th": "var(--rw-raise)",
+    "--bg-tt-td": "var(--rw-deep)",
+    "--bg-sel-panel": "var(--rw-panel)",
+    "--bg-drop-hint": "var(--rw-deep)",
+    "--bg-keywords": "var(--rw-deep)",
+    "--border-main": "var(--rw-edge)",
+    "--border-canvas": "var(--rw-edge)",
+    "--border-coord": "var(--rw-edge)",
+    "--border-tooltip": "var(--rw-a)",
+    "--border-sel": "var(--rw-edge)",
+    "--bg-sel-btn": "var(--rw-raise)",
+    "--bg-sel-btn-hov": "var(--rw-edge)",
+    "--text-sel-btn": "var(--rw-ink)",
+    "--border-hint": "var(--rw-edge)",
+    "--text-main": "var(--rw-ink)",
+    "--text-label": "var(--rw-ink)",
+    "--text-muted": "var(--rw-muted)",
+    "--section-title": "var(--rw-a)",
+    "--settings-title": "var(--rw-ink)",
+    "--settings-label": "var(--rw-ink)",
+    "--text-info": "var(--rw-ink)",
+    "--text-coord-h3": "var(--rw-a)",
+    "--text-sel-label": "var(--rw-ink)",
+    "--text-shortcut": "var(--rw-muted)",
+    "--text-key": "var(--rw-d)",
+    "--text-empty": "var(--rw-muted)",
+    "--project-name-fg": "var(--rw-ink)",
+    "--project-name-shadow": "var(--rw-text-glow)",
+    "--text-tooltip": "var(--rw-ink)",
+    "--text-tt-header": "var(--rw-a)",
+    "--input-bg": "var(--rw-deep)",
+    "--input-text": "var(--rw-ink)",
+    "--shadow": "0 10px 30px rgba(5, 0, 20, 0.7)",
+    "--danger": "#ff3b6b",
+    "--success": "#3dffb0",
+    "--warning": "var(--rw-d)",
+    "--disabled-bg": "var(--rw-panel)",
+    "--disabled-text": "#6f5a94",
+    "--sb-track": "var(--rw-deep)",
+    "--sb-thumb": "var(--rw-edge)",
+    "--sb-thumb-hover": "var(--rw-a)",
+    "--sb-thumb-active": "var(--rw-b)",
+    "--resizer-grip": "var(--rw-edge)"
+   },
+   "|:root[data-skin=\"retrowave\"] #chat-backdrop, :root[data-skin=\"retrowave\"] .app-modal-overlay:not(.modal-popover)": {
+    "background": "color-mix(in srgb, var(--rw-night) 55%, transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] #console-overlay .console-body": {
+    "border": "1px solid color-mix(in srgb, var(--rw-a) 35%, transparent) !important",
+    "background-color": "var(--rw-deep)",
+    "background-image": "repeating-linear-gradient(180deg, transparent 0 2px, color-mix(in srgb, var(--rw-a) 7%, transparent) 2px 3px)",
+    "box-shadow": "inset 0 0 calc(28px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 22%, transparent) !important"
+   },
+   "|:root[data-skin=\"retrowave\"] #console-overlay .console-line-error-prefix": {
+    "color": "var(--rw-b)",
+    "text-shadow": "0 0 6px var(--rw-b)"
+   },
+   "|:root[data-skin=\"retrowave\"] #console-overlay .console-out": {
+    "color": "var(--rw-ink)",
+    "text-shadow": "0 0 calc(5px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 55%, transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] #console-overlay .console-prompt-row": {
+    "border-top": "1px solid color-mix(in srgb, var(--rw-a) 45%, transparent)",
+    "background": "color-mix(in srgb, var(--rw-a) 8%, transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] #console-overlay .console-prompt-row .console-input:is(*, :hover, :focus, :focus-visible)": {
+    "border": "0",
+    "outline": "none",
+    "background": "transparent",
+    "box-shadow": "none !important",
+    "color": "var(--rw-ink)",
+    "caret-color": "var(--rw-ink)",
+    "caret-shape": "block",
+    "text-shadow": "0 0 calc(5px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 55%, transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] #console-overlay .console-prompt-row .console-input:placeholder-shown": {
+    "caret-shape": "bar"
+   },
+   "|:root[data-skin=\"retrowave\"] #console-overlay .console-prompt-row .console-input[data-word=\"cmd\"]": {
+    "color": "var(--rw-d)"
+   },
+   "|:root[data-skin=\"retrowave\"] #console-overlay .console-prompt-row .console-input[data-word=\"secret\"]": {
+    "color": "var(--console-gold)"
+   },
+   "|:root[data-skin=\"retrowave\"] #console-overlay :is(.console-prompt, .console-line-cmd, .console-line-section)": {
+    "color": "var(--rw-d)",
+    "text-shadow": "0 0 calc(6px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-d) 70%, transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] #project-name-input": {
+    "text-shadow": "var(--rw-text-glow)"
+   },
+   "|:root[data-skin=\"retrowave\"] #project-name-input:is(:read-only, :disabled)": {
+    "background": "transparent",
+    "border-color": "transparent"
+   },
+   "|:root[data-skin=\"retrowave\"] *::-webkit-scrollbar": {
+    "width": "10px",
+    "height": "10px"
+   },
+   "|:root[data-skin=\"retrowave\"] *::-webkit-scrollbar-corner, :root[data-skin=\"retrowave\"] *::-webkit-scrollbar-track": {
+    "background": "var(--rw-deep)"
+   },
+   "|:root[data-skin=\"retrowave\"] *::-webkit-scrollbar-thumb": {
+    "background": "var(--rw-edge)",
+    "border-radius": "999px",
+    "box-shadow": "inset 0 0 0 1px var(--rw-a), 0 0 8px var(--rw-haze)"
+   },
+   "|:root[data-skin=\"retrowave\"] *::-webkit-scrollbar-thumb:hover": {
+    "background": "var(--rw-a)"
+   },
+   "|:root[data-skin=\"retrowave\"] .app-logo": {
+    "filter": "none",
+    "transition": "transform 0.2s ease-out, filter 0.2s ease-out"
+   },
+   "|:root[data-skin=\"retrowave\"] .app-logo > rect:last-child": {
+    "transition": "stroke 0.2s ease-out, stroke-width 0.2s ease-out"
+   },
+   "|:root[data-skin=\"retrowave\"] .app-logo-wrap.logo-hover .app-logo": {
+    "animation": "none",
+    "transform": "scale(1.1)",
+    "filter": "drop-shadow(0 0 2px var(--rw-core)) drop-shadow(0 0 7px var(--rw-a)) drop-shadow(0 0 16px var(--rw-a))"
+   },
+   "|:root[data-skin=\"retrowave\"] .app-logo-wrap.logo-hover .app-logo > rect:last-child": {
+    "stroke": "color-mix(in srgb, var(--rw-a) 45%, var(--rw-core))",
+    "stroke-width": "2.4"
+   },
+   "|:root[data-skin=\"retrowave\"] .app-logo-wrap::before": {
+    "content": "none"
+   },
+   "|:root[data-skin=\"retrowave\"] .canvas-container": {
+    "box-shadow": "0 0 0 1px var(--rw-a), 0 0 calc(18px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 50%, transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] .canvas-viewport:is(.canvas-assembling, .canvas-clearing) .canvas-container": {
+    "box-shadow": "none"
+   },
+   "|:root[data-skin=\"retrowave\"] .chat-msg-error": {
+    "box-shadow": "0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--danger) 45%, transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] .container": {
+    "background": "transparent",
+    "border-color": "transparent",
+    "box-shadow": "none"
+   },
+   "|:root[data-skin=\"retrowave\"] .controls": {
+    "background": "linear-gradient(180deg, color-mix(in srgb, var(--rw-a) 10%, transparent), transparent 140px), var(--rw-night)"
+   },
+   "|:root[data-skin=\"retrowave\"] .controls .ctrl-section-label": {
+    "color": "color-mix(in srgb, var(--rw-c) calc(55% + 45% * var(--rw-on)), transparent)",
+    "text-shadow": "0 0 2px color-mix(in srgb, var(--rw-c) calc(80% * var(--rw-on)), transparent), 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) calc(85% * var(--rw-on)), transparent)",
+    "letter-spacing": "0.08em"
+   },
+   "|:root[data-skin=\"retrowave\"] .controls-wrapper": {
+    "background": "linear-gradient(180deg, color-mix(in srgb, var(--rw-a) 12%, transparent), transparent 140px), color-mix(in srgb, var(--rw-night) 85%, transparent)",
+    "padding": "8px 12px"
+   },
+   "|:root[data-skin=\"retrowave\"] .coord-status": {
+    "background": "var(--rw-deep)"
+   },
+   "|:root[data-skin=\"retrowave\"] .coordinates-panel.coord-collapsed": {
+    "border": "0 !important",
+    "box-shadow": "none !important",
+    "overflow": "visible"
+   },
+   "|:root[data-skin=\"retrowave\"] .coordinates-table th": {
+    "color": "var(--rw-ink)"
+   },
+   "|:root[data-skin=\"retrowave\"] .ctrl-section + .ctrl-section::before": {
+    "background": "linear-gradient(180deg, transparent, var(--rw-c), transparent)",
+    "box-shadow": "0 0 calc(6px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c)",
+    "opacity": "0.7"
+   },
+   "|:root[data-skin=\"retrowave\"] .drop-hint": {
+    "background": "color-mix(in srgb, var(--rw-a) 10%, var(--rw-night))"
+   },
+   "|:root[data-skin=\"retrowave\"] .empty-message": {
+    "color": "var(--rw-muted)",
+    "text-shadow": "var(--rw-text-glow)"
+   },
+   "|:root[data-skin=\"retrowave\"] .hints-btn": {
+    "color": "var(--rw-a)",
+    "border-color": "color-mix(in srgb, var(--rw-a) 60%, transparent)",
+    "box-shadow": "0 0 calc(8px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-haze)",
+    "text-shadow": "var(--rw-text-glow)"
+   },
+   "|:root[data-skin=\"retrowave\"] .kw-chip": {
+    "--kw-neon": "var(--rw-a)"
+   },
+   "|:root[data-skin=\"retrowave\"] .oi-tab": {
+    "background": "transparent",
+    "border": "1.5px solid transparent",
+    "border-radius": "10px",
+    "margin-bottom": "0",
+    "color": "var(--rw-a)",
+    "box-shadow": "none",
+    "transition": "color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease",
+    "text-shadow": "0 0 calc(6px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 70%, transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] .oi-tab .ic": {
+    "color": "currentColor",
+    "opacity": "1",
+    "filter": "drop-shadow(0 0 calc(5px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 70%, transparent))"
+   },
+   "|:root[data-skin=\"retrowave\"] .oi-tab.is-active .ic": {
+    "color": "var(--rw-a)",
+    "opacity": "1",
+    "filter": "drop-shadow(0 0 2px var(--rw-core)) drop-shadow(0 0 calc(7px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-a))"
+   },
+   "|:root[data-skin=\"retrowave\"] .oi-tab.is-active, :root[data-skin=\"retrowave\"] .oi-tab.is-active:hover": {
+    "color": "var(--rw-ink)",
+    "border-color": "var(--rw-a)",
+    "background": "color-mix(in srgb, var(--rw-a) 16%, var(--rw-tile))",
+    "text-shadow": "0 0 3px var(--rw-a), 0 0 calc(12px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-a)",
+    "box-shadow": "0 0 0 0.5px color-mix(in srgb, var(--rw-core) 60%, transparent), 0 0 calc(12px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 75%, transparent), 0 0 calc(28px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 30%, transparent), inset 0 0 calc(12px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 35%, transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] .oi-tab:disabled": {
+    "background": "transparent",
+    "border-color": "transparent",
+    "text-shadow": "none",
+    "color": "color-mix(in srgb, var(--rw-muted) 45%, transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] .oi-tab:disabled .ic": {
+    "opacity": "0.5",
+    "filter": "none"
+   },
+   "|:root[data-skin=\"retrowave\"] .oi-tab:disabled .rw-neon > g:first-child": {
+    "opacity": "0.1"
+   },
+   "|:root[data-skin=\"retrowave\"] .oi-tab:hover:not(:disabled):not(.is-active)": {
+    "background": "color-mix(in srgb, var(--rw-a) 10%, transparent)",
+    "color": "var(--rw-ink)",
+    "border-color": "color-mix(in srgb, var(--rw-a) 60%, transparent)",
+    "text-shadow": "0 0 3px var(--rw-a), 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-a)",
+    "box-shadow": "0 0 calc(12px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 60%, transparent), inset 0 0 calc(8px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 20%, transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] .oi-tabs": {
+    "gap": "8px",
+    "padding-bottom": "10px",
+    "border-bottom-color": "color-mix(in srgb, var(--rw-a) 35%, transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] .project-menu .project-menu-item.is-danger:is(:hover, .is-drag-hover)": {
+    "--rw-c": "var(--danger)",
+    "background": "color-mix(in srgb, var(--rw-c) 18%, transparent) !important",
+    "color": "#ffd6e0"
+   },
+   "|:root[data-skin=\"retrowave\"] .rw-flicker:is(button, .btn-icon, .btn-icon-text) .ic": {
+    "opacity": "calc(0.5 + 0.5 * var(--rw-on))"
+   },
+   "|:root[data-skin=\"retrowave\"] ::selection": {
+    "background": "var(--rw-b)",
+    "color": "#ffffff"
+   },
+   "|:root[data-skin=\"retrowave\"] :focus-visible": {
+    "outline": "none",
+    "box-shadow": "0 0 0 1px var(--rw-c), 0 0 12px var(--rw-c) !important"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(#chat-btn, #voice-chat-btn, #pair-rtc-btn):not(:disabled)": {
+    "border": "1.5px solid color-mix(in srgb, var(--rw-c) calc(40% + 60% * var(--rw-on)), transparent) !important",
+    "border-radius": "8px",
+    "box-shadow": "0 0 calc(8px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) calc(75% * var(--rw-on)), transparent), inset 0 0 calc(9px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) calc(30% * var(--rw-on)), transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(.active):not(:disabled)": {
+    "background": "var(--rw-tile) !important",
+    "border-color": "var(--rw-c) !important",
+    "color": "var(--rw-c) !important"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(.active):not(:disabled):hover": {
+    "background": "color-mix(in srgb, var(--rw-c) 18%, var(--rw-tile)) !important"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel)": {
+    "border-top-color": "color-mix(in srgb, var(--rw-b) calc(35% + 65% * var(--rw-on)), transparent) !important",
+    "background-image": "linear-gradient(180deg, color-mix(in srgb, var(--rw-a) 12%, transparent), transparent 140px)"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel, #ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu, .chat-more-menu, .logo-accent-menu, #app-tooltip, .tooltip, .chat-status-tip, .ctx-preview-tip, .hints-popup, .notify-toast, #console-overlay .console-body)": {
+    "border": "1.5px solid color-mix(in srgb, var(--rw-a) calc(35% + 65% * var(--rw-on)), transparent) !important",
+    "background-color": "var(--rw-panel)",
+    "box-shadow": "0 0 0 1px color-mix(in srgb, var(--rw-core) calc(30% * var(--rw-on)), transparent), 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(100% * var(--rw-on)), transparent), 0 0 calc(32px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(55% * var(--rw-on)), transparent), inset 0 0 calc(18px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(22% * var(--rw-on)), transparent), var(--shadow) !important"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.app-modal-close, #settings-close, #chat-close)": {
+    "cursor": "pointer"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.app-modal-close, #settings-close, #chat-close):hover": {
+    "color": "var(--rw-ink)",
+    "background": "color-mix(in srgb, var(--rw-a) 18%, var(--rw-tile))",
+    "border-color": "var(--rw-a) !important",
+    "box-shadow": "0 0 0 1px var(--rw-a), 0 0 calc(12px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-a), 0 0 calc(30px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 50%, transparent) !important"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.btn-icon-text, .pill-toggle, select, .accent-dd-trigger, .idle-create-btn)": {
+    "color": "var(--rw-ink)"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle, :root[data-skin=\"retrowave\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle:hover": {
+    "--rw-c": "color-mix(in srgb, var(--rw-muted) 55%, transparent)",
+    "background": "transparent !important",
+    "box-shadow": "none !important",
+    "text-shadow": "none",
+    "opacity": "0.75"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.chat-msg-user, .chat-msg-assistant)": {
+    "--msg-border": "color-mix(in srgb, var(--rw-a) 55%, transparent)",
+    "border-color": "var(--msg-border)",
+    "box-shadow": "0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 45%, transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.controls-wrapper, .canvas-viewport, .coordinates-panel, .coord-status, .drop-hint)": {
+    "--rw-frame": "var(--rw-a)",
+    "border": "1.5px solid color-mix(in srgb, var(--rw-frame) calc(35% + 65% * var(--rw-on)), transparent) !important",
+    "border-radius": "10px",
+    "box-shadow": "0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-frame) calc(85% * var(--rw-on)), transparent), 0 0 calc(30px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-frame) calc(40% * var(--rw-on)), transparent), inset 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-frame) calc(18% * var(--rw-on)), transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover, .accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover, .chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, .coordinates-table tbody tr:hover)": {
+    "background": "color-mix(in srgb, var(--rw-a) 20%, transparent) !important",
+    "box-shadow": "inset 0 0 0 1px var(--rw-a), inset 0 0 12px var(--rw-haze)",
+    "color": "var(--rw-ink)",
+    "text-shadow": "var(--rw-text-glow)"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.project-menu, .chat-row-menu) :is(.project-menu-item, .chat-row-menu-item):is(:hover, .is-drag-hover)": {
+    "--rw-c": "var(--rw-a)",
+    "box-shadow": "inset 0 0 0 1px var(--rw-c), inset 0 0 12px color-mix(in srgb, var(--rw-c) 45%, transparent), 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) 70%, transparent)",
+    "text-shadow": "0 0 3px var(--rw-c), 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c)"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.project-menu-item, .chat-row-menu-item):is(:hover, .is-drag-hover) .ic": {
+    "filter": "drop-shadow(0 0 2px var(--rw-core)) drop-shadow(0 0 calc(6px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c))"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.project-row, .connect-row)": {
+    "border-color": "color-mix(in srgb, var(--rw-a) calc(30% + 45% * var(--rw-on)), transparent)",
+    "box-shadow": "0 0 calc(8px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(35% * var(--rw-on)), transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.rw-flicker, .rw-flicker:is(button, .btn-icon, .btn-icon-text) .ic, .rw-flicker :is(.settings-header h2, .chat-title-text))": {
+    "animation": "var(--rw-flicker-name, rwFlicker) var(--rw-flicker-ms, 700ms) ease-in-out",
+    "--rw-surge": "max(1, var(--rw-on))"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"retrowave\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea):focus": {
+    "outline": "none",
+    "border-color": "var(--rw-c)",
+    "box-shadow": "0 0 0 1px var(--rw-c), 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c)"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.settings-header h2, .chat-title, .chat-title-text)": {
+    "color": "var(--rw-ink)",
+    "text-shadow": "0 0 4px var(--rw-a), 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-a)",
+    "letter-spacing": "0.04em"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.settings-header h2, .chat-title-text)": {
+    "opacity": "calc(0.45 + 0.55 * var(--rw-on))"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.settings-header, .chat-header)": {
+    "border-bottom": "1px solid color-mix(in srgb, var(--rw-a) calc(25% + 30% * var(--rw-on)), transparent)",
+    "box-shadow": "0 1px 10px var(--rw-haze)"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(.vs-section, .info-group-title, .ctx-sub-label)": {
+    "color": "var(--rw-a)",
+    "text-shadow": "var(--rw-text-glow)",
+    "opacity": "calc(0.5 + 0.5 * var(--rw-on))"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(button, .btn-icon):disabled .ic": {
+    "filter": "none"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(button, .btn-icon, .btn-icon-text):hover:not(:disabled):not(.oi-tab, .pair-fold) .ic": {
+    "filter": "drop-shadow(0 0 2px var(--rw-core)) drop-shadow(0 0 calc(7px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c))"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(button, .btn-icon, .btn-icon-text, .zoom-controls button, .name-edit-btn, .idle-create-btn, .pill-toggle, select, .accent-dd-trigger, .coord-tab):not(:where(.vs-color, .oi-color, .accent-swatch, #blank-color-btn, .app-modal-close, #settings-close, .oi-tab, .pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item))": {
+    "background": "var(--rw-tile)",
+    "color": "var(--rw-c)",
+    "border": "1.5px solid color-mix(in srgb, var(--rw-c) calc(40% + 60% * var(--rw-on)), transparent) !important",
+    "border-radius": "8px",
+    "box-shadow": "0 0 calc(8px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) calc(75% * var(--rw-on)), transparent), inset 0 0 calc(9px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) calc(30% * var(--rw-on)), transparent)",
+    "text-shadow": "0 0 calc(6px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) calc(65% * var(--rw-on)), transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(button, .btn-icon, .btn-icon-text, select) .ic": {
+    "color": "var(--rw-c)"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(button, select, .btn-icon, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab, .accent-dd-trigger, .project-row, .connect-row, .lines-row, .chat-suggest, .kw-chip):hover:not(:disabled):not(:where( .oi-tab, .pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item))": {
+    "background": "color-mix(in srgb, var(--rw-c) 18%, var(--rw-tile))",
+    "border-color": "var(--rw-c) !important",
+    "box-shadow": "0 0 0 1px var(--rw-c), 0 0 calc(12px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c), 0 0 calc(30px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) 50%, transparent), inset 0 0 12px color-mix(in srgb, var(--rw-c) 35%, transparent) !important"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(button, select, input, textarea, .btn-icon):disabled": {
+    "--rw-c": "color-mix(in srgb, var(--rw-muted) 55%, transparent)",
+    "background": "transparent",
+    "box-shadow": "none",
+    "text-shadow": "none",
+    "opacity": "0.75"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(button.active, #draw-toggle.active, #chat-btn.active, #incognito-toggle.active, .pill-toggle.on, .coord-tab.active, .coord-tab[aria-selected=\"true\"], .chat-hbtn.chat-dock-btn-active)": {
+    "background": "color-mix(in srgb, var(--rw-c) 26%, var(--rw-tile))",
+    "color": "var(--rw-ink)",
+    "border-color": "var(--rw-c) !important",
+    "box-shadow": "0 0 0 1px var(--rw-c), 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c), 0 0 calc(30px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) 50%, transparent), inset 0 0 12px color-mix(in srgb, var(--rw-c) 40%, transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(button.danger, #confirm-modal-confirm.danger):not(:disabled)": {
+    "--rw-c": "var(--danger)"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(button.primary, button[type=\"submit\"]):not(:disabled)": {
+    "background": "color-mix(in srgb, var(--rw-c) 30%, var(--rw-tile))",
+    "color": "var(--rw-ink)"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea)": {
+    "background": "var(--rw-deep)",
+    "border": "1.5px solid color-mix(in srgb, var(--rw-c) calc(30% + 40% * var(--rw-on)), transparent)",
+    "border-radius": "7px",
+    "color": "var(--rw-ink)"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea, .script-editor-wrap):hover": {
+    "border-color": "var(--rw-c)",
+    "box-shadow": "0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) 50%, transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] :is(input[type=\"checkbox\"], input[type=\"radio\"], input[type=\"range\"])": {
+    "accent-color": "var(--rw-c)"
+   },
+   "|:root[data-skin=\"retrowave\"] a": {
+    "color": "var(--rw-d)",
+    "text-shadow": "0 0 6px color-mix(in srgb, var(--rw-d) 45%, transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"] body": {
+    "background-color": "var(--rw-night)",
+    "background-image": "repeating-linear-gradient(90deg, var(--rw-grid) 0 1px, transparent 1px 48px), repeating-linear-gradient(0deg, var(--rw-grid) 0 1px, transparent 1px 48px), var(--rw-sky)"
+   },
+   "|:root[data-skin=\"retrowave\"] body.canvas-empty .canvas-viewport": {
+    "background": "repeating-linear-gradient(0deg, color-mix(in srgb, var(--rw-a) 30%, transparent) 0 1px, transparent 1px 36px), repeating-linear-gradient(90deg, color-mix(in srgb, var(--rw-a) 30%, transparent) 0 1px, transparent 1px 56px), var(--rw-night)"
+   },
+   "|:root[data-skin=\"retrowave\"] input[type=\"color\"]": {
+    "border": "1.5px solid var(--rw-c)",
+    "border-radius": "6px",
+    "background": "var(--rw-tile)"
+   },
+   "|:root[data-skin=\"retrowave\"][data-theme=\"light\"]": {
+    "--rw-a": "oklch(from var(--accent) clamp(0.3, l, calc(0.5 + min(c, 0.08))) max(c * 1.3, min(c * 3, 0.22)) h)",
+    "--rw-b": "oklch(from var(--accent) clamp(0.36, l, 0.5) max(c * 1.3, min(c * 3, 0.24), 0.14 * (1 - min(c / 0.04, 1))) calc(h + 265 * (1 - min(c / 0.04, 1))))",
+    "--rw-d": "oklch(from var(--accent) clamp(0.46, l, 0.66) max(c, 0.1 * (1 - min(c / 0.04, 1))) calc(h + 215 * (1 - min(c / 0.04, 1))))",
+    "--rw-ink-line": "oklch(from var(--accent) 0.26 0.1 h)",
+    "--rw-core": "#ffffff",
+    "--rw-night": "#f3eefd",
+    "--rw-deep": "#ffffff",
+    "--rw-panel": "#faf7ff",
+    "--rw-raise": "#ece4fb",
+    "--rw-edge": "color-mix(in srgb, var(--rw-a) 35%, #d9cdf0)",
+    "--rw-ink": "#24123f",
+    "--rw-muted": "#6d5c8c",
+    "--rw-tile": "color-mix(in srgb, #ffffff 92%, var(--rw-a))",
+    "--rw-glow-base": "0.55",
+    "--rw-haze": "color-mix(in srgb, var(--rw-a) 30%, transparent)",
+    "--rw-grid": "color-mix(in srgb, var(--rw-a) 12%, transparent)",
+    "--rw-sky": "linear-gradient(180deg, #fbf8ff 0%, #f4eefe 55%, color-mix(in srgb, #ffffff 84%, var(--rw-a)) 100%)",
+    "color-scheme": "light",
+    "--shadow": "0 8px 24px rgba(60, 20, 120, 0.16)",
+    "--success": "#12a86e",
+    "--disabled-bg": "#f1ecf9",
+    "--disabled-text": "#a597c2"
+   },
+   "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] .controls .ctrl-section-label": {
+    "text-shadow": "none"
+   },
+   "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] .rw-neon > g:first-child": {
+    "stroke": "var(--rw-ink-line)",
+    "stroke-width": "3.6",
+    "opacity": "0.9"
+   },
+   "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] :is(.settings-header h2, .chat-title, .chat-title-text)": {
+    "color": "var(--rw-ink-line)",
+    "text-shadow": "0 0 1px var(--rw-a), 0 0 6px color-mix(in srgb, var(--rw-a) 35%, transparent)"
+   },
+   "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] :is(button, .btn-icon, .btn-icon-text, select) .ic": {
+    "filter": "none"
+   },
    "|:root[data-skin=\"webcore\"]": {
     "--wc-face": "#c0c0c0",
     "--wc-shadow": "#808080",
@@ -10839,7 +11440,7 @@
     "padding": "3px 6px",
     "font-size": "11px"
    },
-   "|:root[data-skin=\"webcore\"] #chat-backdrop, :root[data-skin=\"webcore\"] .app-modal-overlay": {
+   "|:root[data-skin=\"webcore\"] #chat-backdrop, :root[data-skin=\"webcore\"] .app-modal-overlay:not(.modal-popover)": {
     "background": "rgba(0, 0, 0, 0.25)",
     "backdrop-filter": "none !important"
    },
@@ -11624,15 +12225,6 @@
     "scrollbar-width": "auto",
     "scrollbar-color": "auto"
    },
-   "|:root[data-skin] .mm-icon *": {
-    "animation": "none !important"
-   },
-   "|:root[data-skin] .swap-ghost": {
-    "display": "none"
-   },
-   "|:root[data-skin] :is(#toggle-controls, #toggle-coord-panel) .ic": {
-    "transform": "var(--fold-turn, none) !important"
-   },
    "|:root[data-skin] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected, .project-row.project-selected, .connect-row.connect-selected)": {
     "background": "var(--accent) !important"
    },
@@ -11642,7 +12234,16 @@
    "|:root[data-skin] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected, .project-row.project-selected, .connect-row.connect-selected) :is(td, th, span, small, b, strong, div)": {
     "color": "var(--on-accent)"
    },
-   "|:root[data-skin] :is(.tip-key, .tip-key.key-shake, .ctx-item, .accent-dd-opt, .project-row, .project-thumb img, .info-item, .hotkey-cell, .hotkey-default, .idle-create-btn, .idle-create-icon, .lines-row, .connect-row, .chat-suggest, .deselect-btn, .coordinates-table tbody tr, button, select, .btn-icon, .btn-icon-text)": {
+   "|:root[data-skin][data-skin-still] .mm-icon *": {
+    "animation": "none !important"
+   },
+   "|:root[data-skin][data-skin-still] .swap-ghost": {
+    "display": "none"
+   },
+   "|:root[data-skin][data-skin-still] :is(#toggle-controls, #toggle-coord-panel) .ic": {
+    "transform": "var(--fold-turn, none) !important"
+   },
+   "|:root[data-skin][data-skin-still] :is(.tip-key, .tip-key.key-shake, .ctx-item, .accent-dd-opt, .project-row, .project-thumb img, .info-item, .hotkey-cell, .hotkey-default, .idle-create-btn:hover, .idle-create-btn:hover .idle-create-icon, .lines-row, .connect-row, .chat-suggest, .deselect-btn, .coordinates-table tbody tr, button:not(.idle-create-btn), select, .btn-icon, .btn-icon-text)": {
     "transform": "none !important"
    },
    "|:where(:root:is([data-motion=\"slide\"], [data-motion=\"neon\"])) .leaving": {
@@ -11681,6 +12282,41 @@
    "|@property --ic-play": {
     "syntax": "\"*\"",
     "inherits": "false"
+   },
+   "|@property --rw-a": {
+    "syntax": "'<color>'",
+    "inherits": "true",
+    "initial-value": "transparent"
+   },
+   "|@property --rw-b": {
+    "syntax": "'<color>'",
+    "inherits": "true",
+    "initial-value": "transparent"
+   },
+   "|@property --rw-d": {
+    "syntax": "'<color>'",
+    "inherits": "true",
+    "initial-value": "transparent"
+   },
+   "|@property --rw-glow-k": {
+    "syntax": "'<number>'",
+    "inherits": "true",
+    "initial-value": "1"
+   },
+   "|@property --rw-ink-line": {
+    "syntax": "'<color>'",
+    "inherits": "true",
+    "initial-value": "transparent"
+   },
+   "|@property --rw-on": {
+    "syntax": "'<number>'",
+    "inherits": "false",
+    "initial-value": "1"
+   },
+   "|@property --rw-surge": {
+    "syntax": "'<number>'",
+    "inherits": "false",
+    "initial-value": "1"
    },
    "|[data-edge], [data-edge] .settings-header": {
     "cursor": "var(--edge-cursor)"
@@ -11913,6 +12549,9 @@
    },
    "|body:not(.canvas-empty):not(.canvas-readonly) .canvas-viewport, body:not(.canvas-empty):not(.canvas-readonly) canvas": {
     "cursor": "crosshair"
+   },
+   "|body:not(.controls-collapsed) .controls-topbar:has(+ #controls-body.genie-driven)": {
+    "transition": "none"
    },
    "|body:not(.fullscreen-mode) .canvas-viewport": {
     "transition": "margin-top var(--fold-ms) var(--fold-ease)"
@@ -12591,6 +13230,8 @@
    "|#toggle-controls",
    "|#toggle-controls:hover",
    "|.controls",
+   "|.project-name-field",
+   "|.hints-slot",
    "|.hints-btn",
    "|.hints-popup",
    "|#hints-btn:hover .hints-popup",
@@ -13385,9 +14026,13 @@
    "@keyframes kwChipLeave|14%",
    "@keyframes kwChipLeave|15%",
    "@keyframes kwChipLeave|to",
-   "|:root:is([data-motion=\"slide\"], [data-motion=\"neon\"]) .kw-chip.filter-entering",
+   "|:root[data-motion=\"slide\"] .kw-chip.filter-entering",
    "|:root[data-motion=\"transition\"] .kw-chip.filter-entering",
-   "|:root:is([data-motion=\"slide\"], [data-motion=\"neon\"]) .kw-chip.leaving",
+   "|:root[data-motion=\"slide\"] .kw-chip.leaving",
+   "|.kw-chip",
+   "|:root[data-skin=\"retrowave\"] .kw-chip",
+   "|:root[data-motion=\"neon\"] .kw-chip.filter-entering",
+   "|:root[data-motion=\"neon\"] .kw-chip.leaving",
    "|:root[data-motion=\"transition\"] .kw-chip.leaving",
    "@keyframes kwChipSlideIn|from",
    "@keyframes kwChipSlideIn|40%",
@@ -13401,6 +14046,18 @@
    "@keyframes kwChipShrinkLeave|from",
    "@keyframes kwChipShrinkLeave|50%",
    "@keyframes kwChipShrinkLeave|to",
+   "@keyframes kwChipNeonIn|from",
+   "@keyframes kwChipNeonIn|30%",
+   "@keyframes kwChipNeonIn|65%",
+   "@keyframes kwChipNeonIn|to",
+   "@keyframes kwChipNeonLeave|from",
+   "@keyframes kwChipNeonLeave|8%",
+   "@keyframes kwChipNeonLeave|16%",
+   "@keyframes kwChipNeonLeave|24%",
+   "@keyframes kwChipNeonLeave|32%",
+   "@keyframes kwChipNeonLeave|40%",
+   "@keyframes kwChipNeonLeave|48%",
+   "@keyframes kwChipNeonLeave|to",
    "|#connect-list",
    "|.connect-row",
    "|.connect-row:hover",
@@ -13478,7 +14135,7 @@
    "|.pair-share-list",
    "|.pair-share-list > *",
    "|.pair-fold",
-   "|.pair-modal .pair-panel .pair-section-row button.pair-fold:is(:hover, :active, :focus, :focus-visible)",
+   "|.pair-modal .pair-panel .pair-section-row button.pair-fold, .pair-modal .pair-panel .pair-section-row button.pair-fold:is(:hover, :active, :focus, :focus-visible)",
    "|.pair-fold::after",
    "|.pair-fold > .ic",
    "|.pair-fold[aria-expanded=\"false\"] > .ic",
@@ -14376,6 +15033,7 @@
    "|.controls-topbar, .controls-wrapper",
    "|body:not(.fullscreen-mode) .canvas-viewport",
    "|body.controls-collapsed :is(.controls-topbar, .controls-wrapper)",
+   "|body:not(.controls-collapsed) .controls-topbar:has(+ #controls-body.genie-driven)",
    "|body.controls-collapsed:not(.fullscreen-mode) .canvas-viewport",
    "|#toggle-controls .ic",
    "|#toggle-coord-panel .ic",
@@ -14393,9 +15051,6 @@
    "@media (min-width: 961px)|.coordinates-panel.coord-veiled #coord-body",
    "@media (min-width: 961px)|.coordinates-panel.coord-veiled .coord-tabs",
    "@media (min-width: 961px)|.coordinates-panel.coord-veiled #toggle-coord-panel",
-   "@media (min-width: 961px)|.coordinates-panel.coord-tall",
-   "@media (min-width: 961px)|.coordinates-panel.coord-tall::before",
-   "@media (min-width: 961px)|.coordinates-panel.coord-tall.coord-collapsed::before, .coordinates-panel.coord-tall.coord-veiled::before",
    "@starting-style|.coordinates-panel:not(.coord-collapsed) #coord-body, .coordinates-panel:not(.coord-collapsed) .coord-tabs",
    "@media (prefers-reduced-motion: reduce)|#controls-body, #controls-body.hidden, #coord-body, #toggle-controls .ic, #toggle-coord-panel .ic, .canvas-viewport, .controls-topbar, .controls-wrapper, .coord-tabs, .coordinates-panel, .info",
    "|#controls-body.fold-instant, #controls-body.fold-instant > *, .coordinates-panel.fold-instant, .coordinates-panel.fold-instant #coord-body, .coordinates-panel.fold-instant #toggle-coord-panel .ic, .coordinates-panel.fold-instant .coord-tabs",
@@ -14670,10 +15325,10 @@
    "|.theme-lens-rim",
    "|html.theme-copy, html.theme-copy *, html.theme-copy *::after, html.theme-copy *::before",
    "|:root[data-skin] *",
-   "|:root[data-skin] :is(.tip-key, .tip-key.key-shake, .ctx-item, .accent-dd-opt, .project-row, .project-thumb img, .info-item, .hotkey-cell, .hotkey-default, .idle-create-btn, .idle-create-icon, .lines-row, .connect-row, .chat-suggest, .deselect-btn, .coordinates-table tbody tr, button, select, .btn-icon, .btn-icon-text)",
-   "|:root[data-skin] :is(#toggle-controls, #toggle-coord-panel) .ic",
-   "|:root[data-skin] .swap-ghost",
-   "|:root[data-skin] .mm-icon *",
+   "|:root[data-skin][data-skin-still] :is(.tip-key, .tip-key.key-shake, .ctx-item, .accent-dd-opt, .project-row, .project-thumb img, .info-item, .hotkey-cell, .hotkey-default, .idle-create-btn:hover, .idle-create-btn:hover .idle-create-icon, .lines-row, .connect-row, .chat-suggest, .deselect-btn, .coordinates-table tbody tr, button:not(.idle-create-btn), select, .btn-icon, .btn-icon-text)",
+   "|:root[data-skin][data-skin-still] :is(#toggle-controls, #toggle-coord-panel) .ic",
+   "|:root[data-skin][data-skin-still] .swap-ghost",
+   "|:root[data-skin][data-skin-still] .mm-icon *",
    "|:root[data-skin] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected, .project-row.project-selected, .connect-row.connect-selected)",
    "|:root[data-skin] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected, .project-row.project-selected, .connect-row.connect-selected) :is(td, th, span, small, b, strong, div)",
    "|:root[data-skin] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected, .project-row.project-selected, .connect-row.connect-selected) :is(input, select, button, .btn-icon)",
@@ -14762,7 +15417,7 @@
    "|:root[data-skin=\"webcore\"] .coord-tab.coord-tab-active, :root[data-skin=\"webcore\"] .oi-tab.is-active",
    "|:root[data-skin=\"webcore\"] #fs-panel-resizer::before, :root[data-skin=\"webcore\"] .panel-resizer::before",
    "|:root[data-skin=\"webcore\"] :is(.panel-resizer, #fs-panel-resizer):is(:hover, .dragging)::before",
-   "|:root[data-skin=\"webcore\"] #chat-backdrop, :root[data-skin=\"webcore\"] .app-modal-overlay",
+   "|:root[data-skin=\"webcore\"] #chat-backdrop, :root[data-skin=\"webcore\"] .app-modal-overlay:not(.modal-popover)",
    "|:root[data-skin=\"webcore\"] #settings-modal, :root[data-skin=\"webcore\"] .app-modal, :root[data-skin=\"webcore\"] .exp-modal, :root[data-skin=\"webcore\"] .script-modal",
    "|:root[data-skin=\"webcore\"] .app-modal-overlay:not(.modal-popover) .settings-header, :root[data-skin=\"webcore\"] .app-modal.modal-dragging .settings-header, :root[data-skin=\"webcore\"] .chat-header, :root[data-skin=\"webcore\"] .settings-header",
    "|:root[data-skin=\"webcore\"] .chat-title, :root[data-skin=\"webcore\"] .chat-title-text, :root[data-skin=\"webcore\"] .settings-header .ic, :root[data-skin=\"webcore\"] .settings-header h2",
@@ -14940,8 +15595,6 @@
    "|:root[data-skin=\"aqua\"] :is(#fs-points-panel, #fs-selection-panel)",
    "|:root[data-skin=\"aqua\"] #fs-points-panel",
    "|:root[data-skin=\"aqua\"] .coordinates-panel.coord-veiled",
-   "|:root[data-skin=\"aqua\"] .coordinates-panel.coord-tall",
-   "|:root[data-skin=\"aqua\"] .coordinates-panel.coord-tall::before",
    "|:root[data-skin=\"aqua\"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu, .chat-more-menu)",
    "|:root[data-skin=\"aqua\"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu, .chat-more-menu) :is(.ctx-item, .accent-dd-opt, .zoom-menu-item, .project-menu-item, .chat-row-menu-item, .chat-more-item, .ctx-checkbox-item, .ctx-radio-item)",
    "|:root[data-skin=\"aqua\"] :is(.project-menu, .chat-row-menu, .chat-more-menu)",
@@ -14971,7 +15624,7 @@
    "|:root[data-skin=\"aqua\"] .coord-tab:first-child",
    "|:root[data-skin=\"aqua\"] .coord-tab:last-child",
    "|:root[data-skin=\"aqua\"] .coord-tab + .coord-tab",
-   "|:root[data-skin=\"aqua\"] #chat-backdrop, :root[data-skin=\"aqua\"] .app-modal-overlay",
+   "|:root[data-skin=\"aqua\"] #chat-backdrop, :root[data-skin=\"aqua\"] .app-modal-overlay:not(.modal-popover)",
    "|:root[data-skin=\"aqua\"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal)",
    "|:root[data-skin=\"aqua\"] :is(.settings-header, .chat-header)",
    "|:root[data-skin=\"aqua\"] :is(.settings-header h2, .chat-title, .chat-title-text)",
@@ -15020,7 +15673,119 @@
    "|:root[data-skin=\"aqua\"] .ctx-hotkey",
    "|:root[data-skin=\"aqua\"] :is(.notify-toast, .notify-toast.notify-info, .notify-toast.notify-fail, .notify-toast.notify-shine, .image-missing-banner)",
    "|:root[data-skin=\"aqua\"] .notify-toast .notify-icon",
-   "|:root[data-skin=\"aqua\"] .toast-glow"
+   "|:root[data-skin=\"aqua\"] .toast-glow",
+   "|@property --rw-on",
+   "|@property --rw-glow-k",
+   "|@property --rw-surge",
+   "|@property --rw-a",
+   "|@property --rw-b",
+   "|@property --rw-d",
+   "|@property --rw-ink-line",
+   "@keyframes rwFlicker|0%, 100%",
+   "@keyframes rwFlicker|22%",
+   "@keyframes rwFlicker|48%",
+   "@keyframes rwFlicker|74%",
+   "@keyframes rwFlickerFade|0%, 100%",
+   "@keyframes rwFlickerFade|18%",
+   "@keyframes rwFlickerFade|50%",
+   "@keyframes rwFlickerFade|80%",
+   "@keyframes rwFlickerStutter|0%, 100%",
+   "@keyframes rwFlickerStutter|16%",
+   "@keyframes rwFlickerStutter|34%",
+   "@keyframes rwFlickerStutter|52%",
+   "@keyframes rwFlickerStutter|72%",
+   "@keyframes rwFlickerStutter|88%",
+   "|:root[data-skin=\"retrowave\"] :is(.rw-flicker, .rw-flicker:is(button, .btn-icon, .btn-icon-text) .ic, .rw-flicker :is(.settings-header h2, .chat-title-text))",
+   "|:root[data-skin=\"retrowave\"]",
+   "|:root[data-skin=\"retrowave\"][data-theme=\"light\"]",
+   "|:root[data-skin=\"retrowave\"] body",
+   "|:root[data-skin=\"retrowave\"] .container",
+   "|:root[data-skin=\"retrowave\"] :is(.controls-wrapper, .canvas-viewport, .coordinates-panel, .coord-status, .drop-hint)",
+   "|:root[data-skin=\"retrowave\"] .controls-wrapper",
+   "|:root[data-skin=\"retrowave\"] .controls",
+   "|:root[data-skin=\"retrowave\"] .coordinates-table th",
+   "|:root[data-skin=\"retrowave\"] .hints-btn",
+   "|:root[data-skin=\"retrowave\"] .coord-status",
+   "|:root[data-skin=\"retrowave\"] .drop-hint",
+   "|:root[data-skin=\"retrowave\"] body.canvas-empty .canvas-viewport",
+   "|:root[data-skin=\"retrowave\"] .canvas-container",
+   "|:root[data-skin=\"retrowave\"] .canvas-viewport:is(.canvas-assembling, .canvas-clearing) .canvas-container",
+   "|:root[data-skin=\"retrowave\"] .empty-message",
+   "|:root[data-skin=\"retrowave\"] .app-logo",
+   "|:root[data-skin=\"retrowave\"] .app-logo-wrap.logo-hover .app-logo",
+   "|:root[data-skin=\"retrowave\"] .app-logo > rect:last-child",
+   "|:root[data-skin=\"retrowave\"] .app-logo-wrap.logo-hover .app-logo > rect:last-child",
+   "|:root[data-skin=\"retrowave\"] .app-logo-wrap::before",
+   "|:root[data-skin=\"retrowave\"] #project-name-input",
+   "|:root[data-skin=\"retrowave\"] *::-webkit-scrollbar",
+   "|:root[data-skin=\"retrowave\"] *::-webkit-scrollbar-corner, :root[data-skin=\"retrowave\"] *::-webkit-scrollbar-track",
+   "|:root[data-skin=\"retrowave\"] *::-webkit-scrollbar-thumb",
+   "|:root[data-skin=\"retrowave\"] *::-webkit-scrollbar-thumb:hover",
+   "|:root[data-skin=\"retrowave\"] .coordinates-panel.coord-collapsed",
+   "|:root[data-skin=\"retrowave\"] .controls .ctrl-section-label",
+   "|:root[data-skin=\"retrowave\"] :is(button, .btn-icon, .btn-icon-text, .zoom-controls button, .name-edit-btn, .idle-create-btn, .pill-toggle, select, .accent-dd-trigger, .coord-tab):not(:where(.vs-color, .oi-color, .accent-swatch, #blank-color-btn, .app-modal-close, #settings-close, .oi-tab, .pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item))",
+   "|:root[data-skin=\"retrowave\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(.active):not(:disabled)",
+   "|:root[data-skin=\"retrowave\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(.active):not(:disabled):hover",
+   "|:root[data-skin=\"retrowave\"] :is(#chat-btn, #voice-chat-btn, #pair-rtc-btn):not(:disabled)",
+   "|:root[data-skin=\"retrowave\"] .rw-flicker:is(button, .btn-icon, .btn-icon-text) .ic",
+   "|:root[data-skin=\"retrowave\"] :is(button, .btn-icon, .btn-icon-text, select) .ic",
+   "|:root[data-skin=\"retrowave\"] :is(.btn-icon-text, .pill-toggle, select, .accent-dd-trigger, .idle-create-btn)",
+   "|:root[data-skin=\"retrowave\"] :is(button.active, #draw-toggle.active, #chat-btn.active, #incognito-toggle.active, .pill-toggle.on, .coord-tab.active, .coord-tab[aria-selected=\"true\"], .chat-hbtn.chat-dock-btn-active)",
+   "|:root[data-skin=\"retrowave\"] :is(button.danger, #confirm-modal-confirm.danger):not(:disabled)",
+   "|:root[data-skin=\"retrowave\"] :is(button.primary, button[type=\"submit\"]):not(:disabled)",
+   "|:root[data-skin=\"retrowave\"] :is(button, select, input, textarea, .btn-icon):disabled",
+   "|:root[data-skin=\"retrowave\"] :is(button, .btn-icon):disabled .ic",
+   "|:root[data-skin=\"retrowave\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle, :root[data-skin=\"retrowave\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle:hover",
+   "|:root[data-skin=\"retrowave\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea)",
+   "|:root[data-skin=\"retrowave\"] :is(.project-row, .connect-row)",
+   "|:root[data-skin=\"retrowave\"] #project-name-input:is(:read-only, :disabled)",
+   "|:root[data-skin=\"retrowave\"] :is(input[type=\"checkbox\"], input[type=\"radio\"], input[type=\"range\"])",
+   "|:root[data-skin=\"retrowave\"] input[type=\"color\"]",
+   "|:root[data-skin=\"retrowave\"] .ctrl-section + .ctrl-section::before",
+   "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] .rw-neon > g:first-child",
+   "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] :is(button, .btn-icon, .btn-icon-text, select) .ic",
+   "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] .controls .ctrl-section-label",
+   "|:root[data-skin=\"retrowave\"] .oi-tabs",
+   "|:root[data-skin=\"retrowave\"] .oi-tab",
+   "|:root[data-skin=\"retrowave\"] .oi-tab .ic",
+   "|:root[data-skin=\"retrowave\"] .oi-tab:hover:not(:disabled):not(.is-active)",
+   "|:root[data-skin=\"retrowave\"] .oi-tab.is-active, :root[data-skin=\"retrowave\"] .oi-tab.is-active:hover",
+   "|:root[data-skin=\"retrowave\"] .oi-tab.is-active .ic",
+   "|:root[data-skin=\"retrowave\"] .oi-tab:disabled",
+   "|:root[data-skin=\"retrowave\"] .oi-tab:disabled .ic",
+   "|:root[data-skin=\"retrowave\"] .oi-tab:disabled .rw-neon > g:first-child",
+   "|:root[data-skin=\"retrowave\"] :is(button, select, .btn-icon, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab, .accent-dd-trigger, .project-row, .connect-row, .lines-row, .chat-suggest, .kw-chip):hover:not(:disabled):not(:where( .oi-tab, .pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item))",
+   "|:root[data-skin=\"retrowave\"] :is(button, .btn-icon, .btn-icon-text):hover:not(:disabled):not(.oi-tab, .pair-fold) .ic",
+   "|:root[data-skin=\"retrowave\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea, .script-editor-wrap):hover",
+   "|:root[data-skin=\"retrowave\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"retrowave\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea):focus",
+   "|:root[data-skin=\"retrowave\"] :focus-visible",
+   "|:root[data-skin=\"retrowave\"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover, .accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover, .chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, .coordinates-table tbody tr:hover)",
+   "|:root[data-skin=\"retrowave\"] ::selection",
+   "|:root[data-skin=\"retrowave\"] a",
+   "|:root[data-skin=\"retrowave\"] :is(.project-menu, .chat-row-menu) :is(.project-menu-item, .chat-row-menu-item):is(:hover, .is-drag-hover)",
+   "|:root[data-skin=\"retrowave\"] .project-menu .project-menu-item.is-danger:is(:hover, .is-drag-hover)",
+   "|:root[data-skin=\"retrowave\"] :is(.project-menu-item, .chat-row-menu-item):is(:hover, .is-drag-hover) .ic",
+   "|:root[data-skin=\"retrowave\"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel, #ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu, .chat-more-menu, .logo-accent-menu, #app-tooltip, .tooltip, .chat-status-tip, .ctx-preview-tip, .hints-popup, .notify-toast, #console-overlay .console-body)",
+   "|:root[data-skin=\"retrowave\"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel)",
+   "|:root[data-skin=\"retrowave\"] #chat-backdrop, :root[data-skin=\"retrowave\"] .app-modal-overlay:not(.modal-popover)",
+   "|:root[data-skin=\"retrowave\"] :is(.settings-header, .chat-header)",
+   "|:root[data-skin=\"retrowave\"] :is(.settings-header h2, .chat-title, .chat-title-text)",
+   "|:root[data-skin=\"retrowave\"][data-theme=\"light\"] :is(.settings-header h2, .chat-title, .chat-title-text)",
+   "|:root[data-skin=\"retrowave\"] :is(.settings-header h2, .chat-title-text)",
+   "|:root[data-skin=\"retrowave\"] :is(.app-modal-close, #settings-close, #chat-close)",
+   "|:root[data-skin=\"retrowave\"] :is(.app-modal-close, #settings-close, #chat-close):hover",
+   "|:root[data-skin=\"retrowave\"] :is(.vs-section, .info-group-title, .ctx-sub-label)",
+   "|:root[data-skin=\"retrowave\"] #console-overlay .console-body",
+   "|:root[data-skin=\"retrowave\"] #console-overlay .console-out",
+   "|:root[data-skin=\"retrowave\"] #console-overlay :is(.console-prompt, .console-line-cmd, .console-line-section)",
+   "|:root[data-skin=\"retrowave\"] #console-overlay .console-line-error-prefix",
+   "|:root[data-skin=\"retrowave\"] #console-overlay .console-prompt-row",
+   "|:root[data-skin=\"retrowave\"] #console-overlay .console-prompt-row .console-input:is(*, :hover, :focus, :focus-visible)",
+   "|:root[data-skin=\"retrowave\"] #console-overlay .console-prompt-row .console-input:placeholder-shown",
+   "|:root[data-skin=\"retrowave\"] #console-overlay .console-prompt-row .console-input[data-word=\"cmd\"]",
+   "|:root[data-skin=\"retrowave\"] #console-overlay .console-prompt-row .console-input[data-word=\"secret\"]",
+   "|:root[data-skin=\"retrowave\"] :is(.chat-msg-user, .chat-msg-assistant)",
+   "|:root[data-skin=\"retrowave\"] .chat-msg-error"
   ]
  }
 }

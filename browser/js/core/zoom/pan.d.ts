@@ -55,6 +55,8 @@ export declare class ZoomPan {
   syncViewportHeight(): void;
   syncCoordPanelHeight(): void;
   zoomAroundCenter(newScale: number): void;
+  /** The user's fit: eased to the fit scale, landing through fitToWindow. */
+  zoomToFit(): void;
   /** One press of `step` toward `sign` (+1 in, −1 out), proportional above 100%. */
   stepZoom(sign: 1 | -1, step: number): void;
   zoomToImagePoint(newScale: number, imgX: number, imgY: number): void;
@@ -64,9 +66,17 @@ export declare class ZoomPan {
   viewAnchor(): ViewAnchor | null;
   /** Back to the anchor's zoom with its point centred; a fitted (or missing) anchor refits. */
   restoreAnchor(anchor: ViewAnchor | null): void;
-  /** Never upscales past 100%; rounds DOWN to the 1% the zoom input shows. */
-  fitToWindow(): void;
+  /** Never upscales past 100%; rounds DOWN to the 1% the zoom input shows. `fit`: the fit scale, already measured. */
+  fitToWindow(fit?: number): void;
+  /** The scale the last fitToWindow applied; null before any. */
+  fitShown?: number | null;
+  /** Refits a picture still at the fit it was given when its room changed; a chosen zoom stays. */
+  followFit(): void;
+  /** The view re-measured after its room changed: the viewport, the panel, and a picture still at its fit. */
+  syncRoom(): void;
 }
+/** Runs `apply` (a zoom) with the canvases' size ease off, so a landing picture takes its size at once. */
+export declare const landZoom: (app: DrawingApp, apply: () => void) => void;
 
 export interface ViewAnchor {
   scale: number;

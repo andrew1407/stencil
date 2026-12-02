@@ -88,14 +88,18 @@ namespace stencil::gui {
     // Shown only where it fits whole, never squeezed (browser blankImage.css @container).
     if (!fitsIdleCard(box, wr)) { cardBox = QRectF(); host->unsetCursor(); return; }
     box.moveCenter(wr.center());
-    if (support::isWebcore() || support::isAqua()) {
-      cardBox = support::isWebcore() ? paintSkinCard(p, wr, label, cardFont, ICON_PX, GAP)
-                : paintAquaCard(p, box, label, cardFont, {ICON_PX, GAP, PAD_Y, enterT}, armed);
-      return;
-    }
-
     QColor accent = accentPrimary(accentKey);
     if (!accent.isValid()) accent = pal.textMuted;
+    // A skin's card still arrives in the motion mode; only its hover stays still (browser css/skin/still.css).
+    if (support::isWebcore() || support::isAqua()) {
+      p.save();
+      wearArrival(p, box);
+      cardBox = support::isWebcore() ? paintSkinCard(p, wr, label, cardFont, ICON_PX, GAP)
+                : paintAquaCard(p, box, label, cardFont, {ICON_PX, GAP, PAD_Y}, armed);
+      p.restore();
+      paintArrivalLight(p, cardBox, accent);
+      return;
+    }
     // The whole hover is a blend on `t` (components.css .idle-create-btn:hover + animations.css).
     const double t = hoverT;
     // --border-hint as theme.cpp derives it for %BORDER_HINT% (css/theme.css).
@@ -108,7 +112,7 @@ namespace stencil::gui {
     cardBox = box;
     box.translate(0, -3.0 * t);
     p.save();
-    wearArrival(p, box, accent);   // idleCardMotion.cpp
+    wearArrival(p, box);   // idleCardMotion.cpp
 
     // Drop shadow (0 8px 24px) as expanding rounded rects — QPainter has no blur. Lifted only.
     if (t > 0.01) {
@@ -215,6 +219,7 @@ namespace stencil::gui {
     p.drawText(QRectF(content.left(), iconBox.bottom() + GAP, content.width(), textH),
                Qt::AlignCenter, label);
     p.restore();   // the arrival's transform
+    paintArrivalLight(p, box, accent);   // idleCardMotion.cpp
   }
 
 }

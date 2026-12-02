@@ -9,8 +9,24 @@ Shipped in Stencil 1.1.0.
 
 ### Added
 
+- The retrowave skin, as the browser editor wears it: type `retrowave` on the settings page, call
+  `stencil.EasterEggs.retrowave()`, or hold the header mark on Violet with Neon motion on the dark face. Its
+  look turns the motion Neon, the accent Violet and the face dark, and an off gives back whatever it changed;
+  turning any skin on or off floods the page out of the header mark in your motion, its theme and accent riding the
+  one flood. The
+  popup, side panel, quick crop, DevTools panel and settings page sit on a violet night under a faint neon grid;
+  every button, selector and field is a dark tile in a glowing tube of the accent, every glyph a neon tube in its
+  control's colour, the header, lists, dialogs, menus, tips and notices framed in neon, and the mark and favicon are
+  the night panel with its laser S; whatever the pointer is over burns brighter, and now and then a tube in sight
+  flickers like a failing lamp. A day face too, all lit from the one accent, preset or custom.
 - The settings page ends with the about footer every Stencil app shows: the extension's version,
   the DichES ecosystem Stencil belongs to, and a *source code* link with a button that copies it.
+
+### Fixed
+
+- A chat picture's hover preview now comes and goes as a tooltip does, out of and back into its thumbnail under
+  every interface animation, and holding or releasing Alt plays that entrance again at the new size; it only faded
+  before. The pictures of an assistant's question options open the preview too.
 
 ## [1.0.0]
 

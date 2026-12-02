@@ -68,7 +68,7 @@ int main(int argc, char** argv) {
   QObject::connect(&ann, &PairController::changed, &annDlg, &PairDialog::refresh);
   QObject::connect(&bob, &PairController::changed, &bobDlg, &PairDialog::refresh);
 
-  check(find<QLabel>(&hostDlg, "pairStatus")->text() == QLatin1String("Not paired"), "an idle window says it is not paired");
+  check(find<QWidget>(&hostDlg, "pairBand")->isHidden(), "an idle window shows no status row (browser peers.js)");
   check(find<QPushButton>(&hostDlg, "pairDisconnect")->isHidden(), "Disconnect waits for a pairing: hidden until then");
   find<QPushButton>(&hostDlg, "pairHost")->click();
   check(pumpUntil([&host] { return host.state().status == QLatin1String("hosting"); }), "Start hosting hosts");

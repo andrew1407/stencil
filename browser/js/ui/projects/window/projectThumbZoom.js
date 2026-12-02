@@ -1,6 +1,6 @@
 import { placeNearCursor, onWindowResize } from '../../../utils.js';
-import { surfaceIn, surfaceOut, settleSurface } from '../../motion/surface/surfaces.js';
-import { rectCenter, TIP_DUST_IN_MS, TIP_DUST_OUT_MS, tipFallbackIn, tipCopyAway } from '../../motion/control/tips.js';
+import { surfaceOut, settleSurface } from '../../motion/surface/surfaces.js';
+import { rectCenter, TIP_DUST_IN_MS, TIP_DUST_OUT_MS, tipIn, tipCopyAway } from '../../motion/control/tips.js';
 import { menuAway, pointBox } from '../../motion/genie/window.js';
 
 // Magnified hover preview for project-row thumbnails: one reused floating element and the
@@ -40,10 +40,10 @@ export const createThumbZoom = () => {
   let zoomAlt = false;
   // A keyup is lost when a docked DevTools pane holds focus; blur always fires, so it un-sticks Alt.
   window.addEventListener('blur', () => { zoomAlt = false; });
-  // The size change is a re-formation: replay the gather.
-  const replayZoomDust = () => {
+  // The size change is a re-formation: replay the entrance in every motion mode, not the dust alone.
+  const replayZoomIn = () => {
     if (!zoomEl || zoomEl.style.display === 'none' || !zoomPoint) return;
-    surfaceIn(zoomEl, zoomPoint, { ms: ZOOM_DUST_IN_MS });
+    tipIn(zoomEl, zoomPoint, ZOOM_DUST_IN_MS);
   };
   const applyZoomScale = () => {
     if (!zoomEl || !zoomSize || zoomEl.style.display === 'none') return;
@@ -58,7 +58,7 @@ export const createThumbZoom = () => {
     img.style.height = `${Math.round(zoomSize.nh * scale)}px`;
   };
   // The resized box is re-placed at the last cursor point, or it overflows until the next move.
-  const altZoom = on => { zoomAlt = on; applyZoomScale(); positionZoom(); replayZoomDust(); };
+  const altZoom = on => { zoomAlt = on; applyZoomScale(); positionZoom(); replayZoomIn(); };
   window.addEventListener('keydown', e => { if (e.key === 'Alt' && !e.repeat) altZoom(true); });
   window.addEventListener('keyup', e => { if (e.key === 'Alt') altZoom(false); });
   // Re-crops the box into the window as it actually is; on show and resize, not per
@@ -96,7 +96,7 @@ export const createThumbZoom = () => {
       applyZoomCaps();
       applyZoomScale();
       positionZoom(e);
-      if (!surfaceIn(z, zoomPoint, { ms: ZOOM_DUST_IN_MS })) tipFallbackIn(z, zoomPoint);
+      tipIn(z, zoomPoint, ZOOM_DUST_IN_MS);
     });
     thumbEl.addEventListener('mousemove', positionZoom);
     thumbEl.addEventListener('mouseleave', hideZoom);

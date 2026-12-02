@@ -1,4 +1,4 @@
-// Transition's tooltips (js/ui/motion/control/tips.js): a tip grows and fades up out of its control, and leaves
+// Transition's tooltips (js/ui/motion/control/tips.js), and tipIn's entrance under every mode: a tip grows and fades up out of its control, and leaves
 // by shrinking ITSELF (it stays laid out as it hides), so it keeps its own look; the canvas readout, hidden with
 // display:none, leaves a copy by class and markup that removes itself; the keyframes beat .dust-driven's cancel.
 import { test } from 'node:test';
@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { installDustPage, boxEl, rect } from '../../helpers/dustRig.js';
 import { ANIMATIONS_CSS } from '../../helpers/css.js';
 
-const { tipFallbackIn, tipFallbackOut, tipGrowIn, tipCopyAway, TIP_GROW_CLASS, TIP_SHRINK_CLASS } =
+const { tipIn, tipFallbackIn, tipFallbackOut, tipGrowIn, tipCopyAway, TIP_GROW_CLASS, TIP_SHRINK_CLASS } =
   await import('../../../js/ui/motion/control/tips.js');
 const { setMotionPrefs } = await import('../../../js/ui/motion/motionPrefs.js');
 
@@ -73,4 +73,20 @@ test('the grow and the shrink outrank .dust-driven', () => {
   assert.match(ANIMATIONS_CSS, /\.dust-driven \{ animation: none !important; \}/, 'the cancel the rules must beat');
   assert.match(ANIMATIONS_CSS, /\.dust-driven\.tip-grow-in \{ animation: tipGrowIn [^}]*!important; \}/);
   assert.match(ANIMATIONS_CSS, /\.dust-driven\.tip-shrink-out \{ animation: tipShrinkOut [^}]*!important; \}/);
+});
+
+// An image preview Alt resizes replays its entrance (projectThumbZoom, chatThumbPreview): in every moving mode, not
+// only the dust ones; a still interface plays nothing.
+test('tipIn plays a tip\'s entrance under every motion mode but None', (t) => {
+  installDustPage(t);
+  const hadImage = globalThis.Image;
+  globalThis.Image ??= class {};   // the pour photographs the box; the rig's page has no Image of its own
+  t.after(() => { globalThis.Image = hadImage; });
+  for (const mode of ['particles', 'water', 'fire', 'neon', 'slide', 'transition']) {
+    setMotionPrefs({ mode });
+    assert.equal(tipIn(tipEl(), { x: 120, y: 50 }), true, mode);
+  }
+  setMotionPrefs({ mode: 'none' });
+  assert.equal(tipIn(tipEl(), { x: 120, y: 50 }), false, 'none');
+  assert.equal(tipIn(tipEl(), null), false, 'no point, no flight');
 });

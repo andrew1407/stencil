@@ -2,6 +2,9 @@
 // The "…" overflow both chat composers carry (browser js/ui/chat/composer/chatComposer.js). ONE builder, so
 // the dock's menu and the context-menu flyout's cannot drift apart in rows, order or glyph.
 #include <QColor>
+#include <QIcon>
+
+#include "theme.hpp"
 
 class QAction;
 class QMenu;
@@ -22,5 +25,9 @@ namespace stencil::gui {
 
   // The 14px glyph each row carries, re-inked on a theme flip.
   void restyleChatMoreMenu(const ChatMoreActions& actions, const QColor& ink);
+
+  // Both composers' send (stop while `busy`): the accent's on-glyph, or a neon skin's neon (tiles.css), whose
+  // dead send fades to the disabled ink instead of the style's grey.
+  QIcon chatSendIcon(bool busy, const Palette& pal, int px);
 
 }  // namespace stencil::gui

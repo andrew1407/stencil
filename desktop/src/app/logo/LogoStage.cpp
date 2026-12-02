@@ -45,7 +45,7 @@ namespace stencil::gui {
 
   QString LogoStage::heldShow() const {
     return support::resolveShow(hooks.accentKey ? hooks.accentKey() : QString(), support::storedMotionMode(),
-                                hooks.dark && hooks.dark());
+                                hooks.dark && hooks.dark(), support::drawingStyleKey(support::storedDrawingStyle()));
   }
 
   void LogoStage::start(const QString& name) {

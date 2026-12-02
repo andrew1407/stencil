@@ -113,6 +113,7 @@ namespace stencil::gui {
     header->addStretch(1);
     c.close = new QPushButton(QObject::tr("Close"), dlg);
     c.close->setObjectName(QStringLiteral("modalClosePill"));
+    c.close->setCursor(Qt::PointingHandCursor);   // the hand over Close, as over any button
     c.close->setProperty(SHIMMER_RADIUS_PROPERTY, 13);   // its QSS radius, so the sweep stays inside
     c.close->setIcon(labelIcon("x", dlg->palette().color(QPalette::WindowText), 14));
     if (support::isWebcore()) {
@@ -178,7 +179,7 @@ namespace stencil::gui {
     auto* okBtn = new QPushButton(spec.confirmLabel, &dlg);
     if (spec.danger) {
       okBtn->setObjectName(QStringLiteral("dangerButton"));
-      okBtn->setIcon(labelIcon(spec.confirmIcon, QColor("#ffffff"), 14));
+      okBtn->setIcon(labelIcon(spec.confirmIcon, modalCtaInk("--danger"), 14));
     } else {
       makeModalCta(okBtn, spec.confirmIcon);
     }

@@ -12,6 +12,7 @@ doc.querySelectorAll = () => [];
 export const linesBody = createStubElement('tbody', {
   replaceChildren() { linesBody.children.length = 0; },
   querySelectorAll: () => linesBody.children.filter((r) => r.classList.contains('lines-row')),
+  querySelector: (sel) => linesBody.children.find((r) => sel === `.lines-row[data-idx="${r.dataset.idx}"]`) ?? null,
 });
 export const linesTable = doc.register('lines-list', createStubElement('table', { tBodies: [linesBody] }));
 
@@ -31,7 +32,7 @@ export const line = (y, n = 3) => ({ points: Array.from({ length: n }, (_, i) =>
 const pointsBody = () => {
   const body = createStubElement('tbody', {
     rows: [], appendChild(r) { body.rows.push(r); }, querySelectorAll: () => body.rows,
-    querySelector: (sel) => body.rows[Number(/"(\d+)"/.exec(sel)?.[1])] ?? null,
+    querySelector: (sel) => body.rows.find((r) => r.dataset.ptIdx === /"(\d+)"/.exec(sel)?.[1]) ?? null,
   });
   Object.defineProperty(body, 'innerHTML', { set() { body.rows = []; }, get: () => '' });
   return body;
@@ -65,13 +66,16 @@ export const makeApp = (lines) => {
   return app;
 };
 
-export const listRows = () => linesBody.children.filter((r) => r.classList.contains('lines-row'));
+// The Lines rows by line index; the list itself runs newest first (assertPanels holds it to that).
+const shown = () => linesBody.children.filter((r) => r.classList.contains('lines-row'));
+export const listRows = () => shown().sort((a, b) => Number(a.dataset.idx) - Number(b.dataset.idx));
 const countOf = (row) => row.children.find((c) => c.classList.contains('lines-count-cell')).textContent;
 
 // The three panels agree with the editor: the list row for row, the table with its own line, the bar.
 export const assertPanels = (app, what) => {
   const rows = listRows();
   assert.equal(rows.length, app.lines.length, `${what}: one Lines row per line`);
+  assert.deepEqual(shown().map((r) => Number(r.dataset.idx)), app.lines.map((_, i) => i).reverse(), `${what}: newest line on top`);
   rows.forEach((r, i) => assert.equal(countOf(r), String(app.lines[i].points.length), `${what}: row ${i + 1}'s count`));
   assert.ok(app.selectedLines.every((i) => i >= 0 && i < app.lines.length), `${what}: no multi-selection past the end`);
   const marked = rows.flatMap((r, i) => (r.classList.contains('lines-row-selected') ? [i] : []));
@@ -82,9 +86,10 @@ export const assertPanels = (app, what) => {
   if (selectedIndices(app).length < 2) assert.equal(doc.getElementById('coord-status').textContent, '', `${what}: no stale multi-select note`);
 };
 
-// Delete on the points table's first row: it must take the first point of the line the table shows.
+// Delete on the points table's first point (its bottom row, newest first): it must take the first point of the
+// line the table shows.
 export const deleteFirstTablePoint = (app) => {
-  const row = app.coordinatesBody.rows[0];
+  const row = app.coordinatesBody.rows.at(-1);
   const target = { tagName: 'TR', closest: (sel) => (sel === 'tr[data-pt-idx]' ? row : null) };
   app.coordinatesBody.dispatch('keydown', { key: 'Delete', target, preventDefault() {}, stopPropagation() {} });
 };

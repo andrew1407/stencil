@@ -22,3 +22,5 @@ export declare function neonRim(win: GenieRect, side: GenieFlow | null, radius?:
 /** One frame at genie progress `p` (0 = at rest, 1 = in the opener), in CSS px. */
 export declare function paintNeon(ctx: CanvasRenderingContext2D, shot: (CanvasImageSource & { width: number; height: number }) | null,
                                   win: GenieRect, icon: GenieRect, side: GenieFlow, p: number, look: NeonLook): void;
+/** The four colours a neon light alternates, kept readable over its face (`dark`): the tube and two neighbours. */
+export declare const neonColors: (rgb: Rgb, dark: boolean) => Rgb[];

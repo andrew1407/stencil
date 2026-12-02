@@ -17,6 +17,7 @@
     <file alias="motion.json">../../common/config/motion.json</file>
     <file alias="webcore.json">../../common/config/webcore.json</file>
     <file alias="aqua.json">../../common/config/aqua.json</file>
+    <file alias="retrowave.json">../../common/config/retrowave.json</file>
     <file alias="iconsWebcore.json">../../common/config/iconsWebcore.json</file>
     <file alias="iconsAqua.json">../../common/config/iconsAqua.json</file>
     <file alias="svgArt.json">../../common/config/svgArt.json</file>
@@ -72,6 +73,12 @@
     <file alias="aqua/menus.qss">qss/aqua/menus.qss</file>
     <file alias="aqua/windows.qss">qss/aqua/windows.qss</file>
     <file alias="aqua/scrollbars.qss">qss/aqua/scrollbars.qss</file>
+    <!-- The retrowave skin's overlay, appended after the app sheet while its word is on (support/retrowave). -->
+    <file alias="retrowave/chrome.qss">qss/retrowave/chrome.qss</file>
+    <file alias="retrowave/tiles.qss">qss/retrowave/tiles.qss</file>
+    <file alias="retrowave/fields.qss">qss/retrowave/fields.qss</file>
+    <file alias="retrowave/windows.qss">qss/retrowave/windows.qss</file>
+    <file alias="retrowave/scrollbars.qss">qss/retrowave/scrollbars.qss</file>
   </qresource>
   <qresource prefix="/icons">
     <!-- Same icon as the browser app's favicon, so both front-ends share one

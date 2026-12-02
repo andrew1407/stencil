@@ -53,6 +53,11 @@ class MainWindowGuiTest : public QObject {
     QTRY_COMPARE(win.scroll->horizontalScrollBar()->value(), 30);
     QCOMPARE(win.scroll->verticalScrollBar()->value(), 20);
 
+    // A picture at its fit saves no zoom, so it reopens as the fit of whatever room it opens in (browser projectMeta.js).
+    win.fitToWindow();
+    QTest::qWait(600);
+    QCOMPARE(win.projectHost.findProject(projectId.toStdString())->zoomScale, 0.0);
+
     // Tidy the dev state dir: drop the project this test created.
     dismissModal("OK");
     QAction* clear = actionByText(&win, "Clear Project");
