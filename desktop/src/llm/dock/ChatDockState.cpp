@@ -1,5 +1,6 @@
 // Dock state: busy, composer enablement, provider status, icon restyle, scrolling.
 #include "../../support/skinPrefs.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 #include "ChatDock.hpp"
 #include "chatDockShared.hpp"
 #include "iconSet.hpp"
@@ -19,6 +20,8 @@
 namespace stencil::gui {
 
   using namespace chatdock;
+  // chat.css #chat-panel padding 8/13/22/20, less the transcript's own 10: the rows stand inside the window's rim.
+  const QMargins VICE_CHAT_RIM(10, 0, 3, 22);
   // An item shows only while it can act (browser hides .chat-more-item the same way).
   void ChatDock::syncMoreMenuItems() {
     if (moreRows.attach)
@@ -98,11 +101,14 @@ namespace stencil::gui {
     arrangeChatTitleBar(chrome, support::isAqua());
     // A layout does not see a QSS border: qss/webcore/chat.qss's raised chatBody sides stay uncovered.
     if (QWidget* body = widget(); body && body->layout())
-      body->layout()->setContentsMargins(support::isWebcore() ? QMargins(2, 0, 2, 2) : QMargins());
+      body->layout()->setContentsMargins(support::isWebcore() ? QMargins(2, 0, 2, 2) : support::isVice() ? VICE_CHAT_RIM : QMargins());
     updatePlacementState();
     chrome.headerIcon->setPixmap(themedIcon("sparkle", headInk, 16).pixmap(16, 16));
     // browser .chat-drop-cue
-    if (log.splitter) log.splitter->setPillColors(pal.borderMain, pal.accent);
+    if (log.splitter) {
+      const auto [rest, lit] = chatSplitterInk(pal);
+      log.splitter->setPillColors(rest, lit);
+    }
     if (cmp.dropCue) {
       // SOLID, blended: a translucent slab let the placeholder text show through.
       cmp.dropCue->setStyleSheet(
@@ -111,8 +117,8 @@ namespace stencil::gui {
       if (cmp.dropCueText)
         cmp.dropCueText->setStyleSheet(support::chatDropCueTextSheet(pal.accent));
     }
-    // Webcore's title ink is the strip's (qss/webcore/chat.qss %WC_TITLE_INK%), which a local sheet would beat.
-    chrome.headerTitle->setStyleSheet(support::isWebcore() ? QString() : support::chatHeaderTitleSheet(pal.textMain));
+    // Webcore's and vice's title inks are their sheets' (qss/<skin>/), which a local sheet would beat.
+    chrome.headerTitle->setStyleSheet(support::skinTraits().hasPlainChatHeader ? QString() : support::chatHeaderTitleSheet(pal.textMain));
     if (log.jumpTop && log.jumpBottom) {
       const QString jumpQss = support::chatJumpButtonSheet(pal);
       log.jumpTop->setIcon(themedIcon("chevron-up", pal.textMuted, 14));

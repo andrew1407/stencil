@@ -11,6 +11,7 @@ import { CHANGE, changed } from '../../../core/app/changes.js';
 import { cliModeOn } from '../../../console/shell/gate.js';
 import { ZOOM_PRESS_STEP, ZOOM_PRESS_STEP_BIG } from '../../../core/zoom/pan.js';
 import { refusesEdit } from '../../../core/app/viewerLock.js';
+import { pressWaits } from './coordLatch.js';
 export function wireKeyboard(app) {
   const { HK_HANDLERS, EDIT_HOTKEYS, LINE_TRANSFORM_HOTKEYS } = hotkeyActions(app);
   document.addEventListener('keydown', e => {
@@ -73,7 +74,7 @@ export function wireKeyboard(app) {
   const onModifierChange = e => {
     if (e.key !== 'Shift' && e.key !== 'Control' && e.key !== 'Alt' && e.key !== 'Meta') return;
     const mods = { ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey };
-    app.tooltip.refresh(mods);
+    app.tooltip.refresh(mods, !pressWaits(e, app.tooltip.coordLatch));
     // Live-switch an active segment/line drag the instant Shift is pressed or
     // released, even if the mouse is held still.
     if ((app.isDraggingSegment && app.draggingSegment) ||

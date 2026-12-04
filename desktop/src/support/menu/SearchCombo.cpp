@@ -69,6 +69,8 @@ namespace stencil::gui {
     list->setMinimumSize(1, 1);
     list->setModel(proxy);
     list->setUniformItemSizes(true);
+    // By pixel, as the browser's list: by item, the end snapped a row to the top and left the rest of a row blank (user report).
+    list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     list->setSelectionMode(QAbstractItemView::SingleSelection);
     list->setEditTriggers(QAbstractItemView::NoEditTriggers);

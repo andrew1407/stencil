@@ -67,13 +67,15 @@
 /* The "?" chip's slot (js/ui/toolbar/toolbar.js reveals it): bare, with the field's gap inside its own width (the
    negative margin cancels the flex gap after it), so its whole room slides open and the name never jumps. */
 /* min-width 0, or the flex item's content width overrules the sliding max-width; clipped past its glow's reach. */
-.hints-slot { display: none; order: -1; flex: 0 0 auto; margin-right: -8px; min-width: 0; overflow: clip; overflow-clip-margin: 8px; }
+.hints-slot { display: none; order: -1; flex: 0 0 auto; margin-right: -8px; min-width: 0; }
+/* Clipped only while its room slides: at rest a clip cut the hover popup hanging below it off (user report). */
+.hints-slot.is-gliding { overflow: clip; overflow-clip-margin: 8px; }
 .hints-btn {
     display: inline-flex;
     margin-right: 8px;
     flex: 0 0 auto;
     position: relative;
-    cursor: default;
+    cursor: help;
     font-size: 12px;
     color: var(--text-muted);
     border: 1px solid var(--border-main);

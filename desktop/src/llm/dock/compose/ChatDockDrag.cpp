@@ -49,7 +49,7 @@ namespace stencil::gui {
       switch (support::skin()) {
         case support::Skin::WEBCORE: return textCache;
         case support::Skin::AQUA: return support::skinGlass().onGel;
-        case support::Skin::DEFAULT: case support::Skin::RETROWAVE: break;
+        case support::Skin::DEFAULT: case support::Skin::RETROWAVE: case support::Skin::VICE: break;
       }
       return accentCache;
     };

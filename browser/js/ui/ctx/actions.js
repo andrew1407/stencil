@@ -4,12 +4,13 @@ import { setChecked, swapCheckGlyph } from '../control/swap.js';
 import { wireAltPreview } from '../export/preview.js';
 import { EXPORT_VARIANTS } from '../export/variants.js';
 import { pasteOver } from '../pair/guest/target.js';
+import { confirmCloseProject } from '../projects/closeProject.js';
 import { startDrawingMode, setDrawMode, stopDrawingMode } from '../../core/draw/mode.js';
 import { copyProjectButton } from '../toolbar/copyMenu.js';
 import { viewerRefuses } from '../../core/app/viewerLock.js';
 import { replaceQuestion } from '../../core/image/loadFlow.js';
 
-// The context menu's image, layout, clipboard and draw rows.
+// The context menu's image, layout, clipboard, draw and project rows.
 export const wireCtxActions = (app, { menu, closeMenu, wireSubmenu }) => {
 
   // Nested submenu parents: the top-level loop only wires direct menu children.
@@ -146,4 +147,9 @@ export const wireCtxActions = (app, { menu, closeMenu, wireSubmenu }) => {
     closeMenu();
     app.clearAllLines();
   });
+};
+
+// Close Project: asked first, as its hotkey is (projects/closeProject.js).
+export const wireCtxCloseProject = (app, { menu, closeMenu }) => {
+  menu.querySelector?.('#ctx-close-project')?.addEventListener('click', () => { closeMenu(); confirmCloseProject(app); });
 };

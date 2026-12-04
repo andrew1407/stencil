@@ -55,7 +55,7 @@ stencil_headless_test(stencil_connectrow_headless
     ${STENCIL_CONNECTDIALOG_SOURCES} ${STENCIL_SERVERCLIENT_SOURCES} src/net/connectionStore.cpp
     ${STENCIL_FILESTORE_SOURCES}
     src/io/deferredWrite.cpp
-    src/support/pageSizeCombo.cpp src/support/colorSwatch.cpp src/support/icon/iconInline.cpp src/support/cursor/pointerCursor.cpp
+    src/support/pageSizeCombo.cpp src/support/colorSwatch.cpp src/support/sheets/pinnedSize.cpp src/support/icon/iconInline.cpp src/support/cursor/pointerCursor.cpp
     ${STENCIL_THEME_SOURCES}
     src/support/icon/iconSet.cpp ${STENCIL_MODALREVEAL_SOURCES}
     src/support/menu/menuReveal.cpp

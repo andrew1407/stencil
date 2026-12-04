@@ -18,6 +18,8 @@
     <file alias="webcore.json">../../common/config/webcore.json</file>
     <file alias="aqua.json">../../common/config/aqua.json</file>
     <file alias="retrowave.json">../../common/config/retrowave.json</file>
+    <file alias="vice.json">../../common/config/vice.json</file>
+    <file alias="iconsVice.json">../../common/config/iconsVice.json</file>
     <file alias="iconsWebcore.json">../../common/config/iconsWebcore.json</file>
     <file alias="iconsAqua.json">../../common/config/iconsAqua.json</file>
     <file alias="svgArt.json">../../common/config/svgArt.json</file>
@@ -79,6 +81,16 @@
     <file alias="retrowave/fields.qss">qss/retrowave/fields.qss</file>
     <file alias="retrowave/windows.qss">qss/retrowave/windows.qss</file>
     <file alias="retrowave/scrollbars.qss">qss/retrowave/scrollbars.qss</file>
+    <!-- The vice skin's overlay, appended after the app sheet while its word is on (support/vice). -->
+    <file alias="vice/chrome.qss">qss/vice/chrome.qss</file>
+    <file alias="vice/tiles.qss">qss/vice/tiles.qss</file>
+    <file alias="vice/fields.qss">qss/vice/fields.qss</file>
+    <file alias="vice/windows.qss">qss/vice/windows.qss</file>
+    <file alias="vice/scrollbars.qss">qss/vice/scrollbars.qss</file>
+  </qresource>
+  <!-- The picture the vice word opens on an empty canvas (support/vice/map.cpp paintViceImage). -->
+  <qresource prefix="/vice">
+    <file alias="map.jpg">../../common/samples/vice/map.jpg</file>
   </qresource>
   <qresource prefix="/icons">
     <!-- Same icon as the browser app's favicon, so both front-ends share one

@@ -7,6 +7,7 @@
 #include <QSize>
 #include <functional>
 
+class QDockWidget;
 class QGraphicsOpacityEffect;
 class QToolBar;
 class QVariantAnimation;
@@ -64,12 +65,18 @@ namespace stencil::gui {
     QRect compactChatRect(QWidget* anchor) const;
     void dropChatVeil();
     void stopChatAnim();
+    void restoreChatFloor();   // the dock's own min/max back: a skin's restyle re-lays it at its wider header's floor
     // Sliding: the docked chat, the side panel and the toolbar rows pour their picture out of their toggle and
     // back while their space slides on the same `ms`; false = not Sliding. `shut`: the chat's closed extent.
     bool pourDockedChat(bool shouldShow, int ms, const std::function<void(int)>& pin, int full, int shut);
     // Transition: the chat's open picture held to its edge while its space slides; false = not Transition.
     bool revealDockedChat(bool shouldShow, const std::function<void(int)>& pin, int full);
     void pourChatMove(Qt::DockWidgetArea area, const std::function<void()>& place);
+    // A move's room, one slide over `ms`: the `leftRoom` px the chat leaves at `from` close as its `full` opens at `to`.
+    void slideChatRoom(Qt::DockWidgetArea from, int leftRoom, Qt::DockWidgetArea to, int full, int ms);
+    // `px` of room held at the `side` a moved chat left, by an empty dock; released removes it.
+    void setMoveRoom(Qt::DockWidgetArea side, int px);
+    void releaseMoveRoom();
     // A cover for `surface` in the window's own background: what a pouring chat's space shows.
     QWidget* groundCover(QWidget* surface);
     bool pourPanel(bool shouldShow, int full, int ms);
@@ -79,6 +86,7 @@ namespace stencil::gui {
     void freezeChatBody(bool isHorizontal);
     void thawChatBody();
     void settleFoldLayout();
+    void fitChatOpening();   // a portrait window opens the chat on top, else on the left
     void setChatCompactPopover(bool isOn);
     // Browser FLOAT_DEFAULT, ported to this window's top-left; clamped to its own screen.
     QRect defaultChatFloatRect() const;
@@ -110,8 +118,10 @@ namespace stencil::gui {
     QPointer<QWidget> chatFrozenBody;   // the chat's body held at its photographed extent under chatCover
     // Always through setChatCompactPopover: the dock must hear it too, or it stays undraggable.
     bool chatCompactPopover = false;
+    bool chatPlaced = false;   // the user placed the chat this session: no more opening fit (browser dock.js `chosen`)
     bool chatClosing = false;
     bool chatGapless = false;   // setChatGapless: the window's separator at 0, the gap inside the chat's extent
+    QPointer<QDockWidget> moveRoom;   // setMoveRoom's stand-in for the room a moved chat left
     int chatPourRun = 0;   // the pour in the air; a later toggle retires it before it lands
     Qt::DockWidgetArea chatCompactPrevArea = Qt::LeftDockWidgetArea;
     QRect chatFloatRect;

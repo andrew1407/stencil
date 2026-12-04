@@ -1,0 +1,48 @@
+
+      /* The vice overlay: appended after the app sheet while the skin is on (support/vice/sheet.cpp), so a rule here wins
+         its twin above at equal weight. %VC_*% are the browser's --vc-* tokens, the pink lit from the accent
+         (support/vice/inks.cpp). The cards' trapezoids, the windows' rims and the tiles are painted (vice/frames.cpp). */
+      /* ground.css: a dark ground (the day face's the map's sea); the toolbar box is a speckled trapezoid card on it. */
+      QMainWindow, QMainWindow#stencilWindow, QWidget#centralBackdrop { background: %VC_GROUND%; }
+      QMainWindow::separator, QMainWindow#stencilWindow::separator { background: transparent; }
+      QMainWindow[fsEditor="true"], QMainWindow[fsEditor="true"]::separator { background: %VC_GROUND%; }
+      QToolBar, QToolBar#headerToolbar, QToolBar#mainToolbar { background: transparent; border: 0; border-radius: 0; }
+      QToolBar#headerToolbar { padding: 12px; }
+      QToolBar#mainToolbar { padding: 6px; }
+      QToolBar#mainToolbar[fsBar="true"] { background: url(%VC_CARD_IMG%); border: 3px solid %VC_BLACK%; padding: 4px 6px 9px 6px; }
+      QToolBar::separator { background: %VC_PINK%; width: 2px; }
+      /* tokens.css --border-main transparent: a splitter's handle unseen at rest, the pink under the pointer or a drag. */
+      QSplitter::handle { background: transparent; }
+      QSplitter::handle:hover, QSplitter::handle:pressed { background: %VC_PINK%; }
+      QFrame#toolWrapSep { background: %VC_PINK%; }   /* tiles.css: the section rule, 2px of the pink */
+      /* The section captions: heavy pink lower case (support/vice/frames.cpp sets the case and the face). */
+      QLabel#sectionLabel { color: %VC_PINK%; }
+      QLabel#toggleCaption, QLabel { color: %VC_INK%; }
+      /* A field's caption: white legend type on a black outline (ground.css .controls label). */
+      QToolBar QLabel, QToolBar QCheckBox { color: %VC_INK%; font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; font-weight: bold; font-size: 12px; }
+      /* The canvas card is a plain rectangle of the speckle in a 3px black rim. */
+      QScrollArea#canvasViewport { background: url(%VC_CARD_IMG%); border: 3px solid %VC_BLACK%; border-radius: 0; }
+      QScrollArea#canvasViewport[fsView="true"] { border: none; border-radius: 0px; }
+      /* The status lines are HUD read-outs: the size in money green, the hint in white capitals, no box. */
+      QWidget#imageInfoBar, QWidget#dropHintBar { background: transparent; border: 0; border-radius: 0; }
+      QLabel#coordStatus {
+        background: transparent; border: 0; color: %VC_MONEY%; font-family: "Arial Black", "Arial Bold", Impact, sans-serif;
+      }
+      QLabel#imageSizeInfo { font-family: "Arial Black", "Arial Bold", Impact, sans-serif; font-size: 14px; }
+      QLabel#dropHintLabel { color: %VC_HINT_INK%; font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; font-weight: bold; text-transform: uppercase; }
+      /* The project's name: heavy pink lower case, as typed beneath (ground.css #project-name-input). */
+      QLineEdit#projectNameField { font-family: "Arial Black", "Arial Bold", Impact, sans-serif; text-transform: lowercase; }
+      /* The zoom read-out is the HUD's clock: sky digits in the slate field every input is. */
+      QComboBox#zoomCombo { color: %VC_SKY%; font-family: "Arial Black", "Arial Bold", Impact, sans-serif; }
+      QLabel#zoomPctLabel { color: %VC_MUTED%; font-family: Arial, sans-serif; font-weight: bold; font-size: 13px; }
+      /* The points panel is a speckled trapezoid card (painted); its parts stand on it. */
+      QWidget#selPanelTitle, QFrame#selPanelCard, QWidget#selPanelBody { background: transparent; border: 0; border-radius: 0; }
+      QTabBar#selectionTabBar::tab {
+        background: %VC_BLUE%; color: %VC_INK%; border: 2px solid %VC_BLACK%; border-radius: 9px;
+        padding: 3px 8px 4px 8px; margin: 2px 4px 2px 0px; font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; font-weight: bold; font-size: 12px;
+        text-transform: lowercase;
+      }
+      QTabBar#selectionTabBar::tab:selected, QTabBar#selectionTabBar::tab:hover {
+        background: transparent; color: %VC_PINK%; border: 0; border-radius: 0; border-image: url(%VC_ROW_BAR%) 0 0 0 0 stretch stretch;
+      }
+      QTabBar#selectionTabBar::tab:selected { border-image: url(%VC_ROW_CHOSEN%) 0 0 0 0 stretch stretch; }

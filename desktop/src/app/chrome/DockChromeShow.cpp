@@ -83,6 +83,7 @@ namespace stencil::gui {
     // An INTERRUPTED slide never runs its completion, so "leaving" is released here too.
     chatClosing = false;
     ++chatPourRun;
+    releaseMoveRoom();
     if (w.chatDock) w.chatDock->setClosing(false);
     dropChatVeil();
     if (chatGapless && w.chatDock) {   // the gap back beside the dock, the space it stood at unchanged
@@ -95,8 +96,11 @@ namespace stencil::gui {
     chatAnim->stop();
     chatAnim->deleteLater();
     chatAnim = nullptr;
-    if (!w.chatDock) return;
-    // A stopped slide must hand back the natural constraints.
+    restoreChatFloor();   // a stopped slide hands back the natural constraints
+  }
+
+  void DockChrome::restoreChatFloor() {
+    if (!w.chatDock || chatAnim) return;
     w.chatDock->setMinimumWidth(chatNaturalMin.width());
     w.chatDock->setMaximumWidth(QWIDGETSIZE_MAX);
     w.chatDock->setMinimumHeight(chatNaturalMin.height());
@@ -139,6 +143,7 @@ namespace stencil::gui {
   // own layout passes cannot override the extent; released at the end so the dock stays user-resizable.
   void DockChrome::setChatShown(bool shouldShow, bool shouldAnimate) {
     if (!w.chatDock) return;
+    if (shouldShow) fitChatOpening();
     if (support::motionReduced()) shouldAnimate = false;   // `none`: a plain show/hide, as the browser's
     const bool wasVisible = w.chatDock->isVisible();
     // Closed while unseen (away in fullscreen): no flight out of a panel that is not there.

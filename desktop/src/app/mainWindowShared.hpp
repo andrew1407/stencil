@@ -21,15 +21,15 @@ namespace stencil::gui {
 
   inline constexpr int WINDOW_DISMISS_MS = 240;
   // Shared with selectionPanel TOGGLE_BOX/TOGGLE_GLYPH.
-  inline constexpr int PANEL_TOGGLE_BOX = 24;
-  inline constexpr int PANEL_TOGGLE_GLYPH = 15;
-  // (45 − 24) / 2 centres the box in the collapsed band (browser: the coord panel's collapsed
-  // rail).
+  // browser panel.css #toggle-coord-panel: a 28px square, its chevron 16px, in every skin.
+  inline constexpr int PANEL_TOGGLE_BOX = 28;
+  inline constexpr int PANEL_TOGGLE_GLYPH = 16;
+  // 10px off the window edge, as the browser's collapsed rail (panel.css .coord-collapsed).
   inline constexpr int PANEL_TOGGLE_INSET = 10;
   inline constexpr int PANEL_TOGGLE_TOP = 5;     // and its drop below the toolbar edge
   // Clears the floating chevron (PANEL_TOGGLE_BOX + PANEL_TOGGLE_INSET) plus the scrollbar width
   // (theme.cpp) while the panel is collapsed.
-  inline constexpr int CANVAS_RIGHT_MARGIN_COLLAPSED = 45;
+  inline constexpr int CANVAS_RIGHT_MARGIN_COLLAPSED = 49;
   // Mirrors the browser's COMMIT_DEBOUNCE_MS (browser/js/ui/control/numericInput.js).
   inline constexpr int FORMULA_COMMIT_MS = 1200;
 

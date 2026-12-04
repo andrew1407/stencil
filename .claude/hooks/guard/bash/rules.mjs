@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import { isOutsideRepo, isTmp, resolveAbs } from '../paths.mjs';
 import { allow, ask, deny } from '../verdict.mjs';
-import { writtenAt } from './cwd.mjs';
+import { cwdsAt } from './cwd.mjs';
 import { shellMask } from './mask.mjs';
 
 export { shellMask };
@@ -124,8 +124,10 @@ function redirectWrites(cmd) {
 // `target` written at `index` of `cmd`, from the directory a `cd` before it moved to (cwd.mjs).
 const writesOutside = (target, cmd, index, ctx) => {
   if (/^\/dev\/(null|stdout|stderr|tty)$/.test(target)) return false;
-  const abs = writtenAt(target, cmd, index, ctx);
-  return isOutsideRepo(abs, ctx) && !isTmp(abs);
+  return cwdsAt(cmd, index, ctx).some((dir) => {
+    const abs = resolveAbs(target, { ...ctx, repoRoot: dir });
+    return isOutsideRepo(abs, ctx) && !isTmp(abs);
+  });
 };
 
 // The destinations of cp / mv / install / ln (the last operand, or -t DIR), tee (every operand)

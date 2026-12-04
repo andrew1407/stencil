@@ -1,0 +1,35 @@
+{
+ "_doc": "The vice skin: the session-only pink night on a speckled grey ground the `bewisenovice` cheat word (logoStage.json beWiseNovice) toggles, worn by the browser, the extension and the desktop (the extension without the picture). `look` is the look the word sets while it is on and the hold needs: Pink, the Neon interface motion, Neon line drawing and the dark face. The stylesheets (css/vice/) take their pink from the accent on screen, so a later pick re-tints the page; the selected thing is a green slanted bar, a control a rounded blip tile. `image` is the picture the word puts on the canvas when it is empty: the city map at `src` (under common/), `width`×`height` (the map padded in its own sea to the A3 portrait page, so the default page fit keeps it whole), or a plain `sea` page where it cannot be fetched. `word` is the STENCIL glyphs of webcore.json `word` in pink with a dark rim, laid `widthShare` wide and centred on `centerYShare` of the height, over the open sea at the top. `logo.inner` is the header mark, and wrapped in an <svg> its favicon, on the 64 grid of svgArt.json favicon: a black tile holding a slanted speckled grey card and a handwritten pink S with a swash under it; `%1` is the accent the S takes. The glyphs are iconsVice.json's. `sceneVersion` is the picture's version (browser js/ui/skin/scene.js, desktop ThemePainter::skinScene).",
+ "look": {
+  "motion": {
+   "mode": "neon",
+   "drawing": "neon"
+  },
+  "accent": "pink",
+  "theme": "dark"
+ },
+ "sceneVersion": 3,
+ "image": {
+  "width": 720,
+  "height": 1018,
+  "src": "samples/vice/map.jpg",
+  "sea": "#7ac3f2"
+ },
+ "word": {
+  "stroke": "#1a0612",
+  "thickness": 2,
+  "colors": [
+   "#ff8ad8"
+  ],
+  "widthShare": 0.5,
+  "centerYShare": 0.06
+ },
+ "strings": {
+  "off": "Vice off — your own look is back",
+  "project": "vice",
+  "imageName": "vice.png"
+ },
+ "logo": {
+  "inner": "<rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"13\" fill=\"#060607\"/><path d=\"M9 15L57 10L55 54L7 57Z\" fill=\"#5d5867\"/><g fill=\"#8a8596\"><ellipse cx=\"16\" cy=\"22\" rx=\"4\" ry=\"2.5\"/><ellipse cx=\"30\" cy=\"17\" rx=\"3\" ry=\"2\"/><ellipse cx=\"48\" cy=\"19\" rx=\"4.5\" ry=\"2.6\"/><ellipse cx=\"13\" cy=\"40\" rx=\"3\" ry=\"3.5\"/><ellipse cx=\"52\" cy=\"34\" rx=\"3\" ry=\"2.2\"/><ellipse cx=\"26\" cy=\"50\" rx=\"4.5\" ry=\"2.2\"/><ellipse cx=\"46\" cy=\"49\" rx=\"3.5\" ry=\"2.6\"/><ellipse cx=\"35\" cy=\"33\" rx=\"2.5\" ry=\"1.8\"/></g><g fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><g transform=\"translate(1.6 1.8)\" stroke=\"#14040e\" stroke-width=\"6.4\"><path d=\"M43.5 17C40 11.5 26 11 23.5 18.5C21 26 39 27.5 40.5 36.5C42 46 27 50.5 19 44.5C17 43 16.5 40.5 18.5 39\"/><path d=\"M13 52C24 47.5 39 46.5 55 48.5\"/></g><g stroke=\"%1\" stroke-width=\"5\"><path d=\"M43.5 17C40 11.5 26 11 23.5 18.5C21 26 39 27.5 40.5 36.5C42 46 27 50.5 19 44.5C17 43 16.5 40.5 18.5 39\"/><path d=\"M13 52C24 47.5 39 46.5 55 48.5\"/></g><g stroke=\"#ffe3f4\" stroke-width=\"1.5\"><path d=\"M43.5 17C40 11.5 26 11 23.5 18.5C21 26 39 27.5 40.5 36.5C42 46 27 50.5 19 44.5C17 43 16.5 40.5 18.5 39\"/><path d=\"M13 52C24 47.5 39 46.5 55 48.5\"/></g></g><rect x=\"2.75\" y=\"2.75\" width=\"58.5\" height=\"58.5\" rx=\"12.25\" fill=\"none\" stroke=\"%1\" stroke-width=\"1.5\"/>"
+ }
+}

@@ -4,11 +4,12 @@ import { notify } from '../../utils.js';
 import { webcoreSkin } from '../webcore/toggle.js';
 import { aquaSkin } from '../aqua/toggle.js';
 import { retrowaveSkin } from '../retrowave/toggle.js';
+import { viceSkin } from '../vice/toggle.js';
 import { storedSkin } from '../skin/stored.js';
 import { closeOpenModal } from '../modal/registry.js';
 import { PRESS_SLOP_PX } from '../tip/popover.js';
 import { storedMotionMode, drawingAnimations } from '../motion/motionPrefs.js';
-import { originOf } from '../motion/surface/themeSwapPlay.js';
+import { originOf, themeSwap } from '../motion/surface/themeSwapPlay.js';
 import { waitForImage } from '../../core/image/loadFlow.js';
 import { STAGE, HOLD_MS, TOAST_TEXT, SKINS, effectOf, resolveShow, heartLine } from './stageRules.js';
 import { openLogoStage, logoStageAllowed, closeLogoStage, currentLogoStage, markOrigin } from './stage.js';
@@ -35,18 +36,32 @@ export const pinkVibe = async (app) => {
 
 // The session skins by effect (each session's own name, logoStage.json SKINS), one at a time: turning one on first
 // turns the other off through its own path, under the one flood the new skin brings.
-export const SKIN_SESSIONS = Object.freeze(Object.fromEntries([webcoreSkin, aquaSkin, retrowaveSkin].map((s) => [s.name, s])));
+export const SKIN_SESSIONS = Object.freeze(Object.fromEntries([webcoreSkin, aquaSkin, retrowaveSkin, viceSkin].map((s) => [s.name, s])));
 const toggleSkin = async (effect, app, { scene = true, toast = true } = {}) => {
   const skin = SKIN_SESSIONS[effect];
-  if (!skin.active()) {
-    for (const other of Object.values(SKIN_SESSIONS)) if (other !== skin && other.active()) await other.toggle(app, undefined, { scene: false, flood: false });
-  }
+  const worn = skin.active() ? [] : Object.values(SKIN_SESSIONS).filter((o) => o !== skin && o.active());
+  if (worn.length) return switchSkin(worn, skin, app, { scene, toast });
   // Off, the notice comes while the skin's own motion is still in force: once the look is given back it would play
   // the user's (a Neon pour over a still skin's goodbye; user report).
   if (toast && skin.active()) notify(skin.offToast, 'ok', { shine: true });
   const on = await skin.toggle(app, undefined, { scene });
   if (toast && on) notify(TOAST_TEXT, 'ok', { shine: true });
   return on;
+};
+
+// A switch is one flood out of the mark: the old skin's give-back and the new skin's look are written in the same
+// update, so the user's own face never shows between them (user report: retrowave → default → vice).
+const switchSkin = async (worn, skin, app, { scene, toast }) => {
+  let on = Promise.resolve(false);
+  await new Promise((done) => themeSwap(() => {
+    try {
+      for (const other of worn) other.toggle(app, undefined, { scene: false, flood: false });
+      on = skin.toggle(app, undefined, { scene, flood: false });
+    } finally { done(); }
+  }, () => originOf(document.querySelector?.('.app-logo')), { mode: skin.landing?.() }));
+  const now = await on;
+  if (toast && now) notify(TOAST_TEXT, 'ok', { shine: true });
+  return now;
 };
 
 // The skin on at the last close, back at boot in the user's own motion and accent: no scene, no toast.

@@ -133,5 +133,5 @@ test('the drop target is the COMPOSER, cued by an animated icon over it', () => 
   // The drop overlay must clear the chat panel's z-index (90000), or dragging an image in with
   // the chat open shows the transcript where the drop zones belong.
   assert.match(css, /#global-drop-overlay \{[\s\S]*?z-index: 90002;/);
-  assert.match(css, /chat-dock-left\) #global-drop-overlay \{ left: var\(--chat-size, 340px\); \}/);
+  assert.match(css, /chat-dock-left\) #global-drop-overlay \{ left: calc\(var\(--chat-size, 340px\) \+ var\(--chat-rim, 0px\)\); \}/);
 });

@@ -1,6 +1,7 @@
 #include "chatSheets.hpp"
 #include "../aqua/gradient.hpp"
 #include "../aqua/still.hpp"
+#include "../vice/sheet.hpp"
 
 // The chat surfaces' sheet text; the widgets that wear each one live under src/llm/ and src/app/chat/.
 
@@ -39,6 +40,7 @@ namespace stencil::support {
   }  // namespace
 
   QString chatDockSheet(const gui::Palette& pal) {
+    if (isVice()) return viceChatDockSheet();
     return stillUnderAqua(QStringLiteral(
                "#chatTitleBar{background:%1;border:1px solid %2;border-bottom:1px solid %2;}"
                // .chat-hbtn has no padding/border, so the 13 px glyph fills the 23 px chip.
@@ -77,6 +79,7 @@ namespace stencil::support {
   // Browser .chat-msg parity: the ROLE is colour and side; role/body ride as widget PROPERTIES.
   QString chatCardStyleSheet(const gui::Palette& pal, bool swapped) {
     if (isWebcore()) return webcoreCardSheet(pal);
+    if (isVice()) return viceChatCardSheet(swapped);
     const auto rgba = [](const QColor& c, double a) {
       return QStringLiteral("rgba(%1,%2,%3,%4)")
           .arg(c.red()).arg(c.green()).arg(c.blue()).arg(a);
@@ -153,7 +156,7 @@ namespace stencil::support {
   // faint accent fill on hover. The boxes are qss/app/modals.qss's; only the palette is live.
   QString chatSuggestChipSheet(const gui::Palette& pal) {
     // A skin's chip is its own button (browser .chat-suggest: aqua glass, webcore raised): the overlay's.
-    if (isAqua() || isWebcore() || pal.neon.isValid()) return QString();
+    if (isAqua() || isWebcore() || isVice() || pal.neon.isValid()) return QString();
     return QStringLiteral("QPushButton{border:1px solid %1;background:%2;color:%3;}"
                           "QPushButton:hover{border-color:%4;background:rgba(%5,%6,%7,26);}")
         .arg(pal.borderMain.name(), pal.bgContainer.name(), pal.textMain.name(),
@@ -192,7 +195,7 @@ namespace stencil::support {
     // Aqua's current dock is a blue gel bead; webcore's is pressed in by its own sheet, through the button's
     // placementActive property (qss/webcore/chat.qss; browser .chat-dock-btn-active under css/aqua/ and css/webcore/);
     // retrowave's is lit as an active tile by the light (tiles.css).
-    if (isWebcore() || isRetrowave()) return QString();
+    if (isWebcore() || isRetrowave() || isVice()) return QString();
     if (isAqua()) {
       const SkinGlass& g = skinGlass();
       return QStringLiteral("background:%1;border:1px solid %2;border-radius:8px;")

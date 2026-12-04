@@ -64,7 +64,8 @@ test('every cloud in the app is built behind the dust gate, and the strokes behi
     const layers = doc.body.children.length;
     attachVoiceDust(mic, () => true);
     runFrames();
-    assert.equal(doc.body.children.length > layers, flies, `${mode}: the voice mic's motes and ring`);
+    // Neon, Sliding and Transition wear their own voice visual (splashes, the orb), so only None stays bare.
+    assert.equal(doc.body.children.length > layers, flies || mode === 'slide' || mode === 'transition', `${mode}: the voice mic's visual`);
   }
   // The canvas ghost paints the style from the palette too: a water grain is not a dust grain.
   const ghostOps = (mode) => { setMotionPrefs({ mode }); frames.length = 0; ops.length = 0; ghostOut(picture()); runFrames(); return ops; };

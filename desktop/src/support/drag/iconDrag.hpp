@@ -77,5 +77,6 @@ namespace stencil::support {
   // available, `over` as the one under the pointer.
   void markDropTarget(QWidget* target, bool on, bool over = false);
   inline constexpr char DROP_GLOW_NAME[] = "dropTargetGlow";
+  inline constexpr char DROP_TARGET_PROPERTY[] = "dropTarget";
 
 }  // namespace stencil::support

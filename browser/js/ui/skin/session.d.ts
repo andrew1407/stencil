@@ -35,6 +35,8 @@ export interface SkinSession {
   readonly offToast: string;
   /** True while this skin is stamped (or lifted under the CLI stage). */
   active: (doc?: Document) => boolean;
+  /** The motion mode the skin's look sets (its flood plays in it), or null for none. */
+  landing: () => string | null;
   /** Flip the skin; resolves to the state it is left in. `scene: false` never opens the skin's page; `store: false`
    *  writes nothing to storage, not even the look an off would give back; `flood: false` dresses the page without a
    *  flood. A toggle asked while one is still landing runs after it. */

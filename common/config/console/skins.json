@@ -76,6 +76,18 @@
       "wordmark": "B A D  S T E N C I L",
       "wordmarkAccented": true,
       "animated": true
+    },
+    "tape": {
+      "word": "bewisenovice",
+      "phrase": "LOAD \"STENCIL EDITOR SECRET\"",
+      "phraseOff": "UNLOAD \"STENCIL EDITOR SECRET\"",
+      "wordmark": "*** STENCIL EDITOR ***",
+      "paintsCells": true,
+      "fg": "#897ce5",
+      "bg": "#3629bf",
+      "titleFg": "#3629bf",
+      "titleBg": "#897ce5",
+      "wash": "#897ce5"
     }
   },
   "pictures": {

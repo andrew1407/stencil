@@ -155,6 +155,8 @@ export const DOCUMENTED = [
   'lib/tip/popover.d.ts',
   'lib/tip/tip.d.ts',
   'lib/tip/tipHold.d.ts',
+  'lib/vice/rules.d.ts',
+  'lib/vice/skin.d.ts',
   'lib/virtualList/rowWindow.d.ts',
   'lib/webcore/icons.d.ts',
   'lib/webcore/skin.d.ts',

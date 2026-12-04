@@ -1,5 +1,6 @@
 import type { DrawingApp } from '../../core/drawingApp.js';
 import type { StencilElement } from '../base.js';
+import type { CoordLatch } from './coordLatch.js';
 
 /** The hover/coordinate tooltip: owns its dynamically-filled DOM and show/hide/position logic. */
 export declare class StencilTooltip extends StencilElement {
@@ -12,6 +13,8 @@ export declare class StencilTooltip extends StencilElement {
   lastMarkup: string | null;
   /** The coordinate table's value cells, keyed by the row labels they were built under. */
   coordCells: { shape: string; cells: HTMLElement[] } | null;
+  /** Ctrl/⌘ tapped twice: the coordinate readout shows as if the key were held. */
+  coordLatch: CoordLatch;
   static readonly SHOW_DELAY_MS: number;
   static readonly IN_MS: number;
   static readonly OUT_MS: number;
@@ -20,7 +23,8 @@ export declare class StencilTooltip extends StencilElement {
   static template(): string;
   wire(app: DrawingApp): void;
   applyHover(clientX: number, clientY: number, x: number, y: number, mods: { altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean }, immediate?: boolean, lineAt?: number, pointAt?: null): void;
-  refresh(mods: { altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean }): void;
+  /** `immediate` false: a fresh target waits the tip delay (a Ctrl/⌘ press, so a double tap never flashes it). */
+  refresh(mods: { altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean }, immediate?: boolean): void;
   scheduleShow(key: string, revealFn: () => void, immediate: boolean): void;
   show(clientX: number, clientY: number, x: number, y: number): void;
   showLine(clientX: number, clientY: number, line: { points: { x: number; y: number }[] }, showAll: boolean): void;

@@ -8,6 +8,7 @@
 
 #include "../../support/control/clickToToggle.hpp"
 #include "../../support/control/swap/controlSwap.hpp"
+#include "../../support/control/reveal/revealNeon.hpp"
 #include "tipContent.hpp"
 
 #include <QDockWidget>
@@ -130,6 +131,7 @@ namespace stencil::gui {
     // itself spans the window width and the labels stay left.
     lay->addWidget(w.tools.imageSizeInfo, 0, Qt::AlignVCenter);
     lay->addWidget(w.tools.incognitoTag, 0, Qt::AlignVCenter);
+    w.tools.incognitoTag->setProperty(NEON_WHOLE_PROPERTY, true);   // Neon's light frames it whole (browser `whole`)
     lay->addStretch(1);
     w.tools.imageInfoBar = bar;
 

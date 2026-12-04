@@ -196,7 +196,7 @@ export function buildAccentPicker(mount, { current, onSelect, preview = null }) 
   const onDocClick = (e) => { if (!mount.contains(e.target) && !menu.contains(e.target)) close(); };
   const onKey = (e) => { if (e.key === 'Escape') { close(); trigger.focus(); } };
   const open = () => {
-    showMenu(menu, trigger);
+    showMenu(menu, trigger, { dismiss: () => close() });
     attachMenuScrollbar(menu);   // only a list too tall for its cap draws a thumb
     trigger.setAttribute('aria-expanded', 'true');
     document.addEventListener('pointerdown', onDocClick, true);

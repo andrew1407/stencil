@@ -92,6 +92,12 @@ const SHELL = [
   './css/retrowave/tiles.css',
   './css/retrowave/glow.css',
   './css/retrowave/windows.css',
+  './css/vice/tokens.css',
+  './css/vice/ground.css',
+  './css/vice/tiles.css',
+  './css/vice/windows.css',
+  './css/vice/chat.css',
+  './css/vice/glyphs.css',
   './js/index.js',
 ];
 

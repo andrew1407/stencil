@@ -21,6 +21,9 @@ const element = (tag) => {
 installDom({ createElement: element });
 const { buildSelectFace } = await import('../../../js/ui/control/customSelectFace.js');
 
+// The stub face is 8px a character, as wide as its longest line.
+const widest = (el) => Math.max(...String(el.innerHTML).split('<br>').map((l) => l.length));
+
 const select = (labels) => {
   const parent = createStubElement('div', { insertBefore() {} });
   const el = createStubElement('select', { options: labels.map((t) => ({ textContent: t })) });
@@ -31,7 +34,7 @@ const select = (labels) => {
 test('a hidden select fits its widest option on its first layout, then stops watching', () => {
   const face = buildSelectFace(select(['All', 'Not open elsewhere', 'Local']));
   let laid = false;
-  face.cur.getBoundingClientRect = () => ({ width: laid ? face.cur.innerHTML.length * 8 : 0 });
+  face.cur.getBoundingClientRect = () => ({ width: laid ? widest(face.cur) * 8 : 0 });
   face.fitToWidestOption();
   assert.equal(face.cur.style.minWidth ?? '', '', 'nothing to measure while the window is hidden');
   assert.equal(observers.length, 1);
@@ -47,8 +50,31 @@ test('a hidden select fits its widest option on its first layout, then stops wat
 test('a select already laid out fits at once and never watches', () => {
   observers.length = 0;
   const face = buildSelectFace(select(['Name', 'Manual order']));
-  face.cur.getBoundingClientRect = () => ({ width: face.cur.innerHTML.length * 8 });
+  face.cur.getBoundingClientRect = () => ({ width: widest(face.cur) * 8 });
   face.fitToWidestOption();
   assert.equal(face.cur.style.minWidth, `${'Manual order'.length * 8}px`);
   assert.equal(observers.length, 0);
+});
+
+test('a hidden select fits the moment its window opens, in the turn its flight photographs it', async () => {
+  const { EVENTS } = await import('../../../js/eventBus/appBus.js');
+  const face = buildSelectFace(select(['All', 'Recently opened']));
+  let laid = false;
+  face.cur.getBoundingClientRect = () => ({ width: laid ? widest(face.cur) * 8 : 0 });
+  face.fitToWidestOption();
+  assert.equal(face.cur.style.minWidth ?? '', '');
+  laid = true;
+  document.dispatch(EVENTS.windowOpened);   // what ui/modal/drag.js showBox publishes
+  assert.equal(face.cur.style.minWidth, `${'Recently opened'.length * 8}px`, 'fitted before any observer reports');
+});
+
+test('a relabel with the same option count fits again, to the new widest label', () => {
+  const el = select(['A3 (29.7 × 42)', 'B0 (100 × 141.4)']);
+  const face = buildSelectFace(el);
+  face.cur.getBoundingClientRect = () => ({ width: widest(face.cur) * 8 });
+  face.fitToWidestOption();
+  assert.equal(face.cur.style.minWidth, `${'B0 (100 × 141.4)'.length * 8}px`);
+  el.options = [{ textContent: 'A3 (11.69 × 16.54)' }, { textContent: 'B0 (39.37 × 55.67)' }];
+  face.fitToWidestOption();
+  assert.equal(face.cur.style.minWidth, `${'A3 (11.69 × 16.54)'.length * 8}px`, 'cm → in: the wider labels widen the box');
 });

@@ -48,11 +48,6 @@ namespace stencil::support {
     }
   }  // namespace
 
-  bool rwNamed(const QWidget* w, std::initializer_list<const char*> names) {
-    const QString n = w->objectName();
-    return std::any_of(names.begin(), names.end(), [&n](const char* x) { return n == QLatin1String(x); });
-  }
-
   bool isGround(const QWidget* w) { return !w->isWindow() && qobject_cast<const QMainWindow*>(w); }
 
   QRect seenIn(const QWidget* child, const QWidget* host) {
@@ -134,8 +129,9 @@ namespace stencil::support {
   }
 
   RwKind rwKindOf(const QWidget* w) {
-    // Their sheets leave the tube to the light: the canvas tip's, a compact menu's row padding.
-    if (w && (rwNamed(w, {"canvasTooltip"}) || qobject_cast<const QMenu*>(w))) return RwKind::WINDOW;
+    // A compact menu's sheet leaves the tube to the light; the canvas tip lights itself (canvas/tooltip/tipLook.hpp).
+    if (w && rwNamed(w, {"canvasTooltip"})) return RwKind::NONE;
+    if (w && qobject_cast<const QMenu*>(w)) return RwKind::WINDOW;
     if (!w || !w->styleSheet().isEmpty()) return RwKind::NONE;   // a control with a sheet of its own draws itself
     if (rwNamed(w, {"mainToolbar", "headerToolbar", "canvasViewport", "coordStatus", "dropHintBar"}) ||
         w->inherits("stencil::gui::SelectionPanel"))   // backdrop.css .coordinates-panel: its tabs inside its tube

@@ -155,14 +155,16 @@ classDiagram
   (`continuationOnly`) earns one more.
 - **The session skins.** `StencilSkin` stores one skin at a time and stamps `<html data-skin>`
   pre-paint; turning one on stores its look as the user's (`webcore` None and Gray, `aqua` Sliding
-  and Blue, `retrowave` Neon, Violet and the dark face), and an off on the same page gives back what the look replaced unless the user moved it. `installSkins` (`lib/skin/install.js`) is the one watch over the stamp,
+  and Blue, `retrowave` Neon, Violet and the dark face, `vice` Neon, Pink and the dark face), and an off on the same page gives back what the look replaced unless the user moved it. `installSkins` (`lib/skin/install.js`) is the one watch over the stamp,
   the face and the accent: it wears the skin stamped, sheds the one that left and dresses what is
   added meanwhile, each skin a `SessionSkin` of painters (`lib/webcore/skin.js` swaps the glyphs to
   the pinned `iconsWebcore.json` copy; `lib/aqua/skin.js` repaints its gel in the accent on screen over the pinned `aqua.json` tint
   and swaps the glyphs, the mark and the favicon to the pinned `iconsAqua.json` and `svgArt.json`
   art; `lib/retrowave/skin.js` redraws every glyph as a neon tube and the mark as the pinned `retrowave.json` night
   panel, and runs `lib/retrowave/lamps.js`, the flicker, over the page's `lampFrames.js` from enter to leave; its neon is `lib/retrowave/*.css`, lit
-  from the accent by the browser's formulas). The page draws no lines, so the hold reads its motion mode as its drawing. The header mark's hold (`lib/skin/hold.js`) flips whichever skin the accent on screen, the
+  from the accent by the browser's formulas; `lib/vice/skin.js` redraws every glyph as a weapon card from the pinned
+  `iconsVice.json` and the mark as the pinned `vice.json` script S, its pink night `lib/vice/*.css`, the browser's tokens
+  token for token). The page draws no lines, so the hold reads its motion mode as its drawing. The header mark's hold (`lib/skin/hold.js`) flips whichever skin the accent on screen, the
   stored motion and the theme resolve to, through `lib/skin/switch.js`.
 - **The logo shows.** On the options page every trigger reaches `activateShow`
   (`secrets/trigger.js`), which toggles a skin or opens `lib/logo/stage.js`'s canvas,

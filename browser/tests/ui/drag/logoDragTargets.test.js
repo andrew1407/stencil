@@ -156,3 +156,14 @@ test('sameTarget tells two aims apart by kind, element and line', () => {
   assert.ok(!sameTarget({ kind: 'line', el, idx: 1 }, { kind: 'line', el, idx: 2 }));
   assert.ok(!sameTarget({ kind: 'clean', el }, { kind: 'line', el, idx: 0 }));
 });
+
+test('glowOf lights a custom select by its rounded trigger, not its square wrapper', async () => {
+  const { glowOf } = await import('../../../js/ui/drag/logoTargets.js');
+  const trigger = { tag: 'trigger' };
+  const dd = { querySelector: (s) => (s === '.accent-dd-trigger' ? trigger : null) };
+  const select = { closest: (s) => (s === '.cs-dd' ? dd : null) };
+  assert.equal(glowOf(select), trigger);
+  const label = { tag: 'label' };
+  const box = { closest: (s) => (s === '.cs-dd' ? null : label) };
+  assert.equal(glowOf(box), label);
+});

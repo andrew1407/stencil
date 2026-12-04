@@ -92,18 +92,20 @@
 ~wait 35
 @385 1610B eb61b87af2f7e5ee
 ~wait 35
-@420 1111B c9f137f4241bc1c0
+@420 1588B 8b9e842041d99f12
+~wait 35
+@455 1115B a0c9358300b88132
 \x1b7
-\x1b[21;1H\x1b[1;38;2;255;215;0m/fairy\x1b[0m\x1b[K
-\x1b[12;1Himage: out.png (640x480 px · A4)\x1b[0m\x1b[K
-\x1b[13;1H\x1b[38;2;124;58;237m> \x1b[0m\x1b[1;38;2;255;215;0m/eastereggs\x1b[0m\x1b[0m\x1b[K
-\x1b[14;1H\x1b[1;38;2;255;215;0m/mranderson\x1b[0m\x1b[0m\x1b[K
-\x1b[15;1H\x1b[1;38;2;255;215;0m/theverybluescreen\x1b[0m\x1b[0m\x1b[K
-\x1b[16;1H\x1b[1;38;2;255;215;0m/sunafterrain\x1b[0m\x1b[0m\x1b[K
-\x1b[17;1H\x1b[1;38;2;255;215;0m/theyareinthetrees\x1b[0m\x1b[0m\x1b[K
-\x1b[18;1H\x1b[1;38;2;255;215;0m/meow\x1b[0m\x1b[0m\x1b[K
-\x1b[19;1H\x1b[1;38;2;255;215;0m/pieday\x1b[0m\x1b[0m\x1b[K
-\x1b[20;1H\x1b[1;38;2;255;215;0m/bifrost\x1b[0m\x1b[0m\x1b[K
-\x1b[21;1H\x1b[1;38;2;255;215;0m/fairylight\x1b[0m\x1b[0m\x1b[K\x1b8
+\x1b[21;1H\x1b[1;38;2;255;215;0m/bewise\x1b[0m\x1b[K
+\x1b[12;1H\x1b[38;2;124;58;237m> \x1b[0m\x1b[1;38;2;255;215;0m/eastereggs\x1b[0m\x1b[0m\x1b[K
+\x1b[13;1H\x1b[1;38;2;255;215;0m/mranderson\x1b[0m\x1b[0m\x1b[K
+\x1b[14;1H\x1b[1;38;2;255;215;0m/theverybluescreen\x1b[0m\x1b[0m\x1b[K
+\x1b[15;1H\x1b[1;38;2;255;215;0m/sunafterrain\x1b[0m\x1b[0m\x1b[K
+\x1b[16;1H\x1b[1;38;2;255;215;0m/theyareinthetrees\x1b[0m\x1b[0m\x1b[K
+\x1b[17;1H\x1b[1;38;2;255;215;0m/meow\x1b[0m\x1b[0m\x1b[K
+\x1b[18;1H\x1b[1;38;2;255;215;0m/pieday\x1b[0m\x1b[0m\x1b[K
+\x1b[19;1H\x1b[1;38;2;255;215;0m/bifrost\x1b[0m\x1b[0m\x1b[K
+\x1b[20;1H\x1b[1;38;2;255;215;0m/fairylight\x1b[0m\x1b[0m\x1b[K
+\x1b[21;1H\x1b[1;38;2;255;215;0m/bewisenovice\x1b[0m\x1b[0m\x1b[K\x1b8
 \x1b[22;1H\x1b[2K\x1b[38;2;124;58;237m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\x1b[0m\x1b[2m\x1b[0m
 \x1b[24;1H\x1b[2K\x1b[38;2;124;58;237m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\x1b[0m\x1b[2m\x1b[0m

@@ -32,7 +32,7 @@ export function wireZoomControls(app) {
     const cur = Math.round(app.scale * 100);
     zoomMenu.innerHTML = ZOOM_PRESETS.map(p =>
       `<div class="zoom-menu-item${p === cur ? ' active' : ''}" data-val="${p}" role="option">${p}%</div>`).join('');
-    showMenu(zoomMenu, zoomInput);
+    showMenu(zoomMenu, zoomInput, { dismiss: () => closeZoomMenu() });
   };
   const closeZoomMenu = () => {
     if (!zoomMenu || zoomMenu.hidden) return;

@@ -3,6 +3,7 @@
 // an icon column wherever a row has an icon or a check, so the app-wide 24px left pad doubles it.
 // Also the compact icon+label popups; browser twin: .project-menu / .chat-row-menu.
 #include "skinPrefs.hpp"
+#include "../skin/SkinLookStrategy.hpp"
 #include "theme.hpp"
 
 #include <QAction>
@@ -43,8 +44,8 @@ namespace stencil::support {
       m->setProperty("iconColumn", column);
     };
     walk(&menu, walk);
-    menu.setStyleSheet(menu.styleSheet()
-                       + QStringLiteral("\nQMenu[iconColumn=\"true\"]::item{padding-left:6px;}"));
+    const int pad = skinTraits().menuIconPadPx;
+    menu.setStyleSheet(menu.styleSheet() + QStringLiteral("\nQMenu[iconColumn=\"true\"]::item{padding-left:%1px;}").arg(pad));
   }
 
 }  // namespace stencil::support

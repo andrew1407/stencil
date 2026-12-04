@@ -20,8 +20,8 @@ export declare function decideHover(
   pointAt?: null,
 ): void;
 
-/** Re-decides at the last known cursor position, without the reveal delay. */
-export declare function refreshHover(tip: StencilTooltip, mods: HoverMods): void;
+/** Re-decides at the last known cursor position; `immediate` (default) skips the reveal delay. */
+export declare function refreshHover(tip: StencilTooltip, mods: HoverMods, immediate?: boolean): void;
 
 /** Arms the wake-up delay for `key`; the same key re-runs at once, a new one re-arms. */
 export declare function scheduleReveal(

@@ -1,10 +1,15 @@
 #pragma once
 #include "accentDefaults.hpp"
+#include "incognitoBeam.hpp"
+#include <QColor>
 #include <QPainterPath>
+#include <QPen>
 #include <QRectF>
+#include <QVector>
 #include <QString>
 #include <QWidget>
 #include <array>
+#include <utility>
 
 class QEvent;
 class QObject;
@@ -45,19 +50,39 @@ namespace stencil::gui {
     }
     void setTheme(bool dark, const QString& accentKey);
 
+    // Neon's beam runs the frame clockwise from its top-left (browser js/ui/canvas/incognitoBeam.js). The lit share
+    // [from, to] of the perimeter at `t`: a show reveals the settled dashes from the start, a hide erases from it.
+    static std::pair<double, double> beamSpan(bool on, double t);
+    // The strips of a `box`-sized frame lit over the perimeter span [a, b] px, clockwise from the top-left.
+    static QVector<QRectF> spanRects(const QSizeF& box, double a, double b, double band = incognitoBeam::tune().bandPx);
+    // The one pen the frame is drawn with, settled or mid-animation in any mode.
+    static QPen framePen(const QColor& accent);
+    bool isBeaming() const { return beaming; }
+    // The lit share of the perimeter now (Neon's beam), else the edges' mean.
+    double getLit() const;
+    // Holds the beam's frame at `t` of a show (`on`) or hide, for a capture or a test.
+    void holdBeamAt(bool on, double t);
+
    protected:
     void paintEvent(QPaintEvent* event) override;
     bool eventFilter(QObject* watched, QEvent* event) override;
 
    private:
     void fitToParent();
+    void startBeam();
+    void updateFrame();   // repaints only the band the frame and the beam's light stand in
+    void paintBeamHead(QPainter& p, const QRectF& box, double share) const;
 
     bool active = false;
     EdgeLengths edges{0.0, 0.0, 0.0, 0.0};
     EdgeLengths from{0.0, 0.0, 0.0, 0.0};
     QVariantAnimation* anim = nullptr;
+    QVariantAnimation* beam = nullptr;
+    bool beaming = false;
+    double beamT = 0.0;
     bool dark = false;
     QString accentKey = DEFAULT_ACCENT_KEY;
+    QColor accent;   // the palette's accent for `dark` and `accentKey`; invalid = not read yet
   };
 
 }

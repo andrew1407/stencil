@@ -4,6 +4,7 @@ import { TIP_SHOW_DELAY_MS, tipFallbackIn, tipFallbackOut, tipCopyAway } from '.
 import { cmToUnit, unitLabel } from '../../utils.js';
 import { decideHover, refreshHover, scheduleReveal } from './tooltipHover.js';
 import { tipsHeld, onTipsHeld } from './tipHold.js';
+import { createCoordLatch } from './coordLatch.js';
 import { getPageDimensions, pixelToPageCoords } from '../../core/parse/pageMetrics.js';
 // ── Component: hover/coordinate tooltip ─────────────────────────
 // Owns its dynamically-filled DOM and the show/hide/position logic.
@@ -20,6 +21,7 @@ export class StencilTooltip extends StencilElement {
   coordCells = null;      // the coordinate table's value cells, while its row labels are on screen
   lastCursor = null;      // the pointer it was last placed at: where it leaves back to
   isFlying = false;       // its entrance is still in the air: it stays where that aims
+  coordLatch = createCoordLatch();   // Ctrl/⌘ tapped twice: the coordinate readout as if held
 
   static inner() { return ''; } // content is rendered on demand by show()/showLine()
   static template() { return hostTag('stencil-tooltip', 'id="tooltip" class="tooltip"', StencilTooltip.inner()); }
@@ -37,7 +39,7 @@ export class StencilTooltip extends StencilElement {
     decideHover(this, clientX, clientY, x, y, mods, immediate, lineAt, pointAt);
   }
 
-  refresh(mods) { refreshHover(this, mods); }
+  refresh(mods, immediate = true) { refreshHover(this, mods, immediate); }
 
   scheduleShow(key, revealFn, immediate) { scheduleReveal(this, key, revealFn, immediate); }
 

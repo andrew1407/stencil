@@ -27,7 +27,7 @@ namespace stencil::gui {
     spec.message = MainWindow::tr("Close \"%1\" in this window? It stays saved in Projects — nothing is removed.")
                        .arg(name);
     spec.confirmLabel = MainWindow::tr("Close");
-    spec.confirmIcon = QStringLiteral("x");
+    spec.confirmIcon = QStringLiteral("check");
     spec.flight.openRect = from;
     spec.flight.closeRect = from;
     if (ask && !confirmModal(over ? over : w.window, spec)) return;
@@ -47,12 +47,15 @@ namespace stencil::gui {
       else dlg.setOpenHere(host.activeProjectId);
     };
     holds();
-    // Closed at once, unasked; the still-open list repaints.
-    QObject::connect(&dlg, &ProjectsDialog::closeProjectRequested, w.window, [this, &dlg, holds, unsavedSession] {
-      closeActiveProject(&dlg, QRect(), /*ask=*/false);
+    // Closed here (a drag-out at once, unasked; the row menu's item asked first); the still-open list repaints.
+    const auto closeHere = [this, &dlg, holds, unsavedSession](const QRect& from, bool ask) {
+      closeActiveProject(&dlg, from, ask);
       holds();
       dlg.setProjects(host.projectList, unsavedSession(), host.incognito);
-    });
+    };
+    QObject::connect(&dlg, &ProjectsDialog::closeProjectRequested, w.window, [closeHere] { closeHere(QRect(), false); });
+    QObject::connect(&dlg, &ProjectsDialog::closeProjectAsked, w.window,
+                     [closeHere](const QRect& from) { closeHere(from, true); });
   }
 
 }  // namespace stencil::gui

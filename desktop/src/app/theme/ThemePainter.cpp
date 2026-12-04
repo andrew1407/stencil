@@ -4,9 +4,12 @@
 #include "MainWindow.hpp"
 #include "windowSheets.hpp"
 #include "ThemePainter.hpp"
+#include "../setup/DropHintFold.hpp"
 #include "iconSet.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include "../../support/skinPrefs.hpp"
+#include "../../support/vice/icons.hpp"
+#include "../../support/vice/inks.hpp"
 #include "theme.hpp"
 #include "tipContent.hpp"
 
@@ -19,20 +22,54 @@
 
 namespace stencil::gui {
 
+  // px retrowave's tall neon caps and its bulb ride up, so the words share their middle (backdrop.css .drop-hint).
+  constexpr int RW_HINT_LIFT = 2;
+
+  namespace {
+    QImage blankAt(const QSize& logical, qreal dpr) {
+      QImage out(qRound(logical.width() * dpr), qRound(logical.height() * dpr), QImage::Format_ARGB32_Premultiplied);
+      out.fill(Qt::transparent);
+      out.setDevicePixelRatio(dpr);
+      return out;
+    }
+
+    // The caps and their plus as ONE picture: Qt breaks before any inline image, so caps apart split as ⌘ + | V.
+    QString oneCombo(const QString& combo, int lift, qreal dpr) {
+      const auto [img, size] = comboKeycapsImage(combo, currentPalette(), ON_MAC, 1.0, lift, dpr);
+      return size.isEmpty() ? QString() : inlineImgHtml(img, size, combo, KEYCAP_CLASS);
+    }
+
+    // The bulb inline before the first word (browser .drop-hint-icon), 6px from it; `lift` px of air below rides it up.
+    QString lampImg(const QPixmap& bulb, qreal dpr, int lift) {
+      constexpr int PX = 14, GAP = 6;
+      QImage out = blankAt(QSize(PX + GAP, PX + 2 * lift), dpr);
+      QPainter p(&out);
+      p.drawPixmap(QRectF(0, 0, PX, PX), bulb, QRectF(bulb.rect()));
+      p.end();
+      return inlineImgHtml(out, QSize(PX + GAP, PX + 2 * lift), QString());
+    }
+  }  // namespace
+
   // The paste combo as KEYCAPS in this platform's glyphs (browser twin: mainContent.js pasteKeys).
   // The caps are painted pictures holding literal colours, so this re-runs on every theme change.
   void ThemePainter::refreshDropHint() {
     if (!w.tools.dropHintText) return;
     const QString combo =
         QKeySequence(w.keys.value("paste", "Ctrl+V")).toString(QKeySequence::NativeText);
-    // A keycap is taller than the type beside it and an inline image inflates the line box downwards.
-    // One middle-aligned table row centres prose and caps, as a rich tooltip's row does (tipContent).
+    const qreal dpr = w.devicePixelRatioF();
+    const int lift = support::isRetrowave() ? RW_HINT_LIFT : 0;
+    // vice ground.css: the bulb's sheen burns yellow; retrowave backdrop.css: the tube does.
+    const QPixmap bulb = support::isVice() ? support::viceIconPixmap("lightbulb", 14, dpr, 0, support::VICE_BULB_SHEEN, true)
+        : themedIcon("lightbulb", support::isRetrowave() ? QColor(0xff, 0xd9, 0x3d) : currentPalette().textMuted, 14).pixmap(QSize(14, 14), dpr);
+    // The combo word-joined to the last word (U+2060 at 1px, so its fallback face's taller line lifts nothing).
+    // vice ground.css: letter-spacing .06em of 13px.
+    const QString joiner = QStringLiteral("<span style=\"font-size:1px;\">&#x2060;</span>");
+    const QString spaced = support::isVice() ? QStringLiteral(" style=\"letter-spacing: 0.78px;\"") : QString();
     w.tools.dropHintText->setText(
-        QString("<table cellspacing=\"0\" cellpadding=\"0\"><tr>"
-                "<td style=\"vertical-align: middle;\">Drag &amp; drop an <b>image</b> or "
-                "<b>.json</b> anywhere on the window — or paste an image with&nbsp;</td>"
-                "<td style=\"vertical-align: middle;\">%1</td></tr></table>")
-            .arg(comboKeycapsHtml(combo, currentPalette())));
+        QString("<div%2>%4Drag &amp; drop an <b>image</b> or <b>.json</b> anywhere on the window — or paste an image "
+                "with&nbsp;%3%1</div>")
+            .arg(oneCombo(combo, lift, dpr), spaced, joiner, lampImg(bulb, dpr, lift)));
+    if (w.tools.dropHintFold) w.tools.dropHintFold->refresh();   // new words or a new face: re-measure the fit
   }
 
   // theme.cpp's QSS draws a wider indicator than Qt's default, and applying it re-polishes the
@@ -53,9 +90,9 @@ namespace stencil::gui {
   // A muted grey reads as disabled on the skin's face, so there the line takes the window's ink.
   void ThemePainter::restyleImageSizeInfo() {
     if (!w.tools.imageSizeInfo) return;
-    const QString ink = support::skinTraits().isInfoInkMuted
-                            ? QStringLiteral("#9aa0a8")
-                            : themePalette(w.painted.dark, w.settings.accentColor).textMain.name();
+    const QString ink = support::skinTraits().isInfoInkMuted ? QStringLiteral("#9aa0a8")
+                        : support::isVice() ? (support::skinDark() ? support::viceTokensNow().money.name() : QStringLiteral("#0b5a2c"))   // ground.css #image-info: the HUD's money green, darker on the sea
+                        : themePalette(w.painted.dark, w.settings.accentColor).textMain.name();
     w.tools.imageSizeInfo->setStyleSheet(support::imageSizeInfoSheet(ink));
   }
 

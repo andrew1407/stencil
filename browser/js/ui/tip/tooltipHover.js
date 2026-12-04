@@ -8,6 +8,9 @@ import { canvasCoords } from '../../core/pointer/canvasCoords.js';
 // `lineAt`: the caller's findLineAt(x, y) for this same cursor, when it already has one; `pointAt`:
 // null when the caller already knows no point is under it, so the scan is skipped.
 export function decideHover(tip, clientX, clientY, x, y, mods, immediate = false, lineAt = undefined, pointAt = undefined) {
+  // A pinned readout (coordLatch.js) lets go once the pointer is off the picture itself.
+  const img = tip.app.image;
+  if (tip.coordLatch?.on && img && (x < 0 || y < 0 || x > img.width || y > img.height)) tip.coordLatch.drop();
   if (mods.altKey) {
     tip.hide();
     return;
@@ -15,8 +18,8 @@ export function decideHover(tip, clientX, clientY, x, y, mods, immediate = false
   // In a comparison view only what the EDITED half shows may be labelled, and each branch is
   // judged by the coordinates it is about to display (drawingApp.compareShowsPoint).
   const visible = (px, py) => tip.app.compareShowsPoint(px, py);
-  // Ctrl held → show the live cursor-position coordinates
-  if ((mods.ctrlKey || mods.metaKey) && !mods.shiftKey) {
+  // Ctrl held (or tapped twice, coordLatch.js) → show the live cursor-position coordinates
+  if ((mods.ctrlKey || mods.metaKey || tip.coordLatch?.on) && !mods.shiftKey) {
     if (visible(x, y)) tip.scheduleShow('coords', () => tip.show(clientX, clientY, x, y), immediate);
     else tip.hide();
     return;
@@ -42,11 +45,11 @@ export function decideHover(tip, clientX, clientY, x, y, mods, immediate = false
 
 // Re-run the tooltip logic at the last known cursor position with given modifiers.
 // Lets Shift (full points) / Ctrl (cursor coords) tooltips appear immediately on keypress.
-export function refreshHover(tip, mods) {
+export function refreshHover(tip, mods, immediate = true) {
   if (!tip.app.mouseOverCanvas || !tip.app.image) return;
   if (canvasGestureActive(tip.app) || tip.app.input.holdEngaged) return;
   const { x, y } = canvasCoords(tip.app, tip.app.lastMouseClientX, tip.app.lastMouseClientY);
-  tip.applyHover(tip.app.lastMouseClientX, tip.app.lastMouseClientY, x, y, mods, /* immediate */ true);
+  tip.applyHover(tip.app.lastMouseClientX, tip.app.lastMouseClientY, x, y, mods, immediate);
 }
 
 // Debounced by the target hovered, not by the mouse event: a target change re-arms the delay,

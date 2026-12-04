@@ -1,4 +1,6 @@
 #include "ChatMenuPanel.hpp"
+#include "chatDockShared.hpp"
+#include "../../support/skinPrefs.hpp"
 #include "chatMenuPanelParts.hpp"
 
 #include "chatWidgets.hpp"   // placeChatBubbleTail / ChatBubbleTail
@@ -52,7 +54,8 @@ namespace stencil::gui {
     more->setIcon(themedIcon("dots", onAccent, MENU_CHAT_ICON));
     restyleChatMoreMenu(moreRows, glyphInk.isValid() ? glyphInk : pal.textMain);   // the dock's own glyphs on the same rows
     restyleChatCardMores(this, chip, border, accent, muted);
-    splitter->setPillColors(pal.borderMain, pal.accent);
+    const auto [rest, lit] = chatdock::chatSplitterInk(pal);
+    splitter->setPillColors(rest, lit);
     styleSuggestionChips(suggest, pal);
     // The tails are painted, not styled: a theme change recolours them here.
     applyChatSwapToCards(body, rows, chatSwapSides, accent, chip, border, danger, chip);

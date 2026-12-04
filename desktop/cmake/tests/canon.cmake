@@ -10,7 +10,7 @@ stencil_headless_test(stencil_llmsettings_headless
 # Motion preferences (support/motionPrefs.hpp): the interface modes, the drawing switch, the
 # particle gate, the animation speed and the settings keys.
 stencil_headless_test(stencil_motionprefs_headless
-  SOURCES src/support/icon/motionIcons.cpp
+  SOURCES src/support/icon/motionIcons.cpp src/support/vice/inks.cpp src/support/retrowave/tokens.cpp
     ${STENCIL_DUSTKIT_SOURCES}
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/support/motionPrefs.headless.cpp tests/support/motionPrefsStyle.headless.cpp

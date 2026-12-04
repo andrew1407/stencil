@@ -6,7 +6,9 @@
 
 #include <QPainter>
 #include <QRect>
+#include <QWidget>
 
+#include <algorithm>
 #include <functional>
 #include <initializer_list>
 
@@ -16,7 +18,10 @@ class QWidget;
 namespace stencil::support {
 
   // `w`'s objectName is one of `names`.
-  bool rwNamed(const QWidget* w, std::initializer_list<const char*> names);
+  inline bool rwNamed(const QWidget* w, std::initializer_list<const char*> names) {
+    const QString n = w->objectName();
+    return std::any_of(names.begin(), names.end(), [&n](const char* x) { return n == QLatin1String(x); });
+  }
   // The editor's ground: the inner QMainWindow, a plain widget (app/setup/WindowAssembly.cpp groundedEditor).
   bool isGround(const QWidget* w);
   // Where `child`'s light may fall in `host`: inside every scroller's viewport between them, as overflow clips a

@@ -72,6 +72,13 @@ namespace stencil::gui {
         w.parts.canvasMenu.showContextMenu(static_cast<QMouseEvent*>(event)->globalPosition().toPoint());
         return true;
       }
+      // A plain double-click on the margin fits the picture, as on the canvas (browser fitOnDoubleClick.js).
+      if (t == QEvent::MouseButtonDblClick && static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton &&
+          static_cast<QMouseEvent*>(event)->modifiers() == Qt::NoModifier && w.canvas && w.canvas->hasImage() &&
+          !w.canvas->getIsDrawing()) {
+        w.parts.view.zoomToFit();
+        return true;
+      }
       // Plain LEFT press on the margin clears the selection (browser DrawingApp::deselectEmptyArea). Modifiers excluded:
       // Alt pans, Shift sweeps a zoom rect, Ctrl+Shift multi-selects.
       if (t == QEvent::MouseButtonPress &&

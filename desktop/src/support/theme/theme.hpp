@@ -79,6 +79,8 @@ namespace stencil::gui {
 
   // QSS geometry the code also measures against — interpolated, so the two cannot drift.
   inline constexpr int MENU_ITEM_RIGHT_PAD_PX = 26;   // QMenu::item right padding
+  // vice/windows.css .ctx-item: 14px padding past the 12px arrow slot and its 8px gap.
+  inline constexpr int VICE_MENU_ITEM_RIGHT_PAD_PX = 34;
   inline constexpr int DOCK_SEPARATOR_PX = 9;       // QMainWindow::separator width
   inline constexpr int CHAT_PAGE_GAP_PX = 10;       // the window's own separator: page between chat and editor
   inline constexpr int FACE_PAD_X_PX = 6;           // QToolButton#drawFaceBtn side padding

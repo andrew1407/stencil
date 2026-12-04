@@ -1,0 +1,25 @@
+/* Vice's glyphs (js/ui/vice/icons.js): weapon-card art in a cyan-to-pink sheen under a dark outline, its stops
+   --vc-g1..3. They stand still: no hover mime and no click turn, as reduced motion has it (hoverSettle.css). */
+:root[data-skin="vice"] .vc-card * { stroke-dasharray: none !important; stroke-dashoffset: 0 !important; }
+:root[data-skin="vice"] :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *) {
+    --ic-on: 0 !important;
+    animation-name: none !important;
+    transition: none !important;
+}
+:root[data-skin="vice"] .ctrl-section .btn-icon > .ic { width: 20px; height: 20px; }
+:root[data-skin="vice"] .ic { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.45)); }
+/* Chosen, on the green bar: the sheen runs hotter, cyan to the accent's pink. */
+:root[data-skin="vice"] :is(button.active, .pill-toggle.on, .coord-tab.active, .oi-tab.is-active) .ic {
+    --vc-g2: #8fe6ff; --vc-g3: var(--vc-pink);
+}
+:root[data-skin="vice"] :is(button, select, .btn-icon):disabled .ic {
+    --vc-g1: #c9c6d1; --vc-g2: #9792a3; --vc-g3: #6d6879;
+    filter: none;
+}
+/* A select's face, its list rows and a context menu's rows stand still under the pointer too, as the toolbar's icons
+   do (user request): no row nudge or padding slide, no keycap shake, no glyph play — a picked value still plays once. */
+:root[data-skin="vice"] :is(.accent-dd-opt, .ctx-item) { transition: none; }
+:root[data-skin="vice"] :is(.accent-dd-opt:hover, .accent-dd-opt.dd-hover) { transform: none; }
+:root[data-skin="vice"] :is(.ctx-item:hover, .ctx-item.ctx-kb) { padding-left: 14px; padding-right: 14px; }
+:root[data-skin="vice"] :is(.ctx-item, .accent-dd-opt) > .ctx-hotkey .tip-key { animation: none; }
+:root[data-skin="vice"] :is(.accent-dd-opt, .accent-dd-trigger):hover :is(.mm-icon, .pf-icon):not(.mm-play) * { animation: none; }

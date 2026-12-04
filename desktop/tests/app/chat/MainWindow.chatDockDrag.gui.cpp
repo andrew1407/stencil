@@ -148,9 +148,12 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY(!dock->isFloating());
     QTRY_COMPARE(win.dockWidgetArea(dock), Qt::BottomDockWidgetArea);
 
-    // Mid-area release → stays floating; the overlay is gone either way.
+    // Mid-area release, the window clear of every band → stays floating; the overlay is gone either way.
     dock->setFloating(true);
     QTRY_VERIFY(dock->isFloating());
+    dock->setGeometry(QRect(QPoint(0, 0), QSize(320, 300)).translated(win.mapToGlobal(central.center()) - QPoint(160, 150)));
+    QTest::qWait(50);   // its floor may grow it past 300: centred on what it settles at
+    dock->move(win.mapToGlobal(central.center()) - QPoint(dock->width() / 2, dock->height() / 2));
     dragTo(win.mapToGlobal(central.center() + QPoint(40, 0)));
     QTRY_VERIFY(zones->isVisible());
     releaseAt(win.mapToGlobal(central.center()));

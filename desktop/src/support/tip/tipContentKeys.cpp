@@ -3,6 +3,7 @@
 // background, so a cap is an <img> data URI drawn here.
 #include "tipContentParts.hpp"
 #include "../skinPrefs.hpp"
+#include "../vice/text.hpp"
 #include "../LruCache.hpp"
 #include <QBuffer>
 #include <QFontMetricsF>
@@ -90,25 +91,26 @@ namespace stencil::gui {
       p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -1.5), 4, 4);
     }
 
-    // PAINTED as an <img> data URI: Qt rich text gives a span only a background.
-    // `joiner` = the "+" between caps: no face, muted, same picture so it centres.
-    QString capHtml(const QString& label, const Palette& pal, bool joiner = false,
-                    qreal scale = 1.0) {
-      // Browser: 14px cap over 12px prose. `scale` < 1 is a table-cell cap (comboKeycapsHtml).
+    QFont capFont(bool joiner, qreal scale) {
       QFont f = QToolTip::font();
       f.setBold(!joiner);
-      f.setPixelSize(capPx(scale));
+      f.setPixelSize(capPx(scale));   // browser: 14px cap over 12px prose; `scale` < 1 is a table-cell cap
+      return f;
+    }
 
+    qreal capDpr() {
       const QScreen* scr = QGuiApplication::primaryScreen();
-      const qreal dpr = qBound(1.0, scr ? scr->devicePixelRatio() : 1.0, 3.0);
-      const QString key = label + (joiner ? "|+|" : "|k|") + f.toString() + '|' +
-                          QString::number(dpr) + '|' + QString::number(scale) + '|' +
-                          QString::number(support::skinFace()) + '|' +
-                          pal.bgContainer.name(QColor::HexArgb) +   // a transparent face is a face
-                          pal.borderMain.name() + pal.textKey.name() + pal.textMuted.name() +
-                          pal.textMain.name();
-      if (const QString* hit = keycaps().find(key)) return *hit;
+      return qBound(1.0, scr ? scr->devicePixelRatio() : 1.0, 3.0);
+    }
 
+  }  // namespace
+
+  namespace tipdetail {
+
+    std::pair<QImage, QSize> capImage(const QString& label, const Palette& pal, bool joiner, qreal scale, int lift) {
+      const QFont f = capFont(joiner, scale);
+      const qreal dpr = capDpr();
+      if (support::isVice()) return support::viceKeycapImage(label, joiner, 13 * scale, dpr, pal.textKey);
       const QFontMetricsF fm(f);
       // The "+" carries 3px of air each side (browser .tip-plus margin), so caps read as ' + '.
       const qreal padX = 6 * scale, padY = 3 * scale, radius = 5, gapX = 0.5 * scale, joinPad = 3 * scale;
@@ -116,7 +118,7 @@ namespace stencil::gui {
       const qreal w = joiner ? fm.horizontalAdvance(label) + 2 * joinPad
                              : qMax(fm.horizontalAdvance(label) + 2 * padX, h * 0.9);
 
-      QImage img(qRound((w + 2 * gapX) * dpr), qRound(h * dpr), QImage::Format_ARGB32_Premultiplied);
+      QImage img(qRound((w + 2 * gapX) * dpr), qRound((h + 2 * lift) * dpr), QImage::Format_ARGB32_Premultiplied);
       img.fill(Qt::transparent);
       {
         QPainter p(&img);
@@ -151,45 +153,43 @@ namespace stencil::gui {
         p.setPen(joiner ? pal.textMuted : capInk);
         p.drawText(r.adjusted(0, 0, 0, joiner ? 0 : -1), Qt::AlignCenter, label);
       }
-      QByteArray png;
-      QBuffer buf(&png);
-      buf.open(QIODevice::WriteOnly);
-      img.save(&buf, "PNG");
-      // The alt text is the key itself. vertical-align: middle, else words hang off the cap's bottom.
-      const QString html = QStringLiteral("<img alt=\"%1\" class=\"%2\" width=\"%3\" height=\"%4\" "
-                                          "style=\"vertical-align: middle;\" "
-                                          "src=\"data:image/png;base64,%5\">")
-                               .arg(label.toHtmlEscaped())
-                               .arg(QLatin1String(joiner ? JOINER_CLASS : KEYCAP_CLASS))
-                               .arg(qRound(w + 2 * gapX))
-                               .arg(qRound(h))
-                               .arg(QString::fromLatin1(png.toBase64()));
-      return keycaps().insert(key, html);
+      return {img, QSize(qRound(w + 2 * gapX), qRound(h + 2 * lift))};
     }
 
-  }  // namespace
+    // PAINTED as an <img> data URI: Qt rich text gives a span only a background. lift: px the cap rides over the words' middle.
+    QString capHtml(const QString& label, const Palette& pal, bool joiner = false, qreal scale = 1.0, int lift = 0) {
+      const QString key = label + (joiner ? "|+|" : "|k|") + capFont(joiner, scale).toString() + '|' +
+                          QString::number(capDpr()) + '|' + QString::number(scale) + '|' + QString::number(lift) + '|' +
+                          QString::number(support::skinFace()) + '|' +
+                          pal.bgContainer.name(QColor::HexArgb) +   // a transparent face is a face
+                          pal.borderMain.name() + pal.textKey.name() + pal.textMuted.name() +
+                          pal.textMain.name();
+      if (const QString* hit = keycaps().find(key)) return *hit;
+      const auto [img, size] = capImage(label, pal, joiner, scale, lift);
+      return keycaps().insert(key, inlineImgHtml(img, size, label, joiner ? JOINER_CLASS : KEYCAP_CLASS));
+    }
 
-  namespace tipdetail {
-
-    int keycapCacheSize() { return keycaps().size(); }
-
-    QString keysHtml(const QString& combo, const Palette& pal, bool mac, qreal scale) {
+    QStringList capLabels(const QString& combo, bool mac) {
       const QString s = combo.trimmed();
-      const QString plus = capHtml("+", pal, true, scale);
       static const QRegularExpression lead("^[⌃⌥⇧⌘]+");
       const auto m = lead.match(s);
       QStringList caps;
       if (m.hasMatch()) {
-        const QString run = m.captured(0);
-        for (const QChar c : run) caps << capHtml(QString(c), pal, false, scale);
-        const QString rest = s.mid(run.size());
-        if (!rest.isEmpty()) caps << capHtml(rest, pal, false, scale);
-        // Apple prints ⇧⌘S with no joiner, but a run of bare glyphs reads as one symbol.
-        return caps.join(plus);
+        for (const QChar c : m.captured(0)) caps << QString(c);
+        if (const QString rest = s.mid(m.capturedLength()); !rest.isEmpty()) caps << rest;
+        return caps;
       }
       for (const QString& part : s.split('+'))
-        if (!part.isEmpty()) caps << capHtml(macGlyphFor(part, mac), pal, false, scale);
-      return caps.join(plus);
+        if (!part.isEmpty()) caps << macGlyphFor(part, mac);
+      return caps;
+    }
+
+    int keycapCacheSize() { return keycaps().size(); }
+
+    QString keysHtml(const QString& combo, const Palette& pal, bool mac, qreal scale, int lift) {
+      QStringList caps;
+      for (const QString& label : capLabels(combo, mac)) caps << capHtml(label, pal, false, scale, lift);
+      return caps.join(capHtml("+", pal, true, scale, lift));
     }
 
     // Combos with "+" (or Apple glyphs) always count; a lone "Shift"/"Enter" only in a key

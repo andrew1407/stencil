@@ -1,6 +1,6 @@
 import { isTypingInFocus } from '../../utils.js';
 import { fillAccentMenu, markSelected } from '../accent/picker.js';
-import { createModalOpenGesture } from '../tip/popover.js';
+import { closeOnScrollAway, createModalOpenGesture } from '../tip/popover.js';
 import { motionMs, motionReduced } from '../motion/motionPrefs.js';
 import { SURFACE_MENU_IN_MS, SURFACE_MENU_OUT_MS } from '../motion/surface/motion.js';
 import { surfaceIn, surfaceOut } from '../motion/surface/surfaces.js';
@@ -76,10 +76,11 @@ export function wireLogoAccentMenu(logo, wrap, app) {
     attachMenuScrollbar(menu);
     dustMenu(true);
     // Same refs, so a reopen can't double-register.
-    document.addEventListener('pointerdown', onDocDown, true);
-    document.addEventListener('keydown', onMenuKey);
+    listen('addEventListener');
     offAccentMoved = subscribe(EVENTS.accentChanged, onAccentMoved);
   };
+  const scrollWatch = closeOnScrollAway(() => wrap, (t) => !!menu?.contains(t), () => closeMenu());   // its own rows scroll
+  const listen = (f) => { document[f]('pointerdown', onDocDown, true); document[f]('keydown', onMenuKey); scrollWatch(f === 'addEventListener'); };
   const closeMenu = () => {
     if (!menu || menu.hidden || menu.classList.contains('dd-closing')) return;
     // Reverts to the committed accent and drops the row's latched hover (picker.js).
@@ -88,8 +89,7 @@ export function wireLogoAccentMenu(logo, wrap, app) {
     menuKind = null;
     // A leaked popover mode would let a later Alt glide "close" a menu already gone.
     g.notifyClosed();
-    document.removeEventListener('pointerdown', onDocDown, true);
-    document.removeEventListener('keydown', onMenuKey);
+    listen('removeEventListener');
     offAccentMoved?.();
     offAccentMoved = null;
     menuCloseDone = (e) => {

@@ -1,4 +1,4 @@
-import { motionMode, motionMs, motionReduced, neonMotion } from '../motionPrefs.js';
+import { motionMode, motionMs, prefersReducedMotion } from '../motionPrefs.js';
 import { NEON_SWAP_KEYFRAMES, NEON_SWAP_MS, mountNeonSwap, neonSwapKeyframes, neonSwapSide } from '../genie/neonSwap.js';
 import { SWAP_GENIE_MS, WIPE_CLIP_FROM, WIPE_CLIP_TO, swapGenieKeyframes } from './themeSwapShape.js';
 import { spawnSwapDust, swapDustPaint } from '../dust/swapDust.js';
@@ -22,8 +22,7 @@ const writeSheet = (key, text) => {
   sheets[key].textContent = text;
   return true;
 };
-const writeShape = (root, px, fromTop) => {
-  const mode = motionMode();
+const writeShape = (root, px, fromTop, mode) => {
   const neon = mode === 'neon' && !!px && writeSheet('neon', neonSwapKeyframes(NEON_SWAP_KEYFRAMES, neonSwapSide(px.w, px.h)));
   root.classList?.toggle?.(SWAP_NEON_CLASS, neon);
   if (neon) root.style.setProperty('--swap-ms', `${motionMs(NEON_SWAP_MS)}ms`);
@@ -36,8 +35,7 @@ const writeShape = (root, px, fromTop) => {
   if (pour) root.style.setProperty('--swap-ms', `${motionMs(SWAP_GENIE_MS)}ms`);
 };
 // Every open window's own reveal (themeSwapWindows.js), named before the old state is captured.
-const nameWindows = (page, fromTop) => {
-  const mode = motionMode();
+const nameWindows = (page, fromTop, mode) => {
   const ms = mode === 'neon' ? NEON_SWAP_MS : mode === 'slide' ? SWAP_GENIE_MS : THEME_SWAP_MS;
   const wins = nameSwapWindows(page, mode, motionMs(ms), SWAP_EASE_CSS, undefined, undefined, fromTop);
   writeSheet('windows', wins.css);
@@ -49,11 +47,13 @@ let updating = 0;
 const within = (apply) => { updating++; try { apply(); } finally { updating--; } };
 
 // `fromTop`: an accent change, which Sliding pours down from the top; a theme change pours out of its control.
-export function themeSwap(apply, origin = null, { fromTop = false } = {}) {
+// `mode`: the motion the flood plays, when `apply` changes it (a skin's look): the one it lands on, not the one it leaves.
+export function themeSwap(apply, origin = null, { fromTop = false, mode: landing = null } = {}) {
   if (typeof document === 'undefined' || updating) { apply(); return; }
   if (cliModeOn()) { apply(); return; }   // the CLI stage runs the Zig wipe itself; no flood, no dust
   const root = document.documentElement;
-  const reduced = motionReduced();
+  const mode = landing ?? motionMode();
+  const reduced = mode === 'none' || prefersReducedMotion();
 
   if (reduced || typeof document.startViewTransition !== 'function') {
 // No snapshot to wipe: one beat of colour transition. A document without a classList is
@@ -88,20 +88,20 @@ export function themeSwap(apply, origin = null, { fromTop = false } = {}) {
       root.style.setProperty('--swap-clip-from', from);
       root.style.setProperty('--swap-clip-to', swapEdgePolygon(last.x, last.y, last.w, last.h, 1));
     }
-    writeShape(root, last, fromTop);
+    writeShape(root, last, fromTop, mode);
   };
   write(at());
 // Raised BEFORE startViewTransition: the browser drops :hover as the transition starts,
 // and hover-latches (ui/toolbar/toolbar.js logo) tell that synthetic leave from a real one by this.
   root.classList.add(THEME_INSTANT_CLASS);
-  const wins = nameWindows(last, fromTop);
+  const wins = nameWindows(last, fromTop, mode);
   let t, light = null;
   // A skipped or failed transition never runs `ready`: the light goes with the transition either way.
   const settle = () => { root.classList.remove(THEME_INSTANT_CLASS); wins.release(); light?.stop(); };
   try {
 // The re-ask rides inside the update callback: after the palette is written, before capture; Neon's light
 // joins the new state only, as a layer of its own.
-    t = document.startViewTransition(() => { within(apply); write(at()); if (neonMotion()) light = mountNeonSwap(wins.boxes, last); });
+    t = document.startViewTransition(() => { within(apply); write(at()); if (mode === 'neon') light = mountNeonSwap(wins.boxes, last); });
   } catch {
     settle(); within(apply); return;   // a sync throw never ran the callback — the write still must happen
   }

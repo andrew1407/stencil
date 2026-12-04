@@ -3,6 +3,9 @@
 #include "iconInline.hpp"
 #include "iconSet.hpp"
 #include "../../support/theme/themeTokens.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
+#include "../../support/vice/inks.hpp"
+#include "skinPrefs.hpp"
 #include <QKeyEvent>
 #include <QLayout>
 #include <QStyle>
@@ -128,10 +131,15 @@ namespace stencil::gui {
     msg->setTextAlignment(Qt::AlignCenter);
     QFont f = msg->font();
     f.setItalic(true);
+    if (support::isVice()) {   // vice ground.css .empty-message: heavy pink lower case
+      f.setFamilies({QStringLiteral("Arial Black"), QStringLiteral("Arial")});
+      f.setCapitalization(QFont::AllLowercase);
+    }
     msg->setFont(f);
     // PlaceholderText is the role theme.cpp maps to --text-muted; Disabled/WindowText is invisible
     // in the dark theme.
-    msg->setForeground(palette().color(QPalette::PlaceholderText));
+    msg->setForeground(support::isVice() ? QBrush(support::viceTokensNow().pink)
+                                         : QBrush(palette().color(QPalette::PlaceholderText)));
     return msg;
   }
 

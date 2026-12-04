@@ -15,7 +15,7 @@ export async function confirmCloseProject(app, { closeAnchor = null, ask = true 
   }
   const name = app.storage.store.getMeta(id)?.name;
   const yes = !ask || await app.confirm(closeProjectMessage(name),
-    { title: 'Close project?', confirmLabel: 'Close', confirmIcon: 'x', cancelLabel: 'Cancel', closeAnchor });
+    { title: 'Close project?', confirmLabel: 'Close', cancelLabel: 'Cancel', closeAnchor });
   // Another project opened while the question was up: that one was not asked about.
   if (!yes || app.activeProjectId !== id) return false;
   app.closeProject(id);

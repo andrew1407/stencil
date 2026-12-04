@@ -122,7 +122,7 @@ const growFx = (el, { dir, ms }) => {
   return off;
 };
 // Neon traces the group's rim in light and wipes it in behind (revealNeon.js) where Sliding would slide it.
-const neonFx = (el, { dir, ms, r, from }) => { neonReveal(el, dir === 'in', { ms, r, live: true, from }); return () => {}; };
+const neonFx = (el, { dir, ms, r, from, whole }) => { neonReveal(el, dir === 'in', { ms, r, live: !whole, whole, from }); return () => {}; };
 const MODE_FX = Object.freeze({ slide: slideFx, transition: growFx });
 const modeFx = (el, fx) => (neonMotion() ? neonFx : MODE_FX[motionFlow()] ?? noFx)(el, fx);
 // A group Neon leads out of its opener, whose width rides the light's own eases (revealNeon.js).
@@ -169,8 +169,9 @@ export const whenRevealsLand = (fn, inside = null) => {
 
 // `dust: false` slides the slot without a cloud (desktop twin: revealControls' `dust`); `ms` overrides the slot's
 // clock so a group can land with something else. In `slide` the slot alone is the flight; only motionReduced() skips it.
+// `whole`: Neon frames a badge's whole box, clear of its text, rather than its sliding slot.
 export function revealControls(el, show, display = 'inline-flex',
-                               { vertical: axis = null, dust = true, ms = 0, from = null } = {}) {
+                               { vertical: axis = null, dust = true, ms = 0, from = null, whole = false } = {}) {
   const inMs = ms || REVEAL_GROUP_IN_MS;
   const outMs = ms || REVEAL_GROUP_OUT_MS;
   if (!el?.style) return false;
@@ -195,7 +196,7 @@ export function revealControls(el, show, display = 'inline-flex',
       // Read at the end of this pass, before any paint: the rest of the toolbar it re-wraps updates after this group.
       const row = vertical ? null : wrapRow(el), holdMs = motionMs(inMs + 40) + 50;
       if (row) queueMicrotask(() => holdRow(row, settledRowHeight(row), holdMs));
-      if (!isDusted) modeFx(el, { dir: 'in', vertical, ms: inMs, r, from });
+      if (!isDusted) modeFx(el, { dir: 'in', vertical, ms: inMs, r, from, whole });
       slideRevealSize(el, sizeProp, '0px', `${size}px`, inMs,
         { defer: true, slack: 40, ease: ledByNeon(from, isDusted) ? NEON_GROW_EASE : REVEAL_EASE_IN });
     }
@@ -207,7 +208,7 @@ export function revealControls(el, show, display = 'inline-flex',
   const isDusted = dust && markOut(el, { ms: outMs, painter: groupPainter(el), veil: MARK_LEAVING_CLASS });
   const wasPlayed = isDusted || !motionReduced();
   if (size && wasPlayed) {
-    const off = isDusted ? () => {} : modeFx(el, { dir: 'out', vertical, ms: outMs, r, from });
+    const off = isDusted ? () => {} : modeFx(el, { dir: 'out', vertical, ms: outMs, r, from, whole });
     leaving.add(el);
     slideRevealSize(el, sizeProp, `${size}px`, '0px', outMs,
       { ease: ledByNeon(from, isDusted) ? NEON_FOLD_EASE : REVEAL_EASE_OUT,

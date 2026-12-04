@@ -17,7 +17,9 @@ export function defaultCtx() {
   return { repoRoot, homeDir: os.homedir(), allowedOrigins: LOCAL_ORIGINS, exists: fs.existsSync };
 }
 
-export function decide(payload, ctx = defaultCtx()) {
+export function decide(payload, given = defaultCtx()) {
+  // A relative path in a command is read from where the shell stands: the hook payload's cwd, when it names one.
+  const ctx = payload && typeof payload.cwd === 'string' && payload.cwd.startsWith('/') ? { ...given, startDir: payload.cwd } : given;
   const tool = payload && payload.tool_name;
   const input = (payload && payload.tool_input) || {};
   switch (tool) {

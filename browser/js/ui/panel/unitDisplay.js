@@ -6,17 +6,16 @@ import { getPageDimensions, pixelToPageCoords } from '../../core/parse/pageMetri
 // The two view writers split out of DrawingApp: the live cursor readout under the canvas,
 // and the unit relabelling across the toolbar + coord table. Model values never change here.
 
+// What the read-out says with a picture open and the pointer off it (desktop MainWindowZoom.cpp updateStatusIdle).
+export const POINTER_OUTSIDE = 'Pointer outside the image — move over it to read its coordinates';
+
 // Mirrors the desktop status bar (MainWindow.cpp onHovered): ALWAYS Pixel + Page (cm) regardless
 // of the tooltip's per-row toggles, plus To edge (cm). No args / no image → idle hint.
 export const updateCoordStatus = (app, x, y) => {
   const el = app.coordStatus ??= document.getElementById('coord-status');
   if (!el) return;
-  if (!app.image || x === undefined) {
-    // Empty either way: this bar reads out the cursor, and off-canvas / imageless there is
-    // nothing to read (desktop parity — app/view/MainWindowZoom.cpp updateStatusIdle).
-    el.textContent = '';
-    return;
-  }
+  if (!app.image) { el.textContent = ''; return; }   // folded with no picture (layout/canvas/frame.css)
+  if (x === undefined) { el.textContent = POINTER_OUTSIDE; return; }
   const page = pixelToPageCoords(app, x, y);
   const ps = getPageDimensions(app);
   const lbl = unitLabel(app.unit);

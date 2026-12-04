@@ -50,7 +50,7 @@ const makeBox = (natural) => {
 
 const rig = (natural, rows) => {
   const box = makeBox(natural);
-  const scroller = { children: rows };
+  const scroller = { children: rows, style: { removeProperty(k) { delete this[k === 'overflow-y' ? 'overflowY' : k]; } } };
   const stop = easeBoxHeight(box, scroller);
   return { box, scroller, stop };
 };
@@ -117,15 +117,17 @@ test('a later change eases from the height last shown to the box\'s own natural 
   stop();
 });
 
-test('the inline height is handed back once the flight lands', async () => {
-  const { box, stop } = rig(300, [makeRow()]);
+test('the inline height is handed back once the flight lands, and the scroller its bar', async () => {
+  const { box, scroller, stop } = rig(300, [makeRow()]);
   observer.cb();
   box.natural = 460;
   observer.cb();
+  assert.strictEqual(scroller.style.overflowY, 'hidden', 'the rows outgrow the easing box: no bar flashes');
   box.flights[0].settle();
   await box.flights[0].finished;
   await null;
   assert.strictEqual(box.style.height, '', 'the layout owns the height again');
+  assert.strictEqual(scroller.style.overflowY, undefined, 'and the scroller scrolls as its CSS says');
   stop();
 });
 

@@ -50,6 +50,8 @@ export function wireLogoAccent(logo) {
   let pending = null;
   const onDocDown = (e) => { if (!wrap.contains(e.target)) closeMenu(); };
   const onKey = (e) => { if (e.key === 'Escape') closeMenu(); };
+  const onPageScroll = (e) => { if (!menu.contains(e.target)) closeMenu(); };   // its own rows scroll
+  const listen = (f) => { document[f]('pointerdown', onDocDown, true); document[f]('keydown', onKey); window[f]('scroll', onPageScroll, true); };
   const openMenu = () => {
     if (pending) kind = pending;
     fill();
@@ -64,8 +66,7 @@ export function wireLogoAccent(logo) {
     attachMenuScrollbar(menu);   // measurable only once shown
     wrap.classList.add('logo-menu-open');   // lifts the badge's stacking context over the page
     if (!surfaceIn(menu, logoPoint)) menuIn(menu, wrap.getBoundingClientRect());   // Sliding: out of the logo
-    document.addEventListener('pointerdown', onDocDown, true);
-    document.addEventListener('keydown', onKey);
+    listen('addEventListener');
   };
   const closeMenu = () => {
     if (menu.hidden) return;
@@ -75,8 +76,7 @@ export function wireLogoAccent(logo) {
     if (!menuAway(menu, wrap.getBoundingClientRect())) surfaceOut(menu, centerOf(wrap));
     menu.hidden = true;
     wrap.classList.remove('logo-menu-open');
-    document.removeEventListener('pointerdown', onDocDown, true);
-    document.removeEventListener('keydown', onKey);
+    listen('removeEventListener');
   };
   // The mini-window machine (tip/popover.js), as the editor's logo menu: Alt+hover peeks,
   // Alt released over the list lingers until the pointer leaves it; a right-click is sticky.

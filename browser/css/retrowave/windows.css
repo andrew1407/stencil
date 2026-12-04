@@ -11,6 +11,8 @@
                 inset 0 0 calc(18px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(22% * var(--rw-on)), transparent),
                 var(--shadow) !important;
 }
+/* A notice on the panel's night reads in the ink: the accent's on-colour was written for the accent's own fill. */
+:root[data-skin="retrowave"] .notify-toast:is(.notify-ok, .notify-info) { color: var(--rw-ink); }
 :root[data-skin="retrowave"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) {
     border-top-color: color-mix(in srgb, var(--rw-b) calc(35% + 65% * var(--rw-on)), transparent) !important;
     background-image: linear-gradient(180deg, color-mix(in srgb, var(--rw-a) 12%, transparent), transparent 140px);
@@ -55,6 +57,8 @@
     background-image: repeating-linear-gradient(180deg, transparent 0 2px, color-mix(in srgb, var(--rw-a) 7%, transparent) 2px 3px);
     box-shadow: inset 0 0 calc(28px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 22%, transparent) !important;
 }
+/* The block caret (components/console/window.css) is the phosphor's ink, the letter under it the well's dark. */
+:root[data-skin="retrowave"] #console-overlay .console-modal { --console-caret-ink: var(--rw-ink); --console-caret-under: var(--rw-deep); }
 :root[data-skin="retrowave"] #console-overlay .console-out {
     color: var(--rw-ink);
     text-shadow: 0 0 calc(5px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 55%, transparent);
@@ -70,11 +74,8 @@
 }
 :root[data-skin="retrowave"] #console-overlay .console-prompt-row .console-input:is(*, :hover, :focus, :focus-visible) {
     border: 0; outline: none; background: transparent; box-shadow: none !important;
-    color: var(--rw-ink); caret-color: var(--rw-ink); caret-shape: block;
+    color: var(--rw-ink);
     text-shadow: 0 0 calc(5px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 55%, transparent);
-}
-:root[data-skin="retrowave"] #console-overlay .console-prompt-row .console-input:placeholder-shown {
-    caret-shape: bar;   /* Chrome draws an empty field's block caret as a half-moon over the hint (user report) */
 }
 :root[data-skin="retrowave"] #console-overlay .console-prompt-row .console-input[data-word="cmd"] { color: var(--rw-d); }
 :root[data-skin="retrowave"] #console-overlay .console-prompt-row .console-input[data-word="secret"] { color: var(--console-gold); }

@@ -68,13 +68,14 @@ export function playGenie(shot, win, target, { opening, ms, zIndex = 100005, don
   const canvas = doc.createElement('canvas');
   // A painter's light (Neon) at 2× at most, as every light canvas (neonLight.js): past it a 3× screen fills 2.25× the pixels.
   const dpr = painter ? Math.min(globalThis.devicePixelRatio || 1, 2) : globalThis.devicePixelRatio || 1;
-  // Only as big as the flight (inside the viewport): a page-sized canvas cleared and composited on
-  // every frame is what made a large window's flight stutter.
-  const vw = globalThis.innerWidth, vh = globalThis.innerHeight;
-  const left = Math.max(0, Math.floor(Math.min(win.left, icon.left) - pad));
-  const top = Math.max(0, Math.floor(Math.min(win.top, icon.top) - pad));
-  const right = Math.min(vw, Math.ceil(Math.max(win.left + win.width, icon.left + icon.width) + pad));
-  const bottom = Math.min(vh, Math.ceil(Math.max(win.top + win.height, icon.top + icon.height) + pad));
+  // Only as big as the flight inside the viewport: a page-sized canvas cleared and composited every frame stutters.
+  // A followed box no `clip` holds may scroll in from past the edge: its room is one viewport more each way.
+  const vw = globalThis.innerWidth, vh = globalThis.innerHeight, roomy = !!follow && !clip;
+  const minX = roomy ? -vw : 0, minY = roomy ? -vh : 0, maxX = roomy ? 2 * vw : vw, maxY = roomy ? 2 * vh : vh;
+  const left = Math.max(minX, Math.floor(Math.min(win.left, icon.left) - pad));
+  const top = Math.max(minY, Math.floor(Math.min(win.top, icon.top) - pad));
+  const right = Math.min(maxX, Math.ceil(Math.max(win.left + win.width, icon.left + icon.width) + pad));
+  const bottom = Math.min(maxY, Math.ceil(Math.max(win.top + win.height, icon.top + icon.height) + pad));
   const w = Math.max(1, right - left), h = Math.max(1, bottom - top);
   canvas.className = GENIE_CANVAS_CLASS;
   canvas.setAttribute('aria-hidden', 'true');

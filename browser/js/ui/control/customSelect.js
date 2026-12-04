@@ -82,7 +82,7 @@ const openMenu = (st) => {
   buildOptions(st);
   st.sync();
   // Placed in viewport space: `.controls` clips its overflow.
-  showMenu(menu, trigger);
+  showMenu(menu, trigger, { dismiss: () => closeMenu(st) });
   attachMenuScrollbar(menu);   // only a list too tall for its cap draws a thumb
   if (st.searchInput) st.searchInput.focus();
   trigger.setAttribute('aria-expanded', 'true');

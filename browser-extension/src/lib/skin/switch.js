@@ -13,6 +13,7 @@ const SWITCHES = Object.freeze({
   webcore: (win) => win.StencilSkin,
   aqua: (win) => win.StencilSkin?.aqua,
   retrowave: (win) => win.StencilSkin?.retrowave,
+  vice: (win) => win.StencilSkin?.vice,
 });
 
 // True for a skin this page has a switch for.

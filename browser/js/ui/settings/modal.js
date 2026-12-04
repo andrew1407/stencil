@@ -6,6 +6,8 @@ import { keysHtml } from '../tip/content.js';
 import { aboutFooterHtml, wireAboutFooter } from '../about/footer.js';
 import { markIn } from '../motion/surface/marks.js';
 import HOTKEY_DEFS from '../../../../common/config/hotkeysConfig.json' with { type: 'json' };
+// Nothing Reset All would change: every shortcut is its platform's default (Visuals ▸ Reset All's rule).
+export const hotkeysAtDefaults = (keys = hotkeys) => HOTKEY_DEFS.every((d) => keys.get(d.id) === keys.getDefault(d.id));
 // ── Component: settings modal (hotkey editor) ───────────────────
 export class StencilSettingsModal extends StencilElement {
   static inner() {
@@ -108,6 +110,7 @@ export class StencilSettingsModal extends StencilElement {
           rebuild(before === hotkeys.get(btn.dataset.id) ? [] : [btn.dataset.id]);
         });
       });
+      resetAll.disabled = hotkeysAtDefaults();
       applyFilter(); // keep the active search applied after every rebuild
       // Past the mark budget the rest simply appear: one gesture, not thirty clouds.
       formed.slice(0, 8).forEach(id => {
@@ -175,7 +178,6 @@ export class StencilSettingsModal extends StencilElement {
       notify('Hotkeys reset to defaults', 'ok');
     });
 
-    // Reflect current bindings in context-menu hints on startup
     hotkeys.updateCtxHints();
   }
 }

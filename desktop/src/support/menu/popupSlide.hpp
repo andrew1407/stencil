@@ -23,6 +23,13 @@ namespace stencil::support {
   inline constexpr double POPUP_SLIDE_SCALE = 0.05;   // a speck at the origin: Transition grows it all the way
   inline constexpr int POPUP_SLIDE_LIFT = 6;         // px the start frame sits above its end
   inline constexpr double POPUP_SLIDE_FADE_AT = 0.08;   // share of the run by which it is opaque: seen small
+  // A QRect in the popup's own coordinates: the box it paints inside a wider window (a tip's room for its shadow or
+  // light). The pour photographs and flies that box alone, so its light is the box's size (browser #tooltip).
+  inline constexpr const char* PAINTED_BOX_PROPERTY = "stencilPaintedBox";
+  // The GLOBAL frame a pour of `widget` standing at `at` flies: its painted box, else `at` whole.
+  inline QRect pourFrame(const QRect& paintedBox, const QRect& at) {
+    return paintedBox.isValid() ? paintedBox.translated(at.topLeft()) : at;
+  }
 
   // The first frame: `target` scaled to POPUP_SLIDE_SCALE around the origin clamped into it — its top edge for
   // a list below the combo, its bottom edge for one above — kept at the same fractional spot.

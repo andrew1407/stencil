@@ -67,6 +67,16 @@
       "test": "browser-extension/tests/dataParity.test.js"
     },
     {
+      "from": "common/config/vice.json",
+      "to": "browser-extension/src/lib/vice/vice.json",
+      "test": "browser-extension/tests/dataParity.test.js"
+    },
+    {
+      "from": "common/config/iconsVice.json",
+      "to": "browser-extension/src/lib/vice/iconsVice.json",
+      "test": "browser-extension/tests/dataParity.test.js"
+    },
+    {
       "from": "common/icons/favicon.svg",
       "to": "vscode-extension/icons/stencil.svg",
       "test": "browser/tests/config/svgArt.test.js"
@@ -569,6 +579,8 @@
       "to": "browser-extension/src/lib/tip/popover.js",
       "names": [
         "popoverPosition",
+        "restingRect",
+        "anchorMoved",
         "DOUBLE_CLICK_MS",
         "LONG_PRESS_MS",
         "PRESS_SLOP_PX",
@@ -706,6 +718,37 @@
       "names": [
         "retrowaveLogoArt",
         "retrowaveFavicon"
+      ]
+    },
+    {
+      "name": "viceIcons",
+      "from": "browser/js/ui/vice/icons.js",
+      "to": "browser-extension/src/lib/vice/rules.js",
+      "names": [
+        "ROUND",
+        "sheen",
+        "fillRule",
+        "outlines",
+        "tubeShine",
+        "bodies",
+        "viceIconArt"
+      ]
+    },
+    {
+      "name": "viceRound",
+      "from": "browser/js/ui/skin/rules.js",
+      "to": "browser-extension/src/lib/vice/rules.js",
+      "names": [
+        "round2"
+      ]
+    },
+    {
+      "name": "viceLogo",
+      "from": "browser/js/ui/vice/logo.js",
+      "to": "browser-extension/src/lib/vice/rules.js",
+      "names": [
+        "viceLogoArt",
+        "viceFavicon"
       ]
     },
     {

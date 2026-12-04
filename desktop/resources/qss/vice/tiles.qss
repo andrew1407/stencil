@@ -1,0 +1,70 @@
+      /* ── Tiles (browser css/vice/tiles.css): every button and selector a map-legend tile — a rounded deep-blue plate in
+         a black rim on its drop, under the pointer or chosen the slanted green bar. The plate and the bar are painted
+         under the control (vice/frames.cpp); the sheet keeps the geometry and the words: the legend's bold type in ink,
+         pink on the bar. ── */
+      QToolButton, QToolButton:pressed, QToolButton:checked, QToolButton:disabled, QToolButton:checked:disabled,
+      QToolButton[zoomFit="true"], QToolButton#controlsPill, QToolButton#controlsPill:pressed, QToolButton#drawFaceBtn,
+      QToolButton[nameAffordance="true"], QToolButton[nameAffordance="true"]:pressed, QToolButton[nameAffordance="true"][open="true"],
+      QToolButton[nameAffordance="true"]:disabled, QToolButton[chatAccent="true"], QToolButton[chatAccent="true"]:pressed,
+      QToolButton[chatAccent="true"]:disabled, QToolButton[toolFill="accent"], QToolButton[toolFill="accent"]:pressed,
+      QToolButton[toolFill="danger"], QToolButton[toolFill="danger"]:pressed, QToolButton[toolFill="accent"]:disabled,
+      QToolButton[toolFill="danger"]:disabled, QToolButton[drawToggle="idle"], QToolButton[drawToggle="idle"]:pressed,
+      QToolButton[drawToggle="on"], QToolButton[drawToggle="on"]:pressed, QToolButton[drawToggle="idle"]:disabled,
+      QToolButton[drawToggle="on"]:disabled, QToolButton[toolGhostBox="true"], QToolButton[toolGhostBox="true"]:pressed,
+      QToolButton[toolGhostBox="true"]:checked, QToolButton[toolGhostBox="true"]:disabled,
+      QToolButton[toolGhostBox="true"]:checked:disabled {
+        color: %VC_INK%; background: transparent; border: 2px solid transparent; border-radius: 9px;
+        font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; font-weight: bold; text-transform: lowercase;
+      }
+      QPushButton, QPushButton:pressed, QPushButton[accentCta="true"], QPushButton:disabled,
+      QPushButton[accentCta="true"]:disabled, QPushButton[successCta="true"], QPushButton[successCta="true"]:disabled,
+      QPushButton#dangerButton, QPushButton[dangerCta="true"], QPushButton#dangerButton:disabled,
+      QPushButton[dangerCta="true"]:disabled, QPushButton[primaryCta="true"], QPushButton[modalDangerGhost="true"],
+      QPushButton#chatSuggestChip, QPushButton#oiChooseBtn, QPushButton#cropAlbumBtn {
+        color: %VC_INK%; background: transparent; border: 2px solid transparent; border-radius: 9px;
+        font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; font-weight: bold; text-transform: lowercase;
+      }
+      /* Under the pointer, chosen, pressed or a primary: pink words on the green bar. */
+      QToolButton:hover, QToolButton:checked, QToolButton:pressed, QToolButton[drawToggle="on"], QPushButton:hover,
+      QPushButton:pressed, QPushButton[primaryCta="true"], QPushButton[accentCta="true"], QPushButton[successCta="true"] { color: %VC_PINK%; }
+      /* …the tiles the ink rule names by id too, which a bare state cannot outrank (tiles.css: pink !important). */
+      QToolButton#drawFaceBtn:hover, QToolButton#drawFaceBtn:pressed, QToolButton#drawFaceBtn:checked,
+      QToolButton#drawFaceBtn[drawToggle="on"], QToolButton#controlsPill:hover, QToolButton#controlsPill:pressed,
+      QToolButton#controlsPill:checked, QPushButton#chatSuggestChip:hover, QPushButton#oiChooseBtn:hover,
+      QPushButton#cropAlbumBtn:hover { color: %VC_PINK%; }
+      QPushButton[dismissCta="true"]:!hover:!pressed { color: %VC_INK%; }   /* a Cancel is the plain tile */
+      /* chat.css .chat-msg button: the configure tile a plain legend tile at rest, its words the transcript size. */
+      QPushButton#chatConfigureCta { font-size: 12px; font-weight: bold; }
+      QPushButton#chatConfigureCta:!hover:!pressed { color: %VC_INK%; }
+      QPushButton#dangerButton:hover, QPushButton[dangerCta="true"]:hover, QToolButton[toolFill="danger"]:hover { color: %VC_INK%; }
+      QToolButton:disabled, QPushButton:disabled, QPushButton[accentCta="true"]:disabled, QPushButton[successCta="true"]:disabled,
+      QPushButton#dangerButton:disabled, QPushButton[dangerCta="true"]:disabled, QToolButton[toolFill="accent"]:disabled,
+      QToolButton[toolFill="danger"]:disabled, QToolButton[drawToggle="idle"]:disabled { color: %VC_DEAD_INK%; }
+      /* A selector shows its value in the pink, as a pause menu's chosen setting; a dead one keeps its grey. */
+      QComboBox:!editable, QComboBox:!editable:disabled {
+        color: %VC_PINK%; background: transparent; border: 2px solid transparent; border-radius: 9px; padding: 5px 24px 5px 10px;
+        font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; font-weight: bold; text-transform: lowercase;
+      }
+      QComboBox:!editable:disabled { color: %VC_DEAD_INK%; }
+      QComboBox::drop-down { border: 0; background: transparent; width: 18px; }
+      /* windows.css: Close is a bare pink word that turns to the green bar under the pointer. */
+      QDialog QPushButton#modalClosePill, QPushButton#modalClosePill, QPushButton#modalClosePill:focus {
+        color: %VC_PINK%; background: transparent; border: 0; border-radius: 0; padding: 3px 10px; text-transform: none;
+      }
+      QPushButton#modalClosePill:hover { color: %VC_PINK%; background: transparent; border: 0; border-image: url(%VC_ROW_BAR%) 0 0 0 0 stretch stretch; }
+      /* Keywords: the well a field, each word a legend tile, its × a bare pink glyph that reddens under the pointer. */
+      QFrame[kwChip="true"] {
+        background: %VC_BLUE%; border: 2px solid %VC_BLACK%; border-radius: 9px; color: %VC_INK%;
+        font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; font-weight: bold; text-transform: lowercase;
+      }
+      QFrame[kwChip="true"] QLabel {
+        color: %VC_INK%; background: transparent; font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; font-weight: bold; font-size: 13px;
+      }
+      QPushButton[kwChipX="true"] { background: transparent; border: 0; color: %VC_PINK%; text-transform: none; }
+      QPushButton[kwChipX="true"]:hover { background: %VC_DANGER%; border: 0; border-radius: 4px; color: %VC_INK%; }
+      QToolButton#chatCardMore, QToolButton#chatCardMore:hover { padding: 0; border: 1px solid transparent; border-radius: 9px; }
+      /* The panel's chevron is a tile too (tiles.css #toggle-coord-panel), over dock.qss's id rule; its glyph centred on
+         the plate, which the drop lifts 2px off the button's foot. */
+      QToolButton#panelCollapseBtn, QToolButton#panelReopenBtn, QToolButton#panelCollapseBtn:hover, QToolButton#panelReopenBtn:hover {
+        background: transparent; border: 2px solid transparent; border-radius: 9px; padding: 0 0 2px 0;
+      }

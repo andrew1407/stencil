@@ -37,7 +37,7 @@ test('nothing plays without a page to paint on', () => {
 test('under Neon a group reveal and the name buttons\' hover play it', () => {
   const reveal = readFileSync(new URL('../../../js/ui/motion/control/revealControls.js', import.meta.url), 'utf8');
   assert.match(reveal, /neonMotion\(\) \? neonFx/, 'Neon picks its own light before Sliding\'s flow');
-  assert.match(reveal, /neonReveal\(el, dir === 'in', \{ ms, r, live: true, from \}\)/, 'a sliding group\'s rim follows its live box');
+  assert.match(reveal, /neonReveal\(el, dir === 'in', \{ ms, r, live: !whole, whole, from \}\)/, 'a sliding group\'s rim follows its live box, a badge\'s frames it whole');
   const mirrors = readFileSync(new URL('../../../js/ui/settings/settingMirrors.js', import.meta.url), 'utf8');
   assert.match(mirrors, /revealControls\(el\('formula-inputs'\), checked, 'inline-flex', \{ from: /, 'the formula inputs are led out of the f(x,y) pill');
   const name = readFileSync(new URL('../../../js/ui/bindings/controls/projectNameField.js', import.meta.url), 'utf8');

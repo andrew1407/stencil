@@ -27,10 +27,9 @@
         background: %RW_NIGHT%; border: 2px solid transparent; border-radius: 10px;
       }
       QScrollArea#canvasViewport[fsView="true"] { border: none; border-radius: 0px; }
-      QLabel#coordStatus {
-        background: %RW_DEEP%; border: 2px solid transparent; border-radius: 10px; color: %RW_INK%;
-      }
-      QWidget#dropHintBar { background: %RW_DEEP%; border: 2px solid transparent; border-radius: 10px; }
+      /* backdrop.css: the read-out wears the hint's box, the two sharing one slot under the canvas. */
+      QLabel#coordStatus, QWidget#dropHintBar { background: %RW_HINT%; border: 2px solid transparent; border-radius: 10px; }
+      QLabel#coordStatus { color: %RW_INK%; }
       QLabel#dropHintLabel { color: %RW_MUTED%; }
       /* backdrop.css .coordinates-panel: one night card in a tube (painted round the title and the card together), its
          tabs .coord-tab tiles inside it. */

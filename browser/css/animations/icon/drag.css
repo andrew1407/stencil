@@ -44,3 +44,5 @@ html[data-motion="none"] .icon-drag-ghost { animation: none; box-shadow: var(--g
 }
 /* The canvas frame's own ring on a server project (layout/canvas/frame.css) outranks the class alone. */
 .canvas-viewport.icon-drop-target { box-shadow: var(--drop-glow); }
+/* A checkbox's label glows for it, rounded as the controls are (a bare label is square). */
+label.icon-drop-target { border-radius: var(--drop-label-radius, 6px); }

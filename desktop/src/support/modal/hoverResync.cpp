@@ -106,6 +106,8 @@ namespace stencil::support {
     if (!top || !top->isVisible() || QApplication::activeModalWidget() ||
         QApplication::activePopupWidget() || QGuiApplication::overrideCursor())
       return;
+    // The control that opened the modal took the click's Enter, and the modal took the pointer before its Leave.
+    dropStaleHovers(top);
     QWindow* handle = top->windowHandle();
     const QPoint global = QCursor::pos();
     QWidget* under = QApplication::widgetAt(global);

@@ -105,8 +105,8 @@ namespace stencil::gui {
     int holdDrawDelay() const { return hold.delayMs; }
    signals:
     void hovered(double imageX, double imageY);  // image-space cursor position
-    // `immediate` is true only from refreshHoverForModifiers() — a modifier change updates at
-    // once (browser tooltip.js refresh()); a mouse move waits out MainWindow's reveal delay.
+    // `immediate` only from refreshHoverForModifiers() — a modifier change updates at once (browser
+    // tooltip.js refresh()) but a Ctrl/⌘ press, which, as a mouse move, waits out the reveal delay.
     void hoverDetail(double imageX, double imageY, const QPoint& globalPos,
                      Qt::KeyboardModifiers mods, bool immediate = false);
     void hoverLeft();  // cursor left the canvas -> hide tooltip
@@ -123,7 +123,7 @@ namespace stencil::gui {
     void drawingModeChanged(bool drawing);
     void drawModeChanged(DrawMode mode);  // line vs. rect
     void panBy(int dx, int dy, bool fast);          // drag pan, widget-space px
-    void fitRequested();                            // double-click fit
+    void fitRequested(bool eased = false);          // eased: a double-click, glided as Fit; else lands at once
     void zoomAtCursor(int dir, const QPoint& posInWidget, bool fast);
     void zoomByFactorAt(double factor, const QPoint& posInWidget);   // trackpad pinch, about the cursor
     void zoomToRect(const QRectF& imageRect);       // image-space rect
@@ -196,7 +196,7 @@ namespace stencil::gui {
     double closeGrabSize(const core::Line& line) const;
     bool updateHover(double imageX, double imageY);
     void applyHoverCursor(const core::Point& ip, Qt::KeyboardModifiers mods);
-    void refreshHoverForModifiers();
+    void refreshHoverForModifiers(bool immediate = true);
     void adjustThicknessAtCursor(double imageX, double imageY, int dir);
     void scheduleEditCommit();  // debounced commitHistory for wheel edits
     // Pivot: ≥2 selected → combined bbox centre; 1 → focused point, else that line's bbox centre.

@@ -13,6 +13,7 @@
 #include "hoverResync.hpp"
 #include "../../support/console/consolePace.hpp"
 #include "../../support/skinPrefs.hpp"
+#include "../../support/vice/inks.hpp"
 
 #include <QApplication>
 #include <QDialog>
@@ -32,7 +33,9 @@ namespace stencil::gui {
     };
     h.completions = [](const QString& prefix) { return support::consoleCompletions(prefix, false); };
     h.speed = [this] { return speed(); };
+    // vice windows.css: the boot screen's one pale violet for every line, the caret and the prompt; its blue ground.
     h.accent = [this] {   // retrowave's echo and section lines in its paler neon (windows.css --rw-d)
+      if (support::isVice()) return QColor(support::VC_C64_INK);
       const Palette p = themePalette(w.parts.theme.paintingDark(), w.settings.accentColor);
       if (p.neon.isValid()) return p.textKey;
       const QColor a = accentPrimary(w.settings.accentColor);
@@ -41,11 +44,19 @@ namespace stencil::gui {
     h.danger = [this] { return themePalette(w.parts.theme.paintingDark(), w.settings.accentColor).danger; };
     h.gold = [] { return cliGold(); };
     // The field's ink is the theme's text, the shell's light grey on its black field under webcore.
-    h.ink = [this] { return support::isWebcore() ? QColor(0xc0, 0xc0, 0xc0) : themePalette(w.parts.theme.paintingDark(), w.settings.accentColor).textMain; };
+    h.ink = [this] {
+      if (support::isVice()) return QColor(support::VC_C64_INK);
+      return support::isWebcore() ? QColor(0xc0, 0xc0, 0xc0) : themePalette(w.parts.theme.paintingDark(), w.settings.accentColor).textMain;
+    };
     // Retrowave's screen is all phosphor (windows.css .console-out): a muted line burns in ink too.
     h.muted = [this] {
+      if (support::isVice()) return QColor(support::VC_C64_INK);
       const Palette p = themePalette(w.parts.theme.paintingDark(), w.settings.accentColor);
       return support::isWebcore() ? QColor(0x80, 0x80, 0x80) : p.neon.isValid() ? p.textMain : p.textMuted;
+    };
+    h.screen = [this] {
+      if (support::isVice()) return QColor(support::VC_C64_SCREEN);
+      return support::isWebcore() ? QColor(Qt::black) : themePalette(w.parts.theme.paintingDark(), w.settings.accentColor).bgPage;
     };
     window = new ConsoleWindow(&w, std::move(h));
     QObject::connect(window.data(), &ConsoleWindow::closing, &w, [this] {

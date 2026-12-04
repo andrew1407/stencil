@@ -1,7 +1,9 @@
 #include "frames.hpp"
 #include "ground.hpp"
 #include "../skin/skinMetrics.hpp"
+#include "../skin/tileRole.hpp"
 #include "../modal/ModalBackdrop.hpp"
+#include "../drag/iconDrag.hpp"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -63,7 +65,7 @@ namespace stencil::support {
 
   RwState RetrowaveFrames::stateOf(const QWidget* w, RwKind kind) const {
     RwState s;
-    s.on = stepped(lamps->onOf(w));
+    s.on = w->property(DROP_TARGET_PROPERTY).toBool() ? 1.0 : stepped(lamps->onOf(w));
     s.disabled = !w->isEnabled();
     s.hover = w->underMouse() && !s.disabled;
     const QWidget* focus = QApplication::focusWidget();
@@ -71,13 +73,11 @@ namespace stencil::support {
     if (kind != RwKind::TILE) return s;
     if (rwNamed(w, {"controlsPill", "modalClosePill"}) || w->property("kwChip").toBool()) s.radius = std::min(16.0, w->height() / 2.0);
     if (w->property("kwChipX").toBool()) s.radius = w->height() / 2.0;
-    if (const auto* b = qobject_cast<const QAbstractButton*>(w)) s.active = b->isChecked() || b->isDown();
-    s.active = s.active || w->property("drawToggle").toString() == QLatin1String("on") || w->property("placementActive").toBool();
+    s.active = isTileChosen(w);
     // Only a primary burns brighter (tiles.css button.primary): the plain theme's accent-filled CTAs and toolbar openers
     // are plain tiles here, as tiles.css puts the browser's back (#settings-btn …).
     s.primary = w->property("primaryCta").toBool();
-    s.danger = w->property("dangerCta").toBool() || w->property("toolFill").toString() == QLatin1String("danger") ||
-               w->objectName() == QLatin1String("dangerButton");
+    s.danger = isTileDanger(w);
     return s;
   }
 

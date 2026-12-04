@@ -53,3 +53,19 @@ test('a redirect inside the cd itself, or a quoted `>`, is judged from the repo 
   assert.equal(at('cd /tmp/s > ../x.txt'), '/repo');
   assert.equal(bash('cd /tmp/s && echo "a > ../../x" > ok.txt'), 'allow');
 });
+
+const inDir = (command, cwd) => decide({ tool_name: 'Bash', tool_input: { command }, cwd }, ctx).decision;
+
+test('a relative write is read from the directory the shell stands in, not the repo root', () => {
+  assert.equal(inDir('cp /tmp/s/k ../browser/x.js', '/repo/desktop'), 'allow');
+  assert.equal(inDir('cp /tmp/s/k ../x.js', '/repo/desktop/build'), 'allow');
+  assert.equal(inDir('echo hi > notes.txt', '/home/user'), 'ask', 'a shell standing outside the repo writes outside it');
+});
+
+test('after a `;` cd, a write that lands inside from wherever the shell may be is allowed, else asked', () => {
+  // The user report: a `cd build;` then a copy up into the source tree, run from desktop/: inside from either place.
+  assert.equal(inDir('cd build; ./run; cp /tmp/s/k ../src/a.cpp', '/repo/desktop'), 'allow');
+  assert.equal(inDir('cd build; cp /tmp/s/k ../../../x.txt', '/repo/desktop'), 'ask');
+  assert.equal(inDir('cd /etc; cp /tmp/s/k hosts', '/repo/desktop'), 'ask', 'the cd may have run: /etc/hosts');
+  assert.equal(bash('cd /tmp/s; echo hi > ../x.txt'), 'ask', 'from the repo root it is still outside');
+});

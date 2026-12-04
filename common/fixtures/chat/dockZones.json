@@ -1,0 +1,22 @@
+{
+  "_comment": "Which dock zone a dragged chat arms: _schema.md. Walked by browser/tests/ui/chat/dockZoneCorpus.test.js and desktop/tests/app/drag/dockZoneRule.headless.cpp.",
+  "band": 72,
+  "area": { "w": 1000, "h": 800 },
+  "cases": [
+    { "name": "a window in the middle arms nothing", "window": { "x": 300, "y": 200, "w": 360, "h": 300 }, "cursor": { "x": 480, "y": 214 }, "zone": null },
+    { "name": "a window over the left band arms it, the cursor outside", "window": { "x": 40, "y": 200, "w": 360, "h": 300 }, "cursor": { "x": 220, "y": 214 }, "zone": "left" },
+    { "name": "a window over the top band arms it, the cursor outside", "window": { "x": 300, "y": 50, "w": 360, "h": 300 }, "cursor": { "x": 480, "y": 100 }, "zone": "top" },
+    { "name": "a window over the right band arms it", "window": { "x": 640, "y": 200, "w": 300, "h": 300 }, "cursor": { "x": 790, "y": 214 }, "zone": "right" },
+    { "name": "a window over the bottom band arms it", "window": { "x": 300, "y": 440, "w": 360, "h": 300 }, "cursor": { "x": 480, "y": 454 }, "zone": "bottom" },
+    { "name": "a band's inner edge touched counts", "window": { "x": 72, "y": 300, "w": 300, "h": 200 }, "cursor": { "x": 200, "y": 310 }, "zone": "left" },
+    { "name": "over left and bottom, the cursor nearer bottom", "window": { "x": 50, "y": 600, "w": 360, "h": 180 }, "cursor": { "x": 300, "y": 700 }, "zone": "bottom" },
+    { "name": "over left and bottom, the cursor nearer left", "window": { "x": 20, "y": 500, "w": 300, "h": 240 }, "cursor": { "x": 100, "y": 520 }, "zone": "left" },
+    { "name": "over three bands, the one the cursor is in", "window": { "x": 20, "y": 20, "w": 960, "h": 300 }, "cursor": { "x": 700, "y": 30 }, "zone": "top" },
+    { "name": "the cursor inside two bands: the nearer edge", "window": { "x": 700, "y": 10, "w": 290, "h": 300 }, "cursor": { "x": 990, "y": 40 }, "zone": "right" },
+    { "name": "the cursor in a band the window misses arms it, and wins", "window": { "x": 30, "y": 200, "w": 360, "h": 300 }, "cursor": { "x": 970, "y": 400 }, "zone": "right" },
+    { "name": "no window (an icon drag): the cursor's band", "window": null, "cursor": { "x": 30, "y": 400 }, "zone": "left" },
+    { "name": "no window, the cursor in the middle", "window": null, "cursor": { "x": 500, "y": 400 }, "zone": null },
+    { "name": "no window, a corner: the nearer edge", "window": null, "cursor": { "x": 60, "y": 770 }, "zone": "bottom" },
+    { "name": "no window, the cursor past the area", "window": null, "cursor": { "x": -5, "y": 400 }, "zone": null }
+  ]
+}

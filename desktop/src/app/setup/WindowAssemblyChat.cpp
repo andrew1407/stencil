@@ -113,28 +113,28 @@ namespace stencil::gui {
     // A tear-off mid-slide would carry the pinned min==max extent into the floating window.
     QObject::connect(w.chatDock, &QDockWidget::topLevelChanged, &w, [this](bool) { w.parts.dockChrome.stopChatAnim(); });
     // A deliberate layout choice adopts the current shape (browser chatPanel adoptLayout parity).
-    QObject::connect(w.chatDock, &ChatDock::dockRequested, &w,
-                     [this] { w.parts.dockChrome.setChatCompactPopover(false); });
     QObject::connect(w.chatDock, &QDockWidget::dockLocationChanged, &w,
                      [this](Qt::DockWidgetArea) { w.parts.dockChrome.setChatCompactPopover(false); });
     QObject::connect(w.chatDock, &ChatDock::titleDragStarted, &w,
                      [this] { w.parts.dockChrome.setChatCompactPopover(false); });
-    QObject::connect(w.chatDock, &ChatDock::dockRequested, &w,
-                     [this](Qt::DockWidgetArea area) { w.parts.dockChrome.dockChatTo(area); });
+    QObject::connect(w.chatDock, &ChatDock::dockRequested, &w, [this](Qt::DockWidgetArea area) {
+      w.parts.dockChrome.setChatCompactPopover(false);
+      w.parts.dockChrome.dockChatTo(area);
+    });
     QObject::connect(w.chatDock, &ChatDock::floatToggleRequested, &w, [this] { w.parts.dockChrome.toggleChatFloat(); });
-    // Edge drop bands for the whole title-bar drag; the release position decides (browser parity).
+    // Edge drop bands for the whole title-bar drag; the window's overlap at release decides (browser parity).
     QObject::connect(w.chatDock, &ChatDock::titleDragStarted, &w, [this] {
       w.parts.dockChrome.showChatDockZones([this] { return w.chatDock && w.chatDock->getDragActive(); });
     });
     QObject::connect(w.chatDock, &ChatDock::titleDragMoved, &w, [this](const QPoint& g) {
       if (w.overlays.dockZones && w.overlays.dockZones->isVisible())
-        static_cast<DockZonesOverlay*>(w.overlays.dockZones)->dragTo(g);
+        static_cast<DockZonesOverlay*>(w.overlays.dockZones)->dragTo(g, w.chatDock->frameGeometry());
     });
     QObject::connect(w.chatDock, &ChatDock::titleDragFinished, &w,
                      [this](const QPoint& g) {
       if (!w.overlays.dockZones || !w.overlays.dockZones->isVisible()) return;
       auto* zones = static_cast<DockZonesOverlay*>(w.overlays.dockZones);
-      const int z = zones->zoneAt(g);
+      const int z = zones->zoneFor(g, w.chatDock->frameGeometry());
       w.overlays.dockZones->hide();
       if (z < 0) return;  // released outside every band → stay floating
       w.parts.dockChrome.dockChatTo(DockZonesOverlay::area(z));

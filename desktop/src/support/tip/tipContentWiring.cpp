@@ -1,9 +1,12 @@
 // Keeping a control's tooltip composed as its enabled state or chord changes: the base text, the
 // chord it borrows from an action, and the reason it shows while grey. One event filter per control.
+// Also a combo's caps as one picture, and the inline <img> every painted cap is written as.
 #include "tipContentParts.hpp"
 #include <QAction>
+#include <QBuffer>
 #include <QEvent>
 #include <QKeySequence>
+#include <QPainter>
 #include <QPointer>
 #include <QRegularExpression>
 #include <QWidget>
@@ -106,8 +109,39 @@ namespace stencil::gui {
     if (w->property(PLAIN_TIP_PROPERTY).toString() == tip || w->toolTip() == tip) return;
     w->setToolTip(tip);
   }
-  QString comboKeycapsHtml(const QString& combo, const Palette& pal, bool mac, qreal scale) {
-    return keysHtml(combo, pal, mac, scale);
+  QString comboKeycapsHtml(const QString& combo, const Palette& pal, bool mac, qreal scale, int lift) {
+    return keysHtml(combo, pal, mac, scale, lift);
+  }
+
+  std::pair<QImage, QSize> comboKeycapsImage(const QString& combo, const Palette& pal, bool mac, qreal scale, int lift, qreal dpr) {
+    QList<std::pair<QImage, QSize>> parts;
+    for (const QString& label : tipdetail::capLabels(combo, mac)) {
+      if (!parts.isEmpty()) parts << tipdetail::capImage("+", pal, true, scale, lift);
+      parts << tipdetail::capImage(label, pal, false, scale, lift);
+    }
+    QSize all;
+    for (const auto& [img, at] : parts) all = QSize(all.width() + at.width(), std::max(all.height(), at.height()));
+    QImage out(qRound(all.width() * dpr), qRound(all.height() * dpr), QImage::Format_ARGB32_Premultiplied);
+    out.fill(Qt::transparent);
+    out.setDevicePixelRatio(dpr);
+    QPainter p(&out);
+    p.setRenderHint(QPainter::SmoothPixmapTransform);
+    int x = 0;
+    for (const auto& [img, at] : parts) {
+      p.drawImage(QRectF(x, (all.height() - at.height()) / 2.0, at.width(), at.height()), img);
+      x += at.width();
+    }
+    return {out, all};
+  }
+
+  QString inlineImgHtml(const QImage& img, const QSize& logical, const QString& alt, const char* cls) {
+    QByteArray png;
+    QBuffer buf(&png);
+    buf.open(QIODevice::WriteOnly);
+    img.save(&buf, "PNG");
+    return QStringLiteral("<img alt=\"%1\" class=\"%2\" width=\"%3\" height=\"%4\" style=\"vertical-align: middle;\" "
+                          "src=\"data:image/png;base64,%5\">")
+        .arg(alt.toHtmlEscaped(), QLatin1String(cls)).arg(logical.width()).arg(logical.height()).arg(QString::fromLatin1(png.toBase64()));
   }
 
 }  // namespace stencil::gui

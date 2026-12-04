@@ -21,8 +21,11 @@ namespace stencil::gui {
     void beginDrag(const QColor& accent, const QRect& targetRect,
                    std::function<bool()> stillDragging);
     void dragTo(const QPoint& globalPos);
-    // 0 left, 1 right, 2 top, 3 bottom; -1 none — OVERLAY coordinates. In a corner the NEAREST edge wins.
+    void dragTo(const QPoint& globalPos, const QRect& globalWindow);
+    // 0 left, 1 right, 2 top, 3 bottom; -1 none. By the cursor alone (an icon drag), or by every band the dragged
+    // window overlaps, nearest the cursor (dockZoneRule.hpp).
     int zoneAt(const QPoint& globalPos) const;
+    int zoneFor(const QPoint& globalPos, const QRect& globalWindow) const;
     static Qt::DockWidgetArea area(int zone);
 
    protected:
@@ -33,6 +36,7 @@ namespace stencil::gui {
    private:
     QRect zoneRect(int i) const;
     void drawChevron(QPainter& p, int i, const QRect& z, bool hot);
+    void light(int zone);
 
     QColor accent;
     // Qt has no backdrop filter, so the bands paint their own blurred copy (browser .chat-dock-zone backdrop-filter).

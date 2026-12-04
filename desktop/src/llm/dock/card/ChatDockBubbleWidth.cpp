@@ -2,6 +2,8 @@
 #include "ChatDock.hpp"
 #include "chatDockShared.hpp"
 #include "chatWidgets.hpp"
+#include "../../../support/skinPrefs.hpp"
+#include "../../../support/skin/SkinLookStrategy.hpp"
 
 #include <QFrame>
 #include <QLabel>
@@ -17,17 +19,18 @@ namespace stencil::gui {
 
   // A wrapped label CLIPS ITSELF without this pass, so both transcripts run it.
   void applyChatBubbleWidths(QWidget* transcript, QScrollArea* scroll) {
+    // cards.css max-width 88% of the transcript's content box; under vice the rim covers its padding, so the "⋯"
+    // beside a bubble needs that share (elsewhere the padded box, as the pins hold).
+    const QMargins pad = support::skinTraits().hasTranscriptRim && transcript && transcript->layout() ? transcript->layout()->contentsMargins() : QMargins();
+    const int avail = scroll && scroll->viewport() ? scroll->viewport()->width() - pad.left() - pad.right() : 0;
+    const int cap = qMax(120, static_cast<int>(avail * chatBubbleCapFraction(avail)));
     // The bubble cap minus the card's own padding.
-    const auto lwFor = [scroll](QFrame* card) {
-      const int avail = scroll && scroll->viewport() ? scroll->viewport()->width() : 0;
-      const int cap = qMax(120, static_cast<int>(avail * chatBubbleCapFraction(avail)));
+    const auto lwFor = [cap](QFrame* card) {
       const QMargins m = card && card->layout() ? card->layout()->contentsMargins() : QMargins();
       return qMax(80, cap - m.left() - m.right());
     };
-    const int avail = scroll && scroll->viewport() ? scroll->viewport()->width() : 0;
     // A viewport with no width yet cannot measure; the owner re-runs this once it has one.
     if (avail <= 0 || !transcript) return;
-    const int cap = qMax(120, static_cast<int>(avail * chatBubbleCapFraction(avail)));
     for (QFrame* card : transcript->findChildren<QFrame*>(QString(), Qt::FindDirectChildrenOnly)) {
       card->setMaximumWidth(cap);
       // Without heightForWidth the card keeps its full-width height and clips its own text.

@@ -55,3 +55,21 @@ test('each frame reads the followed box and the live clip before it writes eithe
   frames.shift()(100);
   assert.deepEqual(log, ['read follow', 'read clip', 'write transform', 'write clipPath']);
 });
+
+test('a followed flight with no clip keeps its picture a viewport past the edge; a clipped or unfollowed one is cut to the viewport', () => {
+  const shot = { width: 100, height: 100 };
+  const frame = { getBoundingClientRect: () => box(0, 700, 700, 300) };
+  const laid = (win, opts) => {
+    playGenie(shot, win, box(300, 690, 80, 2), { opening: true, ms: 500, ...opts });
+    const s = globalThis.document.body.children.at(-1).style;
+    return { left: parseFloat(s.left), top: parseFloat(s.top), right: parseFloat(s.left) + parseFloat(s.width), bottom: parseFloat(s.top) + parseFloat(s.height) };
+  };
+  frames.length = 0;
+  assert.ok(laid(box(10, 700, 680, 300), { follow: frame }).bottom >= 1000,
+    'the list opening below the fold scrolls its picture in whole (user report: it flew cut, then jumped)');
+  assert.equal(laid(box(10, 700, 680, 300), {}).bottom, 800);
+  // A picture zoomed far past the view (a project reopened at its saved zoom): never a canvas the picture's size.
+  const huge = box(-6000, -4000, 16000, 12000);
+  assert.deepEqual(laid(huge, { follow: frame, clip: box(0, 100, 1000, 600) }), { left: 0, top: 0, right: 1000, bottom: 800 });
+  assert.deepEqual(laid(huge, { follow: frame }), { left: -1000, top: -800, right: 2000, bottom: 1600 });
+});

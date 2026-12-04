@@ -94,6 +94,7 @@ namespace stencil::gui {
       c.setRed(qRound(rest.red() + (accent.red() - rest.red()) * hot));
       c.setGreen(qRound(rest.green() + (accent.green() - rest.green()) * hot));
       c.setBlue(qRound(rest.blue() + (accent.blue() - rest.blue()) * hot));
+      c.setAlpha(qRound(rest.alpha() + (accent.alpha() - rest.alpha()) * hot));   // a skin's grip may rest unseen
       if (support::isWebcore()) {   // browser webcore .chat-input-sizer: an etched 1px pair, lit 2px
         if (hot > 0.5 && support::skinAccent().isValid()) {
           p.fillRect(cx - w / 2, height() / 2 - 1, w, 2, support::skinAccent());

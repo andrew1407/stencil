@@ -7,6 +7,7 @@
 #include "menuIconColumn.hpp"
 #include "menuReveal.hpp"
 #include "MenuShimmer.hpp"
+#include "RemoteSession.hpp"
 #include "iconSet.hpp"
 #include "ThemePainter.hpp"
 #include "copyProjectMenu.hpp"
@@ -17,6 +18,12 @@
 namespace stencil::gui {
 
   namespace {
+    // browser #ctx-close-project, after Fullscreen: only while a project is open here, local or a server's.
+    void addCloseProjectAndRule(QMenu& menu, bool projectOpen, QAction* close) {
+      if (projectOpen) menu.addAction(close);
+      menu.addSeparator();
+    }
+
     // The shared actions wear the system's menu-bar ink on macOS (ThemePainter::retintMenuIconsForSystem);
     // this menu is drawn in the app's theme, so they take the app's ink while it is open.
     struct AppInkWhileOpen {
@@ -100,7 +107,7 @@ namespace stencil::gui {
                                   });
                                 });
     w.parts.view.addFullscreenKindRows(*subMenu(w.fs.active ? "minimize" : "maximize", QStringLiteral("Fullscreen")), subIcon);
-    menu.addSeparator();
+    addCloseProjectAndRule(menu, !w.projectHost.activeProjectId.isEmpty() || !w.remote.session->getLink().id.isEmpty(), w.acts.closeProject);
 
     // Assistant submenu, always — with no provider its status says so (adds NO separator). Live-input handling is
     // scoped to THIS child menu.

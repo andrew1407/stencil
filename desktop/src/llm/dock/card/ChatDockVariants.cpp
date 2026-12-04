@@ -7,6 +7,7 @@
 #include "../../../support/motionPrefs.hpp"   // support::isDustAllowed()
 #include "chatWidgets.hpp"
 #include "iconSet.hpp"
+#include "../../../support/sheets/pinnedSize.hpp"
 
 #include <QFileDialog>
 #include <QFrame>
@@ -25,7 +26,7 @@ namespace stencil::gui {
     void sizeResultButton(QToolButton* b, const QString& icon, const QColor& onAccent) {
       b->setProperty("chatAccent", true);
       b->setProperty(RESULT_ICON_PROPERTY, icon);
-      b->setFixedSize(RESULT_BUTTON, RESULT_BUTTON);
+      support::pinSize(b, QSize(RESULT_BUTTON, RESULT_BUTTON));
       b->setIconSize(QSize(RESULT_ICON, RESULT_ICON));
       b->setIcon(themedIcon(icon, onAccent, RESULT_ICON));
     }

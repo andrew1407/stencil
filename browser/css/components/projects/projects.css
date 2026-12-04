@@ -48,7 +48,8 @@
     .project-dropzones .pdz-label  { flex-direction: row; gap: 6px; font-size: 13px; }
 }
 /* No taller than the Close pill, so the ⋯'s arrival never moves the header. */
-.projects-drag-more { margin: 0 auto 0 10px; padding: 3px 9px; line-height: 1; }
+/* Its negative block margin keeps the header's height: a skin's taller tile (vice) moved the list as it came and went. */
+.projects-drag-more { margin: -8px auto -8px 10px; padding: 3px 9px; line-height: 1; }
 .projects-drag-more.is-open { background: var(--accent-2); }
 .project-select { flex: 0 0 auto; width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent); }
 .modal-search-bar { display: flex; align-items: center; gap: 8px; }

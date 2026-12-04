@@ -19,6 +19,8 @@ const { createProjectRowMenu } = await import('../../../../js/ui/projects/window
 const { createDragMenu, DRAG_MENU_SLACK_PX } = await import('../../../../js/ui/projects/list/dragMenu.js');
 const { SURFACE_FORMING_CLASS, SURFACE_LEAVING_CLASS } = await import('../../../../js/ui/motion.js');
 const { cloudAim, near } = await import('../../../helpers/dustRig.js');
+const { paintRecorder } = await import('../../../helpers/recordingCtx.js');
+const { REVEAL_GROUP_OUT_MS } = await import('../../../../js/ui/motion/control/revealControls.js');
 
 const box = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
 const at = (el, r) => { el.getBoundingClientRect = () => r; return el; };
@@ -168,4 +170,26 @@ test('the ⋯ and its menu come and go on the surface dust, all of it out of and
   r.menu.end();
   assert.ok(btn.classList.contains(SURFACE_LEAVING_CLASS), 'the ⋯ leaves as dust');
   assert.ok(near(cloudAim(btn.__dustHost), { x: 150, y: 35 }), 'into its own centre');
+});
+
+test('under Neon the ⋯ comes and goes in the header controls\' light, never popping in or out', async (t) => {
+  setMotionOverride({ mode: 'neon' });
+  const make = doc.createElement;
+  doc.createElement = (tag) => {
+    const el = make(tag);
+    if (tag === 'canvas') el.getContext = () => paintRecorder();
+    return el;
+  };
+  t.after(() => { doc.createElement = make; setMotionOverride({ mode: 'none' }); });
+  const lights = () => doc.body.children.filter((c) => c.className === 'reveal-neon');
+  const r = mount();
+  r.menu.begin(r.items);
+  const btn = r.header.children[1];
+  assert.equal(lights().length, 1, 'its rim is traced in light');
+  assert.equal(btn.style.maxWidth, '0px', 'and its slot slides open from nothing');
+  r.menu.end();
+  assert.equal(lights().length, 1, 'leaving, the light plays again');
+  assert.equal(r.header.children[1], btn, '…while it folds in place');
+  await new Promise((done) => setTimeout(done, REVEAL_GROUP_OUT_MS + 200));
+  assert.equal(r.header.children.length, 2, 'and once folded it is gone');
 });

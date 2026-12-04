@@ -98,6 +98,7 @@ namespace stencil::gui {
     // A "Copy ›" pick (a support::ShareItem): `text` is its name or stencil:// link, else the owner reads it.
     void clipboardRequested(const QString& id, const QString& serverUrl, int item, const QString& text);
     void closeProjectRequested();   // the open project was dropped on Close
+    void closeProjectAsked(const QRect& from);   // its row menu's "Close project": asks first, grown from `from` (GLOBAL)
     void blankRequested(const QRect& from);   // GLOBAL: the Blank image button, its dialog stacked over this one
 
    protected:
@@ -226,5 +227,4 @@ namespace stencil::gui {
     QString newName;
     QString selectedColor;
   };
-
 }

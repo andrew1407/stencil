@@ -1,0 +1,81 @@
+      /* ── Windows (browser css/vice/windows.css): a speckled grey card under a deep veil in a black rim oblique on all
+         four sides (painted), its title big heavy pink over a dark ghost; every menu, list and pop-up the map legend's
+         slate in a black rim, its rows heavy pink with the slanted green bar under the pointer. ── */
+      QDialog { background: url(%VC_WINDOW_IMG%); color: %VC_INK%; }
+      QWidget#modalShell { background: url(%VC_WINDOW_IMG%); border: 0; border-radius: 0; }
+      QWidget#modalHeader { background: transparent; border-bottom: 2px solid %VC_BLACK%; }
+      QLabel#modalTitle { color: %VC_PINK%; font-family: "Arial Black", "Arial Bold", Impact, sans-serif; font-size: 18px; text-transform: lowercase; }
+      QFrame#modalDivider { background: %VC_BLACK%; }
+      QLabel#modalSection { color: %VC_PINK%; font-family: "Arial Black", "Arial Bold", Impact, sans-serif; text-transform: lowercase; }
+      QLabel#modalFooterHint, QLabel#modalEmpty, QLabel#modalAbout { color: %VC_MUTED%; }
+      QWidget#modalBackdrop { background: %VC_BACKDROP%; }
+      QMenuBar { background: %VC_GROUND%; color: %VC_INK%; }
+      QMenuBar::item:selected, QMenuBar::item:pressed { background: %VC_GREEN%; color: %VC_PINK%; }
+      QMenu, QWidget#searchComboPopup, QDialog#accentPopover {
+        background: %VC_LEGEND%; color: %VC_PINK%; border: 3px solid %VC_BLACK%; border-radius: 3px;
+        font-family: "Arial Black", "Arial Bold", Impact, sans-serif; font-weight: 900; text-transform: lowercase;
+      }
+      /* windows.css .ctx-menu / .ctx-item: 5px above and below, rows 4px in at a 33px pitch; Qt rounds the 13.5px type
+         up to 14px, a line 2px taller than the browser's, so the 7px row pads become 6. */
+      QMenu { padding: 5px 4px; font-size: 13.5px; }
+      QMenu::item { color: %VC_PINK%; border: 0; margin: 0; padding: 6px %MENU_PAD_R%px 6px 14px; text-transform: lowercase; }
+      QMenu::item:selected, QMenu[accentRows="true"]::item:selected {
+        background: transparent; color: %VC_PINK%; border: 0; border-image: url(%VC_ROW_BAR%) 0 0 0 0 stretch stretch;
+      }
+      QMenu::item:disabled { color: %VC_DISABLED%; }
+      QMenu::section { color: %VC_MENU_HEAD%; }
+      QMenu::separator { background: transparent; height: 1px; margin: 5px 10px; }   /* .ctx-sep: a gap, no rule */
+      QMenu::indicator { border: 1px solid %VC_PINK%; background: transparent; }
+      QMenu::indicator:checked { background: %VC_PINK%; }
+      QDialog#accentPopover QPushButton { background: transparent; border: 0; border-radius: 0; color: %VC_PINK%; text-transform: lowercase; }
+      QDialog#accentPopover QPushButton[lit="true"], QDialog#accentPopover QPushButton:hover {
+        background: transparent; border: 0; color: %VC_PINK%; border-image: url(%VC_ROW_BAR%) 0 0 0 0 stretch stretch;
+      }
+      QComboBox QAbstractItemView {
+        background: %VC_LEGEND%; color: %VC_PINK%; border: 3px solid %VC_BLACK%; selection-background-color: %VC_GREEN%; selection-color: %VC_PINK%;
+        font-family: "Arial Black", "Arial Bold", Impact, sans-serif; text-transform: lowercase;
+      }
+      QListView#searchComboList {
+        background: %VC_LEGEND%; color: %VC_PINK%; font-family: "Arial Black", "Arial Bold", Impact, sans-serif; text-transform: lowercase;
+      }
+      QListView#searchComboList::item { border: 0; color: %VC_PINK%; }
+      QListView#searchComboList::item:hover { background: transparent; color: %VC_PINK%; border-image: url(%VC_ROW_BAR%) 0 0 0 0 stretch stretch; }
+      QListView#searchComboList::item:selected { background: transparent; color: %VC_PINK%; border-image: url(%VC_ROW_CHOSEN%) 0 0 0 0 stretch stretch; }
+      QWidget#searchComboSearchRow { background: %VC_LEGEND%; border-bottom: 2px solid %VC_BLACK%; }
+      /* A message is the game's help box: a sheer black band, no rim or corner, plain pale grey type. */
+      QToolTip, QFrame#stencilAppTooltip {
+        background: %VC_TIP%; color: #d8d8dc; border: 0; border-radius: 0;
+        font-family: "Arial Rounded MT Bold", "Trebuchet MS", Verdana, sans-serif; font-weight: 600;
+      }
+      QLabel#stencilAppTooltipBody { color: #d8d8dc; }
+      QStatusBar { background: %VC_GROUND%; color: %VC_INK%; border-top: 2px solid %VC_BLACK%; }
+      /* Tabs: pink words on the card; hovered or chosen, the green bar. */
+      QTabBar::tab {
+        color: %VC_PINK%; background: transparent; border: 0; border-radius: 0;
+        font-family: "Arial Black", "Arial Bold", Impact, sans-serif; text-transform: lowercase;
+      }
+      QTabBar::tab:hover { border-image: url(%VC_ROW_BAR%) 0 0 0 0 stretch stretch; }
+      QTabBar::tab:selected { border-image: url(%VC_ROW_CHOSEN%) 0 0 0 0 stretch stretch; }
+      QTabBar::tab:disabled { color: %VC_DISABLED%; }
+      /* Tables: the head pink lower case on black, the rows the sea over the card, the chosen one the green bar. */
+      QHeaderView::section, QTableWidget#pointsTable QHeaderView::section, QTableWidget#linesList QHeaderView::section {
+        color: %VC_PINK%; background: %VC_BLACK%; border: 0; font-family: "Arial Black", "Arial Bold", Impact, sans-serif;
+        text-transform: lowercase;
+      }
+      QAbstractItemView { background: %VC_COORD_TABLE%; color: %VC_INK%; alternate-background-color: %VC_COORD_EVEN%; }
+      QTableWidget#pointsTable, QTableWidget#linesList { font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; font-weight: bold; gridline-color: %VC_BLACK%; }
+      QAbstractItemView::item:hover { background: %VC_LEGEND%; }
+      QAbstractItemView::item:selected, QTableWidget#pointsTable::item:selected, QTableWidget#linesList::item:selected {
+        background: %VC_GREEN%; color: %VC_PINK%;
+      }
+      QListWidget#projectsList::item { border: 2px solid %VC_BLACK%; background: %VC_VEIL_DEEP%; }
+      QListWidget#projectsList::item:selected { background: %VC_GREEN%; color: %VC_PINK%; }
+      QListWidget#projectsList::item:hover:!selected { background: %VC_LEGEND%; }
+      /* The assistant is a window like the others: its title the pink heading, its body on the card. */
+      QWidget#chatTitleBar { background: transparent; border-bottom: 2px solid %VC_BLACK%; }
+      QLabel#chatHeaderTitle {
+        color: %VC_PINK%; font-family: "Arial Black", "Arial Bold", Impact, sans-serif; background: transparent; text-transform: lowercase;
+      }
+      QDockWidget#llmChatDock, QWidget#chatBody, QWidget#chatInputArea { background: url(%VC_WINDOW_IMG%); border: 0; }
+      QWidget#chatBody QScrollArea, QWidget#chatBody QScrollArea > QWidget > QWidget { background: transparent; border: 0; }
+      QPushButton#chatSuggestChip { font-size: 12px; padding: 5px 10px; text-transform: none; }   /* chat.css: at the transcript's size, as written */

@@ -147,6 +147,8 @@ body.on-editor-page #row-highlight { display: none; }
   box-shadow: 0 8px 24px rgba(0,0,0,.5);
 }
 .preview img { display: block; max-width: 260px; max-height: 260px; border-radius: 4px; }
+/* Alt held doubles the glance (lib/highlight/hoverPreview.js), still inside the panel. */
+.preview.preview-xl img { max-width: min(520px, calc(100vw - 24px)); max-height: min(520px, calc(100vh - 24px)); }
 
 /* Floating "…" action menu, anchored next to the clicked button */
 .action-menu {

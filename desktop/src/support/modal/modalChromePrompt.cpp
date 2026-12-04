@@ -4,6 +4,7 @@
 
 #include <QEvent>
 #include <QAbstractSpinBox>
+#include <QAbstractItemView>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDialog>
@@ -116,6 +117,7 @@ namespace stencil::gui {
     auto* select = new QComboBox(&dlg);
     select->setObjectName(QStringLiteral("modalChooseSelect"));
     select->setCursor(Qt::PointingHandCursor);
+    select->view()->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);   // a long list ends on its last row
     for (const ChooseOption& o : spec.options)
       select->addItem(o.label.isEmpty() ? o.value : o.label, o.value);
     if (spec.currentIndex >= 0 && spec.currentIndex < select->count())

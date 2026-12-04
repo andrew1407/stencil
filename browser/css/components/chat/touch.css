@@ -46,14 +46,14 @@ body:has(stencil-chat-panel.chat-gesturing) { transition: background 0.3s, color
    390px viewport overflows the document sideways — which makes a mobile browser
    widen the LAYOUT VIEWPORT, so the fixed panel then hangs off the screen. */
 @media (min-width: 681px) {
-    body:not(.fullscreen-mode):has(stencil-chat-panel.chat-open:not(.chat-closing):not(.chat-pour-wait).chat-dock-left) { padding-left: calc(var(--chat-size, 340px) + 10px); }
-    body:not(.fullscreen-mode):has(stencil-chat-panel.chat-open:not(.chat-closing):not(.chat-pour-wait).chat-dock-right) { padding-right: calc(var(--chat-size, 340px) + 10px); }
+    body:not(.fullscreen-mode):has(stencil-chat-panel.chat-open:not(.chat-closing):not(.chat-pour-wait).chat-dock-left) { padding-left: calc(var(--chat-size, 340px) + var(--chat-rim, 0px) + 10px); }
+    body:not(.fullscreen-mode):has(stencil-chat-panel.chat-open:not(.chat-closing):not(.chat-pour-wait).chat-dock-right) { padding-right: calc(var(--chat-size, 340px) + var(--chat-rim, 0px) + 10px); }
     body:not(.fullscreen-mode):has(stencil-chat-panel.chat-open:not(.chat-closing):not(.chat-pour-wait).chat-dock-top) { padding-top: calc(var(--chat-size, 300px) + 10px); }
     body:not(.fullscreen-mode):has(stencil-chat-panel.chat-open:not(.chat-closing):not(.chat-pour-wait).chat-dock-bottom) { padding-bottom: calc(var(--chat-size, 300px) + 10px); }
     /* The drop overlay gives up the same band, so the docked panel's own drop target stays
        readable during one drag; float/fullscreen keep the full-bleed overlay. */
-    body:not(.fullscreen-mode):has(stencil-chat-panel.chat-open.chat-dock-left) #global-drop-overlay { left: var(--chat-size, 340px); }
-    body:not(.fullscreen-mode):has(stencil-chat-panel.chat-open.chat-dock-right) #global-drop-overlay { right: var(--chat-size, 340px); }
+    body:not(.fullscreen-mode):has(stencil-chat-panel.chat-open.chat-dock-left) #global-drop-overlay { left: calc(var(--chat-size, 340px) + var(--chat-rim, 0px)); }
+    body:not(.fullscreen-mode):has(stencil-chat-panel.chat-open.chat-dock-right) #global-drop-overlay { right: calc(var(--chat-size, 340px) + var(--chat-rim, 0px)); }
     body:not(.fullscreen-mode):has(stencil-chat-panel.chat-open.chat-dock-top) #global-drop-overlay { top: var(--chat-size, 300px); }
     body:not(.fullscreen-mode):has(stencil-chat-panel.chat-open.chat-dock-bottom) #global-drop-overlay { bottom: var(--chat-size, 300px); }
 }

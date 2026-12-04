@@ -6,6 +6,10 @@
 #include "../../support/motion/ShimmerOverlay.hpp"  // the shared hover sweep on every ghost button
 #include "../../support/motionPrefs.hpp"
 #include "../../support/rowWork.hpp"
+#include "../../support/sheets/pinnedSize.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
+#include "../../support/skinPrefs.hpp"
+#include "../../support/theme/theme.hpp"
 
 #include <QApplication>
 #include <QEasingCurve>
@@ -82,7 +86,7 @@ namespace stencil::gui::chatdock {
     b->setAutoRaise(true);
     b->setToolButtonStyle(Qt::ToolButtonIconOnly);
     b->setIconSize(QSize(HEADER_ICON, HEADER_ICON));
-    b->setFixedSize(BUTTON_EDGE, BUTTON_EDGE);
+    support::pinSize(b, QSize(BUTTON_EDGE, BUTTON_EDGE));   // webcore and aqua size it while worn
     b->setToolTip(tooltip);
     b->setCursor(Qt::PointingHandCursor);
     // The browser shimmers every <button>, chat controls included (layout.css ui-shimmer); this is the
@@ -93,6 +97,12 @@ namespace stencil::gui::chatdock {
 
   void repolish(QWidget* w) {
     gui::repolish(w);
+  }
+
+  QPair<QColor, QColor> chatSplitterInk(const Palette& pal) {
+    if (!support::isVice()) return {pal.borderMain, pal.accent};
+    const support::SkinLookStrategy::GripInk grip = support::skinLook().gripInk(pal, support::skinDark());
+    return {grip.rest, grip.lit};
   }
 
   void readImageFilesThen(QObject* ctx, const QStringList& paths,

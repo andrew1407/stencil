@@ -80,6 +80,11 @@
     border: 1px solid color-mix(in srgb, var(--aq-edge) 60%, transparent);
     border-radius: 6px;
 }
+/* The project open here: the accent edge in Aqua's soft focus ring. */
+:root[data-skin="aqua"] .project-row.project-active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent);
+}
 :root[data-skin="aqua"] .project-thumb img { border-radius: 4px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
 
 /* A sheet drops out of the title bar where the interface plays its own CSS entrance; sliding keeps the

@@ -113,7 +113,7 @@ const NO_SHAPE_YET = [
   'ui/motion/dust/canvasDustStage.js', 'ui/motion/dust/swapDust.js', 'ui/motion/reveal.js', 'ui/motion/strokeFly.js',
   'ui/motion/surface/marks.js', 'ui/motion/surface/motion.js', 'ui/motion/surface/painters.js',
   'ui/motion/surface/surfaces.js', 'ui/motion/surface/themeSwap.js',
-  'ui/motion/surface/themeSwapPlay.js', 'ui/motion/surface/tiles.js', 'ui/motion/tune.js',
+  'ui/motion/surface/tiles.js', 'ui/motion/tune.js',
   'utils/appQueries.js', 'utils/color.js', 'utils/dom.js', 'utils/geometry.js', 'utils/keys.js',
   'utils/math.js', 'utils/nameEditor.js', 'utils/panelResizer.js', 'utils/viewportMetrics.js',
   'utils/zoomOverlay.js',

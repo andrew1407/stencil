@@ -39,7 +39,7 @@ export function wireCopyProjectMenu(trigger, app) {
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   const openPopover = () => {
     if (!app.image || !menu.hidden) return;
-    showMenu(menu, trigger);
+    showMenu(menu, trigger, { dismiss: () => close() });
     document.addEventListener('pointerdown', onDocDown, true);
     document.addEventListener('keydown', onKey);
   };

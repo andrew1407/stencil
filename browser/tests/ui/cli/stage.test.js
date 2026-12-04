@@ -139,3 +139,20 @@ test('a press during a wipe settles it first, as queued input does in the Zig co
   assert.ok(banner.querySelectorAll('.cli-mark').length > 0, 'and the full banner is back');
 });
 
+
+test('/bewisenovice dresses the stage in the tape loader blue and LOADs, then UNLOADs, the secret', async (t) => {
+  const { secretWord } = await import('../../../js/ui/cli/commands.js');
+  const { wordmarkOf } = await import('../../../js/ui/cli/banner.js');
+  const { stage } = rig();
+  t.after(() => stage.release());
+  const said = [];
+  const print = stage.view.print.bind(stage.view);
+  stage.view.print = (lines, kind) => { if (kind === 'secret') said.push(...lines); return print(lines, kind); };
+  assert.equal(secretWord('bewisenovice', stage), true);
+  assert.equal(stage.skin(), 'tape');
+  assert.equal(wordmarkOf('tape'), '*** STENCIL EDITOR ***');
+  assert.equal(traitsOf('tape').paintsCells, true);
+  secretWord('BeWiseNovice', stage);
+  assert.equal(stage.skin(), null);
+  assert.deepEqual(said, ['LOAD "STENCIL EDITOR SECRET"', 'UNLOAD "STENCIL EDITOR SECRET"']);
+});

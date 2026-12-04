@@ -10,7 +10,7 @@ export declare const revealBar: (el: HTMLElement | null | undefined, want: () =>
   opts?: { display?: string; ms?: number; setTimer?: typeof setTimeout }) => boolean;
 /** Reveal or hide a group; true when a flight (dust, slide or grow) played. */
 export declare function revealControls(el: HTMLElement | null | undefined, show: boolean, display?: string,
-  opts?: { vertical?: boolean | null; dust?: boolean; ms?: number; from?: Element | null }): boolean;
+  opts?: { vertical?: boolean | null; dust?: boolean; ms?: number; from?: Element | null; whole?: boolean }): boolean;
 /** Swap a control's text between two mark flights; `apply` runs between them. */
 export declare function markSwap(el: HTMLElement, apply: () => void,
   opts?: { ms?: number; outMs?: number; paint?: unknown }): boolean;

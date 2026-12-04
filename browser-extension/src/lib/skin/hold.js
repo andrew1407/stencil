@@ -1,10 +1,10 @@
 // The header mark's hold: the show it resolves from the accent, the user's own motion mode and the
 // face (logoStage.json), and the press-hold that flips the skin it names. Browser twin:
 // js/ui/logo/stageTrigger.js heldShow / wireLogoHold.
-import { HOLD_MS, SKINS, effectOf, resolveShow } from '../logo/stageRules.js';
+import { HOLD_MS, effectOf, resolveShow } from '../logo/stageRules.js';
 import { wirePressHold } from '../logo/hold.js';
 import { pageFace } from '../logo/accents.js';
-import { toggleSkin } from './switch.js';
+import { toggleSkin, hasSkinSwitch } from './switch.js';
 
 // The stored accent, or under aqua the accent on screen (so the hold turns the skin off); the
 // user's own motion mode, which is also the drawing a page has, as it draws no lines of its own
@@ -19,10 +19,11 @@ export const heldShow = (win = globalThis) => {
   return resolveShow(shown || accent.get(), custom, mode, pageFace(root ?? null), mode);
 };
 
-// The skin the hold would flip ('webcore' | 'aqua' | 'retrowave'), or null.
+// The skin the hold would flip ('webcore' | 'aqua' | 'retrowave' | 'vice'), or null; a skin this page has no
+// switch for is none.
 export const heldSkin = (win = globalThis) => {
   const effect = effectOf(heldShow(win));
-  return SKINS.has(effect) ? effect : null;
+  return hasSkinSwitch(effect) ? effect : null;
 };
 
 export const wireSkinHold = (wrap, { holdMs = HOLD_MS, win = globalThis } = {}) =>

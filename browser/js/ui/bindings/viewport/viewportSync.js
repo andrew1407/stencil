@@ -32,28 +32,29 @@ export function wireViewportSync(app) {
     for (const el of rows) if (el !== vp && !el.contains(vp)) watch.observe(el);
   }
   subscribe(EVENTS.chatLayoutChanged, syncViewportSoon);
-  // body's padding ANIMATES (components/chat/touch.css, ~340ms): the events above measure the old geometry.
-  document.body.addEventListener('transitionend', (e) => {
-    if (e.target === document.body && e.propertyName.startsWith('padding')) syncViewport();
-  });
-  // Collapsing the toolbar moves the viewport's top by the whole height of the tool rows,
-  // so the viewport follows the fold frame by frame rather than jumping when it lands.
-  const body = document.getElementById('controls-body');
-  let folding = 0;
+  // The room eases two ways: the toolbar's fold, and body's padding as a docked chat comes, goes or moves
+  // (components/chat/touch.css). The viewport follows each frame by frame rather than jumping when it lands.
+  const page = document.body;
+  const fold = document.getElementById('controls-body');
+  const easing = new Set();
+  const easeOf = (e) => (fold && e.target === fold && e.propertyName === 'grid-template-rows' ? 'fold'
+    : e.target === page && e.propertyName?.startsWith('padding') ? e.propertyName : null);
   const follow = () => {
     syncViewport();
-    if (folding) requestAnimationFrame(follow);
+    if (easing.size) requestAnimationFrame(follow);
   };
-  const isFold = (e) => e.target === body && e.propertyName === 'grid-template-rows';
-  body?.addEventListener('transitionrun', (e) => {
-    if (!isFold(e) || typeof requestAnimationFrame !== 'function') return;
-    if (!folding++) requestAnimationFrame(follow);
+  page?.addEventListener('transitionrun', (e) => {
+    const key = easeOf(e);
+    if (!key || typeof requestAnimationFrame !== 'function') return;
+    if (!easing.size) requestAnimationFrame(follow);
+    easing.add(key);
   });
   const settle = (e) => {
-    if (!isFold(e)) return;
-    folding = Math.max(0, folding - 1);
+    const key = easeOf(e);
+    if (!key) return;
+    easing.delete(key);
     syncViewport();
   };
-  body?.addEventListener('transitionend', settle);
-  body?.addEventListener('transitioncancel', settle);
+  page?.addEventListener('transitionend', settle);
+  page?.addEventListener('transitioncancel', settle);
 }

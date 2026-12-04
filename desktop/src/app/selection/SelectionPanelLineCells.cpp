@@ -3,6 +3,7 @@
 #include "SelectionPanel.hpp"
 #include "linesTableParts.hpp"
 #include "../../support/skinPrefs.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 #include <QGraphicsOpacityEffect>
 #include <algorithm>
 
@@ -67,7 +68,7 @@ namespace stencil::gui {
       if (QTableWidgetItem* it = lines->item(i, c)) {
         it->setBackground(wash);
         const bool unnamed = c == LCOL_NAME && it->data(NAME_ROLE).toString().isEmpty();
-        QBrush ink = sel && support::isWebcore() ? rowInk() : unnamed ? QBrush(muted) : QBrush();
+        QBrush ink = sel && support::skinTraits().hasPickedRowInk ? rowInk() : unnamed ? QBrush(muted) : QBrush();
         if (hidden) {
           QColor faded = ink.style() == Qt::NoBrush ? palette().color(QPalette::Text) : ink.color();
           faded.setAlphaF(faded.alphaF() * HIDDEN_ROW_OPACITY);

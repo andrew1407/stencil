@@ -1,6 +1,6 @@
-// The directory a relative path in a Bash command is written from: a `cd` the command is sure to have run first moves
-// it. Only a top-level `cd DIR && …` chain counts (the `&&` skips the rest if the cd fails); a `;`, `||`, pipe,
-// subshell, brace group or substitution before the write, or a `cd` it cannot read, leaves the repo root.
+// The directory a relative path in a Bash command is written from, starting where the shell stands (the payload's cwd,
+// else the repo root). cwdAt follows only a `cd DIR && …` chain it is sure ran; cwdsAt lists every directory the write
+// may run in (each plain cd before it run or not), so a write is judged from all of them. A cd it cannot read: the start.
 
 import path from 'node:path';
 import { resolveAbs } from '../paths.mjs';
@@ -14,10 +14,13 @@ const CD = /^\s*cd\s+(\S+)\s*$/;
 const plain = (d) => d !== '-' && !d.startsWith('-') && !/[*?[\]`'"]/.test(d.replace(/^(\$HOME|\$\{HOME\})/, '')) &&
   !d.replace(/^(\$HOME|\$\{HOME\})/, '').includes('$');
 
+const startOf = (ctx) => ctx.startDir || ctx.repoRoot;
+
 // The absolute directory the text at `index` of `cmd` runs in.
 export function cwdAt(cmd, index, ctx) {
+  const base = startOf(ctx);
   const before = shellMask(cmd).slice(0, index);
-  if (GROUPING.test(before)) return ctx.repoRoot;
+  if (GROUPING.test(before)) return base;
   const parts = before.split(OPS);   // [segment, op, segment, op, …, the write's own segment]
   // Back over `&&` and pipes: a pipeline after `cd DIR &&` runs in DIR too, though a cd inside one moves only itself.
   let start = parts.length - 1;
@@ -26,18 +29,36 @@ export function cwdAt(cmd, index, ctx) {
   for (let i = start; i < parts.length - 1; i += 2) {
     if (!/^\s*cd(\s|$)/.test(parts[i])) continue;
     const m = parts[i].match(CD);
-    if (!m || parts[i - 1] === '|' || parts[i + 1] === '|') return ctx.repoRoot;   // unreadable, or in a pipeline
+    if (!m || parts[i - 1] === '|' || parts[i + 1] === '|') return base;   // unreadable, or in a pipeline
     chain.push(m[1]);
   }
-  if (!chain.length) return ctx.repoRoot;
-  if (!chain.every(plain)) return ctx.repoRoot;
+  if (!chain.length) return base;
+  if (!chain.every(plain)) return base;
   // An earlier cd outside the chain may or may not have run: a relative first step is then from somewhere unknown.
   const earlier = parts.slice(0, start).some((p, i) => i % 2 === 0 && /^\s*cd(\s|$)/.test(p));
-  if (earlier && !isAbsoluteish(chain[0])) return ctx.repoRoot;
-  return chain.reduce((dir, d) => resolveAbs(d, { ...ctx, repoRoot: dir }), ctx.repoRoot);
+  if (earlier && !isAbsoluteish(chain[0])) return base;
+  return chain.reduce((dir, d) => resolveAbs(d, { ...ctx, repoRoot: dir }), base);
+}
+
+const MAX_PLACES = 16;
+// Every directory the text at `index` may run in: a cd joined to it by `&&` and pipes alone always moves it, any other may not.
+// Anything the guard cannot read (a group, a substitution, an unnamed or piped cd, too many branches) is cwdAt's one answer.
+export function cwdsAt(cmd, index, ctx) {
+  const sure = [cwdAt(cmd, index, ctx)];
+  const before = shellMask(cmd).slice(0, index);
+  if (GROUPING.test(before)) return sure;
+  const parts = before.split(OPS);
+  let places = [startOf(ctx)];
+  for (let i = 0; i < parts.length - 1; i += 2) {
+    if (!/^\s*cd(\s|$)/.test(parts[i])) continue;
+    const m = parts[i].match(CD);
+    if (!m || !plain(m[1]) || parts[i - 1] === '|' || parts[i + 1] === '|') return sure;
+    const moved = places.map((dir) => resolveAbs(m[1], { ...ctx, repoRoot: dir }));
+    const always = parts.slice(i + 1).every((p, k) => k % 2 === 1 || p === '&&' || p === '|');
+    places = [...new Set(always ? moved : [...places, ...moved])];
+    if (places.length > MAX_PLACES) return sure;
+  }
+  return places;
 }
 
 const isAbsoluteish = (d) => path.isAbsolute(d) || /^(~|\$HOME|\$\{HOME\})(\/|$)/.test(d);
-
-// `target`, written at `index` of `cmd`, as an absolute path.
-export const writtenAt = (target, cmd, index, ctx) => resolveAbs(target, { ...ctx, repoRoot: cwdAt(cmd, index, ctx) });

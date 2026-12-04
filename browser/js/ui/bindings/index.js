@@ -25,11 +25,12 @@ import { wireHoverResync } from './pointer/hoverResync.js';
 import { wireSmoothZoom } from './viewport/smoothZoom.js';
 import { wireTypedWords } from './keys/typedWords.js';
 import { wireDrawDoublePress } from './keys/drawDoublePress.js';
+import { wireCoordLatch } from './keys/coordLatch.js';
 import { wireControlState } from '../control/state.js';
 import { beginQuarterTurn } from '../motion/quarterTurn.js';
 import { beginMirrorFlip } from '../motion/mirrorFlip.js';
 import { TUNE } from '../motion/tune.js';
-import { motionMs } from '../motion/motionPrefs.js';
+import { motionMs, motionMode } from '../motion/motionPrefs.js';
 
 // Wire each cohesive control group in source order: document-level listener dispatch
 // order depends on it.
@@ -46,6 +47,7 @@ export function wireControls(app) {
   wireTheme(app);
   wireKeyboard(app);
   wireDrawDoublePress(app);
+  wireCoordLatch(app);
   wireArrowPan(app);
   wireDropPaste(app);
   // The canvas gets its own overlay bars (js/ui/canvas/scrollbars.js); every other
@@ -56,6 +58,7 @@ export function wireControls(app) {
   wireViewerOvertake(app);
   wireHoverResync();
   wireSmoothZoom(app);
+  app.zoomInstant = () => motionMode() === 'none';   // fit and ± zooms land at once under motion None
   wireTypedWords(app);
   // Both orientation flights run on the quarter turn's clock, the canvas's zoom ease held off.
   const flight = (canvas) => ({ ms: motionMs(TUNE.ROTATE_MS), easing: TUNE.ROTATE_EASING,

@@ -81,7 +81,7 @@ int main(int argc, char** argv) {
 
   std::printf("the skins:\n");
   {
-    check(cliSkins().size() == 8, "eight skins out of skins.json");
+    check(cliSkins().size() == 9, "nine skins out of skins.json");
     check(cliListWord() == "eastereggs" && cliGold() == QColor(0xff, 0xd7, 0x00) && cliFrameMs() == 80, "the list word, the gold and the frame clock");
     const CliSkin* matrix = cliSkinByWord("MrAnderson");
     check(matrix && matrix->paintsCells && matrix->fg == QColor("#23d18b") && matrix->bg == QColor(Qt::black), "the matrix skin paints its cells, any casing");
@@ -146,7 +146,7 @@ int main(int argc, char** argv) {
           "the rainbow and the lights leave it, as does no skin");
     int restyled = 0;
     for (const CliSkin& s : cliSkins()) restyled += cliRestyles(&s);
-    check(restyled == 7 && !cliRestyles(fairy) && !cliRestyles(nullptr), "every skin but the fairy lights re-dresses the rows (skin.zig restyles)");
+    check(restyled == 8 && !cliRestyles(fairy) && !cliRestyles(nullptr), "every skin but the fairy lights re-dresses the rows (skin.zig restyles)");
     check(cliSwappable(QLatin1Char('/')) && cliSwappable(QLatin1Char('a')) && !cliSwappable(QLatin1Char(' ')) && !cliSwappable(QChar(0x2501)),
           "printable ASCII swaps for a picture, a space and a box glyph stay");
     check(cliRowKey("/open") == cliRowKey("/open") && cliRowKey("/open") != cliRowKey("/save"), "a row key is stable and tells rows apart");

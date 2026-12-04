@@ -167,6 +167,8 @@ namespace stencil::support {
   }
 
   // Every field set here: themePalette() answers through the hook while the skin is on.
+  QColor webcoreToken(const char* wcName, bool dark) { return tok(dark, wcName); }
+
   Palette webcorePalette(bool dark) {
     // …and the bevel rides along, for the painters that draw a raised box without this table
     // (support/tip/tipContentKeys.cpp).

@@ -1,6 +1,7 @@
 // Topbar project name + the image-info line.
 import { icon } from '../../icons.js';
 import { revealControls } from '../../motion/control/revealControls.js';
+import { incognitoBeam } from '../../canvas/incognitoBeam.js';
 import { activeIsBlank } from '../../../core/image/blankImage.js';
 import { syncProjectUrl } from './projectUrl.js';
 import { isPairAddress } from '../../../net/urlRules.js';
@@ -123,8 +124,10 @@ export const updateInfo = (app) => {
   info.dataset.size = size.nodeValue;
   // Both come and go in the selected motion: dust, the slot alone in `slide`, nothing under `none`.
   const shown = !!app.storage.incognito;
+  incognitoBeam(shown);
   revealControls(sep, shown, 'inline');
-  revealControls(tag, shown, 'inline-flex');
+  // Neon frames the badge whole, its rim clear of the words and the glyph.
+  revealControls(tag, shown, 'inline-flex', { whole: true });
   if (blankBtn) blankBtn.style.display = (app.image && isBlank) ? 'inline-flex' : 'none';
   if (blankSwatch && isBlank) blankSwatch.style.background = app.blankColor || '#ffffff';
 };

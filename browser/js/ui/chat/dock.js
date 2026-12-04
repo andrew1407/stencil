@@ -2,7 +2,7 @@ import { publish, EVENTS } from '../../eventBus/appBus.js';
 import { trackPointer } from './view.js';
 import {
   DOCKS, FLOAT_DEFAULT, DRAG_THRESHOLD_PX, DOCK_MIN_SIZE, DOCK_MAX_FRACTION,
-  clampFloatRect, resizeFloatRect, dockZoneAt, floatRectAt,
+  clampFloatRect, resizeFloatRect, dockZoneFor, floatRectAt, openingDock,
 } from './geometry.js';
 import { createDockZones } from './dockZones.js';
 import { flipFrom } from '../motion/flip.js';
@@ -41,6 +41,8 @@ const DOCK_SIDES = Object.freeze(['left', 'right', 'top', 'bottom']);
 // A docked drag's band: the grabbed extent plus the pointer's travel toward the window's middle.
 const draggedBand = (side, at, ev) => (side === 'left' ? at.w + (ev.clientX - at.x) : side === 'right' ? at.w + (at.x - ev.clientX)
   : side === 'top' ? at.h + (ev.clientY - at.y) : at.h + (at.y - ev.clientY));
+// A skin's rim (--chat-rim, px) widens a side dock past --chat-size (chat/panel.css): a drag sizes the band alone.
+const dockRim = (host) => parseFloat(globalThis.getComputedStyle?.(host)?.getPropertyValue?.('--chat-rim')) || 0;
 // --chat-size, cleared from every element that carries it: the stylesheet's band again.
 const clearChatSize = (host) => {
   for (const el of [host, document.body, ...document.querySelectorAll('stencil-drop-overlay')]) el.style.removeProperty('--chat-size');
@@ -63,8 +65,7 @@ export function createChatDock(deps) {
   const {
     host, resizer, header, floatHandles, playDust, invalidatePillRects, phoneModal, onAdopt, dropOrigin = () => null,
   } = deps;
-// Every page load starts closed, docked left, at the default sizes.
-  let dock = 'left';
+  let dock = openingDock(), chosen = false;   // closed at load, at the default sizes; `chosen` once the user places it
   const clampRect = (r) => clampFloatRect(r, window.innerWidth, window.innerHeight);
   let floatRect = clampRect(FLOAT_DEFAULT);
 
@@ -109,7 +110,7 @@ export function createChatDock(deps) {
   let dockBeforeCompact = dock;
   let floatRectBeforeCompact = null;
 // Adopting a layout resets the gesture machine, so an Alt glide cannot closeFromGlide this panel.
-  const adoptLayout = () => { compactPopover = false; onAdopt?.(); };
+  const adoptLayout = () => { compactPopover = false; chosen = true; onAdopt?.(); };
   const restoreFromCompact = () => {
     if (!compactPopover) return;
     compactPopover = false;
@@ -132,7 +133,7 @@ export function createChatDock(deps) {
       e.stopPropagation();
       const startX = e.clientX, startY = e.clientY;
       const rect = host.getBoundingClientRect();
-      const grabbed = { x: startX, y: startY, w: rect.width, h: rect.height };
+      const grabbed = { x: startX, y: startY, w: rect.width - dockRim(host), h: rect.height };
       const start = { ...floatRect };
       adoptLayout();
       try { handle.setPointerCapture(e.pointerId); } catch { /* capture is best-effort */ }
@@ -163,6 +164,7 @@ export function createChatDock(deps) {
     for (const h of [resizer, ...floatHandles()]) h.addEventListener('dblclick', resetSize);
 
     const zones = createDockZones();
+    const armedAt = (ev) => dockZoneFor(floatRect, ev.clientX, ev.clientY, window.innerWidth, window.innerHeight);
 
 // Header = drag handle. Floating moves the window; docked undocks into float at the
 // pointer and continues the gesture. Releasing over an edge zone docks there.
@@ -195,14 +197,13 @@ export function createChatDock(deps) {
         }
         floatRect = clampRect({ ...floatRect, x: ev.clientX - offX, y: ev.clientY - offY });
         applyFloatRect();
-        zones.highlight(dockZoneAt(ev.clientX, ev.clientY, window.innerWidth, window.innerHeight));
+        zones.highlight(armedAt(ev));
       }, (ev) => {
         header.classList.remove('chat-dragging');
         host.classList.remove('chat-gesturing');
         zones.hide();
         if (!started) return;
-        const zone = ev.type === 'pointercancel' ? null
-          : dockZoneAt(ev.clientX, ev.clientY, window.innerWidth, window.innerHeight);
+        const zone = ev.type === 'pointercancel' ? null : armedAt(ev);
         if (zone) setDock(zone);
       });
     });
@@ -210,13 +211,14 @@ export function createChatDock(deps) {
 
   return {
     mode: () => dock,
-    setDock, wireGestures, announceLayout, adoptLayout, restoreFromCompact,
+    setDock: (m) => { chosen ||= m !== dock; setDock(m); }, wireGestures, announceLayout, adoptLayout, restoreFromCompact,
     rect: () => floatRect,
     clampRect,
     floatAt: (x, y) => {
       floatRect = floatRectAt(floatRect, x, y, window.innerWidth, window.innerHeight);
       if (dock === 'float') applyFloatRect();
     },
+    fitOpening: () => { if (!chosen && !compactPopover && openingDock() !== dock) setDock(openingDock()); },
     isCompact: () => compactPopover,
     enterCompact: (r) => {
       if (!compactPopover) { dockBeforeCompact = dock; floatRectBeforeCompact = { ...floatRect }; }

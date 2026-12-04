@@ -145,7 +145,7 @@ export const wireFullscreenButton = (btn, { getMode, choose }) => {
       li.addEventListener('click', () => { close(); choose(kind); });
       menu.appendChild(li);
     }
-    showMenu(menu, at);
+    showMenu(menu, at, { dismiss: () => close() });
     document.addEventListener('pointerdown', onDocDown, true);
     document.addEventListener('keydown', onKey, true);
   };

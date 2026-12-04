@@ -14,6 +14,7 @@ export const consoleModalInner = () => `
             <div class="console-prompt-row">
                 <span class="console-prompt" aria-hidden="true">></span>
                 <input id="console-input" class="console-input" type="text" autocomplete="off" spellcheck="false" aria-label="Console command" placeholder="/help">
+                <span id="console-caret" class="console-caret" aria-hidden="true" hidden></span>
             </div>
             <input type="file" id="console-upload" accept="${MEDIA_TYPES.accept.imageOrVideo},.stencil" hidden>
         </div>

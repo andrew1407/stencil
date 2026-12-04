@@ -1,6 +1,7 @@
 #include "ConsoleWindow.hpp"
 #include "consoleGrammar.hpp"
 #include "../../support/skinPrefs.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 #include "modalChrome.hpp"
 #include "modalReveal.hpp"
 #include "../../support/console/TypewriterReveal.hpp"
@@ -44,6 +45,12 @@ namespace stencil::gui {
     auto* col = new QVBoxLayout(box);
     col->setContentsMargins(0, 0, 0, 0);
     col->setSpacing(0);
+    // vice windows.css: the home computer's boot banner over the screen, worn with that skin alone.
+    banner = new QLabel(QStringLiteral("****  STENCIL CONSOLE  ****"), box);
+    banner->setObjectName(QStringLiteral("consoleBanner"));
+    banner->setAlignment(Qt::AlignHCenter);
+    banner->setVisible(support::skinTraits().hasConsoleBanner);
+    col->addWidget(banner);
     output = new QPlainTextEdit(box);
     output->setObjectName(QStringLiteral("consoleOutput"));
     output->setReadOnly(true);

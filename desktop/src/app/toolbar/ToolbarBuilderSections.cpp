@@ -19,11 +19,12 @@ namespace stencil::gui {
   // points (QSS px is whole); QSS has no letter-spacing, so the font carries the 0.8px.
   void styleSectionCaption(QLabel* label) {
     const QString title = label->property("sectionTitle").toString();
-    const bool aqua = support::isAqua();
-    label->setText(aqua ? title : title.toUpper());
-    label->setStyleSheet(support::sectionLabelSheet((aqua ? 11 : 9.5) * 72.0 / label->logicalDpiY()));
+    const bool aqua = support::isAqua(), vice = support::isVice();   // vice: heavy lower case at 12px (ground.css)
+    label->setText(aqua || vice ? title : title.toUpper());   // vice lowers its case in the sheet, at display
+    label->setStyleSheet(vice ? support::viceSectionLabelSheet(12 * 72.0 / label->logicalDpiY())
+                              : support::sectionLabelSheet((aqua ? 11 : 9.5) * 72.0 / label->logicalDpiY()));
     QFont caps = label->font();
-    caps.setLetterSpacing(QFont::AbsoluteSpacing, aqua ? 0 : 0.8);
+    caps.setLetterSpacing(QFont::AbsoluteSpacing, aqua ? 0 : vice ? 0.24 : 0.8);
     label->setFont(caps);
   }
 

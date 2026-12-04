@@ -1,9 +1,8 @@
 // ── Dropdown menus that escape their container ──────────────────────────────
 // PORT of browser/js/ui/control/dropdownMenu.js — keep the two rule-for-rule; tests/lib/control/dropdownMenu.test.js
-// carries the browser suite's cases. An open menu moves to <body> and is placed in viewport
-// coordinates, capped to the room available so a long list scrolls; that matters more here, since
-// the popup window is only ~400x600. While open the menu is NOT inside the component.
-import { PRESS_SLOP_PX } from '../tip/popover.js';
+// carries the browser suite's cases. An open menu moves to <body>, placed in viewport coordinates and capped to the room
+// available so a long list scrolls (the popup window is only ~400x600). While open it is NOT inside the component.
+import { PRESS_SLOP_PX, restingRect, anchorMoved } from '../tip/popover.js';
 import { surfaceIn, surfaceOut, menuIn, menuAway, settleGenie, SURFACE_MENU_IN_MS, SURFACE_MENU_OUT_MS } from '../motion.js';
 
 const GAP = 4;        // between trigger and menu
@@ -53,7 +52,7 @@ export const dropdownPosition = ({ anchor, box, viewport, gap = GAP, margin = MA
 
 export const placeMenu = (menu, trigger) => {
   if (!menu || !trigger || !trigger.getBoundingClientRect) return;
-  const a = trigger.getBoundingClientRect();
+  const a = restingRect(trigger);
   menu.__ddAt = a;   // the trigger's box the list was placed against, for the motes' anchor
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -74,9 +73,9 @@ export const placeMenu = (menu, trigger) => {
   growFrom(menu, menuDustPoint(trigger), { left, above: top < a.top });
 };
 
-// Show `menu` under `control` (anchorOf's stand-in for it): move it to <body>, unhide it, and place it. Re-places
-// on resize and on any scroll, so the list follows a trigger that moves under it.
-export const showMenu = (menu, control) => {
+// Show `menu` under `control` (anchorOf's stand-in for it): move it to <body>, unhide it, and place it. Re-places on
+// resize; a scroll that carries the trigger off calls `dismiss` (its owner's close), else the list follows it.
+export const showMenu = (menu, control, { dismiss = null } = {}) => {
   if (!menu) return;
   const trigger = anchorOf(control);
   unfollow(menu);   // a re-open while open (a second right-click) re-wires, never stacks
@@ -91,7 +90,8 @@ export const showMenu = (menu, control) => {
   // the trigger, their `anchor`. (surfaceIn settles the menu itself when it can't fly.)
   const flown = surfaceIn(menu, menuDustPoint(trigger), { ms: MENU_IN_MS, anchor: trigger, anchorBox: menu.__ddAt });
   if (!flown) menuIn(menu, arrowAt(trigger.getBoundingClientRect()));
-  const reflow = menu.__ddReflow = () => placeMenu(menu, trigger);
+  const off = (e) => e?.type === 'scroll' && dismiss && !menu.contains?.(e.target) && anchorMoved(trigger, menu.__ddAt);
+  const reflow = menu.__ddReflow = (e) => (off(e) ? dismiss() : placeMenu(menu, trigger));
   window.addEventListener('resize', reflow);
   window.addEventListener('scroll', reflow, true);
   trackTrigger(menu, trigger);

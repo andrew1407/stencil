@@ -50,4 +50,6 @@ list(APPEND STENCIL_GUI_SOURCES
   ${STENCIL_CANVAS_SOURCES}
   src/canvas/overlay/IdleCard.cpp
   src/canvas/CanvasTooltip.cpp
+  src/canvas/tooltip/tipLook.cpp
+  src/canvas/tooltip/tipTable.cpp
   src/canvas/overlay/IncognitoOverlay.cpp)

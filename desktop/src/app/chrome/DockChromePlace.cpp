@@ -32,8 +32,8 @@ namespace stencil::gui {
     return support::genie::groundCover(surface, ground);
   }
 
-  // Sliding's re-dock (browser chat/dock.js arriveMoved → genieIn): the chat takes its new edge at once and its
-  // picture pours there out of the box it left, so no extent slide re-lays the whole window every frame.
+  // Sliding's re-dock (browser chat/dock.js arriveMoved → genieIn): the chat takes its new edge and its picture pours
+  // there out of the box it left, while the old edge's room closes as the new one opens (slideChatRoom).
   void DockChrome::pourChatMove(Qt::DockWidgetArea area, const std::function<void()>& place) {
     ChatDock* dock = w.chatDock;
     const QRect left(dock->mapToGlobal(QPoint(0, 0)), dock->size());
@@ -50,12 +50,13 @@ namespace stencil::gui {
     const QPixmap shot = w.grab(QRect(dock->mapTo(&w, QPoint(0, 0)), dock->size()));
     const QRect at(dock->mapToGlobal(QPoint(0, 0)), dock->size());
     if (shot.isNull() || !at.isValid() || !left.isValid()) return;
+    slideChatRoom(from, extent + pageGap(), area, chatOpenExtent(chatRestoreExtent[isHoriz], isHoriz), support::genie::OPEN_MS);
     chatCover = groundCover(dock);
     const int run = ++chatPourRun;
-    const auto land = [this, run] { if (run == chatPourRun) dropChatVeil(); };
+    const auto land = [this, run] { if (run == chatPourRun) delete chatCover.data(); };   // the room's slide ends the rest
     // Its own window, composited by the system: a child ghost re-painted the whole window under it every frame.
     if (!support::genie::fly(&w, shot, at, left, /*isOpening=*/true, /*asWindow=*/true, land, support::genie::OPEN_MS))
-      dropChatVeil();
+      delete chatCover.data();
     if (chatEdge) chatEdge->setHot(false);
     positionChatEdge();   // the edge it now holds: the dock signals fired while it still had the old box
     syncToastInset();
@@ -65,6 +66,7 @@ namespace stencil::gui {
   // toolbars and panel, as the browser's fixed-position panel insets the whole page.
   void DockChrome::dockChatTo(Qt::DockWidgetArea area) {
     if (!w.chatDock) return;
+    chatPlaced = true;   // a side the user (or their assistant) picked sticks for the session
     if (w.fs.chat && w.fs.chat->moveAway(area)) return;   // unpinned in fullscreen: it leaves, never shown at the new edge
     const auto place = [this, area] {
       w.addDockWidget(area, w.chatDock);
@@ -124,6 +126,7 @@ namespace stencil::gui {
   // here: chatSurfaceFlight's dust out of / into the icon, then dockChatTo's wasFloating leg.
   void DockChrome::toggleChatFloat(const QRect& revealFrom) {
     if (!w.chatDock || w.tearingDown || !w.chatDock->isVisible()) return;
+    chatPlaced = true;
     stopChatAnim();
     QWidget* icon = w.buttonForAction(w.acts.chat);
     // Float on a float already standing plays nothing (browser chat/dock.js); the compact popover docks back.
@@ -166,10 +169,13 @@ namespace stencil::gui {
       w.chatDock->setGeometry(chatFloatRect.isValid() ? chatFloatRect : defaultChatFloatRect());
       support::revealWindow(*w.chatDock, icon, from);
     };
-    // A mode without particles still slides the dock out of its edge (dockChatTo's own slide); only a
-    // particle mode whose cloud could not form floats at once.
-    if (!outFx && (support::isDustAllowed() || support::motionReduced())) { finishToFloat(); return; }
-    chatAnim = startExtentSlide(&w, full, 0, 200, pinAndRaiseDust(pin, outFx), finishToFloat);
+    // Every moving mode slides the room back, a particle mode whose cloud could not form too (user report: the canvas
+    // jumped); under the cloud's veil the page gap slides with it ([chatGapless]). Only no motion floats at once.
+    if (support::motionReduced()) { finishToFloat(); return; }
+    const int from = outFx ? full + pageGap() : full;
+    const auto slidePin = outFx ? chatSpacePin(area) : pin;
+    if (outFx) { setChatGapless(true); slidePin(from); }
+    chatAnim = startExtentSlide(&w, from, 0, 200, pinAndRaiseDust(slidePin, outFx), finishToFloat);
   }
 
   void DockChrome::positionPanelReopenButton() {

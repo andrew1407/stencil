@@ -51,6 +51,8 @@ namespace stencil::support {
   QIcon motionIconFrame(const QString& mode, const QColor& colour, double ms = 1e9,
                         int px = 16, double dpr = 2.0);
   QIcon motionModeIcon(const QString& mode, const QColor& colour, int px = 16, double dpr = 2.0);
+  // A selector's glyph takes its value's colour: the vice pink on a live selector (tiles.css select color), else its text.
+  QColor glyphInk(const QWidget* w);
 
   // A glyph family a delegate and a face play: a key's frame `ms` into its hover, that hover's
   // length, and the longest (how long a hovered row keeps repainting).

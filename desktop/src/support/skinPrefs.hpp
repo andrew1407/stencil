@@ -8,7 +8,7 @@
 
 namespace stencil::support {
 
-  enum class Skin { DEFAULT, WEBCORE, AQUA, RETROWAVE };
+  enum class Skin { DEFAULT, WEBCORE, AQUA, RETROWAVE, VICE };
 
   // The skin's raised box (browser css/webcore/tokens.css --wc-raised): face and ink, the title strip's two
   // stops (--wc-title runs a to b), the outer band pair, then the pair one pixel in; pushed with the palette.
@@ -39,6 +39,7 @@ namespace stencil::support {
   inline bool isWebcore() { return skin() == Skin::WEBCORE; }
   inline bool isAqua() { return skin() == Skin::AQUA; }
   inline bool isRetrowave() { return skin() == Skin::RETROWAVE; }
+  inline bool isVice() { return skin() == Skin::VICE; }
   inline void setSkin(Skin s) { detail::skinState() = s; }
 
   // The theme the skin's art is drawn for; pushed by MainWindow::applyTheme (browser: setPixelIcons(on, dark)).

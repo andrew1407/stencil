@@ -102,14 +102,17 @@ export const canvasMouseMove = (app, e) => {
   app.tooltip.applyHover(e.clientX, e.clientY, x, y, e, false, nearPtIdx ? undefined : overLineIdx, nearPtIdx || !MISS_CARRIES ? undefined : null);
 };
 
+// Whether it erased the line under the pointer; a double-click that did not is the viewport's fit.
 export const canvasDblClick = (app, e) => {
-  if (app.isDrawing) return;
-  if (app.compareReadOnly()) return;
-  if (e.altKey) return;
+  if (app.isDrawing) return false;
+  if (app.compareReadOnly()) return false;
+  if (e.altKey) return false;
 
   const { x, y } = canvasCoords(app, e.clientX, e.clientY);
 
   const idx = app.findLineAt(x, y);
-  if (idx !== -1) removeLine(app, idx);
+  if (idx === -1) return false;
+  removeLine(app, idx);
+  return true;
 };
 

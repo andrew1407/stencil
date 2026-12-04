@@ -5,7 +5,7 @@
 
 // The shared box of the panel's two collapse chevrons (mainWindow PANEL_TOGGLE_BOX /
 // selectionPanel TOGGLE_BOX) — asserted equal so the pair can't drift apart.
-constexpr int PANEL_CHEVRON_BOX = 24;
+constexpr int PANEL_CHEVRON_BOX = 28;
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT

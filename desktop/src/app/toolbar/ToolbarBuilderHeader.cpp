@@ -101,9 +101,9 @@ namespace stencil::gui {
     w.tools.headerToolbar->addWidget(w.tools.controlsPill);
     w.tools.headerToolbar->addSeparator();
     buildProjectNameGroup(w.tools.headerToolbar);
-    // Created here, placed in its own bar below the toolbars (buildImageInfoBar; browser #image-
-    // info).
+    // Created here, placed in its own bar below the toolbars (buildImageInfoBar; browser #image-info).
     w.tools.imageSizeInfo = new QLabel(&w);
+    w.tools.imageSizeInfo->setObjectName(QStringLiteral("imageSizeInfo"));
     w.parts.theme.restyleImageSizeInfo();
     // contentsMargins, not QSS padding, which QLabel's sizeHint ignores; 10px sides (browser .info
     // padding), 11px top/bottom.
@@ -174,9 +174,7 @@ namespace stencil::gui {
       target.commitLayoutLines(lines);   // one step on the user's own undo stack
       w.fitToWindow();   // the heart is the show — a page taller than the viewport hides it
     };
-    hooks.webcore = [this] { return w.parts.theme.toggleWebcore(); };
-    hooks.aqua = [this] { return w.parts.theme.toggleAqua(); };
-    hooks.retrowave = [this] { return w.parts.theme.toggleRetrowave(); };
+    hooks.skin = [this](support::Skin skin) { return w.parts.theme.toggleSkin(skin); };
     hooks.dark = [this] { return w.parts.theme.paintingDark(); };
     hooks.stopClick = [this] { if (w.tools.logoClickTimer) w.tools.logoClickTimer->stop(); };
     // LogoHoverFx re-raises itself on hover, so it would paint over the stage; it stands

@@ -3,6 +3,7 @@
 import { SURFACE_MENU_IN_MS, SURFACE_MENU_OUT_MS } from '../../motion/surface/motion.js';
 import { popupIn, popupOut } from '../../motion/control/popup.js';
 import { rectCenter } from '../../motion/control/tips.js';
+import { closeOnScrollAway } from '../../tip/popover.js';
 import { menuItemButton, createRowSubmenu, wireActionItem } from './rowSubmenu.js';
 
 export const createProjectRowMenu = () => {
@@ -21,12 +22,15 @@ export const createProjectRowMenu = () => {
     openMenu = openAnchor = null;
     document.removeEventListener('mousedown', onMenuDocDown, true);
     document.removeEventListener('keydown', onMenuKey, true);
+    scrollWatch(false);
   };
   const onMenuDocDown = e => {
     if (!openMenu || openMenu.contains(e.target) || subs.some((s) => s.contains(e.target))) return;
     if (!openAnchor?.contains?.(e.target)) closeMenu();   // its own control's click toggles it shut
   };
   const onMenuKey = e => { if (e.key === 'Escape') { e.stopPropagation(); closeMenu(); } };
+  // The list scrolling under it would strand it at its point; its own rows, its flyouts and the rest of the page scroll.
+  const scrollWatch = closeOnScrollAway(() => openAnchor, (t) => !!openMenu?.contains(t) || subs.some((s) => s.contains(t)), () => closeMenu());
   // Opens under `anchor` (the "⋯" button), or at `point` ({x,y}) for a right-click; `from` is
   // where its dust gathers from and returns to when that is neither.
   const showMenu = (anchor, items, point = null, { from = null } = {}) => {
@@ -73,8 +77,10 @@ export const createProjectRowMenu = () => {
     menuPoint = from || point || rectCenter(anchor);
     popupIn(menu, menuPoint, SURFACE_MENU_IN_MS);
     setTimeout(() => {
+      if (openMenu !== menu) return;   // closed before this turn: nothing to take back
       document.addEventListener('mousedown', onMenuDocDown, true);
       document.addEventListener('keydown', onMenuKey, true);
+      scrollWatch(true);
     }, 0);
   };
 

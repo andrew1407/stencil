@@ -37,10 +37,12 @@ export interface StencilSkin {
   /** True while the webcore skin is on. */
   get(): boolean;
   set(on: boolean): boolean;
-  /** The skin stamped now: 'webcore', 'aqua', 'retrowave' or ''. */
+  /** The skin stamped now: 'webcore', 'aqua', 'retrowave', 'vice' or ''. */
   name(): string;
   /** The aqua skin's switch; turning one skin on turns any other off. */
   aqua: { get(): boolean; set(on: boolean): boolean };
   /** The retrowave skin's switch; its look also turns the face dark, given back on off. */
   retrowave: { get(): boolean; set(on: boolean): boolean };
+  /** The vice skin's switch; its look (Neon, Pink) also turns the face dark, given back on off. */
+  vice: { get(): boolean; set(on: boolean): boolean };
 }

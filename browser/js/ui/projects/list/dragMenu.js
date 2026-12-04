@@ -6,6 +6,7 @@ import { pointInRect } from '../../../utils.js';
 import { icon } from '../../icons.js';
 import { SURFACE_MENU_IN_MS, SURFACE_MENU_OUT_MS } from '../../motion/surface/motion.js';
 import { surfaceIn, surfaceOut } from '../../motion/surface/surfaces.js';
+import { revealControls, whenRevealsLand } from '../../motion/control/revealControls.js';
 import { rectCenter } from '../../motion/control/tips.js';
 
 // px of slack around the ⋯ and each open list: the gap between them is not a way out.
@@ -16,6 +17,12 @@ const near = (el, x, y, pad = 0) => {
   const r = el?.getBoundingClientRect?.();
   if (!r || !(r.width > 0)) return false;
   return pointInRect(x, y, { left: r.left - pad, top: r.top - pad, right: r.right + pad, bottom: r.bottom + pad });
+};
+
+// Out as it came, its dust or the header controls' fold, and off the page once that lands.
+const leave = (el) => {
+  if (surfaceOut(el, rectCenter(el), { ms: SURFACE_MENU_OUT_MS }) || !revealControls(el, false, '')) el.remove();
+  else whenRevealsLand(() => el.remove(), el);
 };
 
 export function createDragMenu({ title, showMenu, closeMenu }) {
@@ -81,7 +88,10 @@ export function createDragMenu({ title, showMenu, closeMenu }) {
       btn.setAttribute('aria-label', 'More actions for the dragged project');
       btn.innerHTML = icon('more', { size: 15 });
       title.insertAdjacentElement('afterend', btn);
-      surfaceIn(btn, rectCenter(btn), { ms: SURFACE_MENU_IN_MS });
+      // No dust (Neon, Sliding, Transition): it comes as the header's controls do, as the desktop's showMore.
+      if (surfaceIn(btn, rectCenter(btn), { ms: SURFACE_MENU_IN_MS })) return;
+      btn.style.display = 'none';
+      revealControls(btn, true, '');
     },
     track,
     // Released on an item it runs, as its click; on the ⋯ or a flyout's opener nothing runs.
@@ -98,7 +108,7 @@ export function createDragMenu({ title, showMenu, closeMenu }) {
     },
     end() {
       if (applied) hover(null); else close();
-      if (btn) { surfaceOut(btn, rectCenter(btn), { ms: SURFACE_MENU_OUT_MS }); btn.remove(); }
+      if (btn) leave(btn);
       btn = null;
       items = null;
     },

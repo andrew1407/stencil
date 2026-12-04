@@ -24,4 +24,6 @@ export declare function wireOpenState(deps: {
   panelIsOpen: () => boolean;
   refreshStatus: () => unknown;
   invalidatePillRects: () => void;
+  /** Puts the transcript back where it stood, before the entrance photographs it. */
+  restoreScroll?: () => void;
 }): PanelOpenState;

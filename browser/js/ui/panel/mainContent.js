@@ -6,6 +6,7 @@ import { keysHtml } from '../tip/content.js';
 import { formatCombo, isMacPlatform } from '../../utils/keys.js';
 import { wirePanelResizer } from '../../utils.js';
 import { createCoordFold } from './coordFold.js';
+import { fitDropHint } from '../canvas/dropHintFit.js';
 import { renderLinesList } from './lines/list.js';
 
 // The paste combo as KEYCAPS in this platform's glyphs (⌘V on a Mac, Ctrl+V elsewhere);
@@ -47,12 +48,12 @@ export class StencilMainContent extends StencilElement {
                         </button>
                     </div>
                 </div>
-                <div class="coord-status" id="coord-status"></div>
-                <div class="drop-hint">${icon('lightbulb', { size: 14 })} Drag &amp; drop an <strong>image</strong> or <strong>.json</strong> anywhere on the page — or paste an image with <span class="drop-hint-keys" data-hk="paste">${pasteKeys()}</span></div>
+                <div class="canvas-foot">
+                    <div class="coord-status" id="coord-status"></div>
+                    <div class="drop-hint">${icon('lightbulb', { size: 14 })} Drag &amp; drop an <strong>image</strong> or <strong>.json</strong> anywhere on the page — or paste an image with <span class="drop-hint-keys" data-hk="paste">${pasteKeys()}</span></div>
+                </div>
             </div>
 
-            <!-- Drag handle to resize the coordinates panel (browser parity with the desktop
-                 canvas↔panel splitter). Hidden while the panel is collapsed. -->
             <div class="panel-resizer" id="panel-resizer"></div>
 
             <div class="coordinates-panel" id="coord-panel" data-dust-scope=":not(.coord-collapsed)">
@@ -155,6 +156,7 @@ export class StencilMainContent extends StencilElement {
     // Drag sets --coord-panel-width on :root for this page's life; mirrors the desktop splitter.
     const resizer = document.getElementById('panel-resizer');
     if (resizer) wirePanelResizer(resizer, panel, { maxFactor: 0.7, track: true });
+    fitDropHint(document.querySelector?.('.drop-hint'));
   }
 }
 define('stencil-main-content', StencilMainContent);

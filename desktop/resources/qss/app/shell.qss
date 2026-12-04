@@ -47,12 +47,10 @@
       /* The View toggles' words (MainWindowToolbarView captioned): body text, not a muted caption. */
       QLabel#toggleCaption { color: %TEXT%; padding: 0; }
       QWidget[toolRow="true"] QCheckBox { spacing: 0; }   /* a bare box: its caption is the label beside it */
-      /* Browser .coord-status: its own tooltip-bordered box, not the toolbar's. */
+      /* Browser frame.css .coord-status: the hint's own box, the two sharing one slot under the canvas. */
       QLabel#coordStatus {
-        background: %BG_CONTROLS%; border: 1px solid %BORDER_TOOLTIP%; border-radius: 4px;
-        color: %TEXT%; padding: 6px 10px;
-        /* An outer gap off the window edge: the row's own left margin is 0. */
-        margin-left: 3px;
+        background: %BG_DROP_HINT%; border: 1px dashed %BORDER_HINT%; border-radius: 4px;
+        color: %TEXT_TOOLTIP%; padding: 6px 10px; font-family: monospace;
       }
 
       /* Browser .drop-hint: dashed and accent-tinted, so it reads as a drop target. */

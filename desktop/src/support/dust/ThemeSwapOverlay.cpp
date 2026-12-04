@@ -124,13 +124,13 @@ namespace stencil::gui {
     dustAccent = accent;
     dustShade = shade.isValid() ? shade : accent;
     dustDark = dark;
-    dust = true;
+    dust = support::isDustAllowed();
   }
   QList<QPointer<ThemeSwapOverlay>> ThemeSwapOverlay::captureWindows(QWidget* owner, QPoint origin, const QColor& accent,
                                                                      const QColor& shade, bool dark, bool fromTop) {
     const auto seeded = [&](ThemeSwapOverlay* fx) {
       if (fx) fx->fromTop = fromTop;
-      if (fx && support::isDustAllowed()) fx->seedDust(accent, shade, dark);
+      if (fx) fx->seedDust(accent, shade, dark);   // the palette kept whatever the motion: start() decides the wake
       return QPointer<ThemeSwapOverlay>(fx);
     };
     QList<QPointer<ThemeSwapOverlay>> out{seeded(capture(owner, origin))};

@@ -51,7 +51,7 @@ namespace stencil::gui {
     const QRectF icon(box.center().x() - iconPx / 2.0, box.top() + at.padY, iconPx, iconPx);
     const qreal dpr = p.device() ? p.device()->devicePixelRatioF() : 1.0;
     const int perCell = std::max(1, static_cast<int>(std::lround(iconPx / 16.0 * dpr)));
-    const QImage glyph = support::skinLook().iconImage(QStringLiteral("image"), support::skinDark(), perCell);
+    const QImage glyph = iconPx ? support::skinLook().iconImage(QStringLiteral("image"), support::skinDark(), perCell) : QImage();
     if (!glyph.isNull()) p.drawImage(icon, glyph);
 
     const QFontMetricsF fm(font);

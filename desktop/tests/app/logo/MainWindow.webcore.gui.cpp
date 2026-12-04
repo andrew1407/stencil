@@ -85,11 +85,11 @@ class MainWindowGuiTest : public QObject {
     type(win, QStringLiteral("webcore"));
     QVERIFY2(support::isWebcore(), "the word turns the skin on");
     QVERIFY(!stageOf(win)->isOpen());
-    QCOMPARE(qApp->styleSheet(), support::buildWebcoreStylesheet(true, QStringLiteral("grey")));
+    QCOMPARE(qApp->styleSheet(), support::buildWebcoreStylesheet(false, QStringLiteral("grey")));
     QCOMPARE(support::motionMode(), support::MotionMode::NONE);   // a still interface…
     QVERIFY(!support::drawingAnimations());                         // …and still lines
-    QVERIFY2(win.painted.dark, "the theme already chosen stands");
-    QCOMPARE(win.settings.themeMode, QString("dark"));
+    QVERIFY2(!win.painted.dark, "a dark face turns light, as retrowave turns dark");
+    QCOMPARE(win.settings.themeMode, QString("light"));
     QCOMPARE(support::installedStyleKey(), QString("Windows"));
     QVERIFY2(settingsBytes().contains("\"grey\"") && settingsBytes().contains("\"none\""), "stored: a relaunch keeps them");
     // The empty editor got the picture, the word and the name.
@@ -137,15 +137,15 @@ class MainWindowGuiTest : public QObject {
     seed(win);
     const int lines = int(canvas->getLines().size());
     type(win, QStringLiteral("webcore"));
-    QVERIFY2(win.painted.dark, "the skin keeps the theme it was handed");
+    QVERIFY2(!win.painted.dark, "the skin turns the face light");
     win.parts.theme.toggleTheme();
-    QVERIFY2(!win.painted.dark, "the toggle flips relative to what is painted");
+    QVERIFY2(win.painted.dark, "the toggle flips relative to what is painted");
     QVERIFY(support::isWebcore());
-    QCOMPARE(qApp->styleSheet(), support::buildWebcoreStylesheet(false, QStringLiteral("grey")));
-    QCOMPARE(stencil::gui::fileStore::loadSettings().themeMode, QString("light"));
+    QCOMPARE(qApp->styleSheet(), support::buildWebcoreStylesheet(true, QStringLiteral("grey")));
+    QCOMPARE(stencil::gui::fileStore::loadSettings().themeMode, QString("dark"));
     QCOMPARE(int(canvas->getLines().size()), lines);   // an editor with a picture keeps it
     type(win, QStringLiteral("webcore"));
-    QCOMPARE(qApp->styleSheet(), stencil::gui::buildStylesheet(false, QStringLiteral("violet")));
+    QCOMPARE(qApp->styleSheet(), stencil::gui::buildStylesheet(true, QStringLiteral("violet")));
   }
 
   // The word's stillness is the user's setting (browser adopt.js): the rows show it, the store holds

@@ -15,11 +15,14 @@ namespace stencil::gui {
   // and a hovered one the light face (webcore/menus.css).
   QBrush SelectionPanel::rowWash(bool picked) const {
     if (support::isWebcore()) return picked ? palette().color(QPalette::Highlight) : support::skinBevel().light;
+    if (support::isVice()) return picked ? support::viceTokensNow().green : support::viceTokensNow().legend;   // tiles.css
     QColor tint = palette().color(QPalette::Highlight);
     tint.setAlpha(45);
     return QBrush(tint);
   }
-  QBrush SelectionPanel::rowInk() const { return QBrush(palette().color(QPalette::HighlightedText)); }
+  QBrush SelectionPanel::rowInk() const {
+    return QBrush(support::isVice() ? support::viceTokensNow().pink : palette().color(QPalette::HighlightedText));
+  }
 
   void SelectionPanel::setCanvasHover(int pointRow, int lineRow) {
     // setBackground fires itemChanged, so updating guards it from reading as a coordinate edit

@@ -23,6 +23,21 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 export const stutter = (t, rate, odds, low) => (hash(Math.floor(t * rate)) < odds ? low : 1);
 export const rgba = ([r, g, b], a) => `rgba(${r},${g},${b},${clamp01(a).toFixed(3)})`;
 
+// Any CSS colour (a skin's may be oklch) as [r, g, b]: painted once onto a pixel, or read off rgb() without a canvas.
+let probe;
+export const rgbOf = (css) => {
+  try {
+    probe ??= globalThis.document?.createElement?.('canvas')?.getContext?.('2d', { willReadFrequently: true }) ?? null;
+    if (probe) {
+      probe.clearRect(0, 0, 1, 1);
+      probe.fillStyle = '#000'; probe.fillStyle = css;
+      probe.fillRect(0, 0, 1, 1);
+      return [...probe.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    }
+  } catch { /* no pixels to read: the numbers below */ }
+  return (String(css).match(/rgba?\(([^)]*)\)/)?.[1].match(/[\d.]+/g) ?? ['255', '255', '255']).slice(0, 3).map(Number);
+};
+
 // The context's current path stroked once per [width, alpha, colour?] layer, each width times `width`; a layer
 // without a colour takes `color`. The path is laid once however many layers stroke it.
 export function strokeLayers(ctx, color, alpha, layers, width = 1) {

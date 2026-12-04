@@ -85,6 +85,12 @@ namespace stencil::gui {
       case QEvent::Wheel:
         dismiss();
         break;
+      // Switching to another app takes every transient with it: this tip and any open popup (a selector's list).
+      case QEvent::ApplicationStateChange:
+        if (static_cast<QApplicationStateChangeEvent*>(e)->applicationState() == Qt::ApplicationActive) break;
+        dismiss();
+        for (int i = 0; i < 8 && QApplication::activePopupWidget(); ++i) QApplication::activePopupWidget()->close();
+        break;
       default:
         break;
     }

@@ -15,7 +15,7 @@ pub const cellSgr = hues.cellSgr;
 pub const washRgb = hues.washRgb;
 pub const nextBulb = hues.nextBulb;
 
-pub const Skin = enum { none, matrix, bluescreen, rainbow, fruit, meow, pie, bifrost, fairylight };
+pub const Skin = enum { none, matrix, bluescreen, rainbow, fruit, meow, pie, bifrost, fairylight, tape };
 
 pub const list_word = table.list_word;
 // Gold is the one colour no skin rewrites: secret words, their list and phrases, on every skin.
@@ -152,6 +152,7 @@ test "skin: secret words map to skins, case-insensitively, and nothing else does
     try testing.expectEqual(Skin.pie, skinOf("PieDay").?);
     try testing.expectEqual(Skin.bluescreen, skinOf("theverybluescreen").?);
     try testing.expectEqual(Skin.rainbow, skinOf("sunafterrain").?);
+    try testing.expectEqual(Skin.tape, skinOf("BeWiseNovice").?);
     try testing.expect(skinOf("eastereggs") == null);
     try testing.expect(skinOf("theme") == null);
     try testing.expect(skinOf("") == null); // `.none` has no word, so an empty word is not it

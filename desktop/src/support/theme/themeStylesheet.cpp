@@ -60,7 +60,8 @@ namespace stencil::gui {
         {"webcore", {"chrome", "menus", "fields", "chat", "checks", "tables", "windows",
                      "scrollbars", "notices"}},
         {"aqua", {"chrome", "fields", "menus", "windows", "scrollbars"}},
-        {"retrowave", {"chrome", "tiles", "fields", "windows", "scrollbars"}}};
+        {"retrowave", {"chrome", "tiles", "fields", "windows", "scrollbars"}},
+        {"vice", {"chrome", "tiles", "fields", "windows", "scrollbars"}}};
     return order.value(sheet);
   }
 
@@ -185,7 +186,7 @@ namespace stencil::gui {
         {"%BG_DROP_HINT%", c(dropHintBg)},
         {"%BG_KEYWORDS%", keywordsBg},
         {"%BORDER_HINT%", c(dropHintBorder)},
-        {"%BORDER_TOOLTIP%", c(borderTooltip)},
+        {"%BORDER_TOOLTIP%", c(borderTooltip)}, {"%TEXT_TOOLTIP%", c(skinned("--text-tooltip", dark, themeToken("--text-tooltip", dark)))},
         {"%BORDER_CANVAS%", c(p.borderCanvas)},
         {"%BORDER%", c(p.borderMain)},
         {"%SB_THUMB%", c(sbThumb)},

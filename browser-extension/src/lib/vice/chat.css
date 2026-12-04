@@ -1,0 +1,59 @@
+/* The vice skin's assistant (popup/chat/panel.css): each message a legend tile in a black rim, the user's the deep
+   blue, the assistant's the slate, a failure the accent's pink in a black card, as a mission's "failed" line; its
+   tail drawn for the 2px rim. Browser twin: css/vice/chat.css. */
+:root[data-skin="vice"] #sec-assistant :is(.chat-suggest, .msg button) { font-family: inherit; font-size: 12.5px; }
+:root[data-skin="vice"] #sec-assistant .chat-suggest { padding: 5px 10px; text-align: left; text-transform: none; }
+:root[data-skin="vice"] #sec-assistant .msg:is(.user, .assistant, .error) {
+  border: 2px solid var(--vc-black);
+  border-radius: 9px;
+  box-shadow: 0 2px 0 var(--vc-black);
+  color: var(--vc-ink);
+  font-size: 13px;
+  text-shadow: var(--vc-drop);
+  background: var(--msg-fill);
+  border-color: var(--msg-border);
+}
+:root[data-skin="vice"] #sec-assistant .msg.user { --msg-fill: var(--vc-blue); --msg-border: var(--vc-black); }
+:root[data-skin="vice"] #sec-assistant .msg.assistant { --msg-fill: var(--vc-legend); --msg-border: var(--vc-black); }
+:root[data-skin="vice"] #sec-assistant .msg.error {
+  --msg-fill: color-mix(in srgb, var(--vc-black) 84%, var(--vc-pink));
+  --msg-border: var(--vc-pink);
+  color: var(--vc-pink);
+  font-weight: 700;
+}
+/* The tail (panel.css) for the 2px rim, its outline ~2px out along the slant and the tile's drop under it. */
+:root[data-skin="vice"] #sec-assistant .msg::before { filter: drop-shadow(0 2px 0 var(--vc-black)); }
+:root[data-skin="vice"] #sec-assistant :is(.msg.user:not(.chat-swapped *), .chat-swapped :is(.msg.assistant, .msg.error))::before {
+  bottom: -2px; left: auto; right: -15px; border-width: 13px 0 0 13px;
+}
+:root[data-skin="vice"] #sec-assistant :is(.msg.user:not(.chat-swapped *), .chat-swapped :is(.msg.assistant, .msg.error))::after {
+  bottom: 0; left: auto; right: -10px; border-width: 10px 0 0 10px;
+}
+:root[data-skin="vice"] #sec-assistant :is(:is(.msg.assistant, .msg.error):not(.chat-swapped *), .chat-swapped .msg.user)::before {
+  bottom: -2px; right: auto; left: -15px; border-width: 13px 13px 0 0;
+}
+:root[data-skin="vice"] #sec-assistant :is(:is(.msg.assistant, .msg.error):not(.chat-swapped *), .chat-swapped .msg.user)::after {
+  bottom: 0; right: auto; left: -10px; border-width: 10px 10px 0 0;
+}
+:root[data-skin="vice"] #sec-assistant :is(.msg.user:not(.chat-swapped *), .chat-swapped :is(.msg.assistant, .msg.error)) {
+  margin-right: 5px;   /* the tail's room */
+  border-bottom-right-radius: 0; border-bottom-left-radius: 9px;
+}
+:root[data-skin="vice"] #sec-assistant :is(:is(.msg.assistant, .msg.error):not(.chat-swapped *), .chat-swapped .msg.user) {
+  margin-left: 5px; border-bottom-left-radius: 0; border-bottom-right-radius: 9px;
+}
+/* The provider CTA is a legend tile, never the accent fill (popup/chat/composer.css). */
+:root[data-skin="vice"] #sec-assistant .chat-config-cta { background: var(--vc-blue); color: var(--vc-ink); font-weight: 700; }
+:root[data-skin="vice"] #sec-assistant .chat-config-cta:hover { background: var(--vc-green); color: var(--vc-pink); }
+/* The section is a window's card (browser #chat-panel); the composer a field holding its tiles, drop included. */
+:root[data-skin="vice"] #sec-assistant {
+  background: linear-gradient(var(--vc-veil-deep), var(--vc-veil-deep)), var(--vc-camo), var(--vc-card);
+  border-top: 3px solid var(--vc-black);
+}
+:root[data-skin="vice"] .chat-composer {
+  background: var(--vc-legend);
+  border: 2px solid var(--vc-field-rim);
+  border-radius: 3px;
+  padding: 3px 4px 5px 0;
+}
+:root[data-skin="vice"] .chat-composer textarea { background: transparent; border: 0; }

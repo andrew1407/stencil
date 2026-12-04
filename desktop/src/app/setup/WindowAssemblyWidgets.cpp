@@ -3,6 +3,8 @@
 #include "MainWindow.hpp"
 #include "windowSheets.hpp"
 #include "WindowAssembly.hpp"
+#include "DropHintFold.hpp"
+#include "CanvasWidget.hpp"
 #include "SelectionPanel.hpp"
 #include "SelectedLineBar.hpp"
 #include "CanvasTooltip.hpp"
@@ -18,6 +20,7 @@
 #include "ShimmerOverlay.hpp"
 #include "ChatDock.hpp"
 #include "tipContent.hpp"
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QScrollArea>
 #include <QVBoxLayout>
@@ -91,8 +94,7 @@ namespace stencil::gui {
     w.status = new CoordStatusLabel(QString(), w.editor->centralWidget());   // cursor readout only — blank until one hovers the canvas
     w.status->setObjectName("coordStatus");
     w.status->setAttribute(Qt::WA_StyledBackground, true);
-    w.status->setStyleSheet(support::coordStatusSheet());
-    w.centralLayout->insertWidget(w.centralLayout->indexOf(w.tools.dropHint), w.status);
+    static_cast<QVBoxLayout*>(w.tools.canvasFoot->layout())->insertWidget(0, w.status);
   }
 
   void WindowAssembly::setupPageAndZoomControls() {
@@ -101,11 +103,9 @@ namespace stencil::gui {
     w.units.pageSize = new SearchComboBox(&w);
     fillPageSizeCombo(w.units.pageSize, /*includeCustom=*/true);
     w.units.pageSize->setToolTip("Page size");
-    // The closed combo is sized by the longest entry ("B0 (100 × 141.4 cm)") and pushed SETTINGS
-    // off a laptop screen; the popup still shows dimensions.
-    w.units.pageSize->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    w.units.pageSize->setMinimumContentsLength(11);
-    w.units.pageSize->setMaximumWidth(150);
+    // As wide as its longest label in the current unit and skin font, re-measured on a relabel (user report:
+    // "a3 (11.69 × 16.54)" was cut at a fixed 11 characters); the narrow layout wraps the row instead.
+    w.units.pageSize->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     // The themed preset list every other selector opens (browser: the zoom menu is an .accent-dd).
     w.zoom = new SearchComboBox(&w, /*searchable=*/false);
     w.zoom->setObjectName(QStringLiteral("zoomCombo"));
@@ -122,6 +122,35 @@ namespace stencil::gui {
     // Open the presets on focus so one control offers typing and picking; guarded by focus reason
     // or it reopens from the just-closed popup and loops.
     w.zoom->lineEdit()->installEventFilter(&w);
+  }
+
+  // Drop hint (browser .drop-hint, mainContent.js); the icon is its own label so applyTheme can re-tint it.
+  void WindowAssembly::setupDropHint(QWidget* central) {
+    // The readout and the hint's slot stand together, unspaced, so the gap above the hint folds inside the slot.
+    auto* foot = new QWidget(central);
+    foot->setObjectName("canvasFoot");
+    w.tools.canvasFoot = foot;
+    auto* footLay = new QVBoxLayout(foot);
+    footLay->setContentsMargins(0, 0, 0, 0);
+    footLay->setSpacing(0);
+    w.tools.dropHintSlot = new QWidget(foot);
+    w.tools.dropHintSlot->setObjectName("dropHintSlot");
+    footLay->addWidget(w.tools.dropHintSlot);
+    w.tools.dropHint = new QWidget(w.tools.dropHintSlot);
+    w.tools.dropHint->setObjectName("dropHintBar");
+    w.tools.dropHint->setAttribute(Qt::WA_StyledBackground, true);
+    auto* dropHintLay = new QHBoxLayout(w.tools.dropHint);
+    dropHintLay->setContentsMargins(10, 6, 10, 6);
+    dropHintLay->setSpacing(6);
+    w.tools.dropHintText = new QLabel(w.tools.dropHint);
+    w.tools.dropHintText->setObjectName("dropHintLabel");
+    w.tools.dropHintText->setTextFormat(Qt::RichText);
+    w.tools.dropHintText->setWordWrap(true);   // browser .drop-hint wraps: its one line must not floor the canvas's width
+    w.parts.theme.refreshDropHint();
+    dropHintLay->addWidget(w.tools.dropHintText, 1);
+    w.centralLayout->addWidget(foot);
+    w.tools.dropHintFold = new DropHintFold(w.tools.dropHint, w.tools.dropHintText, w.tools.dropHintSlot,
+                                            [this] { return w.canvas && w.canvas->hasImage(); });
   }
 
 }  // namespace stencil::gui

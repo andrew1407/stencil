@@ -31,7 +31,7 @@ export function wireSmoothZoom(app) {
     }
 
     // Ease towards target (~0.25 per frame — smooth but responsive)
-    const next = oldScale + diff * 0.25;
+    const next = oldScale + diff * (app.zoomInstant?.() ? 1 : 0.25);   // motion None: the whole step at once
     // Set scale directly (CSS transition is OFF — no conflict)
     app.scale = next;
     app.canvas.style.width = (app.canvas.width  * next) + 'px';
@@ -55,11 +55,11 @@ export function wireSmoothZoom(app) {
   // The +/− buttons use zoomAroundCenter() instead, so center-zoom is still reachable.
   document.addEventListener('wheel', e => {
     if (!e.ctrlKey && !e.altKey && !e.metaKey) return;
-    // No image → nothing to zoom/thicken/rotate; let plain scroll pass through.
-    if (!app.image) return;
     // Only act when the wheel is over the canvas viewport — otherwise Ctrl/Alt+wheel over a
     // panel, the projects list, the coord table, etc. would hijack the scroll to zoom the canvas.
     if (!viewport || !viewport.contains(e.target)) return;
+    // No image → nothing to zoom: the empty canvas holds 100%, and the page does not zoom in its place.
+    if (!app.image) { e.preventDefault(); return; }
 
     // Alt+wheel → adjust thickness of the line under the cursor
     // (point's line if hovering a point, else the hovered line). Read-only while comparing.

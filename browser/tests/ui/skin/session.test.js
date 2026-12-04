@@ -43,15 +43,17 @@ const makeApp = () => {
   return app;
 };
 
-test('switching from one skin to another floods the page once', async () => {
+test('switching from one skin to another floods the page once, in the motion it lands on', async () => {
   reloadMotionPrefs();
   const app = makeApp();
+  await activateShow('webcore', app);
+  floods = 0;
   await activateShow('someFruitCompany', app);
-  assert.equal(aquaActive(), true);
+  assert.deepEqual([aquaActive(), webcoreActive()], [true, false]);
+  assert.equal(floods, 1, 'webcore\'s still motion left behind: the old skin comes off under the new one\'s flood');
   floods = 0;
   await activateShow('webcore', app);
-  assert.deepEqual([aquaActive(), webcoreActive()], [false, true]);
-  assert.equal(floods, 1, 'the old skin comes off under the new one\'s flood');
+  assert.equal(floods, 0, 'landing in webcore\'s still motion floods nothing (user report)');
   await activateShow('webcore', app);
 });
 

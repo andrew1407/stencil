@@ -34,6 +34,7 @@ namespace stencil::gui {
     QWidget* hintSlot(QWidget* parent, QLabel* hint) {
       hint->setAlignment(Qt::AlignCenter);
       hint->setFixedSize(18, 18);
+      hint->setCursor(Qt::WhatsThisCursor);   // browser .hints-btn cursor: help
       auto* slot = new QWidget(parent);
       auto* row = new QHBoxLayout(slot);
       row->setContentsMargins(0, 0, 0, 0);

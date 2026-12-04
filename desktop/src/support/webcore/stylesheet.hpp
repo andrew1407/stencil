@@ -16,4 +16,7 @@ namespace stencil::support {
 
   stencil::gui::Palette webcorePalette(bool dark);
 
+  // One of webcore.json's own tokens (`--wc-tip-bg` …) on that face.
+  QColor webcoreToken(const char* wcName, bool dark);
+
 }  // namespace stencil::support

@@ -19,8 +19,8 @@ namespace stencil::gui {
     fairy = skin.animated && !skin.paintsRuns && !skin.replacesLetters && !skin.movesLogo;
     clk.start(now());
     if (skin.animated) ticker->start(cliFrameMs());
-    // The matrix skin: paintsCells with no title bar rains its digits down the body first.
-    if (skin.paintsCells && skin.title.isEmpty() && bodyCols > 0 && bodyRows > 0) {
+    // The matrix skin rains its digits down the body first, by its key as browser skin/paint.js asks.
+    if (skin.key == QLatin1String("matrix") && bodyCols > 0 && bodyRows > 0) {
       const CliFx& fx = cliFx();
       rain = QStringList();
       for (int r = 0; r < bodyRows; ++r) rain << QString(bodyCols, QLatin1Char(' '));

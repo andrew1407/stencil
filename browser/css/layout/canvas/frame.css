@@ -48,6 +48,8 @@ body.canvas-empty .canvas-viewport { touch-action: auto; }
     /* No shrinking: the viewport scrolls instead. A flex item sits on no baseline, so no descender gap. */
     flex: none;
 }
+/* With no picture the box is 0×0, and a skin's rim around it would paint a dot in the middle of the empty canvas. */
+:root body.canvas-empty .canvas-container { box-shadow: none; }
 #canvas-overlay {
     position: absolute;
     left: 0;
@@ -63,23 +65,26 @@ body.canvas-empty .canvas-viewport { touch-action: auto; }
 }
 /* A paired host's project: two thin gold lines, as its row in the Projects list, where a server's is one. */
 :root .canvas-viewport.remote-editing.pair-editing { border: 3px double var(--remote-gold); box-shadow: none; }
+/* The hint and the read-out share one slot: each folds while the other is the one in use, and the slot takes the
+   height of whichever stands, easing between them. */
+.canvas-foot { display: grid; margin-top: 8px; }
+.canvas-foot > :is(.coord-status, .drop-hint) { grid-area: 1 / 1; }
 .coord-status {
-    margin-top: 8px;
     font-family: monospace;
     font-size: 13px;
     color: var(--text-tooltip);
     padding: 6px 10px;
-    background: var(--bg-tooltip);
-    border: 1px solid var(--border-tooltip);
+    background: var(--bg-drop-hint);   /* the hint's box: the two take turns in one slot */
+    border: 1px dashed var(--border-hint);
     border-radius: 4px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    /* One filled line's height reserved, so the bar never jumps when the readout empties. */
+    /* One filled line's height reserved, at a fixed line box: a skin's taller font grew it a pixel and refit the picture. */
+    line-height: 1.2;
     min-height: calc(1.2em + 14px);
 }
 .drop-hint {
-    margin-top: 8px;
     font-size: 13px;
     color: var(--text-muted);
     padding: 6px 10px;
@@ -87,3 +92,27 @@ body.canvas-empty .canvas-viewport { touch-action: auto; }
     border-radius: 4px;
     border: 1px dashed var(--border-hint);
 }
+/* The hint is for an empty editor: with a picture open, or past two lines (ui/canvas/dropHintFit.js), it folds away,
+   fading as its box closes so nothing below jumps. The fit's unseen copy (.drop-hint-probe) stays whole. */
+.drop-hint {
+    max-height: 4.5em;   /* two lines and the padding: the fold starts at once */
+    overflow: hidden;
+    transition: opacity 220ms ease, max-height 300ms ease, padding-top 300ms ease, padding-bottom 300ms ease,
+                border-width 300ms ease;
+}
+/* The key combination wraps whole: ⌘ + V never splits across lines. */
+.drop-hint-keys { white-space: nowrap; }
+body:not(.canvas-empty) .drop-hint:not(.drop-hint-probe), .drop-hint.drop-hint-unfit {
+    opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; border-width: 0; pointer-events: none;
+}
+/* The read-out is for an open picture: with none it folds the same way. */
+.coord-status {
+    max-height: 3em;
+    transition: opacity 220ms ease, max-height 300ms ease, padding-top 300ms ease, padding-bottom 300ms ease,
+                border-width 300ms ease;
+}
+body.canvas-empty .coord-status {
+    opacity: 0; max-height: 0; min-height: 0; padding-top: 0; padding-bottom: 0; border-width: 0; pointer-events: none;
+}
+html[data-motion="none"] :is(.drop-hint, .coord-status) { transition: none; }
+@media (prefers-reduced-motion: reduce) { :is(.drop-hint, .coord-status) { transition: none; } }

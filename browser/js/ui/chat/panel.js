@@ -19,6 +19,7 @@ import { wireJumpPills } from './panel/jumpPills.js';
 import { createPanelTurn } from './panel/turn.js';
 import { wirePanelDrop } from './panel/drop.js';
 import { wireOpenState } from './panel/openState.js';
+import { wireScrollMemory } from './panel/scrollMemory.js';
 import { settleOnMotionChange } from './panel/motionSettle.js';
 import { createPanelApi } from './panel/api.js';
 export {
@@ -182,7 +183,7 @@ export class StencilChatPanel extends StencilElement {
 
     const openBtn = $('chat-btn');
     const { setOpen, markChatBusy, chatDock, setDock, adoptLayout, openFrom } = wireOpenState({
-      host, input, openBtn, panelIsOpen, refreshStatus, invalidatePillRects,
+      host, input, openBtn, panelIsOpen, refreshStatus, invalidatePillRects, restoreScroll: wireScrollMemory(transcript),
       resizer: $('chat-resizer'), header: $('chat-header'), backdrop: $('chat-backdrop'), closeBtn: $('chat-close'),
     });
     settleReleases.set(this, settleOnMotionChange(host));

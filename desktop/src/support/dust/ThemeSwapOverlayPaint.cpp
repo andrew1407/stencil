@@ -22,6 +22,8 @@ namespace stencil::gui {
 
   // Call AFTER the restyle, so the new palette is what shows through.
   void ThemeSwapOverlay::start() {
+    if (support::motionReduced()) { deleteLater(); return; }
+    land();
     setGeometry(parentWidget()->rect());
     // The restyle has run; its relayouts are flushed so the photograph is the window as it now stands.
     QCoreApplication::sendPostedEvents(nullptr, QEvent::PolishRequest);
@@ -147,12 +149,18 @@ namespace stencil::gui {
     support::genie::paintNeon(p, QPixmap(), win, icon, side, 1.0 - std::min(1.0, t), *neonLook, *neonBuffers);
   }
 
-  ThemeSwapOverlay::ThemeSwapOverlay(QWidget* host,
-                                     const QPixmap& snap) : QWidget(host), snap(snap) {
-    setObjectName(OBJECT_NAME);   // findable without a Q_OBJECT (this class stays MOC-free)
+  void ThemeSwapOverlay::land() {
     const support::MotionMode mode = support::motionFlow();
     shape = support::isNeonMotion() ? Shape::NEON : mode == support::MotionMode::TRANSITION ? Shape::WIPE
           : mode == support::MotionMode::SLIDE ? Shape::GENIE : Shape::RING;
+    style = support::particleStyle();
+    dust = dustAccent.isValid() && support::isDustAllowed();
+  }
+
+  ThemeSwapOverlay::ThemeSwapOverlay(QWidget* host,
+                                     const QPixmap& snap) : QWidget(host), snap(snap) {
+    setObjectName(OBJECT_NAME);   // findable without a Q_OBJECT (this class stays MOC-free)
+    land();
     // Click-through: the wipe is decoration and must never eat input.
     setAttribute(Qt::WA_TransparentForMouseEvents, true);
     setAttribute(Qt::WA_NoSystemBackground, true);

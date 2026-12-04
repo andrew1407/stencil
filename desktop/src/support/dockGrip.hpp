@@ -52,7 +52,7 @@ namespace stencil::gui {
     QColor lit(const QColor& rest, const QColor& accent) const {
       const auto ch = [this](int a, int b) { return int(std::lround(a + (b - a) * hot)); };
       return QColor(ch(rest.red(), accent.red()), ch(rest.green(), accent.green()),
-                    ch(rest.blue(), accent.blue()));
+                    ch(rest.blue(), accent.blue()), ch(rest.alpha(), accent.alpha()));
     }
 
    private:

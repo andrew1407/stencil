@@ -82,8 +82,12 @@ class MainWindowGuiTest : public QObject {
     line.points = {{60, 100}, {180, 100}};
     canvas->setLines({line});
     const double s = canvas->getScale();
-    QLabel* body = win.overlays.tooltip->findChild<QLabel*>();
-    QVERIFY(body);
+    // The table's body rows, each one's cells joined ", " (the header is left out: a line's says "Pixel" too).
+    const auto body = [&win] {
+      QStringList rows;
+      for (const QStringList& r : win.overlays.tooltip->shownTable().rows) rows << r.join(QStringLiteral(", "));
+      return rows.join('\n');
+    };
 
     // Hover an image-space spot and report what the tooltip says (empty = hidden). The reveal waits out
     // the toolbar tooltip's own 200 ms delay (scheduleHoverShow), so this outwaits it.
@@ -93,7 +97,7 @@ class MainWindowGuiTest : public QObject {
                        Qt::NoButton, Qt::NoModifier);
       QApplication::sendEvent(canvas, &move);
       settle([&win] { return win.overlays.tooltip->isVisible(); }, 240);
-      return win.overlays.tooltip->isVisible() ? body->text() : QString();
+      return win.overlays.tooltip->isVisible() ? body() : QString();
     };
     const auto compareAt = [&](const char* mode, double split) {
       win.parts.styleControls.setCompareModeUi(QString::fromLatin1(mode));

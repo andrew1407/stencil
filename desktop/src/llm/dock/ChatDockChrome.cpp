@@ -5,6 +5,7 @@
 #include "chatSheets.hpp"
 #include "../../support/control/FlowLayout.hpp"           // the suggestion chips wrap like browser chips
 #include "../../support/tip/AppTooltip.hpp"
+#include "../../support/sheets/pinnedSize.hpp"
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -24,7 +25,7 @@ namespace stencil::gui {
   QToolButton* makeChatAccentButton(QWidget* parent, const QString& tooltip) {
     QToolButton* b = makeGhostButton(parent, tooltip);
     b->setProperty("chatAccent", true);
-    b->setFixedSize(ACCENT_EDGE, ACCENT_EDGE);
+    support::pinSize(b, QSize(ACCENT_EDGE, ACCENT_EDGE));
     b->setIconSize(QSize(ACCENT_ICON, ACCENT_ICON));  // fill the button like the browser's
     return b;
   }

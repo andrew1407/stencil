@@ -1,5 +1,7 @@
 #pragma once
 
+class QWidget;
+
 namespace stencil::gui {
 
   class MainWindow;
@@ -13,6 +15,7 @@ namespace stencil::gui {
     explicit WindowAssembly(MainWindow& w) : w(w) {}
 
     void setupCanvasArea();
+    void setupDropHint(QWidget* central);
     void holdPictureUnderReveals();
     void installWindowFilters();
     void setupDocks();

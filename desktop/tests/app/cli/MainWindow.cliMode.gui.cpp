@@ -10,6 +10,7 @@
 #include "../../../src/support/console/TypewriterReveal.hpp"
 
 using stencil::gui::CliPeek;
+using stencil::gui::cliWordmark;
 using stencil::gui::CliStage;
 using stencil::support::ConsoleKind;
 
@@ -189,14 +190,21 @@ class MainWindowGuiTest : public QObject {
     CliStage* stage = stageOf(*win);
     QVERIFY(stage);
     stage->submit(QStringLiteral("/eastereggs"));
-    QCOMPARE(secretLines(stage), 9);   // the gold echo of the secret word, then the eight words
+    QCOMPARE(secretLines(stage), 10);   // the gold echo of the secret word, then the nine words
     stage->submit(QStringLiteral("/mranderson"));
     QVERIFY2(stage->skin() && stage->skin()->key == "matrix", "a skin word puts its skin on");
-    QCOMPARE(secretLines(stage), 11);   // its echo and its phrase
+    QCOMPARE(secretLines(stage), 12);   // its echo and its phrase
     stage->submit(QStringLiteral("mranderson"));
     QVERIFY2(stage->skin() && stage->skin()->key == "matrix", "the word answers only with a slash");
     stage->submit(QStringLiteral("/mranderson"));
     QVERIFY2(!stage->skin(), "the same word takes it off");
+    stage->submit(QStringLiteral("/bewisenovice"));
+    QVERIFY2(stage->skin() && stage->skin()->key == "tape" && stage->skin()->paintsCells, "the tape loader paints every cell");
+    QCOMPARE(cliWordmark(stage->skin()), QStringLiteral("*** STENCIL EDITOR ***"));
+    QCOMPARE(stage->scrollback().at(stage->scrollback().count() - 1).text, QStringLiteral("LOAD \"STENCIL EDITOR SECRET\""));
+    stage->submit(QStringLiteral("/bewisenovice"));
+    QVERIFY2(!stage->skin(), "typed again, it comes off");
+    QCOMPARE(stage->scrollback().at(stage->scrollback().count() - 1).text, QStringLiteral("UNLOAD \"STENCIL EDITOR SECRET\""));
     stage->submit(QStringLiteral("/bifrost"));
     QVERIFY2(stage->skin() && stage->skin()->key == "bifrost", "another skin");
     for (const auto& [word, key] : {std::pair{"/meow", "meow"}, std::pair{"/theyareinthetrees", "fruit"}, std::pair{"/pieday", "pie"}}) {

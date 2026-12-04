@@ -3,9 +3,11 @@
 #include "chatWidgets.hpp"
 #include "../../support/motion/scrollReveal.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
+#include "../../support/skinPrefs.hpp"
 
 #include <QFrame>
 #include <QLabel>
+#include <QEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QScrollArea>
@@ -111,6 +113,12 @@ namespace stencil::gui {
     tail->setVisible(!card->property(ScrollReveal::ENTERING_PROPERTY).toBool());
   }
 
+  bool ChatBubbleTail::eventFilter(QObject* watched, QEvent* event) {
+    if (event->type() != QEvent::Move && event->type() != QEvent::Resize) return false;
+    if (auto* card = qobject_cast<QFrame*>(watched)) placeChatBubbleTailAt(card, this);
+    return false;
+  }
+
   void placeChatBubbleTail(QFrame* card, const QColor& fill, const QColor& border, bool isOnRight) {
     if (!card) return;
     QWidget* host = card->parentWidget();
@@ -120,6 +128,7 @@ namespace stencil::gui {
       tail = new ChatBubbleTail(host);
       card->setProperty("chatTail", QVariant::fromValue<QObject*>(tail));
       tail->setProperty("chatTailCard", QVariant::fromValue<QObject*>(card));
+      card->installEventFilter(tail);
       // Sever the link first, so a stray reposition pass never reaches a dangling tail.
       QObject::connect(card, &QObject::destroyed, tail, [tail] {
         tail->setProperty("chatTailCard", QVariant());
@@ -165,11 +174,14 @@ namespace stencil::gui {
     int x = isOnRight ? g.left() - more->width() - 6 : g.right() + 7;
     int y = g.bottom() - more->height() + 1;
     if (scroll && scroll->viewport()) {
+      // Under vice the window's rim covers the transcript's side padding (windows.css --vc-frame): the content box shows.
+      const QMargins rim = support::skinTraits().hasTranscriptRim && host->layout() ? host->layout()->contentsMargins() : QMargins();
       // The viewport in content coordinates, intersected with the content widget's OWN rect: that
       // widget is the button's parent and Qt clips a child to it.
       const QRect vp = QRect(host->mapFrom(scroll->viewport(), QPoint(0, 0)),
                              scroll->viewport()->size())
-                           .intersected(host->rect());
+                           .intersected(host->rect())
+                           .adjusted(rim.left(), 0, -rim.right(), 0);
       const QRect vis = g.intersected(vp);
       if (vis.isEmpty()) { more->hide(); return; }
       y = vis.bottom() - more->height() + 1;

@@ -2,6 +2,10 @@ export interface Rect { left: number; top: number; bottom: number; }
 export interface Box { width: number; height: number; }
 export interface Viewport { width: number; height: number; }
 
+/** The element's client box less its own transform's translation (a hover lift), as an anchor to place against. */
+export declare const restingRect: (el: Element) => { left: number; right: number; top: number; bottom: number; width: number; height: number; x: number; y: number };
+/** Whether `anchor` now rests a pixel or more off `at`, the box a list was placed against. */
+export declare const anchorMoved: (anchor: Element | null | undefined, at: { left: number; top: number } | null | undefined) => boolean;
 /** Below the anchor, flipped above when above has more room, clamped inside the viewport. */
 export declare function popoverPosition(args: {
   anchor: Rect; box: Box; viewport: Viewport; gap?: number; margin?: number;

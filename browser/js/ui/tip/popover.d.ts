@@ -5,6 +5,14 @@ export declare const LINGER_CLOSE_MS: number;
 
 export interface Rect { left: number; top: number; width: number; height: number; bottom?: number }
 
+/** The element's client box less its own transform's translation (a hover lift), as an anchor to place against. */
+export declare const restingRect: (el: Element) => { left: number; right: number; top: number; bottom: number; width: number; height: number; x: number; y: number };
+/** Whether `anchor` now rests a pixel or more off `at`, the box a list was placed against. */
+export declare const anchorMoved: (anchor: Element | null | undefined, at: { left: number; top: number } | null | undefined) => boolean;
+/** A floating list's scroll watch: the returned `watch(on)` starts or stops it; a scroll outside the list that moved
+ *  `anchor()` from where it rested at the start (or found no anchor) calls `close`. */
+export declare const closeOnScrollAway: (anchor: () => Element | null | undefined, inside: (target: EventTarget | null) => boolean,
+  close: () => void) => (on: boolean) => void;
 /** Below the anchor, flipped above when above has more room, clamped inside the viewport. Pure. */
 export declare const popoverPosition: (args: {
   anchor: { left: number; top: number; bottom: number };

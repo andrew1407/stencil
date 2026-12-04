@@ -80,7 +80,7 @@ namespace stencil::gui {
                            w.scroll->horizontalScrollBar()->value() - qRound(dx * speed),
                            w.scroll->verticalScrollBar()->value() - qRound(dy * speed));
                      });
-    QObject::connect(w.canvas, &CanvasWidget::fitRequested, &w, &MainWindow::fitToWindow);
+    QObject::connect(w.canvas, &CanvasWidget::fitRequested, &w, [this](bool eased) { eased ? w.parts.view.zoomToFit() : w.fitToWindow(); });
     QObject::connect(w.canvas, &CanvasWidget::zoomAtCursor, &w,
                      [this](int dir, const QPoint& posInWidget, bool fast) {
                        // The core's wheel step (Shift: the fast one), proportional above 100%.

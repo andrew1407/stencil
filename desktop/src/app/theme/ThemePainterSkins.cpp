@@ -1,6 +1,6 @@
 // The skins' words (browser js/ui/skin/session.js + adopt.js): one skin at a time, on and off. The word stores its
 // look as the user's own (webcore: still and Gray, aqua: Sliding and Blue, retrowave: Neon, Neon-drawn, Violet and
-// dark); a SkinShow is what one skin differs in. The picture an empty editor gets is ThemePainterSkinScene.cpp's.
+// dark, vice: Neon, Neon-drawn, Pink and dark); a SkinShow is what one skin differs in. The picture an empty editor gets is ThemePainterSkinScene.cpp's.
 #include "MainWindow.hpp"
 #include "ThemePainterParts.hpp"
 #include "ToolbarBuilder.hpp"
@@ -11,6 +11,7 @@
 #include "SharedState.hpp"
 #include "../../support/motionPrefs.hpp"
 #include "../../support/dust/ThemeSwapOverlay.hpp"
+#include "../../support/sheets/pinnedSize.hpp"
 #include "theme.hpp"
 #include "../../support/skin/skinAppliers.hpp"
 #include "../../support/skin/skinDefaults.hpp"
@@ -18,6 +19,7 @@
 #include "../../support/aqua/wallpaper.hpp"
 #include "../../support/retrowave/scene.hpp"
 #include "../../support/retrowave/geometry.hpp"
+#include "../../support/vice/map.hpp"
 #include "../../support/webcore/image.hpp"
 #include "../../support/webcore/rules.hpp"
 
@@ -25,6 +27,7 @@
 #include <QLabel>
 #include <QToolButton>
 #include <utility>
+#include <vector>
 
 namespace stencil::gui {
 
@@ -47,45 +50,50 @@ namespace stencil::gui {
 
   void ThemePainter::wearWebcore(bool isOn) { holdAutoRaise(&w, isOn); }
 
-  bool ThemePainter::toggleWebcore(bool entered) {
-    const support::SkinLook& look = support::skinLook(support::Skin::WEBCORE);
-    static const SkinShow show{support::Skin::WEBCORE, QLatin1String("webcore"), look.motionMode, look.drawing, look.accent, look.theme,
-                               &support::applyWebcoreLook,
-                               [] { return support::webcoreConfig().projectName; },
-                               &support::paintWebcoreImage, &support::wordLines, &ThemePainter::wearWebcore};
-    return toggleSkin(show, entered);
+  // One show per skin word: its look from support::skinLook, the rest what that skin alone brings.
+  const std::vector<SkinShow>& ThemePainter::skinShows() {
+    static const std::vector<SkinShow> shows = [] {
+      const auto show = [](support::Skin skin, const char* name, decltype(SkinShow::applyLook) applyLook,
+                           decltype(SkinShow::projectName) projectName, decltype(SkinShow::paint) paint,
+                           decltype(SkinShow::words) words, decltype(SkinShow::wear) wear, int sceneVersion) {
+        const support::SkinLook& look = support::skinLook(skin);
+        return SkinShow{skin, QLatin1String(name), look.motionMode, look.drawing, look.accent, look.theme,
+                        applyLook, projectName, paint, words, wear, sceneVersion};
+      };
+      return std::vector<SkinShow>{
+          show(support::Skin::WEBCORE, "webcore", &support::applyWebcoreLook, [] { return support::webcoreConfig().projectName; },
+               &support::paintWebcoreImage, &support::wordLines, &ThemePainter::wearWebcore, 0),
+          show(support::Skin::AQUA, "aqua", &support::applyAquaLook, [] { return support::aquaConfig().projectName; },
+               &support::paintAquaImage, &support::aquaWordLines, nullptr, 0),
+          show(support::Skin::RETROWAVE, "retrowave", &support::applyRetrowaveLook, [] { return support::retrowaveConfig().projectName; },
+               &support::paintRetrowaveImage, &support::retrowaveWordLines, nullptr, support::retrowaveConfig().sceneVersion),
+          show(support::Skin::VICE, "vice", &support::applyViceLook, [] { return support::viceConfig().projectName; },
+               &support::paintViceImage, &support::viceWordLines, nullptr, support::viceConfig().sceneVersion)};
+    }();
+    return shows;
   }
 
-  bool ThemePainter::toggleAqua(bool entered) {
-    const support::SkinLook& look = support::skinLook(support::Skin::AQUA);
-    static const SkinShow show{support::Skin::AQUA, QLatin1String("aqua"), look.motionMode, look.drawing, look.accent, look.theme,
-                               &support::applyAquaLook,
-                               [] { return support::aquaConfig().projectName; },
-                               &support::paintAquaImage, &support::aquaWordLines, nullptr};
-    return toggleSkin(show, entered);
+  bool ThemePainter::toggleSkin(support::Skin skin, bool entered) {
+    for (const SkinShow& show : skinShows())
+      if (show.skin == skin) return toggleShow(show, entered);
+    return false;   // DEFAULT has no word
   }
-
-  bool ThemePainter::toggleRetrowave(bool entered) {
-    const support::SkinLook& look = support::skinLook(support::Skin::RETROWAVE);
-    static const SkinShow show{support::Skin::RETROWAVE, QLatin1String("retrowave"), look.motionMode, look.drawing, look.accent,
-                               look.theme, &support::applyRetrowaveLook,
-                               [] { return support::retrowaveConfig().projectName; },
-                               &support::paintRetrowaveImage, &support::retrowaveWordLines, nullptr,
-                               support::retrowaveConfig().sceneVersion};
-    return toggleSkin(show, entered);
-  }
+  bool ThemePainter::toggleWebcore(bool entered) { return toggleSkin(support::Skin::WEBCORE, entered); }
+  bool ThemePainter::toggleAqua(bool entered) { return toggleSkin(support::Skin::AQUA, entered); }
+  bool ThemePainter::toggleRetrowave(bool entered) { return toggleSkin(support::Skin::RETROWAVE, entered); }
+  bool ThemePainter::toggleVice(bool entered) { return toggleSkin(support::Skin::VICE, entered); }
 
   void ThemePainter::restoreSkin() {
     if (std::exchange(support::skinRestored(), true)) return;   // a later window follows the process's skin
     const QString name = fileStore::loadSkin();
-    if (name == QLatin1String("webcore")) toggleWebcore(/*entered=*/false);
-    else if (name == QLatin1String("aqua")) toggleAqua(/*entered=*/false);
-    else if (name == QLatin1String("retrowave")) toggleRetrowave(/*entered=*/false);
+    if (name.isEmpty()) return;   // no skin: the table and its four configs stay unread
+    for (const SkinShow& show : skinShows())
+      if (name == show.name) { toggleShow(show, /*entered=*/false); return; }
   }
 
   // One skin at a time: the one on is shed without a restyle of its own, the new look's covers both.
   // `entered` (the word) stores the skin's look as the user's and opens the scene; a relaunch wears what is stored.
-  bool ThemePainter::toggleSkin(const SkinShow& show, bool entered) {
+  bool ThemePainter::toggleShow(const SkinShow& show, bool entered) {
     const QList<QPointer<ThemeSwapOverlay>> flood = entered ? floodFromMark() : QList<QPointer<ThemeSwapOverlay>>{};
     const bool isOn = support::skin() != show.skin;
     if (!isOn) shedSkin(show);
@@ -105,10 +113,10 @@ namespace stencil::gui {
     return isOn;
   }
 
-  // browser session.js dressed(): a skin put on or taken off by the user floods the window out of the header mark,
-  // its accent and theme riding that one flood; registered as the wipe in flight, so the restyles under it add none.
+  // browser session.js dressed(): the user's skin change floods the window out of the header mark, accent and theme riding
+  // it; it is the wipe in flight, so the restyles under it add none. It plays the motion the change lands on (None drops it).
   QList<QPointer<ThemeSwapOverlay>> ThemePainter::floodFromMark() {
-    if (support::motionReduced() || w.painted.swapping() || !w.isVisible()) return {};
+    if (support::showMotionReduced() || w.painted.swapping() || !w.isVisible()) return {};
     QWidget* mark = w.tools.logoBtn;
     const QPoint origin = mark && mark->isVisible() ? mark->mapTo(&w, mark->rect().center()) : QPoint(-1, -1);
     const Palette old = themePalette(w.painted.dark, w.painted.accent);
@@ -145,6 +153,8 @@ namespace stencil::gui {
     if (isOn) w.applyTheme();
     else w.applySettings(w.settings, /*persist=*/false);
     w.refreshActions();
+    support::restorePinnedSizes(&w);
+    w.parts.dockChrome.restoreChatFloor();
   }
 
   // The Start/Stop and Line/Rect faces are pinned to their widest word (MainWindowRefresh.cpp),

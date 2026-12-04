@@ -13,6 +13,7 @@ import { updateProjectTitle } from '../projects/window/projectTitle.js';
 import { renderLinesList } from '../panel/lines/list.js';
 import { hostOwns } from '../pair/guest/target.js';
 import { HOST_OWNS } from '../../net/pair/links.js';
+import { setZoomInputValue } from '../../utils/zoomOverlay.js';
 import { viewerGates } from './viewerGate.js';
 import { isPairAddress } from '../../net/urlRules.js';
 
@@ -61,6 +62,7 @@ const canvasGates = (app) => {
     const el = document.getElementById(id);
     if (el) el.disabled = noImage;
   }
+  if (noImage) setZoomInputValue(100);   // nothing to zoom: the box reads the plain 100% a new picture starts from
   // The blank-image creator lives on the empty canvas only and arrives when a picture leaves,
   // never on the first paint (display starts unset). Desktop twin: CanvasWidget::clearImage.
   const idleCreate = document.getElementById('idle-create-wrap');

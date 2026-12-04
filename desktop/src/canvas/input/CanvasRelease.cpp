@@ -45,12 +45,12 @@ namespace stencil::gui {
     // ~964). A double-click also fires a press first, which set gesture.is(Gesture::PAN); clear it.
     const bool altLeft = event->button() == Qt::LeftButton &&
                          (event->modifiers() & Qt::AltModifier);
-    if (altLeft || event->button() == Qt::MiddleButton) {
+    const auto fit = [this] {
       gesture.end(Gesture::PAN);
       unsetCursor();
-      emit fitRequested();
-      return;
-    }
+      emit fitRequested(/*eased=*/true);
+    };
+    if (altLeft || event->button() == Qt::MiddleButton) return fit();
     // While drawing, the second press breaks the chain instead of dropping a duplicate point.
     if (event->button() == Qt::LeftButton && isDrawing && drawMode == DrawMode::LINE &&
         !(event->modifiers() & Qt::ShiftModifier) && !compareReadOnly()) {
@@ -80,6 +80,8 @@ namespace stencil::gui {
         return;
       }
     }
+    // Off a line, a plain double-click fits the picture too (browser ui/bindings/viewport/fitOnDoubleClick.js).
+    if (event->button() == Qt::LeftButton && !isDrawing && event->modifiers() == Qt::NoModifier && hasImage()) return fit();
     QWidget::mouseDoubleClickEvent(event);
   }
 

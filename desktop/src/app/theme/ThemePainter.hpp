@@ -7,10 +7,12 @@
 
 #include <functional>
 #include <optional>
+#include <vector>
 
 class QAction;
 class QToolButton;
 class QMenu;
+namespace stencil::support { enum class Skin; }
 
 namespace stencil::gui {
 
@@ -27,9 +29,11 @@ namespace stencil::gui {
 
     // The skins' words (ThemePainterSkins.cpp): the state the skin is left in. `entered` false wears
     // the skin over the stored settings, adopting nothing and opening no picture (a relaunch).
+    bool toggleSkin(support::Skin skin, bool entered = true);   // DEFAULT has no word: false
     bool toggleWebcore(bool entered = true);
     bool toggleAqua(bool entered = true);
     bool toggleRetrowave(bool entered = true);
+    bool toggleVice(bool entered = true);
     // The skin on at the last quit, back on the process's first window.
     void restoreSkin();
     void syncImageInfoDockHeight();
@@ -71,7 +75,8 @@ namespace stencil::gui {
     QPixmap otherThemeShot();
 
    private:
-    bool toggleSkin(const SkinShow& show, bool entered);
+    static const std::vector<SkinShow>& skinShows();
+    bool toggleShow(const SkinShow& show, bool entered);
     // The window photographed before a skin goes on or off, to flood the new one out of the header mark (empty: none).
     QList<QPointer<ThemeSwapOverlay>> floodFromMark();
     void shedSkin(const SkinShow& show);

@@ -11,10 +11,16 @@ import { copyMenuItems } from '../../share/projectMenu.js';
 import { hostRowItems } from '../../pair/guest/rowItems.js';
 import { serverUrls, targetUrls, targetLabel } from '../../pair/guest/target.js';
 import { hostReadOnly, viewerRefuses } from '../../../core/app/viewerLock.js';
+import { confirmCloseProject } from '../closeProject.js';
 
 // A local row's server entries: real servers only, a pairing is the host's own entries.
 const serverItems = (app, linked, move, copy) => (serverUrls(app).length && !linked
   ? [{ icon: 'server', label: 'Move to server', onClick: move }, { icon: 'copy', label: 'Copy to server', onClick: copy }] : []);
+
+// The open project's row leads with closing it here (it stays saved in Projects); any other row with opening it.
+const leadItem = (app, { isActive, open, menuBtn, render }) => (isActive
+  ? { icon: 'x', label: 'Close project', onClick: async () => { if (await confirmCloseProject(app, { closeAnchor: menuBtn })) render(); } }
+  : { icon: 'folder', label: 'Open', onClick: open });
 
 // The active project's row at the top of the list: the pinned temporary row replaces it in place.
 const takesTopSlot = (el, isActive) => isActive && el?.parentElement?.querySelector('.project-row') === el;
@@ -104,7 +110,7 @@ export function attachRowActions(deps) {
 
   // One menu definition, shared by the "⋯" button and a right-click on the row.
   const menuItems = () => [
-    isActive ? null : { icon: 'folder', label: 'Open', onClick: open },
+    leadItem(app, { isActive, open, menuBtn, render }),
     { icon: 'external', label: 'Open in new tab', onClick: async () => { if (await confirmOpen(meta.name, true, menuBtn)) app.projectTransfer.openProjectInNewTab(meta.id); } },
     // Hidden with no target configured, as the toolbar button hides (ui/control/state.js).
     app.openInAvailable?.() ? { icon: 'monitor', label: 'Open in another app', onClick: (at) => document.querySelector('stencil-open-in-modal')?.openFor(meta.id, { from: at, backTo: menuBtn }) } : null,

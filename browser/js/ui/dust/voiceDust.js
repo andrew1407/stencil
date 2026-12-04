@@ -1,9 +1,14 @@
-// Voice dust + ray ring: while a mic listens, motes leave its tile and 24 spokes turn and
-// breathe with the level — spawn rate scales as level SQUARED, so room hum stays quiet.
-// One canvas per wearer, punched out under the tile's own rounded rect so both pass behind the
-// icon; the rAF loop runs only while the tile listens or motes are in flight. Level is the
-// `--voice-level` <html> variable (ui/toolbar/toolbar.js, ~60Hz); the pure parts are node-testable.
-import { dustEnabled } from '../motion/motionPrefs.js';
+// The voice visual on a listening mic, by motion mode: in the particle modes motes leave its tile and 24 spokes
+// breathe with the level (spawn rate ∝ level², so room hum stays quiet); Neon throws splashes of light
+// (voiceNeon.js), Sliding and Transition ring it with a rippling orb (voiceWave.js). One canvas per wearer, punched out under the tile
+// so it passes behind the icon. Level is the `--voice-level` <html> variable (~60Hz); pure parts node-testable.
+import { motionReduced, neonMotion, showDustAllowed } from '../motion/motionPrefs.js';
+import { rgbOf } from '../motion/genie/neonLight.js';
+import { themePalette, paletteTones } from './voicePalette.js';
+import { edgePoint, rollCount } from './voiceEmit.js';
+import { splashCount, newSplash, stepSplash, drawSplashes, SPLASH_MAX } from './voiceNeon.js';
+import { createWave, stepWave, drawOrb } from './voiceWave.js';
+import { mountCanvas, unmountCanvas, placeCanvas } from './voiceCanvas.js';
 
 export const DUST_MARGIN = 56;            // canvas room around the tile, px
 const DUST_MAX_LIVE = 540;         // motes alive at once, whatever the shouting
@@ -25,39 +30,7 @@ export const ringAngles = (t) => {
   return Array.from({ length: RING_SPOKES }, (_, i) => a0 + (i / RING_SPOKES) * 2 * Math.PI);
 };
 
-// 'rgb(r, g, b)' / 'rgba(…)' / '#rrggbb' → [r, g, b]; anything else → null.
-export const parseRgb = (str) => {
-  const s = String(str || '').trim();
-  let m = s.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i);
-  if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
-  m = s.match(/^#([0-9a-f]{6})$/i);
-  if (m) return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
-  return null;
-};
-export const mixRgb = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-// Evenly spaced tints from the ink to the accent: ink, two greys leaning accent, light
-// accent, accent-ish, accent. Falls back to the accent alone when a colour won't parse.
-export const dustPalette = (ink, accent, stops = DUST_TINTS) => {
-  const a = parseRgb(accent), i = parseRgb(ink);
-  if (!a) return [String(accent || '#7c3aed')];
-  if (!i) return [`rgb(${a.join(', ')})`];
-  return Array.from({ length: stops }, (_, k) => `rgb(${mixRgb(i, a, k / (stops - 1)).join(', ')})`);
-};
-
-// Motes to spawn this frame: DUST_RATE·level² per 60 Hz frame, scaled by the real dt,
-// with the fractional part rolled so a low rate still yields the odd mote.
-export const spawnCount = (level, dt = 16.7, rnd = Math.random) => {
-  if (!(level > DUST_SILENCE)) return 0;
-  const n = DUST_RATE * level * level * (dt / 16.7);
-  return Math.floor(n) + (rnd() < n % 1 ? 1 : 0);
-};
-
-// Where a ray at `angle` from the centre of a w×h tile meets its edge.
-export const edgePoint = (w, h, angle) => {
-  const c = Math.cos(angle), sn = Math.sin(angle);
-  const r = 1 / Math.max(Math.abs(c) / (w / 2), Math.abs(sn) / (h / 2));
-  return { x: c * r, y: sn * r };
-};
+export const spawnCount = (level, dt, rnd) => rollCount(DUST_RATE, DUST_SILENCE, level, dt, rnd);
 
 // A mote born on the edge of a w×h tile centred at (0,0): a uniformly random direction all the
 // way round with a little angular jitter, so the corners fill as evenly as the sides.
@@ -95,33 +68,6 @@ export const moteAlpha = (m) => {
   return p < 0.1 ? p / 0.1 : 1 - (p - 0.1) / 0.9;
 };
 
-// Canvas fills take no var(), so a hidden probe span is painted with each variable and read
-// back. Re-read every second, so a theme or accent swap recolours the next motes.
-let probe = null;
-const themePalette = () => {
-  if (!probe) {
-    probe = document.createElement('span');
-    probe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:0;height:0;pointer-events:none';
-    document.body.appendChild(probe);
-  }
-  probe.style.color = 'var(--accent)';
-  const accent = getComputedStyle(probe).color;
-  probe.style.color = 'var(--text-main)';
-  const ink = getComputedStyle(probe).color;
-  return dustPalette(ink, accent);
-};
-
-// The canvas must paint ABOVE the wearer's own layer: a z-index one above the highest on the
-// wearer's ancestor chain, never below 5.
-export const layerAbove = (el, get = (typeof getComputedStyle === 'function' ? getComputedStyle : null)) => {
-  let z = 4;
-  for (let node = el; node && node.nodeType === 1 && get; node = node.parentElement) {
-    const v = parseInt(get(node).zIndex, 10);
-    if (Number.isFinite(v) && v > z) z = v;
-  }
-  return z + 1;
-};
-
 // Read with the palette once a second: getComputedStyle per frame forces a style pass.
 const cornerRadius = (el) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
 const currentLevel = () => {
@@ -129,95 +75,113 @@ const currentLevel = () => {
   return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
 };
 
+// Which visual a listening mic wears: the particle modes' motes and ring, Neon's splashes of light, Sliding's and
+// Transition's orb; none under reduced motion or None.
+export const voiceVisualKind = () => {
+  if (motionReduced()) return null;
+  return showDustAllowed() ? 'dust' : neonMotion() ? 'neon' : 'wave';
+};
+
+// The ring: hairlines from the centre, fading at the tip; the tile punch-out clips them to start at its edge.
+const paintRing = (ctx, cx, cy, R, tones, now) => {
+  const g = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R);
+  g.addColorStop(0, tones.light);
+  g.addColorStop(1, tones.clear);
+  ctx.strokeStyle = g;
+  ctx.lineWidth = RING_WIDTH;
+  ctx.lineCap = 'round';
+  ctx.globalAlpha = ringAlpha(now);
+  ctx.beginPath();
+  for (const a of ringAngles(now)) {
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+  }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+};
+const paintMotes = (ctx, motes, cx, cy, palette) => {
+  for (let i = 0, fill = null; i < motes.length; i++) {
+    const m = motes[i], tint = palette[m.tint % palette.length];
+    if (tint !== fill) ctx.fillStyle = fill = tint;
+    ctx.globalAlpha = 0.9 * moteAlpha(m);
+    ctx.beginPath();
+    ctx.arc(cx + m.x, cy + m.y, m.size / 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+};
+// The tile's rounded rectangle is cleared out of the frame, so the visual passes under the icon while
+// neighbouring controls stay under it.
+const punchTile = (ctx, r, rad) => {
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(DUST_MARGIN, DUST_MARGIN, r.width, r.height, rad);
+  else ctx.rect(DUST_MARGIN, DUST_MARGIN, r.width, r.height);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+};
+
 // Attach the emitter to a mic tile. `isOn` says whether the tile is listening (its
 // own class); the loop starts when it turns on and winds down after it turns off.
 export const attachVoiceDust = (el, isOn) => {
   if (!el || typeof document === 'undefined' || typeof requestAnimationFrame === 'undefined') return null;
   let canvas = null, ctx = null, frame = null, last = 0;
-  let palette = null, paletteAt = 0, rad = 0;
-  const motes = [];
-  const ensure = () => {
-    if (canvas) return canvas;
-    canvas = document.createElement('canvas');
-    canvas.className = 'voice-dust';
-    canvas.setAttribute('aria-hidden', 'true');
-    Object.assign(canvas.style, { position: 'fixed', pointerEvents: 'none', zIndex: String(layerAbove(el)), left: '0', top: '0' });
-    document.body.appendChild(canvas);
+  let palette = null, tones = null, paletteAt = 0, rad = 0;
+  const motes = [], splashes = [];
+  let wave = createWave();
+  const ensure = (behind) => {
+    if (canvas && canvas.__behind === behind) return canvas;
+    if (canvas) unmountCanvas(canvas, el);
+    canvas = mountCanvas(el, behind);
     ctx = canvas.getContext('2d');
     return canvas;
   };
   const stop = () => {
     if (frame !== null) { cancelAnimationFrame(frame); frame = null; }
     motes.length = 0;
-    if (canvas) { canvas.remove(); canvas = null; ctx = null; }
+    splashes.length = 0;
+    wave = createWave();
+    if (canvas) { unmountCanvas(canvas, el); canvas = null; ctx = null; }
     last = 0;
   };
   const tick = (now) => {
     frame = null;
-    // Motes and ring alike are particles, so they follow the dust gate: in 'slide'
-    // (and 'none') the tile keeps only its own CSS pulse.
-    const on = isOn() && dustEnabled();
-    if (!on && !motes.length) { stop(); return; }
+    const kind = isOn() ? voiceVisualKind() : null;
+    if (!kind && !motes.length && !splashes.length) { stop(); return; }
     const dt = last ? Math.min(50, now - last) : 16.7;
     last = now;
     const r = el.getBoundingClientRect();
-    const level = on ? currentLevel() : 0;
-    if (on) {
+    const level = kind ? currentLevel() : 0;
+    if (kind === 'dust') {
       const n = Math.min(spawnCount(level, dt), DUST_MAX_LIVE - motes.length);
       for (let i = 0; i < n; i++) motes.push(newMote(r.width, r.height, level));
-    }
+    } else if (kind === 'neon') {
+      const n = Math.min(splashCount(level, dt), SPLASH_MAX - splashes.length);
+      for (let i = 0; i < n; i++) splashes.push(newSplash(r.width, r.height, level));
+    } else if (kind === 'wave') stepWave(wave, level, dt);
     for (let i = motes.length - 1; i >= 0; i--) if (!stepMote(motes[i], dt)) motes.splice(i, 1);
-    if (!palette || now - paletteAt > 1000) [palette, paletteAt, rad] = [themePalette(), now, cornerRadius(el)];
-    const c = ensure();
+    for (let i = splashes.length - 1; i >= 0; i--) if (!stepSplash(splashes[i], dt)) splashes.splice(i, 1);
+    if (!palette || now - paletteAt > 1000) {
+      [palette, paletteAt, rad] = [themePalette(DUST_TINTS), now, cornerRadius(el)];
+      tones = paletteTones(palette);
+    }
+    const c = ensure(kind ? kind === 'wave' : !!canvas?.__behind);
     const dpr = window.devicePixelRatio || 1;
     const w = r.width + 2 * DUST_MARGIN, h = r.height + 2 * DUST_MARGIN;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
       c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
       c.style.width = `${w}px`; c.style.height = `${h}px`;
     }
-    c.style.transform = `translate(${r.left - DUST_MARGIN}px, ${r.top - DUST_MARGIN}px)`;
+    placeCanvas(c, r.left - DUST_MARGIN, r.top - DUST_MARGIN);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const cx = w / 2, cy = h / 2;
-    if (on) {
-      // The ring: hairlines from the centre, fading at the tip; the tile punch-out below
-      // clips them to start at its edge.
-      const R = ringRadius(r.width, r.height, level);
-      const light = palette[Math.min(3, palette.length - 1)];
-      const g = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R);
-      g.addColorStop(0, light);
-      g.addColorStop(1, light.startsWith('rgb(') ? light.replace('rgb(', 'rgba(').replace(')', ', 0)') : 'transparent');
-      ctx.strokeStyle = g;
-      ctx.lineWidth = RING_WIDTH;
-      ctx.lineCap = 'round';
-      ctx.globalAlpha = ringAlpha(now);
-      ctx.beginPath();
-      for (const a of ringAngles(now)) {
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
-      }
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-    if (motes.length) {
-      for (let i = 0, fill = null; i < motes.length; i++) {
-        const m = motes[i], tint = palette[m.tint % palette.length];
-        if (tint !== fill) ctx.fillStyle = fill = tint;
-        ctx.globalAlpha = 0.9 * moteAlpha(m);
-        ctx.beginPath();
-        ctx.arc(cx + m.x, cy + m.y, m.size / 2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
-    // The tile's rounded rectangle is cleared out of the frame so ring and motes pass under the
-    // icon, while neighbouring controls stay under the cloud.
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(DUST_MARGIN, DUST_MARGIN, r.width, r.height, rad);
-    else ctx.rect(DUST_MARGIN, DUST_MARGIN, r.width, r.height);
-    ctx.fill();
-    ctx.globalCompositeOperation = 'source-over';
+    if (kind === 'dust') paintRing(ctx, cx, cy, ringRadius(r.width, r.height, level), tones, now);
+    paintMotes(ctx, motes, cx, cy, palette);
+    if (splashes.length) drawSplashes(ctx, splashes, cx, cy, tones.accent);
+    // A colour the palette could not read as rgb() (a skin's oklch) is painted onto a pixel instead, once.
+    if (kind === 'wave') drawOrb(ctx, wave, cx, cy, Math.max(r.width, r.height) / 2 + 3, tones.rgb ??= rgbOf(tones.accent));
+    punchTile(ctx, r, rad);
     frame = requestAnimationFrame(tick);
   };
   const start = () => { if (frame === null) frame = requestAnimationFrame(tick); };
@@ -225,5 +189,5 @@ export const attachVoiceDust = (el, isOn) => {
   const mo = new MutationObserver(() => { if (isOn()) start(); });
   mo.observe(el, { attributes: true, attributeFilter: ['class'] });
   if (isOn()) start();
-  return { start, stop, get live() { return motes.length; } };
+  return { start, stop, get live() { return motes.length + splashes.length; } };
 };

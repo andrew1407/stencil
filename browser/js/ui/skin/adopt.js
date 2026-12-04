@@ -25,7 +25,7 @@ export const adoptLook = (app, look) => {
   const themeSet = !!look.theme && app.theme !== look.theme;
   if (themeSet) app.accents?.setThemeMode?.(look.theme);
   // The accent goes back first, under the skin's still motion, so it repaints as desktop's does: no wipe, no dust.
-  return () => {
+  const giveBack = () => {
     const back = motionBack(look.motion, before.motion);
     const ownAccent = app.customAccent || app.accent !== look.accent;   // the user's own pick stands
     if (!ownAccent && before.custom) app.accents?.setCustomAccent?.(before.custom);
@@ -33,4 +33,7 @@ export const adoptLook = (app, look) => {
     if (Object.keys(back).length) setMotionPrefs(back);
     if (themeSet && before.theme && app.accents?.themeMode === look.theme) app.accents.setThemeMode?.(before.theme);
   };
+  // The motion mode the give-back will leave, read before it runs: an off floods in it.
+  giveBack.landingMode = () => ({ ...motionPrefs(), ...motionBack(look.motion, before.motion) }).mode;
+  return giveBack;
 };

@@ -88,6 +88,8 @@
 :root[data-skin="webcore"] .project-thumb img,
 :root[data-skin="webcore"] .links-preview-wrap { border: 1px solid var(--wc-dark); box-shadow: none; }
 :root[data-skin="webcore"] .project-row:hover .project-thumb img { transform: none; }
+/* The project open here: a black frame round its strip and the dotted focus rectangle inside it. */
+:root[data-skin="webcore"] .project-row.project-active { box-shadow: inset 0 0 0 1px var(--wc-dark); outline: 1px dotted var(--wc-dark); outline-offset: -4px; }
 /* A keyword is a raised tag on the white well; its ✕ is a flat glyph that sinks under the pointer,
    never a second button boxed inside the first. */
 :root[data-skin="webcore"] .kw-chip {

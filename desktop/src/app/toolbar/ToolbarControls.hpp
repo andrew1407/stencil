@@ -25,6 +25,8 @@ class QWidget;
 
 namespace stencil::gui {
 
+  class DropHintFold;
+
   // What the first Top-menu-look arrange saw of the built row, kept for every later one (ToolbarBuilderArrange.cpp).
   struct ToolbarArrangeState {
     QHash<QString, QPointer<QWidget>> sections;   // canon id → the built section, custom ones added
@@ -84,7 +86,9 @@ namespace stencil::gui {
     QDockWidget* imageInfoDock = nullptr;
     QString imageInfoHeightKey;
     QWidget* dropHint = nullptr;
-    QLabel* dropHintIcon = nullptr;
+    QWidget* canvasFoot = nullptr;     // the read-out and the hint's room under the canvas (browser .canvas-foot)
+    QWidget* dropHintSlot = nullptr;   // the hint's fixed room under the canvas (setup/DropHintFold)
+    DropHintFold* dropHintFold = nullptr;
     QLabel* dropHintText = nullptr;
     QToolButton* logoBtn = nullptr;
     QTimer* logoClickTimer = nullptr;

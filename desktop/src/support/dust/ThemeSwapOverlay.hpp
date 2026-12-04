@@ -92,7 +92,15 @@ namespace stencil::gui {
     static QList<QPointer<ThemeSwapOverlay>> captureWindows(QWidget* owner, QPoint origin, const QColor& accent,
                                                             const QColor& shade, bool dark, bool fromTop = false);
 
+    // Plays the motion in force NOW, the one the restyle landed on (a skin's look changes it; browser
+    // themeSwapPlay.js `mode`); under None the flood is dropped unplayed.
     void start();
+    // The hole per interface animation (browser motion/surface/themeSwapShape.js): Transition's band from
+    // the left edge, Sliding's genie silhouette out of the control (down from the top for an accent), Neon's opening
+    // lit from the left edge (browser motion/genie/neonSwap.js), the particle modes' ragged ring.
+    enum class Shape { RING, WIPE, GENIE, NEON };
+    Shape wipeShape() const { return shape; }
+    bool wakes() const { return dust; }
 
    protected:
     void paintEvent(QPaintEvent*) override;
@@ -114,13 +122,10 @@ namespace stencil::gui {
     QColor dustAccent;       // the departing accent…
     QColor dustShade;        // …and its shade: the wake's palette
     bool dustDark = false;   // …from the theme it is erasing, which two tints follow
-    // Read when the wipe is captured, so a 'slide' swap still cuts its style's edge.
+    // Read from the landing motion (land()), so a 'slide' swap still cuts its style's edge.
     support::ParticleStyle style = support::particleStyle();
-    // The hole per interface animation (browser motion/surface/themeSwapShape.js): Transition's band from
-    // the left edge, Sliding's genie silhouette out of the control (down from the top for an accent), Neon's opening
-    // lit from the left edge (browser motion/genie/neonSwap.js), the particle modes' ragged ring.
-    enum class Shape { RING, WIPE, GENIE, NEON };
     Shape shape = Shape::RING;
+    void land();
     bool fromTop = false;   // an accent change: Sliding pours it down from the top, a theme change out of its control
     int wipeMs() const;
     QRegion holeAt(double t, const QPoint& c) const;

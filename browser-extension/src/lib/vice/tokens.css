@@ -1,0 +1,80 @@
+/* The vice skin's tokens: the pink is the accent on screen made light and loud (--vc-pink), so any pick re-tints the
+   page; the rest is the skin's own night, speckled grey cards, legend tiles and slate menus, the green chosen bar, and
+   lib/theme/palette.css re-pointed at them. Browser twin: css/vice/tokens.css, token for token. */
+@property --vc-pink { syntax: '<color>'; inherits: true; initial-value: transparent; }
+:root[data-skin="vice"] {
+    --vc-pink:  oklch(from var(--accent) max(l, 0.8) clamp(0.08, c, 0.16) h);
+    --vc-deep:  oklch(from var(--accent) clamp(0.45, l, 0.6) max(c, 0.12) h);
+    --vc-black: #050506;
+    --vc-ground: #15131b;
+    --vc-night: #1d1b24;
+    --vc-card:  #5d5867;
+    --vc-veil:  rgba(46, 42, 56, 0.66);   /* a card's veil: a grey that flattens the speckle, so its words read */
+    --vc-veil-deep: rgba(12, 11, 16, 0.72);
+    --vc-legend: rgba(46, 60, 88, 0.97);   /* a menu: the map legend's slate */
+    --vc-blue:  #1c5583;
+    --vc-sky:   #6cc9f2;
+    --vc-sea:   #7cbfee;
+    --vc-green: #0d8a48;
+    --vc-dead:  #2c3d52;   /* a disabled tile: the blue plate dimmed toward the night */
+    --vc-dead-ink: #8d97a6;
+    --vc-money: #5fd07a;
+    --vc-ink:   #f4f1f7;
+    --vc-muted: #d4cfdc;
+    --vc-drop:  2px 2px 0 rgba(8, 2, 6, 0.9);
+    --vc-menu-drop: 2px 3px 0 #1c0d17, 3px 4px 0 rgba(10, 4, 8, 0.6);   /* a pause menu row's hard drop */
+    --vc-outline: -1px -1px 0 #0a0a0c, 1px -1px 0 #0a0a0c, -1px 1px 0 #0a0a0c, 1px 1px 0 #0a0a0c, 2px 2px 0 #0a0a0c;
+    --vc-head:  "Arial Black", "Arial Bold", Impact, sans-serif;
+    --vc-legend-font: Verdana, "DejaVu Sans", Geneva, sans-serif;
+    /* The speckled grey: fractal noise cut at one level into two greys, tiled seamlessly. */
+    --vc-camo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.05' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.51 0 0 0 0 0.49 0 0 0 0 0.56 2 0 0 0 -0.52'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='0 1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' fill='%235d5867'/%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
+    --vc-card-fill: linear-gradient(var(--vc-veil), var(--vc-veil)), var(--vc-camo), var(--vc-card);   /* a card: the veil over the speckle */
+    --vc-field-rim: color-mix(in srgb, var(--vc-pink) 55%, var(--vc-black));   /* an input's edge: the pink sunk toward black */
+    /* A card is the pause menu's trapezoid (ground.css): its top drops --vc-cut-t, its foot rises --vc-cut-b to the
+       right, and its sides lean out toward the foot, --vc-lean-l and --vc-lean-r. */
+    --vc-cut-t: 10px;
+    --vc-cut-b: 30px;
+    --vc-lean-l: 16px;
+    --vc-lean-r: 9px;
+    /* A window's black rim, the same trapezoid, one wedge per side at a fixed depth (px) so it never grows into the
+       window's content: top 7→20 right to left, bottom 7→30 left to right, left 20→7 and right 13→8 top to bottom. */
+    --vc-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='%23050506' d='M0 0H100V35L0 100Z'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='%23050506' d='M0 100H100V0L0 77Z'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='%23050506' d='M0 0H100L35 100H0Z'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='%23050506' d='M100 0V100H38L0 0Z'/%3E%3C/svg%3E");
+    --vc-frame-size: 100% 20px, 100% 30px, 20px 100%, 13px 100%;
+    --vc-frame-at: top, bottom, left, right;
+    /* A chosen thing's slanted green bar. */
+    --vc-slant: polygon(2.5% 6%, 100% 0, 97.5% 100%, 0 92%);
+    /* The same bar for a small control, in px so the slant still shows on a 36px button. */
+    --vc-slant-px: polygon(7px 3px, 100% 0, calc(100% - 7px) 100%, 0 calc(100% - 3px));
+
+    color-scheme: dark;
+    --accent-2:         var(--vc-deep);
+    --on-accent:        var(--vc-ink);
+    --dust-ink:         var(--vc-ink);
+    --dust-accent:      var(--vc-pink);
+    --dust-accent-alt:  var(--vc-sky);
+    --bg:               var(--vc-ground);
+    --panel:            var(--vc-night);
+    --panel-2:          var(--vc-legend);
+    --line:             var(--vc-black);
+    --text:             var(--vc-ink);
+    --muted:            var(--vc-muted);
+    --btn-ink:          var(--vc-ink);
+    --yellow:           #f2c12e;
+    --danger:           #b23a55;
+    --ok:               #17a85b;
+    --check-a:          var(--vc-night);
+    --check-b:          var(--vc-ground);
+    --sb-thumb:         var(--vc-pink);
+    --sb-thumb-hover:   var(--vc-pink);
+    --sb-thumb-active:  var(--vc-deep);
+    --drag-accent:      var(--vc-pink);
+}
+
+/* The day face: the map's sea for a ground; cards, tiles and menus as they are. */
+:root[data-skin="vice"][data-theme="light"] {
+    --vc-ground: var(--vc-sea);
+    color-scheme: dark;
+}

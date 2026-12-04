@@ -1,0 +1,54 @@
+/* Vice's assistant panel (js/ui/chat/panel.js): its rows stand inside the window's black rim (tokens.css
+   --vc-frame-size), each message a legend tile: the user's the deep blue, the assistant's the slate, a failure the
+   accent's pink in a black card, as a mission's "failed" line. */
+:root[data-skin="vice"] { --chat-rim: 33px; }   /* the panel's side padding below: a side dock is that much wider */
+:root[data-skin="vice"] #chat-panel { padding: 8px 13px 22px 20px; box-sizing: border-box; }
+/* Its suggestions and a message's buttons are tiles in the app's own face at the transcript's size: the legend's
+   bold Verdana read two sizes too big there. */
+:root[data-skin="vice"] :is(.chat-suggest, .chat-msg button) { font-family: inherit; font-size: 12.5px; }
+:root[data-skin="vice"] .chat-suggest { padding: 5px 10px; text-align: left; text-transform: none; }
+:root[data-skin="vice"] .chat-msg {
+    border: 2px solid var(--vc-black);
+    border-radius: 9px;
+    box-shadow: 0 2px 0 var(--vc-black);
+    color: var(--vc-ink);
+    font-size: 13px;   /* the app's own face: the legend's Verdana read a size too big in a bubble */
+    text-shadow: var(--vc-drop);
+}
+:root[data-skin="vice"] .chat-msg-user { --msg-fill: var(--vc-blue); --msg-border: var(--vc-black); }
+:root[data-skin="vice"] .chat-msg-assistant { --msg-fill: var(--vc-legend); --msg-border: var(--vc-black); }
+:root[data-skin="vice"] .chat-msg.chat-msg-error {
+    --msg-fill: color-mix(in srgb, var(--vc-black) 84%, var(--vc-pink));
+    --msg-border: var(--vc-pink);
+}
+:root[data-skin="vice"] :is(.chat-msg-user, .chat-msg-assistant, .chat-msg.chat-msg-error) {
+    background: var(--msg-fill);
+    border-color: var(--msg-border);
+}
+/* The tail (components/chat/tails.css) drawn for the 2px rim, its outline ~2px out along the slant and the tile's
+   drop under it. */
+:root[data-skin="vice"] .chat-msg::before { filter: drop-shadow(0 2px 0 var(--vc-black)); }
+:root[data-skin="vice"] .chat-transcript:not(.chat-swapped) .chat-msg-user::before,
+:root[data-skin="vice"] .chat-swapped :is(.chat-msg-assistant, .chat-msg-error)::before { bottom: -2px; left: auto; right: -15px; border-width: 13px 0 0 13px; }
+:root[data-skin="vice"] .chat-transcript:not(.chat-swapped) .chat-msg-user::after,
+:root[data-skin="vice"] .chat-swapped :is(.chat-msg-assistant, .chat-msg-error)::after { bottom: 0; left: auto; right: -10px; border-width: 10px 0 0 10px; }
+:root[data-skin="vice"] .chat-transcript:not(.chat-swapped) :is(.chat-msg-assistant, .chat-msg-error)::before,
+:root[data-skin="vice"] .chat-swapped .chat-msg-user::before { bottom: -2px; right: auto; left: -15px; border-width: 13px 13px 0 0; }
+:root[data-skin="vice"] .chat-transcript:not(.chat-swapped) :is(.chat-msg-assistant, .chat-msg-error)::after,
+:root[data-skin="vice"] .chat-swapped .chat-msg-user::after { bottom: 0; right: auto; left: -10px; border-width: 10px 10px 0 0; }
+:root[data-skin="vice"] .chat-transcript:not(.chat-swapped) .chat-msg-user,
+:root[data-skin="vice"] .chat-swapped :is(.chat-msg-assistant, .chat-msg-error) {
+    margin-right: 5px;   /* the tail's room */
+    border-bottom-right-radius: 0; border-bottom-left-radius: 9px;
+}
+:root[data-skin="vice"] .chat-transcript:not(.chat-swapped) :is(.chat-msg-assistant, .chat-msg-error),
+:root[data-skin="vice"] .chat-swapped .chat-msg-user { margin-left: 5px; border-bottom-left-radius: 0; border-bottom-right-radius: 9px; }
+/* The rim takes 33px of the panel's width, so the column goes narrow (components/chat/narrow.css) that much later. */
+:root[data-skin="vice"] .chat-transcript { container-name: chat-transcript-vice; }
+@container chat-transcript-vice (max-width: 267px) {
+    .chat-msg.chat-msg-user, .chat-msg.chat-msg-assistant, .chat-msg.chat-msg-error {
+        max-width: 96% !important;
+        align-self: flex-start;
+    }
+}
+:root[data-skin="vice"] .chat-msg-error .chat-msg-text { color: var(--vc-pink); font-weight: 700; }

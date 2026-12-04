@@ -39,6 +39,7 @@ COPY browser/css/ /usr/share/nginx/html/css/
 COPY browser/js/ /usr/share/nginx/html/js/
 COPY common/config/ /usr/share/nginx/html/common/config/
 COPY common/icons/ /usr/share/nginx/html/common/icons/
+COPY common/samples/vice/ /usr/share/nginx/html/common/samples/vice/
 # Drop the generated artifact in where js/core/stencilCore.js imports it from.
 COPY --from=wasm /src/core/build-wasm/stencilCore.js /src/core/build-wasm/stencilCore.wasm \
      /usr/share/nginx/html/js/wasm/

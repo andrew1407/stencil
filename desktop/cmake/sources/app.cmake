@@ -99,6 +99,7 @@ set(STENCIL_GUI_SOURCES
   src/app/chrome/DockChromePlace.cpp
   src/app/chrome/DockChromeCompact.cpp
   src/app/chrome/DockChromeShow.cpp
+  src/app/chrome/DockChromeMoveRoom.cpp
   src/app/chrome/DockChromePour.cpp
   src/app/chrome/DockChrome.cpp
   src/app/context/CanvasContextMenu.cpp
@@ -114,6 +115,7 @@ set(STENCIL_GUI_SOURCES
   src/app/view/EditorViewFullscreenZoom.cpp
   src/app/view/FullscreenButton.cpp
   src/app/meta/HoverTip.cpp
+  src/app/meta/HoverTipLatch.cpp
   src/app/meta/MainWindowImageInfo.cpp
   src/app/events/ArrowPanner.cpp
   src/app/open/source/SourceOpenerLaunch.cpp
@@ -151,6 +153,7 @@ set(STENCIL_GUI_SOURCES
   src/model/lineUnion.cpp          # line union (core lineMerge) and the join cut at the layout caps
   src/app/remote/MainWindowSession.cpp
   src/app/remote/DocumentPersistence.cpp
+  src/app/setup/DropHintFold.cpp
   src/app/setup/WindowAssembly.cpp
   src/app/setup/WindowAssemblyChat.cpp
   src/app/setup/WindowAssemblyState.cpp

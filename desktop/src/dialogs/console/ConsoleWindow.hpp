@@ -11,6 +11,7 @@
 #include <QStringList>
 #include <functional>
 
+class QLabel;
 class QLineEdit;
 class QPlainTextEdit;
 
@@ -32,6 +33,7 @@ namespace stencil::gui {
       std::function<QColor()> gold;
       std::function<QColor()> ink;     // the theme's text colour on the field
       std::function<QColor()> muted;   // the theme's muted text
+      std::function<QColor()> screen;  // the field's ground: a block caret reprints its letter in it
     };
     ConsoleWindow(QWidget* parent, Hooks hooks);
 
@@ -72,6 +74,7 @@ namespace stencil::gui {
     bool webcore = false;
     QPlainTextEdit* output = nullptr;
     QLineEdit* prompt = nullptr;
+    QLabel* banner = nullptr;
     support::TypewriterReveal* reveal = nullptr;
     int committed = 0;   // lines written whole into the document
     int tailStart = 0;   // the document position the unsettled tail begins at

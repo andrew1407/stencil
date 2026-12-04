@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SHOW_NAMES, SKINS, effectOf } from '../../../src/lib/logo/stageRules.js';
 import { hasSkinSwitch } from '../../../src/lib/skin/switch.js';
-import { PAGE_SHOWS, OFF_TOAST, AQUA_OFF_TOAST, RETROWAVE_OFF_TOAST, heldShow, activateShow, showActive } from '../../../src/options/secrets/trigger.js';
+import { PAGE_SHOWS, OFF_TOAST, AQUA_OFF_TOAST, RETROWAVE_OFF_TOAST, VICE_OFF_TOAST, heldShow, activateShow, showActive } from '../../../src/options/secrets/trigger.js';
 import { matchTypedWord, typedLetter, isTypingTarget } from '../../../src/options/secrets/typedWords.js';
 import { SECRET_EGG } from '../../../src/options/secrets/toast.js';
 import { createEasterEggs } from '../../../src/options/secrets/easterEggs.js';
@@ -18,18 +18,20 @@ test('the notice\'s egg and the webcore off line are the browser\'s own', () => 
   assert.equal(OFF_TOAST, json(`${BROWSER}webcore.json`).strings.off);
   assert.equal(AQUA_OFF_TOAST, json(`${BROWSER}aqua.json`).strings.off);
   assert.equal(RETROWAVE_OFF_TOAST, json(`${BROWSER}retrowave.json`).strings.off);
+  assert.equal(VICE_OFF_TOAST, json(`${BROWSER}vice.json`).strings.off);
 });
 
 test('every browser show runs here but pink, which paints an image', () => {
   assert.deepEqual(PAGE_SHOWS, SHOW_NAMES.filter((n) => n !== 'pinkVibe'));
   assert.ok(PAGE_SHOWS.includes('retrowave'), 'the retrowave skin is worn here too');
+  assert.ok(PAGE_SHOWS.includes('beWiseNovice'), 'the vice skin is worn here too');
   assert.equal(effectOf('pinkVibe'), 'pink');
   assert.equal(activateShow('pinkVibe'), false);
   assert.equal(showActive('pinkVibe'), false);
 });
 
-test('a skin shows here only with a switch on this page, and every skin today has one', () => {
-  for (const skin of SKINS) assert.ok(hasSkinSwitch(skin), `${skin} has a switch`);
+test('a skin shows here only with a switch on this page, and every skin has one', () => {
+  for (const skin of SKINS) assert.equal(hasSkinSwitch(skin), true, `${skin}: its switch`);
   assert.equal(hasSkinSwitch('editorOnly'), false, 'a skin the shared table gains alone stays the editor\'s');
   assert.equal(hasSkinSwitch('constructor'), false);
 });
@@ -37,6 +39,7 @@ test('a skin shows here only with a switch on this page, and every skin today ha
 test('a typed word is the show\'s name lower-cased, under any layout', () => {
   assert.equal(matchTypedWord('xxneonon'), 'neonOn');
   assert.equal(matchTypedWord('webcore'), 'webcore');
+  assert.equal(matchTypedWord('bewisenovice'), 'beWiseNovice');
   assert.equal(matchTypedWord('neono'), null);
   assert.equal(typedLetter({ key: 'т', code: 'KeyN' }), 'n');
   assert.equal(isTypingTarget({ tagName: 'INPUT', type: 'url' }), true);

@@ -8,6 +8,7 @@
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include "theme.hpp"
 #include "../../support/control/swap/controlSwap.hpp"
+#include "../../support/vice/inks.hpp"
 
 #include <QPainter>
 #include <QPixmap>
@@ -17,6 +18,25 @@
 namespace stencil::gui {
 
   namespace {
+    // vice/windows.css .ctx-check: a pink 1px rim on a 1px black drop; ticked, filled pink with the dark accent tick
+    // (theme.css --accent-tick on a light accent, as --vc-pink always is).
+    void paintViceBox(QPainter& p, const QRectF& box, bool on) {
+      const support::ViceTokens& vc = support::viceTokensNow();
+      const QRectF rim = box.adjusted(0.5, 0.5, -1.5, -1.5);
+      p.setPen(QPen(vc.black, 1));
+      p.setBrush(Qt::NoBrush);
+      p.drawRoundedRect(rim.translated(1, 1), 3, 3);   // contextMenu.css .ctx-check radius
+      p.setPen(QPen(vc.pink, 1));
+      p.setBrush(on ? QBrush(vc.pink) : QBrush(Qt::NoBrush));
+      p.drawRoundedRect(rim, 3, 3);
+      if (!on) return;
+      const QRectF t(rim.center().x() - 6, rim.center().y() - 6, 12, 12);   // the tick's 12px at the 16 grid
+      const auto at = [&t](qreal x, qreal y) { return QPointF(t.left() + x * 12 / 16, t.top() + y * 12 / 16); };
+      p.setPen(QPen(QColor(0x1a, 0x1a, 0x1a), 2.4 * 12 / 16, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+      p.setBrush(Qt::NoBrush);
+      p.drawPolyline(QPolygonF{at(3.5, 8.5), at(6.4, 11.4), at(12.5, 4.5)});
+    }
+
     // A menu row's check box (browser .ctx-check: 15px beside 16px glyphs, so size - 2 here), the
     // tick inside it when on.
     QIcon menuCheckBox(bool on, const QColor& ink, int size) {
@@ -29,9 +49,12 @@ namespace stencil::gui {
         p.setRenderHint(QPainter::Antialiasing, true);
         const double side = size - 2;
         const QRectF box((size - side) / 2.0, (size - side) / 2.0, side, side);
-        p.setPen(QPen(ink, 1.25));
-        p.drawRoundedRect(box.adjusted(0.6, 0.6, -0.6, -0.6), 3.5, 3.5);
-        if (on) ctl::paintCheckTick(p, box, ctl::menuTickArt(ink));
+        if (support::isVice()) paintViceBox(p, box, on);
+        else {
+          p.setPen(QPen(ink, 1.25));
+          p.drawRoundedRect(box.adjusted(0.6, 0.6, -0.6, -0.6), 3.5, 3.5);
+          if (on) ctl::paintCheckTick(p, box, ctl::menuTickArt(ink));
+        }
         out.addPixmap(pm);
       }
       return out;

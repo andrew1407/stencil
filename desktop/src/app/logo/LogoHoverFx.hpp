@@ -58,7 +58,7 @@ namespace stencil::gui {
     QPixmap pm;      // the mark at the CURRENT accent (cached per hover / theme change)
     qreal beat = 0.0;
     qreal angle = 0.0;
-    QVariantAnimation* riseAnim = nullptr;   // retrowave's 0.2s ease-out into the lit hover and back out of it
+    QVariantAnimation* riseAnim = nullptr;   // the lit hover's ease-out in and back out (retrowave 0.2s, vice 0.18s)
     qreal rise = 0.0;
     void riseTo(qreal to);
     bool hovering = false;   // true from start() to stop(), whether or not the loop runs

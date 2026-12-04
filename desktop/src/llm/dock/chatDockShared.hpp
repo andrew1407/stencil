@@ -17,6 +17,7 @@
 class QObject;
 class QToolButton;
 class QWidget;
+namespace stencil::gui { struct Palette; }
 
 namespace stencil::gui::chatdock {
 
@@ -63,6 +64,9 @@ namespace stencil::gui::chatdock {
 
   // Qt matches selectors at polish time, not on every paint.
   void repolish(QWidget* w);
+
+  // A chat splitter's pill, {at rest, lit}: vice's own inks, else the palette's border and accent.
+  QPair<QColor, QColor> chatSplitterInk(const Palette& pal);
 
   // Decodes `paths` in order on the pool (EXIF-aware); `done` gets every one with its file name —
   // a null image where the decode failed — on the GUI thread, never once `ctx` is gone.

@@ -1,0 +1,184 @@
+/* The vice skin's frames: the header a speckled grey card, an options card the pause menu's trapezoid, a list the
+   canvas's plain card in a black rim; every dialog a card under a deep veil in a black rim oblique on all four sides,
+   its title big heavy pink lower case; every menu the map legend's slate, its rows a pause menu's; a tip or a notice
+   the game's help box. Browser twins: css/vice/ground.css, tiles.css and windows.css. */
+:root[data-skin="vice"] :is(header, .filters) {
+  background: var(--vc-card-fill);
+  border-bottom: 3px solid var(--vc-black);
+  box-shadow: none;
+}
+:root[data-skin="vice"] :is(header h1, .brand h1) {
+  color: var(--vc-pink);
+  font-family: var(--vc-head);
+  text-transform: lowercase;
+  text-shadow: var(--vc-outline);
+}
+:root[data-skin="vice"] .count {
+  color: var(--vc-money);
+  font-family: var(--vc-head);
+  letter-spacing: 0.04em;
+  text-shadow: var(--vc-outline);
+}
+:root[data-skin="vice"] :is(.dlbl, label.f, .lbl, .peek-title) {
+  color: var(--vc-pink);
+  font-family: var(--vc-head);
+  font-weight: 900;
+  text-transform: lowercase;
+  letter-spacing: 0.02em;
+  text-shadow: var(--vc-outline);
+}
+:root[data-skin="vice"] :is(.help, .status, p.sub, .dialog-note, .pin-sub, .pin-empty, .src-note, .hint) { text-shadow: var(--vc-drop); }
+
+/* An options card is a real trapezoid cut (a clipped ::before), the toolbar's: its content padded past the slant. */
+:root[data-skin="vice"] .card {
+  position: relative;
+  isolation: isolate;
+  background: none;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none;
+  padding: calc(var(--vc-cut-t) + 6px) calc(var(--vc-lean-r) + 8px) calc(var(--vc-cut-b) + 6px) calc(var(--vc-lean-l) + 8px);
+}
+:root[data-skin="vice"] .card::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--vc-card-fill);
+  clip-path: polygon(var(--vc-lean-l) 0, calc(100% - var(--vc-lean-r)) var(--vc-cut-t),
+    100% calc(100% - min(var(--vc-cut-b), 22%)), 0 100%);
+}
+/* A list is the canvas's card: a plain rectangle in a black rim, so a thumbnail's straight edge never meets a slant. */
+:root[data-skin="vice"] :is(.list, .ed-list, .src-list) {
+  background: var(--vc-card-fill);
+  border: 3px solid var(--vc-black) !important;
+  border-radius: 0;
+  box-shadow: none;
+}
+:root[data-skin="vice"] .list.drag-over { background: color-mix(in srgb, var(--vc-pink) 18%, var(--vc-night)); }
+:root[data-skin="vice"] :is(.row, .ed-row, .src-row, .pin-row) { border: 2px solid var(--vc-black); background: var(--vc-veil-deep); }
+/* Hovered: the row keeps its shape, its rim and its words on the legend slate; green is the chosen row's alone. */
+:root[data-skin="vice"] :is(.row, .ed-row, .src-row, .pin-row):hover:not(.current, .picked, .list-hl) { background: var(--vc-legend) !important; }
+:root[data-skin="vice"] :is(.ed-row.current, .src-row.picked, .row.list-hl) { background: var(--vc-green) !important; }
+:root[data-skin="vice"] :is(.ed-row.current, .src-row.picked, .row.list-hl) :is(.name, .sub, .dim, span, small, b, strong, div) { color: var(--vc-pink); }
+:root[data-skin="vice"] :is(.thumb, .ed-thumb, .pin-thumb) { box-shadow: 0 0 0 2px var(--vc-black); }
+/* Keywords and badges are legend tiles; a chip's × a bare pink glyph. */
+:root[data-skin="vice"] :is(.badge, .pin-kw, .pin-kind, #sec-assistant .chip) {
+  background: var(--vc-blue); border: 2px solid var(--vc-black); border-radius: 9px; box-shadow: 0 2px 0 var(--vc-black);
+  color: var(--vc-ink); font-family: var(--vc-legend-font); font-weight: 700; text-transform: lowercase; text-shadow: var(--vc-drop);
+}
+:root[data-skin="vice"] .chip-x { background: transparent; border: 0; color: var(--vc-pink); }
+:root[data-skin="vice"] .chip-x:hover { background: var(--danger); border-radius: 4px; color: var(--vc-ink); }
+
+:root[data-skin="vice"] :is(.dialog, .confirm-box, #section-peek, .panel) {
+  border: 0 !important;
+  border-radius: 0;
+  background-color: var(--vc-card);
+  background-image: var(--vc-frame), linear-gradient(var(--vc-veil-deep), var(--vc-veil-deep)), var(--vc-camo);
+  background-size: var(--vc-frame-size), auto, auto;
+  background-position: var(--vc-frame-at), 0 0, 0 0;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat;
+  box-shadow: var(--shadow) !important;
+  color: var(--vc-ink);
+  /* Everything a window holds stands on the grey card inside the rim (tokens.css --vc-frame-size). */
+  padding: 8px 18px 22px 24px;
+  box-sizing: border-box;
+}
+:root[data-skin="vice"] :is(.dialog, .confirm-box, #section-peek, .panel) :is(label, p, li, td, small) { text-shadow: var(--vc-drop); }
+:root[data-skin="vice"] :is(.dialog, .confirm-box, #section-peek, .panel) label {
+  color: var(--vc-ink);
+  font-family: var(--vc-legend-font);
+  font-weight: 700;
+}
+:root[data-skin="vice"] :is(.dialog-back:not(.dialog-popover), .confirm-overlay) { background: color-mix(in srgb, var(--vc-black) 70%, transparent); }
+:root[data-skin="vice"] .dialog-title {
+  color: var(--vc-pink);
+  border-bottom: 2px solid var(--vc-black);
+  font-family: var(--vc-head);
+  font-weight: 900;
+  text-transform: lowercase;
+  letter-spacing: 0.01em;
+  text-shadow: 2px 2px 0 var(--vc-black), -5px 4px 0 color-mix(in srgb, var(--vc-black) 55%, transparent);
+}
+
+/* Every menu is the map legend's slate in a black rim, its rows a pause menu's: heavy pink lower case on a hard drop. */
+:root[data-skin="vice"] :is(.accent-dd-menu, .action-menu, .action-menu .flyout, .chat-more-menu) {
+  border: 3px solid var(--vc-black) !important;
+  border-radius: 3px;
+  background: var(--vc-legend) !important;
+  box-shadow: 3px 4px 0 rgba(5, 5, 6, 0.8) !important;
+  color: var(--vc-pink);
+  font-family: var(--vc-head);
+  font-weight: 900;
+  text-transform: lowercase;
+  letter-spacing: 0.01em;
+  text-shadow: var(--vc-menu-drop);
+}
+:root[data-skin="vice"] :is(.accent-dd-opt, .action-menu button, .action-menu .drag-item, .chat-more-item) {
+  background: transparent;
+  border: 0 !important;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  text-shadow: inherit;
+}
+:root[data-skin="vice"] :is(.accent-dd-menu, .action-menu, .chat-more-menu) :is(*, .ic) { color: inherit; }
+:root[data-skin="vice"] :is(.accent-dd-opt:hover, .accent-dd-opt.dd-hover, .accent-dd-opt[aria-selected="true"],
+.action-menu button:hover, .action-menu .drag-item:hover, .action-menu .drag-item.over,
+.action-menu .submenu:hover > .submenu-head, .chat-more-item:hover:not(:disabled)) {
+  /* The bar is painted on ::before, never a clip-path on the row: a clip took the slant's corners out of its hit
+     area, so the pointer left a row on its way to the row's submenu and the submenu shut. */
+  --vc-row-bar: var(--vc-green);
+  background: transparent !important;
+  position: relative;
+  isolation: isolate;
+  color: var(--vc-pink) !important;
+}
+:root[data-skin="vice"] :is(.accent-dd-opt:hover, .accent-dd-opt.dd-hover, .accent-dd-opt[aria-selected="true"],
+.action-menu button:hover, .action-menu .drag-item:hover, .action-menu .drag-item.over,
+.action-menu .submenu:hover > .submenu-head, .chat-more-item:hover:not(:disabled))::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--vc-row-bar); clip-path: var(--vc-slant);
+}
+/* The chosen row is the hovered one's green bar in the chosen tile's pink rim, traced inside the slant. */
+:root[data-skin="vice"] .accent-dd-opt[aria-selected="true"]::after {
+  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: var(--vc-pink); border-radius: 0; opacity: 1; transform: none; animation: none;
+  clip-path: polygon(2.5% 6%, 100% 0, 97.5% 100%, 0 92%, 2.5% 6%, calc(2.5% + 3px) calc(6% + 2.5px),
+    3px calc(92% - 2.5px), calc(97.5% - 3px) calc(100% - 2.5px), calc(100% - 3px) 2.5px, calc(2.5% + 3px) calc(6% + 2.5px));
+}
+:root[data-skin="vice"] :is(.action-menu button.danger, .chat-more-item.danger):hover { --vc-row-bar: var(--danger); color: var(--vc-ink) !important; }
+/* A menu's group title steps back from its pink rows: the same pink, a shade toward the black. */
+:root[data-skin="vice"] .action-menu .label { color: color-mix(in oklch, var(--vc-pink) 85%, var(--vc-black)) !important; }
+:root[data-skin="vice"] .action-menu .sep { background: var(--vc-black); height: 2px; }
+:root[data-skin="vice"] .accent-dd-search-row { background: var(--vc-legend); border-bottom: 2px solid var(--vc-black); }
+
+:root[data-skin="vice"] .chat-status-tip {
+  border: 3px solid var(--vc-black) !important;
+  background: var(--vc-legend);
+  color: var(--vc-ink);
+  border-radius: 3px;
+  font-family: var(--vc-legend-font);
+  text-shadow: var(--vc-drop);
+}
+/* A message is the game's help box: a sheer black band, no rim or corner, plain pale grey type with no drop; what
+   it points at (its glyph, a key) is in pink, as the game colours a blip. */
+:root[data-skin="vice"] :is(#app-tooltip, .notify-toast, .notify-toast.notify-shine) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: rgba(8, 8, 10, 0.88) !important;   /* sheer, yet text behind never reads through it */
+  box-shadow: none !important;
+  color: #d8d8dc !important;
+  font-family: "Arial Rounded MT Bold", "Trebuchet MS", Verdana, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-shadow: none;
+}
+:root[data-skin="vice"] :is(#app-tooltip, .notify-toast) :is(*, .ic):not(.tip-key) { text-shadow: none; }
+:root[data-skin="vice"] :is(.tip-title, .tip-term, .tip-desc, .tip-line, .tip-hint, .tip-note, .tip-bullets li) { color: #d8d8dc; }
+:root[data-skin="vice"] .notify-toast .notify-icon { color: var(--vc-pink); }
+:root[data-skin="vice"] .toast-glow { display: none; }
+/* A shortcut is printed as a pause menu prints its keys: bare heavy glyphs on a hard drop, the key pink. */
+:root[data-skin="vice"] .tip-key {
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  padding: 0 1px; color: var(--vc-pink); font-family: var(--vc-head); font-weight: 900; text-shadow: var(--vc-menu-drop);
+  font-size: 1em; line-height: inherit; vertical-align: baseline; animation: none !important;
+}

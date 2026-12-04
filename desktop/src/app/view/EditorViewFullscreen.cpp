@@ -56,8 +56,7 @@ namespace stencil::gui {
       fitCanvasToWindow(false);
       beginFullscreenZoom();
       if (w.menuBar()) w.menuBar()->setVisible(true);
-      if (w.status) w.status->setVisible(true);     // restore the coord readout
-      if (w.tools.dropHint) w.tools.dropHint->setVisible(true);  // …and the drag & drop hint (browser: .drop-hint)
+      if (w.tools.canvasFoot) w.tools.canvasFoot->setVisible(true);  // the read-out and the hint (browser .canvas-foot)
       // The size readout's DOCK too: its height is pinned, so hiding only the bar left an empty band.
       if (w.tools.imageInfoHost) w.tools.imageInfoHost->setVisible(true);
       if (w.tools.imageInfoDock) w.tools.imageInfoDock->setVisible(true);
@@ -79,8 +78,7 @@ namespace stencil::gui {
       if (!w.panelSlide.anim && w.selPanel->isVisible() && w.selPanel->width() > 120) w.panelSlide.restoreWidth = w.selPanel->width();
       setToolbarsVisible(false);
       if (w.menuBar()) w.menuBar()->setVisible(false);
-      if (w.status) w.status->setVisible(false);     // hide the coord readout so the canvas fills the screen
-      if (w.tools.dropHint) w.tools.dropHint->setVisible(false);  // …and the hint (browser: .fullscreen-mode .drop-hint)
+      if (w.tools.canvasFoot) w.tools.canvasFoot->setVisible(false);  // the read-out and the hint, so the canvas fills the screen
       // The image-size readout belongs to the tool rows; it returns with them (refreshStatusHintVisibility).
       if (w.tools.imageInfoHost) w.tools.imageInfoHost->setVisible(false);
       if (w.tools.imageInfoDock) w.tools.imageInfoDock->setVisible(false);   // …its pinned band with it

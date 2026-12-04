@@ -57,6 +57,15 @@ namespace stencil::gui {
     setChatCompactPopover(true);  // after setFloating: adoption hooks fired above
   }
 
+  // browser geometry.js openingDock + dock.js fitOpening: top when the window is narrower than tall, else left.
+  void DockChrome::fitChatOpening() {
+    if (!w.chatDock || chatPlaced || chatCompactPopover || w.chatDock->isFloating() || w.chatDock->isVisible()) return;
+    if (w.narrow && w.narrow->chatModal()) return;
+    const bool portrait = w.width() > 0 && w.height() > 0 && w.width() < w.height();
+    const Qt::DockWidgetArea area = portrait ? Qt::TopDockWidgetArea : Qt::LeftDockWidgetArea;
+    if (w.dockWidgetArea(w.chatDock) != area) w.addDockWidget(area, w.chatDock, Qt::Vertical);   // stacked, never beside the top's other dock
+  }
+
   // One door for the flag: the dock forbids its title-bar drag while this is set, so a
   // missed clear here would leave the full-shape panel unable to move or re-dock.
   void DockChrome::setChatCompactPopover(bool isOn) {

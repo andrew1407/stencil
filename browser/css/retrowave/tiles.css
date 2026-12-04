@@ -90,6 +90,12 @@
     border-color: color-mix(in srgb, var(--rw-a) calc(30% + 45% * var(--rw-on)), transparent);
     box-shadow: 0 0 calc(8px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(35% * var(--rw-on)), transparent);
 }
+/* The project open here: a thicker tube burning at full strength (desktop ProjectRowDelegateRow.cpp paints the same). */
+:root[data-skin="retrowave"] .project-row.project-active {
+    border-color: var(--rw-a);
+    box-shadow: 0 0 0 1px var(--rw-a), 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-a),
+                inset 0 0 10px color-mix(in srgb, var(--rw-a) 30%, transparent);
+}
 :root[data-skin="retrowave"] #project-name-input:is(:read-only, :disabled) { background: transparent; border-color: transparent; }
 :root[data-skin="retrowave"] :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color: var(--rw-c); }
 :root[data-skin="retrowave"] input[type="color"] { border: 1.5px solid var(--rw-c); border-radius: 6px; background: var(--rw-tile); }
@@ -147,3 +153,13 @@
 }
 :root[data-skin="retrowave"] .oi-tab:disabled .ic { opacity: 0.5; filter: none; }
 :root[data-skin="retrowave"] .oi-tab:disabled .rw-neon > g:first-child { opacity: 0.1; }
+/* A drag's targets (drag/iconDrag.js) burn lit in the chosen colour, past the glow every tube holds; the one under the
+   pointer gets a white core ring. !important: the tubes' own glows outrank the plain class. */
+:root[data-skin="retrowave"] .icon-drop-target {
+    --rw-on: 1;
+    --drop-glow: 0 0 0 2px var(--drag-accent, var(--accent)), 0 0 16px 2px var(--drag-accent, var(--accent));
+    box-shadow: var(--drop-glow) !important;
+}
+:root[data-skin="retrowave"] .icon-drop-target-over {
+    --drop-glow: 0 0 0 2px var(--rw-core, #fff), 0 0 0 4px var(--drag-accent, var(--accent)), 0 0 28px 6px var(--drag-accent, var(--accent));
+}

@@ -47,17 +47,25 @@ export const resizeFloatRect = (r, dir, dx, dy, vw, vh) => {
 // The float rect `r` moved so its top-left corner sits on (x, y), kept inside the viewport.
 export const floatRectAt = (r, x, y, vw, vh) => clampFloatRect({ ...r, x, y }, vw, vh);
 
-// Which edge drop zone a point falls in during a header drag; corners take the nearest edge.
+// Which edge a chat drag arms (common/fixtures/chat/dockZones.json): every band the cursor or the dragged window `win`
+// ({x, y, w, h}, or null) overlaps; the one nearest the cursor, then its nearer edge (desktop dockZoneRule.hpp).
 export const DOCK_ZONE_BAND = 72;
 export const DOCK_SIDES = Object.freeze(['left', 'right', 'top', 'bottom']);
-export const dockZoneAt = (x, y, vw, vh, band = DOCK_ZONE_BAND) => {
-  const dist = { left: x, right: vw - x, top: y, bottom: vh - y };
-  let best = null;
+export const dockZoneFor = (win, x, y, vw, vh, band = DOCK_ZONE_BAND) => {
+  const r = win ? [win.x, win.y, win.x + win.w, win.y + win.h] : [x, y, x, y];
+  const edge = { left: x, right: vw - x, top: y, bottom: vh - y };
+  const zone = { left: [0, 0, band, vh], right: [vw - band, 0, vw, vh], top: [0, 0, vw, band], bottom: [0, vh - band, vw, vh] };
+  let best = null, bestGap = Infinity;
   for (const side of DOCK_SIDES) {
-    if (dist[side] <= band && (best == null || dist[side] < dist[best])) best = side;
+    const [x0, y0, x1, y1] = zone[side];
+    const gap = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
+    if (gap > 0 && (r[0] > x1 || r[2] < x0 || r[1] > y1 || r[3] < y0)) continue;
+    if (best == null || gap < bestGap || (gap === bestGap && edge[side] < edge[best])) { best = side; bestGap = gap; }
   }
   return best;
 };
+// A drag with no window (the toolbar icon's): the band the point is in; corners take the nearest edge.
+export const dockZoneAt = (x, y, vw, vh, band = DOCK_ZONE_BAND) => dockZoneFor(null, x, y, vw, vh, band);
 
 // The gear's status tooltip is a table (.chat-status-tip); `state` colours the Status cell.
 export const gearStatusRows = (probe) => {
@@ -111,3 +119,7 @@ export const gearTipFootText = (probe) => {
   lines.push('Click to configure the assistant');
   return lines.join('\n');
 };
+
+// Where the chat opens before anyone has placed it this session: along the top in a window taller than wide (a phone
+// held upright, a narrow window), else docked left (user report). Desktop twin: the chat dock's opening side.
+export const openingDock = (w = globalThis.innerWidth, h = globalThis.innerHeight) => (w > 0 && h > 0 && w < h ? 'top' : 'left');

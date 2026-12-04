@@ -37,6 +37,10 @@ const fullscreenItem = () => `<div class="ctx-item" id="ctx-fullscreen">
             </div>
         </div>`;
 
+// Shown only while a project is open here (ctx/state.js); the project stays saved in Projects.
+const closeProjectItem = () => `
+        <div class="ctx-item" id="ctx-close-project"><span class="ctx-icon">${icon('x')}</span><span class="ctx-label">Close Project</span><span class="ctx-hotkey" data-hk="closeProject">Alt+Shift+W</span>${ctxArrow()}</div>`;
+
 // The menu's static markup; state (checks, hotkey chips, visibility) is written by syncState.
 export function contextMenuInner() {
     return `
@@ -85,7 +89,7 @@ export function contextMenuInner() {
             </div>
         </div>
         <!-- Fullscreen: the OS full screen, or the editor filling its own window (fullscreen/button.js) -->
-        ${fullscreenItem()}
+        ${fullscreenItem()}${closeProjectItem()}
         <div class="ctx-sep"></div>
         <!-- Stencil Script: a submenu parent whose flyout is a compact editor, hung off this
              row by script.js. Above it the Assistant entry syncAssistant builds. The

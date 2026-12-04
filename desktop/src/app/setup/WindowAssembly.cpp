@@ -19,7 +19,6 @@
 #include "../../support/tip/altPeek.hpp"
 #include <QCursor>
 #include <QGuiApplication>
-#include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QStyleOption>
@@ -98,23 +97,7 @@ namespace stencil::gui {
     scrollRow->addWidget(w.scroll);
     w.centralLayout->addLayout(scrollRow, 1);
 
-    // Drop hint (browser .drop-hint, mainContent.js); the icon is its own label so applyTheme can
-    // re-tint it.
-    w.tools.dropHint = new QWidget(central);
-    w.tools.dropHint->setObjectName("dropHintBar");
-    w.tools.dropHint->setAttribute(Qt::WA_StyledBackground, true);
-    auto* dropHintLay = new QHBoxLayout(w.tools.dropHint);
-    dropHintLay->setContentsMargins(10, 6, 10, 6);
-    dropHintLay->setSpacing(6);
-    w.tools.dropHintIcon = new QLabel(w.tools.dropHint);
-    w.tools.dropHintText = new QLabel(w.tools.dropHint);
-    w.tools.dropHintText->setObjectName("dropHintLabel");
-    w.tools.dropHintText->setTextFormat(Qt::RichText);
-    w.tools.dropHintText->setWordWrap(true);   // browser .drop-hint wraps: its one line must not floor the canvas's width
-    w.parts.theme.refreshDropHint();
-    dropHintLay->addWidget(w.tools.dropHintIcon, 0, Qt::AlignVCenter);
-    dropHintLay->addWidget(w.tools.dropHintText, 1);
-    w.centralLayout->addWidget(w.tools.dropHint);
+    setupDropHint(central);
 
     w.editor = groundedEditor(&w);
     w.editor->setCentralWidget(central);

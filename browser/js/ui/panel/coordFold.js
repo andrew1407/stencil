@@ -63,7 +63,7 @@ const flyStacked = (body, chevron, hidden, ms, running) => {
       ms: hidden ? PANEL_DUST_OUT_MS : PANEL_DUST_IN_MS, belowChat: true, picture: true });
     if (!genieEnabled()) (hidden ? surfaceOut : surfaceIn)(body, rectCenter(chevron), dust());
     else if (hidden) genieOut(body, chevron, null, { ms });
-    else genieIn(body, chevron, { ms, keep: false });
+    else genieIn(body, chevron, { ms, keep: false, follow: body });   // the page scrolls as the list grows: the picture rides it
   }
   body.style.height = held;
 };
@@ -101,9 +101,12 @@ export function createCoordFold(panel, header, body) {
     const chevron = panel.querySelector('#toggle-coord-panel') ?? header;
     if (isStacked()) {   // photographed open: before it collapses, or once it is laid out open again
       const slide = still ? 0 : slideMs;
+      // Opening, it is photographed laid out open: a skin's card padding (vice's) snaps rather than slides from the rail's.
+      if (!hidden) panel.classList.add(FOLD_INSTANT_CLASS);
       if (!hidden) panel.classList.remove(COLLAPSED);
       panel.classList.add(FOLDING);
       flyStacked(body, chevron, hidden, slide, lift);
+      if (!hidden) { void panel.offsetWidth; panel.classList.remove(FOLD_INSTANT_CLASS); }
       panel.classList.toggle(COLLAPSED, hidden);
       lift = foldHeight(body, panel, hidden, motionMs(slide), lift);
       timer = setTimeout(() => panel.classList.remove(FOLDING), motionMs(slide));

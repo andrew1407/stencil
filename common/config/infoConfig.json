@@ -34,7 +34,8 @@
   ["Tooltips", [
     ["Hover", "Show coordinates of the nearest point or line endpoints."],
     ["Hover + Shift", "Show every point of the hovered line (updates instantly)."],
-    ["Hover + Ctrl", "Show the live cursor coordinates."]
+    ["Hover + Ctrl", "Show the live cursor coordinates."],
+    ["Ctrl pressed twice", "Keep the live cursor coordinates up with no key held, until you press Ctrl again, open the menu or leave the canvas."]
   ]],
   ["Appearance", [
     ["🎨 Default visuals", "Set default line styles, area fill and highlight colors."],

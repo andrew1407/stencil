@@ -25,7 +25,9 @@ export declare const floatRectAt: (r: Partial<FloatRect> | null | undefined, x: 
 /** The edges a panel docks to, in the order the drop zones are tested and laid down. */
 export declare const DOCK_SIDES: readonly ('left' | 'right' | 'top' | 'bottom')[];
 
-/** Which edge drop zone a point falls in during a header drag; corners take the nearest edge. */
+/** The edge a chat drag arms: every band the window overlaps (null = the cursor point alone), nearest the cursor. */
+export declare const dockZoneFor: (win: { x: number; y: number; w: number; h: number } | null, x: number, y: number, vw: number, vh: number, band?: number) => string | null;
+/** Which edge drop zone a point falls in during an icon drag; corners take the nearest edge. */
 export declare const dockZoneAt: (x: number, y: number, vw: number, vh: number, band?: number) => string | null;
 
 export interface GearProbe {
@@ -46,3 +48,5 @@ export declare const gearStatusRows: (probe: GearProbe | null | undefined) => Ge
 export declare const gearTipFootText: (probe: GearProbe | null | undefined) => string;
 /** The tooltip's facts in one line for the "…" menu on a touch screen; `note` is why Settings is greyed while shared. */
 export declare const statusLine: (probe: GearProbe | null | undefined) => { text: string; state: 'ok' | 'error' | 'connecting'; note: string };
+/** 'top' for a window narrower than it is tall, else 'left': where the chat opens until the user places it. */
+export declare const openingDock: (w?: number, h?: number) => 'top' | 'left';

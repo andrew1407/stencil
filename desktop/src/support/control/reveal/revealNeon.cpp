@@ -48,6 +48,7 @@ namespace stencil::gui {
         setAttribute(Qt::WA_TransparentForMouseEvents);
         setAttribute(Qt::WA_NoSystemBackground);
         led = this->from && !this->parts.isEmpty();
+        whole = group && group->property(NEON_WHOLE_PROPERTY).toBool();
         if (!led) this->parts = {QRect(QPoint(), natural)};
         place();
         raise();
@@ -65,7 +66,7 @@ namespace stencil::gui {
         paintParts(p, g);
         // A round control names its own corner (`neonRadius`, browser radiusOf: its border radius), else 5.
         const QVariant own = group ? group->property("neonRadius") : QVariant();
-        if (!led) paintRevealNeon(p, QRectF(liveBox(g)), on, t, accent, own.isValid() ? own.toDouble() : 5.0);
+        if (!led) paintRevealNeon(p, QRectF(rimBox(g)), on, t, accent, own.isValid() ? own.toDouble() : 5.0);
         else for (const QRect& part : parts) paintRevealNeon(p, QRectF(part.translated(g.topLeft())), on, t, accent);
       }
 
@@ -75,10 +76,12 @@ namespace stencil::gui {
         if (group) last = group->mapTo(host, QPoint(0, 0));
         return QRect(last, natural);
       }
-      // The group's slot as it slides, inside its photographed box.
-      QRect liveBox(const QRect& g) const {
-        if (!group || group->width() < 2 || group->height() < 2) return g;
-        return QRect(g.topLeft(), QSize(std::min(group->width(), g.width()), std::min(group->height(), g.height())));
+      // The rim: the group's slot as it slides inside its photographed box, or a badge's whole content box.
+      QRect rimBox(const QRect& g) const {
+        if (!group || group->height() < 2) return g;
+        QRect r = neonRimBox(g, group->width(), group->contentsMargins(), whole);
+        if (!whole) r.setHeight(std::min(group->height(), g.height()));
+        return r;
       }
       QRect sourceBox() const { return from ? QRect(from->mapTo(host, QPoint(0, 0)), from->size()) : QRect(); }
 
@@ -99,6 +102,8 @@ namespace stencil::gui {
           return;
         }
         place();
+        const QRect rim = led ? told : rimBox(groupBox());
+        if (rim != told) setProperty(NEON_RIM_PROPERTY, told = rim);
         update();
       }
 
@@ -127,6 +132,8 @@ namespace stencil::gui {
       QSize natural;
       QVector<QRect> parts;   // group-local: the fields a led light rims, or the whole group
       bool led = false;       // led out of its opener: each field's own rim at once, the light reaching back to it
+      bool whole = false;     // NEON_WHOLE_PROPERTY as the group had it when the light began
+      QRect told;             // the rim NEON_RIM_PROPERTY holds: written as it changes, never per frame
       std::function<void()> done;
       QColor accent;
       QElapsedTimer clock;

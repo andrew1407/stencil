@@ -149,6 +149,8 @@ export declare class DrawingApp {
   openInDesktopAvailable(): boolean;
   openInTelegramAvailable(): boolean;
   openInAvailable(): boolean;
+  /** Set by the ui: true while interface motion is None, when a zoom lands on its frame with no glide. */
+  zoomInstant?: () => boolean;
 
   // ── Compare view + geometry ──
   compareReadOnly(): boolean;

@@ -7,6 +7,7 @@
 #include "../../../support/skin/SkinLookStrategy.hpp"
 #include "../../../support/skinPrefs.hpp"
 #include "chatWidgets.hpp"
+#include "../../../support/sheets/pinnedSize.hpp"
 
 #include <QPlainTextEdit>
 #include <QFrame>
@@ -56,11 +57,14 @@ namespace stencil::gui {
     // action at the foot of an error card - often the only thing on it - reads as an afterthought.
     static constexpr int RETRY_ICON = 18;
     static constexpr int RETRY_EDGE = 30;
-    retry->setIconSize(QSize(RETRY_ICON, RETRY_ICON));
-    retry->setFixedSize(RETRY_EDGE, RETRY_EDGE);
+    // vice tiles.css .chat-hbtn: a compact 34 x 23 tile, its glyph the header's 14px.
+    const bool vice = support::isVice();
+    const int retryIcon = vice ? 14 : RETRY_ICON;
+    retry->setIconSize(QSize(retryIcon, retryIcon));
+    support::pinSize(retry, vice ? QSize(34, 23) : QSize(RETRY_EDGE, RETRY_EDGE));
     // Neutral glyph on EVERY card, error ones included: the browser's retry is a .chat-hbtn, which
     // sets its own --text-muted and never inherits --danger. The red belongs to the card's ground.
-    retry->setIcon(themedIcon("refresh", cardGlyph(glyph), RETRY_ICON));   // icon-only: no label gap to push it aside
+    retry->setIcon(themedIcon("refresh", cardGlyph(glyph), retryIcon));   // icon-only: no label gap to push it aside
     QObject::connect(retry, &QToolButton::clicked, retry,
                      [onClick] { if (onClick) onClick(); });
     lay->addWidget(retry, 0, Qt::AlignLeft);
@@ -72,6 +76,7 @@ namespace stencil::gui {
   QPushButton* addChatConfigureCta(QVBoxLayout* lay, const QColor& accent,
                                    std::function<void(QPushButton*)> onClick) {
     if (!lay) return nullptr;
+    if (const int gap = support::skinTraits().chatCtaGapPx) lay->addSpacing(gap);
     auto* cta = new QPushButton(QObject::tr("Configure provider"), lay->parentWidget());
     cta->setObjectName(QStringLiteral("chatConfigureCta"));
     cta->setProperty("accentCta", true);

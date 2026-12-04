@@ -2,6 +2,7 @@
 
 #include "theme.hpp"
 #include "skin/SkinLookStrategy.hpp"
+#include "sheets/pinnedSize.hpp"
 #include <QAbstractButton>
 #include <QGuiApplication>
 #include <QColor>
@@ -83,7 +84,7 @@ namespace stencil::gui {
     btn->setIcon(QIcon(pm));
     btn->setIconSize(pm.size());
     // AFTER the stylesheet: setStyleSheet re-polishes and recomputes the minimum from the QSS box.
-    btn->setFixedSize(size);
+    support::pinSize(btn, size);
   }
 }
 

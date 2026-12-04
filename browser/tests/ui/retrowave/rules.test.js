@@ -26,7 +26,7 @@ test('the hold needs all four; anything less is still neonOn', () => {
   assert.equal(resolveShow('violet', null, 'neon', 'dark', 'particles'), 'neonOn', 'another line drawing');
   assert.equal(resolveShow('violet', null, 'slide', 'dark', 'neon'), 'neonOn', 'another motion');
   assert.equal(resolveShow('violet', null, 'neon', 'dark'), 'neonOn', 'a caller that names no drawing');
-  assert.equal(resolveShow('pink', null, 'neon', 'dark', 'neon'), 'pinkVibe', 'another accent');
+  assert.equal(resolveShow('pink', null, 'neon', 'light', 'neon'), 'pinkVibe', 'another accent');
 });
 
 test('the picture\'s geometry: stars above the horizon, slits thickening, wireframe ridges, palms on the hills, a cyan centre', () => {

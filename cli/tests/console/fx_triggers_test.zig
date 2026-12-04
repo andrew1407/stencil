@@ -31,6 +31,7 @@ const words = [_]struct { word: []const u8, skin: skin.Skin }{
     .{ .word = "pieday", .skin = .pie },
     .{ .word = "bifrost", .skin = .bifrost },
     .{ .word = "fairylight", .skin = .fairylight },
+    .{ .word = "bewisenovice", .skin = .tape },
 };
 
 test "fx triggers: every secret word puts its skin on and takes it off, in any case, slash and all" {

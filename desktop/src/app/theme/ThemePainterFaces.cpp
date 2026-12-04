@@ -4,9 +4,12 @@
 #include "CanvasWidget.hpp"
 #include "../../support/theme/faceSwap.hpp"
 #include "../../support/skinPrefs.hpp"
+#include "../../support/vice/inks.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include "theme.hpp"
 #include "tipContent.hpp"
+
+#include <optional>
 
 // MainWindow's theming: the menu-bar tint and the two Draw toggle faces.
 
@@ -65,6 +68,13 @@ namespace stencil::gui {
     if (menuIconsRetinted()) retintMenuIconsForSystem(resolveDark(w.settings.themeMode), w.painted.iconColor);
   }
 
+  // vice tiles.qss: a tile's words are ink, pink on the green bar (on, or under the pointer); the swap keeps them so.
+  static std::optional<QColor> viceWord(const QAbstractButton* btn, bool on) {
+    if (!support::isVice()) return std::nullopt;
+    const support::ViceTokens& t = support::viceTokensNow();
+    return on || btn->underMouse() ? t.pink : t.ink;
+  }
+
   // Start ▶ / Stop ■: the functional half lands at once, the face and accent state cross over
   // through the shared swap. Browser: #draw-toggle / .active.
   void ThemePainter::syncDrawToggleFace(bool drawing, bool animate) {
@@ -83,7 +93,7 @@ namespace stencil::gui {
     // Idle: the theme's own ink, the accent outline says draw toggle; running: the fill's own ink.
     if (!drawing) face.glyphColor = pal.textMain;
     else face.glyphColor = support::skinTraits().hasGlassToggles ? support::skinGlass().onGel : pal.onAccent;
-    face.textColor = face.glyphColor;
+    face.textColor = viceWord(w.tools.startDrawBtn, drawing).value_or(face.glyphColor);
     // The fill flip hides at the swap's pivot; it sets the state, so a superseded swap can be
     // dropped.
     // The new word is centred at the pivot too, while no label shows, so the text never jumps.
@@ -110,7 +120,7 @@ namespace stencil::gui {
     face.gapPx = FACE_ICON_GAP;   // …and the same air before the word as its twin
     const Palette pal = themePalette(paintingDark(), w.settings.accentColor);
     face.glyphColor = support::skinTraits().hasGlassToggles ? pal.textMain : pal.onAccent;
-    face.textColor = face.glyphColor;
+    face.textColor = viceWord(w.tools.drawModeBtn, false).value_or(face.glyphColor);
     setTipBase(w.tools.drawModeBtn, rect ? "Drawing mode: Rectangle (click to switch to Line)"
                                   : "Drawing mode: Line (click to switch to Rectangle)");
     const bool flipped =

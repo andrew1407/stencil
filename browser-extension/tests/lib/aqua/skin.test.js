@@ -148,6 +148,7 @@ test('the hold resolves aqua only for blue, sliding, on the light face', () => {
   assert.equal(heldSkin(fakeWin('blue', 'water')), null, 'the water show is a stage, not a skin');
   assert.equal(heldSkin(fakeWin('sky', 'slide')), null);
   assert.equal(heldSkin(fakeWin('grey', 'none')), 'webcore');
+  assert.equal(heldSkin(fakeWin('pink', 'neon', 'dark')), 'vice', 'vice has its switch here too');
 });
 
 test('a held press on blue + slide flips the aqua skin, never webcore', () => {

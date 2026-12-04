@@ -1,7 +1,10 @@
 #include "ConsoleWindow.hpp"
+#include "../../support/skinPrefs.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 #include "../../support/console/TypewriterReveal.hpp"
 
 #include <QPlainTextEdit>
+#include <QLabel>
 #include <QTextCursor>
 
 // The scrollback as it types in: the settled lines stay written, the unsettled tail is rewritten
@@ -17,6 +20,7 @@ namespace stencil::gui {
 
   void ConsoleWindow::repaintAll() {
     retintModalChrome(chrome, this);
+    banner->setVisible(support::skinTraits().hasConsoleBanner);
     resetDocument();
     repaintTail();
   }
@@ -46,6 +50,10 @@ namespace stencil::gui {
         QTextCharFormat hf = fmt;
         hf.setForeground(inkFor(line.kind == support::ConsoleKind::ERROR ? support::ConsoleKind::ERROR : support::ConsoleKind::ECHO));
         if (line.kind == support::ConsoleKind::ERROR) hf.setFontWeight(QFont::Bold);
+        if (line.kind == support::ConsoleKind::ERROR && support::skinTraits().hasReverseErrors) {
+          hf.setForeground(hooks.screen ? hooks.screen() : QColor(Qt::black));
+          hf.setBackground(inkFor(support::ConsoleKind::PLAIN));
+        }
         c.insertText(shown.left(head), hf);
       }
       c.insertText(shown.mid(head), fmt);

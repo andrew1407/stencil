@@ -1,4 +1,4 @@
-//! Frame pins for the eight secret skins: the gold echo of the typed word, the skin going on
+//! Frame pins for the nine secret skins: the gold echo of the typed word, the skin going on
 //! (its logo art, colours and the terminal's own OSC 10/11), a second of its idle animation
 //! on the 80 ms clock, and the word again taking it off (OSC 110/111 hands the colours back).
 const std = @import("std");
@@ -49,6 +49,10 @@ test "fx pins: /bifrost — the M and the sliding rainbow" {
 
 test "fx pins: /fairylight — a bulb lights with the recolour wipe" {
     try skinPin("fairylight", 14);
+}
+
+test "fx pins: /bewisenovice — the tape-loader blue and its LOAD line" {
+    try skinPin("bewisenovice", 3);
 }
 
 test "fx pins: one skin straight onto another, then /theme takes it off" {

@@ -1,7 +1,6 @@
 // A window's picture for the genie: a clone with every computed style inlined, drawn through an SVG
 // foreignObject onto a canvas. A port of browser/js/ui/motion/genie/shot.js, pinned by
 // tests/portParity.test.js.
-
 const XHTML = 'http://www.w3.org/1999/xhtml', SVG_NS = 'http://www.w3.org/2000/svg';
 const PSEUDOS = Object.freeze(['::before', '::after', '::placeholder']);
 // Still and whole wherever its flight has it; uncapped, as a % cap read its own width and shrank a bubble under its text (user report).
@@ -10,12 +9,12 @@ const ROOT_STYLE = 'transform:none;animation:none;transition:none;opacity:1;clip
 // Parts painted through the engine's pseudo-elements (slider, colour well, scroller's bar): no computed style has them.
 const PART = /::-webkit-(slider-|color-swatch|scrollbar)/;
 const valid = (host) => { try { document.documentElement.matches(host); return true; } catch { return false; } };
-// Each such selector once per picture, as the host it hangs on and the part it paints; one no element can match is dropped here.
+// Each such selector once per picture, as the host it hangs on (Chrome's `a ::x` for `a *::x`: a's descendants) and the part it paints; one no element can match is dropped.
 const partRules = () => {
   const out = [];
   const add = (r) => {
     for (const sel of r.selectorText.split(',')) {
-      const at = sel.indexOf('::'), host = sel.slice(0, at).trim() || '*';
+      const at = sel.indexOf('::'), lead = sel.slice(0, at), head = lead.trim(), host = !head ? '*' : /[\s>+~]$/.test(lead) ? `${head} *` : head;
       if (at >= 0 && PART.test(sel) && valid(host)) out.push({ host, part: sel.slice(at).trim(), scrollbar: sel.includes('scrollbar'), style: r.style });
     }
   };
@@ -47,7 +46,7 @@ const partsCss = (src, key, parts, cs) => {
   for (const p of parts) if (mine(p)) out.push(`[data-genie="${key}"]${p.part}{${resolveVars(p.style.cssText, cs)}}`);
   return out;
 };
-// The longhands that shape a still picture, as the browser lists them (one it lacks is dropped);
+// The longhands that shape a still picture, as the browser lists or answers for them (Chrome's list lacks background-position-x/y);
 // motion, cursors and scrolling are never seen in it. Custom properties are already resolved.
 const SEEN = Object.freeze(['display', 'position', 'box-sizing', 'float', 'clear', 'visibility', 'opacity', 'z-index',
   'top', 'right', 'bottom', 'left', 'width', 'height', 'min-width', 'min-height', 'max-width', 'max-height',
@@ -81,7 +80,7 @@ const SEEN = Object.freeze(['display', 'position', 'box-sizing', 'float', 'clear
 const longhands = (cs) => {
   const listed = new Set();
   for (let i = 0; i < cs.length; i++) listed.add(cs[i]);
-  return SEEN.filter((k) => listed.has(k));
+  return SEEN.filter((k) => listed.has(k) || cs.getPropertyValue(k) !== '');
 };
 const valuesOf = (cs, names) => names.map((k) => cs.getPropertyValue(k));
 
@@ -120,7 +119,6 @@ const styleText = (names, vals, ua, parentVals) => {
   }
   return out;
 };
-
 // What a clone lacks, by tag: a field's live value, a box's own pixels, an image queued (`pending`) for inlineImg.
 const LIVE_STATE = Object.freeze({
   INPUT: (from, to) => {
@@ -141,6 +139,8 @@ const LIVE_STATE = Object.freeze({
 const copyLiveState = (from, to, pending = null) => {
   if (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(from.tagName)) to.style.margin = getComputedStyle(from).margin;   // the image reverts it
   LIVE_STATE[from.tagName]?.(from, to, pending);
+  const shift = from.scrollTop || from.scrollLeft ? `${-from.scrollLeft}px ${-from.scrollTop}px` : '';   // a sticky header stays put
+  if (shift) [...to.children].forEach((kid, i) => { if (getComputedStyle(from.children[i]).position !== 'sticky') kid.style.translate = shift; });
 };
 const inlineImg = async ([from, to]) => {
   await Promise.race([from.decode?.().catch(() => {}), new Promise((ok) => setTimeout(ok, 250))]);
@@ -152,7 +152,7 @@ const inlineImg = async ([from, to]) => {
 
 const isOneLine = (src, cs) => [...src.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())
   && src.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) < 1.6 * (parseFloat(cs.lineHeight) || 1.25 * parseFloat(cs.fontSize));
-// `el` is measured and styled as it stands; scroll offsets are not kept (the band shows its top).
+// `el` is measured and styled as it stands, a scrolled box's children at its offsets (user report: a chat flew in at its top).
 export function cloneStyled(el, pending = null) {
   const clone = el.cloneNode(true);
   const from = [el, ...el.querySelectorAll('*')];
@@ -204,12 +204,13 @@ export function cloneStyled(el, pending = null) {
 }
 
 // Resolves a canvas holding `el` as it shows (its on-screen rect, at `scale` device px per CSS px), or null;
-// the clone lays out at the box's own size, fitted to the rect, so a box a transform scales keeps its shape.
+// the clone lays out at the box's own size (fractional unless a transform scales it), fitted to the rect.
 export async function snapshot(el, { scale = globalThis.devicePixelRatio || 1 } = {}) {
   try {
     const r = el?.getBoundingClientRect?.();
     if (!(r?.width >= 1 && r?.height >= 1)) return null;
-    const w = Math.ceil(el.offsetWidth || r.width), h = Math.ceil(el.offsetHeight || r.height);
+    const ow = el.offsetWidth, oh = el.offsetHeight, exact = ow > 0 && oh > 0 && Math.abs(ow - r.width) < 1 && Math.abs(oh - r.height) < 1;
+    const w = exact ? r.width : Math.ceil(ow || r.width), h = exact ? r.height : Math.ceil(oh || r.height);
     const pending = [], { clone, css } = cloneStyled(el, pending);
     await Promise.all(pending.map(inlineImg));
     const wrap = document.createElementNS(XHTML, 'div'), style = document.createElementNS(XHTML, 'style');

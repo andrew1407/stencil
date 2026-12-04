@@ -152,8 +152,11 @@ test('an open menu follows its trigger when the page moves under it', async () =
   const { showMenu, hideMenu } = await import('../../../js/ui/control/dropdownMenu.js');
   showMenu(menu, trigger);
   assert.equal(menu.style.left, '300px');
+  let styled = 0;
+  globalThis.getComputedStyle = () => { styled++; return { transform: 'none' }; };
   tick(2);
   assert.equal(menu.style.left, '300px', 'a still trigger is not re-placed');
+  assert.equal(styled, 0, 'and a frame that finds it still resolves no style: the raw box is its key');
 
   at = { ...at, left: 40 };            // the page slides under the open list
   tick(2);
@@ -169,6 +172,7 @@ test('an open menu follows its trigger when the page moves under it', async () =
   assert.equal(listeners.length, 0);
   delete globalThis.requestAnimationFrame;
   delete globalThis.cancelAnimationFrame;
+  delete globalThis.getComputedStyle;
 });
 
 test('a menu shown again while open (a second right-click) re-wires instead of stacking listeners', async () => {
@@ -181,4 +185,28 @@ test('a menu shown again while open (a second right-click) re-wires instead of s
   assert.deepEqual(listeners.map(([t]) => t).sort(), ['resize', 'scroll']);
   hideMenu(menu);
   assert.equal(listeners.length, 0, 'nothing left on window after the close');
+});
+
+// A list left behind by a page scroll hung over whatever slid under it (user report): the scroll closes it instead.
+test('a page scroll that carries the trigger off closes the list; one inside it, or a still trigger, does not', async () => {
+  const { el, listeners } = setupDom();
+  const { showMenu, hideMenu } = await import('../../../js/ui/control/dropdownMenu.js');
+  const home = { insertBefore: (node) => { node.parentElement = home; } };
+  const row = {};
+  const menu = el({ width: 100, height: 80 }, { parentElement: home, contains: (n) => n === row });
+  let at = { left: 10, top: 10, bottom: 40, width: 100, height: 30 };
+  const trigger = el(null);
+  trigger.getBoundingClientRect = () => at;
+  let dismissed = 0;
+  showMenu(menu, trigger, { dismiss: () => { dismissed++; hideMenu(menu); } });
+  const scroll = (target) => listeners.find(([t]) => t === 'scroll')[1]({ type: 'scroll', target });
+  scroll({});
+  assert.equal(dismissed, 0, 'a scroll that leaves the trigger where it was keeps the list');
+  scroll(row);
+  assert.equal(dismissed, 0, 'the list scrolling its own rows keeps it');
+  at = { ...at, top: -50, bottom: -20 };
+  scroll({});
+  assert.equal(dismissed, 1, 'the page scrolling the trigger away closes it');
+  assert.equal(menu.hidden, true);
+  assert.equal(listeners.length, 0);
 });

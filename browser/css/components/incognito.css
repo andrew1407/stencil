@@ -1,6 +1,6 @@
 /* ── Incognito mode ─────────────────────────────────────────────── */
 /* A neutral ghost when off; fills with the theme accent when on. */
-#incognito-toggle:disabled { opacity: 0.45; cursor: default; }
+#incognito-toggle:disabled { opacity: 0.45; cursor: not-allowed; }
 /* A dashed outline + corner badge in the accent: nothing here is being saved. */
 .canvas-section { position: relative; }
 /* Four edges, each growing along its own axis, so the dashes are revealed, not smeared by
@@ -48,3 +48,9 @@ body.incognito-mode .ig-r, body.incognito-mode .ig-l { height: 100%; }
 @media (prefers-reduced-motion: reduce) {
     .ig-edge { transition: none !important; }
 }
+/* Neon's beam (js/ui/canvas/incognitoBeam.js) reveals the frame through a mask: the parts stand whole under it, and a
+   skin's outline is shown by its twin (.ig-beam-frame) instead of the viewport. */
+body.ig-beam .ig-edge { transition: none !important; }
+body.ig-beam .ig-t, body.ig-beam .ig-b { width: 100%; }
+body.ig-beam .ig-r, body.ig-beam .ig-l { height: 100%; }
+body.ig-beam .canvas-section > .canvas-viewport { outline-color: transparent !important; }

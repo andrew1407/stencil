@@ -11,7 +11,7 @@ import { themeCss } from '../../helpers/sources.js';
 
 test('every page replaces its native selects, and the list is themed + portaled', () => {
   const cs = readFileSync(new URL('../../../src/lib/control/customSelect.js', import.meta.url), 'utf8');
-  assert.match(cs, /showMenu\(menu, trigger\)/, 'customSelect opens through dropdownMenu');
+  assert.match(cs, /showMenu\(menu, trigger, \{ dismiss: \(\) => closeMenu\(st\) \}\)/, 'customSelect opens through dropdownMenu');
   assert.match(cs, /hideMenu\(menu\)/, 'and closes through it');
   // The menu is on <body> while open, so an outside press must test it too.
   assert.match(cs, /!wrap\.contains\(e\.target\) && !menu\.contains\(e\.target\)/,

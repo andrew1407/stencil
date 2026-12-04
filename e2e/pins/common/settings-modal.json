@@ -1423,9 +1423,9 @@
       "style": {
         "display": "flex",
         "position": "relative",
-        "color": "rgb(255, 255, 255)",
-        "background-color": "rgb(124, 58, 237)",
-        "border-color": "rgb(255, 255, 255)",
+        "color": "rgb(154, 160, 168)",
+        "background-color": "rgb(228, 230, 234)",
+        "border-color": "rgb(154, 160, 168)",
         "border-radius": "6px",
         "font-size": "12.5px",
         "font-family": "Arial",
@@ -1440,8 +1440,8 @@
       "classes": "ic ic-rotate-ccw",
       "style": {
         "display": "block",
-        "color": "rgb(255, 255, 255)",
-        "border-color": "rgb(255, 255, 255)",
+        "color": "rgb(154, 160, 168)",
+        "border-color": "rgb(154, 160, 168)",
         "font-size": "12.5px",
         "font-family": "Arial",
         "text-align": "center"
@@ -1453,8 +1453,8 @@
       "classes": "",
       "style": {
         "display": "block",
-        "color": "rgb(255, 255, 255)",
-        "border-color": "rgb(255, 255, 255)",
+        "color": "rgb(154, 160, 168)",
+        "border-color": "rgb(154, 160, 168)",
         "font-size": "12.5px",
         "font-family": "Arial",
         "text-align": "center"

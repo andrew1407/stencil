@@ -19,7 +19,7 @@
 class QKeyEvent;
 class QTimer;
 class QToolButton;
-namespace stencil::support { class FrameTicker; }
+namespace stencil::support { class FrameTicker; enum class Skin; }
 
 namespace stencil::gui {
 
@@ -34,9 +34,7 @@ namespace stencil::gui {
       std::function<void()> clearWay;            // close the modal or popover, leave fullscreen
       std::function<void(const QString&)> toast;
       std::function<void()> pinkVibe;
-      std::function<bool()> webcore;             // the skin toggle; returns the state it left
-      std::function<bool()> aqua;                // the aqua skin's, the same way
-      std::function<bool()> retrowave;           // the retrowave skin's
+      std::function<bool(support::Skin)> skin;   // a skin's toggle; returns the state it left
       std::function<bool()> dark;                // the face painted now, for a row that names one
       std::function<void()> stopClick;           // drop the pending accent cycle
       std::function<void(bool)> coverChrome;     // hide the header mark's own overlay

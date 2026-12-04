@@ -48,6 +48,7 @@ void pinWindowStates(const QString& png) {
   win.openPathFromOS(png);
   auto* canvas = win.findChild<CanvasWidget*>();
   check(canvas && waitUntil([canvas] { return canvas && canvas->hasImage(); }), "the image loaded");
+  pumpFor(60);   // the load's fit follows its toolbar reflow a turn later; a selection in that turn raced it (the fullscreen pin flaked)
   if (canvas) {
     stencil::core::Line line;
     line.points = {{40, 30}, {180, 110}, {200, 40}};

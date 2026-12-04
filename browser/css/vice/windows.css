@@ -1,0 +1,166 @@
+/* Vice's windows: a speckled grey card under a deep veil, so its words read, in a black rim oblique on all four sides
+   (--vc-frame); its title big heavy pink lower case over a dark ghost of itself, as a pause menu's heading, its words
+   the legend's bold white type. How a window arrives stays the motion mode's own. */
+:root[data-skin="vice"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) {
+    border: 0 !important;
+    border-radius: 0;
+    background-color: var(--vc-card);
+    background-image: var(--vc-frame), linear-gradient(var(--vc-veil-deep), var(--vc-veil-deep)), var(--vc-camo);
+    background-size: var(--vc-frame-size), auto, auto;
+    background-position: var(--vc-frame-at), 0 0, 0 0;
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat;
+    box-shadow: var(--shadow) !important;
+    color: var(--vc-ink);
+}
+:root[data-skin="vice"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel)
+:is(label, p, li, td, small, .settings-label, .vs-row, .info-item, .hint, [class*="-hint"], [class*="-note"], [class*="-status"]) {
+    text-shadow: var(--vc-drop);
+}
+:root[data-skin="vice"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) :is(label, .settings-label) {
+    color: var(--vc-ink);
+    font-family: var(--vc-legend-font);
+    font-weight: 700;
+}
+/* Every menu, list and pop-up is the map legend's slate panel in a black rim — never the grey card it opens from —
+   its rows a pause menu's: heavy pink lower case on a hard drop, the row under the pointer the slanted green bar. */
+:root[data-skin="vice"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu,
+.chat-more-menu, .logo-accent-menu, .hints-popup, .dd-menu, [role="listbox"], [role="menu"]) {
+    border: 3px solid var(--vc-black) !important;
+    border-radius: 3px;
+    background: var(--vc-legend) !important;
+    box-shadow: 3px 4px 0 rgba(5, 5, 6, 0.8) !important;
+    color: var(--vc-pink);
+    font-family: var(--vc-head);
+    font-weight: 900;
+    text-transform: lowercase;
+    letter-spacing: 0.01em;
+    text-shadow: var(--vc-menu-drop);
+}
+:root[data-skin="vice"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu,
+.chat-more-menu, .logo-accent-menu, .dd-menu, [role="listbox"], [role="menu"]) :is(*, .ic) { color: inherit; }
+:root[data-skin="vice"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover,
+.accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover,
+.chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, [role="option"]:hover,
+[role="menuitem"]:hover, [role="option"][aria-selected="true"]) {
+    /* The bar is painted on ::before, never a clip-path on the row: a clip took the slant's corners out of its hit
+       area, so the pointer left a row on its way to the row's submenu and the submenu shut. */
+    --vc-row-bar: var(--vc-green);
+    background: transparent !important;
+    position: relative;
+    isolation: isolate;
+    color: var(--vc-pink) !important;
+}
+:root[data-skin="vice"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover,
+.accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover,
+.chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, [role="option"]:hover,
+[role="menuitem"]:hover, [role="option"][aria-selected="true"])::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: var(--vc-row-bar); clip-path: var(--vc-slant);
+}
+/* The chosen row is the hovered one's green bar in the chosen tile's pink rim, traced inside the slant, so the two read apart. */
+:root[data-skin="vice"] [role="option"][aria-selected="true"]::after {
+    content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: var(--vc-pink); border-radius: 0; opacity: 1; transform: none; animation: none;
+    clip-path: polygon(2.5% 6%, 100% 0, 97.5% 100%, 0 92%, 2.5% 6%, calc(2.5% + 3px) calc(6% + 2.5px),
+        3px calc(92% - 2.5px), calc(97.5% - 3px) calc(100% - 2.5px), calc(100% - 3px) 2.5px, calc(2.5% + 3px) calc(6% + 2.5px));
+}
+:root[data-skin="vice"] :is(.ctx-check, .ctx-checkbox-item input[type=checkbox]) { border: 1px solid var(--vc-pink); background: transparent; box-shadow: 1px 1px 0 var(--vc-black); }
+/* A ticked menu box is the toolbar's: filled pink, the accent's tick in it. */
+:root[data-skin="vice"] :is(.ctx-check:not(:empty), .ctx-checkbox-item input[type=checkbox]:checked) {
+    background: var(--vc-pink) var(--accent-tick) center / 12px no-repeat;
+}
+:root[data-skin="vice"] .project-menu .project-menu-item.is-danger:hover { --vc-row-bar: var(--danger); color: var(--vc-ink) !important; }
+:root[data-skin="vice"] :is(.chat-status-tip, .ctx-preview-tip) {
+    border: 3px solid var(--vc-black) !important;
+    background: var(--vc-legend);
+    color: var(--vc-ink);
+    border-radius: 3px;
+    font-family: var(--vc-legend-font);
+    text-shadow: var(--vc-drop);
+}
+/* A message is the game's help box: a sheer black band, no rim or corner, plain pale grey type with no drop; what
+   it points at (its glyph, a key) is in pink, as the game colours a blip. */
+:root[data-skin="vice"] :is(#app-tooltip, .tooltip, .notify-toast) {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: rgba(8, 8, 10, 0.88) !important;   /* sheer, yet text behind never reads through it */
+    box-shadow: none !important;
+    color: #d8d8dc !important;
+    font-family: "Arial Rounded MT Bold", "Trebuchet MS", Verdana, sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-shadow: none;
+}
+:root[data-skin="vice"] :is(#app-tooltip, .tooltip, .notify-toast) :is(*, .ic):not(.tip-key, .tip-plus) { text-shadow: none; }
+:root[data-skin="vice"] .notify-toast:is(.notify-ok, .notify-info) .notify-icon { color: var(--vc-pink); }
+:root[data-skin="vice"] .notify-toast.notify-fail .notify-icon { color: var(--danger); }
+:root[data-skin="vice"] .app-modal-overlay:not(.modal-popover),
+:root[data-skin="vice"] #chat-backdrop { background: color-mix(in srgb, var(--vc-black) 70%, transparent); }
+:root[data-skin="vice"] :is(.settings-header, .chat-header) { border-bottom: 2px solid var(--vc-black); }
+:root[data-skin="vice"] :is(.settings-header h2, .chat-title, .chat-title-text) {
+    color: var(--vc-pink);
+    font-family: var(--vc-head);
+    font-weight: 900;
+    text-transform: lowercase;
+    letter-spacing: 0.01em;
+    text-shadow: 2px 2px 0 var(--vc-black), -5px 4px 0 color-mix(in srgb, var(--vc-black) 55%, transparent);
+}
+:root[data-skin="vice"] :is(.app-modal-close, #settings-close, #chat-close) { cursor: pointer; color: var(--vc-pink); }
+:root[data-skin="vice"] :is(.app-modal-close, #settings-close, #chat-close):hover {
+    background: var(--vc-green) !important;
+    color: var(--vc-pink) !important;
+    border-radius: 0;
+    clip-path: var(--vc-slant-px);
+    text-shadow: var(--vc-menu-drop);
+}
+:root[data-skin="vice"] :is(.app-modal-close, #settings-close, #chat-close):hover .ic { color: var(--vc-pink); }
+/* The console is the game's opening screen, a home computer's boot: a blue screen in a wide pale violet border,
+   pale type in its block face (as typed: a name's or path's case is meaning), a banner on top, and an error printed in reverse, as that screen's cursor is. */
+:root[data-skin="vice"] #console-overlay .console-modal { --vc-c64-screen: #3a2fb4; --vc-c64-ink: #8b80ea; --console-caret-ink: var(--vc-c64-ink); --console-caret-under: var(--vc-c64-screen); }
+:root[data-skin="vice"] #console-overlay .console-body {
+    border: 16px solid var(--vc-c64-ink) !important;
+    border-radius: 0;
+    background: var(--vc-c64-screen);
+    box-shadow: 0 0 0 3px var(--vc-black);
+}
+:root[data-skin="vice"] #console-overlay .console-body::before {
+    content: "****  STENCIL CONSOLE  ****"; display: block; padding: 10px 10px 2px; text-align: center; white-space: pre;
+}
+:root[data-skin="vice"] #console-overlay :is(.console-body, .console-out, .console-input, .console-line,
+.console-prompt, .console-line-cmd, .console-line-section, .console-line-title) {
+    color: var(--vc-c64-ink) !important;
+    font-family: "C64 Pro Mono", "PetMe64", "Courier New", Menlo, monospace;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-shadow: none;
+}
+:root[data-skin="vice"] #console-overlay .console-line-error-prefix {
+    color: var(--vc-c64-screen) !important; background: var(--vc-c64-ink); padding: 0 2px;
+}
+:root[data-skin="vice"] #console-overlay .console-prompt-row { border-top: 0; background: transparent; }
+:root[data-skin="vice"] #console-overlay .console-prompt-row .console-input:is(*, :hover, :focus, :focus-visible) {
+    border: 0; outline: none; background: transparent; box-shadow: none !important;
+}
+:root[data-skin="vice"] #console-overlay .console-prompt-row .console-input[data-word="secret"] { color: var(--console-gold) !important; }
+/* A window's scrolled list ends on a black rule over its footer: the settings' reset row, the about line. */
+:root[data-skin="vice"] .settings-footer { border-top: 2px solid var(--vc-black); }
+:root[data-skin="vice"] .about-scroll .info-list > .info-item:last-child { border-bottom: 2px solid var(--vc-black); }
+/* A searchable list's pinned search row is the list's own slate, not the page's black, over a black rule. */
+:root[data-skin="vice"] .accent-dd-search-row { background: var(--vc-legend); border-bottom: 2px solid var(--vc-black); }
+/* A shortcut is printed as a pause menu prints its keys: bare heavy glyphs on a hard drop, the key pink, the joiner white. */
+:root[data-skin="vice"] .tip-key {
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+    padding: 0 1px; color: var(--vc-pink); font-family: var(--vc-head); font-weight: 900; text-shadow: var(--vc-menu-drop);
+}
+/* Boxless, a key is a word of its sentence: its size, on its baseline (a box's own 14px, centred, sat it low and big). */
+:root[data-skin="vice"] :is(.tip-key, .tip-plus) { font-size: 1em; line-height: inherit; vertical-align: baseline; }
+:root[data-skin="vice"] .tip-plus { color: var(--vc-ink); font-family: var(--vc-head); font-weight: 900; text-shadow: var(--vc-menu-drop); }
+/* Everything a window holds, its rules included, stands on the grey card inside the rim (tokens.css --vc-frame-size). */
+:root[data-skin="vice"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal) { padding: 8px 18px 22px 24px; box-sizing: border-box; }
+/* …and is wider by that padding (24 + 18px), so the content keeps the width its rows are laid out for. */
+:root[data-skin="vice"] .app-modal-overlay:not(.modal-popover) .app-modal:not(.tl-modal) { width: 602px; }
+:root[data-skin="vice"] .app-modal-overlay:not(.modal-popover) .app-modal.script-modal { width: 642px; }
+:root[data-skin="vice"] .app-modal-overlay:not(.modal-popover) .app-modal.exp-modal { width: 442px; }
+:root[data-skin="vice"] #projects-modal-overlay:not(.modal-popover) .app-modal { width: 618px; }
+:root[data-skin="vice"] #settings-modal-overlay:not(.modal-popover) #settings-modal { width: 662px; }
+:root[data-skin="vice"] :is(.modal-popover .app-modal, #settings-modal-overlay.modal-popover #settings-modal) { width: 462px; }

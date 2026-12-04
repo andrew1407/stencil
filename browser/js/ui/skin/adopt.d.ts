@@ -9,5 +9,7 @@ export interface SkinLookSettings {
   /** The face the cheat code switches to (retrowave: dark); none keeps the user's. */
   theme?: 'light' | 'dark';
 }
+/** The give-back an off runs; `landingMode` is the motion mode it will leave, read before it runs. */
+export interface SkinGiveBack { (): void; landingMode(): string }
 /** Stores the skin's motion, accent and face; returns the give-back an off runs. */
-export declare const adoptLook: (app: DrawingApp, look: SkinLookSettings) => () => void;
+export declare const adoptLook: (app: DrawingApp, look: SkinLookSettings) => SkinGiveBack;

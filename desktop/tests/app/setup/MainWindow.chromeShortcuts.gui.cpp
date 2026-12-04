@@ -1,6 +1,6 @@
 // MainWindow GUI e2e — Window shortcuts, the status hint, routine actions that never toast, and close.
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowTip.gui.hpp"
 
 #include <QDirIterator>
 
@@ -121,6 +121,28 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(!hint->toolTip().contains("Incognito"),
              "the incognito line goes with the mode");
     QCOMPARE(hint->toolTip().split('\n').size(), 1);
+    win.acts.toolbars->setChecked(true);
+    beat();
+  }
+
+  // The collapsed "?" is a help affordance: the help cursor, and its bubble STAYS while the pointer rests
+  // on it (browser #hints-btn, whose popup a clip cut off the moment it landed: user report).
+  void statusHintBubbleHoldsUnderThePointer() {
+    const auto motion = withMotion();
+    MainWindow win(nullptr, false);
+    win.resize(1200, 800);
+    openLoaded(win);
+    win.acts.toolbars->setChecked(false);
+    QLabel* hint = win.tools.statusHint;
+    QTRY_VERIFY_WITH_TIMEOUT(hint->isVisible() && win.tools.statusHintSlot->width() >= hint->width(), 3000);
+    QCOMPARE(hint->cursor().shape(), Qt::WhatsThisCursor);
+    QCursor::setPos(hint->mapToGlobal(hint->rect().center()));
+    if (!hint->rect().contains(hint->mapFromGlobal(QCursor::pos()))) QSKIP("the pointer cannot be parked here");
+    stencil::gui::AppTooltip* tip = stencil::gui::appTooltip();
+    sendToolTipTo(hint);
+    QTRY_VERIFY_WITH_TIMEOUT(tip->isVisible(), 2000);
+    QTest::qWait(1200);   // six heartbeats (AppTooltipShow.cpp): a bubble that only flashed is gone by now
+    QVERIFY2(tip->isVisible() && tip->getOwner() == hint, "the bubble closed under a resting pointer");
     win.acts.toolbars->setChecked(true);
     beat();
   }

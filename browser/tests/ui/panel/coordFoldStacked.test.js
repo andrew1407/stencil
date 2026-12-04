@@ -72,3 +72,35 @@ test('stacked, the list folds and unfolds its height on the slide, held displaye
     delete body.animate; delete body.offsetHeight; delete panel.scrollIntoView; globalThis.getComputedStyle = hadCs;
   }
 });
+
+// A skin pads the open card unlike the rail (vice's slant): photographed mid-slide from the rail's padding, the
+// picture flew wider and lower than the list it landed as (user report: the table jumped as it landed).
+test('stacked, opening photographs the list laid open with the panel\'s transitions off', () => {
+  reset('particles', false);
+  test.mock.timers.tick(2000);
+  const seen = [];
+  const had = body.getBoundingClientRect;
+  body.getBoundingClientRect = () => { seen.push(panel.classes.has('fold-instant')); return had.call(body); };
+  try {
+    toggle();
+    assert.ok(!shut());
+    assert.ok(seen.length > 0 && seen[0], 'measured and photographed with the padding snapped open');
+    assert.ok(!panel.classes.has('fold-instant'), 'and handed back to the slide at once');
+  } finally { body.getBoundingClientRect = had; }
+});
+
+// Only the opening lays the panel out under `fold-instant` and must flush that before its transitions return.
+test('stacked, folding shut forces no layout of the panel; opening flushes its instant state once', () => {
+  reset('particles', true);
+  let flushes = 0;
+  Object.defineProperty(panel, 'offsetWidth', { configurable: true, get: () => { flushes++; return 320; } });
+  try {
+    toggle();
+    assert.ok(shut());
+    assert.equal(flushes, 0, 'nothing was laid out instantly, so nothing is flushed');
+    test.mock.timers.tick(2000);
+    toggle();
+    assert.ok(!shut() && !panel.classes.has('fold-instant'));
+    assert.equal(flushes, 1);
+  } finally { delete panel.offsetWidth; }
+});

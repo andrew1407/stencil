@@ -116,6 +116,12 @@ stencil_headless_test(stencil_toolbardrags_headless
   SOURCES tests/app/drag/toolbarDrags.headless.cpp
   LIBS stencil_gui_objs Qt6::Test)
 
+# Which dock zone a dragged chat arms (app/meta/dockZoneRule.hpp) over common/fixtures/chat/dockZones.json.
+stencil_headless_test(stencil_dockzonerule_headless
+  SOURCES tests/app/drag/dockZoneRule.headless.cpp
+  DEFS "STENCIL_CORPUS_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/../common/fixtures\""
+  LIBS stencil_gui_objs Qt6::Test)
+
 # No tip or tip dust through a control drag (support/drag/iconDrag over support/tip/AppTooltip).
 stencil_headless_test(stencil_icondragtips_headless
   SOURCES tests/support/drag/iconDragTips.headless.cpp
@@ -173,5 +179,18 @@ stencil_headless_test(stencil_retrowave_headless
   INCLUDE_TESTS)
 stencil_headless_test(stencil_retrowavelight_headless
   SOURCES tests/support/retrowave/retrowaveLight.headless.cpp
+  LIBS stencil_gui_objs Qt6::Widgets
+  INCLUDE_TESTS)
+
+# The vice skin against the browser's (support/vice/): the pink per accent, the table, word and map, the weapon-card
+# art part for part, every glyph worn under the look and none blank, the overlay and its logoStage row.
+stencil_headless_test(stencil_vice_headless
+  SOURCES tests/support/vice/vice.headless.cpp
+  LIBS stencil_gui_objs Qt6::Widgets
+  INCLUDE_TESTS)
+# Its ink: the camo's turbulence against the reference noise, the hard text shadows and their paint, the glyph's
+# chosen, dead and bulb sheens, display-time lower case, the sheer popups and the tipped mark.
+stencil_headless_test(stencil_viceink_headless
+  SOURCES tests/support/vice/viceInk.headless.cpp
   LIBS stencil_gui_objs Qt6::Widgets
   INCLUDE_TESTS)

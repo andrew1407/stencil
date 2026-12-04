@@ -10,7 +10,7 @@ const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
 // [name, original, copy, declarations]; a wasm-routed original keeps a `JS` suffix.
 const FUNCTIONS = [
-  ['popover', '../../browser/js/ui/tip/popover.js', '../src/lib/tip/popover.js', ['popoverPosition',
+  ['popover', '../../browser/js/ui/tip/popover.js', '../src/lib/tip/popover.js', ['popoverPosition', 'restingRect', 'anchorMoved',
     'DOUBLE_CLICK_MS', 'LONG_PRESS_MS', 'PRESS_SLOP_PX', 'LINGER_CLOSE_MS', 'glideRegistry',
     'createModalOpenGesture']],
   ['cropGeometry', '../../browser/js/core/parse/cropGeometry.js', '../src/lib/image/cropGeometry.js',
@@ -43,6 +43,11 @@ const FUNCTIONS = [
   // The retrowave tube every glyph becomes and its mark.
   ['retrowaveIcons', '../../browser/js/ui/retrowave/icons.js', '../src/lib/retrowave/rules.js', ['OWN_WIDTH', 'layer', 'retrowaveIconArt']],
   ['retrowaveLogo', '../../browser/js/ui/retrowave/logo.js', '../src/lib/retrowave/rules.js', ['retrowaveLogoArt', 'retrowaveFavicon']],
+  // The vice weapon card every glyph becomes and its mark.
+  ['viceIcons', '../../browser/js/ui/vice/icons.js', '../src/lib/vice/rules.js', ['ROUND', 'sheen', 'fillRule', 'outlines',
+    'tubeShine', 'bodies', 'viceIconArt']],
+  ['viceRound', '../../browser/js/ui/skin/rules.js', '../src/lib/vice/rules.js', ['round2']],
+  ['viceLogo', '../../browser/js/ui/vice/logo.js', '../src/lib/vice/rules.js', ['viceLogoArt', 'viceFavicon']],
   // A selector's list waits out the double-click window: the dblclick reset's other half.
   ['dblReset', '../../browser/js/ui/control/reset/dblReset.js', '../src/lib/control/dblReset.js', ['deferSelectOpens']],
   // The stage's lock and lifecycle; only the bare-window test and the mark's selector are the page's own.

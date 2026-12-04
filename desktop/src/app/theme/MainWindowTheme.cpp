@@ -5,6 +5,8 @@
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include "../../support/skin/skinMetrics.hpp"
 #include "../../support/retrowave/tokens.hpp"
+#include "../../support/vice/icons.hpp"
+#include "../../support/vice/inks.hpp"
 #include "../../support/skinPrefs.hpp"
 #include "ProjectTitleController.hpp"
 #include "ChatSessionController.hpp"
@@ -106,7 +108,7 @@ namespace stencil::gui {
     // every swap.
     const Palette pal = themePalette(dark, accent);   // built once for the pass: every tint below reads it
     setTooltipPalette(pal);
-    if (overlays.tooltip) overlays.tooltip->setStyleSheet(support::canvasTooltipSheet());   // the canvas readout follows the skin
+    if (overlays.tooltip) overlays.tooltip->restyle();   // the canvas readout follows the skin
     const auto [first, second] = support::skinLook().particleStops(accentPrimary(accent), pal, dark);
     support::setParticlePalette(first, second, dark);
     // An open accent popover keeps its ✓ on the applied accent, whichever route moved it.
@@ -117,7 +119,10 @@ namespace stencil::gui {
     const bool rw = support::isRetrowave();
     const support::RetrowaveTokens& rt = support::retrowaveTokensNow();
     ScrollBarPill::setTube(rw ? rt.deep : QColor(), rw ? rt.a : QColor());
-    ScrollBarPill::setColors(rw ? rt.edge : canvasScrollThumb(dark), rw ? rt.a : canvasScrollThumbHover(dark, accent));
+    if (support::isVice())   // ground.css: the pink thumb, ink under the pointer
+      ScrollBarPill::setColors(support::viceTokensNow().pink, support::viceTokensNow().ink);
+    else
+      ScrollBarPill::setColors(rw ? rt.edge : canvasScrollThumb(dark), rw ? rt.a : canvasScrollThumbHover(dark, accent));
     canvas->setDark(dark);
     canvas->setAccent(accent);
     overlays.incognito->setTheme(dark, accent);
@@ -167,14 +172,11 @@ namespace stencil::gui {
 
     QPalette vp;
     vp.setColor(QPalette::Window, pal.bgCanvas);
-    scroll->viewport()->setAutoFillBackground(true);
+    scroll->viewport()->setAutoFillBackground(!support::skinTraits().isGroundSeeThrough);
+    if (canvas) canvas->setAutoFillBackground(!support::skinTraits().isGroundSeeThrough);   // QScrollArea::setWidget filled it
     scroll->viewport()->setPalette(vp);
 
-    // The drop-hint's lightbulb is a rasterised glyph an inline <img> cannot recolour, and its
-    // keycaps are painted pictures carrying literal colours, so the whole line is rebuilt.
-    if (tools.dropHintIcon)
-      tools.dropHintIcon->setPixmap(themedIcon("lightbulb", pal.textMuted, 14)
-                                    .pixmap(14, 14));
+    // The drop hint's bulb and keycaps are pictures holding literal colours, so the whole line is rebuilt.
     parts.theme.refreshDropHint();
     parts.theme.restyleImageSizeInfo();
     projectTitle->applyProjectNameStyle(false);

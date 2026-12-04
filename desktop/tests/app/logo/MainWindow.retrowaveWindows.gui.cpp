@@ -188,7 +188,8 @@ class MainWindowGuiTest : public QObject {
                {win.acts.console, "console"}, {win.acts.accent, "accent"}})
         if (act) grabOpened(win, act, dir + "/d-" + name + ".png");
     withDialog(win, win.acts.pair, "stencil::gui::PairDialog", [&win, dir](QWidget*) { win.grab().save(dir + "/d-behind.png"); });
-    win.overlays.tooltip->setRows({{"Pixel", "479, 41"}, {"Page (in)", "7.74, 0.66"}, {"To edge (in)", "8.80, 11.03"}});
+    win.overlays.tooltip->setTable({{"Coordinate", "X", "Y"},
+                                    {{"Pixel", "479", "41"}, {"Page (in)", "7.74", "0.66"}, {"To edge (in)", "8.80", "11.03"}}});
     win.overlays.tooltip->showAt(win.mapToGlobal(QPoint(300, 520)));
     QTest::qWait(900);
     win.overlays.tooltip->grab().save(dir + "/d-tooltip.png");

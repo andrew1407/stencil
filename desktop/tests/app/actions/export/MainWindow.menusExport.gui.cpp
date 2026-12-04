@@ -125,7 +125,7 @@ class MainWindowGuiTest : public QObject {
     int widestLabel = 0;
     for (QAction* a : menu->actions()) {
       if (!a->isVisible()) continue;   // e.g. "Filter Only" with no filter applied
-      const QString label = a->text().left(a->text().indexOf('\t'));
+      const QString label = a->text().left(a->text().indexOf('\t')).trimmed();   // a chipped row's run of spaces dropped
       widestLabel = std::max(widestLabel, menu->fontMetrics().horizontalAdvance(label));
     }
     int widestChip = 0;

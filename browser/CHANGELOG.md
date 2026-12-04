@@ -9,10 +9,48 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Added
 
+- Ctrl (⌘) pressed twice over the canvas keeps the live cursor-coordinate tooltip up with no key held; pressing it
+  again, Escape, the canvas menu or leaving the canvas puts it away, and holding Ctrl shows it as before.
+- Under Neon, incognito's frame is drawn round the canvas by a laser beam, start to end, and erased the same way,
+  in every skin; the line it leaves is the settled frame itself, dash for dash.
+- A double-click on the canvas or the margin round it fits the picture to the window, as the fit button does; a
+  double-click on a line still erases it, and drawing keeps its own double-click.
+- The listening microphone has a voice visual in every moving mode: Neon throws splashes of light off the mic,
+  more and longer the louder you speak; Sliding and Transition ring it with a glowing orb of rippling loops that swell
+  with your voice, behind the button. The particle modes keep their motes and ray ring; None stays still.
+- Close Project in the canvas menu, right after Fullscreen (shown while a project is open), and as the first entry
+  of the open project's row menu in Projects; both ask first, as the Alt+Shift+W shortcut does.
 - Fit to window (the button, its hotkey, the canvas menu and the double-click) grows or shrinks the picture
   to its fit in a short eased zoom, its view sliding home; a load or a refit still lands at once.
 - Under Neon motion the formula inputs open out of the f(x,y) button as the project name's buttons appear: each
   input traces its own border in light while it wipes in, together; closing flickers and cuts them away.
+- A fourth secret skin, vice: type `bewisenovice`, or hold the header mark on Pink with Neon motion, Neon line
+  drawing and the dark face. It turns the face dark and the motion and line drawing to Neon, and dresses the page as
+  an 80s pause menu: the toolbar, canvas and points panel are speckled grey cards with oblique tops and feet on a dark
+  ground, and every window has a black rim oblique on all four sides; headings and section labels are heavy pink
+  lower case with a dark drop, a window's title over a dark ghost of itself; buttons and selectors are rounded blue
+  map-legend tiles with heavy white glyphs on a black rim that turn pink under the pointer; every menu and drop-down
+  is the map legend's slate panel in bold white type, its row under the pointer — like the chosen tab, row or
+  button — a slanted green bar with pink words; the image size reads out as HUD money green and the zoom as the
+  HUD clock's sky blue in a black field; Start is a blue tile like its row, and a dead toggle (incognito before a
+  picture) a dark tile like any disabled one; the header mark and favicon are a handwritten pink S over a speckled card, tipping under
+  the pointer; the toolbar is the pause menu's trapezoid (its top dropping to the right, its foot rising to the right,
+  its sides leaning out toward the foot), the points panel and every window the same with its top dropping to the left,
+  each padded so the slant lies outside what it holds; the canvas is a plain card in a black rim, so a picture's
+  straight edge never meets a slant, and incognito turns that rim into pink dashes; the chat header's buttons are
+  wider, so the slanted bar keeps their whole glyph; a hovered control or tab is the
+  pause menu's slanted green bar with pink words, a chosen one the same bar edged in pink along the slant, a hovered row the legend slate; a menu's check box is the toolbar's filled pink one; a disabled control is a dimmed blue plate, never see-through, as tall as a live one with its glyph's black rim; windows, menus and
+  pop-ups wear a heavier black rim; a hovered dropdown no longer widens the settings list into a sideways scroll; no hairline of the card shows along the toolbar's or the panel's edge; the picture wears a thin black rim, so one the card's own colour keeps its edge; a list's chosen row is the green bar in a pink rim, the hovered one the bar alone; a window's scrolled list ends on a black rule over its footer; fields are the legend's slate, not black holes, and section titles read larger; a menu row's slanted bar no longer
+  trims the row under the pointer, so a submenu stays open on the way to it; a searchable list's search row is the
+  list's slate, not a black band; shortcut keys are bare heavy glyphs on a hard drop, pink keys and white joiners, as a pause
+  menu prints them, the size of their sentence and on its line; toasts and tooltips are the game's help box, a sheer black band of plain
+  pale type with the glyph in pink; keywords are legend tiles in a slate well, each × a pink glyph; the toolbar's section rules are thicker; nothing shimmers under the pointer, a hovered tile only turns to the green bar; a menu's group titles are a shade darker than its rows; the console is the
+  game's opening boot screen, pale type, in its own case, on a blue screen in a wide violet border; a table's eye and bin tiles fit their cells; its pink follows the accent. On an empty canvas it opens a city map (`common/samples/vice/map.jpg`, padded to
+  the A3 page so the default fit keeps it whole) with STENCIL over its sea in pink. Also
+  `stencil.EasterEggs.beWiseNovice()` / `beWiseNoviceMode`; the extension and the desktop wear it too.
+- Under retrowave, incognito turns the canvas frame's own neon tube dashed, so it no longer melts into the frame
+  and draws nothing over the picture.
+- The webcore word also turns the face light, as retrowave's turns it dark; off gives your own face back.
 - A third secret skin, retrowave: type `retrowave`, or hold the header mark on Violet with Neon motion,
   Neon line drawing and the dark face. It turns the face dark and the motion and line drawing to Neon, and
   wears its own art: a header mark and favicon with an orange laser S letter over a violet night and a pink grid floor, lit only
@@ -181,6 +219,10 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Changed
 
+- Under the Aqua skin the pairing icon's arrows and the microphone's stand are a light metal in a dark outline, so
+  they read on the dark theme's grey tiles.
+- The floating chat docks when the window itself overlaps an edge's zone, not only the pointer; over two zones it
+  takes the one nearest the pointer, and the highlight is always the edge it lands on.
 - Save Project (.stencil) is now Download Project (.stencil) everywhere — the toolbar, its tip and the
   shortcuts list — since it downloads a file; it keeps its disk icon and that icon's motion.
 - In fullscreen, the points list that slides in from the right works like the docked one: a point's bin
@@ -287,6 +329,30 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Fixed
 
+- The drop hint and the cursor read-out share one slot under the canvas: the hint with nothing open, the read-out once a picture is, saying when the pointer is off the picture, in the hint's own box in every skin — so the slot no longer grows a pixel and jolts the UI above under retrowave.
+- Under retrowave a notice's text reads in the skin's ink (it was near-black on the dark panel), and the drop hint's lamp burns yellow.
+- On a short canvas the + Blank image card drops its icon, then hides, never clipped; an empty canvas under retrowave or aqua no longer shows a dot in the middle (the picture's rim round nothing).
+- With no picture the zoom box reads 100%, and a zoom wheel or pinch over the empty canvas does nothing (it zoomed the page).
+- The console's block caret, in every skin but the original, is drawn whole at the field's left edge and shows in an
+  empty field too, the letter under it reprinted in the screen's colour, instead of the browser's own half-moon.
+- Under Neon, the Incognito badge's light frames the whole badge a few pixels out, instead of cutting through its
+  word and icon as it slid open.
+- Floating a docked chat gives its room back smoothly: the canvas and a fitted picture ease into the freed space
+  instead of jumping when the motion ends (and the other way when it docks).
+- The floating chat opens already showing its latest messages, instead of its first ones and a jump at the end.
+- The Projects list no longer drops a few pixels while a project is dragged: the header's "⋯" keeps the header's height
+  in every skin.
+- A freshly fitted picture no longer shrinks a step the first time the pointer crosses it: the readout line below
+  keeps one height in every skin's font (vice's grew it a pixel, which refitted the picture).
+- A question's confirm button never shows Cancel's ✕: Close project now reads ✓ Close beside ✕ Cancel.
+- A window's dropdowns open at their final width: the Projects filters and the Connect window's list no longer
+  widen as the opening animation ends.
+- Dragging a project, the header's "⋯" comes and goes with the motion on (Neon's light, Sliding's slide), not in a blink.
+- Every secret skin marks the project open here in Projects again: webcore a black frame with the dotted focus
+  rectangle, aqua the accent in a focus ring, retrowave a thicker full-lit tube, vice a thick pink rim.
+- Hovering a dropdown's control while its list is open no longer nudges the list up a pixel.
+- Switching from one secret skin straight to another is one flood out of the logo: the page no longer flashes back to
+  your own look in between.
 - A fast zoom no longer runs the canvas's scrollbar thumb out past the end of its bar.
 - The "?" hint comes and goes in the selected motion, the name sliding aside rather than jumping.
 - The "?" hint and the name beside it glide as the controls fold and unfold, its Neon rim fitting the badge; the
@@ -341,6 +407,29 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
   and arrive without motion under the Aqua and Webcore skins, whose still buttons pinned it.
 - Neon motion's lights stay readable over the face: a black accent is lifted toward white on the dark face and a white
   one deepened on the light face, as the dust's tints are, and a hueless accent's beams alternate with ice blue and lilac.
+- Under the retrowave and vice skins a drag (the header mark or a toolbar control) lights its targets again — the
+  canvas, fields, selectors and tiles it can land on — as every other skin does: retrowave's burn brighter in the
+  accent, the one under the pointer in a white core ring; vice's ring pink round the tile's drop. The skins' own
+  glows and slanted clip had hidden the ring. In every skin a dropdown the header mark is dragged over glows round its
+  rounded face, not its square wrapper, and a checkbox's label glows rounded.
+- A selector keeps one width whatever it shows after a skin swaps its font (vice's heavy lowercase is wider): its
+  widest-option floor is measured again, so crop and place landscape no longer size it differently. Under vice the
+  incognito glasses' lenses shine in the sheen instead of near-black, and the ⋯ buttons' dots take the chosen colour.
+- Keyboard Shortcuts' Reset All is off while every shortcut is already its default, as Visuals' is.
+- A skin change floods in the motion it lands on: webcore → retrowave or vice now plays the neon sweep, and a
+  change into webcore plays none.
+- With interface motion set to None, fit to window, the ± zooms and a wheel zoom land at once instead of gliding.
+- Under vice a checkbox is the desktop's: a light box filled with the chosen colour and a dark tick when on, its
+  hover a ring that never hides the tick: a field's hover rule no longer wiped it, which left a ticked box a plain
+  pink square under the pointer and blinked it as the pointer crossed its caption.
+- Opened stacked under the canvas, the points list flies in as the list it lands as: it was photographed from the
+  folded rail's padding (wider and lower than vice's card), cut at the window's edge, and left behind as the page
+  scrolled, so the table jumped as it landed.
+- The drop hint under the canvas is for an empty editor: it fades and folds away as a picture opens and back in as the
+  last one closes, without moving the canvas, and shows whole or not at all — past two lines it folds away rather
+  than wrap down the page, and returns once the page is wide enough again.
+- In a window taller than it is wide (a phone held upright) the chat opens docked along the top rather than the left,
+  until it is placed by hand that session.
 
 ## [1.0.0]
 

@@ -102,6 +102,8 @@ class MainWindowGuiTest : public QObject {
     for (auto it = win.pop.buttons.cbegin(); it != win.pop.buttons.cend(); ++it)
       if (it.value() == win.acts.connect) connBtn = static_cast<QToolButton*>(it.key());
     QVERIFY2(connBtn, "no popover button registered for the Connections action");
+    QTest::qWait(20);   // the peek's close re-synced hover; the pointer is simulated on the logo again
+    logo->setAttribute(Qt::WA_UnderMouse, true);
     win.tools.altHeldForTest = true;   // the glide poll's stand-in for a physically held Alt
     bool accentFirst = false;
     QTimer::singleShot(120, &win, [&] {
@@ -131,6 +133,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(!win.pop.active);
 
     // ── Mid-peek gestures: left-click on the logo is a NO-OP; right-press PROMOTES ──
+    QTest::qWait(20);   // a closed popover re-syncs hover against the real pointer: the simulated one goes on after
     logo->setAttribute(Qt::WA_UnderMouse, true);
     bool noopKept = false, cycleNotArmed = false, promoted = false;
     QTimer::singleShot(120, &win, [&] {
@@ -154,6 +157,8 @@ class MainWindowGuiTest : public QObject {
 
     // ── Losing the app's focus ends a peek (Cmd-Tab eats the keyup). The popover is a
     // child widget of this window, so it is THIS window's deactivation that says so ──
+    QTest::qWait(20);
+    logo->setAttribute(Qt::WA_UnderMouse, true);
     bool deactClosed = false;
     QTimer::singleShot(120, &win, [&] {
       if (win.pop.active) {

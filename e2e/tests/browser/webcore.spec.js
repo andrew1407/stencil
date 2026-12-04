@@ -1,5 +1,5 @@
-// The webcore word over the real wire: typed into the bare page it stamps the skin, keeps the
-// theme, stores its still motion as the user's own, gives an empty editor its picture, its word and
+// The webcore word over the real wire: typed into the bare page it stamps the skin, turns the
+// face light, stores its still motion as the user's own, gives an empty editor its picture, its word and
 // its name; typed again it lifts and gives the stored motion back; a reload wears the user's own look.
 import { test, expect } from '@playwright/test';
 import { gotoApp } from '../../helpers/boot.js';
@@ -19,7 +19,7 @@ test('the word dresses the page, fills the empty editor, and lifts again', async
 
   await type(page);
   await expect(root(page)).toHaveAttribute('data-skin', 'webcore');
-  await expect(root(page)).toHaveAttribute('data-theme', 'dark');
+  await expect(root(page)).toHaveAttribute('data-theme', 'light');
   await expect(root(page)).toHaveAttribute('data-motion', 'none');
   await expect.poll(() => page.evaluate(() => window.stencil.lines.length)).toBe(7);
   const state = await page.evaluate(() => ({
@@ -31,7 +31,7 @@ test('the word dresses the page, fills the empty editor, and lifts again', async
     pixelIcons: document.querySelectorAll('svg.ic[viewBox="0 0 16 16"]').length,
     lineArt: document.querySelectorAll('svg.ic[viewBox="0 0 24 24"]').length,
   }));
-  expect(state.theme).toBe('dark');
+  expect(state.theme).toBe('light');
   expect(state.motion).toBe('none');
   expect(state.name).toBe('webcore');
   // Loaded like any picture, so the page aspect crops it: the width is the picture's own.

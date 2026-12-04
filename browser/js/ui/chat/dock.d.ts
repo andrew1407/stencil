@@ -20,6 +20,8 @@ export interface ChatDock {
   clampRect(r: FloatRect): FloatRect;
   /** Puts the float rect's top-left corner on a client point, inside the viewport; a floating panel moves now. */
   floatAt(x: number, y: number): void;
+  /** Docks it where it opens (geometry.js openingDock) until the user has placed it this session. */
+  fitOpening(): void;
   /** True while the panel is wearing the transient compact-popover shape. */
   isCompact(): boolean;
   enterCompact(r: FloatRect): void;

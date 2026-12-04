@@ -3,8 +3,11 @@
 // each mic face is driven in voiceDust-canvas.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { spawnCount, newMote, edgePoint, stepMote, moteAlpha, parseRgb, mixRgb, dustPalette, ringRadius, ringAlpha, ringAngles, layerAbove,
+import { spawnCount, newMote, stepMote, moteAlpha, ringRadius, ringAlpha, ringAngles,
          DUST_SILENCE, DUST_RATE, DUST_LIFE_MS, DUST_TINTS, RING_SPOKES, RING_SPIN_MS, RING_BEAT_MS } from '../../../js/ui/dust/voiceDust.js';
+import { edgePoint } from '../../../js/ui/dust/voiceEmit.js';
+import { parseRgb, mixRgb, dustPalette, paletteTones } from '../../../js/ui/dust/voicePalette.js';
+import { layerAbove } from '../../../js/ui/dust/voiceCanvas.js';
 
 // While a mic listens, motes leave its tile with the voice: none in silence, a trickle on
 // quiet speech, a swarm on a shout — the rate follows the level squared.
@@ -94,4 +97,11 @@ test('layerAbove: one over the wearer\'s tallest ancestor layer, never below 5',
   const panel = node('120', page);
   assert.equal(layerAbove(node('auto', node('2', panel)), get), 121, 'above the panel it lives in');
   assert.equal(layerAbove(node('3', page), get), 5, 'a small own layer still lands on the floor');
+});
+
+test('paletteTones: the accent stop with its triple and the ring stop with its clear end, read once per palette', () => {
+  const tones = paletteTones(dustPalette('rgb(255, 255, 255)', 'rgb(124, 58, 237)'));
+  assert.deepEqual(tones, { accent: 'rgb(124, 58, 237)', rgb: [124, 58, 237], light: 'rgb(176, 137, 244)', clear: 'rgba(176, 137, 244, 0)' });
+  assert.deepEqual(paletteTones(['oklch(0.7 0.2 300)']),
+    { accent: 'oklch(0.7 0.2 300)', rgb: null, light: 'oklch(0.7 0.2 300)', clear: 'transparent' }, 'a colour that is no rgb() leaves its triple to the pixel probe');
 });

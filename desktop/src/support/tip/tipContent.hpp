@@ -2,9 +2,11 @@
 #include "theme.hpp"
 #include <QtGlobal>
 #include <QFont>
+#include <QImage>
 #include <QString>
 #include <QStringList>
 #include <QVector>
+#include <utility>
 
 class QAction;
 class QWidget;
@@ -86,8 +88,13 @@ namespace stencil::gui {
 
   Palette currentPalette();
 
-  // One combo as keycap chips joined by "+". `scale` shrinks the caps for table and info rows.
+  // One combo as keycap chips joined by "+". `scale` shrinks the caps for table and info rows; `lift` (px) raises
+  // them over the words' middle, which Qt sets an inline image's centre on.
   QString comboKeycapsHtml(const QString& combo, const Palette& pal, bool mac = ON_MAC,
-                           qreal scale = 1.0);
+                           qreal scale = 1.0, int lift = 0);
+  // The same caps and their "+" as ONE picture at `dpr` (Qt breaks a line before any inline image), and its size in px.
+  std::pair<QImage, QSize> comboKeycapsImage(const QString& combo, const Palette& pal, bool mac, qreal scale, int lift, qreal dpr);
+  // `img` as an inline picture of `logical` px whose middle rides the words' middle.
+  QString inlineImgHtml(const QImage& img, const QSize& logical, const QString& alt, const char* cls = "");
 
 }

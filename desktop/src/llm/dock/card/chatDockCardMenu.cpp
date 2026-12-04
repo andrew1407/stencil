@@ -34,7 +34,7 @@ namespace stencil::gui {
       switch (support::skin()) {
         case support::Skin::AQUA: return support::skinGlass().ink;
         case support::Skin::WEBCORE: return support::skinBevel().ink;
-        case support::Skin::DEFAULT: case support::Skin::RETROWAVE: break;
+        case support::Skin::DEFAULT: case support::Skin::RETROWAVE: case support::Skin::VICE: break;
       }
       return blendColors(muted, chip, GHOST_REST_OPACITY);
     }

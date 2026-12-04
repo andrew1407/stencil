@@ -112,8 +112,12 @@ class MainWindowGuiTest : public QObject {
       QLayoutItem* it = win.centralLayout->itemAt(i);
       central << (it->widget() ? tag(it->widget()) : QStringLiteral("<layout>"));
     }
-    QCOMPARE(central.join(u' '),
-             QStringLiteral("<layout> QLabel#coordStatus QWidget#dropHintBar"));
+    QCOMPARE(central.join(u' '), QStringLiteral("<layout> QWidget#canvasFoot"));
+    // …the foot holding the readout over the hint's slot, unspaced, so the hint's gap folds with it.
+    QWidget* foot = win.findChild<QWidget*>("canvasFoot");
+    QStringList under;
+    for (int i = 0; foot && i < foot->layout()->count(); ++i) under << tag(foot->layout()->itemAt(i)->widget());
+    QCOMPARE(under.join(u' '), QStringLiteral("QLabel#coordStatus QWidget#dropHintSlot"));
 
     // Toolbar rows of the editor shell, in the order addToolBar/addToolBarBreak ran (4 =
     // Qt::TopToolBarArea).

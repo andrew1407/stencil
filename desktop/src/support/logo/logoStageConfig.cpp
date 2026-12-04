@@ -29,6 +29,7 @@ namespace stencil::support {
       if (k == "webcore") return StageEffect::WEBCORE;
       if (k == "aqua") return StageEffect::AQUA;
       if (k == "retrowave") return StageEffect::RETROWAVE;
+      if (k == "vice") return StageEffect::VICE;
       return std::nullopt;
     }
 

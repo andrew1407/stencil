@@ -1,0 +1,142 @@
+/* Vice's ground and cards: a dark ground; the toolbar and the points panel speckled grey cards cut to the pause
+   menu's trapezoid (a clipped ::before), the canvas a plain one; section labels heavy pink lower case with a dark drop. The
+   status lines are HUD read-outs: the size in money green, the hint in small white capitals. The mark tips under the pointer. */
+:root[data-skin="vice"] body { background: var(--vc-ground); }
+:root[data-skin="vice"] .container { background: transparent; border-color: transparent; box-shadow: none; }
+:root[data-skin="vice"] :is(.controls-wrapper, .canvas-viewport, .coordinates-panel:not(.coord-collapsed)) {
+    background: var(--vc-card-fill);
+    border: 0 !important;
+    border-radius: 0;
+    box-shadow: none;
+}
+/* The trapezoid is a real cut: painted ground-coloured corners showed as black bands over whatever a card
+   slides across while it opens (user report). The card lies under its content, padded past its slant. */
+:root[data-skin="vice"] :is(.controls-wrapper, .coordinates-panel:not(.coord-collapsed)) {
+    background: none;
+    isolation: isolate;
+    padding: calc(var(--vc-cut-t) + 6px) calc(var(--vc-lean-r) + 8px) calc(var(--vc-cut-b) + 6px) calc(var(--vc-lean-l) + 8px);
+}
+:root[data-skin="vice"] .controls-wrapper { position: relative; z-index: 3; }   /* its isolated menus over the canvas below */
+:root[data-skin="vice"] :is(.controls-wrapper, .coordinates-panel:not(.coord-collapsed))::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: var(--vc-card-fill);
+    /* The points panel's top drops to the left; the toolbar, the pause menu's own card, drops to the right. */
+    clip-path: polygon(var(--vc-lean-l) var(--vc-cut-t), calc(100% - var(--vc-lean-r)) 0,
+        100% calc(100% - min(var(--vc-cut-b), 22%)), 0 100%);
+}
+:root[data-skin="vice"] .controls-wrapper::before {
+    clip-path: polygon(var(--vc-lean-l) 0, calc(100% - var(--vc-lean-r)) var(--vc-cut-t),
+        100% calc(100% - min(var(--vc-cut-b), 22%)), 0 100%);
+}
+:root[data-skin="vice"] .controls { background: transparent; }
+:root[data-skin="vice"] .controls .ctrl-section-label,
+:root[data-skin="vice"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3) {
+    color: var(--vc-pink);
+    font-family: var(--vc-head);
+    font-weight: 900;
+    text-transform: lowercase;
+    letter-spacing: 0.02em;
+    text-shadow: var(--vc-outline);
+}
+:root[data-skin="vice"] .controls .ctrl-section-label { font-size: 12px; }
+/* A menu's group title steps back from its pink rows: the same pink, a shade toward the black. */
+:root[data-skin="vice"] .ctx-sub-label { color: color-mix(in oklch, var(--vc-pink) 85%, var(--vc-black)) !important; }
+/* A field's caption (inline-styled muted in sections.js): white legend type on a black outline. */
+:root[data-skin="vice"] .controls label {
+    color: var(--vc-ink) !important;
+    font-family: var(--vc-legend-font);
+    font-weight: 700 !important;
+    text-shadow: var(--vc-outline);
+}
+:root[data-skin="vice"] :is(.coord-status, .drop-hint) { background: transparent; border: 0 !important; }
+:root[data-skin="vice"] #image-info, :root[data-skin="vice"] .coord-status {
+    color: var(--vc-money);
+    font-family: var(--vc-head);
+    letter-spacing: 0.04em;
+    text-shadow: var(--vc-outline);
+}
+:root[data-skin="vice"] .drop-hint {
+    color: var(--vc-ink);
+    font-family: var(--vc-legend-font);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    text-shadow: var(--vc-drop);
+}
+/* On the day face's sea the two lines on the ground are dark ink, a faint light edge for a rim: a black one smeared it. */
+:root[data-skin="vice"][data-theme="light"] :is(#image-info, .drop-hint) { text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.4); }
+:root[data-skin="vice"][data-theme="light"] #image-info { color: #0b5a2c; }
+:root[data-skin="vice"][data-theme="light"] .drop-hint { color: var(--vc-night); }
+/* The keys' deep drop and the bulb's base pull them low beside the words, so they sit 2px up; the bulb burns yellow. */
+:root[data-skin="vice"] .drop-hint :is(.drop-hint-keys, .ic-lightbulb) { position: relative; top: -2px; }
+:root[data-skin="vice"]:not([data-theme="light"]) .drop-hint .drop-hint-keys { top: -1px; }   /* the drop is lost on the night */
+:root[data-skin="vice"] .drop-hint .ic-lightbulb { --vc-g1: #fff6b8; --vc-g2: #ffd93d; --vc-g3: #f0a800; }
+:root[data-skin="vice"] .coordinates-table th {
+    color: var(--vc-pink);
+    font-family: var(--vc-head);
+    text-transform: lowercase;
+    text-shadow: var(--vc-drop);
+}
+:root[data-skin="vice"] .coordinates-table td {
+    color: var(--vc-ink);
+    font-family: var(--vc-legend-font);
+    font-weight: 700;
+    text-shadow: var(--vc-drop);
+}
+:root[data-skin="vice"] .hints-btn { color: var(--vc-pink); border-color: var(--vc-pink); background: var(--vc-night); }
+:root[data-skin="vice"] #project-name-input::placeholder { color: var(--vc-pink); opacity: 0.75; }
+:root[data-skin="vice"] .empty-message {
+    color: var(--vc-pink);
+    font-family: var(--vc-head);
+    text-transform: lowercase;
+    text-shadow: var(--vc-drop);
+}
+/* The picture in a thin black rim, so one the card's own colour still has an edge; outside its box, so no refit. */
+:root[data-skin="vice"] body:not(.canvas-empty) .canvas-container { box-shadow: 0 0 0 2px var(--vc-black); }
+:root[data-skin="vice"] .canvas-viewport:is(.canvas-assembling, .canvas-clearing) .canvas-container { box-shadow: none; }
+
+:root[data-skin="vice"] .app-logo { filter: none; transition: transform 0.18s ease-out, filter 0.18s ease-out; }
+:root[data-skin="vice"] .app-logo-wrap.logo-hover .app-logo {
+    animation: none;
+    transform: rotate(-6deg) scale(1.1);
+    filter: drop-shadow(2px 2px 0 var(--vc-black)) drop-shadow(0 0 8px color-mix(in srgb, var(--vc-pink) 70%, transparent));
+}
+:root[data-skin="vice"] .app-logo-wrap::before { content: none; }
+:root[data-skin="vice"] #project-name-input {
+    color: var(--vc-pink);
+    font-family: var(--vc-head);
+    text-transform: lowercase;
+    text-shadow: var(--vc-outline);
+}
+/* The zoom read-out is the HUD's clock: sky digits in a black outline, in the slate field every input is. */
+:root[data-skin="vice"] #zoom-input {
+    color: var(--vc-sky);
+    font-family: var(--vc-head);
+    text-shadow: var(--vc-outline);
+    background: var(--vc-legend);
+    border: 2px solid var(--vc-field-rim) !important;
+    border-radius: 3px;
+}
+
+:root[data-skin="vice"] *::-webkit-scrollbar { width: 8px; height: 8px; }
+:root[data-skin="vice"] *::-webkit-scrollbar-track,
+:root[data-skin="vice"] *::-webkit-scrollbar-corner { background: transparent; }
+:root[data-skin="vice"] *::-webkit-scrollbar-thumb { background: var(--vc-pink) padding-box; border-radius: 0; border: 2px solid transparent; }
+:root[data-skin="vice"] *::-webkit-scrollbar-thumb:hover { background: var(--vc-ink) padding-box; }
+:root[data-skin="vice"] .coordinates-panel.coord-collapsed { background: none; border: 0 !important; box-shadow: none; overflow: visible; }
+:root[data-skin="vice"] ::selection { background: var(--vc-green); color: var(--vc-pink); }
+:root[data-skin="vice"] a { color: var(--vc-sky); }
+/* The canvas card is a plain rectangle in a black rim, so a picture's straight edge never meets a slant; incognito
+   turns the rim into pink dashes. */
+:root[data-skin="vice"] .canvas-section > .canvas-viewport {
+    background: var(--vc-card-fill);
+    border: 3px solid var(--vc-black) !important;
+}
+:root[data-skin="vice"] .incognito-frame .ig-edge { display: none; }
+:root[data-skin="vice"] body.incognito-mode .canvas-section > .canvas-viewport {
+    border-color: transparent !important;
+    outline: 3px dashed var(--vc-pink);
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 3px var(--vc-black);
+}
+:root[data-skin="vice"] .info-incognito { color: var(--vc-pink); font-family: var(--vc-head); text-shadow: var(--vc-outline); }

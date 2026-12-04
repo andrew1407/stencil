@@ -45,9 +45,11 @@ const tweenZoom = (zp, vp, newScale, scrollX1, scrollY1, { duration = 200, done 
   app.canvas.classList.add('zoom-no-transition');
   const ease = t => 1 - (1 - t) * (1 - t); // ease-out-quad
 
+  // Interface motion None (app.zoomInstant, set by the ui): the zoom lands on this frame, no glide.
+  const instant = !!app.zoomInstant?.();
   const t0 = performance.now();
   const tick = now => {
-    const p = Math.min((now - t0) / duration, 1);
+    const p = instant ? 1 : Math.min((now - t0) / duration, 1);
     const e = ease(p);
 
     // app.scale in sync so hit-tests are correct.
@@ -81,7 +83,8 @@ const tweenZoom = (zp, vp, newScale, scrollX1, scrollY1, { duration = 200, done 
       done?.();
     }
   };
-  app.zoomAnimRaf = requestAnimationFrame(tick);
+  if (instant) tick(t0);
+  else app.zoomAnimRaf = requestAnimationFrame(tick);
 };
 
 // Fit to window as the user asks for it: the picture grows or shrinks to its fit (ms, eased) and its view slides

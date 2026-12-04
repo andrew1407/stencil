@@ -2,6 +2,8 @@
 // The app style, wrapped so tooltips wake at the browser's pace (controlTooltip.js SHOW_DELAY_MS)
 // whichever base style is installed — Fusion at boot, Windows under the webcore skin — and so a
 // QMainWindow places its docks in one pass: the app slides them itself (app/chrome/windowMotion.hpp).
+#include "../skin/SkinLookStrategy.hpp"
+
 #include <QApplication>
 #include <QLatin1String>
 #include <QMainWindow>
@@ -22,6 +24,10 @@ namespace stencil::support {
       // Qt's own dock glide: a zero-length one per relayout still repainted every separator a beat late.
       if (hint == SH_Widget_Animation_Duration && w && qobject_cast<const QMainWindow*>(w->parentWidget())) return 0;
       return QProxyStyle::styleHint(hint, opt, w, ret);
+    }
+    // A session skin may draw a control's glyph for a state Qt does not know (SkinLookStrategy::drawItemPixmap).
+    void drawItemPixmap(QPainter* p, const QRect& r, int align, const QPixmap& pm) const override {
+      if (!skinLook().drawItemPixmap(p, r, align, pm)) QProxyStyle::drawItemPixmap(p, r, align, pm);
     }
   };
 

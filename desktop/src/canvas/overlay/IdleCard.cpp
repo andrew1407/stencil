@@ -1,5 +1,6 @@
 #include "IdleCard.hpp"
 #include "idleCardAqua.hpp"
+#include "idleCardFit.hpp"
 #include "idleCardMotion.hpp"
 
 #include "theme.hpp"
@@ -21,26 +22,19 @@
 namespace stencil::gui {
 
   namespace {
-    // px kept clear on every side of the card (browser blankImage.css IDLE_CARD_CLEAR).
-    constexpr qreal IDLE_CARD_CLEAR_PX = 16;
     // The part of the page on screen, not the whole page: the card fits what shows (browser: the container is the view).
     QRectF shownRect(const QWidget* host) {
       const QRect seen = host->visibleRegion().boundingRect();
       return QRectF(seen.isEmpty() ? host->rect() : seen);
     }
 
-    bool fitsIdleCard(const QRectF& card, const QRectF& page) {
-      return card.width() + 2 * IDLE_CARD_CLEAR_PX <= page.width()
-             && card.height() + 2 * IDLE_CARD_CLEAR_PX <= page.height();
-    }
-
-    // The skin's raised button (browser css/webcore/canvas.css .idle-create-btn, padding 10px 18px):
+    // The skin's raised button (browser css/webcore/canvas.css .idle-create-btn, padding 10px 18px; compact 6px 14px):
     // the face, a two-step bevel, square corners and the pixel picture; no dashes, lift or sweep.
-    QRectF paintSkinCard(QPainter& p, const QRectF& page, const QString& label, const QFont& font,
-                         int iconPx, qreal gap) {
+    QRectF paintSkinCard(QPainter& p, const QRectF& page, const QString& label, const QFont& font, const IdleCardFit& f) {
       const QFontMetricsF fm(font);
-      QRectF box(0, 0, std::max<qreal>(iconPx, fm.horizontalAdvance(label)) + 36,
-                 iconPx + gap + fm.height() + 20);
+      const int iconPx = f.iconPx;
+      const qreal padX = iconPx ? 18 : f.padX, padY = iconPx ? 10 : f.padY;
+      QRectF box(0, 0, std::max<qreal>(iconPx, fm.horizontalAdvance(label)) + 2 * padX, iconPx + f.gap + fm.height() + 2 * padY);
       box.moveCenter(page.center());
       const QRect r = box.toAlignedRect();
       const support::SkinBevel b = support::skinBevel();
@@ -57,36 +51,38 @@ namespace stencil::gui {
       band(r.adjusted(1, 1, -1, -1), b.light, b.shadow);
       const qreal dpr = p.device() ? p.device()->devicePixelRatioF() : 1.0;
       const int perCell = std::max(1, static_cast<int>(std::lround(iconPx / 16.0 * dpr)));
-      const QImage glyph = support::skinLook().iconImage(QStringLiteral("image"), support::skinDark(), perCell);
-      const QRectF icon(box.center().x() - iconPx / 2.0, box.top() + 10, iconPx, iconPx);
+      const QImage glyph = iconPx ? support::skinLook().iconImage(QStringLiteral("image"), support::skinDark(), perCell) : QImage();
+      const QRectF icon(box.center().x() - iconPx / 2.0, box.top() + padY, iconPx, iconPx);
       if (!glyph.isNull()) p.drawImage(icon, glyph);
       p.setFont(font);
       p.setPen(b.ink);
-      p.drawText(QRectF(box.left(), icon.bottom() + gap, box.width(), fm.height()), Qt::AlignCenter, label);
+      p.drawText(QRectF(box.left(), icon.bottom() + f.gap, box.width(), fm.height()), Qt::AlignCenter, label);
       p.restore();
       return box;
     }
   }  // namespace
 
   void IdleCard::paint(QPainter& p, const Palette& pal, bool dark, const QString& accentKey) {
-    p.fillRect(host->rect(), pal.bgCanvas);
+    // A see-through ground: its card's camo across the whole view (a flat card here read as a slab).
+    if (!support::skinTraits().isGroundSeeThrough) p.fillRect(host->rect(), pal.bgCanvas);
     // The clear's dust is still falling: bare page only (setIdleHintHidden).
     if (hidden) { host->unsetCursor(); return; }
     // The card alone is the click/cursor target, never the whole page.
     const QString label = QStringLiteral("＋ Blank image");
-    constexpr int ICON_PX = 32;
-    constexpr qreal GAP = 6, PAD_X = 26, PAD_Y = 16;
+    const QRectF wr(shownRect(host));
+    // Whole, its words alone, or nothing where even those would not stand clear (browser blankImage.css @container).
+    const IdleCardFit fit = idleCardFit(wr.size());
+    if (fit.stage == IdleCardStage::NONE) { cardBox = QRectF(); host->unsetCursor(); return; }
+    const int ICON_PX = fit.iconPx;
+    const qreal GAP = fit.gap, PAD_X = fit.padX, PAD_Y = fit.padY;
 
     QFont cardFont = p.font();
     cardFont.setPixelSize(13);
     const QFontMetricsF fm(cardFont);
     const qreal textW = fm.horizontalAdvance(label);
     const qreal textH = fm.height();
-    const QRectF wr(shownRect(host));
     QRectF box(0, 0, std::max<qreal>(ICON_PX, textW) + PAD_X * 2,
                ICON_PX + GAP + textH + PAD_Y * 2);
-    // Shown only where it fits whole, never squeezed (browser blankImage.css @container).
-    if (!fitsIdleCard(box, wr)) { cardBox = QRectF(); host->unsetCursor(); return; }
     box.moveCenter(wr.center());
     QColor accent = accentPrimary(accentKey);
     if (!accent.isValid()) accent = pal.textMuted;
@@ -94,7 +90,7 @@ namespace stencil::gui {
     if (support::isWebcore() || support::isAqua()) {
       p.save();
       wearArrival(p, box);
-      cardBox = support::isWebcore() ? paintSkinCard(p, wr, label, cardFont, ICON_PX, GAP)
+      cardBox = support::isWebcore() ? paintSkinCard(p, wr, label, cardFont, fit)
                 : paintAquaCard(p, box, label, cardFont, {ICON_PX, GAP, PAD_Y}, armed);
       p.restore();
       paintArrivalLight(p, cardBox, accent);
@@ -196,24 +192,26 @@ namespace stencil::gui {
                          content.top() - 2.0 * t, ICON_PX, ICON_PX);
     // Stroked inline rather than via support/iconSet (that would drag Qt6::Svg into the headless
     // targets). Same 0 0 24 24 geometry + 2px stroke as iconSet.cpp / motion/icons.js; keep in sync.
-    p.save();
-    p.translate(iconBox.center());
-    p.scale(iconScale, iconScale);
-    p.translate(-iconBox.width() / 2.0, -iconBox.height() / 2.0);
-    p.scale(ICON_PX / 24.0, ICON_PX / 24.0);
-    QPen glyph(ink, 2);
-    glyph.setCapStyle(Qt::RoundCap);
-    glyph.setJoinStyle(Qt::RoundJoin);
-    p.setPen(glyph);
-    p.setBrush(Qt::NoBrush);
-    p.drawRoundedRect(QRectF(3, 3, 18, 18), 2, 2);
-    p.drawEllipse(QPointF(8.5, 8.5 + (gm >= 0 ? orbDy(gm) : 0.0)), 1.5, 1.5);
-    const double ridgeT = gm < 0 ? 1.0
-                                 : QEasingCurve(QEasingCurve::OutCubic)
-                                       .valueForProgress(
-                                           std::clamp(gm / IDLE_GLYPH_RIDGE_MS, 0.0, 1.0));
-    p.drawPolyline(ridgeUpTo(ridgeT));
-    p.restore();
+    if (ICON_PX > 0) {   // the compact card is its words alone: a glyph scaled to nothing left a dot
+      p.save();
+      p.translate(iconBox.center());
+      p.scale(iconScale, iconScale);
+      p.translate(-iconBox.width() / 2.0, -iconBox.height() / 2.0);
+      p.scale(ICON_PX / 24.0, ICON_PX / 24.0);
+      QPen glyph(ink, 2);
+      glyph.setCapStyle(Qt::RoundCap);
+      glyph.setJoinStyle(Qt::RoundJoin);
+      p.setPen(glyph);
+      p.setBrush(Qt::NoBrush);
+      p.drawRoundedRect(QRectF(3, 3, 18, 18), 2, 2);
+      p.drawEllipse(QPointF(8.5, 8.5 + (gm >= 0 ? orbDy(gm) : 0.0)), 1.5, 1.5);
+      const double ridgeT = gm < 0 ? 1.0
+                                   : QEasingCurve(QEasingCurve::OutCubic)
+                                         .valueForProgress(
+                                             std::clamp(gm / IDLE_GLYPH_RIDGE_MS, 0.0, 1.0));
+      p.drawPolyline(ridgeUpTo(ridgeT));
+      p.restore();
+    }
     p.setFont(cardFont);
     p.setPen(ink);
     p.drawText(QRectF(content.left(), iconBox.bottom() + GAP, content.width(), textH),

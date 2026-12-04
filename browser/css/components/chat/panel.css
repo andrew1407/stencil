@@ -1,6 +1,7 @@
 /* The AI assistant chat panel (stencil-chat-panel): docked size in --chat-size, float mode an
    inline rect from JS; both session-only. */
-/* Not inherited: on :root every resize step restyled the whole page (dock.js sets each reader). */
+/* Not inherited: on :root every resize step restyled the whole page (dock.js sets each reader). A skin whose
+   window rim eats into the band widens a side dock by --chat-rim (px, 0 by default). */
 @property --chat-size { syntax: '*'; inherits: false; }
 stencil-chat-panel {
     display: none;
@@ -15,8 +16,8 @@ stencil-chat-panel {
     overflow: hidden;
 }
 stencil-chat-panel.chat-open { display: flex; }
-stencil-chat-panel.chat-dock-left   { top: 0; left: 0;  bottom: 0; width: var(--chat-size, 340px);  border-radius: 0 10px 10px 0; }
-stencil-chat-panel.chat-dock-right  { top: 0; right: 0; bottom: 0; width: var(--chat-size, 340px);  border-radius: 10px 0 0 10px; }
+stencil-chat-panel.chat-dock-left   { top: 0; left: 0;  bottom: 0; width: calc(var(--chat-size, 340px) + var(--chat-rim, 0px));  border-radius: 0 10px 10px 0; }
+stencil-chat-panel.chat-dock-right  { top: 0; right: 0; bottom: 0; width: calc(var(--chat-size, 340px) + var(--chat-rim, 0px));  border-radius: 10px 0 0 10px; }
 stencil-chat-panel.chat-dock-top    { top: 0; left: 0;  right: 0;  height: var(--chat-size, 300px); border-radius: 0 0 10px 10px; }
 stencil-chat-panel.chat-dock-bottom { bottom: 0; left: 0; right: 0; height: var(--chat-size, 300px); border-radius: 10px 10px 0 0; }
 stencil-chat-panel.chat-dock-float  { border-radius: 10px; }

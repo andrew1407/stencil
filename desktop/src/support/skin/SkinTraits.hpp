@@ -10,6 +10,7 @@ namespace stencil::support {
     bool hasShimmer = true;            // a band of light sweeps a changed control
     bool hasIconMotion = true;         // the line-art glyphs' hover and click motion
     bool hasKeycapShake = true;        // a tip's keycaps and a menu row's chips shake once
+    bool hasMenuKeycapShake = true;    // …a menu row's chips alone (vice/glyphs.css stills its rows, not its tips)
     bool isLogoStill = false;          // the hovered mark grows and glows instead of pulsing
     bool hasLogoGlow = true;           // …with an edge glow while still (aqua magnifies, never glows)
     bool hasIdleCardMotion = true;     // the empty canvas's card blends, lifts, settles and sweeps
@@ -26,12 +27,23 @@ namespace stencil::support {
     bool hasAlertSheet = false;        // a notice wears the skin's palette as a sheet (face, ink, frame)
     bool isDisabledIconGreyed = false; // a disabled baked icon is greyed and faded, as the browser's filter
     bool hasNeonGlyphs = false;        // a toolbar glyph is lit in its control's neon whatever its fill (red on danger)
+    bool hasLitMark = false;           // the mark is a lit tube: it rises on hover and burns past its box
+    bool isGroundSeeThrough = false;   // the empty view and canvas show the card's ground, never a flat fill
+    bool hasTranscriptRim = false;     // the chat transcript's margins are a rim its bubbles and tails keep inside
+    bool hasPlainChatHeader = false;   // the chat header's title wears the skin's sheet, not its own
+    bool hasPickedRowInk = false;      // a picked line row's words take the row's ink
+    bool hasConsoleBanner = false;     // the console opens under the machine's banner
+    bool hasReverseErrors = false;     // a console error prints in reverse, as the cursor is
+    bool hasLowerCaseKeys = false;     // a menu row's keycaps in lower case, as its rows
     int pagePadPx = 0;                 // the editor's inset from the window outside fullscreen (browser .container padding)
     int controlsPadX = 0;              // the toolbar row's own side and bottom inset while the page is inset (.controls)
     int controlsPadBottom = 0;
     double logoHoverScale = 1.08;      // the mark's grow while hovered and still
     int fieldTextMarginPx = 11;        // a spin box's left text margin: with the border, the browser's 12px padding
     int accentMenuInsetPx = 8;         // the accent popover's padding (browser .logo-accent-menu)
+    int menuIconPadPx = 6;             // a menu label's inset past its icon column
+    int menuKeyDropPx = 0;             // a menu row's caps sit this far below its middle
+    int chatCtaGapPx = 0;              // air over the chat card's call to action, past the card's gap
     char16_t bullet = u'●';            // the connection lamp
   };
 
@@ -51,6 +63,8 @@ namespace stencil::support {
     t.isInfoInkMuted = false;
     t.hasMenuCheckIcons = false;
     t.hasPixelSwatch = true;
+    t.hasPlainChatHeader = true;
+    t.hasPickedRowInk = true;
     t.fieldTextMarginPx = 4;
     t.accentMenuInsetPx = 3;
     t.bullet = u'■';
@@ -87,14 +101,48 @@ namespace stencil::support {
     t.isInfoInkMuted = false;   // tokens.css --project-name-fg and --text-info: the ink
     t.logoHoverScale = 1.1;   // backdrop.css .app-logo-wrap.logo-hover: scale(1.1), its tube burning bright
     t.hasNeonGlyphs = true;   // tiles.css: every .ic in --rw-c, the danger buttons' --danger
+    t.hasLitMark = true;
     t.pagePadPx = 20;         // the page's own 20px round the framed boxes (layout .container)
     t.controlsPadX = 23;      // with the bar's 6px: the wrapper's 13.5 and .controls' 15 (QSS pads a QToolBar evenly)
     t.controlsPadBottom = 28; // the panel's 12, the wrapper's 9.5 and its 12px gap below, less the bar's 6
     return t;
   }
 
+  // Not still either (browser vice/toggle.js declares no `still`): only its glyphs stand (glyphs.css), nothing sweeps a tile
+  // (tiles.css), the mark tips and glows instead of pulsing (ground.css) and a notice is a sheer band (windows.css).
+  constexpr SkinTraits viceTraits() {
+    SkinTraits t;
+    t.hasShimmer = false;
+    t.hasIconMotion = false;
+    t.hasRowHoverStep = false;       // glyphs.css: a list, menu or context row stands still under the pointer
+    t.hasMenuKeycapShake = false;
+    t.isLogoStill = true;
+    t.hasToastShine = false;
+    t.hasShoutingCaptions = false;   // ground.css: heavy pink lower case
+    t.isLensAllowed = false;
+    t.isInfoInkMuted = false;        // the size is the HUD's money green
+    t.isDisabledIconGreyed = true;   // glyphs.css: a dead tile's sheen goes grey
+    t.hasLitMark = true;
+    t.isGroundSeeThrough = true;     // ground.css: the camo card shows through the view and an empty canvas
+    t.hasTranscriptRim = true;
+    t.hasPlainChatHeader = true;
+    t.hasPickedRowInk = true;
+    t.hasConsoleBanner = true;
+    t.hasReverseErrors = true;
+    t.hasLowerCaseKeys = true;       // windows.css .ctx-hotkey
+    t.menuIconPadPx = 2;             // the heavy face reads its label 4px out: 2 lands it 7px past the box's ink
+    t.menuKeyDropPx = 2;             // heavy caps ride 3px over the label's baseline centred; the browser's sit 1px over
+    t.chatCtaGapPx = 10;             // cards.css .chat-config-cta margin-top 6 in the card's 8px gap
+    t.logoHoverScale = 1.1;          // ground.css .app-logo-wrap.logo-hover: scale(1.1)
+    t.pagePadPx = 12;                // round the trapezoid cards, their slants clear of the window's edge
+    t.controlsPadX = 18;             // the card's leans (16 and 9) and its 8px
+    t.controlsPadBottom = 30;        // the foot's 30px rise (--vc-cut-b) under the controls
+    return t;
+  }
+
   inline constexpr SkinTraits WEBCORE_TRAITS = webcoreTraits();
   inline constexpr SkinTraits AQUA_TRAITS = aquaTraits();
   inline constexpr SkinTraits RETROWAVE_TRAITS = retrowaveTraits();
+  inline constexpr SkinTraits VICE_TRAITS = viceTraits();
 
 }  // namespace stencil::support

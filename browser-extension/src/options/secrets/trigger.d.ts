@@ -2,6 +2,8 @@ import type { StagePoint } from '../../lib/logo/stageRules.js';
 export declare const OFF_TOAST: string;
 export declare const AQUA_OFF_TOAST: string;
 export declare const RETROWAVE_OFF_TOAST: string;
+/** The vice skin's off notice (vice.json strings.off). */
+export declare const VICE_OFF_TOAST: string;
 /** Every show this page can run: the browser's list without the image-painting pink one. */
 export declare const PAGE_SHOWS: readonly string[];
 export declare const showActive: (name: string) => boolean;

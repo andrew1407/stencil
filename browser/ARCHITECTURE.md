@@ -50,8 +50,8 @@ feed a ui area subscribes to (`core/app/changes.js`) and the app's view seam (`V
 | Path | Holds | Rule |
 |---|---|---|
 | `index.html` | the single `<script type="module">` entry and the CSS link order | the link order **is** the cascade; the CSP meta is identical to the `nginx.conf` header |
-| `css/` | `theme.css`, then `layout/`, `components/`, `animations/`, then `skin/` (what every session skin shares) and last `webcore/`, `aqua/` and `retrowave/`, the skins | one file per section; tokens come from `common/config/themeTokens.json`, `common/config/webcore.json` and `common/config/aqua.json`; retrowave's neon is lit from `--accent` |
-| `js/config/` | the operator's `openInConfig` and its example | operator config, fetched beside its module; never shared, never committed |
+| `css/` | `theme.css`, then `layout/`, `components/`, `animations/`, then `skin/` (what every session skin shares) and last `webcore/`, `aqua/`, `retrowave/` and `vice/`, the skins | one file per section; tokens come from `common/config/themeTokens.json`, `common/config/webcore.json` and `common/config/aqua.json`; retrowave's neon and vice's pink are lit from `--accent` |
+| `js/config/` | the operator's `openInConfig` and its example; the tables only the browser reads | `openInConfig.json` is operator config, fetched beside its module and never committed; a table moves to `common/config/` once a second surface reads it |
 | `../common/` | the shared tables (`config/`), corpora (`fixtures/`), the logo (`icons/`) | served next to `browser/`; imported by relative path, never a root URL, so a subpath deploy works |
 | `js/utils.js` + `js/utils/` | DOM, geometry, color, hotkey helpers | one import point; pure |
 | `js/core/` | `DrawingApp` and its collaborators, one folder per feature (`abi/` the wasm singleton, `app/` the editing base, change feed and seam) | **no DOM access** beyond the frozen `CORE_DOM_ALLOWANCE` in `tests/layerBoundary.test.js` — it runs under `node --test` |
@@ -339,12 +339,13 @@ classDiagram
 - **A logo show.** Every trigger reaches `activateShow` (`ui/logo/stageTrigger.js`), which runs
   the stage (`ui/logo/stage.js`) resolved from `config/logoStage.json`; a skin show toggles its
   session skin, one at a time, turning the other off first. A skin is a `SkinSpec` of painters
-  (`ui/webcore/toggle.js`, `ui/aqua/toggle.js`, `ui/retrowave/toggle.js`) that `ui/skin/session.js` runs: the stamp, the
+  (`ui/webcore/toggle.js`, `ui/aqua/toggle.js`, `ui/retrowave/toggle.js`, `ui/vice/toggle.js`) that `ui/skin/session.js` runs: the stamp, the
   look its word stores as the user's (`ui/skin/adopt.js`, given back by an off in the same session),
   the accent and theme watches, the favicon art and the scene (`ui/skin/scene.js`) are the session's,
   the art alone the skin's; the skin on at the last close (`ui/skin/stored.js`) is re-worn at boot. A row may name a `theme` and a `drawing` as well as a motion mode:
-  the aqua hold needs the light face, the retrowave hold Violet, Neon, Neon drawing and the dark face, and
-  a look with a `theme` switches the face too. Retrowave alone keeps its motion under `css/skin/still.css`; like every skin's, its scene fills only an empty
+  the aqua hold needs the light face, the retrowave hold Violet, Neon, Neon drawing and the dark face, the vice hold the same on Pink
+  (the browser's alone for now: the desktop skips its row, the extension has no switch for it), and
+  a look with a `theme` switches the face too. Retrowave and vice keep their motion under `css/skin/still.css`; like every skin's, its scene fills only an empty
   editor.
 - **A console command.** The Data section's console icon opens the console window
   (`ui/console/modal.js`) beside whatever is up, a double-click its compact popover: the toolbar

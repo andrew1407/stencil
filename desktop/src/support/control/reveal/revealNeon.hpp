@@ -5,6 +5,7 @@
 #include "../../genie/neonControl.hpp"   // rimArms, spanTo, glowLine, flareAt
 
 #include <QEasingCurve>
+#include <QMargins>
 #include <QPainter>
 #include <QPixmap>
 #include <QRect>
@@ -37,6 +38,19 @@ namespace stencil::gui {
   }
 
   inline constexpr const char* REVEAL_NEON_OBJECT_NAME = "stencilRevealNeon";
+  // A badge's light frames its whole content box, clear of its text (browser revealControls `whole`), as its slot slides.
+  inline constexpr const char* NEON_WHOLE_PROPERTY = "neonWhole";
+  // The rim the light last traced, in its window's coordinates.
+  inline constexpr const char* NEON_RIM_PROPERTY = "stencilNeonRim";
+  // Clearance (px) between a whole-framed badge's content and its rim (browser RIM_GAP_PX).
+  inline constexpr int RIM_GAP_PX = 4;
+
+  // The rim over a group photographed at `g` whose slot is `slot` wide now: `whole`, its content box (inside `margins`)
+  // with RIM_GAP_PX all round; else the slot inside `g` (browser rimBox).
+  inline QRect neonRimBox(const QRect& g, int slot, const QMargins& margins, bool whole) {
+    if (whole) return g.marginsRemoved(margins).adjusted(-RIM_GAP_PX, -RIM_GAP_PX, RIM_GAP_PX, RIM_GAP_PX);
+    return slot >= 2 ? QRect(g.topLeft(), QSize(std::min(slot, g.width()), g.height())) : g;
+  }
   // A control's own rim traced in and out, ms (browser projectNameField.js neonReveal).
   inline constexpr int NEON_REVEAL_IN_MS = 260;
   inline constexpr int NEON_REVEAL_OUT_MS = 220;

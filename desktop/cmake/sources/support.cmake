@@ -125,6 +125,23 @@ set(STENCIL_RETROWAVE_SOURCES
   src/support/retrowave/ground.cpp
   src/support/retrowave/look.cpp)
 
+# The vice skin (support/vice/): its tokens from the accent, its table, map picture and word, the overlay sheet and
+# palette, the weapon-card icons, the painted cards, rims and tiles, and the application look. The window's toggle is
+# app/theme/ThemePainterSkins.cpp.
+set(STENCIL_VICE_SOURCES
+  src/support/vice/inks.cpp
+  src/support/vice/map.cpp
+  src/support/vice/mark.cpp
+  src/support/vice/icons.cpp
+  src/support/vice/camo.cpp
+  src/support/vice/paint.cpp
+  src/support/vice/sheet.cpp
+  src/support/vice/shadow.cpp
+  src/support/vice/text.cpp
+  src/support/vice/frames.cpp
+  src/support/vice/outerBar.cpp
+  src/support/vice/look.cpp)
+
 set(STENCIL_THEMESWAP_SOURCES
   src/support/dust/ThemeSwapOverlay.cpp
   src/support/dust/ThemeSwapOverlayPaint.cpp)
@@ -176,7 +193,8 @@ set(STENCIL_ICONMOTION_SOURCES
 set(STENCIL_SHEETS_SOURCES
   src/support/sheets/chatSheets.cpp
   src/support/sheets/windowSheets.cpp
-  src/support/sheets/dialogSheets.cpp)
+  src/support/sheets/dialogSheets.cpp
+  src/support/sheets/pinnedSize.cpp)
 
 list(APPEND STENCIL_GUI_SOURCES
   ${STENCIL_THEME_SOURCES}
@@ -216,6 +234,7 @@ list(APPEND STENCIL_GUI_SOURCES
   ${STENCIL_WEBCORE_SOURCES}
   ${STENCIL_AQUA_SOURCES}
   ${STENCIL_RETROWAVE_SOURCES}
+  ${STENCIL_VICE_SOURCES}
   ${STENCIL_DISINTEGRATE_SOURCES}
   ${STENCIL_ICONMOTION_SOURCES}
   ${STENCIL_FACESWAP_SOURCES}
@@ -231,6 +250,8 @@ list(APPEND STENCIL_GUI_SOURCES
   src/support/drag/iconDrag.cpp
   src/support/drag/iconDragMachine.cpp
   src/support/drag/dragOverlays.cpp
+  src/support/drag/markGlow.cpp
+  src/support/drag/targetCorner.cpp
   src/support/drag/colorDrag.cpp
   src/support/drag/colorDragCells.cpp
   src/support/share/exportPreview.cpp

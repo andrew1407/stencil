@@ -45,7 +45,7 @@ const homeRect = (r, p) => (r?.width > 0 && r?.height > 0 ? r : { left: p.x - 12
 
 export function wireOpenState(deps) {
   const {
-    host, input, openBtn, resizer, header, backdrop, closeBtn, panelIsOpen, refreshStatus, invalidatePillRects,
+    host, input, openBtn, resizer, header, backdrop, closeBtn, panelIsOpen, refreshStatus, invalidatePillRects, restoreScroll,
   } = deps;
   let gestures = null;
 // ui/chat/dock.js; playDust and the pill rects are declared below, so they cross as thunks.
@@ -137,10 +137,10 @@ export function wireOpenState(deps) {
       syncFsCloneActive(false);
       return;
     }
-    if (on) setFloatOriginVars();
+    if (on) { chatDock.fitOpening(); setFloatOriginVars(); }
     host.classList.toggle('chat-open', on);
-// After the class, or the panel is display:none and there is nothing to measure.
-    if (on && !playDust(true)) pourIn(host, genieHome(), announceLayout);
+// After the class, or the panel is display:none and there is nothing to measure; its transcript placed before the photograph.
+    if (on) { restoreScroll?.(); if (!playDust(true)) pourIn(host, genieHome(), announceLayout); }
     if (!on) settleSurface(host);
     announceLayout();
 // Declares "drops over my rect are mine" to controlsBinder's overDropOwner.

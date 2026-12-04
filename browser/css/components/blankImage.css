@@ -34,9 +34,13 @@
 /* Held, keeping its place, while a skin's scene brings its picture in or a picture leaves (idleArrival.js holdIdleCard). */
 .idle-create.idle-held { visibility: hidden; }
 .idle-create-icon { font-size: 32px; line-height: 1; }
-/* Shown only where the card (144×93 at rest) fits whole with 16px clear on every side (desktop IdleCard.cpp
-   IDLE_CARD_CLEAR_PX); scoped to its wrap to outrank the card's own rule. Hidden, not display:none: the node must survive a toolbar swap. */
+/* Whole (144×93) where it fits with 16px clear on every side (desktop IdleCard.cpp); short of that the compact card,
+   its words alone (~120×34), with 8px clear; short of that none. Hidden, not display:none: the node survives a toolbar swap. */
 @container (max-width: 176px) or (max-height: 125px) {
+    .idle-create .idle-create-btn { padding: 6px 14px; gap: 0; }
+    .idle-create .idle-create-icon { display: none; }
+}
+@container (max-width: 140px) or (max-height: 52px) {
     .idle-create .idle-create-btn { visibility: hidden; }
 }/* White/black preset chips in the blank-image modal */
 .bi-presets { display: flex; gap: 8px; }

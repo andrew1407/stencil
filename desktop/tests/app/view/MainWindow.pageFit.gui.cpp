@@ -174,6 +174,27 @@ class MainWindowGuiTest : public QObject {
     pick(win.tools.pageFit, "crop");
     pick(win.tools.pageAnchor, "center");
   }
+
+  // The page combo is as wide as its longest label in every unit (user report: "a3 (11.69 × 16.54)" was cut at a
+  // fixed 11 characters). 1px: the advance counts the last glyph's trailing bearing, which paints nothing.
+  void thePageSizeComboFitsItsLongestLabel() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    win.show();
+    QComboBox* page = win.units.pageSize;
+    page->setStyleSheet(QStringLiteral("font-size: 20px;"));   // past the old 150px cap whatever this platform's font
+    for (const char* unit : {"cm", "in", "mm"}) {
+      pick(win.units.unitCombo, unit);
+      QTest::qWait(20);
+      int widest = 0;
+      for (int i = 0; i < page->count(); ++i)
+        widest = std::max(widest, page->fontMetrics().horizontalAdvance(page->itemText(i)));
+      QStyleOptionComboBox o;
+      o.initFrom(page);
+      const QRect field = page->style()->subControlRect(QStyle::CC_ComboBox, &o, QStyle::SC_ComboBoxEditField, page);
+      QVERIFY2(field.width() + 1 >= widest, qPrintable(QStringLiteral("%1: field %2 < label %3").arg(unit).arg(field.width()).arg(widest)));
+    }
+    pick(win.units.unitCombo, "cm");
+  }
 };
 
 QTEST_MAIN(MainWindowGuiTest)

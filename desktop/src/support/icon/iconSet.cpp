@@ -2,6 +2,7 @@
 
 #include "LruCache.hpp"
 #include "skin/SkinLookStrategy.hpp"
+#include "skin/silhouette.hpp"
 #include "skinPrefs.hpp"
 #include <algorithm>
 #include <QGuiApplication>
@@ -90,16 +91,6 @@ namespace stencil::gui {
       const QColor c = QGuiApplication::palette().color(QPalette::Disabled, QPalette::WindowText);
       return c.isValid() ? c : QColor("#8a8f98");
     }
-
-    // The glyph's own shape in one flat colour; `art` is at device pixels (dpr 1).
-    QPixmap silhouette(const QPixmap& art, const QColor& c) {
-      QPixmap out = art;
-      QPainter p(&out);
-      p.setCompositionMode(QPainter::CompositionMode_SourceIn);
-      p.fillRect(out.rect(), c);
-      p.end();
-      return out;
-    }
   }  // namespace
 
   QIcon iconFromMarkup(const QString& inner, const QColor& color, int size,
@@ -151,8 +142,8 @@ namespace stencil::gui {
       // A baked colour cannot be re-inked, so a dead glyph takes Win95's relief: a white cast
       // under a grey silhouette. A faded blit of it read as a smudge.
       QPainter dp(&off);
-      dp.drawPixmap(QPoint(devPx, devPx), silhouette(art, QColor(Qt::white)));
-      dp.drawPixmap(QPoint(0, 0), silhouette(art, mutedInk()));
+      dp.drawPixmap(QPoint(devPx, devPx), support::silhouetteOf(art, QColor(Qt::white)));   // `art` is at device pixels
+      dp.drawPixmap(QPoint(0, 0), support::silhouetteOf(art, mutedInk()));
     } else {
       QSvgRenderer dim(svgDoc(inner, mutedInk().name()).toUtf8());
       QPainter dp(&off);
@@ -165,7 +156,7 @@ namespace stencil::gui {
     // a dark glyph vanished into it. Qt draws a highlighted item's icon in Active, so that mode
     // carries the same one-pixel light halo the browser gives it (css/webcore/icons.css).
     if (baked && support::isWebcore()) {
-      const QPixmap lit = silhouette(art, QColor(Qt::white));
+      const QPixmap lit = support::silhouetteOf(art, QColor(Qt::white));
       QPixmap hot(pm.size());
       hot.fill(Qt::transparent);
       QPainter hp(&hot);
@@ -191,10 +182,11 @@ namespace stencil::gui {
                         + '@' + QString::number(dpr)
                         + (gap > 0 ? "|g" + QString::number(gap) : QString())
                         + '/' + mutedInk().name()    // …the disabled glyph's ink moves with the theme
-                        + '#' + QString::number(support::skinFace());   // …and a skin swaps the art
+                        + '#' + QString::number(support::skinFace()) + support::skinLook().iconKey();   // …and a skin swaps the art
     if (const QIcon* hit = cache.find(key)) return *hit;
 
-    const QIcon icon = iconFromMarkup(inner, color, size, dpr, true, gap);
+    QIcon icon;
+    if (!support::skinLook().addIconStates(&icon, name, size, dpr, gap)) icon = iconFromMarkup(inner, color, size, dpr, true, gap);
     cache.insert(key, icon);
     // A QIcon copy keeps its cacheKey (iconMotion.hpp's hover lookup).
     requestIndex().insert(icon.cacheKey(), IconRequest{name, color, size, dpr, gap});

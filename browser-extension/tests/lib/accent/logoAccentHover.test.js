@@ -25,6 +25,7 @@ const rig = () => {
   const winPress = [];   // the window-level capture listener the flood rescue installs
   const win = {
     addEventListener: (t, fn, capture) => { if (t === 'pointerdown' && capture) winPress.push(fn); },
+    removeEventListener: () => {},
     innerHeight: 800,
     matchMedia: () => ({ matches: true, addEventListener() {}, addListener() {} }),
     StencilAccent: {

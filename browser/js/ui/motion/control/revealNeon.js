@@ -15,6 +15,8 @@ export const NEON_GROW_EASE = 'cubic-bezier(0.1, 0.9, 0.2, 1)';
 export const NEON_FOLD_EASE = 'cubic-bezier(0.9, 0, 1, 0.4)';
 // Glow room round the box (px); the rim's corner radius is the control's own, capped at half its short side.
 const PAD_PX = 14;
+// Clearance (px) between a whole-framed badge's box and its rim: the tube's bright layers never reach its text or icon.
+export const RIM_GAP_PX = 4;
 const TUBE = [[9, 0.12], [4, 0.38], [1.8, 0.95], [0.8, 1, [255, 255, 255]]];
 const stops = new WeakMap();   // the element → the light playing over it, a reveal's or a check's (checkNeon.js)
 
@@ -22,10 +24,10 @@ const stops = new WeakMap();   // the element → the light playing over it, a r
 export const canLight = (el) => !motionReduced() && typeof document !== 'undefined' && !!document.body?.appendChild
   && !!el?.getBoundingClientRect && typeof requestAnimationFrame === 'function';
 // `el`'s one light: `paint` over the page box `area` (left, top, w, h) for `ms` at `z`, any light still over it
-// stopped first. False where none can play.
-export function lightOver(el, area, className, z, ms, paint) {
+// stopped first; `done` runs as it ends or is stopped. False where none can play.
+export function lightOver(el, area, className, z, ms, paint, done = null) {
   stops.get(el)?.();
-  const stop = playLight(area, className, z, ms, paint, () => { if (stops.get(el) === stop) stops.delete(el); });
+  const stop = playLight(area, className, z, ms, paint, () => { if (stops.get(el) === stop) stops.delete(el); done?.(); });
   if (!stop) return false;
   stops.set(el, stop);
   return true;
@@ -79,7 +81,7 @@ export const windowsOver = (el) =>
   [...(globalThis.document?.querySelectorAll?.('.app-modal-overlay.modal-open') ?? [])].filter((o) => !o.contains(el));
 // The light's level: over the page, under any of those windows (modalShell.css), or a project removed from the
 // Projects window lit the canvas card over it (user report).
-const levelFor = (el) => {
+export const levelFor = (el) => {
   let z = NEON_LIGHT_Z;
   for (const o of windowsOver(el)) {
     const oz = parseInt(globalThis.getComputedStyle?.(o)?.zIndex, 10);
@@ -89,16 +91,23 @@ const levelFor = (el) => {
 };
 const radiusOf = (x) => parseFloat(globalThis.getComputedStyle?.(x)?.borderTopLeftRadius) || 5;
 
-// One control's light: its rim over the box `b` it was measured at, or, `live`, over its current box inside that.
-const boxPainter = (el, b, boxOf, on, look, live) => {
-  const box = boxOf(b), radius = radiusOf(el), arms = armsOf(radius);
-  const current = () => {
-    if (!live) return box;
-    const c = el.getBoundingClientRect();
-    return c.width >= 2 && c.height >= 2
-      ? boxOf({ left: c.left, top: c.top, width: Math.min(c.width, b.width), height: Math.min(c.height, b.height) }) : box;
+// The rim's page box over the control's current box `c` (null: not followed): `whole`, its full measured size `b` with
+// RIM_GAP_PX all round wherever it stands; else the slot as it slides, inside `b`.
+export const rimBox = (b, c, whole) => {
+  const at = c && c.width >= 2 && c.height >= 2 ? c : null;
+  const g = RIM_GAP_PX, { left, top } = at ?? b;
+  if (whole) return { left: left - g, top: top - g, width: b.width + 2 * g, height: b.height + 2 * g };
+  return at ? { left, top, width: Math.min(at.width, b.width), height: Math.min(at.height, b.height) } : b;
+};
+
+// One control's light: its rim over the box `b` it was measured at, or, `live` or `whole`, over where it stands now.
+const boxPainter = (el, b, boxOf, on, look, live, whole) => {
+  const radius = radiusOf(el), arms = armsOf(radius);
+  const follow = live || whole;
+  return (ctx, t) => {
+    const at = boxOf(rimBox(b, follow ? el.getBoundingClientRect() : null, whole));
+    paintRevealNeon(ctx, at, on, t, look, radius, arms(at));
   };
-  return (ctx, t) => { const at = current(); paintRevealNeon(ctx, at, on, t, look, radius, arms(at)); };
 };
 
 // A led group's light: each field's own rim at once, as the name buttons' (projectNameField.js), each wiped in or cut away.
@@ -113,8 +122,9 @@ const fieldsPainter = (fields, boxOf, on, look) => {
 };
 
 // Plays over `el`; `r` is its box when it was measured before a change hid it. `live`: the box grows or shrinks under
-// the light. `from`: the control that opens it, the light led out of its right edge through each field. False where nothing can paint.
-export function neonReveal(el, on, { ms = REVEAL_NEON_MS, r = null, live = false, from = null } = {}) {
+// the light. `whole`: a badge framed whole, clear of its text, as its slot slides. `from`: the control that opens it, the
+// light led out of its right edge through each field. False where nothing can paint.
+export function neonReveal(el, on, { ms = REVEAL_NEON_MS, r = null, live = false, whole = false, from = null } = {}) {
   try {
     if (!canLight(el)) return false;
     const b = r ?? el.getBoundingClientRect();
@@ -123,14 +133,15 @@ export function neonReveal(el, on, { ms = REVEAL_NEON_MS, r = null, live = false
     const led = !!(src && src.width > 0);
     const left = led ? Math.min(b.left, src.right) : b.left, top = led ? Math.min(b.top, src.top) : b.top;
     const right = Math.max(b.left + b.width, led ? src.right : 0), bottom = Math.max(b.top + b.height, led ? src.bottom : 0);
-    const boxOf = (c) => ({ x: c.left - left + PAD_PX, y: c.top - top + PAD_PX, w: c.width, h: c.height });
+    const pad = PAD_PX + (whole && !led ? RIM_GAP_PX : 0);
+    const boxOf = (c) => ({ x: c.left - left + pad, y: c.top - top + pad, w: c.width, h: c.height });
     const look = neonLook(document), total = motionMs(ms);
     const fields = led ? fieldsOf(el) : [];
-    const paint = led ? fieldsPainter(fields, boxOf, on, look) : boxPainter(el, b, boxOf, on, look, live);
+    const paint = led ? fieldsPainter(fields, boxOf, on, look) : boxPainter(el, b, boxOf, on, look, live, whole);
     // A box still on the page is followed as a layout moves it (the toolbar re-wrapping above the canvas card).
-    const drift = r || live ? null : followDrift(el);
+    const drift = r || live || whole ? null : followDrift(el);
     let shift = '';
-    const played = lightOver(el, padded(left, top, right, bottom, PAD_PX), REVEAL_NEON_CLASS, levelFor(el), total, (ctx, t, stage) => {
+    const played = lightOver(el, padded(left, top, right, bottom, pad), REVEAL_NEON_CLASS, levelFor(el), total, (ctx, t, stage) => {
       const now = drift ? drift() : shift;
       if (now !== shift) stage.style.transform = shift = now;
       paint(ctx, t);

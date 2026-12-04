@@ -156,11 +156,12 @@ namespace stencil::gui {
     // Footer (browser .settings-footer): the how-to hint beside Reset All.
     QHBoxLayout* footer = addModalFooter(
         chrome, tr("Double-click a shortcut to set a new combination · Esc cancels · reset icon clears one"));
-    auto* resetAll = new QPushButton(tr("Reset All"), this);
-    makeModalCta(resetAll, "rotate-ccw");   // browser #reset-all-hotkeys: the accent CTA
-    resetAll->setAutoDefault(false);
-    connect(resetAll, &QPushButton::clicked, this, &ShortcutsDialog::resetAll);
-    footer->addWidget(resetAll);
+    resetAllBtn = new QPushButton(tr("Reset All"), this);
+    makeModalCta(resetAllBtn, "rotate-ccw");   // browser #reset-all-hotkeys: the accent CTA
+    resetAllBtn->setAutoDefault(false);
+    resetAllBtn->setEnabled(!atDefaults());
+    connect(resetAllBtn, &QPushButton::clicked, this, &ShortcutsDialog::resetAll);
+    footer->addWidget(resetAllBtn);
 
     connect(search, &QLineEdit::textChanged, this, [this](const QString& q) { applyFilter(q); });
     sizeModalTall(this, dialogW);

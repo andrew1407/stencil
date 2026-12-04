@@ -2,6 +2,8 @@
 // A drag's painted overlays, private to support/drag: the ghost of the control under the pointer,
 // shining along its edge, and a drop target's glow, each a mouse-transparent child of the window, so QApplication::widgetAt sees
 // through them. Browser twins: ui/canvas/dragGhost.js and css/animations/icon/drag.css.
+#include "targetCorner.hpp"
+
 #include <QColor>
 #include <QElapsedTimer>
 #include <QPixmap>
@@ -61,6 +63,7 @@ namespace stencil::support {
    private:
     QPointer<QWidget> target;
     bool over = false;
+    TargetShape shape;   // the target's drawn body, which every ring and glow grows from as css box-shadow does
   };
 
 }  // namespace stencil::support

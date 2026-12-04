@@ -1,4 +1,5 @@
 #include "DockZonesOverlay.hpp"
+#include "dockZoneRule.hpp"
 #include "../../support/motionPrefs.hpp"
 
 #include <QEasingCurve>
@@ -73,24 +74,25 @@ namespace stencil::gui {
     update();
   }
 
-  void DockZonesOverlay::dragTo(const QPoint& globalPos) {
-    const int z = zoneAt(globalPos);
-    if (z != hover) {
-      hover = z;
-      update();
-    }
+  void DockZonesOverlay::dragTo(const QPoint& globalPos) { light(zoneAt(globalPos)); }
+
+  void DockZonesOverlay::dragTo(const QPoint& globalPos, const QRect& globalWindow) {
+    light(zoneFor(globalPos, globalWindow));
+  }
+
+  void DockZonesOverlay::light(int zone) {
+    if (zone == hover) return;
+    hover = zone;
+    update();
   }
 
   int DockZonesOverlay::zoneAt(const QPoint& globalPos) const {
-    const QPoint p = mapFromGlobal(globalPos);
-    const QRect r = rect();
-    if (!r.contains(p)) return -1;
-    const int reach = DOCK_ZONE_BAND;
-    const int d[4] = {p.x(), r.width() - p.x(), p.y(), r.height() - p.y()};
-    int best = -1;
-    for (int i = 0; i < 4; ++i)
-      if (d[i] <= reach && (best < 0 || d[i] < d[best])) best = i;
-    return best;
+    return dockZoneFor(std::nullopt, mapFromGlobal(globalPos), size(), DOCK_ZONE_BAND);
+  }
+
+  int DockZonesOverlay::zoneFor(const QPoint& globalPos, const QRect& globalWindow) const {
+    const QRectF win(QPointF(mapFromGlobal(globalWindow.topLeft())), QSizeF(globalWindow.size()));
+    return dockZoneFor(win, mapFromGlobal(globalPos), size(), DOCK_ZONE_BAND);
   }
 
   Qt::DockWidgetArea DockZonesOverlay::area(int zone) {

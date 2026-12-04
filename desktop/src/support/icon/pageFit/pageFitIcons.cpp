@@ -107,7 +107,7 @@ namespace stencil::support {
 
   void installPageFitGlyphs(gui::SearchComboBox* combo) {
     constexpr int FACE_PX = 21;   // the face glyph 1.3× the rows' 16, as the browser trigger's
-    const QColor ink = combo->palette().color(QPalette::Text);
+    const QColor ink = glyphInk(combo);
     for (int i = 0; i < combo->count(); ++i)
       combo->setItemIcon(i, pageFitIconFrame(combo->itemData(i).toString(), ink, 1e9, FACE_PX));
     combo->setIconSize(QSize(FACE_PX, FACE_PX));

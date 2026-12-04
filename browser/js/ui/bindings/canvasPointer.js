@@ -2,6 +2,7 @@ import { perFrame } from '../../utils.js';
 import { deselectEmptyArea } from '../../core/line/selection.js';
 import { canvasClick } from '../../core/pointer/canvasClick.js';
 import { canvasMouseMove, canvasDblClick } from '../../core/pointer/hoverController.js';
+import { wireFitOnDoubleClick } from './viewport/fitOnDoubleClick.js';
 import { applyLinesListHover } from '../panel/lines/list.js';
 import { updateCoordStatus } from '../panel/unitDisplay.js';
 export function wireCanvasPointer(app) {
@@ -20,7 +21,8 @@ export function wireCanvasPointer(app) {
       if (document.activeElement !== app.canvas) app.canvas.focus({ preventScroll: true });
     });
   }
-  app.canvas.addEventListener('dblclick', e => canvasDblClick(app, e));
+  app.canvas.addEventListener('dblclick', (e) => { if (canvasDblClick(app, e)) e.preventDefault(); });   // an erase is not a fit
+  wireFitOnDoubleClick(app, emptyArea);
   app.canvas.addEventListener('mousemove', perFrame(e => canvasMouseMove(app, e)), { passive: true });
   // A pan or scroll moves the picture under a still cursor: hover again where it rests, so the
   // ring and tooltip follow what is under it now instead of what was.

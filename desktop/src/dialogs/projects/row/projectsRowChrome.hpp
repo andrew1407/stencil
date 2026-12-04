@@ -20,6 +20,7 @@
 
 class QAbstractButton;
 class QLineEdit;
+class QPainter;
 class QWidget;
 
 namespace stencil::gui {
@@ -98,4 +99,9 @@ namespace stencil::gui {
   // Browser `object-fit: cover` parity, so rows are equal height regardless of aspect.
   QPixmap squareThumb(const QPixmap& src, int size, const QColor& edge = QColor());
 
+  // A row's stroked edge: its colour, its outer ring (invalid = none) and the edge's width in px.
+  struct RowEdge { QColor edge; QColor ring; qreal width = 1; };
+  // The skin's mark for a plain local row, under it (browser tiles.css / windows.css .project-active): retrowave's
+  // tube, thicker and full-lit for the project open here; Aqua's accent focus ring; webcore's black frame and dots.
+  RowEdge paintSkinRowEdge(QPainter& p, const QRect& rect, RowEdge base, bool current, bool plain, const QColor& accent);
 }  // namespace stencil::gui

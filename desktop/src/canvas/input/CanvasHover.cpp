@@ -1,4 +1,5 @@
 #include "CanvasWidget.hpp"
+#include "pointerOver.hpp"
 
 #include <QCursor>
 #include <QKeyEvent>
@@ -6,6 +7,11 @@
 // The hover cursor, the modifier refresh and the pointer leaving the canvas.
 
 namespace stencil::gui {
+
+  namespace {
+    // Cocoa sends the canvas a Leave for a tip's click-through arrival round the pointer: the tip hid and re-arrived.
+    bool stillHovered(const QWidget* canvas) { return QApplication::activeWindow() && pointerOnCanvas(canvas); }
+  }  // namespace
 
   // Alt -> move/grab depending on what's under the cursor; otherwise a pointer over a line.
   // Reads the hover updateHover just took at `ip` (hover.pointIdx, hover.overLineIdx).
@@ -42,16 +48,17 @@ namespace stencil::gui {
             || key == Qt::Key_Alt
             || key == Qt::Key_AltGr
             || key == Qt::Key_Meta) {
-          refreshHoverForModifiers();
+          // A Ctrl/⌘ press waits the tip delay, so a double tap (app/meta/coordLatch.hpp) never flashes it.
+          refreshHoverForModifiers(!(t == QEvent::KeyPress && (key == Qt::Key_Control || key == Qt::Key_Meta)));
         }
       }
     }
     return QWidget::eventFilter(watched, event);
   }
 
-  void CanvasWidget::refreshHoverForModifiers() {
+  void CanvasWidget::refreshHoverForModifiers(bool immediate) {
     // Only while idly hovering the canvas — never mid-gesture.
-    if (image.isNull() || !underMouse()) return;
+    if (image.isNull() || !(underMouse() || stillHovered(this))) return;
     if (gesture.is(Gesture::PAN) || gesture.is(Gesture::RECT_DRAW) || gesture.is(Gesture::ZOOM_RECT) ||
         gesture.dragging()) {
       return;
@@ -73,11 +80,11 @@ namespace stencil::gui {
       applyHoverCursor(ip, mods);
     }
     emit hovered(ip.x, ip.y);
-    emit hoverDetail(ip.x, ip.y, QCursor::pos(), mods, /*immediate=*/true);
+    emit hoverDetail(ip.x, ip.y, QCursor::pos(), mods, immediate);
   }
 
   void CanvasWidget::leaveEvent(QEvent* event) {
-    emit hoverLeft();
+    if (!stillHovered(this)) emit hoverLeft();   // a tip's own effect passing over keeps the tip; the rest still clears
     emit canvasLeft();
     if (hover.lineIdx != -1 || hover.pointIdx != -1 || hover.overLineIdx != -1) {
       const QRect dirty = hoverDirty(hover.lineIdx, hover.overLineIdx);

@@ -36,12 +36,12 @@ const currentHex = (app) => markHex(app.customAccent || app.accent);
 const isDark = (doc) => doc.documentElement.getAttribute('data-theme') === 'dark';
 // A skin put on or taken off by the user floods the page out of the header mark, its accent and theme riding that one
 // flood. The view is re-measured in the same write, before the flood captures it (user report: the picture hung past the canvas).
-const dressed = (app, doc, apply, flood) => new Promise((done) => {
+const dressed = (app, doc, apply, flood, mode) => new Promise((done) => {
   const write = () => {
     try { apply(); app.zoomPan?.syncRoom(); } finally { done(); }
   };
   if (!flood) { write(); return; }
-  themeSwap(write, () => originOf(doc.querySelector?.('.app-logo')));
+  themeSwap(write, () => originOf(doc.querySelector?.('.app-logo')), { mode });
 });
 const paintFavicon = (app) => {
   if (app.customAccent) applyFaviconHex(app.customAccent); else applyAccentFavicon(app.accent);
@@ -57,9 +57,9 @@ export const createSkinSession = (skin) => {
   // The flood whose write (the stamp) has not run yet, and the toggles waiting behind it: under a flood the stamp is
   // written a frame later, and a second `on` that read it as off adopted the skin's own look as the user's.
   let stamping = null, queued = null;
-  const dress = (app, doc, apply, flood) => {
+  const dress = (app, doc, apply, flood, mode) => {
     let d = null, written = false;
-    d = dressed(app, doc, () => { written = true; if (stamping === d) stamping = null; apply(); }, flood);
+    d = dressed(app, doc, () => { written = true; if (stamping === d) stamping = null; apply(); }, flood, mode);
     if (!written) stamping = d;
     return d;
   };
@@ -77,7 +77,12 @@ export const createSkinSession = (skin) => {
     paintFavicon(app);
     if (store) storeSkin(null);
   };
-  const off = async (app, doc, store, flood) => { await dress(app, doc, () => shed(app, doc, store), store && flood); return false; };
+  // A flood plays the motion the page lands in: the skin's own going on, what its give-back leaves going off.
+  const landing = () => skin.look?.motion?.mode ?? null;
+  const off = async (app, doc, store, flood) => {
+    await dress(app, doc, () => shed(app, doc, store), store && flood, (store && giveBack?.landingMode?.()) || null);
+    return false;
+  };
   const on = async (app, doc, openScene, entered, store, flood) => {
     let painted = null;
     const look = () => ({ hex: painted, dark: isDark(doc) });
@@ -88,7 +93,7 @@ export const createSkinSession = (skin) => {
       giveBack = entered ? adoptLook(app, skin.look) : null;
       painted = currentHex(app);
       skin.wear(app, doc, look());
-    }, entered && store && flood);
+    }, entered && store && flood, landing());
     unwatch = [
       subscribe(EVENTS.accentChanged, (e) => { painted = markHex(e.detail); skin.repaint(doc, look()); }),
       subscribe(EVENTS.themeChanged, () => { (skin.onTheme ?? skin.repaint)(doc, look()); paintFavicon(app); }),
@@ -118,5 +123,5 @@ export const createSkinSession = (skin) => {
     const mine = queued = run.then(() => {}, () => {}).then(() => { if (queued === mine) queued = null; });
     return run;
   };
-  return { name: skin.name, offToast: skin.offToast, active, toggle };
+  return { name: skin.name, offToast: skin.offToast, active, toggle, landing };
 };

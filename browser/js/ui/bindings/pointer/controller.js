@@ -198,16 +198,5 @@ export class PointerController {
     };
     document.addEventListener('mousemove', e => onMove[activeGesture(app)]?.(e));
     document.addEventListener('mouseup', e => releasePointer(app, e, viewport, availBox));
-
-    // Middle double-click OR Alt+double-left-click → fit to window.
-    const resetZoom = e => {
-      const isMiddleDouble = e.button === 1;
-      const isAltLeftDouble = e.button === 0 && e.altKey;
-      if (!isMiddleDouble && !isAltLeftDouble) return;
-      e.preventDefault();
-      app.zoomPan.zoomToFit();
-    };
-    app.canvas.addEventListener('dblclick', resetZoom);
-    viewport.addEventListener('dblclick', resetZoom);
   }
 }

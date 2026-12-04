@@ -30,8 +30,11 @@ export const dropControlAt = (target) => {
   return el && !el.disabled ? el : null;
 };
 
-// What glows for a control: its custom select's face, its toggle pill or label, or itself.
-export const glowOf = (el) => el.closest?.('.cs-dd, .pill-toggle, label') ?? el;
+// What glows for a control: its custom select's face (the trigger: the wrapper is square), its toggle pill or label, or itself.
+export const glowOf = (el) => {
+  const dd = el.closest?.('.cs-dd');
+  return dd?.querySelector?.('.accent-dd-trigger') ?? dd ?? el.closest?.('.pill-toggle, label') ?? el;
+};
 
 const lineIndex = (app, i) => (Number.isInteger(i) && i >= 0 && i < (app.lines?.length ?? 0) ? i : -1);
 

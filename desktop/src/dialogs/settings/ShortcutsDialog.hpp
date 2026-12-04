@@ -7,6 +7,7 @@
 class QHBoxLayout;
 class QLabel;
 class QLineEdit;
+class QPushButton;
 class QScrollArea;
 class QToolButton;
 class QWidget;
@@ -63,6 +64,7 @@ namespace stencil::gui {
     int dialogW = 0;                   // the shell width the keycap columns need
     int sidePad = 0;                   // the body's side padding the head lines up with
     QScrollArea* scroll = nullptr;
+    QPushButton* resetAllBtn = nullptr;   // disabled while every row is its default (browser hotkeysAtDefaults)
 
     // Show only rows whose action, combo or default contains `query` (case-insensitive).
     void applyFilter(const QString& query);
@@ -73,6 +75,7 @@ namespace stencil::gui {
     void setRowSeq(Row& row, const QString& seq, bool formed = false);
     QString capsHtml(const QString& seq, qreal scale) const;
     void resetAll();
+    bool atDefaults() const;   // nothing Reset All would change
   };
 
 }

@@ -32,25 +32,30 @@ namespace stencil::gui {
     });
   }
 
-  // Retrowave's prompt keeps a block caret (browser windows.css caret-shape: block): one cell over the prompt's own
-  // paint in difference, so the letter under it shows through inverted.
+  // Every skin's prompt keeps a block caret (browser blockCaret.js): one solid cell at the insertion point, never
+  // cut at the field's left edge, the letter under it (an empty field's, the hint's first) reprinted in the ground.
   void ConsoleWindow::paintBlockCaret(QPaintEvent* e) {
     paintingPrompt = true;
     QCoreApplication::sendEvent(prompt, e);
     paintingPrompt = false;
-    if (!prompt->hasFocus() || prompt->text().isEmpty()) return;   // empty, the bar: the browser's block is a half-moon there
+    if (!prompt->hasFocus()) return;
     const QFontMetrics fm(prompt->font());
-    const QString text = prompt->text();
-    const int at = prompt->cursorPosition();
+    const QString text = prompt->text().isEmpty() ? prompt->placeholderText() : prompt->text();
+    const int at = prompt->text().isEmpty() ? 0 : prompt->cursorPosition();
     const QChar under = at < text.size() ? text.at(at) : QLatin1Char(' ');
     const QRect caret = prompt->inputMethodQuery(Qt::ImCursorRectangle).toRect();
+    const int width = fm.horizontalAdvance(under == QLatin1Char(' ') ? QLatin1Char('0') : under);
+    const QRect cell(qMax(0, caret.center().x()), caret.top(), width, caret.height());   // the rect is a span centred on the caret
     QPainter p(prompt);
-    p.setCompositionMode(QPainter::CompositionMode_Difference);
-    p.fillRect(QRect(caret.center().x(), caret.top(), fm.horizontalAdvance(under), caret.height()), hooks.ink ? hooks.ink() : Qt::white);
+    p.fillRect(cell, hooks.ink ? hooks.ink() : Qt::white);
+    if (under == QLatin1Char(' ')) return;
+    p.setFont(prompt->font());
+    p.setPen(hooks.screen ? hooks.screen() : Qt::black);
+    p.drawText(QPoint(cell.left(), cell.top() + (cell.height() - fm.height()) / 2 + fm.ascent()), QString(under));
   }
 
   bool ConsoleWindow::eventFilter(QObject* o, QEvent* e) {
-    if (o == prompt && e->type() == QEvent::Paint && !paintingPrompt && support::isRetrowave()) {
+    if (o == prompt && e->type() == QEvent::Paint && !paintingPrompt && support::skin() != support::Skin::DEFAULT) {
       paintBlockCaret(static_cast<QPaintEvent*>(e));
       return true;
     }

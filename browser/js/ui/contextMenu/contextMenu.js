@@ -28,7 +28,7 @@ import { wireCtxKeyboard } from '../ctx/keyboard.js';
 import { contextMenuInner } from './markup.js';
 import { createCtxNav } from './nav.js';
 import { ctxSyncState } from '../ctx/state.js';
-import { wireCtxActions } from '../ctx/actions.js';
+import { wireCtxActions, wireCtxCloseProject } from '../ctx/actions.js';
 import { wireCtxStyleActions } from '../ctx/styleActions.js';
 import { onButtonsUpdated } from '../control/state.js';
 import { perFrame } from '../../utils.js';
@@ -180,6 +180,7 @@ export class StencilContextMenu extends StencilElement {
 
     wireCtxActions(app, { menu, closeMenu, wireSubmenu });
     wireCtxStyleActions(app, { menu, closeMenu });
+    wireCtxCloseProject(app, { menu, closeMenu });
 
     // The two entries whose flyout is a live surface — a chat, an editor — drive the menu's
     // state through this host rather than closing it the way an .ctx-item does.

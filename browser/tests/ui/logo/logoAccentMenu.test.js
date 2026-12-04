@@ -138,3 +138,20 @@ test('reduced motion: the menu shows and hides outright, with no exit to sit thr
     assert.ok(!menu.classList.contains('dd-closing'), 'and no exit state is left behind');
   } finally { globalThis.matchMedia = prev; }
 });
+
+// A panel scrolling beside the logo closed the menu hanging from a logo that never moved.
+test('a scroll closes the menu only when it carried the logo off; its own rows and a still logo keep it', () => {
+  const { wrap, menu, win } = rig();
+  let top = 20;
+  wrap.getBoundingClientRect = () => ({ left: 8, top, bottom: top + 44, width: 44, height: 44 });
+  wrap.dispatch('contextmenu', { preventDefault: () => {} });
+  const showing = () => !menu.hidden && !menu.classList.contains('dd-closing');
+  win.dispatch('scroll', { target: {} });
+  assert.ok(showing(), 'the page scrolling elsewhere keeps it');
+  top = -30;
+  menu.contains = (n) => n === menu;
+  win.dispatch('scroll', { target: menu });
+  assert.ok(showing(), 'its own rows scroll');
+  win.dispatch('scroll', { target: {} });
+  assert.ok(!showing(), 'the logo scrolled away takes it along');
+});

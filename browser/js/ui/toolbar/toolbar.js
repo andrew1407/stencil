@@ -22,6 +22,8 @@ import { followToolbarLayout } from './arrange.js';
 // The rows' CSS fold (animations/collapse.css --fold-ms / --fold-out-ms), which Sliding's picture flies on.
 const foldMs = (hidden) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(hidden ? '--fold-out-ms' : '--fold-ms'));
 
+// The slot clips its badge only mid-glide (layout/topbar.css): at rest the badge's popup hangs below it.
+const GLIDING = 'is-gliding';
 // The badge comes and goes in the shared reveal (dust, Neon's rim round the badge itself); its bare slot
 // (topbar.js) opens and closes the room by an animation of its own, so the name glides (user report).
 const revealHint = (hintsBtn, live) => {
@@ -41,9 +43,15 @@ const revealHint = (hintsBtn, live) => {
   const natural = hintsBtn.scrollWidth + (parseFloat(getComputedStyle(hintsBtn).marginRight) || 0);
   const w = live ? natural : before, frames = [{ maxWidth: '0px' }, { maxWidth: `${w}px` }];
   const ms = motionMs(live ? REVEAL_GROUP_IN_MS : REVEAL_GROUP_OUT_MS);
+  slot.classList.add(GLIDING);
   const run = slot.animate(live ? frames : frames.reverse(),
     { duration: ms, easing: live ? 'cubic-bezier(0.22, 0.61, 0.36, 1)' : 'cubic-bezier(0.45, 0, 0.55, 1)' });
-  if (!live) run.onfinish = close;
+  const landed = () => {
+    if (!slot.getAnimations?.().some((a) => a !== run && a.playState === 'running')) slot.classList.remove(GLIDING);
+    if (!live) close();
+  };
+  run.onfinish = landed;
+  run.oncancel = landed;
 };
 
 // Owns the controls markup and the collapse/hints behaviour; the individual inputs and buttons

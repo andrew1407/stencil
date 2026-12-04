@@ -24,6 +24,21 @@ export const popoverPosition = ({ anchor, box, viewport, gap = 8, margin = 8 }) 
 // interval; dblclick / right-click / long press → sticky popover; Alt+hover → a peek.
 const glideRegistry = new Set();
 
+// An anchor's box without its own transform: a hover lift moves the control a pixel, never the list placed under it.
+export const restingRect = (el) => {
+  const r = el.getBoundingClientRect();
+  const t = typeof getComputedStyle === 'function' ? getComputedStyle(el).transform : 'none';
+  if (!t || t === 'none' || typeof DOMMatrixReadOnly !== 'function') return r;
+  const { e, f } = new DOMMatrixReadOnly(t);
+  return { left: r.left - e, right: r.right - e, top: r.top - f, bottom: r.bottom - f, width: r.width, height: r.height, x: r.left - e, y: r.top - f };
+};
+
+// Whether `anchor` rests a pixel or more off `at`, the box a list was placed against: a scroll carried it away.
+export const anchorMoved = (anchor, at) => {
+  const r = anchor && at ? restingRect(anchor) : null;
+  return !!r && Math.abs(r.top - at.top) + Math.abs(r.left - at.left) >= 1;
+};
+
 export const LINGER_CLOSE_MS = POPOVER.lingerCloseMs;
 
 export const createModalOpenGesture = ({

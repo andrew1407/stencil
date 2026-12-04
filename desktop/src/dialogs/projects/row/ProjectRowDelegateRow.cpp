@@ -98,17 +98,16 @@ namespace stencil::gui {
     else { edge = o.palette.color(QPalette::Dark); }
     p->save();
     if (skin) edge = ring = QColor();   // the skin's row is a plain white strip
-    if (support::isRetrowave() && !remote && !fileOrigin && paired.isEmpty()) {   // tiles.css .project-row: a lit tube
-      const support::RetrowaveTokens& t = support::retrowaveTokensNow();
-      support::paintShadows(*p, opt.rect.adjusted(1, 1, -1, -1), 8, {{8 * t.glowBase, support::rwAlpha(t.a, 0.35)}});
-      edge = support::rwAlpha(t.a, 0.75);
-    }
+    const RowEdge skinned = paintSkinRowEdge(*p, opt.rect, {edge, ring, 1}, current, !remote && !fileOrigin && paired.isEmpty(), accent);
+    edge = skinned.edge;
+    ring = skinned.ring;
+    const qreal edgeWidth = skinned.width;
     p->setRenderHint(QPainter::Antialiasing, true);
     p->setBrush(Qt::NoBrush);
     // A paired host's: two thin gold lines a pixel apart (browser .project-paired), a server's one and a glow.
     const bool twoLines = ring.isValid() && !paired.isEmpty();
     if (edge.isValid()) {   // DASHED, as the browser's .project-temp
-      p->setPen(QPen(edge, 1, temp ? Qt::DashLine : Qt::SolidLine));
+      p->setPen(QPen(edge, edgeWidth, temp ? Qt::DashLine : Qt::SolidLine));
       const qreal in = twoLines ? 2.5 : 1.5;
       p->drawRoundedRect(QRectF(opt.rect).adjusted(in, in, -in, -in), twoLines ? 7 : 8, twoLines ? 7 : 8);
     }
@@ -116,7 +115,7 @@ namespace stencil::gui {
       p->setPen(QPen(GOLD_EDGE, 1));
       p->drawRoundedRect(QRectF(opt.rect).adjusted(0.5, 0.5, -0.5, -0.5), 9, 9);
     } else if (ring.isValid()) {
-      p->setPen(QPen(ring, 1));
+      p->setPen(QPen(ring, edgeWidth > 1 ? 3 : 1));
       p->drawRoundedRect(QRectF(opt.rect).adjusted(0.5, 0.5, -0.5, -0.5), 9, 9);
     }
     p->restore();

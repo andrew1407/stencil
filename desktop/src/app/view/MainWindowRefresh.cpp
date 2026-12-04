@@ -122,6 +122,10 @@ namespace stencil::gui {
     // Nothing to zoom without an image (browser: zoom-in / zoom-out / zoom-fit / zoom-input).
     for (QAction* a : {acts.zoomIn, acts.zoomOut, acts.fit}) a->setEnabled(hasImg);
     if (zoom) zoom->setEnabled(hasImg);
+    if (zoom && !hasImg && zoom->currentText() != QLatin1String("100")) {   // browser control/state.js: the plain 100%
+      QSignalBlocker block(zoom);
+      zoom->setEditText(QStringLiteral("100"));
+    }
     // The tint is chosen ahead of a picture too (browser control/state.js), so it never greys.
     if (tools.imageFilter) tools.imageFilter->setEnabled(true);
     if (tools.filterColorBtn) tools.filterColorBtn->setEnabled(true);

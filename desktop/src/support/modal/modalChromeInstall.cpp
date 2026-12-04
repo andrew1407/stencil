@@ -177,11 +177,13 @@ namespace stencil::gui {
       });
     }
     auto* okBtn = new QPushButton(spec.confirmLabel, &dlg);
+    // Never Cancel's ✕ (browser confirmModal.js): two crosses read as two cancels.
+    const QString okIcon = spec.confirmIcon == QLatin1String("x") ? QStringLiteral("check") : spec.confirmIcon;
     if (spec.danger) {
       okBtn->setObjectName(QStringLiteral("dangerButton"));
-      okBtn->setIcon(labelIcon(spec.confirmIcon, modalCtaInk("--danger"), 14));
+      okBtn->setIcon(labelIcon(okIcon, modalCtaInk("--danger"), 14));
     } else {
-      makeModalCta(okBtn, spec.confirmIcon);
+      makeModalCta(okBtn, okIcon);
     }
     // Enter = Confirm (the browser focuses its confirm button); Escape rejects via QDialog.
     okBtn->setDefault(true);

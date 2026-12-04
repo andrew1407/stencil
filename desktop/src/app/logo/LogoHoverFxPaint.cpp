@@ -5,6 +5,8 @@
 #include "../../support/skinPrefs.hpp"
 #include "../../support/retrowave/glow.hpp"
 #include "../../support/retrowave/tokens.hpp"
+#include "../../support/vice/inks.hpp"
+#include "../../support/vice/mark.hpp"
 
 #include <QPainter>
 #include <QRadialGradient>
@@ -15,6 +17,8 @@
 namespace stencil::gui {
 
   namespace {
+    bool neonSkin() { return support::skinTraits().hasLitMark; }
+
     // The mark's silhouette in one colour: the source of logoHover.css's still drop-shadow.
     QPixmap tinted(const QPixmap& pm, const QColor& c) {
       QPixmap out(pm.size());
@@ -94,6 +98,7 @@ namespace stencil::gui {
     const QPointF c = QRectF(rect()).center();   // == the button's icon centre
     const QColor accent = this->accent();
     const QSizeF mark(logo->iconSize());        // logical px; pixmap carries the dpr
+    if (support::isVice()) { support::paintViceMark(p, pm, c, mark, rise, support::viceTokensNow().pink); return; }
     // The main mark loops under every motion mode; only the webcore skin stills it to a grow and a glow.
     const bool still = stillHover();
     const qreal beat = anim && !still ? this->beat : 0.0;
@@ -160,7 +165,7 @@ namespace stencil::gui {
     show();
     hovering = true;
     setProperty("fxActive", true);
-    if (support::isRetrowave()) riseTo(1.0);
+    if (neonSkin()) riseTo(1.0);
     if (stillHover()) { update(); return; }
     support::startTuned(pulse, PULSE_MS);
     support::startTuned(spin, SPIN_MS);
@@ -179,14 +184,15 @@ namespace stencil::gui {
   // From where the light stands now, as a CSS transition turns back mid-way; at once with motion off.
   void LogoHoverFx::riseTo(qreal to) {
     riseAnim->stop();
-    if (!support::isRetrowave() || support::motionReduced() || !qEnvironmentVariableIsEmpty("STENCIL_NO_ANIM")) {
-      rise = support::isRetrowave() ? to : 0.0;
+    const bool lit = neonSkin();
+    if (!lit || support::motionReduced() || !qEnvironmentVariableIsEmpty("STENCIL_NO_ANIM")) {
+      rise = lit ? to : 0.0;
       update();
       return;
     }
     riseAnim->setStartValue(rise);
     riseAnim->setEndValue(to);
-    riseAnim->setDuration(std::max(1, int(RISE_MS * std::abs(to - rise))));
+    riseAnim->setDuration(std::max(1, int((support::isVice() ? support::VC_MARK_RISE_MS : RISE_MS) * std::abs(to - rise))));
     riseAnim->start();
   }
 
@@ -210,7 +216,7 @@ namespace stencil::gui {
 
   void LogoHoverFx::syncGeometry() {
     const QPoint tl = logo->mapTo(parentWidget(), QPoint(0, 0));
-    const int m = support::isRetrowave() ? NEON_MARGIN : MARGIN;
+    const int m = neonSkin() ? NEON_MARGIN : MARGIN;
     setGeometry(QRect(tl, logo->size()).adjusted(-m, -m, m, m));
     // Fullscreen's edge reveal SLIDES the toolbars' height, so the logo is clipped without a Hide event. Its ancestors
     // decide, never visibleRegion(): a theme wipe over the window emptied that and hid the mark for good (user report).

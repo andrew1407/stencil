@@ -65,6 +65,7 @@ export const ctxSyncState = (app) => {
     const tintRow = document.getElementById('ctx-tint-row');
     tintRow.classList.toggle('ctx-tint-visible', app.imageFilter === 'custom');
 
+    gate('ctx-close-project', app.activeProjectId == null);
     const fsKind = app.fullscreenKind?.() ?? null;
     setHtml(document.getElementById('ctx-fullscreen')?.querySelector?.(':scope > .ctx-icon'), icon(fsKind ? 'minimize' : 'maximize'));
     for (const kind of FS_KINDS) {

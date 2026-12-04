@@ -42,9 +42,12 @@ const pictureRow = (transcript, id, pics, build, place) => {
   return box;
 };
 
+// Within 40px of the bottom: where the transcript follows new rows, and where a reopened panel lands back at the end.
+export const nearEnd = (transcript) => transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop < 40;
+
 export const renderChatLog = (transcript, log, { onConfigure, onAskSubmit, onRetry, onReconnect } = {}) => {
 // Stickiness measured before the mutations: follow only when already near the bottom.
-  const stick = transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop < 40;
+  const stick = nearEnd(transcript);
 // An empty conversation shows the chips; bringing them back waits for the rows to leave.
   if (log.length) transcript.querySelector('.chat-empty')?.remove();
 // One reveal observer per transcript. smooth: a grainy dissolve on text reads as corruption.

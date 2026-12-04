@@ -1,0 +1,134 @@
+/* The vice skin's chrome: the dark ground, every button and selector a rounded deep-blue map-legend tile in a black
+   rim, its glyph a weapon card (lib/vice/rules.js) standing still; under the pointer, and chosen, the slanted green
+   bar with pink words, chosen in a pink ring. Fields are the legend's slate. Browser twins: css/vice/ground.css,
+   tiles.css and glyphs.css. */
+:root[data-skin="vice"],
+:root[data-skin="vice"] body { background: var(--vc-ground); color: var(--vc-ink); }
+:root[data-skin="vice"] ::selection { background: var(--vc-green); color: var(--vc-pink); }
+:root[data-skin="vice"] a { color: var(--vc-sky); }
+:root[data-skin="vice"] :focus-visible { outline: 2px solid var(--vc-pink); outline-offset: 1px; }
+
+:root[data-skin="vice"] :is(button, .icon-btn, .mini, .btn, .zbtn, .more-btn, .pin-btn, .pin-clear, .confirm-btn,
+.chat-send, .chat-retry, .chat-config-cta, .chat-suggest, .chat-ask-submit, .chat-jump-btn, .chat-clear, .msg-menu-btn,
+.x-dismiss, .chk, select, .page-select, .dialog-select, .accent-dd-trigger):not(:where(.accent-dd-opt, .action-menu button,
+.chat-more-item, .chip-x, .accent-swatch)) {
+  background: var(--vc-blue);
+  color: var(--vc-ink);
+  border: 2px solid var(--vc-black) !important;
+  border-radius: 9px;
+  box-shadow: 0 2px 0 var(--vc-black);
+  font-family: var(--vc-legend-font);
+  font-weight: 700;
+  text-transform: lowercase;
+  text-shadow: var(--vc-drop);
+}
+:root[data-skin="vice"] :is(button, .icon-btn, .mini, .btn, .btn-icon-text, select) .ic { color: var(--vc-ink); }
+/* A selector shows its value in the accent's pink, as a pause menu's chosen setting; a dead one keeps its grey. */
+:root[data-skin="vice"] :is(select, .page-select, .dialog-select, .accent-dd-trigger):not(:disabled) { color: var(--vc-pink); }
+:root[data-skin="vice"] .chk:not(:has(> input:checked)) { color: var(--vc-ink); }
+:root[data-skin="vice"] :is(button, select, .icon-btn, .mini, .btn, .btn-icon-text, .zbtn, .more-btn, .pin-btn, .pin-clear,
+.confirm-btn, .chat-send, .chat-suggest, .chat-clear, .chat-jump-btn, .msg-menu-btn, .x-dismiss, .chk,
+.accent-dd-trigger):hover:not(:disabled):not(:where(.accent-dd-opt, .action-menu button, .chat-more-item, .chip-x,
+.accent-swatch)),
+:root[data-skin="vice"] :is(button.active, .more-btn.active, .pin-btn.active, .seg button.active, .chk:has(> input:checked)) {
+  background: var(--vc-green) !important;
+  color: var(--vc-pink) !important;
+  border-color: transparent !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  clip-path: var(--vc-slant-px);
+  text-shadow: var(--vc-drop);
+}
+:root[data-skin="vice"] :is(button.active, .more-btn.active, .pin-btn.active, .seg button.active, .chk:has(> input:checked)) {
+  position: relative;
+  overflow: visible;
+}
+:root[data-skin="vice"] :is(button, .icon-btn, .mini, .btn-icon-text, select):hover:not(:disabled) .ic,
+:root[data-skin="vice"] :is(button.active, .more-btn.active, .pin-btn.active) .ic { color: var(--vc-pink); }
+:root[data-skin="vice"] :is(button.active, .more-btn.active, .pin-btn.active, .seg button.active, .chk:has(> input:checked))::after {
+  /* The slant's ring over the tile's own border (--vc-bw): the outer bar, then the inner one traced back as a hole. */
+  content: ''; position: absolute; inset: calc(-1 * var(--vc-bw, 2px)); z-index: 2; pointer-events: none;
+  background: var(--vc-pink); border-radius: 0; opacity: 1; transform: none; animation: none;
+  clip-path: polygon(7px 3px, 100% 0, calc(100% - 7px) 100%, 0 calc(100% - 3px), 7px 3px,
+    9px 5px, 2.5px calc(100% - 5px), calc(100% - 9px) calc(100% - 2px), calc(100% - 2.5px) 2px, 9px 5px);
+}
+:root[data-skin="vice"] :is(button.primary, .btn.primary, .dialog-actions button.primary, .chat-send, button[type="submit"]):not(:disabled) {
+  background: var(--vc-green);
+  color: var(--vc-pink);
+}
+:root[data-skin="vice"] :is(button.danger, .pin-btn.danger, .pin-clear, .confirm-btn.danger):not(:disabled) { background: var(--danger); }
+:root[data-skin="vice"] :is(button, select, input, textarea, .icon-btn, .mini, .chk):disabled,
+:root[data-skin="vice"] :is([aria-disabled="true"], .is-disabled) {
+  /* Dimmed, never shrunk: the tile keeps its drop and its glyph the black rim, so it stands as tall as a live one. */
+  background: var(--vc-dead) !important;
+  color: var(--vc-dead-ink) !important;
+  box-shadow: 0 2px 0 var(--vc-black) !important;
+  text-shadow: none;
+  opacity: 1 !important;
+}
+:root[data-skin="vice"] :is(button, .icon-btn, .mini):disabled .ic { color: var(--vc-dead-ink); }
+/* No glass sweep under the pointer: a legend tile only turns to the green bar (its ::after is the chosen ring). */
+:root[data-skin="vice"] :is(button, .icon-btn, .mini, .btn-icon-text, .chk, .thumb, .accent-dd-trigger, .accent-dd-opt,
+.row, .ed-row, .src-row, .pin-row, .shimmer)::after { animation-name: none; }
+
+:root[data-skin="vice"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+:root[data-skin="vice"] :is(textarea, .search, .num, .accent-dd-search, .pin-kw-input) {
+  background: var(--vc-legend);   /* the map legend's slate, as its menus: a field of the skin, not a hole in it */
+  border: 2px solid var(--vc-field-rim);
+  border-radius: 3px;
+  color: var(--vc-ink);
+  font-family: var(--vc-legend-font);
+}
+:root[data-skin="vice"] :is(input, textarea)::placeholder { color: #8f8a9a; }
+:root[data-skin="vice"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea):focus,
+:root[data-skin="vice"] .chat-composer:focus-within {
+  outline: none;
+  border-color: var(--vc-pink);
+}
+:root[data-skin="vice"] :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):hover {
+    background-image: none !important; animation: none !important;   /* a box keeps its tick */
+}
+:root[data-skin="vice"] :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color: var(--vc-pink); }
+:root[data-skin="vice"] input[type="color"] { border: 2px solid var(--vc-black); border-radius: 6px; }
+
+/* The glyphs stand still: no hover mime and no click turn, as reduced motion has it (browser hoverSettle.css). */
+:root[data-skin="vice"] .vc-card * { stroke-dasharray: none !important; stroke-dashoffset: 0 !important; }
+:root[data-skin="vice"] :is(.ic, .ic *, .mm-icon *) {
+  --ic-on: 0 !important;
+  animation-name: none !important;
+  transition: none !important;
+}
+:root[data-skin="vice"] .ic { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.45)); }
+/* A list row and a menu row stand still under the pointer too (user request): no nudge, no padding slide. */
+:root[data-skin="vice"] :is(.accent-dd-opt, .action-menu button) { transition: none; }
+:root[data-skin="vice"] :is(.accent-dd-opt:hover, .accent-dd-opt.dd-hover) { transform: none; }
+:root[data-skin="vice"] .action-menu button:hover { padding-left: 9px; }
+/* Chosen, on the green bar: the sheen runs hotter, cyan to the accent's pink. */
+:root[data-skin="vice"] :is(button.active, .more-btn.active, .pin-btn.active, .seg button.active) .ic {
+  --vc-g2: #8fe6ff; --vc-g3: var(--vc-pink);
+}
+:root[data-skin="vice"] :is(button, select, .icon-btn, .mini):disabled .ic {
+  --vc-g1: #c9c6d1; --vc-g2: #9792a3; --vc-g3: #6d6879;
+  filter: none;
+}
+
+/* The mark tips under the pointer and glows in the accent's pink: no beat and no rays (lib/animations/logoHover.css). */
+:root[data-skin="vice"] .logo-wrap::before { content: none; }
+:root[data-skin="vice"] .logo-wrap .logo { filter: none; transition: transform 0.18s ease-out, filter 0.18s ease-out; }
+:root[data-skin="vice"] .logo-wrap:hover .logo {
+  animation: none !important;
+  transform: rotate(-6deg) scale(1.1);
+  filter: drop-shadow(2px 2px 0 var(--vc-black)) drop-shadow(0 0 8px color-mix(in srgb, var(--vc-pink) 70%, transparent));
+}
+
+/* Square pink bars on a bare track; width/color back to auto, else Chrome ignores the pseudo-elements. */
+:root[data-skin="vice"] * { scrollbar-width: auto; scrollbar-color: auto; }
+:root[data-skin="vice"] *::-webkit-scrollbar { width: 8px; height: 8px; }
+:root[data-skin="vice"] *::-webkit-scrollbar-track,
+:root[data-skin="vice"] *::-webkit-scrollbar-corner { background: transparent; }
+:root[data-skin="vice"] *::-webkit-scrollbar-thumb { background: var(--vc-pink) padding-box; border-radius: 0; border: 2px solid transparent; }
+:root[data-skin="vice"] *::-webkit-scrollbar-thumb:hover { background: var(--vc-ink) padding-box; }
+/* A "⋯" glyph's dots are the chosen colour, light to deep down the sheen (browser css/vice/tiles.css). */
+:root[data-skin="vice"] :is(svg.ic-more, svg.ic-dots) {
+    --vc-g1: color-mix(in srgb, var(--vc-pink) 55%, white); --vc-g2: var(--vc-pink); --vc-g3: color-mix(in srgb, var(--vc-pink) 80%, black);
+}

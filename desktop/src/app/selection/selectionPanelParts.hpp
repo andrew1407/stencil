@@ -8,12 +8,15 @@
 #include <algorithm>
 #include <set>
 #include <utility>
+#include <QAbstractItemView>
+#include <QItemSelectionModel>
 #include <QModelIndex>
 #include <QPainter>
 #include <QPen>
 #include <QStyledItemDelegate>
 #include <QStyleOptionViewItem>
 #include "../../support/skinPrefs.hpp"
+#include "../../support/vice/inks.hpp"
 
 namespace stencil::gui {
 
@@ -33,8 +36,8 @@ namespace stencil::gui {
   inline constexpr int HIDDEN_ROLE = Qt::UserRole + 3;
 
   // Also the floating re-open chevron's (mainWindow PANEL_TOGGLE_BOX).
-  inline constexpr int TOGGLE_BOX = 24;
-  inline constexpr int TOGGLE_GLYPH = 15;
+  inline constexpr int TOGGLE_BOX = 28;
+  inline constexpr int TOGGLE_GLYPH = 16;
 
   // The Lines tab's fixed columns (browser .lines-table colgroup): the chips, the numbers, the count,
   // the eye and the bin; the name takes the rest.
@@ -144,6 +147,8 @@ namespace stencil::gui {
     return cell;
   }
 
+  inline constexpr QColor VICE_FOCUS_RING{0xe6, 0xb8, 0x00};   // rows.css .row-focused: #e6b800
+
   // A selected row is a flat accent outline; hover tint + text come from QSS. The Lines tab
   // marks its rows with SELECTED_ROLE, because there the canvas owns the selection.
   class PointRowDelegate : public QStyledItemDelegate {
@@ -154,12 +159,24 @@ namespace stencil::gui {
     void paint(QPainter* p, const QStyleOptionViewItem& opt,
                const QModelIndex& idx) const override {
       // The selection fill is transparent via QSS; only the outline is stroked here.
-      QStyledItemDelegate::paint(p, opt, idx);
+      const bool vice = support::isVice();
+      const auto* view = qobject_cast<const QAbstractItemView*>(opt.widget);
+      // vice marks the whole row as the browser's <tr> is, the # cell and the bin's included (tiles.css).
+      const bool rowPickedAny = vice && view && view->selectionModel() && view->selectionModel()->rowIntersectsSelection(idx.row(), idx.parent());
+      const QModelIndex washed = idx.siblingAtColumn(1);
+      const bool lit = vice && washed.data(Qt::BackgroundRole).value<QBrush>().color() == support::viceTokensNow().legend;
+      QStyleOptionViewItem cell(opt);
+      if (rowPickedAny) cell.state |= QStyle::State_Selected;
+      else if (lit) p->fillRect(opt.rect, support::viceTokensNow().legend);
+      QStyledItemDelegate::paint(p, cell, idx);
       if (support::isWebcore()) return;   // the skin marks a picked row with its navy fill instead
-      if (!(opt.state & QStyle::State_Selected) && !idx.data(SELECTED_ROLE).toBool()) return;
+      const bool picked = (cell.state & QStyle::State_Selected) || idx.data(SELECTED_ROLE).toBool();
+      if (!picked && !lit) return;
       p->save();
       p->setRenderHint(QPainter::Antialiasing, false);
-      p->setPen(QPen(opt.palette.color(QPalette::Highlight), 2));
+      // rows.css .row-focused's gold ring, which vice keeps over its green bar.
+      const QColor ring = !vice ? opt.palette.color(QPalette::Highlight) : picked ? VICE_FOCUS_RING : support::viceTokensNow().pink;
+      p->setPen(QPen(ring, 2));
       const QRect r = opt.rect.adjusted(0, 1, 0, -1);
       p->drawLine(r.topLeft(), r.topRight());
       p->drawLine(r.bottomLeft(), r.bottomRight());

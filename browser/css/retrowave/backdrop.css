@@ -36,8 +36,9 @@
     box-shadow: 0 0 calc(8px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-haze);
     text-shadow: var(--rw-text-glow);
 }
-:root[data-skin="retrowave"] .coord-status { background: var(--rw-deep); }
-:root[data-skin="retrowave"] .drop-hint { background: color-mix(in srgb, var(--rw-a) 10%, var(--rw-night)); }
+:root[data-skin="retrowave"] :is(.coord-status, .drop-hint) { background: color-mix(in srgb, var(--rw-a) 10%, var(--rw-night)); }
+/* The hint's lamp burns yellow as vice's does, its neon tube lit in the bulb's own colour. */
+:root[data-skin="retrowave"] .drop-hint .ic-lightbulb { color: #ffd93d; }
 /* The empty canvas is a night floor: a faint neon grid. */
 :root[data-skin="retrowave"] body.canvas-empty .canvas-viewport {
     background:
@@ -75,3 +76,12 @@
 :root[data-skin="retrowave"] .coordinates-panel.coord-collapsed {
     border: 0 !important; box-shadow: none !important; overflow: visible;   /* its 34px fit the tile and its glow */
 }
+/* Incognito: the canvas frame's own tube burns dashed, its glow kept; nothing is drawn over the picture. */
+:root[data-skin="retrowave"] .incognito-frame .ig-edge { display: none; }
+/* An outline, so the box keeps its 1.5px border and the canvas does not move: its inner edge sits on the border's. */
+:root[data-skin="retrowave"] body.incognito-mode .canvas-viewport {
+    border-color: transparent !important;
+    outline: 3px dashed var(--rw-d);
+    outline-offset: -1.5px;
+}
+:root[data-skin="retrowave"] .info-incognito { color: var(--rw-d); text-shadow: var(--rw-text-glow); }

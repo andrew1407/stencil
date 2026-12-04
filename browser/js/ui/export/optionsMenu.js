@@ -55,7 +55,7 @@ export function wireExportOptionsMenu(trigger, app, { run, currentIcon = 'copy',
   const openPopover = () => {
     if (!app.image) return;
     build();
-    showMenu(menu, trigger);
+    showMenu(menu, trigger, { dismiss: () => close() });
     attachMenuScrollbar(menu);   // only a list too tall for its cap draws a thumb
     document.addEventListener('pointerdown', onDocDown, true);
     document.addEventListener('keydown', onKey);

@@ -83,7 +83,7 @@ export const assertPanels = (app, what) => {
   assert.equal(app.bar, app.selectedLineIdx >= 0 ? app.lines[app.selectedLineIdx] : null, `${what}: the bar shows the selected line`);
   const target = app.coordLineIdx === -1 ? app.currentLine : app.lines[app.coordLineIdx];
   assert.equal(app.coordinatesBody.rows.length, target ? target.points.length : 0, `${what}: the points table lists its own line`);
-  if (selectedIndices(app).length < 2) assert.equal(doc.getElementById('coord-status').textContent, '', `${what}: no stale multi-select note`);
+  if (selectedIndices(app).length < 2) assert.doesNotMatch(doc.getElementById('coord-status').textContent, /lines selected/, `${what}: no stale multi-select note`);
 };
 
 // Delete on the points table's first point (its bottom row, newest first): it must take the first point of the

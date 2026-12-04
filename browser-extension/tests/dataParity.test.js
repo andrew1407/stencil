@@ -107,6 +107,11 @@ const MANIFEST = [
     extension: () => canonical('../src/lib/aqua/iconsAqua.json'),
     canonical: () => canonical('../../common/config/iconsAqua.json'),
   },
+  { name: 'vice table: lib/vice/vice.json ↔ config/vice.json', mode: 'full',
+    extension: () => canonical('../src/lib/vice/vice.json'), canonical: () => canonical('../../common/config/vice.json') },
+  { name: 'vice weapon-card icons: lib/vice/iconsVice.json ↔ config/iconsVice.json', mode: 'full',
+    extension: () => canonical('../src/lib/vice/iconsVice.json'),
+    canonical: () => canonical('../../common/config/iconsVice.json') },
   {
     name: 'op registry: src/config/opRegistry.json ↔ config/llm/opRegistry.json',
     mode: 'full',

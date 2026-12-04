@@ -19,14 +19,29 @@ Shipped in Stencil 1.1.0.
   control's colour, the header, lists, dialogs, menus, tips and notices framed in neon, and the mark and favicon are
   the night panel with its laser S; whatever the pointer is over burns brighter, and now and then a tube in sight
   flickers like a failing lamp. A day face too, all lit from the one accent, preset or custom.
+- The vice skin, as the browser editor wears it: type `bewisenovice` on the settings page, call
+  `stencil.EasterEggs.beWiseNovice()`, or hold the header mark on Pink with Neon motion on the dark face. Its look
+  turns the motion Neon, the accent Pink and the face dark, and an off gives back whatever it changed. The popup, side
+  panel, quick crop, DevTools panel and settings page sit on a dark ground (the map's sea by day) under speckled grey
+  cards: the header a card, a settings card cut to the pause menu's trapezoid, a list in a black rim, every dialog in
+  a black oblique rim with its title in big heavy pink lower case; every button and selector is a rounded deep-blue
+  map-legend tile in a black rim, every glyph a weapon card in a cyan-to-pink sheen, and the mark and favicon are the
+  handwritten pink S. Under the pointer, and chosen, a tile becomes the slanted green bar with pink words, chosen in a
+  pink ring; menus are the legend's slate with pause-menu rows, tips and notices the game's sheer black help box,
+  chat messages legend tiles, and its pink follows the accent.
 - The settings page ends with the about footer every Stencil app shows: the extension's version,
   the DichES ecosystem Stencil belongs to, and a *source code* link with a button that copies it.
 
 ### Fixed
 
+- Under vice the incognito glasses' lenses shine in the sheen instead of near-black, and the ⋯ buttons' dots take the chosen colour.
+- Under vice a ticked box keeps its tick under the pointer: a field's hover rule wiped it, leaving a plain pink square.
 - A chat picture's hover preview now comes and goes as a tooltip does, out of and back into its thumbnail under
   every interface animation, and holding or releasing Alt plays that entrance again at the new size; it only faded
   before. The pictures of an assistant's question options open the preview too.
+- A row's image preview comes and goes as a tip does in every motion mode — the dust, Sliding's and Neon's pour,
+  Transition's grow and shrink — not in the dust alone, and holding Alt doubles it, pressed before or while it shows,
+  as the editor's previews do.
 
 ## [1.0.0]
 

@@ -39,6 +39,10 @@ namespace stencil::gui {
       if (kebab.contains(globalPos) && (QGuiApplication::mouseButtons() & Qt::LeftButton))
         support::closeOnTriggerPress(menu, [kebab] { return kebab; });
     }
+    // The open project's row leads with closing it here, asked first (browser row/actions.js); it stays in Projects.
+    void addCloseProjectItem(QMenu& menu, ProjectsDialog* dlg, bool open, const QColor& ico, const QRect& from) {
+      if (open) menu.addAction(themedIcon("x", ico, 16), "Close project", dlg, [dlg, from] { emit dlg->closeProjectAsked(from); });
+    }
   }  // namespace
 
   QMenu* ProjectsDialog::showRowMenu(QListWidgetItem* it, const QPoint& globalPos, const QPoint* heldFrom) {
@@ -162,8 +166,8 @@ namespace stencil::gui {
       menu.addAction(themedIcon("flag", ico, 16), "Add keywords", this, editKeywords);
       menu.addAction(themedIcon("file-text", ico, 16), "Add description", this, editDescription);
     } else {
-      menu.addAction(themedIcon("folder", ico, 16), "Open", this,
-                     &ProjectsDialog::openSelected);
+      addCloseProjectItem(menu, this, !rowId.isEmpty() && rowId == activeProjectId, ico, kebabGlobal);
+      menu.addAction(themedIcon("folder", ico, 16), "Open", this, &ProjectsDialog::openSelected);
       menu.addAction(themedIcon("external", ico, 16), "Open in new window", this,
                      &ProjectsDialog::openSelectedInNewWindow);
       if (openInLocalOk)

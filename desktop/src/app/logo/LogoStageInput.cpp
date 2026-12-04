@@ -6,6 +6,7 @@
 #include "../../support/webcore/rules.hpp"
 #include "../../support/aqua/table.hpp"
 #include "../../support/retrowave/config.hpp"
+#include "../../support/vice/map.hpp"
 #include "../../support/skinPrefs.hpp"
 #include "../../support/uiTimings.hpp"
 
@@ -26,6 +27,14 @@ namespace stencil::gui {
       QWidget* top = first->window();
       return top == host || (top == QApplication::activeModalWidget() && top->parentWidget() &&
                              top->parentWidget()->window() == host);
+    }
+
+    struct SkinWord { support::Skin skin; QString offToast; };
+    SkinWord skinWordOf(support::StageEffect e) {
+      if (e == support::StageEffect::AQUA) return {support::Skin::AQUA, support::aquaConfig().offToast};
+      if (e == support::StageEffect::RETROWAVE) return {support::Skin::RETROWAVE, support::retrowaveConfig().offToast};
+      if (e == support::StageEffect::VICE) return {support::Skin::VICE, support::viceConfig().offToast};
+      return {support::Skin::WEBCORE, support::webcoreConfig().offToast};
     }
 
     bool inputEvent(QEvent::Type t) {
@@ -71,14 +80,11 @@ namespace stencil::gui {
     if (!spec) return false;
     const QString& toast = support::logoStageConfig().toast;
     if (support::isSkinEffect(spec->effect)) {   // a skin toggle beside any show
-      const bool aqua = spec->effect == StageEffect::AQUA, retro = spec->effect == StageEffect::RETROWAVE;
-      const support::Skin skin = aqua ? support::Skin::AQUA : retro ? support::Skin::RETROWAVE : support::Skin::WEBCORE;
+      const SkinWord word = skinWordOf(spec->effect);
       // Off, the notice comes while the skin's own motion is still in force: once the look is given back it would
       // play the user's (a Neon pour over a still skin's goodbye; user report). Browser stageTrigger.js toggleSkin.
-      if (hooks.toast && support::skin() == skin)
-        hooks.toast(aqua ? support::aquaConfig().offToast : retro ? support::retrowaveConfig().offToast : support::webcoreConfig().offToast);
-      const auto& flip = aqua ? hooks.aqua : retro ? hooks.retrowave : hooks.webcore;
-      if (flip && flip() && hooks.toast) hooks.toast(toast);
+      if (hooks.toast && support::skin() == word.skin) hooks.toast(word.offToast);
+      if (hooks.skin && hooks.skin(word.skin) && hooks.toast) hooks.toast(toast);
       return true;
     }
     if (open && name == showWord) return false;

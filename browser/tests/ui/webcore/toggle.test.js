@@ -66,7 +66,7 @@ const makeApp = (over = {}) => {
   return app;
 };
 
-test('on: stamped, pixel-drawn in the theme it was wearing; still and Gray stored as the user\'s own', async () => {
+test('on: stamped, pixel-drawn on the light face; still, Gray and light stored as the user\'s own', async () => {
   store.set(THEME_STORAGE_KEY, 'dark');
   reloadMotionPrefs();
   const app = makeApp();
@@ -74,11 +74,11 @@ test('on: stamped, pixel-drawn in the theme it was wearing; still and Gray store
   assert.equal(webcoreActive(), true);
   assert.equal(doc.documentElement.getAttribute('data-skin'), 'webcore');
   assert.equal(doc.documentElement.hasAttribute('data-skin-still'), true, 'a still interface');
-  assert.equal(doc.documentElement.getAttribute('data-theme'), 'dark', 'the chosen theme stands');
+  assert.equal(doc.documentElement.getAttribute('data-theme'), 'light', 'a dark face turns light, as retrowave turns dark');
   assert.equal(motionReduced(), true, 'the interface stops moving');
   assert.equal(motionPrefs().drawing, 'none', 'the lines stop animating');
   await tick();   // the accent pours a frame later
-  assert.equal(store.get(THEME_STORAGE_KEY), 'dark', 'the stored theme is untouched');
+  assert.equal(store.get(THEME_STORAGE_KEY), 'light', 'the light face is stored as the user\'s own');
   assert.deepEqual(JSON.parse(store.get(MOTION_STORAGE_KEY)).mode, 'none', 'still is stored: a relaunch keeps it');
   assert.equal(JSON.parse(store.get(MOTION_STORAGE_KEY)).drawing, 'none');
   assert.equal(app.accent, 'grey', 'the word sets Gray');
@@ -95,7 +95,8 @@ test('on: stamped, pixel-drawn in the theme it was wearing; still and Gray store
   await tick();
   assert.equal(doc.documentElement.hasAttribute('data-skin'), false);
   assert.equal(doc.documentElement.hasAttribute('data-skin-still'), false, 'and stands still no longer');
-  assert.equal(doc.documentElement.getAttribute('data-theme'), 'dark');
+  assert.equal(doc.documentElement.getAttribute('data-theme'), 'dark', 'off gives the dark face back');
+  assert.equal(store.get(THEME_STORAGE_KEY), 'dark');
   assert.equal(motionPrefs().mode, 'particles', 'the motion it replaced is back');
   assert.equal(motionPrefs().drawing, 'particles');
   assert.equal(JSON.parse(store.get(MOTION_STORAGE_KEY)).mode, 'particles');

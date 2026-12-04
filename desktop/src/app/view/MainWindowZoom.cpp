@@ -50,10 +50,7 @@ namespace stencil::gui {
   // core::anchoredZoom.
   void MainWindow::setZoomAnchored(double newScale,
                                    const QPoint& cursorInViewport) {
-    if (!canvas->hasImage()) {
-      setZoom(newScale);
-      return;
-    }
+    if (!canvas->hasImage()) return;   // a wheel or a pinch over the empty editor zooms nothing (browser control/state.js)
     const double oldScale = canvas->getScale();
     const double sl = scroll->horizontalScrollBar()->value();
     const double st = scroll->verticalScrollBar()->value();
@@ -103,8 +100,9 @@ namespace stencil::gui {
   }
 
   void MainWindow::updateStatusIdle() {
-    // Empty with the pointer off the canvas or no image (browser parity).
-    status->setText(QString());
+    // Browser unitDisplay.js POINTER_OUTSIDE: a picture open and the pointer off it; nothing to read without one.
+    status->setText(canvas && canvas->hasImage()
+                        ? QStringLiteral("Pointer outside the image — move over it to read its coordinates") : QString());
   }
 
 }  // namespace stencil::gui

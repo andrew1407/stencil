@@ -9,6 +9,14 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Added
 
+- Ctrl (⌘) pressed twice over the canvas keeps the live cursor-coordinate tooltip up with no key held, as in the
+  browser; pressing it again, Escape, the canvas menu or leaving the canvas puts it away.
+- Under Neon, incognito's frame is drawn round the canvas by a laser beam, start to end, and erased the same way;
+  the line it leaves is the settled frame's own pen, dash for dash.
+- A plain double-click on the canvas or the margin round it fits the picture to the window, as in the browser; a
+  double-click on a line still erases it, and drawing keeps its own double-click.
+- Close Project in the canvas menu, right after Fullscreen (shown while a project is open), and as the first entry
+  of the open project's row menu in Projects, asked first.
 - The retrowave skin, as in the browser: type `retrowave`, or hold the mark on Violet with Neon motion, Neon line
   drawing and the dark face, and the window becomes a synthwave night — a night sky under a faint neon grid, the
   toolbar, canvas, panel, status lines, dialogs, menus and tips framed in glowing tubes lit from your accent, every
@@ -21,6 +29,26 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
   the controls in a night panel, the points panel one card with its tabs as neon tiles, tabs, titles and section
   headings glowing, every glyph lit in its control's neon (red on danger), plain buttons as plain neon tiles and the
   canvas readout framed in neon.
+- The vice skin, as in the browser: type `bewisenovice`, or hold the mark on Pink with Neon motion, Neon line drawing
+  and the dark face, and the window becomes a pink night on a speckled grey ground — the toolbar and the points panel
+  slanted speckled cards, every window a speckled card in an oblique black rim with its title in heavy pink, every
+  button and selector a rounded deep-blue legend tile in a black rim that turns to a slanted green bar with pink
+  words under the pointer (in a pink ring when chosen), every menu the map legend's slate with the green bar under
+  the pointer, each glyph a weapon card in a cyan-to-pink sheen, section captions heavy pink lower case, the image
+  size in money green, tooltips and notices a sheer black band, the console a blue boot screen in a violet border,
+  pink scrollbars, and the mark a pink handwritten S on a speckled card in your accent. Its words are lower case and
+  wear the browser's hard black drops and outlines, a chosen glyph's sheen runs cyan to pink and a disabled one's
+  greys, the drop hint's bulb burns yellow, the camo is the browser's own noise, the hovered mark tips in a pink glow,
+  the console opens under its `****  STENCIL CONSOLE  ****` banner with errors in reverse, and menus, tooltips and
+  notices let the window behind them through. While a logo or control is dragged, a drop target rings pink under vice and burns lit
+  with a white core under the pointer under retrowave, as in the browser. An empty editor gets the
+  city map with STENCIL in pink over its sea, and the same map's project again next time. The word makes Neon, Neon
+  drawing, Pink and the dark face your own, gives each back when typed again, and the skin on at quit comes back at
+  launch.
+  Under it the assistant is a window card with its suggestions, bubbles and header tiles as the browser draws them,
+  keyword chips and popup rows keep their words, a hovered danger tile takes the green bar, the points table stays
+  inside its slanted card with its scrollbar below the head, the canvas sits on the camo, and the drop hint and image
+  size read dark on the day face.
 - Fit to Window (the button, its hotkey and the View menu) grows or shrinks the picture to its fit in a short
   eased zoom, its view sliding home, as the browser does; instant with motion off.
 - Under Neon motion the empty canvas's "＋ Blank image" card arrives traced in light when a picture is removed: its
@@ -146,6 +174,24 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
   **View ▸ Use System Menu Bar** follows it both ways.
 
 ### Changed
+
+- The drop hint and the pointer read-out share one slot under the canvas: the hint while nothing is open, the read-out
+  once a picture is, saying "Pointer outside the image" while the pointer is off it, one height on and off the picture.
+  The read-out wears the hint's own box in every skin: the plain skin's violet box and dashed rim, retrowave's tinted night.
+- The empty canvas's "＋ Blank image" card shrinks to its words alone in a short view (past 140×52) and leaves
+  nothing below that, as the browser's, never a clipped corner.
+- The drop hint's bulb stands inline before its first word, and the paste keys are one unbreakable run that wraps whole.
+- Retrowave's notices are its night panel in the accent's neon tube, lit round with its glow, the words in its ink.
+- The drop hint under the canvas shows only while no picture is open, and only whole: where it would need a third
+  line it folds away, fading as its box closes, and comes back when the window is wide enough; folded, it
+  leaves no band, and the canvas grows down to the pointer readout as it closes. The paste keys follow its last words and wrap with them, in every skin.
+- In a window narrower than it is tall the assistant opens docked on top, otherwise on the left, until you place it
+  yourself in the session.
+- Under the Aqua skin the pairing icon's arrows and the microphone's stand are a light metal in a dark outline, so
+  they read on the dark theme's grey tiles.
+- The floating chat docks when the window itself overlaps an edge's zone, not only the pointer; over two zones it
+  takes the one nearest the pointer, as in the browser.
+- The webcore word also turns the face light, as retrowave's turns it dark; off gives your own face back.
 - Ctrl+W (Cmd+W on macOS) and the new File ▸ Close Window close the window in front, on every platform; closing
   the last one ends the app. With a dialog in front the key closes that dialog instead, as Escape does.
 - Ctrl+Q (Cmd+Q on macOS) and File ▸ Quit end the app, every window with it, instead of closing only the window
@@ -238,6 +284,53 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Fixed
 
+- Under vice a menu's check box sits the browser's 7px from its label; the label had stood 4px farther out.
+- Under vice an empty canvas shows the card's camo through, not a flat grey slab, after a removed picture too.
+- With no picture the zoom percent reads 100 and a wheel or a pinch over the canvas zooms nothing.
+- Under retrowave the drop hint's words sit on the lamp's and the keycaps' middle, not 2px above, and the lamp burns yellow.
+- The canvas hover tip wears one frame: macOS no longer traces its window shadow as a second rim inside the tip's own.
+- Holding ⌘/Ctrl over the picture keeps the coordinates tip up and following the pointer, its numbers rewritten in
+  place: the tip's own arrival no longer reads as the pointer leaving the canvas, and the Mac's Control key works too.
+- Under Neon the canvas tip's arrival traces the tip's own box, not the wider window its light needs.
+- A new picture (a blank's too) lands where it arrived: the drop hint gives way to the read-out in one beat, so the
+  canvas no longer grows under a picture still landing.
+- A double-click on the picture or its margin fits as the Fit button does: eased, and at once only under motion None.
+- Under vice: the toolbar captions no longer lose their ends after a partial repaint; the fit selector's and the
+  menus' glyphs are the pink; the pointer readout wears the Image Size's heavy money green; the points and lines
+  tables' scrollbar stands outside the table below its header; an error card's "configure provider" is a plain blue
+  tile with white words and the retry a compact one; resizer grips stay unseen until hovered or dragged, then pink;
+  a message's "⋯" sits wholly inside the transcript, clear of the rim, its dots in your accent's colour; a hovered
+  checkbox keeps its fill and dark tick and gains a soft ring; the running draw toggle and every hovered or chosen
+  tile say their word in the pink (your accent's), and the draw toggle's word never flashes black as it swaps.
+- Under interface motion None no zoom glides: entering fullscreen keeps your zoom at once, as Fit already did.
+- The canvas hover tip is the browser's table in every skin: Coordinate, X and Y for a point (Pixel, Page and To edge
+  rows), the point number, Pixel and Page for a line, Start and End with "Hold Shift for all N points" past two, in
+  each skin's tooltip colours, rim and corners (vice's black header with pink words and grid, retrowave's neon tube).
+- A skin change floods in the motion it lands on, not the one it leaves: into retrowave or vice the Neon light, into
+  webcore nothing, into aqua its slide, and off your own motion.
+- The points panel's show/hide chevron is the browser's 28px square with a 16px chevron in every skin, centred in
+  both directions; under vice it sits centred on the tile, no longer low and oversized.
+- The canvas context menu is as wide as its widest row and no wider, its keys 8px after their label in every skin;
+  under vice it is the browser's: 33px rows, 13.5px lower-case type and keys on the label's baseline, separators
+  that are only a gap, and Show Points and Show Lines in the vice check box, filled pink with a dark tick.
+- After a skin change the chat's header buttons, its composer buttons and the selected line's swatches keep their own
+  size: leaving webcore or aqua no longer shrinks the dock buttons into small round tiles, the docked chat narrows
+  to its own 260px again after vice, and the swatches keep their 26px height.
+- The Keyboard Shortcuts dialog's Reset All is off while every shortcut is its default, and wakes on the first
+  rebind; under vice it wears the dead tile.
+- A toolbar button that opened a dialog is at rest once Escape closes it with the pointer inside the dialog, instead
+  of keeping its hover look.
+- The console's block caret now shows under every skin but the original, whole at the field's left edge and in an
+  empty field too, a solid cell with the letter under it in the ground's colour.
+- Under Neon, the Incognito badge's light frames the whole badge a few pixels out, instead of outlining its
+  narrower sliding slot across the text.
+- Moving the docked chat to another edge under Sliding or Neon slides the room: the edge it leaves closes as the
+  new one opens, while its picture pours across, instead of the canvas snapping to its new size.
+- Floating a docked chat under a particle motion slides its room back instead of snapping, even when the dust
+  cannot form.
+- A question's confirm button never shows Cancel's ✕: Close project now reads ✓ Close beside ✕ Cancel.
+- Under webcore, aqua and retrowave the Projects window marks the project open here, as the browser does: a black
+  frame with dotted focus, the accent in a focus ring, a thicker full-lit tube.
 - Opening and closing a dialog no longer repaints the whole window under its dimmed backdrop on every frame of the
   flight (a stylesheet quietly undid the backdrop's opaque flag), Neon's glow is laid over the window more cheaply,
   and the retrowave skin no longer blends the clear middles of its lights, so window flights and theme and accent

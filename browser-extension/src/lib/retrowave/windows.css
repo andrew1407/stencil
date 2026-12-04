@@ -106,3 +106,9 @@
   filter: drop-shadow(0 0 2px var(--rw-core)) drop-shadow(0 0 calc(6px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c));
 }
 :root[data-skin="retrowave"] .action-menu .sep { background: color-mix(in srgb, var(--rw-a) 45%, transparent); box-shadow: 0 0 6px var(--rw-haze); }
+/* A tube's 8–14px glow needs air: wider gaps between tiles, and the formats scroller padded (its margin given back)
+   so its overflow clip no longer cuts the glow of its edge rows. */
+:root[data-skin="retrowave"] .filters { padding: 12px 14px; gap: 9px; }
+:root[data-skin="retrowave"] :is(.fsection, .section-body) { gap: 9px; }
+:root[data-skin="retrowave"] .frow { gap: 10px; }
+:root[data-skin="retrowave"] .formats { gap: 8px; padding: 7px; margin: -6px; max-height: 118px; }

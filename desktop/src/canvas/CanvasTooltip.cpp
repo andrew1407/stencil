@@ -1,14 +1,13 @@
 #include "CanvasTooltip.hpp"
-#include "windowSheets.hpp"
+#include "skinPrefs.hpp"
 #include "../support/motion/DisintegrateOverlay.hpp"
 #include "AppTooltip.hpp"
 #include "../support/tip/tipFlight.hpp"
 #include "../support/motionPrefs.hpp"
 #include "../support/menu/popupSlide.hpp"
 #include <QApplication>
-#include <QLabel>
+#include <QPainter>
 #include <QVariantAnimation>
-#include <QVBoxLayout>
 
 namespace stencil::gui {
 
@@ -19,18 +18,13 @@ namespace stencil::gui {
   }
 
   CanvasTooltip::CanvasTooltip(QWidget* parent) : QFrame(parent) {
-    // Frameless overlay that doesn't steal focus; styled via the app stylesheet's
-    // QToolTip-like look (we reuse QFrame so the theme QSS can target it).
-    setWindowFlags(Qt::ToolTip | Qt::FramelessWindowHint);
+    // No system shadow: the window is the box with its own shadow or light round it, and macOS traced a second rim inside.
+    setWindowFlags(Qt::ToolTip | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
     setAttribute(Qt::WA_ShowWithoutActivating);
     setObjectName("canvasTooltip");
     setProperty(TIP_WINDOW_PROPERTY, true);
-    setStyleSheet(support::canvasTooltipSheet());
-    auto* lay = new QVBoxLayout(this);
-    lay->setContentsMargins(0, 0, 0, 0);
-    body = new QLabel(this);
-    body->setTextFormat(Qt::RichText);
-    lay->addWidget(body);
+    setAttribute(Qt::WA_TranslucentBackground);   // the box's own corners and shadow, painted
+    look = tipLookNow(support::skinDark());
     hide();
 
     fade = new QVariantAnimation(this);
@@ -42,20 +36,34 @@ namespace stencil::gui {
     });
   }
 
-  void CanvasTooltip::setRows(
-      const std::vector<std::pair<QString, QString>>& rows) {
-    if (rows.empty()) {
+  void CanvasTooltip::setTable(const TipTable& next) {
+    if (next.rows.isEmpty()) {
       hideTip();
       return;
     }
-    QString html = "<table cellspacing='2'>";
-    for (const auto& r : rows) {
-      html += QString("<tr><td><b>%1</b></td><td>&nbsp;&nbsp;%2</td></tr>")
-                  .arg(r.first.toHtmlEscaped(), r.second.toHtmlEscaped());
-    }
-    html += "</table>";
-    body->setText(html);
-    adjustSize();
+    if (next == table && !lay.cols.isEmpty()) return;   // a move over the same target repaints nothing
+    table = next;
+    relayout();
+  }
+
+  void CanvasTooltip::restyle() {
+    look = tipLookNow(support::skinDark());
+    if (!table.rows.isEmpty()) relayout();
+  }
+
+  void CanvasTooltip::relayout() {
+    lay = layoutTipTable(table, look);
+    setFixedSize(lay.size());
+    setProperty(support::PAINTED_BOX_PROPERTY, lay.box);
+    update();
+  }
+
+  void CanvasTooltip::paintEvent(QPaintEvent*) {
+    if (table.rows.isEmpty()) return;
+    QPainter p(this);
+    paintTipLight(p, lay.box, /*over=*/false);
+    paintTipTable(p, lay, table, look);
+    paintTipLight(p, lay.box, /*over=*/true);
   }
 
   bool CanvasTooltip::dust(bool shouldGather) {
@@ -71,17 +79,18 @@ namespace stencil::gui {
   // screen, clamp to a 10 px minimum.
   void CanvasTooltip::showAt(const QPoint& globalCursor) {
     lastCursor = globalCursor;
-    adjustSize();
     // Mid-entrance it stays where the flight aims: moved under it, it jumped as it landed (browser tooltip.js).
     if (isVisible() && !closing && !moveHold.hasExpired()) return;
     const QRect scr = QApplication::primaryScreen()->availableGeometry();
+    // The box is what stands by the pointer; its shadow's room lies round it.
+    const QSize box = lay.box.size();
     int left = globalCursor.x() + 15;
     int top = globalCursor.y() + 15;
-    if (left + width() > scr.right()) left = globalCursor.x() - width() - 15;
-    if (top + height() > scr.bottom()) top = globalCursor.y() - height() - 15;
+    if (left + box.width() > scr.right()) left = globalCursor.x() - box.width() - 15;
+    if (top + box.height() > scr.bottom()) top = globalCursor.y() - box.height() - 15;
     if (left < scr.left() + 10) left = scr.left() + 10;
     if (top < scr.top() + 10) top = scr.top() + 10;
-    move(left, top);
+    move(left - lay.box.left(), top - lay.box.top());
 
     // An entrance only on hidden → visible (a follow is a bare move); mid fade-out counts as hidden, or the
     // fade's end would hide the tip just re-shown.

@@ -6,10 +6,15 @@
 #include "theme.hpp"
 
 #include <QColor>
+#include <QIcon>
+#include <QPixmap>
+#include <QRect>
 #include <QImage>
 #include <QString>
 #include <optional>
 #include <utility>
+
+class QPainter;
 
 namespace stencil::support {
 
@@ -42,6 +47,13 @@ namespace stencil::support {
     virtual GripInk gripInk(const stencil::gui::Palette& pal, bool dark) const = 0;
     // The ink the action and toolbar glyphs are drawn in.
     virtual QColor iconInk(const stencil::gui::Palette& pal, bool) const { return pal.textMain; }
+    // Every mode and state of a glyph as the skin draws them, into an empty icon: false, adding none, leaves the icon
+    // set to bake it. And what they depend on beyond the request, for the icon cache's key.
+    virtual bool addIconStates(QIcon*, const QString&, int, qreal, int) const { return false; }
+    virtual QString iconKey() const { return QString(); }
+    // A control's glyph as the skin draws it, where the control's state is more than Qt's (a chosen tile that is
+    // not checked); false leaves it to the style.
+    virtual bool drawItemPixmap(QPainter*, const QRect&, int, const QPixmap&) const { return false; }
   };
 
   // The theme's own answers: no skin palette, tokens, icons, sheet or mark; the accent and the key ink.

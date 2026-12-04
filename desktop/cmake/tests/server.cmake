@@ -17,7 +17,7 @@ stencil_headless_test(stencil_serverauth_headless
     ${STENCIL_CONNECTDIALOG_SOURCES} ${STENCIL_SERVERCLIENT_SOURCES} src/net/connectionStore.cpp
     ${STENCIL_FILESTORE_SOURCES}
     src/io/deferredWrite.cpp
-    src/support/pageSizeCombo.cpp src/support/colorSwatch.cpp src/support/icon/iconInline.cpp src/support/cursor/pointerCursor.cpp
+    src/support/pageSizeCombo.cpp src/support/colorSwatch.cpp src/support/sheets/pinnedSize.cpp src/support/icon/iconInline.cpp src/support/cursor/pointerCursor.cpp
     ${STENCIL_THEME_SOURCES}
     src/support/icon/iconSet.cpp ${STENCIL_MODALREVEAL_SOURCES}
     src/support/menu/menuReveal.cpp
@@ -48,13 +48,16 @@ stencil_headless_test(stencil_projectsbatch_headless
     src/dialogs/meta/keywords/KeywordChips.cpp src/dialogs/meta/keywords/KeywordChipsMotion.cpp
     src/dialogs/meta/keywords/chipNeon.cpp src/dialogs/meta/keywords/chipNeonGlow.cpp src/support/retrowave/tokens.cpp src/support/retrowave/glow.cpp
     ${STENCIL_SERVERCLIENT_SOURCES} ${STENCIL_FETCHGUARD_SOURCES}
-    ${STENCIL_FILESTORE_SOURCES} src/io/deferredWrite.cpp src/io/deepLink.cpp src/support/pageSizeCombo.cpp src/support/colorSwatch.cpp src/support/icon/iconInline.cpp src/support/cursor/pointerCursor.cpp
+    ${STENCIL_FILESTORE_SOURCES} src/io/deferredWrite.cpp src/io/deepLink.cpp src/support/pageSizeCombo.cpp src/support/colorSwatch.cpp src/support/sheets/pinnedSize.cpp src/support/icon/iconInline.cpp src/support/cursor/pointerCursor.cpp
     ${STENCIL_THEME_SOURCES}
     src/support/icon/iconSet.cpp ${STENCIL_MODALREVEAL_SOURCES}
     src/support/menu/menuReveal.cpp
     src/support/menu/popupSlide.cpp
     src/support/menu/SearchCombo.cpp src/support/menu/SearchComboPopup.cpp
     src/support/drag/dragOverlays.cpp
+    src/support/vice/inks.cpp src/support/vice/text.cpp
+    src/support/drag/markGlow.cpp
+    src/support/drag/targetCorner.cpp
     resources/app.qrc src/support/sheets/dialogSheets.cpp
   LIBS stencil_core Qt6::Widgets Qt6::Network Qt6::Svg)
 
@@ -82,13 +85,16 @@ stencil_headless_test(stencil_projectsdialogrows_headless
     src/dialogs/meta/keywords/KeywordChips.cpp src/dialogs/meta/keywords/KeywordChipsMotion.cpp
     src/dialogs/meta/keywords/chipNeon.cpp src/dialogs/meta/keywords/chipNeonGlow.cpp src/support/retrowave/tokens.cpp src/support/retrowave/glow.cpp
     ${STENCIL_SERVERCLIENT_SOURCES} ${STENCIL_FETCHGUARD_SOURCES}
-    ${STENCIL_FILESTORE_SOURCES} src/io/deferredWrite.cpp src/io/deepLink.cpp src/support/pageSizeCombo.cpp src/support/colorSwatch.cpp src/support/icon/iconInline.cpp src/support/cursor/pointerCursor.cpp
+    ${STENCIL_FILESTORE_SOURCES} src/io/deferredWrite.cpp src/io/deepLink.cpp src/support/pageSizeCombo.cpp src/support/colorSwatch.cpp src/support/sheets/pinnedSize.cpp src/support/icon/iconInline.cpp src/support/cursor/pointerCursor.cpp
     ${STENCIL_THEME_SOURCES}
     src/support/icon/iconSet.cpp ${STENCIL_MODALREVEAL_SOURCES}
     src/support/menu/menuReveal.cpp
     src/support/menu/popupSlide.cpp
     src/support/menu/SearchCombo.cpp src/support/menu/SearchComboPopup.cpp
     src/support/drag/dragOverlays.cpp
+    src/support/vice/inks.cpp src/support/vice/text.cpp
+    src/support/drag/markGlow.cpp
+    src/support/drag/targetCorner.cpp
     resources/app.qrc src/support/sheets/dialogSheets.cpp
   LIBS stencil_core Qt6::Widgets Qt6::Network Qt6::Svg)
 
@@ -98,6 +104,10 @@ stencil_headless_test(stencil_projectdragmenu_headless
   SOURCES tests/dialogs/projects/list/ProjectDragMenu.headless.cpp
   LIBS stencil_gui_objs
   ENV STENCIL_NO_ANIM=1)
+# …and its ⋯ under Neon: in and out in the header controls' light, with motion on.
+stencil_headless_test(stencil_projectdragmenuneon_headless
+  SOURCES tests/dialogs/projects/list/ProjectDragMenuNeon.headless.cpp
+  LIBS stencil_gui_objs)
 
 # Co-edit smoke over two connections as two editors; self-skips with no server reachable
 # (STENCIL_TEST_SERVER, default http://localhost:8090).

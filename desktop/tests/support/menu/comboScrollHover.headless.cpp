@@ -70,5 +70,10 @@ int main(int argc, char** argv) {
   painted(&hovered, &slid);
   check(hovered == under, "the row scrolled under the pointer takes the hover background");
   check(slid == under, "…and the hover slide, none left on the row scrolled away");
+  // Scrolled by pixel, the end is the last row's bottom edge: by item it left a part-row blank below it (user report).
+  list->scrollToBottom();
+  QTest::qWait(50);
+  const QRect last = list->visualRect(list->model()->index(list->model()->rowCount() - 1, 0));
+  check(last.bottom() + 1 == list->viewport()->height(), "the list scrolled to its end shows no blank band under its last row");
   return failures ? 1 : 0;
 }

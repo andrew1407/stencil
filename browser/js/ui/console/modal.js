@@ -9,6 +9,7 @@ import { openImageHere } from '../../core/launch/openFlow.js';
 import { consoleModalInner } from './markup.js';
 import { createConsoleView } from './view.js';
 import { wireConsoleInput } from './input.js';
+import { attachBlockCaret } from './blockCaret.js';
 
 export class StencilConsoleModal extends StencilElement {
   static inner() { return consoleModalInner(); }
@@ -47,6 +48,7 @@ export class StencilConsoleModal extends StencilElement {
       }
     });
     wireConsoleInput(input, interpreter);
+    attachBlockCaret(input, this.$('console-caret'));
     shell = wireModalShell(overlay, openerOf('console-overlay'), this.$('console-close'), {
       aside: true,
       focusOnOpen: () => input,

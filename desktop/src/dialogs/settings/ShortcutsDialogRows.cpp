@@ -4,6 +4,7 @@
 #include "../../support/theme/filterFade.hpp"  // rows fade in/out with the search, never blink
 #include "../../support/icon/KeycapChip.hpp"  // the combo as keycaps: shake on hover, capture on click
 #include "../../support/modal/modalChrome.hpp"
+#include <QPushButton>
 #include <QTimer>
 #include <QToolButton>
 #include <QWidget>
@@ -14,6 +15,7 @@ namespace stencil::gui {
     row.lastSeq = portable(QKeySequence(seq));
     row.cell->setResting(capsHtml(row.lastSeq, CAP_SCALE));
     row.reset->setVisible(row.lastSeq != row.defaultSeq);
+    if (resetAllBtn) resetAllBtn->setEnabled(!atDefaults());
     if (!formed || support::motionReduced() || !isVisible()) return;
     // The new caps form out of dust gathered over the cell (browser markIn), the cell
     // veiled until the motes have very nearly landed.
@@ -63,6 +65,12 @@ namespace stencil::gui {
     }
     emit overridesChanged();
     emit allReset();
+  }
+
+  bool ShortcutsDialog::atDefaults() const {
+    for (const Row& r : rows)
+      if (r.lastSeq != r.defaultSeq) return false;
+    return true;
   }
 
   void ShortcutsDialog::applyFilter(const QString& query) {

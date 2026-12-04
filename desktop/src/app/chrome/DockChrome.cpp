@@ -90,6 +90,7 @@ namespace stencil::gui {
         [this] {
           if (!w.chatDock) return;
           setChatCompactPopover(false);
+          chatPlaced = true;   // a resize is a placement too
           const Qt::DockWidgetArea a = w.dockWidgetArea(w.chatDock);
           const bool horiz = a == Qt::LeftDockWidgetArea || a == Qt::RightDockWidgetArea;
           chatEdgeStart = horiz ? w.chatDock->width() : w.chatDock->height();

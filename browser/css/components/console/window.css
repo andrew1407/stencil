@@ -79,3 +79,16 @@
     height: auto;
     min-height: 0;
 }
+/* A skin's prompt wears a drawn block caret (blockCaret.js); the original keeps the field's own bar. */
+.console-caret { display: none; }
+:root[data-skin] #console-overlay .console-prompt-row { position: relative; }
+:root[data-skin] #console-overlay .console-prompt-row .console-input { caret-color: transparent !important; }
+:root[data-skin] #console-overlay .console-caret:not([hidden]) {
+    display: block; position: absolute; left: 0; top: 0; pointer-events: none; white-space: pre; overflow: hidden;
+    background: var(--console-caret-ink, var(--text-main));
+    color: var(--console-caret-under, var(--bg-page, #000));
+    text-shadow: none;
+}
+:root[data-skin] #console-overlay .console-caret.is-blinking { animation: consoleCaretBlink 1.06s steps(1, end) infinite; }
+@keyframes consoleCaretBlink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { :root[data-skin] #console-overlay .console-caret.is-blinking { animation: none; } }

@@ -143,7 +143,7 @@ const UI_ID_ALLOWANCE = {
   'ui/bindings/controls/toolbarButtons.js': 20, 'ui/bindings/viewport/zoom.js': 2, 'ui/chat/row/chatCards.js': 1, 'ui/chat/panel.js': 22,
   'ui/modal/confirmModal.js': 9, 'ui/connect/modal.js': 19, 'ui/contextMenu/contextMenu.js': 3, 'ui/control/state.js': 16,
   'ui/modal/cropModal.js': 11, 'ui/ctx/actions.js': 22, 'ui/ctx/assistant.js': 6, 'ui/ctx/assistantChat.js': 15,
-  'ui/ctx/script.js': 3, 'ui/ctx/scriptEditor.js': 7, 'ui/ctx/state.js': 22, 'ui/ctx/styleActions.js': 18,
+  'ui/ctx/script.js': 3, 'ui/ctx/scriptEditor.js': 7, 'ui/ctx/state.js': 22, 'ui/ctx/styleActions.js': 17,
   'ui/panel/drawToggleUI.js': 2, 'ui/meta/expirationModal.js': 2, 'ui/fullscreen/clones.js': 2, 'ui/fullscreen/layer.js': 9,
   'ui/fullscreen/panels.js': 1, 'ui/fullscreen/triggers.js': 1, 'ui/shell/imageMissingBanner.js': 3, 'ui/meta/infoModal.js': 5, 'ui/meta/keywordChips.js': 5,
   'ui/panel/layoutControls.js': 1, 'ui/panel/lines/list.js': 2, 'ui/meta/linksModal.js': 10, 'ui/llmSettings/modal.js': 21,

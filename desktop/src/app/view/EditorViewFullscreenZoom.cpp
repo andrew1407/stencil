@@ -43,6 +43,8 @@ namespace stencil::gui {
     const double target = w.canvas->getScale();
     const double start = core::clampScale(target * *ratio);
     if (std::abs(start - target) < 1e-4) return;
+    // Motion None: the zoom stands at once, landed as a glide's last frame lands it (laid out, the combo in step).
+    if (support::motionReduced()) { w.setZoom(target); return; }
 
     auto* anim = new QVariantAnimation(&w);
     w.fs.zoomAnim = anim;

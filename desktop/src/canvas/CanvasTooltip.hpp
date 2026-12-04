@@ -1,19 +1,16 @@
 #pragma once
+#include "tooltip/tipTable.hpp"
+
 #include <QDeadlineTimer>
 #include <QFrame>
 #include <QPoint>
 #include <QString>
-#include <utility>
-#include <vector>
 
-class QLabel;
 class QVariantAnimation;
 
-// Floating, frameless tooltip shown over the canvas on hover. Port of
-// browser/js/ui/tip/tooltip.js: it renders rows (label -> value pairs) and positions
-// itself near the cursor, flipping to stay on screen. The decision of WHAT to
-// show (cursor coords / nearest point / line endpoints) is made by MainWindow,
-// mirroring tooltip.js applyHover; this widget only renders + positions.
+// Floating, frameless tooltip shown over the canvas on hover. Port of browser/js/ui/tip/tooltip.js: it paints the
+// browser's table (tooltip/tipTable.hpp) in the skin's look and places itself by the cursor, flipping to stay on
+// screen. What to show (cursor coords / nearest point / a line's points) is HoverTip's, as tooltip.js applyHover.
 namespace stencil::gui {
 
   class CanvasTooltip : public QFrame {
@@ -21,8 +18,13 @@ namespace stencil::gui {
    public:
     explicit CanvasTooltip(QWidget* parent = nullptr);
 
-    // Replace the displayed rows. Empty -> dust/fade out and hide.
-    void setRows(const std::vector<std::pair<QString, QString>>& rows);
+    // Replace the table shown. No body rows -> dust/fade out and hide.
+    void setTable(const TipTable& table);
+    // Re-read the skin's look (a theme or skin change) and repaint.
+    void restyle();
+    const TipTable& shownTable() const { return table; }
+    const TipLayout& tableLayout() const { return lay; }
+    const TipLook& tableLook() const { return look; }
 
     // Show near a global cursor position, flipping to stay on screen (port of
     // tooltip.js position(): offset +15, flip when overflowing, clamp to >= 10).
@@ -32,14 +34,20 @@ namespace stencil::gui {
     // QWidget::hide() skips it, so every hover path that retires the tip calls this.
     void dismiss() { hideTip(); }
 
+   protected:
+    void paintEvent(QPaintEvent*) override;
+
    private:
+    void relayout();
     // Fade/dust out then hide (idempotent). The way back in lives in showAt().
     void hideTip();
     // Fly the tip's own motes out of / back into the point it appeared at. Measured in the top-level
     // window's coords so escapeHost can carry the cloud past it. False -> the caller plain-fades.
     bool dust(bool shouldGather);
 
-    QLabel* body = nullptr;
+    TipTable table;
+    TipLook look;
+    TipLayout lay;
     QVariantAnimation* fade = nullptr;
     QPoint lastCursor;      // where the dust flies out of / back into
     bool closing = false;   // fade is mid fade-OUT; its finished handler should hide()

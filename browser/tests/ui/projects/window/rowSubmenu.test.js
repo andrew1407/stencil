@@ -174,3 +174,25 @@ test('one flyout out per level: hovering a sibling flyout item folds the open on
   assert.ok(!a.classes.has('is-open') && b.classes.has('is-open'));
   rows.closeMenu?.();
 });
+
+// The list scrolling under the menu closes it; another pane scrolling left its "⋯" where it was.
+test('a scroll closes the row menu only when it moved the control it hangs from', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const heard = [];
+  const win = globalThis.window;
+  const { addEventListener, removeEventListener } = win;
+  win.addEventListener = (type, fn) => heard.push([type, fn]);
+  win.removeEventListener = (type, fn) => { const i = heard.findIndex(([ty, f]) => ty === type && f === fn); if (i >= 0) heard.splice(i, 1); };
+  let top = 100;
+  const rows = createProjectRowMenu();
+  rows.showMenu(createStubElement('button', { getBoundingClientRect: () => rect(500, top, 24, 24) }), [{ icon: 'folder', label: 'Open', onClick() {} }]);
+  t.mock.timers.tick(1);
+  const scroll = () => heard.find(([type]) => type === 'scroll')[1]({ type: 'scroll', target: {} });
+  scroll();
+  assert.equal(menus().length, 1, 'a pane scrolling beside it keeps the menu');
+  top = 40;
+  scroll();
+  assert.equal(menus().length, 0, 'its row scrolled away closes it');
+  assert.equal(heard.length, 0, 'and the scroll listener went with it');
+  Object.assign(win, { addEventListener, removeEventListener });
+});

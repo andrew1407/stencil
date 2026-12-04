@@ -199,6 +199,8 @@ namespace stencil::gui {
     if (!btn) return;
     // A dynamic property: theme.cpp matches QPushButton[accentCta="true"]; objectName stays free for tests.
     btn->setProperty("accentCta", true);
+    // The browser's Cancel is a plain button: a skin that tells the two apart (vice) leaves it unlit.
+    if (iconName == QLatin1String("x")) btn->setProperty("dismissCta", true);
     // labelIcon carries the browser's 6px gap to its label.
     if (!iconName.isEmpty()) btn->setIcon(labelIcon(iconName, modalCtaInk(), 15));
   }

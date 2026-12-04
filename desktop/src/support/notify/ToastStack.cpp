@@ -150,6 +150,7 @@ namespace stencil::gui {
     toast->setGraphicsEffect(fx);
     toast->show();
     toast->raise();
+    if (dress.neon) new ToastNeonLight(toast, fx);
     stack.push_back(toast);
     reflow();
     enter(toast, fx);

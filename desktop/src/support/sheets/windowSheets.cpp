@@ -2,6 +2,7 @@
 #include "../aqua/still.hpp"
 #include "../retrowave/tokens.hpp"
 #include "../skinPrefs.hpp"
+#include "../vice/inks.hpp"
 
 // The editor window's per-widget sheet text; the widgets wearing each live under src/app/ and src/canvas/.
 
@@ -22,6 +23,10 @@ namespace stencil::support {
     return QString("font-size:%1pt;font-weight:700;").arg(pt);
   }
 
+  QString viceSectionLabelSheet(double pt) {
+    return QString("font-size:%1pt;font-weight:900;font-family:%2;text-transform:lowercase;").arg(pt).arg(QLatin1String(VC_HEAD_FONT));
+  }
+
   QString logoButtonSheet() {
     return QString("QToolButton{border:none;background:transparent;padding:2px;}");
   }
@@ -29,8 +34,6 @@ namespace stencil::support {
   QString formulaErrorSheet() { return QString("color:#d9534f;"); }
 
   QString compareLabelSheet() { return QString("padding-right: 2px;"); }
-
-  QString coordStatusSheet() { return QString("font-family: monospace;"); }
 
   QString multiSelectLabelSheet() { return QString("color: palette(highlight); font-weight: 600;"); }
 
@@ -83,17 +86,5 @@ namespace stencil::support {
   }
 
   QString faceLeftPadSheet(int px) { return QStringLiteral("QToolButton{padding-left:%1px;}").arg(px); }
-
-  QString canvasTooltipSheet() {
-    if (isRetrowave()) {   // windows.css .tooltip: a panel framed in a neon tube (painted, retrowave/frames.cpp), ink words
-      const RetrowaveTokens& t = retrowaveTokensNow();
-      return QStringLiteral("#canvasTooltip { background:%1; color:%2; border:2px solid transparent; border-radius:10px; }"
-                            " #canvasTooltip QLabel { color:%2; padding:4px 8px; background: transparent; }").arg(t.panel.name(), t.ink.name());
-    }
-    return QString(
-        "#canvasTooltip { background:#222; color:#eee; border:1px solid #555;"
-        " border-radius:4px; }"
-        " #canvasTooltip QLabel { color:#eee; padding:4px 8px; }");
-  }
 
 }  // namespace stencil::support

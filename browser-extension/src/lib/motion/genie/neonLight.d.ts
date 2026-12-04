@@ -12,6 +12,8 @@ export { hash } from './noise.js';
 /** 1, or `low` on the steps (`rate` per play) whose noise falls under `odds`. */
 export declare const stutter: (t: number, rate: number, odds: number, low: number) => number;
 export declare const rgba: (rgb: Rgb, a: number) => string;
+/** Any CSS colour (oklch included) as [r, g, b], read off a 1-px canvas; the rgb() numbers without one. */
+export declare const rgbOf: (css: string) => Rgb;
 /** The context's current path stroked once per [width, alpha, colour?] layer, widths scaled by `width` and NEON_THIN. */
 export declare function strokeLayers(ctx: CanvasRenderingContext2D, color: Rgb, alpha: number,
                                      layers: readonly ([number, number] | [number, number, Rgb])[], width?: number): void;

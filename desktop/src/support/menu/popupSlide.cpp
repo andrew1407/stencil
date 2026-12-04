@@ -31,7 +31,9 @@ namespace stencil::support {
     // refuses, showing nothing, without a picture or a box.
     bool pourPicture(QWidget* host, QWidget& widget, const QRect& at, const QRect& home, bool opening,
                      std::function<void()> done = {}, int ms = POPUP_GENIE_MS) {
-      return genie::fly(host, widget.grab(), at, home, opening, /*asWindow=*/true, std::move(done), ms);
+      const QRect box = widget.property(PAINTED_BOX_PROPERTY).toRect();
+      return genie::fly(host, box.isValid() ? widget.grab(box) : widget.grab(), pourFrame(box, at), home, opening,
+                        /*asWindow=*/true, std::move(done), ms);
     }
 
     // One per popup, kept across its shows: a re-show stops the run still going.

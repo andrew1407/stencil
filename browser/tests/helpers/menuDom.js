@@ -6,6 +6,7 @@ const matches = (el, sel) => {
   const nots = [];
   const c = sel.trim().replace(/:not\(([^()]*)\)/g, (_, inner) => { nots.push(inner); return ''; });
   if (nots.some((n) => matches(el, n))) return false;
+  if (c === '*') return true;
   const m = /^([a-z][\w-]*)?(#[\w-]+)?((?:\.[\w-]+)*)((?:\[[\w-]+(?:="[^"]*")?\])*)$/.exec(c);
   if (!m) throw new Error(`menuDom: unsupported selector "${sel}"`);
   const [, tag, id, cls, attrs] = m;

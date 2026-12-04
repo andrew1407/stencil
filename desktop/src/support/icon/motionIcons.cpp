@@ -2,6 +2,8 @@
 #include "motionIconPainters.hpp"
 #include "motionPrefs.hpp"
 #include "skin/SkinLookStrategy.hpp"
+#include "skinPrefs.hpp"
+#include "vice/inks.hpp"
 
 namespace stencil::support {
 
@@ -62,6 +64,11 @@ namespace stencil::support {
     return motionIconFrame(mode, colour, 1e9, px, dpr);
   }
 
+  QColor glyphInk(const QWidget* w) {
+    if (isVice() && w && w->isEnabled()) return viceTokensNow().pink;
+    return w ? w->palette().color(QPalette::Text) : QApplication::palette().color(QPalette::Text);
+  }
+
   const GlyphSet& motionGlyphs() {
     static const GlyphSet set{motionIconFrame, motionIconMs, MOTION_ICON_HOVER_MS};
     return set;
@@ -89,7 +96,7 @@ namespace stencil::support {
     opt.decorationSize = QSize(glyphs.rowPx, glyphs.rowPx);
     const double dpr = p->device() ? p->device()->devicePixelRatio() : 1.0;
     // Always the row's TEXT colour: HighlightedText's white vanished on the light theme's accent wash.
-    opt.icon = glyphs.frame(mode, opt.palette.color(QPalette::Text), ms, glyphs.rowPx, dpr);
+    opt.icon = glyphs.frame(mode, isVice() ? glyphInk(view) : opt.palette.color(QPalette::Text), ms, glyphs.rowPx, dpr);
     opt.features |= QStyleOptionViewItem::HasDecoration;
     const QWidget* w = opt.widget;
     QStyle* style = w ? w->style() : QApplication::style();
@@ -130,7 +137,7 @@ namespace stencil::support {
   // A QIcon bakes its pixels, so a theme flip left these in the OLD ink; the popup rows
   // are painted live by MotionIconDelegate.
   void MotionIconFace::reink() {
-    const QColor ink = combo->palette().color(QPalette::Text);
+    const QColor ink = glyphInk(combo);
     if (ink == inked) return;   // …and only when it really moved: setItemIcon repaints
     inked = ink;
     const double dpr = combo->devicePixelRatioF();
@@ -141,7 +148,7 @@ namespace stencil::support {
   bool MotionIconFace::eventFilter(QObject* watched, QEvent* e) {
     if (watched == combo) {
       if (e->type() == QEvent::Enter) play();
-      else if (e->type() == QEvent::PaletteChange || e->type() == QEvent::StyleChange) reink();
+      else if (e->type() == QEvent::PaletteChange || e->type() == QEvent::StyleChange || e->type() == QEvent::EnabledChange) reink();
     }
     return QObject::eventFilter(watched, e);
   }
@@ -153,7 +160,7 @@ namespace stencil::support {
     const double ms = support::motionElapsed(clock.elapsed(), scale);
     const bool done = ms >= glyphs.ms(mode);
     const double dpr = combo->devicePixelRatioF();
-    combo->setItemIcon(row, glyphs.frame(mode, combo->palette().color(QPalette::Text), done ? 1e9 : ms, px, dpr));
+    combo->setItemIcon(row, glyphs.frame(mode, glyphInk(combo), done ? 1e9 : ms, px, dpr));
     if (done) tick.stop();
   }
 

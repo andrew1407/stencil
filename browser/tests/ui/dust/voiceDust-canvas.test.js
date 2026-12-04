@@ -3,7 +3,8 @@
 // motes, the palette, the punch-out and the layer. The maths is pinned in voiceDust.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { dustPalette, ringRadius, RING_SPOKES, RING_SPIN_MS, DUST_MARGIN, attachVoiceDust } from '../../../js/ui/dust/voiceDust.js';
+import { ringRadius, RING_SPOKES, RING_SPIN_MS, DUST_MARGIN, attachVoiceDust } from '../../../js/ui/dust/voiceDust.js';
+import { dustPalette } from '../../../js/ui/dust/voicePalette.js';
 import { installDom, createStubElement } from '../../helpers/dom.js';
 import { recordingCtx, argsOf, indexOf } from '../../helpers/recordingCtx.js';
 import { setMotionOverride } from '../../../js/ui/motion/motionPrefs.js';
@@ -106,9 +107,9 @@ test('every mic face attaches the dust off its listening class; the level is --v
   };
   assert.ok(Math.abs(radius('0') - ringRadius(40, 32, 0)) < 1e-9 && Math.abs(radius('1') - ringRadius(40, 32, 1)) < 1e-9,
     'the ring reads --voice-level');
-  for (const [why, gate] of [['reduced motion', { reduced: true }], ['a mode without particles', {}]]) {
+  for (const [why, gate] of [['reduced motion', { reduced: true }], ['a mode without a voice visual', {}]]) {
     const p = dustPage(gate);
-    if (!gate.reduced) setMotionOverride({ mode: 'slide' });
+    if (!gate.reduced) setMotionOverride({ mode: 'none' });
     try {
       const mic = p.tile(rich('button'));
       attachOn(mic);
@@ -148,4 +149,21 @@ test('the ring is painted from the centre, behind the icon, in the theme\'s ligh
 
 test('the canvas takes the layer above its wearer\'s tallest ancestor', () => {
   assert.equal(paintedFrame({ parentZ: '120' }).style.zIndex, '121', 'the canvas takes that layer');
+});
+
+// The palette already holds the accent's numbers and the ring's clear stop: a frame resolves neither again.
+test('the orb takes the accent\'s triple from the palette (no pixel read back), and the ring its clear stop', () => {
+  const p = dustPage();
+  setMotionOverride({ mode: 'slide' });
+  try {
+    const mic = p.tile(rich('button'));
+    attachOn(mic);
+    p.flip(mic, 1000);
+    const strokes = p.canvases[0].calls.filter(([k]) => k === 'set:strokeStyle').map(([, v]) => v);
+    assert.match(strokes[0], /^rgba\(124,58,237,/, 'the orb\'s first loop in the accent');
+    assert.equal(p.canvases.length, 1, 'no probe canvas was made to read it');
+    assert.equal(p.canvases.flatMap((c) => c.calls).filter(([k]) => k === 'getImageData').length, 0);
+  } finally { setMotionOverride(null); p.doc.restore(); }
+  const ring = paintedFrame().calls.find(([k]) => k === 'set:strokeStyle')[1].stops;
+  assert.deepEqual(ring[1], [1, 'rgba(176, 137, 244, 0)']);
 });

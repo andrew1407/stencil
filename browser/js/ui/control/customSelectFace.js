@@ -3,10 +3,43 @@
 import { icon } from '../icons.js';
 import { escapeHtml } from '../base.js';
 import { pinWidestFace } from '../motion/control/fx.js';
+import { EVENTS, subscribe } from '../../eventBus/appBus.js';
 
 // The box floors at the WIDEST option's width so a row of selects doesn't reshuffle — a FLOOR,
 // not a pin. Capped, so one long server URL can't overrun its row.
 const MAX_FIT_PX = 240;
+
+// Faces enhanced inside a window not yet shown, fitted as a window opens: its flight photographs it in that turn,
+// before a ResizeObserver reports (user report: the Projects filters jumped wide as the window landed).
+const unfitted = new Set();
+let watching = false;
+const fitOnWindowOpen = (fit) => {
+  unfitted.add(fit);
+  if (watching || typeof document === 'undefined') return;
+  watching = true;
+  subscribe(EVENTS.windowOpened, () => { for (const f of [...unfitted]) f(); }, { target: document });
+};
+
+// A skin swaps the face's font (vice's heavy lowercase is wider), so every live face measures again when <html>'s
+// skin stamp changes (user report: crop and place landscape sized the box differently under vice).
+const SKIN_STAMP = 'data-skin';
+const refits = new WeakMap();            // wrap → its refit; a removed wrap takes its entry with it
+let skinWatch = null;
+const refitOnSkin = (wrap, refit) => {
+  refits.set(wrap, refit);
+  if (skinWatch || typeof MutationObserver !== 'function' || typeof document === 'undefined') return;
+  skinWatch = new MutationObserver(() => {
+    for (const w of document.querySelectorAll('.cs-dd')) refits.get(w)?.();
+  });
+  skinWatch.observe(document.documentElement, { attributes: true, attributeFilter: [SKIN_STAMP] });
+};
+
+// Whether `options` still read as the `labels` the box was sized to.
+const sameLabels = (labels, options) => {
+  if (labels?.length !== options.length) return false;
+  for (let i = 0; i < labels.length; i++) if (labels[i] !== options[i].textContent) return false;
+  return true;
+};
 
 export function buildSelectFace(selectEl) {
   const wrap = document.createElement('span');
@@ -43,26 +76,35 @@ export function buildSelectFace(selectEl) {
   const cur = trigger.querySelector('.cs-cur');
   const curIcon = trigger.querySelector('.cs-cur-icon');
 
-  let fittedCount = -1;
+  // Keyed on the labels, not their count: a relabel (the page sizes in another unit) widens the box too.
+  let fitted = null;
   let unlaid = null;
   const fitToWidestOption = () => {
-    if (fittedCount === selectEl.options.length || !selectEl.options.length) return;
-    const faces = [...selectEl.options].map((o) => escapeHtml(o.textContent));
+    if (wrap.isConnected === false) unfitted.delete(fitToWidestOption);
+    const { options } = selectEl;
+    if (!options.length || sameLabels(fitted, options)) return;
+    const labels = Array.from(options, (o) => o.textContent);
+    // Every label at once, a line each: the face is as wide as its widest line, one layout for the lot.
+    const faces = [labels.map(escapeHtml).join('<br>')];
     // Only a measurement that MEANT something counts as done: a select enhanced inside a
     // window that is still display:none measures zero, and must fit again once it is up.
     if (pinWidestFace(cur, faces, { force: true, prop: 'minWidth', max: MAX_FIT_PX }) > 0) {
-      fittedCount = selectEl.options.length;
+      fitted = labels;
+      unfitted.delete(fitToWidestOption);
       unlaid?.disconnect();
       unlaid = null;
       return;
     }
     // …on its first layout, before that frame paints: waiting for a sync, the box opened at its
     // value's width and jumped wide on the first open of its list (user report).
+    if (wrap.isConnected !== false) fitOnWindowOpen(fitToWidestOption);
     if (!unlaid && typeof ResizeObserver === 'function') {
       unlaid = new ResizeObserver(fitToWidestOption);
       unlaid.observe(wrap);
     }
   };
+
+  refitOnSkin(wrap, () => { fitted = null; fitToWidestOption(); });
 
   return { wrap, trigger, menu, cur, curIcon, syncDisabled, fitToWidestOption };
 }

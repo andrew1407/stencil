@@ -12,10 +12,11 @@
 
 namespace stencil::support {
 
-  enum class StageEffect { NEON, SUN, FIRE, WATER, DUST, SHRINK, GROW, FOLLOW, ESCAPE, PINK, FLY, WEBCORE, AQUA, RETROWAVE };
+  enum class StageEffect { NEON, SUN, FIRE, WATER, DUST, SHRINK, GROW, FOLLOW, ESCAPE, PINK, FLY, WEBCORE, AQUA, RETROWAVE, VICE };
   // A skin show stamps a session look on the window instead of opening a stage.
   inline bool isSkinEffect(StageEffect e) {
-    return e == StageEffect::WEBCORE || e == StageEffect::AQUA || e == StageEffect::RETROWAVE;
+    return e == StageEffect::WEBCORE || e == StageEffect::AQUA || e == StageEffect::RETROWAVE ||
+           e == StageEffect::VICE;
   }
 
   struct StageShow {

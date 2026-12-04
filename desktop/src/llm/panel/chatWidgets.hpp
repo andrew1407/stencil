@@ -54,6 +54,7 @@ namespace stencil::gui {
 
    protected:
     void paintEvent(QPaintEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;   // follows its card's every move and resize
 
    private:
     QColor fill, border;
