@@ -1,0 +1,187 @@
+/* Destiny's controls as skill slots in the main colour: every button and selector a square slot with the accent
+   pooled in its middle, a dark rim round it, its glyph a silver emblem (js/ui/destiny/icons.js) and its words in condensed
+   ivory type. Under the pointer the slot burns hotter in a pale rule; chosen, it burns brightest in the pale frame
+   a selected slot wears, with a glow round it. A dead control is an unlit dark slot. Words keep their own case. */
+:root[data-skin="destiny"] :is(button, .btn-icon, .btn-icon-text, .zoom-controls button, .name-edit-btn,
+.idle-create-btn, .pill-toggle, select, .accent-dd-trigger, .coord-tab):not(:where(.vs-color, .oi-color, .accent-swatch,
+#blank-color-btn, .app-modal-close, #settings-close, .oi-tab, .pair-fold, .project-menu-item,
+.chat-row-menu-item, .chat-more-item, .zoom-menu-item, .kw-chip-x)) {
+    background: var(--ds-slot-fill) !important;   /* over the toolbar's sheen (animations/controls.css), which outranks it */
+    color: var(--ds-slot-ink);
+    border: 1px solid color-mix(in oklch, var(--ds-lit) 70%, var(--ds-black)) !important;
+    border-radius: 1px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.6);
+    font-family: var(--ds-head);
+    letter-spacing: 0.03em;
+    text-shadow: var(--ds-slot-drop);
+}
+:root[data-skin="destiny"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle,
+#toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(.active):not(:disabled) {
+    background: var(--ds-slot-fill) !important;
+    border: 1px solid color-mix(in oklch, var(--ds-lit) 70%, var(--ds-black)) !important;
+    border-radius: 1px;
+    color: var(--ds-slot-ink) !important;
+}
+:root[data-skin="destiny"] :is(select, .accent-dd-trigger):not(:disabled) { color: var(--ds-slot-ink); }
+:root[data-skin="destiny"] :is(button, select, .btn-icon, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab,
+.accent-dd-trigger):hover:not(:disabled):not(.active, .on, [aria-selected="true"]):not(:where(.pair-fold, .project-menu-item,
+.chat-row-menu-item, .chat-more-item, .zoom-menu-item, .vs-color, .oi-color, .accent-swatch, #blank-color-btn,
+.app-modal-close, #settings-close, .kw-chip-x, .oi-tab)),
+:root[data-skin="destiny"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle,
+#toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(:disabled):not(.active):hover {
+    background: var(--ds-slot-hot) !important;
+    border-color: var(--ds-rule-hi) !important;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 8px color-mix(in srgb, var(--ds-glow) 30%, transparent) !important;
+    color: #ffffff !important;
+}
+/* A slot sized to its widest face (Album / Portrait) holds the face it shows in its middle. */
+:root[data-skin="destiny"] :is(#crop-orientation, #open-image-crop-orientation) { justify-content: center; }
+/* A slot lights under the pointer but never lifts: the base 1px rise (animations/controls.css) read as a jump. */
+:root[data-skin="destiny"] button:hover:not(:disabled) { transform: none; }
+/* Chosen: the slot burning in the pale frame, the glow round it. */
+:root[data-skin="destiny"] :is(button.active, #draw-toggle.active, #chat-btn.active, #incognito-toggle.active, #voice-chat-btn.active,
+.pill-toggle.on, .coord-tab.active, .coord-tab[aria-selected="true"], .chat-hbtn.chat-dock-btn-active) {
+    background: var(--ds-slot-burn) !important;
+    color: #ffffff !important;
+    border: 1px solid var(--ds-frame) !important;
+    border-radius: 1px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--ds-black), 0 0 12px color-mix(in srgb, var(--ds-glow) 55%, transparent) !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+/* A call to act burns as a chosen slot does, its words heavier. */
+:root[data-skin="destiny"] :is(button.primary, button[type="submit"]):not(:disabled) {
+    background: var(--ds-slot-burn) !important;
+    color: #ffffff !important;
+    border: 1px solid var(--ds-frame) !important;
+    font-weight: 700;
+}
+:root[data-skin="destiny"] :is(button.primary, button[type="submit"]):hover:not(:disabled) { filter: brightness(1.12); }
+:root[data-skin="destiny"] :is(button.danger, #confirm-modal-confirm.danger):not(:disabled) {
+    background: radial-gradient(circle at 50% 42%, #c23a30 0%, #8f2420 58%, #4a100e 100%) !important;
+    border-color: #d0574c !important;
+    color: var(--ds-slot-ink) !important;
+}
+:root[data-skin="destiny"] :is(button, select, input, textarea, .btn-icon):disabled {
+    background: var(--ds-tile-2) !important;
+    color: var(--ds-dim) !important;
+    border-color: color-mix(in oklch, var(--ds-rule) 45%, var(--ds-black)) !important;
+    box-shadow: none !important;
+    text-shadow: none;
+    opacity: 1 !important;
+}
+/* An unlit slot's emblem is pewter, not silver. */
+:root[data-skin="destiny"] :is(button, .btn-icon, select):disabled .ic { --ds-g1: #8d9189; --ds-g2: #6f736b; --ds-g3: #50544d; }
+:root[data-skin="destiny"] #draw-toggle:not(:disabled):not(.active) { background: var(--ds-slot-fill) !important; color: var(--ds-slot-ink); }
+:root[data-skin="destiny"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle,
+:root[data-skin="destiny"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle:hover { background: var(--ds-tile-2) !important; box-shadow: none; }
+
+:root[data-skin="destiny"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea) {
+    background: var(--ds-well);
+    border: 1px solid var(--ds-rule);
+    border-radius: 0;
+    color: var(--ds-ink);
+    font-family: var(--ds-head);
+}
+:root[data-skin="destiny"] :is(input, textarea)::placeholder { color: var(--ds-dim); }
+:root[data-skin="destiny"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+textarea):focus, :root[data-skin="destiny"] :is(.script-editor-wrap, #chat-input-wrap):focus-within {
+    outline: none;
+    border-color: var(--ds-glow);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ds-glow) 30%, transparent);
+}
+:root[data-skin="destiny"] #project-name-input:is(:read-only, :disabled) { background: transparent; border-color: transparent; }
+:root[data-skin="destiny"] input[type="radio"] { accent-color: var(--ds-lit); }
+/* A slider is a settings bar: a dark sunk track and a short pale bar for a thumb. */
+:root[data-skin="destiny"] input[type="range"] { appearance: none; height: 8px; background: transparent; cursor: pointer; }
+:root[data-skin="destiny"] input[type="range"]::-webkit-slider-runnable-track {
+    height: 8px; background: var(--ds-well); border: 1px solid var(--ds-track-rule); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+:root[data-skin="destiny"] input[type="range"]::-webkit-slider-thumb {
+    appearance: none; width: 26px; height: 6px; margin-top: 0; border: 0; border-radius: 1px;
+    background: linear-gradient(180deg, #f1f0ea, #bdbdb6); box-shadow: 0 0 4px rgba(0, 0, 0, 0.7);
+}
+:root[data-skin="destiny"] input[type="range"]:hover::-webkit-slider-thumb { box-shadow: 0 0 8px color-mix(in srgb, var(--ds-glow) 60%, transparent); }
+:root[data-skin="destiny"] input[type="range"]::-moz-range-track { height: 6px; background: var(--ds-well); border: 1px solid var(--ds-track-rule); }
+:root[data-skin="destiny"] input[type="range"]::-moz-range-thumb { width: 26px; height: 6px; border: 0; border-radius: 1px; background: #e4e3dc; }
+/* A checkbox is a small slot: dark and ruled; ticked, lit in the accent with an ivory tick. */
+:root[data-skin="destiny"] input[type="checkbox"] {
+    appearance: none; width: 15px; height: 15px; margin: 0 5px 0 0; flex: none; vertical-align: -3px;
+    border: 1px solid var(--ds-rule-hi); border-radius: 0; background: var(--ds-well) no-repeat center / 15px 15px;
+    transition: none; cursor: pointer;
+}
+:root[data-skin="destiny"] input[type="checkbox"]:checked {
+    border-color: var(--ds-glow);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f2f0e6' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E"), var(--ds-slot-fill);
+    background-size: 15px 15px, auto;
+}
+:root[data-skin="destiny"] :is(input[type="checkbox"]:hover:not(:disabled), label:hover > input[type="checkbox"]:not(:disabled)) {
+    box-shadow: 0 0 6px color-mix(in srgb, var(--ds-glow) 50%, transparent);
+}
+:root[data-skin="destiny"] input[type="checkbox"]:disabled { opacity: 0.45; cursor: default; }
+:root[data-skin="destiny"] input[type="color"] { border: 1px solid var(--ds-rule-hi); border-radius: 0; }
+:root[data-skin="destiny"] :focus-visible { outline: 1px solid var(--ds-frame); outline-offset: 2px; }
+
+/* Rows: a project or a server a dark strip in the rule; hovered, the accent's bar fading right; chosen, the same bar in
+   the pale frame a selected settings row wears; the project open here, a glowing rule at its left. */
+:root[data-skin="destiny"] :is(.project-row, .connect-row) { border: 1px solid var(--ds-rule); border-radius: 0; background: var(--ds-strip); }
+:root[data-skin="destiny"] :is(.lines-row, .project-row, .connect-row, .coordinates-table tbody tr):hover:not(.lines-row-selected,
+.project-selected, .connect-selected, .row-focused) { background: var(--ds-bar) !important; }
+:root[data-skin="destiny"] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected,
+.project-row.project-selected, .connect-row.connect-selected) {
+    background: var(--ds-bar) !important;
+    outline: 1px solid var(--ds-frame);
+    outline-offset: -1px;
+}
+:root[data-skin="destiny"] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected,
+.project-row.project-selected, .connect-row.connect-selected) :is(td, th, span, small, b, strong, div) { color: var(--ds-bar-ink); }
+:root[data-skin="destiny"] .project-row.project-active { box-shadow: inset 3px 0 0 var(--ds-glow); }
+/* A row's thumbnail keeps a pale rule: the accent's own would vanish into the hovered row's bar. */
+:root[data-skin="destiny"] .project-thumb { border: 1px solid var(--ds-rule-hi); border-radius: 0; background: var(--ds-well); }
+:root[data-skin="destiny"] :is(.project-row:hover, .project-row.project-selected) .project-thumb { border-color: var(--ds-frame); }
+/* A thumbnail without a picture shows its emblem half again as large: at 24 it was a speck in the 56 px tile. */
+:root[data-skin="destiny"] .project-thumb-placeholder > svg { width: 36px; height: 36px; }
+
+/* Tabs: silver words on the panel; chosen, white over the accent's fading rule. */
+:root[data-skin="destiny"] .oi-tabs { border-bottom-color: var(--ds-rule); }
+:root[data-skin="destiny"] .oi-tab {
+    background: transparent; border: 0; color: var(--ds-muted); box-shadow: none; border-radius: 0;
+    font-family: var(--ds-head); letter-spacing: 0.04em;
+}
+:root[data-skin="destiny"] .oi-tab:hover:not(:disabled) { color: var(--ds-ink); }
+:root[data-skin="destiny"] .oi-tab.is-active { color: var(--ds-bar-ink); background: linear-gradient(0deg, color-mix(in srgb, var(--ds-slot) 70%, transparent), transparent); box-shadow: inset 0 -2px 0 var(--ds-glow); }
+:root[data-skin="destiny"] .oi-tab .ic { color: currentColor; }
+:root[data-skin="destiny"] .oi-tab:disabled { color: var(--disabled-text); }
+
+:root[data-skin="destiny"] .kw-chips { background: var(--ds-well); border: 1px solid var(--ds-rule); border-radius: 0; box-shadow: none; }
+:root[data-skin="destiny"] .kw-chip {
+    background: var(--ds-slot-fill); border: 1px solid var(--ds-rule); border-radius: 0;
+    color: var(--ds-slot-ink); font-family: var(--ds-head); letter-spacing: 0.03em;
+}
+:root[data-skin="destiny"] .kw-chip-x { background: transparent; border: 0; color: var(--ds-muted); }
+:root[data-skin="destiny"] .kw-chip-x:hover { background: var(--danger); color: var(--ds-slot-ink); }
+/* A drag's targets ring in the glow round the tile. */
+:root[data-skin="destiny"] .icon-drop-target {
+    --drop-glow: 0 0 0 1px var(--ds-glow), 0 0 10px color-mix(in srgb, var(--ds-glow) 45%, transparent);
+    box-shadow: var(--drop-glow) !important;
+}
+:root[data-skin="destiny"] .icon-drop-target-over { --drop-glow: 0 0 0 2px var(--ds-glow), 0 0 18px var(--ds-glow); }
+:root[data-skin="destiny"] .ic { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7)); }
+/* The emblems are filled shapes: the line-art's draw-on dashes would cut their outlines. */
+:root[data-skin="destiny"] .ds-rune * { stroke-dasharray: none !important; stroke-dashoffset: 0 !important; }
+/* A filled emblem has no stroke to draw: pairing's two arrows instead swing on round the ring, the top one first, as
+   both nodes swell, the exchange going both ways. */
+:root[data-skin="destiny"] .ic-peers .ic-arrow { --ic-play: ds-peer-swing; transform-origin: 12px 12px; }
+@keyframes ds-peer-swing { 0%, 100% { transform: rotate(0deg); } 45% { transform: rotate(24deg); } }
+/* Every hook the line-art draws with a dash is forged instead: the part wiped into view along its run (undo from its
+   far end towards its head, redo the other way), on the line-art's own timing; the eraser's rule rubbed out and back. */
+:root[data-skin="destiny"] :is(.ic-plus .ic-stroke, .ic-plus-circle .ic-stroke, .ic-redo .ic-shaft, .ic-check .ic-tick,
+.ic-x .ic-stroke, .ic-rect .ic-box, .ic-line .ic-stroke, .ic-compare .ic-box, .ic-compare .ic-stroke, .ic-file-text .ic-textline,
+.ic-message .ic-outline, .ic-function .ic-curve, .ic-function .ic-bar, .ic-image .ic-ridge, .ic-description .ic-text,
+.draw-mode-icon .ic-stroke, .draw-mode-icon .ic-box) { --ic-play: ds-forge; }
+:root[data-skin="destiny"] .ic-undo .ic-shaft { --ic-play: ds-forge-back; }
+:root[data-skin="destiny"] :is(.ic-undo, .ic-redo) .ic-head { --ic-play: ds-forge-pop; transform-box: fill-box; transform-origin: center; }
+:root[data-skin="destiny"] .ic-eraser .ic-baseline { --ic-play: ds-rub; }
+@keyframes ds-forge      { from { clip-path: inset(-20% 100% -20% -20%); } to { clip-path: inset(-20% -20% -20% -20%); } }
+@keyframes ds-forge-back { from { clip-path: inset(-20% -20% -20% 100%); } to { clip-path: inset(-20% -20% -20% -20%); } }
+@keyframes ds-forge-pop  { 0% { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes ds-rub        { 0%, 100% { clip-path: inset(-20% -20% -20% -20%); } 50% { clip-path: inset(-20% -20% -20% 100%); } }

@@ -16,13 +16,13 @@ const ROAMING = new Set(['follow', 'escape', 'fly']);
 
 export const effectOf = (name) => SHOWS[name]?.effect ?? null;
 // The effects that stamp a session skin on the page rather than open a stage; one at a time.
-export const SKINS = new Set(['webcore', 'aqua', 'retrowave', 'vice']);
+export const SKINS = new Set(['webcore', 'aqua', 'retrowave', 'vice', 'destiny']);
 export const isSkin = (name) => SKINS.has(effectOf(name));
 
 // A custom accent picks by its hex ('*' = every other one); a preset by its row, and a row with a
 // `motion` opens only under that mode (grey: dustySpot moving, webcore still), a row with a
 // `theme` only on that face ('light' | 'dark'; blue sliding on light: the aqua skin), a row with a
-// `drawing` only under that line drawing (violet, Neon, Neon-drawn, dark: the retrowave skin; pink: vice). null = nothing.
+// `drawing` only under that line drawing (violet, Neon, Neon-drawn, dark: the retrowave skin; pink: vice; crimson, Fire, Particles-drawn: destiny). null = nothing.
 export const resolveShow = (accentKey, customHex, motionMode, theme = null, drawing = null) => {
   const hex = typeof customHex === 'string' ? customHex.trim().toLowerCase() : '';
   if (hex) {

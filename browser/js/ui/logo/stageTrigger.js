@@ -5,6 +5,7 @@ import { webcoreSkin } from '../webcore/toggle.js';
 import { aquaSkin } from '../aqua/toggle.js';
 import { retrowaveSkin } from '../retrowave/toggle.js';
 import { viceSkin } from '../vice/toggle.js';
+import { destinySkin } from '../destiny/toggle.js';
 import { storedSkin } from '../skin/stored.js';
 import { closeOpenModal } from '../modal/registry.js';
 import { PRESS_SLOP_PX } from '../tip/popover.js';
@@ -36,7 +37,7 @@ export const pinkVibe = async (app) => {
 
 // The session skins by effect (each session's own name, logoStage.json SKINS), one at a time: turning one on first
 // turns the other off through its own path, under the one flood the new skin brings.
-export const SKIN_SESSIONS = Object.freeze(Object.fromEntries([webcoreSkin, aquaSkin, retrowaveSkin, viceSkin].map((s) => [s.name, s])));
+export const SKIN_SESSIONS = Object.freeze(Object.fromEntries([webcoreSkin, aquaSkin, retrowaveSkin, viceSkin, destinySkin].map((s) => [s.name, s])));
 const toggleSkin = async (effect, app, { scene = true, toast = true } = {}) => {
   const skin = SKIN_SESSIONS[effect];
   const worn = skin.active() ? [] : Object.values(SKIN_SESSIONS).filter((o) => o !== skin && o.active());

@@ -1,0 +1,123 @@
+/* Destiny's windows: a panel sunk in the accent over the ground's smoke, in its rule with pale corner ticks; its title big
+   condensed ivory words over the accent's bar fading right, as a skill branch's heading. Menus are the same panel, their
+   row under the pointer the fading bar; a tooltip or a toast a darker box in a pale rule. How a window arrives stays
+   the motion mode's own. */
+:root[data-skin="destiny"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) {
+    border: 1px solid var(--ds-rule-hi) !important;
+    border-radius: 0;
+    background: var(--ds-ticks), linear-gradient(var(--ds-sheet), var(--ds-sheet)), var(--ds-smoke), var(--ds-ground);
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat, no-repeat;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 0 4px var(--ds-sheet),
+        inset 0 0 0 5px color-mix(in srgb, var(--ds-rule) 70%, transparent), var(--shadow) !important;
+    color: var(--ds-ink);
+}
+:root[data-skin="destiny"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) :is(label, .settings-label) {
+    color: var(--ds-muted);
+    font-family: var(--ds-head);
+    letter-spacing: 0.02em;
+}
+:root[data-skin="destiny"] :is(.settings-header, .chat-header) {
+    border-bottom: 1px solid transparent;
+    border-image: linear-gradient(90deg, var(--ds-lit), color-mix(in srgb, var(--ds-lit) 30%, transparent) 60%, transparent) 1;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--ds-lit) 75%, transparent), color-mix(in srgb, var(--ds-slot) 40%, transparent) 55%, transparent 85%);
+}
+:root[data-skin="destiny"] :is(.settings-header h2, .chat-title, .chat-title-text) {
+    color: var(--ds-ink);
+    font-family: var(--ds-head);
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+:root[data-skin="destiny"] :is(.app-modal-close, #settings-close, #chat-close) { cursor: pointer; color: var(--ds-muted); border-radius: 0; }
+:root[data-skin="destiny"] :is(.app-modal-close, #settings-close, #chat-close):hover {
+    background: transparent !important;
+    color: var(--ds-bar-ink) !important;
+    box-shadow: inset 0 0 0 1px var(--ds-rule-hi);
+}
+:root[data-skin="destiny"] :is(.app-modal-close, #settings-close, #chat-close):hover .ic { color: var(--ds-bar-ink); }
+/* A settings row is a strip of the panel; the one under the pointer wears the pale frame. */
+:root[data-skin="destiny"] :is(#settings-modal, .app-modal) .vs-row { border-bottom: 1px solid rgba(53, 57, 52, 0.55); }
+/* A picker's value stays on one line: its options are phrases. */
+:root[data-skin="destiny"] :is(select, .accent-dd-trigger, .accent-dd-opt, option) { white-space: nowrap; }
+:root[data-skin="destiny"] :is(.accent-swatch, .vs-color, #vs-reset, #reset-all-hotkeys) { border-radius: 0 !important; }
+:root[data-skin="destiny"] :is(#settings-modal, .app-modal) .vs-row:hover { box-shadow: inset 0 0 0 1px var(--ds-rule-hi); background: rgba(255, 255, 255, 0.02); }
+
+/* Every menu, list and pop-up: the dark panel in a pale rule, condensed type; the row under the pointer the bar. */
+:root[data-skin="destiny"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu,
+.chat-more-menu, .logo-accent-menu, .hints-popup, [role="listbox"], [role="menu"]) {
+    border: 1px solid var(--ds-rule-hi) !important;
+    border-radius: 0;
+    background: var(--ds-menu) !important;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.7), 0 10px 26px rgba(0, 0, 0, 0.8) !important;
+    color: var(--ds-ink);
+    font-family: var(--ds-head);
+    letter-spacing: 0.02em;
+}
+:root[data-skin="destiny"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu,
+.chat-more-menu, .logo-accent-menu, [role="listbox"], [role="menu"]) :is(*, .ic) { color: inherit; }
+:root[data-skin="destiny"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover,
+.accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover,
+.chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, [role="option"]:hover,
+[role="menuitem"]:hover) {
+    background: var(--ds-bar) !important;
+    color: var(--ds-bar-ink) !important;
+    border-radius: 0;
+}
+:root[data-skin="destiny"] [role="option"][aria-selected="true"] {
+    background: var(--ds-bar) !important;
+    color: var(--ds-bar-ink) !important;
+    box-shadow: inset 2px 0 0 var(--ds-glow);
+}
+:root[data-skin="destiny"] :is(.ctx-check, .ctx-checkbox-item input[type=checkbox]) { border: 1px solid var(--ds-rule-hi); background: var(--ds-well); border-radius: 0; }
+:root[data-skin="destiny"] :is(.ctx-check:not(:empty), .ctx-checkbox-item input[type=checkbox]:checked) {
+    background: var(--ds-slot-fill);
+    border-color: var(--ds-glow);
+}
+:root[data-skin="destiny"] .project-menu .project-menu-item.is-danger:hover {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--danger) 80%, transparent), transparent) !important;
+}
+:root[data-skin="destiny"] .accent-dd-search-row { background: var(--ds-menu); border-bottom: 1px solid var(--ds-rule); }
+
+/* A message: a darker box in a pale rule, its glyph in the glow. A secret's notice keeps its gold, the egg dark on it. */
+:root[data-skin="destiny"] :is(#app-tooltip, .tooltip, .notify-toast:not(.notify-shine), .chat-status-tip, .ctx-preview-tip) {
+    border: 1px solid var(--ds-rule-hi) !important;
+    border-radius: 0 !important;
+    background: var(--ds-note) !important;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 6px 18px rgba(0, 0, 0, 0.7) !important;
+    color: var(--ds-ink) !important;
+    font-family: var(--ds-head);
+    letter-spacing: 0.02em;
+}
+:root[data-skin="destiny"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) { box-shadow: inset 3px 0 0 var(--ds-glow), 0 6px 18px rgba(0, 0, 0, 0.7) !important; }
+:root[data-skin="destiny"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) .notify-icon { color: var(--ds-glow); }
+:root[data-skin="destiny"] .notify-toast.notify-fail .notify-icon { color: var(--danger); }
+:root[data-skin="destiny"] .app-modal-overlay:not(.modal-popover),
+:root[data-skin="destiny"] #chat-backdrop { background: var(--ds-scrim); }
+:root[data-skin="destiny"] .settings-footer { border-top: 1px solid var(--ds-rule); }
+:root[data-skin="destiny"] .about-scroll .info-list > .info-item:last-child { border-bottom: 1px solid var(--ds-rule); }
+/* A shortcut key: a small dark round seal in a pale rim, as a pad's button prompt, the key in ivory. */
+:root[data-skin="destiny"] .tip-key {
+    background: var(--ds-key) !important;
+    border: 1px solid var(--ds-rule-hi) !important;
+    border-radius: 3px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8) !important;
+    color: var(--ds-ink);
+    font-family: var(--ds-head);
+}
+:root[data-skin="destiny"] .tip-plus { color: var(--ds-muted); }
+
+/* The assistant: the user's message a dark tile, the assistant's the panel in the accent's rule at its left. */
+:root[data-skin="destiny"] .chat-msg { border-radius: 0; font-family: var(--ds-head); color: var(--ds-ink); }
+:root[data-skin="destiny"] .chat-msg-user { background: linear-gradient(180deg, var(--ds-tile), var(--ds-tile-2)); border: 1px solid var(--ds-rule); }
+:root[data-skin="destiny"] .chat-msg-assistant { background: var(--ds-strip); border: 1px solid var(--ds-rule); box-shadow: inset 2px 0 0 var(--ds-lit); }
+:root[data-skin="destiny"] .chat-msg.chat-msg-error { background: rgba(40, 10, 9, 0.9); border: 1px solid var(--danger); }
+:root[data-skin="destiny"] .chat-msg::before { display: none; }
+
+/* The console: the night's panel, ivory type, the prompt's caret in the glow. */
+:root[data-skin="destiny"] #console-overlay .console-modal { --console-caret-ink: var(--ds-glow); --console-caret-under: var(--ds-black); }
+:root[data-skin="destiny"] #console-overlay .console-body {
+    border: 1px solid var(--ds-rule-hi) !important;
+    border-radius: 0;
+    background: linear-gradient(var(--ds-sheet), var(--ds-sheet)), var(--ds-smoke), var(--ds-ground);
+}
+:root[data-skin="destiny"] #console-overlay .console-prompt-row { border-top: 1px solid var(--ds-rule); }

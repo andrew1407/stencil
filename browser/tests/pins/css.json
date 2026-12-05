@@ -344,6 +344,59 @@
    "@keyframes dropZonePulse|50%": {
     "transform": "scale(1.25)"
    },
+   "@keyframes ds-forge-back|from": {
+    "clip-path": "inset(-20% -20% -20% 100%)"
+   },
+   "@keyframes ds-forge-back|to": {
+    "clip-path": "inset(-20% -20% -20% -20%)"
+   },
+   "@keyframes ds-forge-pop|0%": {
+    "transform": "scale(0.3)",
+    "opacity": "0"
+   },
+   "@keyframes ds-forge-pop|100%": {
+    "transform": "scale(1)"
+   },
+   "@keyframes ds-forge-pop|70%": {
+    "transform": "scale(1.15)",
+    "opacity": "1"
+   },
+   "@keyframes ds-forge|from": {
+    "clip-path": "inset(-20% 100% -20% -20%)"
+   },
+   "@keyframes ds-forge|to": {
+    "clip-path": "inset(-20% -20% -20% -20%)"
+   },
+   "@keyframes ds-orb-breathe|0%, 100%": {
+    "filter": "drop-shadow(0 0 4px color-mix(in srgb, var(--ds-glow) 55%, transparent))"
+   },
+   "@keyframes ds-orb-breathe|50%": {
+    "filter": "drop-shadow(0 0 12px var(--ds-glow))"
+   },
+   "@keyframes ds-peer-swing|0%, 100%": {
+    "transform": "rotate(0deg)"
+   },
+   "@keyframes ds-peer-swing|45%": {
+    "transform": "rotate(24deg)"
+   },
+   "@keyframes ds-rub|0%, 100%": {
+    "clip-path": "inset(-20% -20% -20% -20%)"
+   },
+   "@keyframes ds-rub|50%": {
+    "clip-path": "inset(-20% -20% -20% 100%)"
+   },
+   "@keyframes ds-smoke-far|from": {
+    "transform": "translate3d(0, 0, 0)"
+   },
+   "@keyframes ds-smoke-far|to": {
+    "transform": "translate3d(760px, 0, 0)"
+   },
+   "@keyframes ds-smoke-near|from": {
+    "transform": "translate3d(0, 0, 0)"
+   },
+   "@keyframes ds-smoke-near|to": {
+    "transform": "translate3d(420px, 0, 0)"
+   },
    "@keyframes dustHostIn|0%": {
     "opacity": "0"
    },
@@ -2243,6 +2296,13 @@
    },
    "@media (prefers-reduced-motion: reduce)|:root[data-skin=\"aqua\"] :is(.app-modal, #settings-modal)": {
     "animation": "none !important"
+   },
+   "@media (prefers-reduced-motion: reduce)|:root[data-skin=\"destiny\"] .app-logo-wrap.logo-hover .app-logo": {
+    "animation": "none",
+    "filter": "drop-shadow(0 0 8px var(--ds-glow))"
+   },
+   "@media (prefers-reduced-motion: reduce)|:root[data-skin=\"destiny\"] body::after, :root[data-skin=\"destiny\"] body::before": {
+    "animation": "none"
    },
    "@media (prefers-reduced-motion: reduce)|:root[data-skin] #console-overlay .console-caret.is-blinking": {
     "animation": "none"
@@ -10799,6 +10859,751 @@
    "|:root[data-skin=\"aqua\"][data-theme=\"dark\"] button.danger:not(:disabled) svg": {
     "color": "var(--aq-red)"
    },
+   "|:root[data-skin=\"destiny\"]": {
+    "--ds-glow": "oklch(from var(--accent) max(l, 0.78) c h)",
+    "--ds-flare": "oklch(from var(--accent) max(l, 0.78) c h)",
+    "--ds-lit": "oklch(from var(--accent) clamp(0.5, l, 0.6) c h)",
+    "--ds-slot": "oklch(from var(--accent) clamp(0.36, l, 0.42) c h)",
+    "--ds-deep": "oklch(from var(--accent) 0.2 c h)",
+    "--ds-black": "#040604",
+    "--ds-ground": "oklch(from var(--accent) 0.13 min(c * 0.3, 0.03) h)",
+    "--ds-panel": "oklch(from var(--accent) 0.16 min(c * 0.3, 0.035) h / 0.95)",
+    "--ds-well": "oklch(from var(--accent) 0.11 min(c * 0.3, 0.03) h)",
+    "--ds-tile": "oklch(from var(--accent) 0.22 min(c * 0.3, 0.04) h)",
+    "--ds-tile-2": "oklch(from var(--accent) 0.16 min(c * 0.3, 0.03) h)",
+    "--ds-rule": "color-mix(in oklch, var(--ds-lit) 55%, #262a25)",
+    "--ds-rule-hi": "color-mix(in oklch, var(--ds-glow) 60%, #9a9e96)",
+    "--ds-frame": "#c9ccc4",
+    "--ds-ink": "#ebe9e1",
+    "--ds-muted": "color-mix(in oklch, var(--ds-glow) 45%, #b9bab2)",
+    "--ds-dim": "#6c6e68",
+    "--ds-gold": "#e2c164",
+    "--ds-head": "\"Roboto Condensed\", \"Arial Narrow\", \"Helvetica Neue\", \"Liberation Sans Narrow\", sans-serif",
+    "--ds-drop": "0 1px 2px rgba(0, 0, 0, 0.9)",
+    "--ds-slot-ink": "#f3efe8",
+    "--ds-slot-drop": "0 1px 2px rgba(0, 0, 0, 0.9)",
+    "--ds-bar-ink": "#ffffff",
+    "--ds-sheet": "oklch(from var(--accent) 0.13 min(c * 0.3, 0.02) h / 0.93)",
+    "--ds-menu": "oklch(from var(--accent) 0.14 min(c * 0.3, 0.02) h / 0.98)",
+    "--ds-note": "oklch(from var(--accent) 0.18 min(c * 0.3, 0.02) h / 0.97)",
+    "--ds-strip": "oklch(from var(--accent) 0.1 min(c * 0.3, 0.02) h / 0.75)",
+    "--ds-scrim": "rgba(2, 3, 2, 0.72)",
+    "--ds-key": "radial-gradient(circle at 50% 35%, #2a2c2a, #0d0e0d)",
+    "--ds-track-rule": "#262926",
+    "--ds-vignette": "rgba(0, 0, 0, 0.72)",
+    "--ds-slot-fill": "radial-gradient(circle at 50% 42%, var(--ds-lit) 0%, var(--ds-slot) 58%, var(--ds-deep) 100%)",
+    "--ds-slot-hot": "radial-gradient(circle at 50% 42%, color-mix(in oklch, var(--ds-flare) 55%, var(--ds-lit)) 0%, var(--ds-lit) 50%, var(--ds-slot) 100%)",
+    "--ds-slot-burn": "radial-gradient(circle at 50% 42%, var(--ds-flare) 0%, var(--ds-lit) 45%, var(--ds-slot) 100%)",
+    "--ds-bar": "linear-gradient(90deg, color-mix(in srgb, var(--ds-slot) 92%, transparent) 0%, color-mix(in srgb, var(--ds-slot) 55%, transparent) 55%, transparent 100%)",
+    "--ds-smoke": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='s' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.66 0 0 0 0 0.58 0 0 0 0 0.57 0.6 0 0 0 -0.16'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E\")",
+    "--ds-ticks": "linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) top left / 10px 1px, linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) top left / 1px 10px, linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) top right / 10px 1px, linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) top right / 1px 10px, linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) bottom left / 10px 1px, linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) bottom left / 1px 10px, linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) bottom right / 10px 1px, linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) bottom right / 1px 10px",
+    "color-scheme": "dark",
+    "--accent-2": "var(--ds-lit)",
+    "--on-accent": "var(--ds-slot-ink)",
+    "--dust-ink": "var(--ds-ink)",
+    "--dust-accent": "var(--ds-glow)",
+    "--dust-accent-alt": "var(--ds-lit)",
+    "--bg-page": "var(--ds-ground)",
+    "--bg-container": "transparent",
+    "--bg-controls": "var(--ds-panel)",
+    "--bg-info": "transparent",
+    "--bg-coord-panel": "var(--ds-panel)",
+    "--bg-coord-table": "var(--ds-tile-2)",
+    "--bg-coord-even": "var(--ds-tile)",
+    "--bg-coord-hover": "var(--ds-slot)",
+    "--bg-coord-th": "var(--ds-black)",
+    "--bg-tooltip": "var(--ds-tile-2)",
+    "--bg-tt-th": "var(--ds-black)",
+    "--bg-tt-td": "var(--ds-tile-2)",
+    "--bg-sel-panel": "var(--ds-panel)",
+    "--bg-drop-hint": "var(--ds-panel)",
+    "--bg-keywords": "var(--ds-well)",
+    "--border-main": "var(--ds-rule)",
+    "--border-canvas": "var(--ds-rule)",
+    "--border-coord": "var(--ds-rule)",
+    "--border-tooltip": "var(--ds-rule-hi)",
+    "--border-sel": "var(--ds-rule)",
+    "--bg-sel-btn": "var(--ds-slot)",
+    "--bg-sel-btn-hov": "var(--ds-lit)",
+    "--text-sel-btn": "var(--ds-ink)",
+    "--border-hint": "var(--ds-rule)",
+    "--text-main": "var(--ds-ink)",
+    "--text-label": "var(--ds-ink)",
+    "--text-muted": "var(--ds-muted)",
+    "--section-title": "var(--ds-glow)",
+    "--settings-title": "var(--ds-glow)",
+    "--settings-label": "var(--ds-muted)",
+    "--text-info": "var(--ds-muted)",
+    "--text-coord-h3": "var(--ds-glow)",
+    "--text-sel-label": "var(--ds-muted)",
+    "--text-shortcut": "var(--ds-muted)",
+    "--text-key": "var(--ds-glow)",
+    "--text-empty": "var(--ds-muted)",
+    "--project-name-fg": "var(--ds-ink)",
+    "--project-name-shadow": "var(--ds-drop)",
+    "--text-tooltip": "var(--ds-ink)",
+    "--text-tt-header": "var(--ds-glow)",
+    "--input-bg": "var(--ds-well)",
+    "--input-text": "var(--ds-ink)",
+    "--shadow": "0 12px 32px rgba(0, 0, 0, 0.75)",
+    "--danger": "#b8322c",
+    "--success": "var(--ds-glow)",
+    "--warning": "var(--ds-gold)",
+    "--disabled-bg": "var(--ds-tile-2)",
+    "--disabled-text": "var(--ds-dim)",
+    "--sb-track": "transparent",
+    "--sb-thumb": "var(--ds-lit)",
+    "--sb-thumb-hover": "var(--ds-glow)",
+    "--sb-thumb-active": "var(--ds-frame)",
+    "--resizer-grip": "var(--ds-lit)"
+   },
+   "|:root[data-skin=\"destiny\"] #chat-backdrop, :root[data-skin=\"destiny\"] .app-modal-overlay:not(.modal-popover)": {
+    "background": "var(--ds-scrim)"
+   },
+   "|:root[data-skin=\"destiny\"] #console-overlay .console-body": {
+    "border": "1px solid var(--ds-rule-hi) !important",
+    "border-radius": "0",
+    "background": "linear-gradient(var(--ds-sheet), var(--ds-sheet)), var(--ds-smoke), var(--ds-ground)"
+   },
+   "|:root[data-skin=\"destiny\"] #console-overlay .console-modal": {
+    "--console-caret-ink": "var(--ds-glow)",
+    "--console-caret-under": "var(--ds-black)"
+   },
+   "|:root[data-skin=\"destiny\"] #console-overlay .console-prompt-row": {
+    "border-top": "1px solid var(--ds-rule)"
+   },
+   "|:root[data-skin=\"destiny\"] #draw-toggle:not(:disabled):not(.active)": {
+    "background": "var(--ds-slot-fill) !important",
+    "color": "var(--ds-slot-ink)"
+   },
+   "|:root[data-skin=\"destiny\"] #image-info, :root[data-skin=\"destiny\"] .coord-status": {
+    "color": "var(--ds-glow)",
+    "font-family": "var(--ds-head)",
+    "letter-spacing": "0.06em",
+    "text-shadow": "var(--ds-drop)"
+   },
+   "|:root[data-skin=\"destiny\"] #project-name-input": {
+    "min-width": "6.5em !important",
+    "color": "var(--ds-ink)",
+    "font-family": "var(--ds-head)",
+    "letter-spacing": "0.02em",
+    "border-radius": "0 !important",
+    "text-shadow": "var(--ds-drop)"
+   },
+   "|:root[data-skin=\"destiny\"] #project-name-input::placeholder": {
+    "color": "var(--ds-dim)"
+   },
+   "|:root[data-skin=\"destiny\"] #project-name-input:is(:read-only, :disabled)": {
+    "background": "transparent",
+    "border-color": "transparent"
+   },
+   "|:root[data-skin=\"destiny\"] #zoom-input": {
+    "color": "var(--ds-glow)",
+    "font-family": "var(--ds-head)",
+    "background": "var(--ds-well)",
+    "border": "1px solid var(--ds-rule) !important",
+    "border-radius": "0"
+   },
+   "|:root[data-skin=\"destiny\"] *::-webkit-scrollbar": {
+    "width": "6px",
+    "height": "6px"
+   },
+   "|:root[data-skin=\"destiny\"] *::-webkit-scrollbar-corner, :root[data-skin=\"destiny\"] *::-webkit-scrollbar-track": {
+    "background": "transparent"
+   },
+   "|:root[data-skin=\"destiny\"] *::-webkit-scrollbar-thumb": {
+    "background": "var(--ds-rule-hi)",
+    "border-radius": "0"
+   },
+   "|:root[data-skin=\"destiny\"] *::-webkit-scrollbar-thumb:hover": {
+    "background": "var(--ds-frame)"
+   },
+   "|:root[data-skin=\"destiny\"] .about-scroll .info-list > .info-item:last-child": {
+    "border-bottom": "1px solid var(--ds-rule)"
+   },
+   "|:root[data-skin=\"destiny\"] .accent-dd-search-row": {
+    "background": "var(--ds-menu)",
+    "border-bottom": "1px solid var(--ds-rule)"
+   },
+   "|:root[data-skin=\"destiny\"] .app-logo": {
+    "filter": "drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8))",
+    "transition": "transform 0.25s ease-out, filter 0.25s ease-out"
+   },
+   "|:root[data-skin=\"destiny\"] .app-logo-wrap": {
+    "translate": "4px 0"
+   },
+   "|:root[data-skin=\"destiny\"] .app-logo-wrap.logo-hover .app-logo": {
+    "animation": "ds-orb-breathe 1.8s ease-in-out infinite",
+    "transform": "scale(1.08)"
+   },
+   "|:root[data-skin=\"destiny\"] .app-logo-wrap::before": {
+    "content": "none"
+   },
+   "|:root[data-skin=\"destiny\"] .canvas-viewport:is(.canvas-assembling, .canvas-clearing) .canvas-container": {
+    "box-shadow": "none"
+   },
+   "|:root[data-skin=\"destiny\"] .chat-msg": {
+    "border-radius": "0",
+    "font-family": "var(--ds-head)",
+    "color": "var(--ds-ink)"
+   },
+   "|:root[data-skin=\"destiny\"] .chat-msg-assistant": {
+    "background": "var(--ds-strip)",
+    "border": "1px solid var(--ds-rule)",
+    "box-shadow": "inset 2px 0 0 var(--ds-lit)"
+   },
+   "|:root[data-skin=\"destiny\"] .chat-msg-user": {
+    "background": "linear-gradient(180deg, var(--ds-tile), var(--ds-tile-2))",
+    "border": "1px solid var(--ds-rule)"
+   },
+   "|:root[data-skin=\"destiny\"] .chat-msg.chat-msg-error": {
+    "background": "rgba(40, 10, 9, 0.9)",
+    "border": "1px solid var(--danger)"
+   },
+   "|:root[data-skin=\"destiny\"] .chat-msg::before": {
+    "display": "none"
+   },
+   "|:root[data-skin=\"destiny\"] .container": {
+    "background": "transparent",
+    "border-color": "transparent",
+    "box-shadow": "none"
+   },
+   "|:root[data-skin=\"destiny\"] .container::before": {
+    "content": "''",
+    "position": "fixed",
+    "inset": "0",
+    "z-index": "-1",
+    "pointer-events": "none",
+    "background": "radial-gradient(ellipse at 50% 40%, transparent 45%, var(--ds-vignette) 100%)"
+   },
+   "|:root[data-skin=\"destiny\"] .controls": {
+    "background": "transparent"
+   },
+   "|:root[data-skin=\"destiny\"] .controls .ctrl-section-label, :root[data-skin=\"destiny\"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3)": {
+    "color": "var(--ds-glow)",
+    "font-family": "var(--ds-head)",
+    "font-weight": "600",
+    "text-transform": "uppercase",
+    "letter-spacing": "0.1em",
+    "text-shadow": "var(--ds-drop)"
+   },
+   "|:root[data-skin=\"destiny\"] .controls label": {
+    "color": "var(--ds-muted) !important",
+    "font-family": "var(--ds-head)",
+    "letter-spacing": "0.02em"
+   },
+   "|:root[data-skin=\"destiny\"] .coordinates-panel.coord-collapsed": {
+    "background": "none",
+    "border": "0 !important",
+    "box-shadow": "none",
+    "overflow": "visible"
+   },
+   "|:root[data-skin=\"destiny\"] .coordinates-table td": {
+    "color": "var(--ds-ink)",
+    "font-family": "var(--ds-head)"
+   },
+   "|:root[data-skin=\"destiny\"] .coordinates-table th": {
+    "color": "var(--ds-muted)",
+    "font-family": "var(--ds-head)",
+    "font-weight": "600",
+    "letter-spacing": "0.08em"
+   },
+   "|:root[data-skin=\"destiny\"] .ctrl-section + .ctrl-section::before": {
+    "background": "linear-gradient(transparent, var(--ds-glow), transparent)"
+   },
+   "|:root[data-skin=\"destiny\"] .drop-hint": {
+    "color": "var(--ds-muted)",
+    "font-family": "var(--ds-head)",
+    "letter-spacing": "0.05em",
+    "text-shadow": "var(--ds-drop)"
+   },
+   "|:root[data-skin=\"destiny\"] .ds-rune *": {
+    "stroke-dasharray": "none !important",
+    "stroke-dashoffset": "0 !important"
+   },
+   "|:root[data-skin=\"destiny\"] .empty-message": {
+    "color": "var(--ds-muted)",
+    "font-family": "var(--ds-head)",
+    "letter-spacing": "0.1em"
+   },
+   "|:root[data-skin=\"destiny\"] .hints-btn": {
+    "color": "var(--ds-glow)",
+    "border-color": "var(--ds-rule-hi)",
+    "background": "var(--ds-tile)"
+   },
+   "|:root[data-skin=\"destiny\"] .ic": {
+    "filter": "drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7))"
+   },
+   "|:root[data-skin=\"destiny\"] .ic-eraser .ic-baseline": {
+    "--ic-play": "ds-rub"
+   },
+   "|:root[data-skin=\"destiny\"] .ic-peers .ic-arrow": {
+    "--ic-play": "ds-peer-swing",
+    "transform-origin": "12px 12px"
+   },
+   "|:root[data-skin=\"destiny\"] .ic-undo .ic-shaft": {
+    "--ic-play": "ds-forge-back"
+   },
+   "|:root[data-skin=\"destiny\"] .icon-drop-target": {
+    "--drop-glow": "0 0 0 1px var(--ds-glow), 0 0 10px color-mix(in srgb, var(--ds-glow) 45%, transparent)",
+    "box-shadow": "var(--drop-glow) !important"
+   },
+   "|:root[data-skin=\"destiny\"] .icon-drop-target-over": {
+    "--drop-glow": "0 0 0 2px var(--ds-glow), 0 0 18px var(--ds-glow)"
+   },
+   "|:root[data-skin=\"destiny\"] .incognito-frame .ig-edge": {
+    "display": "none"
+   },
+   "|:root[data-skin=\"destiny\"] .info-incognito": {
+    "color": "var(--ds-glow)",
+    "font-family": "var(--ds-head)"
+   },
+   "|:root[data-skin=\"destiny\"] .kw-chip": {
+    "background": "var(--ds-slot-fill)",
+    "border": "1px solid var(--ds-rule)",
+    "border-radius": "0",
+    "color": "var(--ds-slot-ink)",
+    "font-family": "var(--ds-head)",
+    "letter-spacing": "0.03em"
+   },
+   "|:root[data-skin=\"destiny\"] .kw-chip-x": {
+    "background": "transparent",
+    "border": "0",
+    "color": "var(--ds-muted)"
+   },
+   "|:root[data-skin=\"destiny\"] .kw-chip-x:hover": {
+    "background": "var(--danger)",
+    "color": "var(--ds-slot-ink)"
+   },
+   "|:root[data-skin=\"destiny\"] .kw-chips": {
+    "background": "var(--ds-well)",
+    "border": "1px solid var(--ds-rule)",
+    "border-radius": "0",
+    "box-shadow": "none"
+   },
+   "|:root[data-skin=\"destiny\"] .notify-toast.notify-fail .notify-icon": {
+    "color": "var(--danger)"
+   },
+   "|:root[data-skin=\"destiny\"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine)": {
+    "box-shadow": "inset 3px 0 0 var(--ds-glow), 0 6px 18px rgba(0, 0, 0, 0.7) !important"
+   },
+   "|:root[data-skin=\"destiny\"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) .notify-icon": {
+    "color": "var(--ds-glow)"
+   },
+   "|:root[data-skin=\"destiny\"] .oi-tab": {
+    "background": "transparent",
+    "border": "0",
+    "color": "var(--ds-muted)",
+    "box-shadow": "none",
+    "border-radius": "0",
+    "font-family": "var(--ds-head)",
+    "letter-spacing": "0.04em"
+   },
+   "|:root[data-skin=\"destiny\"] .oi-tab .ic": {
+    "color": "currentColor"
+   },
+   "|:root[data-skin=\"destiny\"] .oi-tab.is-active": {
+    "color": "var(--ds-bar-ink)",
+    "background": "linear-gradient(0deg, color-mix(in srgb, var(--ds-slot) 70%, transparent), transparent)",
+    "box-shadow": "inset 0 -2px 0 var(--ds-glow)"
+   },
+   "|:root[data-skin=\"destiny\"] .oi-tab:disabled": {
+    "color": "var(--disabled-text)"
+   },
+   "|:root[data-skin=\"destiny\"] .oi-tab:hover:not(:disabled)": {
+    "color": "var(--ds-ink)"
+   },
+   "|:root[data-skin=\"destiny\"] .oi-tabs": {
+    "border-bottom-color": "var(--ds-rule)"
+   },
+   "|:root[data-skin=\"destiny\"] .project-menu .project-menu-item.is-danger:hover": {
+    "background": "linear-gradient(90deg, color-mix(in srgb, var(--danger) 80%, transparent), transparent) !important"
+   },
+   "|:root[data-skin=\"destiny\"] .project-row.project-active": {
+    "box-shadow": "inset 3px 0 0 var(--ds-glow)"
+   },
+   "|:root[data-skin=\"destiny\"] .project-thumb": {
+    "border": "1px solid var(--ds-rule-hi)",
+    "border-radius": "0",
+    "background": "var(--ds-well)"
+   },
+   "|:root[data-skin=\"destiny\"] .project-thumb-placeholder > svg": {
+    "width": "36px",
+    "height": "36px"
+   },
+   "|:root[data-skin=\"destiny\"] .settings-footer": {
+    "border-top": "1px solid var(--ds-rule)"
+   },
+   "|:root[data-skin=\"destiny\"] .tip-key": {
+    "background": "var(--ds-key) !important",
+    "border": "1px solid var(--ds-rule-hi) !important",
+    "border-radius": "3px",
+    "box-shadow": "0 1px 2px rgba(0, 0, 0, 0.8) !important",
+    "color": "var(--ds-ink)",
+    "font-family": "var(--ds-head)"
+   },
+   "|:root[data-skin=\"destiny\"] .tip-plus": {
+    "color": "var(--ds-muted)"
+   },
+   "|:root[data-skin=\"destiny\"] ::selection": {
+    "background": "var(--ds-slot)",
+    "color": "var(--ds-ink)"
+   },
+   "|:root[data-skin=\"destiny\"] :focus-visible": {
+    "outline": "1px solid var(--ds-frame)",
+    "outline-offset": "2px"
+   },
+   "|:root[data-skin=\"destiny\"] :is(#app-tooltip, .tooltip, .notify-toast:not(.notify-shine), .chat-status-tip, .ctx-preview-tip)": {
+    "border": "1px solid var(--ds-rule-hi) !important",
+    "border-radius": "0 !important",
+    "background": "var(--ds-note) !important",
+    "box-shadow": "inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 6px 18px rgba(0, 0, 0, 0.7) !important",
+    "color": "var(--ds-ink) !important",
+    "font-family": "var(--ds-head)",
+    "letter-spacing": "0.02em"
+   },
+   "|:root[data-skin=\"destiny\"] :is(#crop-orientation, #open-image-crop-orientation)": {
+    "justify-content": "center"
+   },
+   "|:root[data-skin=\"destiny\"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu, .chat-more-menu, .logo-accent-menu, .hints-popup, [role=\"listbox\"], [role=\"menu\"])": {
+    "border": "1px solid var(--ds-rule-hi) !important",
+    "border-radius": "0",
+    "background": "var(--ds-menu) !important",
+    "box-shadow": "inset 0 0 0 1px rgba(0, 0, 0, 0.7), 0 10px 26px rgba(0, 0, 0, 0.8) !important",
+    "color": "var(--ds-ink)",
+    "font-family": "var(--ds-head)",
+    "letter-spacing": "0.02em"
+   },
+   "|:root[data-skin=\"destiny\"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu, .chat-more-menu, .logo-accent-menu, [role=\"listbox\"], [role=\"menu\"]) :is(*, .ic)": {
+    "color": "inherit"
+   },
+   "|:root[data-skin=\"destiny\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(.active):not(:disabled)": {
+    "background": "var(--ds-slot-fill) !important",
+    "border": "1px solid color-mix(in oklch, var(--ds-lit) 70%, var(--ds-black)) !important",
+    "border-radius": "1px",
+    "color": "var(--ds-slot-ink) !important"
+   },
+   "|:root[data-skin=\"destiny\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(:disabled):not(.active):hover, :root[data-skin=\"destiny\"] :is(button, select, .btn-icon, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab, .accent-dd-trigger):hover:not(:disabled):not(.active, .on, [aria-selected=\"true\"]):not(:where(.pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item, .vs-color, .oi-color, .accent-swatch, #blank-color-btn, .app-modal-close, #settings-close, .kw-chip-x, .oi-tab))": {
+    "background": "var(--ds-slot-hot) !important",
+    "border-color": "var(--ds-rule-hi) !important",
+    "box-shadow": "inset 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 8px color-mix(in srgb, var(--ds-glow) 30%, transparent) !important",
+    "color": "#ffffff !important"
+   },
+   "|:root[data-skin=\"destiny\"] :is(#settings-modal, .app-modal) .vs-row": {
+    "border-bottom": "1px solid rgba(53, 57, 52, 0.55)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(#settings-modal, .app-modal) .vs-row:hover": {
+    "box-shadow": "inset 0 0 0 1px var(--ds-rule-hi)",
+    "background": "rgba(255, 255, 255, 0.02)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.accent-swatch, .vs-color, #vs-reset, #reset-all-hotkeys)": {
+    "border-radius": "0 !important"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel)": {
+    "border": "1px solid var(--ds-rule-hi) !important",
+    "border-radius": "0",
+    "background": "var(--ds-ticks), linear-gradient(var(--ds-sheet), var(--ds-sheet)), var(--ds-smoke), var(--ds-ground)",
+    "background-repeat": "no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat, no-repeat",
+    "box-shadow": "inset 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 0 4px var(--ds-sheet), inset 0 0 0 5px color-mix(in srgb, var(--ds-rule) 70%, transparent), var(--shadow) !important",
+    "color": "var(--ds-ink)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) :is(label, .settings-label)": {
+    "color": "var(--ds-muted)",
+    "font-family": "var(--ds-head)",
+    "letter-spacing": "0.02em"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.app-modal-close, #settings-close, #chat-close)": {
+    "cursor": "pointer",
+    "color": "var(--ds-muted)",
+    "border-radius": "0"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.app-modal-close, #settings-close, #chat-close):hover": {
+    "background": "transparent !important",
+    "color": "var(--ds-bar-ink) !important",
+    "box-shadow": "inset 0 0 0 1px var(--ds-rule-hi)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.app-modal-close, #settings-close, #chat-close):hover .ic": {
+    "color": "var(--ds-bar-ink)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle, :root[data-skin=\"destiny\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle:hover": {
+    "background": "var(--ds-tile-2) !important",
+    "box-shadow": "none"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.controls-wrapper, .canvas-section > .canvas-viewport, .coordinates-panel:not(.coord-collapsed))": {
+    "background": "var(--ds-ticks), var(--ds-panel)",
+    "background-repeat": "no-repeat",
+    "border": "1px solid var(--ds-rule) !important",
+    "border-radius": "0",
+    "box-shadow": "inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 24px color-mix(in srgb, var(--ds-slot) 18%, transparent), 0 10px 26px rgba(0, 0, 0, 0.55)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.coord-status, .drop-hint)": {
+    "background": "transparent",
+    "border": "0 !important"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected, .project-row.project-selected, .connect-row.connect-selected)": {
+    "background": "var(--ds-bar) !important",
+    "outline": "1px solid var(--ds-frame)",
+    "outline-offset": "-1px"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected, .project-row.project-selected, .connect-row.connect-selected) :is(td, th, span, small, b, strong, div)": {
+    "color": "var(--ds-bar-ink)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.ctx-check, .ctx-checkbox-item input[type=checkbox])": {
+    "border": "1px solid var(--ds-rule-hi)",
+    "background": "var(--ds-well)",
+    "border-radius": "0"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.ctx-check:not(:empty), .ctx-checkbox-item input[type=checkbox]:checked)": {
+    "background": "var(--ds-slot-fill)",
+    "border-color": "var(--ds-glow)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover, .accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover, .chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, [role=\"option\"]:hover, [role=\"menuitem\"]:hover)": {
+    "background": "var(--ds-bar) !important",
+    "color": "var(--ds-bar-ink) !important",
+    "border-radius": "0"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.ic-plus .ic-stroke, .ic-plus-circle .ic-stroke, .ic-redo .ic-shaft, .ic-check .ic-tick, .ic-x .ic-stroke, .ic-rect .ic-box, .ic-line .ic-stroke, .ic-compare .ic-box, .ic-compare .ic-stroke, .ic-file-text .ic-textline, .ic-message .ic-outline, .ic-function .ic-curve, .ic-function .ic-bar, .ic-image .ic-ridge, .ic-description .ic-text, .draw-mode-icon .ic-stroke, .draw-mode-icon .ic-box)": {
+    "--ic-play": "ds-forge"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.ic-undo, .ic-redo) .ic-head": {
+    "--ic-play": "ds-forge-pop",
+    "transform-box": "fill-box",
+    "transform-origin": "center"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.lines-row, .project-row, .connect-row, .coordinates-table tbody tr):hover:not(.lines-row-selected, .project-selected, .connect-selected, .row-focused)": {
+    "background": "var(--ds-bar) !important"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.project-row, .connect-row)": {
+    "border": "1px solid var(--ds-rule)",
+    "border-radius": "0",
+    "background": "var(--ds-strip)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.project-row:hover, .project-row.project-selected) .project-thumb": {
+    "border-color": "var(--ds-frame)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"destiny\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea):focus": {
+    "outline": "none",
+    "border-color": "var(--ds-glow)",
+    "box-shadow": "0 0 0 1px color-mix(in srgb, var(--ds-glow) 30%, transparent)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.settings-header h2, .chat-title, .chat-title-text)": {
+    "color": "var(--ds-ink)",
+    "font-family": "var(--ds-head)",
+    "font-weight": "400",
+    "letter-spacing": "0.06em",
+    "text-shadow": "0 2px 4px rgba(0, 0, 0, 0.9)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.settings-header, .chat-header)": {
+    "border-bottom": "1px solid transparent",
+    "border-image": "linear-gradient(90deg, var(--ds-lit), color-mix(in srgb, var(--ds-lit) 30%, transparent) 60%, transparent) 1",
+    "background": "linear-gradient(90deg, color-mix(in srgb, var(--ds-lit) 75%, transparent), color-mix(in srgb, var(--ds-slot) 40%, transparent) 55%, transparent 85%)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.vs-section, .info-group-title, .coordinates-panel h3)": {
+    "color": "var(--ds-glow)",
+    "padding-bottom": "3px",
+    "border-bottom": "1px solid transparent",
+    "border-image": "linear-gradient(90deg, var(--ds-lit), transparent 80%) 1"
+   },
+   "|:root[data-skin=\"destiny\"] :is(button, .btn-icon, .btn-icon-text, .zoom-controls button, .name-edit-btn, .idle-create-btn, .pill-toggle, select, .accent-dd-trigger, .coord-tab):not(:where(.vs-color, .oi-color, .accent-swatch, #blank-color-btn, .app-modal-close, #settings-close, .oi-tab, .pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item, .kw-chip-x))": {
+    "background": "var(--ds-slot-fill) !important",
+    "color": "var(--ds-slot-ink)",
+    "border": "1px solid color-mix(in oklch, var(--ds-lit) 70%, var(--ds-black)) !important",
+    "border-radius": "1px",
+    "box-shadow": "inset 0 0 0 1px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.6)",
+    "font-family": "var(--ds-head)",
+    "letter-spacing": "0.03em",
+    "text-shadow": "var(--ds-slot-drop)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(button, .btn-icon, select):disabled .ic": {
+    "--ds-g1": "#8d9189",
+    "--ds-g2": "#6f736b",
+    "--ds-g3": "#50544d"
+   },
+   "|:root[data-skin=\"destiny\"] :is(button, select, input, textarea, .btn-icon):disabled": {
+    "background": "var(--ds-tile-2) !important",
+    "color": "var(--ds-dim) !important",
+    "border-color": "color-mix(in oklch, var(--ds-rule) 45%, var(--ds-black)) !important",
+    "box-shadow": "none !important",
+    "text-shadow": "none",
+    "opacity": "1 !important"
+   },
+   "|:root[data-skin=\"destiny\"] :is(button.active, #draw-toggle.active, #chat-btn.active, #incognito-toggle.active, #voice-chat-btn.active, .pill-toggle.on, .coord-tab.active, .coord-tab[aria-selected=\"true\"], .chat-hbtn.chat-dock-btn-active)": {
+    "background": "var(--ds-slot-burn) !important",
+    "color": "#ffffff !important",
+    "border": "1px solid var(--ds-frame) !important",
+    "border-radius": "1px",
+    "box-shadow": "inset 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--ds-black), 0 0 12px color-mix(in srgb, var(--ds-glow) 55%, transparent) !important",
+    "text-shadow": "0 1px 2px rgba(0, 0, 0, 0.95)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(button.danger, #confirm-modal-confirm.danger):not(:disabled)": {
+    "background": "radial-gradient(circle at 50% 42%, #c23a30 0%, #8f2420 58%, #4a100e 100%) !important",
+    "border-color": "#d0574c !important",
+    "color": "var(--ds-slot-ink) !important"
+   },
+   "|:root[data-skin=\"destiny\"] :is(button.primary, button[type=\"submit\"]):hover:not(:disabled)": {
+    "filter": "brightness(1.12)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(button.primary, button[type=\"submit\"]):not(:disabled)": {
+    "background": "var(--ds-slot-burn) !important",
+    "color": "#ffffff !important",
+    "border": "1px solid var(--ds-frame) !important",
+    "font-weight": "700"
+   },
+   "|:root[data-skin=\"destiny\"] :is(input, textarea)::placeholder": {
+    "color": "var(--ds-dim)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea)": {
+    "background": "var(--ds-well)",
+    "border": "1px solid var(--ds-rule)",
+    "border-radius": "0",
+    "color": "var(--ds-ink)",
+    "font-family": "var(--ds-head)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(input[type=\"checkbox\"]:hover:not(:disabled), label:hover > input[type=\"checkbox\"]:not(:disabled))": {
+    "box-shadow": "0 0 6px color-mix(in srgb, var(--ds-glow) 50%, transparent)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(select, .accent-dd-trigger):not(:disabled)": {
+    "color": "var(--ds-slot-ink)"
+   },
+   "|:root[data-skin=\"destiny\"] :is(select, .accent-dd-trigger, .accent-dd-opt, option)": {
+    "white-space": "nowrap"
+   },
+   "|:root[data-skin=\"destiny\"] [role=\"option\"][aria-selected=\"true\"]": {
+    "background": "var(--ds-bar) !important",
+    "color": "var(--ds-bar-ink) !important",
+    "box-shadow": "inset 2px 0 0 var(--ds-glow)"
+   },
+   "|:root[data-skin=\"destiny\"] a": {
+    "color": "var(--ds-glow)"
+   },
+   "|:root[data-skin=\"destiny\"] body": {
+    "background": "var(--ds-ground)"
+   },
+   "|:root[data-skin=\"destiny\"] body.incognito-mode .canvas-section > .canvas-viewport": {
+    "border-color": "transparent !important",
+    "outline": "1px dashed var(--ds-glow)",
+    "outline-offset": "-1px"
+   },
+   "|:root[data-skin=\"destiny\"] body::after": {
+    "background": "var(--ds-smoke) 0 0 / 760px 760px",
+    "opacity": "0.55",
+    "animation": "ds-smoke-far 64s linear infinite"
+   },
+   "|:root[data-skin=\"destiny\"] body::after, :root[data-skin=\"destiny\"] body::before": {
+    "content": "''",
+    "position": "fixed",
+    "inset": "-20% -10% -20% -60%",
+    "z-index": "-2",
+    "pointer-events": "none",
+    "background": "var(--ds-smoke) 0 0 / 420px 420px",
+    "opacity": "0.9",
+    "animation": "ds-smoke-near 38s linear infinite",
+    "will-change": "transform"
+   },
+   "|:root[data-skin=\"destiny\"] body:not(.canvas-empty) .canvas-container": {
+    "box-shadow": "0 0 0 1px var(--ds-black), 0 0 0 2px var(--ds-rule)"
+   },
+   "|:root[data-skin=\"destiny\"] button:hover:not(:disabled)": {
+    "transform": "none"
+   },
+   "|:root[data-skin=\"destiny\"] input[type=\"checkbox\"]": {
+    "appearance": "none",
+    "width": "15px",
+    "height": "15px",
+    "margin": "0 5px 0 0",
+    "flex": "none",
+    "vertical-align": "-3px",
+    "border": "1px solid var(--ds-rule-hi)",
+    "border-radius": "0",
+    "background": "var(--ds-well) no-repeat center / 15px 15px",
+    "transition": "none",
+    "cursor": "pointer"
+   },
+   "|:root[data-skin=\"destiny\"] input[type=\"checkbox\"]:checked": {
+    "border-color": "var(--ds-glow)",
+    "background-image": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f2f0e6' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E\"), var(--ds-slot-fill)",
+    "background-size": "15px 15px, auto"
+   },
+   "|:root[data-skin=\"destiny\"] input[type=\"checkbox\"]:disabled": {
+    "opacity": "0.45",
+    "cursor": "default"
+   },
+   "|:root[data-skin=\"destiny\"] input[type=\"color\"]": {
+    "border": "1px solid var(--ds-rule-hi)",
+    "border-radius": "0"
+   },
+   "|:root[data-skin=\"destiny\"] input[type=\"radio\"]": {
+    "accent-color": "var(--ds-lit)"
+   },
+   "|:root[data-skin=\"destiny\"] input[type=\"range\"]": {
+    "appearance": "none",
+    "height": "8px",
+    "background": "transparent",
+    "cursor": "pointer"
+   },
+   "|:root[data-skin=\"destiny\"] input[type=\"range\"]::-moz-range-thumb": {
+    "width": "26px",
+    "height": "6px",
+    "border": "0",
+    "border-radius": "1px",
+    "background": "#e4e3dc"
+   },
+   "|:root[data-skin=\"destiny\"] input[type=\"range\"]::-moz-range-track": {
+    "height": "6px",
+    "background": "var(--ds-well)",
+    "border": "1px solid var(--ds-track-rule)"
+   },
+   "|:root[data-skin=\"destiny\"] input[type=\"range\"]::-webkit-slider-runnable-track": {
+    "height": "8px",
+    "background": "var(--ds-well)",
+    "border": "1px solid var(--ds-track-rule)",
+    "box-shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.8)"
+   },
+   "|:root[data-skin=\"destiny\"] input[type=\"range\"]::-webkit-slider-thumb": {
+    "appearance": "none",
+    "width": "26px",
+    "height": "6px",
+    "margin-top": "0",
+    "border": "0",
+    "border-radius": "1px",
+    "background": "linear-gradient(180deg, #f1f0ea, #bdbdb6)",
+    "box-shadow": "0 0 4px rgba(0, 0, 0, 0.7)"
+   },
+   "|:root[data-skin=\"destiny\"] input[type=\"range\"]:hover::-webkit-slider-thumb": {
+    "box-shadow": "0 0 8px color-mix(in srgb, var(--ds-glow) 60%, transparent)"
+   },
+   "|:root[data-skin=\"destiny\"][data-theme=\"light\"]": {
+    "color-scheme": "light",
+    "--ds-glow": "oklch(from var(--accent) clamp(0.42, l, 0.5) c h)",
+    "--ds-ground": "oklch(from var(--accent) 0.93 min(c * 0.05, 0.006) h)",
+    "--ds-panel": "oklch(from var(--accent) 0.985 min(c * 0.05, 0.005) h / 0.9)",
+    "--ds-well": "oklch(from var(--accent) 0.995 min(c * 0.1, 0.005) h)",
+    "--ds-tile": "oklch(from var(--accent) 0.92 min(c * 0.3, 0.03) h)",
+    "--ds-tile-2": "oklch(from var(--accent) 0.89 min(c * 0.3, 0.025) h)",
+    "--ds-rule": "color-mix(in oklch, var(--ds-lit) 40%, #d3cbcb)",
+    "--ds-rule-hi": "color-mix(in oklch, var(--ds-lit) 70%, #5e5354)",
+    "--ds-frame": "#3b2d2f",
+    "--ds-ink": "#2a1f20",
+    "--ds-muted": "color-mix(in oklch, var(--ds-glow) 35%, #5c5455)",
+    "--ds-dim": "#9a9192",
+    "--ds-drop": "0 1px 0 rgba(255, 255, 255, 0.65)",
+    "--ds-bar-ink": "var(--ds-ink)",
+    "--ds-bar": "linear-gradient(90deg, color-mix(in srgb, var(--ds-lit) 32%, transparent) 0%, color-mix(in srgb, var(--ds-lit) 14%, transparent) 55%, transparent 100%)",
+    "--ds-sheet": "oklch(from var(--accent) 0.985 min(c * 0.3, 0.01) h / 0.9)",
+    "--ds-menu": "oklch(from var(--accent) 0.99 min(c * 0.1, 0.008) h / 0.98)",
+    "--ds-note": "oklch(from var(--accent) 0.97 min(c * 0.3, 0.015) h / 0.98)",
+    "--ds-strip": "oklch(from var(--accent) 0.97 min(c * 0.3, 0.015) h / 0.85)",
+    "--ds-scrim": "color-mix(in srgb, var(--ds-deep) 30%, rgba(255, 255, 255, 0.45))",
+    "--ds-key": "radial-gradient(circle at 50% 35%, #ffffff, #e5dfdf)",
+    "--ds-track-rule": "#c9c1c1",
+    "--ds-vignette": "rgba(40, 36, 36, 0.22)",
+    "--ds-smoke": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='s' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24 0 0 0 0 0.23 0 0 0 0 0.23 0.85 0 0 0 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E\")",
+    "--shadow": "0 12px 32px rgba(70, 20, 28, 0.22)",
+    "--bg-coord-th": "var(--ds-tile)",
+    "--bg-tt-th": "var(--ds-tile)",
+    "--danger": "#b3261e",
+    "--warning": "#9a6b00"
+   },
    "|:root[data-skin=\"retrowave\"]": {
     "--rw-a": "oklch(from var(--accent) clamp(calc(0.86 - min(c, 0.18)), l, calc(0.96 - min(c, 0.2))) max(c * 1.3, min(c * 3, 0.22) * clamp(0, (l - 0.1) * 3, 1)) h)",
     "--rw-b": "oklch(from var(--accent) clamp(0.6, l, 0.7) max(c * 1.35, min(c * 3, 0.24) * clamp(0, (l - 0.1) * 3, 1), 0.15 * (1 - min(c / 0.04, 1))) calc(h + 265 * (1 - min(c / 0.04, 1))))",
@@ -13191,6 +13996,11 @@
     "syntax": "\"<number>\"",
     "inherits": "false",
     "initial-value": "0"
+   },
+   "|@property --ds-glow": {
+    "syntax": "'<color>'",
+    "inherits": "true",
+    "initial-value": "transparent"
    },
    "|@property --ic-play": {
     "syntax": "\"*\"",
@@ -16915,7 +17725,160 @@
    "|:root[data-skin=\"vice\"] :is(.accent-dd-opt:hover, .accent-dd-opt.dd-hover)",
    "|:root[data-skin=\"vice\"] :is(.ctx-item:hover, .ctx-item.ctx-kb)",
    "|:root[data-skin=\"vice\"] :is(.ctx-item, .accent-dd-opt) > .ctx-hotkey .tip-key",
-   "|:root[data-skin=\"vice\"] :is(.accent-dd-opt, .accent-dd-trigger):hover :is(.mm-icon, .pf-icon):not(.mm-play) *"
+   "|:root[data-skin=\"vice\"] :is(.accent-dd-opt, .accent-dd-trigger):hover :is(.mm-icon, .pf-icon):not(.mm-play) *",
+   "|@property --ds-glow",
+   "|:root[data-skin=\"destiny\"]",
+   "|:root[data-skin=\"destiny\"][data-theme=\"light\"]",
+   "|:root[data-skin=\"destiny\"] body",
+   "|:root[data-skin=\"destiny\"] body::after, :root[data-skin=\"destiny\"] body::before",
+   "|:root[data-skin=\"destiny\"] body::after",
+   "|:root[data-skin=\"destiny\"] .container::before",
+   "@keyframes ds-smoke-near|from",
+   "@keyframes ds-smoke-near|to",
+   "@keyframes ds-smoke-far|from",
+   "@keyframes ds-smoke-far|to",
+   "@media (prefers-reduced-motion: reduce)|:root[data-skin=\"destiny\"] body::after, :root[data-skin=\"destiny\"] body::before",
+   "|:root[data-skin=\"destiny\"] .container",
+   "|:root[data-skin=\"destiny\"] :is(.controls-wrapper, .canvas-section > .canvas-viewport, .coordinates-panel:not(.coord-collapsed))",
+   "|:root[data-skin=\"destiny\"] .controls",
+   "|:root[data-skin=\"destiny\"] .controls .ctrl-section-label, :root[data-skin=\"destiny\"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3)",
+   "|:root[data-skin=\"destiny\"] :is(.vs-section, .info-group-title, .coordinates-panel h3)",
+   "|:root[data-skin=\"destiny\"] .controls label",
+   "|:root[data-skin=\"destiny\"] :is(.coord-status, .drop-hint)",
+   "|:root[data-skin=\"destiny\"] #image-info, :root[data-skin=\"destiny\"] .coord-status",
+   "|:root[data-skin=\"destiny\"] .drop-hint",
+   "|:root[data-skin=\"destiny\"] .coordinates-table th",
+   "|:root[data-skin=\"destiny\"] .coordinates-table td",
+   "|:root[data-skin=\"destiny\"] .hints-btn",
+   "|:root[data-skin=\"destiny\"] #project-name-input",
+   "|:root[data-skin=\"destiny\"] #project-name-input::placeholder",
+   "|:root[data-skin=\"destiny\"] .empty-message",
+   "|:root[data-skin=\"destiny\"] body:not(.canvas-empty) .canvas-container",
+   "|:root[data-skin=\"destiny\"] .canvas-viewport:is(.canvas-assembling, .canvas-clearing) .canvas-container",
+   "|:root[data-skin=\"destiny\"] .incognito-frame .ig-edge",
+   "|:root[data-skin=\"destiny\"] body.incognito-mode .canvas-section > .canvas-viewport",
+   "|:root[data-skin=\"destiny\"] .info-incognito",
+   "|:root[data-skin=\"destiny\"] .app-logo-wrap",
+   "|:root[data-skin=\"destiny\"] .app-logo",
+   "|:root[data-skin=\"destiny\"] .app-logo-wrap::before",
+   "|:root[data-skin=\"destiny\"] .app-logo-wrap.logo-hover .app-logo",
+   "@keyframes ds-orb-breathe|0%, 100%",
+   "@keyframes ds-orb-breathe|50%",
+   "@media (prefers-reduced-motion: reduce)|:root[data-skin=\"destiny\"] .app-logo-wrap.logo-hover .app-logo",
+   "|:root[data-skin=\"destiny\"] #zoom-input",
+   "|:root[data-skin=\"destiny\"] *::-webkit-scrollbar",
+   "|:root[data-skin=\"destiny\"] *::-webkit-scrollbar-corner, :root[data-skin=\"destiny\"] *::-webkit-scrollbar-track",
+   "|:root[data-skin=\"destiny\"] *::-webkit-scrollbar-thumb",
+   "|:root[data-skin=\"destiny\"] *::-webkit-scrollbar-thumb:hover",
+   "|:root[data-skin=\"destiny\"] .coordinates-panel.coord-collapsed",
+   "|:root[data-skin=\"destiny\"] ::selection",
+   "|:root[data-skin=\"destiny\"] a",
+   "|:root[data-skin=\"destiny\"] .ctrl-section + .ctrl-section::before",
+   "|:root[data-skin=\"destiny\"] :is(button, .btn-icon, .btn-icon-text, .zoom-controls button, .name-edit-btn, .idle-create-btn, .pill-toggle, select, .accent-dd-trigger, .coord-tab):not(:where(.vs-color, .oi-color, .accent-swatch, #blank-color-btn, .app-modal-close, #settings-close, .oi-tab, .pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item, .kw-chip-x))",
+   "|:root[data-skin=\"destiny\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(.active):not(:disabled)",
+   "|:root[data-skin=\"destiny\"] :is(select, .accent-dd-trigger):not(:disabled)",
+   "|:root[data-skin=\"destiny\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(:disabled):not(.active):hover, :root[data-skin=\"destiny\"] :is(button, select, .btn-icon, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab, .accent-dd-trigger):hover:not(:disabled):not(.active, .on, [aria-selected=\"true\"]):not(:where(.pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item, .vs-color, .oi-color, .accent-swatch, #blank-color-btn, .app-modal-close, #settings-close, .kw-chip-x, .oi-tab))",
+   "|:root[data-skin=\"destiny\"] :is(#crop-orientation, #open-image-crop-orientation)",
+   "|:root[data-skin=\"destiny\"] button:hover:not(:disabled)",
+   "|:root[data-skin=\"destiny\"] :is(button.active, #draw-toggle.active, #chat-btn.active, #incognito-toggle.active, #voice-chat-btn.active, .pill-toggle.on, .coord-tab.active, .coord-tab[aria-selected=\"true\"], .chat-hbtn.chat-dock-btn-active)",
+   "|:root[data-skin=\"destiny\"] :is(button.primary, button[type=\"submit\"]):not(:disabled)",
+   "|:root[data-skin=\"destiny\"] :is(button.primary, button[type=\"submit\"]):hover:not(:disabled)",
+   "|:root[data-skin=\"destiny\"] :is(button.danger, #confirm-modal-confirm.danger):not(:disabled)",
+   "|:root[data-skin=\"destiny\"] :is(button, select, input, textarea, .btn-icon):disabled",
+   "|:root[data-skin=\"destiny\"] :is(button, .btn-icon, select):disabled .ic",
+   "|:root[data-skin=\"destiny\"] #draw-toggle:not(:disabled):not(.active)",
+   "|:root[data-skin=\"destiny\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle, :root[data-skin=\"destiny\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle:hover",
+   "|:root[data-skin=\"destiny\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea)",
+   "|:root[data-skin=\"destiny\"] :is(input, textarea)::placeholder",
+   "|:root[data-skin=\"destiny\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"destiny\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea):focus",
+   "|:root[data-skin=\"destiny\"] #project-name-input:is(:read-only, :disabled)",
+   "|:root[data-skin=\"destiny\"] input[type=\"radio\"]",
+   "|:root[data-skin=\"destiny\"] input[type=\"range\"]",
+   "|:root[data-skin=\"destiny\"] input[type=\"range\"]::-webkit-slider-runnable-track",
+   "|:root[data-skin=\"destiny\"] input[type=\"range\"]::-webkit-slider-thumb",
+   "|:root[data-skin=\"destiny\"] input[type=\"range\"]:hover::-webkit-slider-thumb",
+   "|:root[data-skin=\"destiny\"] input[type=\"range\"]::-moz-range-track",
+   "|:root[data-skin=\"destiny\"] input[type=\"range\"]::-moz-range-thumb",
+   "|:root[data-skin=\"destiny\"] input[type=\"checkbox\"]",
+   "|:root[data-skin=\"destiny\"] input[type=\"checkbox\"]:checked",
+   "|:root[data-skin=\"destiny\"] :is(input[type=\"checkbox\"]:hover:not(:disabled), label:hover > input[type=\"checkbox\"]:not(:disabled))",
+   "|:root[data-skin=\"destiny\"] input[type=\"checkbox\"]:disabled",
+   "|:root[data-skin=\"destiny\"] input[type=\"color\"]",
+   "|:root[data-skin=\"destiny\"] :focus-visible",
+   "|:root[data-skin=\"destiny\"] :is(.project-row, .connect-row)",
+   "|:root[data-skin=\"destiny\"] :is(.lines-row, .project-row, .connect-row, .coordinates-table tbody tr):hover:not(.lines-row-selected, .project-selected, .connect-selected, .row-focused)",
+   "|:root[data-skin=\"destiny\"] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected, .project-row.project-selected, .connect-row.connect-selected)",
+   "|:root[data-skin=\"destiny\"] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected, .project-row.project-selected, .connect-row.connect-selected) :is(td, th, span, small, b, strong, div)",
+   "|:root[data-skin=\"destiny\"] .project-row.project-active",
+   "|:root[data-skin=\"destiny\"] .project-thumb",
+   "|:root[data-skin=\"destiny\"] :is(.project-row:hover, .project-row.project-selected) .project-thumb",
+   "|:root[data-skin=\"destiny\"] .project-thumb-placeholder > svg",
+   "|:root[data-skin=\"destiny\"] .oi-tabs",
+   "|:root[data-skin=\"destiny\"] .oi-tab",
+   "|:root[data-skin=\"destiny\"] .oi-tab:hover:not(:disabled)",
+   "|:root[data-skin=\"destiny\"] .oi-tab.is-active",
+   "|:root[data-skin=\"destiny\"] .oi-tab .ic",
+   "|:root[data-skin=\"destiny\"] .oi-tab:disabled",
+   "|:root[data-skin=\"destiny\"] .kw-chips",
+   "|:root[data-skin=\"destiny\"] .kw-chip",
+   "|:root[data-skin=\"destiny\"] .kw-chip-x",
+   "|:root[data-skin=\"destiny\"] .kw-chip-x:hover",
+   "|:root[data-skin=\"destiny\"] .icon-drop-target",
+   "|:root[data-skin=\"destiny\"] .icon-drop-target-over",
+   "|:root[data-skin=\"destiny\"] .ic",
+   "|:root[data-skin=\"destiny\"] .ds-rune *",
+   "|:root[data-skin=\"destiny\"] .ic-peers .ic-arrow",
+   "@keyframes ds-peer-swing|0%, 100%",
+   "@keyframes ds-peer-swing|45%",
+   "|:root[data-skin=\"destiny\"] :is(.ic-plus .ic-stroke, .ic-plus-circle .ic-stroke, .ic-redo .ic-shaft, .ic-check .ic-tick, .ic-x .ic-stroke, .ic-rect .ic-box, .ic-line .ic-stroke, .ic-compare .ic-box, .ic-compare .ic-stroke, .ic-file-text .ic-textline, .ic-message .ic-outline, .ic-function .ic-curve, .ic-function .ic-bar, .ic-image .ic-ridge, .ic-description .ic-text, .draw-mode-icon .ic-stroke, .draw-mode-icon .ic-box)",
+   "|:root[data-skin=\"destiny\"] .ic-undo .ic-shaft",
+   "|:root[data-skin=\"destiny\"] :is(.ic-undo, .ic-redo) .ic-head",
+   "|:root[data-skin=\"destiny\"] .ic-eraser .ic-baseline",
+   "@keyframes ds-forge|from",
+   "@keyframes ds-forge|to",
+   "@keyframes ds-forge-back|from",
+   "@keyframes ds-forge-back|to",
+   "@keyframes ds-forge-pop|0%",
+   "@keyframes ds-forge-pop|70%",
+   "@keyframes ds-forge-pop|100%",
+   "@keyframes ds-rub|0%, 100%",
+   "@keyframes ds-rub|50%",
+   "|:root[data-skin=\"destiny\"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel)",
+   "|:root[data-skin=\"destiny\"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) :is(label, .settings-label)",
+   "|:root[data-skin=\"destiny\"] :is(.settings-header, .chat-header)",
+   "|:root[data-skin=\"destiny\"] :is(.settings-header h2, .chat-title, .chat-title-text)",
+   "|:root[data-skin=\"destiny\"] :is(.app-modal-close, #settings-close, #chat-close)",
+   "|:root[data-skin=\"destiny\"] :is(.app-modal-close, #settings-close, #chat-close):hover",
+   "|:root[data-skin=\"destiny\"] :is(.app-modal-close, #settings-close, #chat-close):hover .ic",
+   "|:root[data-skin=\"destiny\"] :is(#settings-modal, .app-modal) .vs-row",
+   "|:root[data-skin=\"destiny\"] :is(select, .accent-dd-trigger, .accent-dd-opt, option)",
+   "|:root[data-skin=\"destiny\"] :is(.accent-swatch, .vs-color, #vs-reset, #reset-all-hotkeys)",
+   "|:root[data-skin=\"destiny\"] :is(#settings-modal, .app-modal) .vs-row:hover",
+   "|:root[data-skin=\"destiny\"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu, .chat-more-menu, .logo-accent-menu, .hints-popup, [role=\"listbox\"], [role=\"menu\"])",
+   "|:root[data-skin=\"destiny\"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu, .chat-more-menu, .logo-accent-menu, [role=\"listbox\"], [role=\"menu\"]) :is(*, .ic)",
+   "|:root[data-skin=\"destiny\"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover, .accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover, .chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, [role=\"option\"]:hover, [role=\"menuitem\"]:hover)",
+   "|:root[data-skin=\"destiny\"] [role=\"option\"][aria-selected=\"true\"]",
+   "|:root[data-skin=\"destiny\"] :is(.ctx-check, .ctx-checkbox-item input[type=checkbox])",
+   "|:root[data-skin=\"destiny\"] :is(.ctx-check:not(:empty), .ctx-checkbox-item input[type=checkbox]:checked)",
+   "|:root[data-skin=\"destiny\"] .project-menu .project-menu-item.is-danger:hover",
+   "|:root[data-skin=\"destiny\"] .accent-dd-search-row",
+   "|:root[data-skin=\"destiny\"] :is(#app-tooltip, .tooltip, .notify-toast:not(.notify-shine), .chat-status-tip, .ctx-preview-tip)",
+   "|:root[data-skin=\"destiny\"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine)",
+   "|:root[data-skin=\"destiny\"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) .notify-icon",
+   "|:root[data-skin=\"destiny\"] .notify-toast.notify-fail .notify-icon",
+   "|:root[data-skin=\"destiny\"] #chat-backdrop, :root[data-skin=\"destiny\"] .app-modal-overlay:not(.modal-popover)",
+   "|:root[data-skin=\"destiny\"] .settings-footer",
+   "|:root[data-skin=\"destiny\"] .about-scroll .info-list > .info-item:last-child",
+   "|:root[data-skin=\"destiny\"] .tip-key",
+   "|:root[data-skin=\"destiny\"] .tip-plus",
+   "|:root[data-skin=\"destiny\"] .chat-msg",
+   "|:root[data-skin=\"destiny\"] .chat-msg-user",
+   "|:root[data-skin=\"destiny\"] .chat-msg-assistant",
+   "|:root[data-skin=\"destiny\"] .chat-msg.chat-msg-error",
+   "|:root[data-skin=\"destiny\"] .chat-msg::before",
+   "|:root[data-skin=\"destiny\"] #console-overlay .console-modal",
+   "|:root[data-skin=\"destiny\"] #console-overlay .console-body",
+   "|:root[data-skin=\"destiny\"] #console-overlay .console-prompt-row"
   ]
  }
 }

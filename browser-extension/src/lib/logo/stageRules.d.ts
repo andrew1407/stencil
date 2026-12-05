@@ -1,6 +1,6 @@
 // The logo stage's table and the pure rules over it (config/logoStage.json).
 export type StageEffect = 'neon' | 'sun' | 'fire' | 'water' | 'dust' | 'shrink' | 'grow'
-  | 'follow' | 'escape' | 'pink' | 'fly' | 'webcore' | 'aqua' | 'retrowave' | 'vice';
+  | 'follow' | 'escape' | 'pink' | 'fly' | 'webcore' | 'aqua' | 'retrowave' | 'vice' | 'destiny';
 export type StageStyle = 'dust' | 'water' | 'fire';
 
 export interface StageShow {

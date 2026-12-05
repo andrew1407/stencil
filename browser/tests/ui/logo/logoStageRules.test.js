@@ -22,7 +22,7 @@ test('every accent preset opens a show, told apart by motion, and every name is 
   for (const n of SHOW_NAMES) {
     const hex = SHOWS[n].customHex;
     if (hex) assert.equal(hex, hex.toLowerCase(), `${n}: customHex is lower-case`);
-    if (SHOWS[n].motion) assert.ok(['particles', 'water', 'fire', 'neon', 'slide', 'none'].includes(SHOWS[n].motion));
+    if (SHOWS[n].motion) assert.ok(['particles', 'water', 'fire', 'neon', 'slide', 'transition', 'none'].includes(SHOWS[n].motion));
   }
   assert.ok(STAGE.holdMs >= 1000 && STAGE.toast.length > 0);
   // The skin's row opens by word, by call, and by a hold on grey with the interface still.

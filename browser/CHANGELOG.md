@@ -9,21 +9,22 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Added
 
-- Ctrl (⌘) pressed twice over the canvas keeps the live cursor-coordinate tooltip up with no key held; pressing it
-  again, Escape, the canvas menu or leaving the canvas puts it away, and holding Ctrl shows it as before.
-- Under Neon, incognito's frame is drawn round the canvas by a laser beam, start to end, and erased the same way,
-  in every skin; the line it leaves is the settled frame itself, dash for dash.
-- A double-click on the canvas or the margin round it fits the picture to the window, as the fit button does; a
-  double-click on a line still erases it, and drawing keeps its own double-click.
-- The listening microphone has a voice visual in every moving mode: Neon throws splashes of light off the mic,
-  more and longer the louder you speak; Sliding and Transition ring it with a glowing orb of rippling loops that swell
-  with your voice, behind the button. The particle modes keep their motes and ray ring; None stays still.
-- Close Project in the canvas menu, right after Fullscreen (shown while a project is open), and as the first entry
-  of the open project's row menu in Projects; both ask first, as the Alt+Shift+W shortcut does.
-- Fit to window (the button, its hotkey, the canvas menu and the double-click) grows or shrinks the picture
-  to its fit in a short eased zoom, its view sliding home; a load or a refit still lands at once.
-- Under Neon motion the formula inputs open out of the f(x,y) button as the project name's buttons appear: each
-  input traces its own border in light while it wipes in, together; closing flickers and cuts them away.
+- A fifth secret skin, destiny: type `lookofdestiny`, or hold the header mark on Crimson with Fire motion,
+  Particles line drawing and the dark face. It turns the face dark, the accent Crimson, the motion to Fire and the
+  line drawing to Particles, and dresses the page as a dark-fantasy skill tree with the accent as its main colour:
+  smoke drifting slowly left to right behind everything (still under no motion) and a vignette; the toolbar, canvas, points panel and
+  every window panels sunk in the accent in its rule with pale corner ticks; headings and section labels condensed
+  capitals in its glow, a window's title over its bar fading right; every button a square slot with the accent pooled
+  in its middle, hotter under the pointer and burning brightest in a pale frame with a glow when chosen, a disabled
+  one an unlit dark slot; every glyph redrawn as a sharp silver emblem of blades, diamonds and crescents in a heavy
+  dark outline (a cross for close, a quill in an inkwell for edit, a cat's-eye slit for view), pewter when disabled,
+  keeping each glyph's hover motion; a hovered menu or list row the accent's fading bar, a chosen one the same bar in
+  a pale frame; sliders a dark track with a short pale bar; check boxes small slots lit when ticked; the header mark
+  and favicon a glowing orb with an angular S rune in a silver diamond, breathing its glow under the pointer. On an
+  empty canvas it paints the alchemical fire triangle, a heavy glowing band in a dark rim with embers spiralling inside
+  it, in a fire halo and a swirling burst of glowing embers running from gold at its eye through crimson to plum,
+  STENCIL over it in red. On the light face it is the same tree by day: pale panels, dark words and
+  grey smoke on a neutral ground, the slots still burning; any accent keeps its own chroma, so Gray stays grey. Also `stencil.EasterEggs.lookOfDestiny()` / `lookOfDestinyMode`; the browser's alone.
 - A fourth secret skin, vice: type `bewisenovice`, or hold the header mark on Pink with Neon motion, Neon line
   drawing and the dark face. It turns the face dark and the motion and line drawing to Neon, and dresses the page as
   an 80s pause menu: the toolbar, canvas and points panel are speckled grey cards with oblique tops and feet on a dark

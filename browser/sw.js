@@ -98,6 +98,10 @@ const SHELL = [
   './css/vice/windows.css',
   './css/vice/chat.css',
   './css/vice/glyphs.css',
+  './css/destiny/tokens.css',
+  './css/destiny/ground.css',
+  './css/destiny/tiles.css',
+  './css/destiny/windows.css',
   './js/index.js',
 ];
 
