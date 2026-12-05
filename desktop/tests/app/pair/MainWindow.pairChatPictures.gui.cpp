@@ -3,7 +3,7 @@
 // host's own staged one stays staged, and it comes back on the guest's card; a host's result reaches the guest's
 // card; a picture the host no longer holds shows its place empty; and the shared chat is stored nowhere — the
 // host's own chat comes back when it stops. Browser twin: e2e/tests/browser/pair/pair-chat.spec.js. Loopback only.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowPair.gui.hpp"
 #include "../../../src/app/pair/PairController.hpp"
 
 #include <QLabel>
@@ -14,29 +14,15 @@ namespace pair = stencil::net::pair;
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
-  static bool waitFor(const std::function<bool()>& ready, int ms = 5000) {
-    QElapsedTimer t;
-    t.start();
-    while (!ready() && t.elapsed() < ms) QTest::qWait(20);
-    return ready();
-  }
-
   // `host` shares a 200×150 blank; `guest` joins as an editor and follows it.
   static bool pairUp(MainWindow& host, MainWindow& guest) {
     PairFollow::writeOn(true);
     host.show();
     guest.show();
     host.parts.sourceOpener.createBlankImage(QColor("#ffffff"), 200, 150);
-    bool hosted = false, joined = false;
-    host.pairing->host({}, [&hosted](bool ok, QString) { hosted = ok; });
-    if (!waitFor([&hosted] { return hosted; })) return false;
-    const auto [hostEnd, guestEnd] = pair::loopbackPair(nullptr);
-    pair::PairHost::LinkOptions opts;
-    opts.access = [] { return QStringLiteral("edit"); };
-    opts.secret = QStringLiteral("chat-pictures-secret");
-    host.pairing->addGuestLink(hostEnd, opts);
-    guest.pairing->join(guestEnd, opts.secret, [&joined](bool ok, QString) { joined = ok; });
-    return waitFor([&joined] { return joined; }) && waitFor([&guest] { return guest.canvas->hasImage(); });
+    if (!linkPair(*host.pairing, *guest.pairing, QStringLiteral("edit"), QStringLiteral("chat-pictures-secret")))
+      return false;
+    return waitFor([&guest] { return guest.canvas->hasImage(); });
   }
 
   static QImage solid(int w, int h, QRgb c) {
@@ -175,5 +161,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairChatPictures.gui.moc"

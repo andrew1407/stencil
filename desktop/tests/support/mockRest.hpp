@@ -40,10 +40,12 @@ namespace stencil::test {
     bool endlessCursors = false;   // every list page hands back a fresh cursor
     int listGets = 0;
     QString lastAfter;      // the decoded ?after= of the last list request
+    QString lastLine;       // the request line last received, as sent
     QJsonObject lastCreate;   // the body of the last POST /projects
     bool holdOriginals = false;   // GET …/original waits in `heldOriginals` until releaseOriginals()
     bool holdPuts = false;        // every PUT waits there too, until releasePuts()
     bool holdUploads = false;     // every file POST (…/files/…) waits there too
+    bool holdLists = false;       // every GET /projects… waits there too
     struct Held {
       QPointer<QTcpSocket> socket;
       QString line;
@@ -71,10 +73,12 @@ namespace stencil::test {
             const int len = m.hasMatch() ? m.captured(1).toInt() : 0;
             if (buf->size() < headEnd + 4 + len) return;
             const QString line = QString::fromLatin1(buf->left(buf->indexOf("\r\n")));
+            lastLine = line;
             if ((holdOriginals && line.startsWith(QLatin1String("GET ")) &&
                  line.contains(QLatin1String("/original "))) ||
                 (holdPuts && line.startsWith(QLatin1String("PUT "))) ||
-                (holdUploads && line.startsWith(QLatin1String("POST ")) && line.contains(QLatin1String("/files/")))) {
+                (holdUploads && line.startsWith(QLatin1String("POST ")) && line.contains(QLatin1String("/files/"))) ||
+                (holdLists && line.startsWith(QLatin1String("GET /projects")))) {
               heldOriginals.append({s, line, buf->mid(headEnd + 4, len)});
               return;
             }

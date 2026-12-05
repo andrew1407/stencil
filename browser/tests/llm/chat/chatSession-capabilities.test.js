@@ -1,5 +1,5 @@
 // The REAL capability closures sharedChatController injects (js/llm/chat/session.js), driven
-// against a recording stub app. Split from chatSession.test.js.
+// against a recording stub app.
 import { test } from 'node:test';
 import assert from 'node:assert';
 

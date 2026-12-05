@@ -4,7 +4,12 @@ import { fetchAsDataUrl, isImageDataUrl, filenameFromUrl, openEditorTab, launchE
 import { buildStencilSchemeUrl, INLINE_MAX_CHARS } from '../../lib/menu/openIn.js';
 import { pruneLedger } from '../../lib/prefs/ledger.js';
 import { setPinned, siteOf } from '../../lib/prefs/pins.js';
+import { isEditorTab } from '../../lib/menu/editorTabs.js';
 import { MSG } from '../../lib/messages.js';
+
+// Characters: a pin's source and page are URLs, its name a label.
+const PIN_TEXT_MAX = 8192, PIN_NAME_MAX = 256;
+const PAGE_KINDS = new Set(['image', 'background', 'video']);
 
 export const pageApiHandlers = {
   // The in-page editor overlay asks us to open a real tab when its iframe is CSP-blocked: the
@@ -52,12 +57,19 @@ export const pageApiHandlers = {
   },
   // Pin/unpin a page image/video, grouped under the page's origin.
   [MSG.PAGE_PIN]: (msg, sender) => {
-    // sender.tab.url first: the recorded resource is a same-host guard context.
-    const resource = sender.tab?.url || msg.resource || '';
-    setPinned({
-      source: msg.source || msg.url || '', site: siteOf(resource), resource,
-      name: msg.name || filenameFromUrl(msg.url || 'image'), kind: msg.kind || 'image', pinned: !!msg.pin,
-    }).catch(() => { /* storage unavailable */ });
+    (async () => {
+      // sender.tab.url: the recorded resource is a same-host guard context. Only the editor's
+      // unpin names another page — the old image's — and an unpin can grant nothing.
+      let resource = sender.tab?.url || msg.resource || '';
+      if (!msg.pin && msg.resource && isEditorTab(sender.tab?.url || '', (await getSettings()).editorUrl)) resource = String(msg.resource);
+      const source = String(msg.source || msg.url || '');
+      if (!source || source.length > PIN_TEXT_MAX || resource.length > PIN_TEXT_MAX) return;
+      await setPinned({
+        source, site: siteOf(resource), resource,
+        name: String(msg.name || filenameFromUrl(source || 'image')).slice(0, PIN_NAME_MAX),
+        kind: PAGE_KINDS.has(msg.kind) ? msg.kind : 'image', pinned: !!msg.pin,
+      });
+    })().catch(() => { /* storage unavailable */ });
   },
   // Open a page image/video in the quick-crop tool.
   [MSG.PAGE_CROP]: (msg, sender) => {

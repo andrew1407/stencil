@@ -7,7 +7,6 @@
 #include "CanvasWidget.hpp"
 #include "ConnectDialog.hpp"
 #include "fileStore.hpp"
-#include "SiblingWindows.hpp"
 #include "SharedState.hpp"
 #include "../../support/motionPrefs.hpp"
 #include "../../support/dust/ThemeSwapOverlay.hpp"
@@ -108,7 +107,7 @@ namespace stencil::gui {
     }
     dressWindows(isOn);
     fileStore::saveSkin(isOn ? QString(show.name) : QString());
-    if (isOn && entered && !w.canvas->hasImage()) settleSkinScene(show);
+    if (isOn && entered && !hooks.canvas()->hasImage()) settleSkinScene(show);
     for (const QPointer<ThemeSwapOverlay>& fx : flood) if (fx) fx->start();
     return isOn;
   }
@@ -116,12 +115,12 @@ namespace stencil::gui {
   // browser session.js dressed(): the user's skin change floods the window out of the header mark, accent and theme riding
   // it; it is the wipe in flight, so the restyles under it add none. It plays the motion the change lands on (None drops it).
   QList<QPointer<ThemeSwapOverlay>> ThemePainter::floodFromMark() {
-    if (support::showMotionReduced() || w.painted.swapping() || !w.isVisible()) return {};
-    QWidget* mark = w.tools.logoBtn;
+    if (support::showMotionReduced() || hooks.painted->swapping() || !w.isVisible()) return {};
+    QWidget* mark = hooks.tools->logoBtn;
     const QPoint origin = mark && mark->isVisible() ? mark->mapTo(&w, mark->rect().center()) : QPoint(-1, -1);
-    const Palette old = themePalette(w.painted.dark, w.painted.accent);
-    QList<QPointer<ThemeSwapOverlay>> wipes = ThemeSwapOverlay::captureWindows(&w, origin, old.accent, old.textKey, w.painted.dark);
-    w.painted.wipe = wipes.value(0);
+    const Palette old = themePalette(hooks.painted->dark, hooks.painted->accent);
+    QList<QPointer<ThemeSwapOverlay>> wipes = ThemeSwapOverlay::captureWindows(&w, origin, old.accent, old.textKey, hooks.painted->dark);
+    hooks.painted->wipe = wipes.value(0);
     return wipes;
   }
 
@@ -138,8 +137,7 @@ namespace stencil::gui {
 
   // The skin is the process's: every open window dresses, this one last, as the app sheet ends on it.
   void ThemePainter::dressWindows(bool isOn) {
-    for (MainWindow* other : SiblingWindows::windows())
-      if (other != &w) other->parts.theme.dressWindow(isOn);
+    hooks.dressSiblings(isOn);
     dressWindow(isOn);
     restyleConnectionRows();
   }
@@ -149,24 +147,24 @@ namespace stencil::gui {
   void ThemePainter::dressWindow(bool isOn) {
     unpinFaceWidths();
     for (QLabel* caption : w.findChildren<QLabel*>(QStringLiteral("sectionLabel"))) styleSectionCaption(caption);
-    w.painted.done = false;
-    if (isOn) w.applyTheme();
-    else w.applySettings(w.settings, /*persist=*/false);
-    w.refreshActions();
+    hooks.painted->done = false;
+    if (isOn) hooks.applyTheme(false);
+    else hooks.applySettings(*hooks.settings, /*persist=*/false);
+    hooks.refreshActions();
     support::restorePinnedSizes(&w);
-    w.parts.dockChrome.restoreChatFloor();
+    hooks.chatDockHost->restoreChatFloor();
   }
 
   // The Start/Stop and Line/Rect faces are pinned to their widest word (MainWindowRefresh.cpp),
   // measured in the face that was on: a new one has to measure again or the pair sits off-centre.
   void ThemePainter::unpinFaceWidths() {
-    for (QToolButton* b : {w.tools.startDrawBtn, w.tools.drawModeBtn})
+    for (QToolButton* b : {hooks.tools->startDrawBtn, hooks.tools->drawModeBtn})
       if (b) { b->setMinimumWidth(0); b->setMaximumWidth(QWIDGETSIZE_MAX); }
   }
 
   // The word's look made the user's settings, saved as any pick is; what it replaced is kept for an off.
   void ThemePainter::adoptSkinLook(const SkinShow& show) {
-    Settings next = w.settings;
+    Settings next = *hooks.settings;
     replaced() = Replaced{&show, next.motionMode, next.drawingAnimations, next.accentColor, std::nullopt};
     next.motionMode = show.motionMode;
     if (show.drawing) next.drawingAnimations = *show.drawing;
@@ -177,20 +175,20 @@ namespace stencil::gui {
       next.themeMode = show.theme;
       support::clearForcedDark();
     }
-    w.applySettings(next, /*persist=*/true);
+    hooks.applySettings(next, /*persist=*/true);
   }
 
   // Each part of the look the user left alone goes back to what it replaced; a pick of theirs stands.
   void ThemePainter::giveBackSkinLook(const SkinShow& show) {
     std::optional<Replaced> was = std::exchange(replaced(), std::nullopt);
     if (!was || was->show != &show) return;
-    Settings next = w.settings;
+    Settings next = *hooks.settings;
     if (next.motionMode == show.motionMode) next.motionMode = was->motionMode;
     if (show.drawing && next.drawingAnimations == *show.drawing) next.drawingAnimations = was->drawing;
     if (next.accentColor == show.accent) next.accentColor = was->accent;
     if (was->themeMode && next.themeMode == show.theme) next.themeMode = *was->themeMode;
-    w.settings = next;
-    if (!w.projectHost.incognito) SharedState::instance().saveSettings(next, &w);
+    *hooks.settings = next;
+    if (!hooks.projectHost->incognito) SharedState::instance().saveSettings(next, &w);
   }
 
   // The connections window's rows are built from the palette when it opens, outside applyTheme.

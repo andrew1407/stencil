@@ -1,6 +1,9 @@
 package main
 
 import (
+	"bytes"
+	"log"
+	"os"
 	"strings"
 	"testing"
 
@@ -46,5 +49,27 @@ func TestConfigureLLMStaysOffWithoutAKey(t *testing.T) {
 	configureLLM(config.Config{LLMProvider: "ollama", LLMModel: "m"}, &deps)
 	if deps.LLM == nil {
 		t.Fatal("a keyless provider (ollama) should enable the proxy")
+	}
+}
+
+// A generated admin token goes to an owner-only file and never to the log.
+func TestAGeneratedAdminTokenIsWrittenNotLogged(t *testing.T) {
+	cfg := config.Config{FilestoreRoot: t.TempDir(), AdminToken: "tok-secret", AdminTokenGenerated: true}
+	var logged bytes.Buffer
+	log.SetOutput(&logged)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+	if err := writeAdminToken(cfg); err != nil {
+		t.Fatal(err)
+	}
+	apiDeps(cfg, nil, nil, nil)
+	if strings.Contains(logged.String(), "tok-secret") {
+		t.Fatalf("the admin token reached the log: %q", logged.String())
+	}
+	info, err := os.Stat(adminTokenPath(cfg))
+	if err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatalf("token file: %v %v, want mode 0600", info, err)
+	}
+	if got, _ := os.ReadFile(adminTokenPath(cfg)); strings.TrimSpace(string(got)) != "tok-secret" {
+		t.Fatalf("token file holds %q", got)
 	}
 }

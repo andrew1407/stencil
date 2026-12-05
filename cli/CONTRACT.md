@@ -25,9 +25,9 @@ output lines change, update **this file, the shared fixtures, and both adapters 
 ## Where this is enforced
 
 - **Argv grammar** ⇒ each adapter's argv builder (`build_argv` / `BuildArgv`), unit-tested in
-  `mcp/tests/args_test.rs` and `bot/tests/.../CliArgvBuilderTests.cs`.
+  `mcp/tests/suite/args_test.rs` and `bot/tests/.../CliArgvBuilderTests.cs`.
 - **Output grammar** ⇒ each adapter's stderr parser, unit-tested in
-  `mcp/tests/outcome_test.rs` and `bot/tests/.../CliOutcomeParserTests.cs`, **and** pinned to
+  `mcp/tests/suite/outcome_test.rs` and `bot/tests/.../CliOutcomeParserTests.cs`, **and** pinned to
   a shared, language-neutral golden set: **`common/fixtures/cli/outcome.json`**, replayed
   by `mcp/tests/fixtures_test.rs` and `bot/tests/.../SharedOutcomeFixturesTests.cs`. Both
   suites load the *same* file, so a divergence between the two parsers is caught by CI.
@@ -427,6 +427,7 @@ error, **0** otherwise.
 ```json
 {
   "version": 1,
+  "registry": {"bytes": 80359, "fnv1a64": "4526a9d034ee5b00"},
   "script": "shots.stc",
   "diagnostics": [
     {"severity": "error", "code": "E_UNKNOWN_DIRECTIVE", "line": 2, "col": 3, "len": 4,
@@ -462,6 +463,10 @@ error, **0** otherwise.
 
 - `version` is this envelope's version — **1** — bumped only when a consumer must change.
   `script` is the path as given, or `<stdin>` for `-`.
+- `registry` is the fingerprint of the `opRegistry.json` the CLI embeds, the same pair §7 prints
+  as `registryBytes` / `registryFnv1a64`. A consumer that embeds the registry refuses an
+  envelope whose pair differs from its own, or that carries none: the chunks were lowered and
+  judged by other rules.
 - `diagnostics` carries every diagnostic in source order, the §4.1 fields split into keys.
   **A script with any error emits `"blocks": []`** — nothing in it is safe to act on — and
   still exits 1 with its diagnostics. A diagnostic raised inside an expanded template adds a
@@ -540,8 +545,8 @@ error, **0** otherwise.
   §7 — so an adapter maps the chunk from `check.actions` with no spawn of its own. Without the
   flag there is no `check` member.
 
-Consumers: mcp's `stencil_script_plan` returns the envelope as it came, its `script` renamed
-`<inline>` for inline text.
+Consumers: mcp's `stencil_script_plan` refuses a skewed `registry`, then returns the envelope
+as it came, its `script` renamed `<inline>` for inline text and `registry` left out.
 
 ### 4.4 `--script-emit` — the script re-written for another surface
 
@@ -715,9 +720,9 @@ A kind the project lacks is the server's 404: `error: {server} refused the resul
 
 - `version` is this envelope's version — **1** — bumped only when a consumer must change.
 - `registryBytes` / `registryFnv1a64` are the size and the FNV-1a 64 (16 lowercase hex digits)
-  of the `opRegistry.json` the CLI embeds. An adapter that also embeds the registry compares
-  them once at startup: a mismatch means the CLI and the adapter were built from different
-  registries.
+  of the `opRegistry.json` the CLI embeds — `--script-plan`'s `registry` (§4.3) carries the
+  same pair. An adapter that also embeds the registry compares them once at startup: a
+  mismatch means the CLI and the adapter were built from different registries.
 - `result` is core's document, byte-equal to what `browser/js/llm/plan/parser.js` `walkPlan`
   returns (pinned by `common/fixtures/llm/opPlan/generated/normalized.json`):
   - `status` — `valid`, `chatOnly` (no JSON object: `reply` is the trimmed text) or `invalid`.

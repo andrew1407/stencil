@@ -18,7 +18,7 @@ class MainWindowGuiTest : public QObject {
     const QPoint c = logo->rect().center();
     // A toolbar icon that is not the logo, and NOT one the open popover's box covers: a press on a
     // covered icon is a press ON the window (onOpenBox). The SETTINGS cluster's ℹ sits clear of it.
-    QToolButton* other = visibleButtonFor(win.pop.buttons, win.acts.info);
+    QToolButton* other = visibleButtonFor(win.parts.popover.state.buttons, win.acts.info);
     QVERIFY2(other, "no visible Help button to press outside on");
 
     enum Route { STICKY, PEEK };
@@ -31,19 +31,19 @@ class MainWindowGuiTest : public QObject {
       QTimer follow;
       QObject::connect(&follow, &QTimer::timeout, &win, [&] {
         auto* d = qobject_cast<QDialog*>(QApplication::activeModalWidget());
-        if (!d || d == win.pop.active.data() || d->objectName() == QLatin1String("accentPopover")) return;
+        if (!d || d == win.parts.popover.state.active.data() || d->objectName() == QLatin1String("accentPopover")) return;
         followed = d->windowTitle();
         d->reject();
       });
       follow.start(40);
       QTimer::singleShot(120, &win, [&] {
-        opened = win.pop.active &&
-                 win.pop.active->objectName() == QLatin1String("accentPopover") &&
-                 win.pop.active->isVisible();
+        opened = win.parts.popover.state.active &&
+                 win.parts.popover.state.active->objectName() == QLatin1String("accentPopover") &&
+                 win.parts.popover.state.active->isVisible();
         // THE mechanism: the popover must not be MODAL. An application-modal dialog marks this window
         // blockedByModalWindow, and Qt then drops every press aimed at it before any filter runs.
-        notModal = !QApplication::activeModalWidget() && win.pop.active &&
-                   !win.pop.active->isModal() && win.isEnabled();
+        notModal = !QApplication::activeModalWidget() && win.parts.popover.state.active &&
+                   !win.parts.popover.state.active->isModal() && win.isEnabled();
         const QPoint local = target->rect().center();
         const QPoint at = target->mapToGlobal(local);
         // A real press, press + release, exactly as the window system delivers it now
@@ -54,8 +54,8 @@ class MainWindowGuiTest : public QObject {
         QMouseEvent rel(QEvent::MouseButtonRelease, local, at, Qt::LeftButton,
                         Qt::NoButton, Qt::NoModifier);
         QApplication::sendEvent(target, &rel);
-        closed = !win.pop.active || win.pop.active->isHidden();
-        if (win.pop.active && !win.pop.active->isHidden()) win.pop.active->reject();
+        closed = !win.parts.popover.state.active || win.parts.popover.state.active->isHidden();
+        if (win.parts.popover.state.active && !win.parts.popover.state.active->isHidden()) win.parts.popover.state.active->reject();
       });
       if (route == STICKY) {
         QContextMenuEvent ctx(QContextMenuEvent::Mouse, c, logo->mapToGlobal(c));
@@ -72,14 +72,14 @@ class MainWindowGuiTest : public QObject {
                                   "the outside press before any filter sees it").arg(what)));
       QVERIFY2(closed, qPrintable(QString("%1: the popover survived a press outside it")
                                       .arg(what)));
-      QVERIFY(!win.pop.active);
+      QVERIFY(!win.parts.popover.state.active);
       // The closing click is spent: no icon may re-open what it just dismissed.
-      QVERIFY2(!win.pop.clickTimer->isActive(),
+      QVERIFY2(!win.parts.popover.state.clickTimer->isActive(),
                qPrintable(QString("%1: the dismissing click armed a re-open").arg(what)));
       QVERIFY2(!win.tools.logoClickTimer->isActive(),
                qPrintable(QString("%1: the dismissing click armed the accent cycle").arg(what)));
       QTest::qWait(320);   // past both deferred-click delays…
-      QVERIFY2(!win.pop.active, qPrintable(QString("%1: it came back").arg(what)));
+      QVERIFY2(!win.parts.popover.state.active, qPrintable(QString("%1: it came back").arg(what)));
       // …and the nested loop really unwound: the OUTER loop is running our timers again.
       bool alive = false;
       QTimer::singleShot(0, &win, [&alive] { alive = true; });
@@ -98,5 +98,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.themeAccentClose.gui.moc"

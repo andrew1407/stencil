@@ -26,15 +26,15 @@ class MainWindowGuiTest : public QObject {
     QToolButton* logo = win.tools.logoBtn;
     bool ran = false;
     QTimer::singleShot(450, &win, [&win, &ran, inside] {
-      if (win.pop.active) inside();
+      if (win.parts.popover.state.active) inside();
       ran = true;
-      QTimer::singleShot(6000, win.pop.active.data(), [&win] { if (win.pop.active) win.pop.active->reject(); });
+      QTimer::singleShot(6000, win.parts.popover.state.active.data(), [&win] { if (win.parts.popover.state.active) win.parts.popover.state.active->reject(); });
     });
     if (enterFirst) {
       QCursor::setPos(centreOf(win.canvas));
       altKey(QEvent::KeyPress);
       QCursor::setPos(centreOf(logo));   // Qt's own Enter; the peek opens once it is dispatched
-      QVERIFY(QTest::qWaitFor([&] { return ran && !win.pop.active; }, 9000));
+      QVERIFY(QTest::qWaitFor([&] { return ran && !win.parts.popover.state.active; }, 9000));
     } else {
       QCursor::setPos(centreOf(logo));
       logo->setAttribute(Qt::WA_UnderMouse, true);
@@ -45,8 +45,8 @@ class MainWindowGuiTest : public QObject {
 
   static QPushButton* otherRow(MainWindow& win) {
     for (const auto& a : stencil::gui::accentPresets())
-      if (a.key != win.settings.accentColor && win.pop.active)
-        return win.pop.active->findChild<QPushButton*>(QStringLiteral("accentRow-") + a.key);
+      if (a.key != win.settings.accentColor && win.parts.popover.state.active)
+        return win.parts.popover.state.active->findChild<QPushButton*>(QStringLiteral("accentRow-") + a.key);
     return nullptr;
   }
 
@@ -102,7 +102,7 @@ class MainWindowGuiTest : public QObject {
       hidesHeld = blinks.hides;
       altKey(QEvent::KeyRelease);   // over the row: it is the pick, and the pointer is still inside
       QTest::qWait(600);
-      keptOpen = win.pop.active && win.pop.active->isVisible() && win.settings.accentColor == previewed;
+      keptOpen = win.parts.popover.state.active && win.parts.popover.state.active->isVisible() && win.settings.accentColor == previewed;
       marked = row->property("currentAccent").toBool();   // the ✓ moved onto the pick
       hidesPicked = blinks.hides;
       QCursor::setPos(centreOf(win.canvas));
@@ -119,7 +119,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(keptOpen, "released on a row, the pick must apply and the popover stay open");
     QVERIFY2(marked, "the ✓ did not move to the picked row");
     QCOMPARE(hidesPicked, 0);
-    QVERIFY(!win.pop.active);
+    QVERIFY(!win.parts.popover.state.active);
     QCOMPARE(blinks.hides, 1);   // closed once, when the pointer left; never re-shown
     QCOMPARE(blinks.shows, 1);
     QCOMPARE(win.settings.accentColor, previewed);   // leaving did not revert the pick
@@ -153,7 +153,7 @@ class MainWindowGuiTest : public QObject {
       ran = true;
       onto(win, row);
       QTest::qWait(280 + 900);
-      QDialog* box = win.pop.active.data();
+      QDialog* box = win.parts.popover.state.active.data();
       // The popover's own margin, level with the row: inside it, on no colour.
       const QPoint padding = box->mapToGlobal(QPoint(2, row->geometry().center().y()));
       QCursor::setPos(outside ? centreOf(win.canvas) : padding);
@@ -161,7 +161,7 @@ class MainWindowGuiTest : public QObject {
       QApplication::sendEvent(row, &leave);
       altKey(QEvent::KeyRelease);
       QTest::qWait(600);
-      lingered = win.pop.active == box && box->isVisible();   // a close hides it at once
+      lingered = win.parts.popover.state.active == box && box->isVisible();   // a close hides it at once
       QCursor::setPos(centreOf(win.canvas));
     });
     QTest::qWait(300);
@@ -169,7 +169,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(ran, "the accent peek never opened, or has no other colour");
     if (outside) QVERIFY2(!lingered, "released outside, the peek must close");
     else QVERIFY2(lingered, "released on the popover's padding, the peek must linger");
-    QVERIFY(!win.pop.active);
+    QVERIFY(!win.parts.popover.state.active);
     QCOMPARE(blinks.hides, 1);
     QCOMPARE(win.settings.accentColor, committed);   // no pick: the preview went back
   }
@@ -190,10 +190,10 @@ class MainWindowGuiTest : public QObject {
       altKey(QEvent::KeyRelease);
     });
     QVERIFY(!picked.isEmpty() && picked != committed);
-    QVERIFY(!win.pop.active);
+    QVERIFY(!win.parts.popover.state.active);
     QCOMPARE(win.settings.accentColor, picked);
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.altPeekAccent.gui.moc"

@@ -6,7 +6,7 @@ const core = @import("../core.zig");
 const image = @import("../media/image.zig");
 const layout_mod = @import("../media/layout.zig");
 const pipeline = @import("../pipeline.zig");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 const scriptCore = @import("core.zig");
 
 const decode = @import("decode.zig");

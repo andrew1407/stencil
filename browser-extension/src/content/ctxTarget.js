@@ -42,6 +42,8 @@
   let primedKey = '';
   // Dedupe key: resting on ten tiles of the same background sends one message.
   const keyOf = (d) => (!d ? '' : `${d.video ? 'v' : 'i'}|${d.url || ''}|${d.imgUrl || ''}|${d.poster || ''}`);
+  // An event retargets to an open shadow root's host; the path's first node is what is under it.
+  const targetOf = (e) => (typeof e.composedPath === 'function' && e.composedPath()[0]) || e.target;
   const report = (target, x, y, light) => {
     let data = null;
     try { data = resolveTarget(target, x, y, light); } catch { data = null; }
@@ -50,10 +52,19 @@
     primedKey = key;
     send(data, x, y);
   };
+  // A rest on the element the last rest resolved re-sends nothing, so it skips the layout reads;
+  // the right press below still resolves afresh.
+  let restedOn = null;
   const arm = (e) => {
     clearTimeout(dwell);
-    const { target, clientX: x, clientY: y } = e;
-    dwell = setTimeout(() => { dwell = null; report(target, x, y, true); }, DWELL_MS);
+    const { clientX: x, clientY: y } = e;
+    const target = targetOf(e);
+    dwell = setTimeout(() => {
+      dwell = null;
+      if (target === restedOn) return;
+      restedOn = target;
+      report(target, x, y, true);
+    }, DWELL_MS);
   };
   on('pointerover', arm, true);
   // The pointer may already sit inside an element when this document_idle script arrives.
@@ -62,12 +73,12 @@
   on('mousedown', (e) => {
     if (e.button !== 2) return;
     clearTimeout(dwell);
-    report(e.target, e.clientX, e.clientY, true);
+    report(targetOf(e), e.clientX, e.clientY, true);
   }, true);
 
   // The authoritative resolve: frame capture included, with the exact point for the SW's re-capture.
   on('contextmenu', (e) => {
     clearTimeout(dwell);
-    report(e.target, e.clientX, e.clientY, false);
+    report(targetOf(e), e.clientX, e.clientY, false);
   }, true);
 })();

@@ -1,4 +1,5 @@
-// Window-level pointer tracking + the composer size strip, shared by every chat drag gesture.
+// Window-level pointer tracking for one drag gesture (the chat's, the crop box's, the canvas scrollbars'), and the
+// composer size strip.
 export const trackPointer = (onMove, onUp) => {
   const up = (ev) => {
     window.removeEventListener('pointermove', onMove);

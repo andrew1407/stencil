@@ -7,20 +7,12 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QPushButton>
+#include "../../support/pump.hpp"
+#include "../../support/findButton.hpp"
 
 namespace metatest {
 
-  inline void pumpFor(int ms) {
-    QElapsedTimer t;
-    t.start();
-    while (t.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-  }
-
-  inline QPushButton* btnByText(QWidget* root, const QString& text) {
-    for (QPushButton* b : root->findChildren<QPushButton*>())
-      if (b->text() == text) return b;
-    return nullptr;
-  }
+  using ::btnByText;
 
   inline bool headerHasGlyph(QWidget* root) {
     for (QLabel* l : root->findChildren<QLabel*>())

@@ -14,4 +14,8 @@ namespace stencil::gui::launchUri {
   };
   const Grammar& grammar();
 
+  // JS `Number(s)`: hex, octal and binary prefixes, exponents and `Infinity` are numbers, a `_`
+  // separator or a non-ASCII digit is not; NaN where JS gives NaN (cli twin: src/params/uri/number.zig).
+  double jsNumber(const QString& s);
+
 }  // namespace stencil::gui::launchUri

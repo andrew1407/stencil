@@ -12,6 +12,9 @@ export class PointerController {
   // Last pointer position during a pan (delta-based scroll).
   #panLastX = 0;
   #panLastY = 0;
+  // Last pointer position seen on the page, where a gesture lost to a blur ends.
+  #lastX = 0;
+  #lastY = 0;
 
   constructor(app) {
     this.app = app;
@@ -26,6 +29,21 @@ export class PointerController {
       ? cssX / (app.canvas.width * scale)
       : cssY / (app.canvas.height * scale);
     app.settings.setCompareSplit(f, { dragging: true });
+  }
+
+  // A release the page never heard (let go outside the window, a system dialog, a tab switch): the first move with
+  // no button held, ahead of the gesture's own move, or the window losing focus ends the gesture there.
+  #endLostGestures(viewport, availBox) {
+    const app = this.app;
+    document.addEventListener('mousemove', (e) => {
+      this.#lastX = e.clientX;
+      this.#lastY = e.clientY;
+      if (e.buttons === 0 && activeGesture(app) !== 'none') releasePointer(app, e, viewport, availBox);
+    }, true);
+    window.addEventListener?.('blur', () => {
+      if (activeGesture(app) === 'none') return;
+      releasePointer(app, { clientX: this.#lastX, clientY: this.#lastY, altKey: false, shiftKey: false }, viewport, availBox);
+    });
   }
 
   wirePanDrag() {
@@ -196,6 +214,7 @@ export class PointerController {
         this.#panLastY = e.clientY;
       },
     };
+    this.#endLostGestures(viewport, availBox);
     document.addEventListener('mousemove', e => onMove[activeGesture(app)]?.(e));
     document.addEventListener('mouseup', e => releasePointer(app, e, viewport, availBox));
   }

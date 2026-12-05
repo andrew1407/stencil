@@ -9,9 +9,8 @@ const lineAt = (app, i) => (i === -1 ? app.currentLine : app.lines[i]);
 export class CoordTable {
   #points = null;
   #lineIdx = -1;
-  #wired = new WeakSet();   // the live body and each fullscreen copy, wired once each
+  #wired = new WeakSet();   // each body, wired once
   #window = null;   // a long line's rows as a window (rowWindow.js)
-  #copyFocus = -1;   // the row a keyboard delete in the fullscreen copy left, focused once that copy is re-cloned
   // Pointer events land many times a frame; the rows are rewritten once a frame, newest points.
   #refreshSoon = perFrame((points, lineIdx) => {
     if (this.app.coordLineIdx === lineIdx) this.#refreshNow(points, lineIdx);
@@ -87,13 +86,6 @@ export class CoordTable {
     for (const row of rows) paintCoordRow(this.app, row, points[parseInt(row.dataset.ptIdx, 10)]);
   }
 
-  wireCopy(body) {   // the fullscreen list's copy (fullscreen/clones.js), re-cloned a frame after the live rows change
-    this.#wire(body);
-    const at = Math.min(this.#copyFocus, (this.#points?.length ?? 0) - 1);
-    this.#copyFocus = -1;
-    if (at >= 0) body?.querySelector?.(`tr[data-pt-idx="${at}"]`)?.focus?.();
-  }
-
   // One listener per event type on the body, not per row; mouseover/out stand in for the
   // rows' enter/leave, ignoring moves between cells of the same row.
   #wire(body) {
@@ -142,8 +134,7 @@ export class CoordTable {
       e.stopPropagation();
       const index = indexOf(row);
       removePoint(this.app, this.#lineIdx, index);
-      if (body === this.app.coordinatesBody) this.focusRowAfterRemoval(index);
-      else this.#copyFocus = olderAt(this.#points?.length ?? 0, index);
+      this.focusRowAfterRemoval(index);
     });
     body.addEventListener('dblclick', e => {
       const cell = e.target?.closest?.('.cell-px-x, .cell-px-y');
@@ -192,7 +183,7 @@ export class CoordTable {
   }
 
   // Re-cap the panel whenever the row count changes; guarded for contexts without the
-  // panel (tests, the fullscreen clone).
+  // panel (tests).
   #capPanel() {
     try { this.app.zoomPan?.syncCoordPanelHeight?.(); } catch { /* no panel in this context */ }
   }

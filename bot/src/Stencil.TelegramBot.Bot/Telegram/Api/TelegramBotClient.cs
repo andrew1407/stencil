@@ -39,7 +39,7 @@ public sealed class TelegramBotClient : ITelegramBotClient, IDisposable
         _http.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
     }
 
-    // One budget for a method call and its whole reply; for a download, up to the reply's headers.
+    // One budget for a method call and its whole reply, a download's whole body included.
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(100);
 
     public async Task<TResponse> SendRequest<TResponse>(RequestBase<TResponse> request, CancellationToken cancellationToken = default)
@@ -65,15 +65,18 @@ public sealed class TelegramBotClient : ITelegramBotClient, IDisposable
             throw new ArgumentException("Telegram returned no usable file path", nameof(filePath));
         }
         using HttpRequestMessage message = new(HttpMethod.Get, _fileRoot + filePath);
-        using HttpResponseMessage response = await withinTimeout(
-            deadline => _http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, deadline), cancellationToken)
-            .ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
+        await withinTimeout(async deadline =>
         {
-            throw new ApiRequestException($"Telegram refused the file download (HTTP {(int)response.StatusCode})", (int)response.StatusCode);
-        }
-        await using Stream body = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        await body.CopyToAsync(destination, cancellationToken).ConfigureAwait(false);
+            using HttpResponseMessage response = await _http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, deadline)
+                .ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new ApiRequestException($"Telegram refused the file download (HTTP {(int)response.StatusCode})", (int)response.StatusCode);
+            }
+            await using Stream body = await response.Content.ReadAsStreamAsync(deadline).ConfigureAwait(false);
+            await body.CopyToAsync(destination, deadline).ConfigureAwait(false);
+            return true;
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     public void Dispose() => _http.Dispose();

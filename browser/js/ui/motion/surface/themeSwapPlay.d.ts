@@ -13,7 +13,7 @@ export type SwapOrigin = { x: number; y: number } | null | (() => { x: number; y
  *  poured down from the top; `mode`: the motion the flood plays when `apply` itself changes it. */
 export declare function themeSwap(apply: () => void, origin?: SwapOrigin,
                                   opts?: { fromTop?: boolean; mode?: string | null }): void;
-/** The centre of the on-screen element with this id (the fullscreen layer clones ids), or null. */
+/** The centre of the element with this id while it is on screen, or null. */
 export declare function originOfId(id: string): { x: number; y: number } | null;
 /** The element's centre in client px; null when it is unlaid, clipped away, hidden or off-screen. */
 export declare function originOf(el: Element | null | undefined): { x: number; y: number } | null;

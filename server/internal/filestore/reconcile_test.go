@@ -11,23 +11,34 @@ import (
 	"stencil/server/internal/protocol"
 )
 
-// owners answers the reconcile pass's row check from a fixed set; "p_broken_x" fails the lookup.
-func owners(ids ...string) func(context.Context, string) (bool, error) {
+// owners answers the reconcile pass's row check from a fixed set; a batch naming "p_broken_x" fails.
+func owners(ids ...string) Owners {
 	set := map[string]bool{}
 	for _, id := range ids {
 		set[id] = true
 	}
-	return func(_ context.Context, id string) (bool, error) {
-		if id == "p_broken_x" {
-			return false, errors.New("db down")
+	return func(_ context.Context, batch []string) (map[string]bool, error) {
+		out := map[string]bool{}
+		for _, id := range batch {
+			if id == "p_broken_x" {
+				return nil, errors.New("db down")
+			}
+			out[id] = set[id]
 		}
-		return set[id], nil
+		return out, nil
 	}
+}
+
+func batchOf(t *testing.T, n int) {
+	prev := reconcileBatch
+	reconcileBatch = n
+	t.Cleanup(func() { reconcileBatch = prev })
 }
 
 // A directory no row owns goes; an owned one and one whose check failed stay, and so does anything
 // that is not an id-shaped directory.
 func TestReconcileDropsOrphanDirectories(t *testing.T) {
+	batchOf(t, 1)
 	s := newQuotaStore(t, 100)
 	for _, id := range []string{"p_kept_a", "p_orphan_b", "p_broken_x"} {
 		if _, err := s.Put(id, protocol.KindOriginal, "png", make([]byte, 30)); err != nil {
@@ -82,5 +93,28 @@ func TestReconcileDropsOnlyStaleTemps(t *testing.T) {
 	}
 	if _, err := os.Stat(fresh); err != nil {
 		t.Fatal("a fresh temp file (a live upload) was removed")
+	}
+}
+
+// One lookup judges a whole batch of directories, and the tail batch is judged too.
+func TestReconcileLooksUpOneBatchAtATime(t *testing.T) {
+	batchOf(t, 2)
+	s := newTestStore(t)
+	for _, id := range []string{"p_r_1", "p_r_2", "p_r_3"} {
+		if _, err := s.Put(id, protocol.KindOriginal, "png", []byte("x")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var sizes []int
+	keep := owners("p_r_2")
+	got, err := s.Reconcile(context.Background(), func(ctx context.Context, ids []string) (map[string]bool, error) {
+		sizes = append(sizes, len(ids))
+		return keep(ctx, ids)
+	}, time.Hour)
+	if err != nil || got.Orphans != 2 {
+		t.Fatalf("reconcile: %+v %v, want two orphans", got, err)
+	}
+	if len(sizes) != 2 || sizes[0] != 2 || sizes[1] != 1 {
+		t.Fatalf("lookups judged %v dirs, want [2 1]", sizes)
 	}
 }

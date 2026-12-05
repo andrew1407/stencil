@@ -1,7 +1,7 @@
 // The paired host as a place to keep work (contract §6a): its name where a server picker lists
 // it, the question a guest's new image, frame or blank asks, and the rule that only the host
 // replaces or removes what the host owns. Desktop twin: desktop/src/app/pair/PairTarget.cpp.
-import { isPairAddress } from '../../../net/urlRules.js';
+import { isPairAddress } from '../../../core/connection/urlRules.js';
 import { newEditor, openImageHere } from '../../../core/launch/openFlow.js';
 import { loadOverCurrent } from '../../../core/image/loadFlow.js';
 import { hostReadOnly, viewerRefuses } from '../../../core/app/viewerLock.js';

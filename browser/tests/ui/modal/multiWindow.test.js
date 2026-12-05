@@ -92,3 +92,23 @@ test('switched off, the windows collapse to one: the focused one, else the one o
   a.close();
   sideBySide(false);
 });
+
+// An `aside` shell (the console window): opening it leaves every other window up, opening another
+// leaves it up, and closeOpenModal spares it.
+test('aside: beside the other windows, one at a time or not', () => {
+  setMotionPrefs({ multiWindow: false });
+  const other = wireModalShell(el('as-other'), null, null);
+  const aside = wireModalShell(el('as-console'), null, null, { aside: true });
+  other.open();
+  aside.open();
+  assert.deepEqual([other.isOpen(), aside.isOpen()], [true, true], 'the aside closes nothing on open');
+  other.close();
+  other.open();
+  assert.deepEqual([other.isOpen(), aside.isOpen()], [true, true], 'and another open leaves it up');
+  aside.overlay = undefined;
+  closeOpenModal();
+  assert.deepEqual([other.isOpen(), aside.isOpen()], [false, true], 'closeOpenModal spares it');
+  aside.close();
+  assert.equal(aside.isOpen(), false);
+  assert.equal(aside.aside, true);
+});

@@ -1,7 +1,8 @@
 #pragma once
-#include <cctype>
 #include <limits>
 #include <string>
+
+#include "text.hpp"
 
 // The named values a formula may read besides its own axis — twin of
 // browser/js/core/parse/formulaContext.js. Page fields are always cm and image fields
@@ -25,7 +26,7 @@ namespace stencil::core {
   // ASCII whitespace only, as formulaEngine.js spells it: std::isspace follows the host locale.
   inline bool isBlankFormula(const std::string& expr) {
     for (char c : expr)
-      if (c != ' ' && c != '\t' && c != '\n' && c != '\r' && c != '\f' && c != '\v') return false;
+      if (!isAsciiSpace(c)) return false;
     return true;
   }
 

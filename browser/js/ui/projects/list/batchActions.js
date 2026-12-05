@@ -3,7 +3,7 @@ import { rowLeave } from './rowMotion.js';
 import { rowLeaveDust, ITEM_DUST_MS } from '../../motion/surface/tiles.js';
 import { deleteRemoteProject as removeRemoteProject } from '../../../net/remoteSync.js';
 import { clearedToast } from '../../../core/project/transferController.js';
-import { isPairAddress } from '../../../net/urlRules.js';
+import { isPairAddress } from '../../../core/connection/urlRules.js';
 
 // A paired host's project is copied: only the host moves or deletes it.
 const toLocal = (app, meta) => (isPairAddress(meta.serverUrl)

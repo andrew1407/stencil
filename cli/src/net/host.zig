@@ -52,7 +52,9 @@ pub fn hostOf(url: []const u8) ?[]const u8 {
 /// True for a loopback host — `localhost`/`*.localhost`, or any address the table files under
 /// `loopback`, carried or not. The ONE loopback classifier: the fetch guard and serverClient share it.
 pub fn isLoopbackHost(raw: []const u8) bool {
-    const host = if (raw.len >= 2 and raw[0] == '[' and raw[raw.len - 1] == ']') raw[1 .. raw.len - 1] else raw;
+    const bare = if (raw.len >= 2 and raw[0] == '[' and raw[raw.len - 1] == ']') raw[1 .. raw.len - 1] else raw;
+    // One trailing dot is the same name to a resolver (`localhost.`).
+    const host = if (bare.len > 1 and bare[bare.len - 1] == '.') bare[0 .. bare.len - 1] else bare;
     if (std.ascii.eqlIgnoreCase(host, "localhost")) return true;
     if (host.len > ".localhost".len and std.ascii.eqlIgnoreCase(host[host.len - ".localhost".len ..], ".localhost")) return true;
     const a = addr.parseHost(host) orelse return false;
@@ -62,10 +64,16 @@ pub fn isLoopbackHost(raw: []const u8) bool {
 /// SSRF literal check under blockedRanges.json's `fetch` policy — every numeric spelling a resolver
 /// accepts; `strict` (a URL from fetched content) refuses loopback too. DNS: `hostResolvesToBlocked`.
 pub fn isBlockedFetchHost(host: []const u8, strict: bool) bool {
-    if (host.len == 0) return true;
+    if (host.len == 0 or isEscapedHost(host)) return true;
     if (addr.parseHost(host)) |a| return ranges.blocked(a, .fetch, .{ .allow_loopback = !strict });
     // The loopback NAMES (strict only); any other name is judged by what it resolves to.
     return strict and isLoopbackHost(host);
+}
+
+/// A host spelled with a percent-escape that is not an IPv6 zone ID: the HTTP client decodes it before
+/// dialling, so its text is not what is reached, and every policy refuses it (fixtures/net/hosts.json).
+pub fn isEscapedHost(host: []const u8) bool {
+    return std.mem.indexOfScalar(u8, host, '%') != null and addr.parseHost(host) == null;
 }
 
 /// True when `host` is an address in any spelling rather than a DNS name — used to skip the
@@ -77,24 +85,32 @@ pub fn isNumericHost(host: []const u8) bool {
 /// A collaboration-server target the `serverTarget` policy refuses: link-local, cloud metadata,
 /// unspecified, multicast, reserved — whatever the host literally names. Private ranges pass.
 pub fn isBlockedServerHost(host: []const u8) bool {
+    if (isEscapedHost(host)) return true;
     const a = addr.parseHost(host) orelse return false;
     return ranges.blocked(a, .server_target, .{ .allow_private = true });
 }
 
+/// A name that does not parse or resolve to any address: the guard refuses it rather than let the
+/// client try its own reading of it. `Canceled`: a watch gave up mid-lookup.
+pub const ResolveError = error{ Unresolvable, Canceled };
+
 /// Resolve `host` and return true if ANY resolved address is blocked — the "hostname with an internal
 /// A/AAAA record" vector. Active DNS rebinding remains: std.http.Client re-resolves the URL itself.
-pub fn hostResolvesToBlocked(io: std.Io, host: []const u8, strict: bool) bool {
-    const hn = std.Io.net.HostName.init(host) catch return false;
+pub fn hostResolvesToBlocked(io: std.Io, host: []const u8, strict: bool) ResolveError!bool {
+    const hn = std.Io.net.HostName.init(host) catch return error.Unresolvable;
     var buf: [32]std.Io.net.HostName.LookupResult = undefined;
     var q: std.Io.Queue(std.Io.net.HostName.LookupResult) = .init(&buf);
-    // lookup fills the queue (won't block at cap ≥ 16) and closes it before returning; on
-    // failure we let the real fetch surface the connection error rather than block the URL.
-    hn.lookup(io, &q, .{ .port = 0 }) catch return false;
+    // lookup fills the queue (won't block at cap ≥ 16) and closes it before returning.
+    hn.lookup(io, &q, .{ .port = 0 }) catch |e| return if (e == error.Canceled) error.Canceled else error.Unresolvable;
+    var any = false;
     while (q.getOne(io)) |res| switch (res) {
-        .address => |ip| if (ranges.blocked(addr.Addr.fromIp(ip), .fetch, .{ .allow_loopback = !strict })) return true,
+        .address => |ip| {
+            any = true;
+            if (ranges.blocked(addr.Addr.fromIp(ip), .fetch, .{ .allow_loopback = !strict })) return true;
+        },
         .canonical_name => {},
     } else |_| {}
-    return false;
+    return if (any) false else error.Unresolvable;
 }
 
 const testing = std.testing;
@@ -141,71 +157,17 @@ test "isLoopbackHost: names, brackets and every numeric 127/::1 form" {
         try testing.expect(!isLoopbackHost(h));
 }
 
-test "isBlockedFetchHost blocks internal targets" {
-    // Cloud metadata + private + CGNAT + link-local + ULA + reserved are blocked (both modes).
-    try testing.expect(isBlockedFetchHost("169.254.169.254", false)); // AWS/GCP metadata
-    try testing.expect(isBlockedFetchHost("10.0.0.5", false));
-    try testing.expect(isBlockedFetchHost("172.16.4.4", false));
-    try testing.expect(isBlockedFetchHost("172.31.255.255", false));
-    try testing.expect(isBlockedFetchHost("192.168.1.1", false));
-    try testing.expect(isBlockedFetchHost("100.64.0.1", false)); // CGNAT
-    try testing.expect(isBlockedFetchHost("0.0.0.0", false)); // unspecified
-    try testing.expect(isBlockedFetchHost("224.0.0.1", false)); // multicast
-    try testing.expect(isBlockedFetchHost("fe80::1", false)); // link-local
-    try testing.expect(isBlockedFetchHost("fc00::1", false)); // ULA
-    try testing.expect(isBlockedFetchHost("::", false)); // IPv6 unspecified
-    try testing.expect(isBlockedFetchHost("::ffff:169.254.169.254", false)); // IPv4-mapped metadata
-    try testing.expect(isBlockedFetchHost("::ffff:10.0.0.1", false)); // IPv4-mapped private
-
-    // Loopback is ALLOWED for user-named URLs (non-strict) — local dev/fixture server.
-    try testing.expect(!isBlockedFetchHost("127.0.0.1", false));
-    try testing.expect(!isBlockedFetchHost("127.9.9.9", false));
-    try testing.expect(!isBlockedFetchHost("localhost", false));
-    try testing.expect(!isBlockedFetchHost("::1", false)); // IPv6 loopback
-    try testing.expect(!isBlockedFetchHost("::ffff:127.0.0.1", false)); // IPv4-mapped loopback
-
-    // Normal public hosts and IPs are allowed.
-    try testing.expect(!isBlockedFetchHost("example.com", false));
-    try testing.expect(!isBlockedFetchHost("cdn.example.org", false));
-    try testing.expect(!isBlockedFetchHost("8.8.8.8", false));
-    try testing.expect(!isBlockedFetchHost("93.184.216.34", false));
-    try testing.expect(!isBlockedFetchHost("2606:2800:220:1:248:1893:25c8:1946", false)); // public v6
+test "isBlockedFetchHost: the spellings fixtures/net/hosts.json lacks" {
+    for ([_][]const u8{ "167772161", "0x0A000001", "0300.0250.0.1" }) |h| // 10.0.0.1, 10.0.0.1, 192.168.0.1
+        try testing.expect(isBlockedFetchHost(h, false));
+    for ([_][]const u8{ "999999999999", "12345.example.com", "cdn.example.org" }) |h|
+        try testing.expect(!isBlockedFetchHost(h, true));
 }
 
-test "isBlockedFetchHost strict mode also blocks loopback (scanned-content fetches)" {
-    // Sub-resource URLs pulled from untrusted page content must not reach loopback either.
-    try testing.expect(isBlockedFetchHost("127.0.0.1", true));
-    try testing.expect(isBlockedFetchHost("127.9.9.9", true));
-    try testing.expect(isBlockedFetchHost("localhost", true));
-    try testing.expect(isBlockedFetchHost("::1", true)); // IPv6 loopback
-    try testing.expect(isBlockedFetchHost("::ffff:127.0.0.1", true)); // IPv4-mapped loopback
-    try testing.expect(isBlockedFetchHost("2130706433", true)); // 127.0.0.1 decimal
-    try testing.expect(isBlockedFetchHost("0x7f000001", true)); // 127.0.0.1 hex
-    // Everything the non-strict mode blocks stays blocked …
-    try testing.expect(isBlockedFetchHost("169.254.169.254", true));
-    try testing.expect(isBlockedFetchHost("10.0.0.5", true));
-    // … and public hosts stay allowed.
-    try testing.expect(!isBlockedFetchHost("example.com", true));
-    try testing.expect(!isBlockedFetchHost("8.8.8.8", true));
-}
-
-test "isBlockedFetchHost blocks alternate numeric IPv4 encodings" {
-    // 169.254.169.254 (cloud metadata) in decimal / hex.
-    try testing.expect(isBlockedFetchHost("2852039166", false)); // decimal
-    try testing.expect(isBlockedFetchHost("0xA9FEA9FE", false)); // hex
-    // 10.0.0.1 in decimal / hex / short-dotted; 192.168.0.1 in octal; 10.0.0.0 short.
-    try testing.expect(isBlockedFetchHost("167772161", false)); // 10.0.0.1 decimal
-    try testing.expect(isBlockedFetchHost("0x0A000001", false)); // 10.0.0.1 hex
-    try testing.expect(isBlockedFetchHost("10.0", false)); // 10.0.0.0 short-dotted
-    try testing.expect(isBlockedFetchHost("0300.0250.0.1", false)); // 192.168.0.1 octal parts
-
-    // Loopback is allowed in numeric forms too when non-strict (127.0.0.1 = 0x7f000001).
-    try testing.expect(!isBlockedFetchHost("0x7f000001", false));
-    try testing.expect(!isBlockedFetchHost("2130706433", false));
-
-    // Public numeric forms and out-of-range / non-numeric hosts are not blocked here
-    // (a genuine hostname is covered by the DNS-resolution check in fetch()).
-    try testing.expect(!isBlockedFetchHost("134744072", false)); // 8.8.8.8 decimal
-    try testing.expect(!isBlockedFetchHost("999999999999", false)); // > u32 → not an IPv4 form
-    try testing.expect(!isBlockedFetchHost("12345.example.com", false)); // starts numeric but is a name
+test "hostResolvesToBlocked: a name that cannot be read fails closed, before any lookup" {
+    var threaded = std.Io.Threaded.init(testing.allocator, .{});
+    defer threaded.deinit();
+    const long: [300]u8 = @splat('a');
+    for ([_][]const u8{ "bad host", &long }) |h|
+        try testing.expectError(error.Unresolvable, hostResolvesToBlocked(threaded.io(), h, false));
 }

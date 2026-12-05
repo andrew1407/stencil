@@ -4,6 +4,7 @@
 #include "../../../support/skinPrefs.hpp"
 #include "../../../support/retrowave/glow.hpp"
 #include "../../../support/retrowave/tokens.hpp"
+#include "../../../support/skin/SkinLookStrategy.hpp"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -168,18 +169,18 @@ namespace stencil::gui {
   }
 
   RowEdge paintSkinRowEdge(QPainter& p, const QRect& rect, RowEdge base, bool current, bool plain, const QColor& accent) {
-    if (support::isRetrowave() && plain) {
+    if (support::skinTraits().hasNeonTiles && plain) {
       const support::RetrowaveTokens& t = support::retrowaveTokensNow();
       support::paintShadows(p, rect.adjusted(1, 1, -1, -1), 8, {{(current ? 14 : 8) * t.glowBase, support::rwAlpha(t.a, current ? 0.9 : 0.35)}});
       return {support::rwAlpha(t.a, current ? 1.0 : 0.75), base.ring, current ? 2.0 : 1.0};
     }
     if (!current || !plain) return base;
-    if (support::isAqua()) {
+    if (support::skinTraits().hasGlassChrome) {
       QColor ring = accent;
       ring.setAlpha(72);
       return {accent, ring, 2};
     }
-    if (support::isWebcore()) {   // crisp, before the edge pass turns antialiasing on
+    if (support::skinTraits().hasBevelChrome) {   // crisp, before the edge pass turns antialiasing on
       p.setPen(QPen(Qt::black, 1));
       p.drawRect(QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5));
       p.setPen(QPen(Qt::black, 1, Qt::DotLine));

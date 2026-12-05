@@ -1,22 +1,22 @@
 // The core's scalar ops over the wasm ABI: colour parsing, point-to-segment distance, the
 // formula parser, duration parsing, the zoom clamp, its bounds and the zoom-to-rect fit, and the
 // close-shape hit test.
-import { heapAlloc } from './coreMarshal.js';
+import { heapAlloc, withHeapStrings } from './coreMarshal.js';
 
-// An absent field crosses as NaN, which the core reads as "not supplied".
+// An absent field crosses as NaN, which the core reads as "not supplied"; the unit is the last arg.
 const num = (v) => (Number.isFinite(v) ? v : NaN);
-const ctxArgs = (ctx) => [num(ctx?.x), num(ctx?.y), num(ctx?.pageWidthCm), num(ctx?.pageHeightCm), num(ctx?.imageWidth), num(ctx?.imageHeight), ctx?.unit ?? 'cm'];
+const ctxNums = (ctx) => [num(ctx?.x), num(ctx?.y), num(ctx?.pageWidthCm), num(ctx?.pageHeightCm), num(ctx?.imageWidth), num(ctx?.imageHeight)];
+// Every string crosses on the heap: cwrap's 'string' marshals onto the fixed ~64KB wasm STACK,
+// which a formula, unit or colour of peer-chosen length would overflow.
+const NUMS = (n) => Array.from({ length: n }, () => 'number');
 
 export const buildScalarOps = (core, { I32, I64, withCString, allocPoints, withF64Out }) => {
-  const cParseHex       = core.cwrap('stencil_parseHex', 'number', ['string', 'number']);
+  const cParseHex       = core.cwrap('stencil_parseHex', 'number', NUMS(2));
   const cDist           = core.cwrap('stencil_distToSegment', 'number', ['number', 'number', 'number', 'number', 'number', 'number']);
-  // The formula expr crosses as a heap pointer, not a cwrap 'string': cwrap marshals onto the
-  // fixed ~64KB wasm STACK, which an unbounded formula would overflow. See withCString.
   const cFormulaValid   = core.cwrap('stencil_formulaValidate', 'number', ['number', 'number']);
   const cFormulaApply   = core.cwrap('stencil_formulaApply', 'number', ['number', 'number', 'number', 'number']);
-  const cFormulaValidCtx = core.cwrap('stencil_formulaValidateCtx', 'number', ['number', 'number', 'number', 'number', 'number', 'number', 'number', 'string']);
-  const cFormulaApplyCtx = core.cwrap('stencil_formulaApplyCtx', 'number', ['number', 'number', 'number', 'number', 'number', 'number', 'number', 'number', 'number', 'number', 'string']);
-  // The spec is caller text of any length, so it crosses on the heap like the formula expr.
+  const cFormulaValidCtx = core.cwrap('stencil_formulaValidateCtx', 'number', NUMS(8));
+  const cFormulaApplyCtx = core.cwrap('stencil_formulaApplyCtx', 'number', NUMS(11));
   const cParseDuration  = core.cwrap('stencil_parseDuration', 'number', ['number', 'number']);
   const cClampScale     = core.cwrap('stencil_clampScale', 'number', ['number']);
   const cZoomStepAt     = core.cwrap('stencil_zoomStepAt', 'number', ['number', 'number']);
@@ -29,7 +29,7 @@ export const buildScalarOps = (core, { I32, I64, withCString, allocPoints, withF
     parseHex(hex) {
       const out = heapAlloc(core, 3 * I32);
       try {
-        if (cParseHex(hex, out) !== 1) return null;
+        if (withHeapStrings(core, [hex], (p) => cParseHex(p, out)) !== 1) return null;
         return { r: core.getValue(out, 'i32'), g: core.getValue(out + I32, 'i32'), b: core.getValue(out + 2 * I32, 'i32') };
       } finally {
         core._free(out);
@@ -49,11 +49,12 @@ export const buildScalarOps = (core, { I32, I64, withCString, allocPoints, withF
     },
 
     formulaValidateCtx(expr, ctx) {
-      return withCString(expr, p => cFormulaValidCtx(p, ...ctxArgs(ctx))) === 1;
+      return withHeapStrings(core, [expr, ctx?.unit ?? 'cm'], (p, u) => cFormulaValidCtx(p, ...ctxNums(ctx), u)) === 1;
     },
 
     formulaApplyCtx(expr, varName, val, allowFormulas, ctx) {
-      return withCString(expr, p => cFormulaApplyCtx(p, varName.charCodeAt(0), val, allowFormulas ? 1 : 0, ...ctxArgs(ctx)));
+      return withHeapStrings(core, [expr, ctx?.unit ?? 'cm'], (p, u) =>
+        cFormulaApplyCtx(p, varName.charCodeAt(0), val, allowFormulas ? 1 : 0, ...ctxNums(ctx), u));
     },
 
     // ms (0 = keep forever), or null. The int64 out slot reads as two halves; exact below 2^53.
@@ -100,8 +101,8 @@ export const buildScalarOps = (core, { I32, I64, withCString, allocPoints, withF
 };
 
 // The formulas over a whole run of raw page points (pageMetrics.js pixelToPageCoordsAll).
-export const buildFormulaPointOps = (core, { withCString, allocPoints }) => {
-  const cFormulaApplyPoints = core.cwrap('stencil_formulaApplyPoints', null, ['number', 'number', 'number', 'number', 'number', 'number', 'number', 'number', 'string']);
+export const buildFormulaPointOps = (core, { allocPoints }) => {
+  const cFormulaApplyPoints = core.cwrap('stencil_formulaApplyPoints', null, NUMS(9));
   return {
     // One crossing for a whole run of raw page points. The answer is read through a fresh heap
     // view: evaluating may grow memory, which detaches the one allocPoints made.
@@ -109,8 +110,8 @@ export const buildFormulaPointOps = (core, { withCString, allocPoints }) => {
       if (!raws.length) return [];
       const { ptr, n } = allocPoints(raws);
       try {
-        withCString(exprX, (px) => withCString(exprY, (py) =>
-          cFormulaApplyPoints(px, py, ptr, n, ...ctxArgs(ctx).slice(2))));
+        withHeapStrings(core, [exprX, exprY, ctx?.unit ?? 'cm'], (px, py, u) =>
+          cFormulaApplyPoints(px, py, ptr, n, ...ctxNums(ctx).slice(2), u));
         const out = new Float64Array(core.HEAPF64.buffer, ptr, n * 2);
         return raws.map((_, i) => ({ x: out[2 * i], y: out[2 * i + 1] }));
       } finally {

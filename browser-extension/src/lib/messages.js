@@ -21,7 +21,7 @@ export const MSG = Object.freeze({
   PAGE_PIN: 'stencil-page-pin',         // page API → bridge → SW: pin / unpin a target
   PAGE_REQUEST_SYNC: 'stencil-page-request-sync', // page API → bridge: (re)push pins/edited/filters/hl-colour; NOT relayed to the SW
   PAGE_DISABLE: 'stencil-page-disable', // page API → bridge → SW: turn the page scripting API off
-  PAGE_SET_FILTERS: 'stencil-page-set-filters', // page API → bridge: persist filter state (popupFilters); NOT relayed to the SW
+  PAGE_SET_FILTERS: 'stencil-page-set-filters', // page API → bridge → SW: persist filter state (popupFilters)
   // Two-hop types keep ONE name across both legs: runtime.sendMessage only reaches the
   // SW, tabs.sendMessage only a content script, so the legs cannot be confused.
   EDITOR_LIST: 'stencil-editor-list',   // panel / editor page API → SW: every open editor tab + the state its bridge reports
@@ -33,6 +33,8 @@ export const MSG = Object.freeze({
   SOURCE_TABS: 'stencil-source-tabs',   // panel / editor page API → SW: the other open http(s) tabs an image can be pulled from
   SCAN_TAB: 'stencil-scan-tab',         // panel / editor page API → SW: scan one tab for images (the popup's scanner, on a tab you're not on)
   STORE_WRITE: 'stencil-store-write',   // panel / options / crop page → SW: one pin or ledger write, run on the worker's chain
+  STORE_READ: 'stencil-store-read',     // content script → SW: the content-visible storage keys asked for, answers {ok, values}
+  STORE_CHANGED: 'stencil-store-changed', // SW → every tab's content scripts: the content-visible part of one storage change
 });
 
 export const SRC = Object.freeze({

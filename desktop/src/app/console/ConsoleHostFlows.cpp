@@ -1,5 +1,4 @@
-#include "ConsoleHost.hpp"
-#include "MainWindow.hpp"
+#include "ConsoleHostParts.hpp"
 #include "CanvasWidget.hpp"
 #include "ChatPlanTarget.hpp"
 #include "DataExportController.hpp"
@@ -28,8 +27,8 @@ namespace stencil::gui {
     QString orDefault(const QString& v, const char* fallback) { return v.isEmpty() ? QString::fromLatin1(fallback) : v; }
   }  // namespace
 
-  bool ConsoleHost::hasImage() const { return w.canvas && w.canvas->hasImage(); }
-  QString ConsoleHost::editRefusal() const { return w.viewerRefusal(); }
+  bool ConsoleHost::hasImage() const { return hooks.canvas() && hooks.canvas()->hasImage(); }
+  QString ConsoleHost::editRefusal() const { return hooks.viewerRefusal(); }
 
   // cli/src/console/ui.zig status(): `image: <name> (<w>x<h> px · <page>)  [in-memory, temporary]  [n/m]`.
   ConsoleHost::Status ConsoleHost::status() const {
@@ -39,26 +38,26 @@ namespace stencil::gui {
       s.text = QStringLiteral("image: (none) — upload, paste, or create one first");
       return s;
     }
-    s.name = w.projectHost.projectBaseName();
-    const QString ext = w.canvas->imageExt();
+    s.name = hooks.projects->projectBaseName();
+    const QString ext = hooks.canvas()->imageExt();
     if (!ext.isEmpty() && !s.name.endsWith(QLatin1Char('.') + ext, Qt::CaseInsensitive)) s.name += QLatin1Char('.') + ext;
-    s.color = w.projectHost.flows.projectNameColor();
-    const QString fmt = w.pageSizeValue();
-    const core::PageSize page = w.currentPageDimensions();
-    const bool temporary = w.projectHost.incognito || (w.projectHost.activeProjectId.isEmpty() && w.remote.session->getLink().id.isEmpty());
+    s.color = hooks.projects->flows.projectNameColor();
+    const QString fmt = hooks.pageSizeValue();
+    const QSizeF page = hooks.pageCm();
+    const bool temporary = hooks.projects->incognito || (hooks.projects->activeProjectId.isEmpty() && hooks.remote->session->getLink().id.isEmpty());
     // The pristine picture is the history's floor (step -1), so it counts as state 1.
-    const int steps = w.canvas->historySize() + 1;
-    const int at = w.canvas->historyStep() + 2;
+    const int steps = hooks.canvas()->historySize() + 1;
+    const int at = hooks.canvas()->historyStep() + 2;
     s.text = QStringLiteral("image: %1 (%2x%3 px · %4 %5×%6cm)%7%8")
-                 .arg(s.name).arg(w.canvas->imageWidth()).arg(w.canvas->imageHeight())
-                 .arg(fmt == QLatin1String("custom") ? fmt : fmt.toUpper(), round1(page.width), round1(page.height),
+                 .arg(s.name).arg(hooks.canvas()->imageWidth()).arg(hooks.canvas()->imageHeight())
+                 .arg(fmt == QLatin1String("custom") ? fmt : fmt.toUpper(), round1(page.width()), round1(page.height()),
                       temporary ? QStringLiteral("  [in-memory, temporary]") : QString(),
                       steps > 1 ? QStringLiteral("  [%1/%2]").arg(at).arg(steps) : QString());
     return s;
   }
 
   void ConsoleHost::runScript(const QString& text, support::ConsoleDone done) {
-    auto target = std::make_shared<ChatPlanTarget>(w);
+    auto target = hooks.planTarget();
     runScriptThen(model::ScriptDoc::parse(text), *target, [target, done](const ScriptRunResult& r) {
       if (r.isOk) return done(ConsoleOutput());
       done(ConsoleOutput::error(r.line > 0 ? QStringLiteral("line %1: %2").arg(r.line).arg(r.error) : r.error));
@@ -67,14 +66,14 @@ namespace stencil::gui {
 
   void ConsoleHost::rotate(int quarters) {
     const int q = ((quarters % 4) + 4) % 4;
-    if (q == 3 && w.acts.rotateLeft) return w.acts.rotateLeft->trigger();
-    for (int i = 0; i < q; ++i) w.acts.rotateRight->trigger();
+    if (q == 3 && hooks.acts->rotateLeft) return hooks.acts->rotateLeft->trigger();
+    for (int i = 0; i < q; ++i) hooks.acts->rotateRight->trigger();
   }
-  void ConsoleHost::flip() { w.acts.flipImage->trigger(); }
+  void ConsoleHost::flip() { hooks.acts->flipImage->trigger(); }
 
   bool ConsoleHost::step(bool redo) {
-    if (redo ? !w.canvas->canRedo() : !w.canvas->canUndo()) return false;
-    (redo ? w.acts.redo : w.acts.undo)->trigger();
+    if (redo ? !hooks.canvas()->canRedo() : !hooks.canvas()->canUndo()) return false;
+    (redo ? hooks.acts->redo : hooks.acts->undo)->trigger();
     return true;
   }
   int ConsoleHost::undoAll() {
@@ -99,19 +98,19 @@ namespace stencil::gui {
     if (i != words.size()) return usage;
     if (!isColour(color)) return QStringLiteral("'%1' is not a colour").arg(color);
     if (width > 0) {
-      if (!w.parts.sourceOpener.confirmBlankOverServer()) return QStringLiteral("left unchanged — the replace was declined");
-      w.parts.sourceOpener.createBlankImage(QColor(color), width, height);
+      if (!hooks.confirmBlankOverServer()) return QStringLiteral("left unchanged — the replace was declined");
+      hooks.createBlankImage(QColor(color), width, height);
       return {};
     }
     QString err;
-    ChatPlanTarget(w).newBlank(color, format, 0, 0, &err);
+    hooks.planTarget()->newBlank(color, format, 0, 0, &err);
     return err;
   }
 
   QStringList ConsoleHost::format(const QStringList& words, QString* err) {
-    ChatPlanTarget target(w);
+    const auto target = hooks.planTarget();
     if (words.isEmpty())
-      return {QStringLiteral("page format: ") + w.pageSizeValue(),
+      return {QStringLiteral("page format: ") + hooks.pageSizeValue(),
               QStringLiteral("formats: %1 custom <w> <h>").arg(QString::fromLatin1(core::pageFormatNames()))};
     if (words[0].toLower() == QLatin1String("custom")) {
       const double cw = words.value(1).toDouble(), ch = words.value(2).toDouble();
@@ -119,69 +118,69 @@ namespace stencil::gui {
         *err = QStringLiteral("custom takes '<w> <h>' in cm — e.g. '/format custom 20 15'");
         return {};
       }
-      target.setPageCustom(cw, ch);
+      target->setPageCustom(cw, ch);
       return {QStringLiteral("page format: custom %1×%2cm").arg(cw).arg(ch)};
     }
     if (core::namedPageSize(words[0].toLower().toStdString()).width <= 0) {
       *err = QStringLiteral("no page format '%1' — '/format' lists them").arg(words[0]);
       return {};
     }
-    target.setPageFormat(words[0].toUpper());
-    return {QStringLiteral("page format: ") + w.pageSizeValue()};
+    target->setPageFormat(words[0].toUpper());
+    return {QStringLiteral("page format: ") + hooks.pageSizeValue()};
   }
 
   QString ConsoleHost::filterLabel() const {
-    return w.settings.imageFilter + (w.settings.imageFilter == QLatin1String("custom") ? QLatin1Char(' ') + w.settings.filterColor : QString());
+    return hooks.settings->imageFilter + (hooks.settings->imageFilter == QLatin1String("custom") ? QLatin1Char(' ') + hooks.settings->filterColor : QString());
   }
 
-  QString ConsoleHost::lineColor() const { return w.settings.defaultColor; }
+  QString ConsoleHost::lineColor() const { return hooks.settings->defaultColor; }
   QString ConsoleHost::setLineColor(const QString& color) {
     if (!isColour(color)) return QStringLiteral("color takes '#hex' or a colour name");
     llm::Action a;
     a.color = color;
-    ChatPlanTarget(w).setDefaultLineStyle(a);
+    hooks.planTarget()->setDefaultLineStyle(a);
     return {};
   }
-  QString ConsoleHost::pointColor() const { return orDefault(w.settings.defaultPointColor, "(follows the line colour)"); }
+  QString ConsoleHost::pointColor() const { return orDefault(hooks.settings->defaultPointColor, "(follows the line colour)"); }
   QString ConsoleHost::setPointColor(const QString& color) {
     if (!color.isEmpty() && !isColour(color)) return QStringLiteral("point-color takes '#hex', a name, or 'clear'");
     llm::Action a;
     a.pointColorSet = true;
     a.pointColor = color;
-    ChatPlanTarget(w).setDefaultLineStyle(a);
+    hooks.planTarget()->setDefaultLineStyle(a);
     return {};
   }
-  QString ConsoleHost::projectColor() const { return orDefault(w.projectHost.flows.activeProjectColor(), "(default)"); }
+  QString ConsoleHost::projectColor() const { return orDefault(hooks.projects->flows.activeProjectColor(), "(default)"); }
   QString ConsoleHost::setProjectColor(const QString& color) {
-    if (w.projectHost.activeProjectId.isEmpty() && w.remote.session->getLink().id.isEmpty()) return QStringLiteral("save the project first");
+    if (hooks.projects->activeProjectId.isEmpty() && hooks.remote->session->getLink().id.isEmpty()) return QStringLiteral("save the project first");
     if (color.isEmpty()) {
-      w.projectHost.flows.setActiveProjectColor(QString());
+      hooks.projects->flows.setActiveProjectColor(QString());
       return {};
     }
-    const std::optional<QString> hex = w.projectHost.flows.normalizeProjectColor(color);
+    const std::optional<QString> hex = hooks.projects->flows.normalizeProjectColor(color);
     if (!hex) return QStringLiteral("project-color takes '#hex', a name, or 'clear'");
-    w.projectHost.flows.setActiveProjectColor(*hex);
+    hooks.projects->flows.setActiveProjectColor(*hex);
     return {};
   }
 
   void ConsoleHost::applyLayoutJson(const QString& json, support::ConsoleDone done) {
     const QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8());
     if (!doc.isObject()) return done(ConsoleOutput::error(QStringLiteral("apply: that is not a layout JSON object")));
-    w.dataExport->applyLayoutJson(doc.object());
+    hooks.dataExport()->applyLayoutJson(doc.object());
     done(ConsoleOutput::plain(QStringLiteral("layout drawn")));
   }
 
   void ConsoleHost::save(const QString& path, support::ConsoleDone done) {
     if (path.isEmpty()) {
       QString err;
-      const bool ok = ChatPlanTarget(w).saveProject(QString(), QString(), &err);
+      const bool ok = hooks.planTarget()->saveProject(QString(), QString(), &err);
       return done(ok ? ConsoleOutput::plain(QStringLiteral("saved")) : ConsoleOutput::error(err));
     }
-    ChatPlanTarget(w).saveProjectThen(QString(), path, [done, path](bool ok, const QString& err) {
+    hooks.planTarget()->saveProjectThen(QString(), path, [done, path](bool ok, const QString& err) {
       done(ok ? ConsoleOutput::plain(QStringLiteral("saved ") + path) : ConsoleOutput::error(err));
     });
   }
-  void ConsoleHost::saveLayout() { w.dataExport->downloadLayout(); }
+  void ConsoleHost::saveLayout() { hooks.dataExport()->downloadLayout(); }
 
   // `dark|light|auto` is the theme mode (auto = the system's); anything else names the accent.
   QStringList ConsoleHost::theme(const QString& arg, QString* err) {
@@ -189,22 +188,22 @@ namespace stencil::gui {
     QStringList presets;
     for (const AccentPreset& p : accentPresets()) presets << p.key;
     if (word.isEmpty())
-      return {QStringLiteral("theme: %1 · accent: %2").arg(w.settings.themeMode, w.settings.accentColor),
+      return {QStringLiteral("theme: %1 · accent: %2").arg(hooks.settings->themeMode, hooks.settings->accentColor),
               QStringLiteral("modes: light dark auto · accents: %1 #hex").arg(presets.join(QLatin1Char(' ')))};
-    ChatPlanTarget target(w);
+    const auto target = hooks.planTarget();
     if (stage) stage->wearSkin(nullptr);   // a worn skin comes off first, as the Zig /theme does
     if (word == QLatin1String("dark") || word == QLatin1String("light") || word == QLatin1String("auto") || word == QLatin1String("system")) {
-      target.setTheme(word == QLatin1String("auto") ? QStringLiteral("system") : word);
-      return {QStringLiteral("theme: ") + w.settings.themeMode};
+      target->setTheme(word == QLatin1String("auto") ? QStringLiteral("system") : word);
+      return {QStringLiteral("theme: ") + hooks.settings->themeMode};
     }
     QString note;
-    if (presets.contains(word)) target.setAccentPreset(word, &note);
-    else if (word.startsWith(QLatin1Char('#')) && isColour(word)) target.setAccent(word);
+    if (presets.contains(word)) target->setAccentPreset(word, &note);
+    else if (word.startsWith(QLatin1Char('#')) && isColour(word)) target->setAccent(word);
     else {
       *err = QStringLiteral("no theme '%1' — modes: light dark auto; accents: %2 #hex").arg(arg, presets.join(QLatin1Char(' ')));
       return {};
     }
-    return {QStringLiteral("theme set to %1 (%2)").arg(w.settings.accentColor, accentPrimary(w.settings.accentColor).name())};
+    return {QStringLiteral("theme set to %1 (%2)").arg(hooks.settings->accentColor, accentPrimary(hooks.settings->accentColor).name())};
   }
 
 }  // namespace stencil::gui

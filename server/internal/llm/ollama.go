@@ -10,8 +10,6 @@ import (
 	"stencil/server/internal/protocol"
 )
 
-const ollamaChatPath = "/api/chat"
-
 type ollamaMessage struct {
 	Role    string   `json:"role"`
 	Content string   `json:"content"`
@@ -54,7 +52,7 @@ func (ollamaMapping) chat(ctx context.Context, c *Client, req protocol.LlmChatRe
 		}
 		body.Messages = append(body.Messages, msg)
 	}
-	raw, status, err := c.postJSON(ctx, c.base+ollamaChatPath, body, nil)
+	raw, status, err := c.postJSON(ctx, c.base+c.wires.of(ProviderOllama).ChatPath, body, nil)
 	if err != nil {
 		return protocol.LlmChatResponse{}, err
 	}

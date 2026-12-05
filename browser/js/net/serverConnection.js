@@ -2,7 +2,7 @@
 // (server/internal/protocol); fetch + WebSocket are injected for `node --test`.
 import { Emitter } from '../core/emitter.js';
 import { NET_TIMEOUT_MS, timeoutSignal } from './abortable.js';
-import { REMOTE_FLAG, normalizeUrl, buildInviteUrl, wsUrl, isAuthStatus, isRedirect } from './urlRules.js';
+import { REMOTE_FLAG, normalizeUrl, buildInviteUrl, wsUrl, isAuthStatus, isRedirect } from '../core/connection/urlRules.js';
 import { MAX_ERROR_BYTES, readJsonCapped, readBlobCapped } from './cappedBody.js';
 import { nextPageCursor } from './listPaging.js';
 import { EventFeed } from './eventFeed.js';
@@ -10,6 +10,7 @@ import PAIR from '../../../common/config/pair.json' with { type: 'json' };
 
 export class ServerConnection {
   #fetch;
+  #anonymous = false;   // minted with no credential (an AUTH_OPEN server): re-mints the same way
   #bus = new Emitter(); // 'event' channel: live project-event messages
   // An unexpected drop re-runs the handshake on a capped backoff until it holds or the credential is refused.
   #feed;
@@ -61,7 +62,7 @@ export class ServerConnection {
     if (!resp.ok) {
       // A minted session token dies with a server restart: re-mint from the credential once
       // and retry in place (extension parity: connections.js req()).
-      if (!retried && isAuthStatus(resp.status) && this.credential && path !== '/auth/token') {
+      if (!retried && isAuthStatus(resp.status) && (this.credential || this.#anonymous) && path !== '/auth/token') {
         let r;
         try {
           r = await this.#req('POST', '/auth/token', { body: {}, token: this.credential, retried: true });
@@ -85,7 +86,17 @@ export class ServerConnection {
     return readJsonCapped(resp);
   }
 
-  // Acquire/validate a token, then verify access by listing projects.
+  // GET /auth/session proves a session without listing; a server that predates it answers 404,
+  // and one project proves it there (the extension's checkSession, cli connect.zig).
+  async #probe() {
+    try { await this.#req('GET', '/auth/session', { retried: true }); }
+    catch (err) {
+      if (err.status !== 404) throw err;
+      await this.#req('GET', '/projects', { query: { limit: '1' }, retried: true });
+    }
+  }
+
+  // Acquire/validate a token, then prove the session works.
   async handshake() {
     this._setStatus('connecting');
     let authFailed = false;
@@ -93,17 +104,18 @@ export class ServerConnection {
       if (!this.token) {
         const r = await this.#req('POST', '/auth/token', { body: {} });
         this.token = r.token;
+        this.#anonymous = !this.credential;
       } else if (this.credentialKind === 'admin') {
         // Known admin credential: mint straight away, no doomed probe.
         const r = await this.#req('POST', '/auth/token', { body: {} });
-        authFailed = true;                 // …until /projects proves the session works
+        authFailed = true;                 // …until the probe proves the session works
         this.token = r.token;
-        await this.#req('GET', '/projects', { retried: true });
+        await this.#probe();
         authFailed = false;
       } else {
         try {
           // Connect-time refusals are handled here, not by #req's mid-session re-mint.
-          await this.#req('GET', '/projects', { retried: true });
+          await this.#probe();
         } catch (err) {
           // Desktop parity: the pasted value may be the ADMIN token — it cannot list projects but
           // can MINT a session token; the same round rescues a forgotten session token.
@@ -112,7 +124,7 @@ export class ServerConnection {
           const r = await this.#req('POST', '/auth/token', { body: {} });
           this.token = r.token;
           // The credential is NOT replaced: it may be the admin token, which mints anew each time.
-          await this.#req('GET', '/projects', { retried: true });
+          await this.#probe();
           authFailed = false;
           // Minted AND works: an admin token, recorded so the next connect skips the probe.
           this.credentialKind = 'admin';

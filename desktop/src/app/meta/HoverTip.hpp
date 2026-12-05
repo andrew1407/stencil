@@ -1,5 +1,6 @@
 #pragma once
 #include "coordLatch.hpp"
+#include "pageReadout.hpp"
 
 #include <QPoint>
 #include <QString>
@@ -8,17 +9,27 @@
 
 class QObject;
 class QTimer;
+class QWidget;
 
 namespace stencil::gui {
 
-  class MainWindow;
+  class CanvasTooltip;
+  class CanvasWidget;
+  struct Settings;
 
   // Browser tooltip.js over the canvas: what the pointer is on (a point, a line, the page) and
   // when its tooltip shows, the wait before it and the key that says it is still the same.
   class HoverTip {
    public:
+    struct Hooks {
+      QWidget* window = nullptr;   // the timer's parent; its deactivation lets the latch go
+      std::function<CanvasWidget*()> canvas;   // null until the window builds it
+      std::function<CanvasTooltip*()> tooltip;
+      const Settings* settings = nullptr;
+      model::PageReadout page;
+    };
     // Installs the app-wide watch that feeds `latch` (HoverTipLatch.cpp); the destructor unhooks it.
-    explicit HoverTip(MainWindow& w);
+    explicit HoverTip(Hooks hooks);
     ~HoverTip();
     HoverTip(const HoverTip&) = delete;
     HoverTip& operator=(const HoverTip&) = delete;
@@ -42,7 +53,7 @@ namespace stencil::gui {
     // Whether the readout is pinned at image (x, y): off the picture itself it lets go (browser tooltipHover.js).
     bool latchHolds(double imageX, double imageY);
 
-    MainWindow& w;
+    Hooks hooks;
     QObject* latchWatch = nullptr;
   };
 

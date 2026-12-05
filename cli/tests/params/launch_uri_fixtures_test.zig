@@ -50,6 +50,19 @@ fn jsonEq(a: Value, b: Value) bool {
     };
 }
 
+/// A part as stored: a string, or a `{"$repeat": {prefix, char, length}}` recipe for one too long
+/// (`length` less the prefix's length is the repetitions; the prefixes here are ASCII).
+fn part(a: std.mem.Allocator, v: ?Value) ![]const u8 {
+    const x = v orelse return "";
+    if (x == .string) return x.string;
+    const r = x.object.get("$repeat").?.object;
+    const prefix = r.get("prefix").?.string;
+    var out: std.ArrayList(u8) = .empty;
+    try out.appendSlice(a, prefix);
+    for (0..@as(usize, @intCast(r.get("length").?.integer)) - prefix.len) |_| try out.appendSlice(a, r.get("char").?.string);
+    return out.items;
+}
+
 /// The vector's field, or the empty query's value for it.
 fn field(expect: ?Value, key: []const u8, empty: Value) Value {
     const e = expect orelse return empty;
@@ -122,8 +135,8 @@ test "launchQuery.json: every vector parses to its expectation" {
     for (cases) |c| {
         const name = fx.memberStr(c, "name").?;
         w.walked += 1;
-        const search = fx.memberStr(c, "search") orelse "";
-        const hash = fx.memberStr(c, "hash") orelse "";
+        const search = try part(a, fx.member(c, "search"));
+        const hash = try part(a, fx.member(c, "hash"));
         const got = try uri.parseParts(a, search, hash);
         const expect = fx.member(c, "expect").?;
         if (expect == .null) {
@@ -138,7 +151,7 @@ test "launchQuery.json: every vector parses to its expectation" {
         if (!sameStr(q.name, str(field(expect, "name", .null)))) w.fail("{s}: name differs\n", .{name});
         checkLayout(a, &w, name, q.layout, field(expect, "layout", .null));
         if (q.incognito != field(expect, "incognito", .{ .bool = false }).bool) w.fail("{s}: incognito differs\n", .{name});
-        if (!std.mem.eql(u8, q.script, str(field(expect, "script", .{ .string = "" })).?)) w.fail("{s}: script differs\n", .{name});
+        if (!std.mem.eql(u8, q.script, try part(a, field(expect, "script", .{ .string = "" })))) w.fail("{s}: script differs\n", .{name});
         if (!sameStr(q.theme, str(field(expect, "theme", .null)))) w.fail("{s}: theme differs\n", .{name});
         checkSettings(&w, name, q.settings, field(expect, "settings", empty_obj));
         const llm = field(expect, "llm", empty_obj).object;
@@ -175,4 +188,15 @@ test "launchQuery.json: every vector parses to its expectation" {
         if (q.opens_session != field(expect, "opensSession", .{ .bool = false }).bool) w.fail("{s}: opensSession differs\n", .{name});
     }
     try w.report("launchQuery");
+}
+
+test "the script cap counts UTF-16 units, as query.js does, not UTF-8 bytes" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    var search: std.ArrayList(u8) = .empty;
+    try search.appendSlice(a, "?script=");
+    for (0..150_000) |_| try search.appendSlice(a, "%C3%A9"); // 150 000 units, 300 000 bytes
+    const q = (try uri.parseParts(a, search.items, "")).?;
+    try testing.expectEqual(@as(usize, 300_000), q.script.len);
 }

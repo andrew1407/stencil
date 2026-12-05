@@ -45,7 +45,7 @@ class _SourceCommands:
       self._attachments = list()
       self._attachments_used = False
     try:
-      data = self._editor.result(with_lines=False).encode("png")
+      data = self._editor._view(with_lines=False).encode("png")
     except Exception:  # noqa: BLE001 - best-effort, like the cli's att_bytes dupe
       return
     self._attachments.append(("image/png", data, label))

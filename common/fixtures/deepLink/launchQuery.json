@@ -182,5 +182,56 @@
   { "name": "expiry-alias-expires",
     "search": "?blank=white&expires=never",
     "expect": { "picture": { "kind": "blank", "color": "white", "width": null, "height": null },
-      "project": { "description": null, "keywords": null, "color": null, "expire": "never" }, "opensSession": true } }
+      "project": { "description": null, "keywords": null, "color": null, "expire": "never" }, "opensSession": true } },
+
+  { "name": "sizes-read-as-javascript-number-hex-and-exponent",
+    "search": "?blank=white&width=1e3&height=0x10",
+    "expect": { "picture": { "kind": "blank", "color": "white", "width": 1000, "height": 16 }, "opensSession": true } },
+
+  { "name": "version-with-digit-separators-is-no-number",
+    "search": "?server=h&id=p&version=1_000",
+    "expect": { "picture": { "kind": "server", "url": "h", "id": "p", "version": 0 }, "opensSession": true } },
+
+  { "name": "frame-infinity-is-no-number",
+    "search": "?src=https://cdn.example/v.mp4&frame=Infinity",
+    "expect": { "picture": { "kind": "source", "url": "https://cdn.example/v.mp4", "frame": null }, "opensSession": true } },
+
+  { "name": "frame-arabic-indic-digits-are-no-number",
+    "search": "?src=https://cdn.example/v.mp4&frame=%D9%A1%D9%A2",
+    "expect": { "picture": { "kind": "source", "url": "https://cdn.example/v.mp4", "frame": null }, "opensSession": true } },
+
+  { "name": "frame-encoded-plus-sign-is-a-number",
+    "search": "?src=https://cdn.example/v.mp4&frame=%2B3",
+    "expect": { "picture": { "kind": "source", "url": "https://cdn.example/v.mp4", "frame": 3 }, "opensSession": true } },
+
+  { "name": "frame-of-blanks-reads-as-zero",
+    "search": "?src=https://cdn.example/v.mp4&frame=%20",
+    "expect": { "picture": { "kind": "source", "url": "https://cdn.example/v.mp4", "frame": 0 }, "opensSession": true } },
+
+  { "name": "setting-numbers-are-plain-decimals-only",
+    "search": "?thickness=0x10&opacity=1e3&gap=-2.5&dash=1_000&zoom=%D9%A3&tilt=Infinity",
+    "expect": { "settings": { "thickness": "0x10", "opacity": "1e3", "gap": -2.5, "dash": "1_000", "zoom": "\u0663", "tilt": "Infinity" } } },
+
+  { "name": "plus-in-a-value-is-a-space-and-encoded-plus-is-plus",
+    "search": "?blank=white&name=Big+Sketch&desc=a%2Bb&width=%2B320&height=+5&line-color=dark+red",
+    "expect": { "picture": { "kind": "blank", "color": "white", "width": 320, "height": 5 }, "name": "Big Sketch",
+      "settings": { "lineColor": "dark red" }, "opensSession": true,
+      "project": { "description": "a+b", "keywords": null, "color": null, "expire": null } } },
+
+  { "name": "malformed-percent-stays-literal-and-bad-utf8-is-replaced",
+    "search": "?blank=white&name=100%&desc=%zz%41&keywords=%FF",
+    "expect": { "picture": { "kind": "blank", "color": "white", "width": null, "height": null }, "name": "100%",
+      "project": { "description": "%zzA", "keywords": "\ufffd", "color": null, "expire": null }, "opensSession": true } },
+
+  { "name": "encoded-keys-decode-before-they-fold",
+    "search": "?%74heme=dark&main%2Dcolor=sky&line%5Fcolor=red",
+    "expect": { "theme": "dark", "settings": { "lineColor": "red", "mainTheme": "sky" } } },
+
+  { "name": "script-at-the-cap-counted-in-utf16-units",
+    "search": { "$repeat": { "prefix": "?script=", "char": "%F0%9F%98%80", "length": 100008 } },
+    "expect": { "script": { "$repeat": { "prefix": "", "char": "\ud83d\ude00", "length": 100000 } }, "opensSession": true } },
+
+  { "name": "script-one-astral-char-past-the-cap-warns",
+    "search": { "$repeat": { "prefix": "?script=", "char": "%F0%9F%98%80", "length": 100009 } },
+    "expect": { "warnings": [ { "code": "bad-value", "key": "script" } ] } }
 ]

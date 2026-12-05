@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import importlib.resources
+import json
 import struct
 
 from .._ffi.types import NoneType
@@ -13,9 +15,11 @@ class CodecError(Exception):
   pass
 
 
-# Per-side decode cap, the CLI's STBI_MAX_DIMENSIONS (cli/src/media/image.zig max_pixels):
-# a header can never make a decoder allocate more than 16384² × 4 bytes.
-MAX_SIDE = 16384
+# Per-side decode cap, constants.json LIMITS.imageMaxSide (the CLI's STBI_MAX_DIMENSIONS): a
+# header can never make a decoder allocate more than MAX_SIDE² × 4 bytes.
+MAX_SIDE = json.loads(
+  importlib.resources.files("pystencil").joinpath("_data/constants.json").read_text(encoding="utf-8")
+)["LIMITS"]["imageMaxSide"]
 
 
 def check_size(width: int, height: int, fmt: str) -> None:

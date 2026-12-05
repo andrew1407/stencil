@@ -12,7 +12,7 @@ namespace stencil::gui {
 
   ProjectWindow MainWindow::projectSeam() {
     ProjectWindow seam{this, canvas, notify, settings, remote, tools, acts, units, nameBar, scroll, overlays,
-                       parts, pop, session, tearingDown, remoteSync, projectTransfer, projectTitle, chatSession,
+                       parts, parts.popover, session, tearingDown, remoteSync, projectTransfer, projectTitle, chatSession,
                        stencilSync, pairing};
     seam.refreshActions = [this] { refreshActions(); };
     seam.warnInsecureConnections = [this] { warnInsecureConnections(); };

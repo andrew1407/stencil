@@ -48,8 +48,6 @@ namespace stencil::gui {
     void setApplying(bool on) { applying = on; }
 
    private:
-    void watchLink();
-
     QWidget* host;
     QPointer<Notifications> notify;
     Hooks h;

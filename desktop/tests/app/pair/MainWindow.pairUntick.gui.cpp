@@ -2,7 +2,7 @@
 // is in (contracts/pair §6a, §7): unticking the project the host shows takes it from the guest, whose editor
 // clears, and keeps it the host's, open and unshared; ticking it again leads the guest back; a project the
 // guest made on the host, unticked, stays the guest's own, its editor led back only while following. Loopback only.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowPair.gui.hpp"
 
 #include "../remote/coEditGui.hpp"
 #include "../../../src/app/pair/PairController.hpp"
@@ -21,13 +21,6 @@ class MainWindowGuiTest : public QObject {
   static constexpr int WINDOW_UP_MS = 400;   // the Pairing window is up and polished
   static constexpr int REREAD_MS = 300;      // the controller's change has re-read the ticks
 
-  static bool waitFor(const std::function<bool()>& ready, int ms = 5000) {
-    QElapsedTimer t;
-    t.start();
-    while (!ready() && t.elapsed() < ms) QTest::qWait(20);
-    return ready();
-  }
-
   // The guest's toast says `words` within the wait: the last one shown, so a later one replaces it.
   static bool toastSays(MainWindow& w, const QString& words) {
     return waitFor([&] {
@@ -44,16 +37,8 @@ class MainWindowGuiTest : public QObject {
     host.loadImageWithLayout(QImage::fromData(stencil::guitest::pngOf(Qt::white)), stencil::guitest::layoutOf({}));
     host.projectHost.createLocalProject(QStringLiteral("shared %1").arg(QDateTime::currentMSecsSinceEpoch()), false);
     const QString id = host.projectHost.activeProjectId;
-    bool hosted = false, joined = false;
-    host.pairing->host({}, [&hosted](bool ok, QString) { hosted = ok; });
-    if (!waitFor([&hosted] { return hosted; })) return QString();
-    const auto [hostEnd, guestEnd] = pair::loopbackPair(nullptr);
-    pair::PairHost::LinkOptions opts;
-    opts.access = [] { return QStringLiteral("edit"); };
-    opts.secret = QStringLiteral("untick-secret");
-    host.pairing->addGuestLink(hostEnd, opts);
-    guest.pairing->join(guestEnd, opts.secret, [&joined](bool ok, QString) { joined = ok; });
-    if (!waitFor([&joined] { return joined; })) return QString();
+    if (!linkPair(*host.pairing, *guest.pairing, QStringLiteral("edit"), QStringLiteral("untick-secret")))
+      return QString();
     return waitFor([&] { return guest.remote.session->getLink().id == id && guest.canvas->hasImage(); }) ? id : QString();
   }
 
@@ -134,5 +119,5 @@ class MainWindowGuiTest : public QObject {
   void aGuestsOwnProjectUntickedNotFollowingStays() { untickGuestsOwn(false); }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairUntick.gui.moc"

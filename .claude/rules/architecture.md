@@ -18,7 +18,7 @@ dependency-free end.
   to add listeners on `document`/`window` or to look a node up is a binding and lives in
   `ui/bindings/`, whatever it imports; `core/` holds state and logic, beyond the frozen
   `CORE_DOM_ALLOWANCE` in `browser/tests/layerBoundary.test.js`.
-- **browser-extension** — `lib/` → `config/` → `llm/` → `background/` → `content/` → `popup`,
+- **browser-extension** — `config/` → `lib/` → `llm/` → `background/` → `content/` → `popup`,
   `options`, `crop`.
 - **vscode-extension** — `src/config/` + `src/parser/` (copied, imports nothing outward) →
   `src/lib/` (`vscode`-free) → `src/*.js` → `src/extension.js`.
@@ -52,6 +52,11 @@ by reference. A part that reaches more than a dozen members of its host is a mem
 becomes an owned object with its own state and a `Hooks` seam. The `friend` parts
 `desktop/src/app/WindowParts.hpp` lists are the standing exception; a part leaves that list as it
 becomes an owned object, and none joins it.
+
+A class split across files to meet the 230-line cap is still one class, and review reads it whole:
+a C# `partial` class, or a class whose translation units together pass about 1,500 lines, is a
+member cluster to split into owned objects, never a file set that keeps growing. No lint counts
+it; a reviewer names it.
 
 ## Folders
 

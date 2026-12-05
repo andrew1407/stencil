@@ -171,3 +171,21 @@ class ProjectMetadataTest(unittest.TestCase):
 
     self.conn._open = stub_open
     self.assertEqual(self.conn.get_project_color("p1"), "")
+
+  def test_save_remote_project_turns_a_409_into_conflict(self) -> None:
+    def stub_open(req, raw=False):
+      raise ServerError("", "stale", status=409)
+
+    self.conn._open = stub_open
+    with self.assertRaises(ServerError) as ctx:
+      self.conn.save_remote_project("p1", 2, {"lines": []})
+    self.assertEqual((ctx.exception.code, ctx.exception.status), ("conflict", 409))
+
+  def test_save_remote_project_reraises_other_failures(self) -> None:
+    def stub_open(req, raw=False):
+      raise ServerError("notFound", "gone", status=404)
+
+    self.conn._open = stub_open
+    with self.assertRaises(ServerError) as ctx:
+      self.conn.save_remote_project("p1", 2, {"lines": []})
+    self.assertEqual(ctx.exception.code, "notFound")

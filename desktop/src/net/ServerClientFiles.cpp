@@ -11,7 +11,7 @@ namespace stencil::net {
       const QString& id, std::function<void(bool, ServerProject, QJsonObject)> done, qint64 knownVersion) {
     // The server's ETag is "v<version>" (server/internal/httpapi/projects.go).
     const QByteArray etag = knownVersion >= 0 ? "\"v" + QByteArray::number(knownVersion) + "\"" : QByteArray();
-    requestAsync("GET", QString("/projects/%1").arg(id), {}, {},
+    requestAsync("GET", projectPath(id), {}, {},
                  [this, knownVersion, done = std::move(done)](int status, QByteArray body) {
                    ServerProject meta;
                    QJsonObject layoutOut;
@@ -58,7 +58,7 @@ namespace stencil::net {
 
   void ServerClient::putGuarded(const QString& id, QJsonObject obj, qint64 version,
                                 std::function<void(bool, qint64, bool)> done) {
-    requestAsync("PUT", QString("/projects/%1").arg(id),
+    requestAsync("PUT", projectPath(id),
                  QJsonDocument(withVersion(std::move(obj), version)).toJson(QJsonDocument::Compact),
                  "application/json",
                  [this, done = std::move(done)](int status, QByteArray body) {
@@ -106,7 +106,7 @@ namespace stencil::net {
   void ServerClient::uploadFileAsync(const QString& id, const QString& kind,
                                      const QByteArray& bytes, const QString& ext, int w, int h,
                                      std::function<void(bool)> done) {
-    QString path = QString("/projects/%1/files/%2").arg(id, kind);
+    QString path = projectPath(id, kind);
     QUrlQuery q;
     q.addQueryItem("ext", ext);
     q.addQueryItem("w", QString::number(w));
@@ -124,7 +124,7 @@ namespace stencil::net {
 
   void ServerClient::downloadFileAsync(const QString& id, const QString& kind,
                                        std::function<void(bool, QByteArray)> done) {
-    requestAsync("GET", QString("/projects/%1/files/%2").arg(id, kind), {}, {},
+    requestAsync("GET", projectPath(id, kind), {}, {},
                  [done = std::move(done)](int status, QByteArray data) {
                    done(isOkStatus(status), data);
                  });
@@ -134,7 +134,7 @@ namespace stencil::net {
                                      std::function<void(bool)> done) {
     // Filestore-only kinds (video/variantN/chat) only; the server answers an
     // idempotent 204 (llm-contract.md §9) and refuses original/result.
-    requestAsync("DELETE", QString("/projects/%1/files/%2").arg(id, kind), {}, {},
+    requestAsync("DELETE", projectPath(id, kind), {}, {},
                  [done = std::move(done)](int status, QByteArray) {
                    if (!isOkStatus(status)) {
                      done(false);

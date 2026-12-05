@@ -1,6 +1,6 @@
 // The `#stencil=` hand-off payload: a server reference for a linked session (the receiver
 // re-fetches — no bytes, no token), else the inline image plus the full layout.
-import { isPairAddress } from '../../net/urlRules.js';
+import { isPairAddress } from '../connection/urlRules.js';
 import { resolveSource, portableSource } from '../project/store/projectSources.js';
 import { currentLayoutPayload } from '../project/meta/projectMeta.js';
 

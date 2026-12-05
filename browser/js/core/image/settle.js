@@ -3,8 +3,8 @@ import { normalizePageSize } from '../settings/units.js';
 import { validateLayout } from '../layout.js';
 import { normalizeHex } from '../settings/accents.js';
 import { playCanvasArrival } from '../../ui/motion/control/canvasFx.js';
-import { requireConnection, createRemoteProject } from '../../net/remoteSync.js';
-import { getSyncToServer } from '../../net/connectionStore.js';
+import { requireConnection, createRemoteProject } from '../remote/link.js';
+import { getSyncToServer } from '../remote/syncPref.js';
 import { originalHashOf } from '../remote/peerLayout.js';
 import { editorMemento } from '../historyStack.js';
 import { portableSource } from '../project/store/projectSources.js';
@@ -30,10 +30,9 @@ const requestUnpin = (pinned, resource, name) => {
 
 // The hash the server answered in the upload's JSON body; an older server names none, and the bytes
 // give the same one.
-const uploadedHash = async (wrote, bytes) => {
-  let told = '';
-  try { told = (await wrote.json())?.originalHash || ''; } catch { /* no JSON body */ }
-  return told || originalHashOf(bytes);
+const uploadedHash = async (app, wrote, bytes) => {
+  const told = (await app.net.readUploadReply(wrote))?.originalHash;
+  return (typeof told === 'string' && told) || originalHashOf(bytes);
 };
 
 // All-or-nothing on the sync toggle (matches edit-in-memory).
@@ -52,7 +51,7 @@ const replaceServerOriginal = async (app, file, blankColor = '') => {
       w: app.originalImage ? app.originalImage.width : 0,
       h: app.originalImage ? app.originalImage.height : 0,
     });
-    app.remoteSync.noteOwnOriginal(await uploadedHash(wrote, bytes));
+    app.remoteSync.noteOwnOriginal(await uploadedHash(app, wrote, bytes));
     await app.remoteSync.saveToServer();   // push the new layout + rendered result
   } catch (err) { notify(`Could not update the server image — ${err.message}`, 'fail'); }
 };

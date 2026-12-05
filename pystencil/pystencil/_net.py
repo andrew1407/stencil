@@ -33,8 +33,12 @@ def _is_http(url: str) -> bool:
   return low.startswith("http://") or low.startswith("https://")
 
 
-# Bounds a hostile endless body; parity with net.zig's MAX_FETCH_BYTES.
-MAX_FETCH_BYTES = 64 * 1024 * 1024
+# The caps every surface shares (common/config/constants.json NETWORK, a build-time copy).
+NETWORK = json.loads(
+  importlib.resources.files("pystencil").joinpath("_data/constants.json").read_text(encoding="utf-8")
+)["NETWORK"]
+# Bounds a hostile endless body (NETWORK.fetchBodyMaxBytes).
+MAX_FETCH_BYTES = NETWORK["fetchBodyMaxBytes"]
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -47,7 +51,8 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
     )
 
 
-_OPENER = urllib.request.build_opener(_NoRedirect)
+# ProxyHandler({}) drops the environment's proxies, so the address judged is the address dialled.
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
 
 
 def _no_redirect_opener(
@@ -57,7 +62,7 @@ def _no_redirect_opener(
   context) on its HTTPS handler; ``None`` is the shared default-verified opener."""
   if context is None: return _OPENER
   return urllib.request.build_opener(
-    _NoRedirect, urllib.request.HTTPSHandler(context=context))
+    urllib.request.ProxyHandler({}), _NoRedirect, urllib.request.HTTPSHandler(context=context))
 
 
 # The SSRF address table: a build-time copy of common/config/net/blockedRanges.json
@@ -109,12 +114,19 @@ def _literal(host: str):
     return None
 
 
+def _escaped(host: str) -> bool:
+  """A host spelled with a percent-escape that is no IPv6 zone ID: urllib decodes it before
+  dialling, so its text is not what is reached, and every policy refuses it."""
+  return "%" in host and _literal(host) is None
+
+
 def _server_target_refused(base: str) -> str:
   """Why a collaboration server at ``base`` is refused, "" when it is not: a literal host the
   table's ``serverTarget`` policy blocks with private admitted — link-local, metadata, unspecified,
   multicast, reserved. A user may name a LAN or local server; a link may not aim the bearer at
   the cloud metadata address."""
   host = urllib.parse.urlsplit(base).hostname or ""
+  if _escaped(host): return "refusing a percent-escaped server host: %s" % host
   ip = _literal(host)
   if ip is not None and _address_blocked(ip, "serverTarget", allowPrivate=True):
     return "refusing a link-local, metadata or reserved server address: %s" % host
@@ -151,10 +163,13 @@ def _is_blocked_ip(ip, strict: bool) -> bool:
 def _assert_fetchable(url: str, strict: bool) -> None:
   """Raise ValueError if ``url``'s host is a blocked SSRF target: an IP literal in any
   :func:`_literal` form, or a name ANY of whose addresses is blocked. The fetch resolves
-  again, so DNS rebinding between the lookups is a residual TOCTOU, as in the Zig CLI."""
+  again, so DNS rebinding between the lookups is a residual TOCTOU, as in the Zig CLI. A name
+  that resolves to nothing, or a percent-escaped host, is refused too."""
   host = urllib.parse.urlsplit(url).hostname
   if not host:
     raise ValueError("could not parse a host from URL: %r" % url)
+  if _escaped(host):
+    raise ValueError("refusing to fetch internal/blocked host: %s" % host)
   ip = _literal(host)
   if ip is not None:
     if _is_blocked_ip(ip, strict):
@@ -164,8 +179,10 @@ def _assert_fetchable(url: str, strict: bool) -> None:
     raise ValueError("refusing to fetch internal/blocked host: %s" % host)
   try:
     infos = socket.getaddrinfo(host, None)
-  except OSError:
-    return  # the fetch surfaces the connection error
+  except (OSError, UnicodeError):
+    infos = []
+  if not infos:
+    raise ValueError("refusing to fetch host %s — it does not resolve" % host)
   for info in infos:
     try:
       rip = ipaddress.ip_address(info[4][0])

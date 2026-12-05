@@ -6,7 +6,8 @@
     "normalize": "Substring rewrites applied to a lowercased format/subtype token, in this order. They are SUBSTRING replacements, not whole-word: a `data:` subtype `x-jpeg` normalises to `x-jpg`.",
     "mimeOverrides": "extension -> media type where `image/<ext>` is wrong. Anything absent is `image/<ext>`.",
     "extensionPattern": "What may be treated as a filename extension at all: 2-5 alphanumeric characters (cli scrape.zig hasNameExt / formatOf, extension pageApiMain).",
-    "accept": "Ready-made values for an <input type=\"file\" accept> attribute."
+    "accept": "Ready-made values for an <input type=\"file\" accept> attribute.",
+    "projectImage": "The image a `.stencil` file embeds as a data URL: its media type is `mimeOverrides`, else image/<ext>, for an extension in `extensions`; any other is `fallback`."
   },
   "image": {
     "extensions": [
@@ -58,7 +59,20 @@
     "jpeg": "image/jpeg",
     "svg": "image/svg+xml",
     "ico": "image/x-icon",
-    "tif": "image/tiff"
+    "tif": "image/tiff",
+    "tga": "image/x-tga"
+  },
+  "projectImage": {
+    "extensions": [
+      "png",
+      "jpg",
+      "jpeg",
+      "webp",
+      "gif",
+      "bmp",
+      "tga"
+    ],
+    "fallback": "application/octet-stream"
   },
   "extensionPattern": "^[a-z0-9]{2,5}$",
   "surfaces": {

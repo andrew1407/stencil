@@ -2,22 +2,14 @@
 //! layout, metadata) and parsing one back, with the format sentinel and version gate.
 const std = @import("std");
 const shape = @import("shape.zig");
+const json = @import("../json/value.zig");
+const mediaTypes = @import("../media/types.zig");
 
 const Project = shape.Project;
 const BuildOpts = shape.BuildOpts;
 const Error = shape.Error;
 const FORMAT = shape.FORMAT;
 const VERSION = shape.VERSION;
-
-fn mimeForExt(ext: []const u8) []const u8 {
-    if (std.ascii.eqlIgnoreCase(ext, "png")) return "image/png";
-    if (std.ascii.eqlIgnoreCase(ext, "jpg") or std.ascii.eqlIgnoreCase(ext, "jpeg")) return "image/jpeg";
-    if (std.ascii.eqlIgnoreCase(ext, "bmp")) return "image/bmp";
-    if (std.ascii.eqlIgnoreCase(ext, "webp")) return "image/webp";
-    if (std.ascii.eqlIgnoreCase(ext, "gif")) return "image/gif";
-    if (std.ascii.eqlIgnoreCase(ext, "tga")) return "image/x-tga";
-    return "application/octet-stream";
-}
 
 /// True when `path` names a `.stencil` project file (case-insensitive).
 pub fn isStencilPath(path: []const u8) bool {
@@ -73,7 +65,7 @@ pub fn build(gpa: std.mem.Allocator, opts: BuildOpts) ![]u8 {
     // image.dataUrl = "data:<mime>;base64,<b64>" — the base64 alphabet + fixed prefix need no
     // JSON escaping, so encode straight into the list's tail (no intermediate b64/data_url copy).
     try list.appendSlice(gpa, ",\"image\":{\"dataUrl\":\"data:");
-    try list.appendSlice(gpa, mimeForExt(opts.image_ext));
+    try list.appendSlice(gpa, mediaTypes.projectImageMime(opts.image_ext));
     try list.appendSlice(gpa, ";base64,");
     const enc = std.base64.standard.Encoder;
     const need = enc.calcSize(opts.image_bytes.len);
@@ -99,23 +91,7 @@ pub fn build(gpa: std.mem.Allocator, opts: BuildOpts) ![]u8 {
     return list.toOwnedSlice(gpa);
 }
 
-pub fn jsonStr(obj: std.json.ObjectMap, key: []const u8) ?[]const u8 {
-    if (obj.get(key)) |v| {
-        if (v == .string) return v.string;
-    }
-    return null;
-}
-
-pub fn jsonInt(obj: std.json.ObjectMap, key: []const u8) i64 {
-    if (obj.get(key)) |v| {
-        return switch (v) {
-            .integer => |i| i,
-            .float => |f| @intFromFloat(f),
-            else => 0,
-        };
-    }
-    return 0;
-}
+const jsonStr = json.str;
 
 /// Decode the base64 payload of a `data:...;base64,<b64>` URL into owned bytes.
 pub fn decodeDataUrl(a: std.mem.Allocator, url: []const u8) ![]u8 {
@@ -142,8 +118,9 @@ pub fn parse(gpa: std.mem.Allocator, bytes: []const u8) !Project {
 
     const fmt = jsonStr(obj, "format") orelse return Error.NotStencilProject;
     if (!std.mem.eql(u8, fmt, FORMAT)) return Error.NotStencilProject;
-    const ver = jsonInt(obj, "version");
-    if (ver < 1 or ver > VERSION) return Error.UnsupportedVersion;
+    // Compared as a number, as the browser does: 1.5 is a newer format, not version 1.
+    const ver = json.num(obj, "version", 0);
+    if (!(ver >= 1) or ver > VERSION) return Error.UnsupportedVersion;
 
     // Image (required): decode its base64 payload now so the caller can image.decode it.
     const img_v = obj.get("image") orelse return Error.NoImage;
@@ -151,8 +128,6 @@ pub fn parse(gpa: std.mem.Allocator, bytes: []const u8) !Project {
     const data_url = jsonStr(img_v.object, "dataUrl") orelse return Error.NoImage;
     proj.image_bytes = try decodeDataUrl(a, data_url);
     proj.image_ext = try a.dupe(u8, jsonStr(img_v.object, "ext") orelse "png");
-    proj.image_w = jsonInt(img_v.object, "w");
-    proj.image_h = jsonInt(img_v.object, "h");
 
     // Layout (re-stringified into the arena so it survives past `bytes`).
     if (obj.get("layout")) |lv| {

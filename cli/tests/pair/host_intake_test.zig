@@ -164,7 +164,7 @@ test "pair host: the host's own link is held to no such budget" {
 
 /// A create whose layout nests `n` arrays inside its object: `n + 1` levels deep.
 fn nestedCreate(n: usize) ![]u8 {
-    const head = "{\"name\":\"N\",\"layout\":";
+    const head = "{\"name\":\"N\",\"hasImage\":true,\"layout\":";
     const out = try a.alloc(u8, head.len + 2 * n + 1);
     @memcpy(out[0..head.len], head);
     @memset(out[head.len..][0..n], '[');

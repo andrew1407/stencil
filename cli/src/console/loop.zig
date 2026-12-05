@@ -2,7 +2,7 @@
 //! buffered reader for piped input. Both hand each line to dispatch.zig.
 const std = @import("std");
 const logo = @import("../app/logo.zig");
-const line_edit = @import("../line_edit/line_edit.zig");
+const line_edit = @import("line_edit/line_edit.zig");
 const session_mod = @import("session.zig");
 const commands = @import("commands.zig");
 const ui = @import("ui.zig");

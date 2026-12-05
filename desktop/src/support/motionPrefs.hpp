@@ -183,9 +183,11 @@ namespace stencil::support {
   }
   inline ParticleStyle showParticleStyle() { return particleStyleOf(motionMode()); }
 
-  // isDustAllowed() plus the offscreen platform (no compositor; the gui tests run there).
+  // A test's switch: the dust flies on the offscreen platform too, its motes stepped as on a real one.
+  inline bool& dustOnOffscreen() { static bool on = false; return on; }
+  // isDustAllowed() plus the offscreen platform (no compositor; the gui tests run there) unless a test let it.
   inline bool isDustMotionOk() {
-    return isDustAllowed() && QGuiApplication::platformName() != QLatin1String("offscreen");
+    return isDustAllowed() && (dustOnOffscreen() || QGuiApplication::platformName() != QLatin1String("offscreen"));
   }
 
   // 'slide' or 'neon' in force for the genie (support/genie), on the same platform terms.

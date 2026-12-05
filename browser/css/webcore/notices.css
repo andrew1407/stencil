@@ -24,8 +24,7 @@
    drew a second key around the whole combo. Sized as the default skin's caps. */
 :root[data-skin="webcore"] .tip-key,
 :root[data-skin="webcore"] .info-key .tip-key,
-:root[data-skin="webcore"] .hotkey-table .tip-key,
-:root[data-skin="webcore"] .shortcut-hint {
+:root[data-skin="webcore"] .hotkey-table .tip-key {
     background: var(--wc-face);
     color: var(--wc-ink);
     border: 0;

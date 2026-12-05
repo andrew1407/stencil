@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 
 import { layout } from '../../../js/ui/layout.js';
+import { openingDock } from '../../../js/ui/chat/geometry.js';
 import { clampFloatRect, resizeFloatRect, dockZoneAt, compactChatRect, gearStatusRows, gearTipFootText, FLOAT_MIN_W, FLOAT_MIN_H, DOCK_ZONE_BAND, COMPACT_CHAT_W, COMPACT_CHAT_H } from '../../../js/ui/chat/panel.js';
 
 const markup = layout();
@@ -145,4 +146,12 @@ test('the ⋯ menu\'s touch status line says what the tooltip says, and why Sett
   assert.match(shared.note, /settings are the host's until it stops sharing/);
   assert.strictEqual(statusLine({ shared: true, host: '', ok: null }).text, "The host's assistant — waiting for the host to say");
   assert.strictEqual(statusLine({ shared: true, host: 'Studio', ok: false }).state, 'error');
+});
+
+// openingDock: an unplaced chat opens along the top in a window taller than wide, else docked left.
+test('a portrait window opens the chat at the top, a landscape or square one on the left', () => {
+  assert.strictEqual(openingDock(390, 844), 'top');
+  assert.strictEqual(openingDock(1280, 800), 'left');
+  assert.strictEqual(openingDock(800, 800), 'left');
+  assert.strictEqual(openingDock(0, 0), 'left', 'an unmeasured window keeps the old default');
 });

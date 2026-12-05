@@ -87,3 +87,18 @@ test "the data: prefixes come from the asset" {
     try testing.expectEqualStrings("image/", mediaTypes.imagePrefix());
     try testing.expectEqualStrings("video/", mediaTypes.videoPrefix());
 }
+
+test "a .stencil file's image is labelled by projectImage: its override, image/<ext>, else the fallback" {
+    const parsed = try std.json.parseFromSlice(std.json.Value, testing.allocator, media_types_json, .{});
+    defer parsed.deinit();
+    const root = parsed.value.object;
+    const project = root.get("projectImage").?.object;
+    const overrides = root.get("mimeOverrides").?.object;
+    var buf: [64]u8 = undefined;
+    for (project.get("extensions").?.array.items) |v| {
+        const want = if (overrides.get(v.string)) |o| o.string else try std.fmt.bufPrint(&buf, "image/{s}", .{v.string});
+        try testing.expectEqualStrings(want, mediaTypes.projectImageMime(v.string));
+        try testing.expectEqualStrings(want, mediaTypes.projectImageMime(std.ascii.upperString(buf[32..][0..v.string.len], v.string)));
+    }
+    try testing.expectEqualStrings(project.get("fallback").?.string, mediaTypes.projectImageMime("tiff"));
+}

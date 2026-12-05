@@ -26,29 +26,7 @@ namespace stencil::support {
     constexpr double PANEL_GAP = -1;  // 8px under the header's row, which its bar's even 9px padding ends past
     constexpr double PANEL_RADIUS = 5;
     constexpr int GRID_PX = 48;
-
-    const QToolBar* shownPart(const QWidget* ground, const char* name) {
-      const auto* bar = ground->findChild<QToolBar*>(QLatin1String(name), Qt::FindDirectChildrenOnly);
-      return bar && bar->isVisible() && isWrapperPart(bar) ? bar : nullptr;
-    }
-
-    // The box's two bars as shown now (null: hidden, or hung over the canvas in fullscreen), looked up once a paint.
-    struct WrapperParts { const QToolBar* header; const QToolBar* controls; };
-    WrapperParts wrapperParts(const QWidget* ground) { return {shownPart(ground, "headerToolbar"), shownPart(ground, "mainToolbar")}; }
-
-    QRect boxOf(const WrapperParts& parts) {
-      QRect box;
-      for (const QToolBar* bar : {parts.header, parts.controls})
-        if (bar) box |= bar->geometry();
-      // The gap under the box is the controls' bottom pad, trimmed only as far as the sliding row reaches past the
-      // header: folded away, the header's own pad is the box's, and the bottom glides between the two (no jump).
-      if (box.isEmpty() || !parts.controls) return box;
-      const int past = parts.header ? parts.controls->geometry().bottom() - parts.header->geometry().bottom() : RW_WRAP_GAP;
-      return box.adjusted(0, 0, 0, -std::clamp(past, 0, RW_WRAP_GAP));
-    }
   }  // namespace
-
-  bool isGround(const QWidget* w) { return !w->isWindow() && qobject_cast<const QMainWindow*>(w); }
 
   QRect seenIn(const QWidget* child, const QWidget* host) {
     QRect seen = host->rect();
@@ -124,64 +102,14 @@ namespace stencil::support {
     paintShadows(p, w->rect(), 0, {{28 * t.glowBase, rwAlpha(t.a, 0.22), true}});
   }
 
-  bool rwLitOnHover(const QWidget* w) {
-    return w->property("nameAffordance").toBool() || w->property("kwChip").toBool() || w->objectName() == QLatin1String("modalClosePill");
-  }
-
-  RwKind rwKindOf(const QWidget* w) {
-    // A compact menu's sheet leaves the tube to the light; the canvas tip lights itself (canvas/tooltip/tipLook.hpp).
-    if (w && rwNamed(w, {"canvasTooltip"})) return RwKind::NONE;
-    if (w && qobject_cast<const QMenu*>(w)) return RwKind::WINDOW;
-    if (!w || !w->styleSheet().isEmpty()) return RwKind::NONE;   // a control with a sheet of its own draws itself
-    if (rwNamed(w, {"mainToolbar", "headerToolbar", "canvasViewport", "coordStatus", "dropHintBar"}) ||
-        w->inherits("stencil::gui::SelectionPanel"))   // backdrop.css .coordinates-panel: its tabs inside its tube
-      return RwKind::FRAME;
-    if (rwNamed(w, {"modalShell", "searchComboPopup", "stencilAppTooltip", "accentPopover"})) return RwKind::WINDOW;
-    if (auto* box = qobject_cast<const QComboBox*>(w)) return box->isEditable() ? RwKind::FIELD : RwKind::TILE;
-    if (qobject_cast<const QAbstractSpinBox*>(w) || qobject_cast<const QPlainTextEdit*>(w) || qobject_cast<const QTextEdit*>(w))
-      return RwKind::FIELD;
-    if (qobject_cast<const QLineEdit*>(w)) {
-      const QWidget* up = w->parentWidget();
-      return up && (qobject_cast<const QAbstractSpinBox*>(up) || qobject_cast<const QComboBox*>(up)) ? RwKind::NONE : RwKind::FIELD;
-    }
-    if (w->property("kwChip").toBool()) return w->underMouse() ? RwKind::TILE : RwKind::NONE;   // glow.css .kw-chip:hover
-    const auto* button = qobject_cast<const QAbstractButton*>(w);
-    if (!button || !(w->inherits("QToolButton") || w->inherits("QPushButton") || rwNamed(w, {"formulaPill"}))) return RwKind::NONE;
-    const QWidget* up = w->parentWidget();
-    if (up && (up->inherits("QTabBar") || up->inherits("QAbstractScrollArea") || up->inherits("QCalendarWidget"))) return RwKind::NONE;
-    if (rwNamed(w, {"modalClosePill"})) return w->underMouse() ? RwKind::TILE : RwKind::NONE;   // a hairline pill, lit hovered
-    if (rwNamed(w, {"pointDelBtn", "qt_toolbar_ext_button"})) return RwKind::NONE;
-    if (w->objectName().startsWith(QLatin1String("accentRow-"))) return RwKind::NONE;   // a menu row, not a tile
-    if (w->property("nameAffordance").toBool())   // tiles.css .name-edit-btn: a tile while shown, unlit while painted out
-      return w->property("stencilPaintedOut").toBool() ? RwKind::NONE : RwKind::TILE;
-    if (rwLitOnHover(w) && !w->underMouse()) return RwKind::NONE;
-    return RwKind::TILE;
-  }
-
-  QRect rwFrameBox(const QWidget* w) {
-    if (!w->inherits("stencil::gui::SelectionPanel")) return w->rect();
-    QRect box;
-    for (const char* name : {"selPanelTitle", "selPanelCard"})
-      if (const auto* part = w->findChild<QWidget*>(QLatin1String(name)); part && part->isVisible())
-        box |= QRect(part->mapTo(w, QPoint(0, 0)), part->size());
-    return box.isEmpty() ? w->rect() : box;
-  }
-
-  bool isWrapperPart(const QWidget* w) {
-    const QString n = w->objectName();
-    return (n == QLatin1String("headerToolbar") || n == QLatin1String("mainToolbar")) && !w->property("fsBar").toBool();
-  }
-
-  QRect wrapperBox(const QWidget* ground) { return boxOf(wrapperParts(ground)); }
-
   void paintWrapper(QPainter& p, const QWidget* ground, const RetrowaveTokens& t, const std::function<double(const QWidget*)>& onOf) {
     const WrapperParts parts = wrapperParts(ground);
-    const QRect box = boxOf(parts);
+    const QRect box = wrapperBoxOf(parts);
     if (box.isEmpty()) return;
     RwState lit;
     for (const QToolBar* bar : {parts.header, parts.controls})
       if (bar) lit.on *= onOf(bar);
-    const RwFace f = rwFace(RwKind::FRAME, lit, t);
+    const RwFace f = rwFace(WidgetKind::FRAME, lit, t);
     paintShadows(p, box, f.radius, f.outer);
     QPainterPath body;
     body.addRoundedRect(QRectF(box).adjusted(0.75, 0.75, -0.75, -0.75), f.radius, f.radius);
@@ -195,7 +123,7 @@ namespace stencil::support {
     };
     litFromTop(body, 0.12);
     if (parts.controls) {
-      const QRectF panel = QRectF(parts.controls->geometry()).adjusted(PAD_X, parts.header ? PANEL_GAP : PAD_Y, -PAD_X, -(RW_WRAP_GAP + PAD_Y));
+      const QRectF panel = QRectF(parts.controls->geometry()).adjusted(PAD_X, parts.header ? PANEL_GAP : PAD_Y, -PAD_X, -(WRAP_GAP + PAD_Y));
       if (panel.height() > 1) {   // the last frames of a fold leave the row shorter than its pads: no inverted panel
         QPainterPath inner;
         inner.addRoundedRect(panel, PANEL_RADIUS, PANEL_RADIUS);

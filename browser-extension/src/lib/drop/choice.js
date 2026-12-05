@@ -33,7 +33,12 @@ export const mountDropChoice = (accent = '#7c3aed', mode = 'system') => new Prom
   card.className = 'card';
   const msg = document.createElement('p');
   msg.textContent = 'This editor already holds an image. Where should the dropped image open?';
-  const done = (v) => { window.removeEventListener('keydown', onKey, true); host.remove(); resolve(v); };
+  // A page that removes the chooser itself answers 'cancel' too, so the worker never waits on it.
+  const gone = typeof MutationObserver === 'function' ? new MutationObserver(() => { if (!host.isConnected) done('cancel'); }) : null;
+  const done = (v) => {
+    if (gone) gone.disconnect();
+    window.removeEventListener('keydown', onKey, true); host.remove(); resolve(v);
+  };
   const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done('cancel'); } };
   const mk = (label, val, primary) => {
     const b = document.createElement('button');
@@ -51,4 +56,5 @@ export const mountDropChoice = (accent = '#7c3aed', mode = 'system') => new Prom
   host.addEventListener('stencil-teardown', () => done('cancel'));
   window.addEventListener('keydown', onKey, true);
   (document.body || document.documentElement).appendChild(host);
+  if (gone) gone.observe(host.parentNode, { childList: true });
 });

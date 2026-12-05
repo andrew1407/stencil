@@ -13,7 +13,7 @@ type expiredSessionDeleter interface {
 }
 
 type projectExister interface {
-	ProjectExists(ctx context.Context, id string) (bool, error)
+	ExistingProjects(ctx context.Context, ids []string) (map[string]bool, error)
 }
 
 // projectDropper is the tail of service.ProjectService.Delete: drop a removed project's bytes and announce

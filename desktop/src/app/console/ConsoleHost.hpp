@@ -4,26 +4,75 @@
 // Browser twin: js/console/shell/gate.js and the facade calls the handlers make.
 #include "consoleReply.hpp"
 #include <QColor>
+#include <QSizeF>
 #include <QPointer>
 #include <QString>
 #include <QStringList>
 #include <functional>
+#include <memory>
 #include <optional>
 
+class QAction;
+class QDialog;
 class QTimer;
+class QWidget;
+
+namespace stencil::net { class ConnectionManager; }
 
 namespace stencil::gui {
 
+  class CanvasWidget;
+  class ChatPlanTarget;
+  class ChatSessionController;
   class CliStage;
   class ConsoleWindow;
-  class MainWindow;
+  class DataExportController;
+  class Notifications;
+  class PopoverController;
+  class ProjectHost;
+  struct LaunchOptions;
+  struct RemoteState;
+  struct Settings;
+  struct WindowActions;
 
   class ConsoleHost {
    public:
-    explicit ConsoleHost(MainWindow& w) : w(w) {}
+    struct Hooks {
+      QWidget* window = nullptr;   // the console window's and the stage's parent
+      Settings* settings = nullptr;
+      WindowActions* acts = nullptr;
+      ProjectHost* projects = nullptr;
+      RemoteState* remote = nullptr;
+      PopoverController* popover = nullptr;
+      std::function<CanvasWidget*()> canvas;
+      std::function<Notifications*()> notify;
+      std::function<ChatSessionController*()> chat;
+      std::function<DataExportController*()> dataExport;
+      std::function<std::shared_ptr<ChatPlanTarget>()> planTarget;
+      std::function<QWidget*(QAction*)> buttonForAction;
+      std::function<bool()> paintingDark;
+      std::function<void()> cycleAccent;
+      std::function<void(const QString& key)> previewAccent;
+      std::function<void()> endAccentPreview;
+      std::function<bool()> fullscreen;
+      std::function<void()> leaveFullscreen;
+      std::function<void(const Settings&, bool persist)> applySettings;
+      std::function<void(const LaunchOptions&)> applyLaunchOptions;
+      std::function<QString()> viewerRefusal;
+      std::function<QString()> pageSizeValue;
+      std::function<QSizeF()> pageCm;   // the page format's width and height, cm
+      std::function<void(const QString& fit, const QString& anchor)> applyPageFit;
+      std::function<void(bool startBlank)> openImageDialog;
+      std::function<bool()> confirmBlankOverServer;
+      std::function<void(const QColor&, int width, int height)> createBlankImage;
+      std::function<net::ConnectionManager*()> ensureConnections;
+      std::function<void()> warnInsecureConnections;
+      std::function<void(bool on)> coverChrome;   // the header mark and the dock edges stand down under the stage
+    };
+    explicit ConsoleHost(Hooks hooks) : hooks(std::move(hooks)) {}
 
     // The console window: one per window; the trigger toggles it, and an armed popover gesture
-    // (PopoverHost::anchor) opens it as the icon's compact popover instead.
+    // (PopoverController::armAnchor) opens it as the icon's compact popover instead.
     void openConsole();
     void closeConsole();
     bool consoleOpen() const;
@@ -103,9 +152,8 @@ namespace stencil::gui {
     void rebuildWindowForSkin();   // the shell is built per skin: a switch rebuilds it with its scrollback kept   // the dock edges and the header mark stand down under the stage, as under a show
     bool windowBare() const;
     QString localProjectId(const QString& ref) const;
-    QStringList projectRows(const QStringList& names, bool longForm) const;
 
-    MainWindow& w;
+    Hooks hooks;
     QPointer<ConsoleWindow> window;
     QPointer<CliStage> stage;
     QTimer* wayPoll = nullptr;

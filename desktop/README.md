@@ -51,8 +51,8 @@ ctest --test-dir build -R <name>             # one target
 ```
 
 The desktop registers Qt offscreen CTest targets: headless suites per concern, the
-lints, the UI pins, and `stencil_mainwindow_<area>_gui`
-— QtTest end-to-end binaries that drive the real `MainWindow` (the desktop's e2e; the repo's
+lints, the UI pins, and `stencil_mainwindow_<area>.<x>_gui`
+— QtTest end-to-end suites, one `stencil_mainwindow_<area>_gui` binary per area, that drive the real `MainWindow` (the desktop's e2e; the repo's
 Playwright `e2e/` harness does not cover it). The core's own Doctest suite is built and run
 from `core/`. `-DSTENCIL_DOCS_CAPTURE=ON` adds `stencil_docs_capture`, the opt-in binary
 behind the screenshots in `usecases/docs/desktop/` (run through `usecases/capture-runner/desktop.mjs`).

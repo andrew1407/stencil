@@ -4,7 +4,9 @@
 #include "fetchGuard.hpp"
 #include "../../../support/rowWork.hpp"
 
+#include <QApplication>
 #include <QBuffer>
+#include <algorithm>
 #include <QIcon>
 #include <QImage>
 #include <QImageReader>
@@ -33,6 +35,17 @@ namespace stencil::gui {
         return reader.read();
       }, std::move(done));
     }
+
+    bool sameListing(const QVector<stencil::net::ServerProject>& a, const QVector<stencil::net::ServerProject>& b) {
+      return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](const auto& x, const auto& y) {
+        return x.serverUrl == y.serverUrl && x.id == y.id && x.version == y.version && x.name == y.name &&
+               x.color == y.color && x.description == y.description && x.keywords == y.keywords &&
+               x.blankColor == y.blankColor && x.hasImage == y.hasImage && x.imageW == y.imageW &&
+               x.imageH == y.imageH && x.source == y.source && x.resource == y.resource &&
+               x.createdAt == y.createdAt && x.updatedAt == y.updatedAt && x.expiresAt == y.expiresAt &&
+               x.originalHash == y.originalHash;
+      });
+    }
   }  // namespace
 
   void ProjectsDialog::refreshRemote() {
@@ -43,8 +56,12 @@ namespace stencil::gui {
     QPointer<ProjectsDialog> self(this);
     connections->sharedProjectsAsync([this, self](QVector<stencil::net::ServerProject> ps) {
       if (!self) return;
-      remote = ps;
       listing.remoteBusy = false;
+      // Unchanged, or held while a menu or a window over the list is up: the next poll brings it.
+      const QWidget* modal = QApplication::activeModalWidget();
+      if (listing.remoteLoaded && (sameListing(ps, remote) || QApplication::activePopupWidget() || (modal && modal != this)))
+        return;
+      remote = ps;
       listing.remoteLoaded = true;  // first listing resolved → drop the loading placeholder
       refresh();
     });

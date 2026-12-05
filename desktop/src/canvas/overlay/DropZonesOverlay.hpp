@@ -80,7 +80,6 @@ namespace stencil::gui {
       fade.start();
     }
     void hideZonesNow() { pulse.stop(); fade.stop(); opacity = 1.0; hide(); }
-    double overlayOpacity() const { return opacity; }
 
    protected:
     bool eventFilter(QObject* w, QEvent* e) override {

@@ -56,12 +56,12 @@ namespace stencil::support {
     }
   }  // namespace
 
-  RwFace rwFace(RwKind kind, const RwState& s, const RetrowaveTokens& t) {
+  RwFace rwFace(WidgetKind kind, const RwState& s, const RetrowaveTokens& t) {
     const double k = rwGlowK(t, s.on);
     switch (kind) {
-      case RwKind::TILE: return tile(s, t);
-      case RwKind::FIELD: return field(s, t);
-      case RwKind::FRAME: {   // backdrop.css: the toolbar, canvas, panels and status lines
+      case WidgetKind::TILE: return tile(s, t);
+      case WidgetKind::FIELD: return field(s, t);
+      case WidgetKind::FRAME: {   // backdrop.css: the toolbar, canvas, panels and status lines
         RwFace f;
         f.radius = 10;
         f.border = lit(t.a, 0.35 + 0.65 * s.on);
@@ -69,7 +69,7 @@ namespace stencil::support {
         f.inset = {{14 * k, lit(t.a, 0.18 * s.on), true}};
         return f;
       }
-      case RwKind::WINDOW: {   // windows.css: dialogs, menus, tips and notices, a window topped in the deeper shade
+      case WidgetKind::WINDOW: {   // windows.css: dialogs, menus, tips and notices, a window topped in the deeper shade
         RwFace f;
         f.radius = 10;
         f.fill = t.panel;
@@ -80,7 +80,7 @@ namespace stencil::support {
         f.inset = {{18 * k, lit(t.a, 0.22 * s.on), true}};
         return f;
       }
-      case RwKind::NONE: break;
+      case WidgetKind::NONE: break;
     }
     return {};
   }

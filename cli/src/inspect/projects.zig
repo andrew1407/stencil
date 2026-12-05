@@ -4,7 +4,8 @@
 const std = @import("std");
 const args = @import("../args.zig");
 const server = @import("../server/client.zig");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
+const constants = @import("../json/constants.zig");
 
 /// server/internal/protocol ProjectRecord without its storage fields and payloads.
 const meta_keys = [_][]const u8{
@@ -15,7 +16,7 @@ const meta_keys = [_][]const u8{
 /// The server's cap on `?limit=` (server/internal/validate MaxListLimit).
 const page_size = 500;
 /// A server that keeps handing out cursors is cut off here rather than followed forever.
-const max_pages = 1000;
+const max_pages = constants.int("NETWORK", "listPagesMax");
 
 pub fn run(gpa: std.mem.Allocator, io: std.Io, out: *std.Io.Writer, opts: args.Options, key: ?[]const u8) !void {
     var client = try connect(gpa, io, opts, if (key == null) "--list-projects" else "--project-info");

@@ -1,0 +1,55 @@
+// options/appearance.js's accent picker in the options rig: like every enhanced select, a press
+// dragged past the slop opens the list and the release over a preset picks it.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { installPopupRig } from '../helpers/popupRig.js';
+
+let rig, trigger, menu;
+const set = [];
+
+before(async () => {
+  rig = installPopupRig({ page: 'src/options/options.html' });
+  rig.win.StencilAccent = {
+    list: [{ key: 'violet', label: 'Violet', hex: '#7c3aed' }, { key: 'pink', label: 'Pink', hex: '#ec4899' }],
+    get: () => 'violet', set: (key) => { set.push(key); return key; }, inkOn: () => '#fff',
+  };
+  const mount = rig.byId('accent');
+  trigger = mount.querySelector('.accent-dd-trigger');
+  menu = mount.querySelector('.accent-dd-menu');
+  menu.hidden = true;
+  menu.querySelectorAll = (sel) => (sel === '.accent-dd-opt' ? menu.children : []);
+  await import('../../src/options/appearance.js');
+});
+after(async () => { await new Promise((r) => setTimeout(r, 20)); rig.restore(); });
+
+test('press, drag and release over a preset picks that accent and closes the list', () => {
+  trigger.fire('pointerdown', { button: 0, isPrimary: true, pointerType: 'mouse', pointerId: 7, clientX: 10, clientY: 10 });
+  rig.win.fire('pointermove', { pointerId: 7, clientX: 10, clientY: 40 });
+  assert.equal(menu.hidden, false, 'the drag opened it');
+  menu.rect = { left: 0, top: 30, right: 100, bottom: 90, width: 100, height: 60 };
+  menu.children.forEach((li, i) => { li.rect = { left: 0, top: 30 + i * 30, right: 100, bottom: 60 + i * 30, width: 100, height: 30 }; });
+  rig.win.fire('pointermove', { pointerId: 7, clientX: 20, clientY: 75 });
+  rig.win.fire('pointerup', { type: 'pointerup', pointerId: 7, clientX: 20, clientY: 75 });
+  assert.deepEqual(set, ['pink']);
+  assert.equal(menu.hidden, true);
+});
+
+// Its trigger is a full-width field, so the motes pour out of the SAME caret point showMenu aims at,
+// never the label's middle, and go back into it.
+test('the picker\'s list forms from its trigger\'s caret and leaves into it', async () => {
+  const { menuDustPoint } = await import('../../src/lib/control/dropdownMenu.js');
+  const { SURFACE_SPREAD } = await import('../../src/lib/motion.js');
+  globalThis.requestAnimationFrame = () => 0;
+  trigger.rect = { left: 20, top: 20, right: 320, bottom: 48, width: 300, height: 28 };
+  menu.getBoundingClientRect = () => (menu.hidden ? { width: 0, height: 0, left: 0, top: 0 } : { left: 20, top: 50, right: 320, bottom: 170, width: 300, height: 120 });
+  const cloud = (kind) => [...new Set(rig.doc.body.children)].filter((c) => (c.className || '').includes(kind)).at(-1)?.__cloud;
+  const aimed = (c, p) => c && c.motes.length > 50 && c.motes.every((m) =>
+    Math.abs(m.x + m.dx - p.x) <= SURFACE_SPREAD / 2 + 1 && Math.abs(m.y + m.dy - p.y) <= SURFACE_SPREAD / 2 + 1);
+  const caret = menuDustPoint(trigger);
+  trigger.fire('click');
+  assert.equal(menu.hidden, false);
+  assert.ok(aimed(cloud('dust-forming'), caret), 'formed from the caret');
+  trigger.fire('click');
+  assert.equal(menu.hidden, true);
+  assert.ok(aimed(cloud('dust-leaving'), caret), 'and back into it');
+});

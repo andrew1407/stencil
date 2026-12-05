@@ -6,6 +6,7 @@ import { installDom, createStubElement } from '../../helpers/dom.js';
 
 installDom().register('notify-balloon', createStubElement('div', { notify: () => {} }));
 const { loadImageFromFile, loadOverCurrent, replaceQuestion, SHARED_REPLACE_NOTE } = await import('../../../js/core/image/loadFlow.js');
+const { netPorts } = await import('../../../js/net/ports.js');
 
 // Each decode waits until the test releases it, by file name, so the order is the test's.
 const pending = new Map();
@@ -21,7 +22,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 const release = async (name) => { pending.get(name)(); await tick(); };
 
 const makeApp = () => ({
-  lines: [], activeProjectId: 'p1', storage: { temporary: false, incognito: false },
+  net: netPorts, lines: [], activeProjectId: 'p1', storage: { temporary: false, incognito: false },
   stencilSync: { handle: null, unlink() { this.handle = null; } },
 });
 

@@ -1,8 +1,6 @@
 // The pull half of a co-edit session: a peer's new original fetched and loaded over the stored
 // layout, the peer's rename adopted through the store. The in-place layout adoption is
 // peerLayout.js; the version-guarded writes are push.js.
-import { guardedFetch } from '../../net/fetchGuard.js';
-import { readBlobCapped } from '../../net/cappedBody.js';
 import { keptSource } from '../project/store/projectSources.js';
 import { normalizeKeywords } from '../project/meta/projectNaming.js';
 import { loadImageFromFile } from '../image/loadFlow.js';
@@ -78,8 +76,8 @@ export class RemotePull {
     let blob = null;
     try { blob = await conn.fetchFile(remoteId, 'original'); } catch {}
     if (!blob && /^https?:/i.test(src || '')) {
-      const resp = await guardedFetch(src, { mode: 'cors' });
-      if (resp.ok) blob = await readBlobCapped(resp);
+      const resp = await this.app.net.guardedFetch(src, { mode: 'cors' });
+      if (resp.ok) blob = await this.app.net.readBlobCapped(resp);
     }
     return blob;
   }

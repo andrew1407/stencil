@@ -5,27 +5,25 @@
 const std = @import("std");
 const child = @import("../safety/child.zig");
 const remoteVideo = @import("remoteVideo.zig");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 const sanitize = @import("../safety/sanitize.zig");
 const mediaTypes = @import("types.zig");
+const reader = @import("../json/value.zig");
 
 pub const Error = error{ FfmpegMissing, FfmpegFailed, FfprobeMissing, FfprobeFailed };
 
 /// The spawn seam: `child.run` outside tests.
-pub const RunFn = *const fn (std.mem.Allocator, std.Io, std.process.RunOptions, u32) child.RunError!std.process.RunResult;
+pub const RunFn = *const fn (std.mem.Allocator, std.Io, std.process.RunOptions, u32, usize) child.RunError!std.process.RunResult;
 
-/// Heuristic: does this path/URL look like a video (by extension)? The list is the shared
-/// canon's `surfaces.cli.video` (media/types.zig), not a copy kept here.
-pub fn looksLikeVideo(path: []const u8) bool {
-    // Trim any URL query/fragment before checking the extension.
-    var end = path.len;
-    if (std.mem.indexOfAny(u8, path, "?#")) |q| end = q;
-    const p = path[0..end];
-    for (mediaTypes.videoExts()) |ext| {
-        if (p.len >= ext.len and std.ascii.eqlIgnoreCase(p[p.len - ext.len ..], ext)) return true;
-    }
-    return false;
-}
+/// Bytes of one PNG frame ffmpeg may write, and of ffprobe's JSON.
+const frame_cap: usize = 256 << 20;
+const probe_cap: usize = 1 << 20;
+
+pub const looksLikeVideo = mediaTypes.looksLikeVideo;
+
+/// The demuxers a video extension the CLI takes can need; a playlist or concat script posing as a
+/// clip (hls, concat), which would read other local files, is refused.
+const demuxers = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,mpeg,mpegts,asf,flv";
 
 /// Grab frame `frame` of `src` (a local path, or a user-named http(s) URL) as PNG bytes.
 /// Caller owns the returned slice.
@@ -41,14 +39,14 @@ pub fn extractFrameWith(gpa: std.mem.Allocator, io: std.Io, src: []const u8, fra
     defer source.deinit(gpa, io);
 
     const argv = [_][]const u8{
-        "ffmpeg",              "-nostdin",   "-loglevel", "error",
-        "-protocol_whitelist", "file",       "-i",        source.path,
-        "-vf",                 select,       "-frames:v", "1",
-        "-f",                  "image2pipe", "-vcodec",   "png",
-        "-",
+        "ffmpeg",              "-nostdin",  "-loglevel",         "error",
+        "-protocol_whitelist", "file",      "-format_whitelist", demuxers,
+        "-i",                  source.path, "-vf",               select,
+        "-frames:v",           "1",         "-f",                "image2pipe",
+        "-vcodec",             "png",       "-",
     };
 
-    const res = spawn(gpa, io, .{ .argv = &argv }, child.media_timeout_ms) catch |e| switch (e) {
+    const res = spawn(gpa, io, .{ .argv = &argv }, child.media_timeout_ms, frame_cap) catch |e| switch (e) {
         error.FileNotFound => return Error.FfmpegMissing,
         else => return e,
     };
@@ -78,12 +76,13 @@ pub fn probe(gpa: std.mem.Allocator, io: std.Io, src: []const u8) !Stream {
     var source = try remoteVideo.stage(gpa, io, src, false);
     defer source.deinit(gpa, io);
     const argv = [_][]const u8{
-        "ffprobe",             "-v",            "error",
-        "-protocol_whitelist", "file",          "-select_streams",
-        "v:0",                 "-show_entries", "stream=width,height,nb_frames,avg_frame_rate,duration:format=duration",
-        "-of",                 "json",          source.path,
+        "ffprobe",             "-v",                                                                    "error",
+        "-protocol_whitelist", "file",                                                                  "-format_whitelist",
+        demuxers,              "-select_streams",                                                       "v:0",
+        "-show_entries",       "stream=width,height,nb_frames,avg_frame_rate,duration:format=duration", "-of",
+        "json",                source.path,
     };
-    const res = child.run(gpa, io, .{ .argv = &argv, .stdout_limit = .limited(1 << 20) }, child.media_timeout_ms) catch |e| switch (e) {
+    const res = child.run(gpa, io, .{ .argv = &argv }, child.media_timeout_ms, probe_cap) catch |e| switch (e) {
         error.FileNotFound => return Error.FfprobeMissing,
         else => return e,
     };
@@ -121,8 +120,8 @@ pub fn parseProbe(gpa: std.mem.Allocator, json: []const u8) ?Stream {
     if (s.width == 0 or s.height == 0) return null;
     const seconds = number(s.duration) orelse number(p.value.format.duration);
     var out = Stream{ .width = s.width, .height = s.height };
-    if (seconds) |d| out.duration_ms = @intFromFloat(@round(d * 1000));
-    out.frames = if (number(s.nb_frames)) |n| @intFromFloat(n) else if (seconds) |d| estimate(d, s.avg_frame_rate) else null;
+    if (seconds) |d| out.duration_ms = reader.clamped(u64, @round(d * 1000));
+    out.frames = if (number(s.nb_frames)) |n| reader.clamped(u64, n) else if (seconds) |d| estimate(d, s.avg_frame_rate) else null;
     return out;
 }
 
@@ -137,7 +136,7 @@ fn estimate(seconds: f64, rate: []const u8) ?u64 {
     const num = number(rate[0..slash]) orelse return null;
     const den = number(rate[slash + 1 ..]) orelse return null;
     if (num == 0 or den == 0) return null;
-    return @intFromFloat(@round(seconds * num / den));
+    return reader.clamped(u64, @round(seconds * num / den));
 }
 
 const testing = std.testing;
@@ -146,9 +145,11 @@ const testing = std.testing;
 const Spawns = struct {
     var count: usize = 0;
     var saw_url = false;
-    fn run(_: std.mem.Allocator, _: std.Io, o: std.process.RunOptions, _: u32) child.RunError!std.process.RunResult {
+    var saw_demuxers = false;
+    fn run(_: std.mem.Allocator, _: std.Io, o: std.process.RunOptions, _: u32, _: usize) child.RunError!std.process.RunResult {
         count += 1;
         for (o.argv) |arg| saw_url = saw_url or std.mem.indexOf(u8, arg, "://") != null;
+        for (o.argv) |arg| saw_demuxers = saw_demuxers or std.mem.eql(u8, arg, demuxers);
         return error.FileNotFound;
     }
     fn mute(_: *anyopaque, _: report.Severity, _: []const u8) void {}
@@ -172,10 +173,11 @@ test "a blocked video host is refused before ffmpeg is spawned; a local file rea
     try testing.expectError(Error.FfmpegMissing, extractFrameWith(a, io, "clip.mp4", 0, false, Spawns.run));
     try testing.expectEqual(@as(usize, 1), Spawns.count);
     try testing.expect(!Spawns.saw_url);
+    try testing.expect(Spawns.saw_demuxers);
 }
 
 // An ffmpeg that wrote some bytes, then failed: stdout is freed once, by the errdefer.
-fn failedAfterOutput(gpa: std.mem.Allocator, _: std.Io, _: std.process.RunOptions, _: u32) child.RunError!std.process.RunResult {
+fn failedAfterOutput(gpa: std.mem.Allocator, _: std.Io, _: std.process.RunOptions, _: u32, _: usize) child.RunError!std.process.RunResult {
     const out = try gpa.dupe(u8, "partial png");
     errdefer gpa.free(out);
     return .{ .term = .{ .exited = 1 }, .stdout = out, .stderr = try gpa.dupe(u8, "boom") };
@@ -188,12 +190,6 @@ test "a failed ffmpeg run frees what it wrote exactly once" {
     report.install(.{ .ctx = &ctx, .emitFn = Spawns.mute });
     defer report.uninstall();
     try testing.expectError(Error.FfmpegFailed, extractFrameWith(testing.allocator, threaded.io(), "clip.mp4", 0, false, failedAfterOutput));
-}
-
-test "looksLikeVideo by extension, ignoring URL query" {
-    try testing.expect(looksLikeVideo("clip.MP4"));
-    try testing.expect(looksLikeVideo("https://h/v.webm?token=1"));
-    try testing.expect(!looksLikeVideo("photo.png"));
 }
 
 test "parseProbe reads size, duration and frames, estimating frames when none are stored" {
@@ -217,6 +213,9 @@ test "parseProbe reads size, duration and frames, estimating frames when none ar
 
     const bare = parseProbe(a, "{\"streams\":[{\"width\":8,\"height\":8,\"avg_frame_rate\":\"0/0\"}]}").?;
     try testing.expect(bare.duration_ms == null and bare.frames == null);
+    const huge = parseProbe(a, "{\"streams\":[{\"width\":8,\"height\":8,\"nb_frames\":\"1e300\",\"avg_frame_rate\":\"1e300/1e-300\",\"duration\":\"1e300\"}]}").?;
+    try testing.expectEqual(@as(?u64, std.math.maxInt(u64)), huge.duration_ms);
+    try testing.expectEqual(@as(?u64, std.math.maxInt(u64)), huge.frames);
     try testing.expect(parseProbe(a, "{\"streams\":[]}") == null);
     try testing.expect(parseProbe(a, "not json") == null);
 }

@@ -2,6 +2,7 @@
 // '-4in', '50%') is absolute, where a leading '-' means "measured from the axis END", NOT
 // a negative length.
 import { CM_PER_INCH, cmToUnit } from '../../utils.js';
+import { asciiLower, asciiTrim } from '../parse/ascii.js';
 import { pageFitDimensionsJs, pageMappingJs } from '../parse/pageFit.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 const { PAGE_SIZES } = constants;
@@ -11,10 +12,10 @@ const { PAGE_SIZES } = constants;
 export const parseLengthToken = (token) => {
   if (typeof token === 'number') return Number.isFinite(token) ? { kind: 'delta', value: token } : null;
   if (typeof token !== 'string') return null;
-  const s = token.trim().toLowerCase();
+  const s = asciiLower(asciiTrim(token));
   if (!s) return null;
   // `N/D` is a fraction (D non-zero): '3/4in' is 0.75 in.
-  const m = /^(-)?\s*(\d*\.?\d+)(?:\/(\d*\.?\d+))?\s*(px|cm|mm|in|%)?$/.exec(s);
+  const m = /^(-)?[ \t\n\v\f\r]*(\d*\.?\d+)(?:\/(\d*\.?\d+))?[ \t\n\v\f\r]*(px|cm|mm|in|%)?$/.exec(s);
   if (!m) return null;
   const den = m[3] === undefined ? 1 : parseFloat(m[3]);
   if (den === 0) return null;
@@ -43,12 +44,12 @@ export const resolveAxisPx = (token, { lengthPx, pxPerCm, currentPx = 0 }) => {
 
 // Lowercased name → canonical casing, derived from PAGE_SIZES so a new format is accepted automatically.
 const PAGE_NAME_BY_LOWER = Object.fromEntries(
-  [...Object.keys(PAGE_SIZES), 'custom'].map((n) => [n.toLowerCase(), n]),
+  [...Object.keys(PAGE_SIZES), 'custom'].map((n) => [asciiLower(n), n]),
 );
 
 // Any case ('a3', 'Custom') → the canonical name ('A0'…'C10' or 'custom'); null otherwise.
 export const normalizePageSize = (s) =>
-  PAGE_NAME_BY_LOWER[String(s || '').trim().toLowerCase()] ?? null;
+  PAGE_NAME_BY_LOWER[asciiLower(asciiTrim(s || ''))] ?? null;
 
 // The page's natural size in cm, as the table names it (no landscape swap); an unknown name is A4.
 export const pageNaturalSize = ({ pageSize, customPageWidth, customPageHeight }) => (pageSize === 'custom'

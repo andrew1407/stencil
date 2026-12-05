@@ -3,19 +3,12 @@ package llm
 // The Anthropic Messages API mapping (llm-contract.md §6.3).
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/http"
 	"strings"
 
 	"stencil/server/internal/protocol"
-)
-
-const (
-	messagesPath     = "/v1/messages"
-	anthropicVersion = "2023-06-01"
 )
 
 type anthropicRequest struct {
@@ -83,37 +76,20 @@ func (anthropicMapping) chat(ctx context.Context, c *Client, req protocol.LlmCha
 		}
 		body.Messages = append(body.Messages, msg)
 	}
-	payload, err := json.Marshal(body)
-	if err != nil {
-		return protocol.LlmChatResponse{}, fmt.Errorf("llm: encode request: %w", err)
-	}
-
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+messagesPath, bytes.NewReader(payload))
-	if err != nil {
-		return protocol.LlmChatResponse{}, fmt.Errorf("llm: build request: %w", err)
-	}
-	httpReq.Header.Set("x-api-key", c.key)
-	httpReq.Header.Set("anthropic-version", anthropicVersion)
-	httpReq.Header.Set("Content-Type", "application/json")
-
-	resp, err := c.http.Do(httpReq)
-	if err != nil {
-		return protocol.LlmChatResponse{}, c.transportErr(err)
-	}
-	defer resp.Body.Close()
-	raw, err := readBounded(resp)
+	headers := map[string]string{"x-api-key": c.key, "anthropic-version": c.wires.AnthropicUpstream.Version}
+	raw, status, err := c.postJSON(ctx, c.base+c.wires.of(ProviderAnthropic).ChatPath, body, headers)
 	if err != nil {
 		return protocol.LlmChatResponse{}, err
 	}
 
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+	if status < 200 || status >= 300 {
 		// The {type,message} envelope is what says WHY (out of credits, bad key,
 		// unknown model); classify it rather than collapsing to a status.
 		var envelope anthropicError
 		if json.Unmarshal(raw, &envelope) == nil && envelope.Error.Message != "" {
-			return protocol.LlmChatResponse{}, c.statusErr(resp.StatusCode, envelope.Error.Type, envelope.Error.Message)
+			return protocol.LlmChatResponse{}, c.statusErr(status, envelope.Error.Type, envelope.Error.Message)
 		}
-		return protocol.LlmChatResponse{}, c.statusErr(resp.StatusCode, "", "")
+		return protocol.LlmChatResponse{}, c.statusErr(status, "", "")
 	}
 
 	var parsed anthropicResponse

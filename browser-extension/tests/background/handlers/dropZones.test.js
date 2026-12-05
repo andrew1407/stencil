@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mountDropZones } from '../../../src/lib/drop/zones.js';
 import { installDom, stubDoc, stubEl, stubWin } from '../../helpers/domStub.js';
+import { loadKit } from '../../helpers/pageKit.js';
+
+await loadKit('dropZones');
 
 // Which action a drop at each corner sends: mounted on the stub page, a drop is fired at the
 // point and the PAGE_DROP message read back. `<` is top/left, so the exact middle is the far cell.
-const dropAt = (x, y) => {
+const dropAt = (x, y, isTrusted = true) => {
   const sent = [];
   const win = stubWin({ innerWidth: 1000, innerHeight: 800 });
   const el = () => stubEl('div', { attachShadow: () => ({ append() {} }) });
@@ -17,7 +20,7 @@ const dropAt = (x, y) => {
   try {
     mountDropZones('#7c3aed', false, 'light');
     const dataTransfer = { types: ['text/uri-list'], getData: (k) => (k === 'text/uri-list' ? 'https://cdn.example/a.png' : '') };
-    win.fire('drop', { clientX: x, clientY: y, dataTransfer, preventDefault() {}, stopPropagation() {} });
+    win.fire('drop', { isTrusted, clientX: x, clientY: y, dataTransfer, preventDefault() {}, stopPropagation() {} });
   } finally { restore(); }
   return sent.map((m) => m.action);
 };
@@ -28,6 +31,27 @@ test('a drop in each quadrant sends that quadrant\'s action', (t) => {
   assert.deepEqual(dropAt(990, 10), ['incognito']);
   assert.deepEqual(dropAt(10, 790), ['newtab']);
   assert.deepEqual(dropAt(990, 790), ['crop']);
+});
+
+test('a synthetic drop the page dispatched sends nothing', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  assert.deepEqual(dropAt(10, 790, false), []);
+  assert.deepEqual(dropAt(10, 10, false), []);
+});
+
+test('a new-tab drop opens only an http(s) URL', async () => {
+  const { installChromeStub } = await import('../../helpers/chromeStub.js');
+  installChromeStub({});
+  const opened = [];
+  chrome.tabs = { create: (o) => { opened.push(o.url); } };
+  const { dropZoneHandlers } = await import('../../../src/background/handlers/dropZones.js');
+  const { MSG } = await import('../../../src/lib/messages.js');
+  for (const url of ['https://cdn.example/a.png', 'file:///etc/passwd', 'chrome://settings',
+    'data:text/html,<script>1</script>', 'javascript:alert(1)']) {
+    dropZoneHandlers[MSG.PAGE_DROP]({ url, action: 'newtab' }, { tab: { id: 2, url: 'https://site.example/' } });
+  }
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(opened, ['https://cdn.example/a.png']);
 });
 
 test('the split is on the exact midpoint, which counts as the far half', (t) => {

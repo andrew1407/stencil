@@ -1,7 +1,7 @@
 // MainWindow GUI e2e — the logo stage's ROAMING shows: the mark that chases the pointer and the
 // one that flees it, and the hand they wear. Shared ground (helpers, the loaded window) is in
 // MainWindow.gui.hpp; the held show, the lock and the pink edit are in MainWindow.logoStage.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 #include "LogoStage.hpp"
 
 #include <cmath>
@@ -19,7 +19,6 @@ class MainWindowGuiTest : public QObject {
     explicit MoveCount(int* n) : n(n) {}
     bool eventFilter(QObject*, QEvent* e) override { *n += e->type() == QEvent::MouseMove; return false; }
   };
-  static LogoStage* stageOf(MainWindow& win) { return win.findChild<LogoStage*>("logoStage"); }
   // The pointer is placed, and NOTHING is sent: the stage has to read it for itself.
   static void pointAt(MainWindow& win, QPoint at) {
     QCursor::setPos(win.mapToGlobal(at));
@@ -56,10 +55,9 @@ class MainWindowGuiTest : public QObject {
     QTest::keyClicks(QApplication::focusWidget() ? QApplication::focusWidget() : &win, word);
     QVERIFY2(stage->isOpen(), "the typed word opened the show");
     const double opening = gap(stage->markPos(), rest);
-    QTest::qWait(900);
+    if (flees) QTRY_VERIFY2_WITH_TIMEOUT(gap(stage->markPos(), rest) > opening + stage->markSize(), "it fled a pointer it never saw move", 3000);
+    else QTRY_VERIFY2_WITH_TIMEOUT(gap(stage->markPos(), rest) < opening / 2, "it closed on a pointer it never saw move", 3000);
     QCOMPARE(moves, 0);
-    if (flees) QVERIFY2(gap(stage->markPos(), rest) > opening + stage->markSize(), "it fled a pointer it never saw move");
-    else QVERIFY2(gap(stage->markPos(), rest) < opening / 2, "it closed on a pointer it never saw move");
   }
 
   // Through the real window, with the chat docked or not: a press on the flying mark punches it,
@@ -169,5 +167,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.logoStageChase.gui.moc"

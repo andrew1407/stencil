@@ -27,12 +27,12 @@ namespace stencil::gui {
     // One hover treatment across every toolbar control, not just the makeToolSection icons.
     for (QToolBar* tb : w.findChildren<QToolBar*>()) {
       for (QToolButton* b : tb->findChildren<QToolButton*>())
-        if (b != w.tools.logoBtn) installHoverShimmer(b);   // skip the logo (its own art/affordance)
+        if (b != hooks.tools->logoBtn) installHoverShimmer(b);   // skip the logo (its own art/affordance)
       for (QComboBox* c : tb->findChildren<QComboBox*>()) installHoverShimmer(c);
       for (QAbstractSpinBox* s : tb->findChildren<QAbstractSpinBox*>()) installHoverShimmer(s);
       for (QCheckBox* c : tb->findChildren<QCheckBox*>()) installHoverShimmer(c);   // f(x,y) pill
       for (QLineEdit* le : tb->findChildren<QLineEdit*>())
-        if (le != w.nameBar.field) installHoverShimmer(le);   // skip the rename field
+        if (le != hooks.nameBar->field) installHoverShimmer(le);   // skip the rename field
     }
     // Hand cursor on everything clickable (browser `cursor: pointer`); combos and fields keep
     // Qt's.
@@ -41,11 +41,14 @@ namespace stencil::gui {
         if (!b->testAttribute(Qt::WA_SetCursor))
           b->setCursor(b->isEnabled() ? Qt::PointingHandCursor : Qt::ForbiddenCursor);
     // The buttons only exist now; styleActionIcons already ran with nothing to find.
-    w.parts.theme.styleDangerToolButtons();
-    w.parts.theme.installThemeLens();
+    hooks.parts->theme.styleDangerToolButtons();
+    hooks.parts->theme.installThemeLens();
     buildIconDrags();
-    for (QToolButton* b : w.tools.imageSection->findChildren<QToolButton*>())   // kept wherever Top menu look moves it
-      if (b != w.tools.openImageBtn) b->setProperty(NEEDS_IMAGE_PROPERTY, true);
+    for (QToolButton* b : hooks.tools->imageSection->findChildren<QToolButton*>())   // kept wherever Top menu look moves it
+      if (b != hooks.tools->openImageBtn) {
+        b->setProperty(NEEDS_IMAGE_PROPERTY, true);
+        imageButtons << b;
+      }
     arrangeSavedToolbar();   // Visuals ▸ Top menu look, once every control exists
   }
 
@@ -64,15 +67,15 @@ namespace stencil::gui {
   }  // namespace
 
   void ToolbarBuilder::buildFormulaFields() {
-    w.tools.formulaGroup = new QWidget(&w);
+    hooks.tools->formulaGroup = new QWidget(&w);
     // Maximum, not Expanding: Expanding swallowed the row's leftover and left the lone pill
     // floating mid-box once the fields hid.
-    w.tools.formulaGroup->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
-    auto* fl = new QHBoxLayout(w.tools.formulaGroup);
+    hooks.tools->formulaGroup->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
+    auto* fl = new QHBoxLayout(hooks.tools->formulaGroup);
     fl->setContentsMargins(0, 0, 0, 0);
     fl->setSpacing(6);   // the browser's gap between the two fields
     const auto makeField = [this](const char* placeholder, const char* tip) {
-      auto* e = new FormulaField(w.tools.formulaGroup);
+      auto* e = new FormulaField(hooks.tools->formulaGroup);
       e->setPlaceholderText(placeholder);
       e->setToolTip(tip);
       QFont f = e->font();
@@ -85,20 +88,20 @@ namespace stencil::gui {
       e->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
       return e;
     };
-    w.tools.formulaX = makeField("x(x)=", "Transform formula for x — e.g. x*2 + 1 (empty = identity)");
-    w.tools.formulaY = makeField("y(y)=", "Transform formula for y — e.g. y/2 (empty = identity)");
+    hooks.tools->formulaX = makeField("x(x)=", "Transform formula for x — e.g. x*2 + 1 (empty = identity)");
+    hooks.tools->formulaY = makeField("y(y)=", "Transform formula for y — e.g. y/2 (empty = identity)");
     // Icon-only like the browser's #formula-error; named so tests find it without matching on
     // text.
-    w.tools.formulaError = new QLabel("\u26A0", w.tools.formulaGroup);
-    w.tools.formulaError->setObjectName("formulaError");
-    w.tools.formulaError->setToolTip("Invalid formula");
-    w.tools.formulaError->setStyleSheet(support::formulaErrorSheet());
-    w.tools.formulaError->setVisible(false);
+    hooks.tools->formulaError = new QLabel("\u26A0", hooks.tools->formulaGroup);
+    hooks.tools->formulaError->setObjectName("formulaError");
+    hooks.tools->formulaError->setToolTip("Invalid formula");
+    hooks.tools->formulaError->setStyleSheet(support::formulaErrorSheet());
+    hooks.tools->formulaError->setVisible(false);
     // The fields carry the stretch, the tail none: with no tail the excess became spacing and the
     // pair drifted apart.
-    fl->addWidget(w.tools.formulaX, 1);
-    fl->addWidget(w.tools.formulaY, 1);
-    fl->addWidget(w.tools.formulaError);
+    fl->addWidget(hooks.tools->formulaX, 1);
+    fl->addWidget(hooks.tools->formulaY, 1);
+    fl->addWidget(hooks.tools->formulaError);
     fl->addStretch(0);
   }
 
@@ -111,7 +114,7 @@ namespace stencil::gui {
     buildPageFitCombos();   // before the Edit section takes them
     buildToolSectionsRow();
     // Once seated: a popup built before the section's setParent would show with its row.
-    for (QComboBox* combo : {w.tools.pageFit, w.tools.pageAnchor})
+    for (QComboBox* combo : {hooks.tools->pageFit, hooks.tools->pageAnchor})
       support::installPageFitGlyphs(static_cast<SearchComboBox*>(combo));
   }
 

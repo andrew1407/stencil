@@ -185,4 +185,12 @@ namespace paircorpus {
           "a pair address is never a share link; the project's name still is");
   }
 
+  // A full queue answers 429 before the body is decoded: a malformed post is refused as busy, not parsed.
+  void checkChatBusyFirst() {
+    const PairChatHook chat{[] { return true; }, [](const QString&, const QList<PairChatImage>&) {},
+                            [] { return 1000; }, [] { return 0; }, {}};
+    const PairResponse res = chatRoute({"POST", "/pair/chat", "", {}, "not json at all"}, &chat, config().caps);
+    check(res.status == 429, "a busy host refuses a chat post before it parses one");
+  }
+
 }  // namespace paircorpus

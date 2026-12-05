@@ -53,7 +53,7 @@ class MainWindowGuiTest : public QObject {
       const int after = horiz ? win.chatDock->width() : win.chatDock->height();
       QVERIFY2(std::abs((after - before) - 40) <= 2,
                qPrintable(QString("%1: %2 -> %3 after a 40px drag").arg(a.name).arg(before).arg(after)));
-      QCOMPARE(win.parts.dockChrome.chatRestoreExtent[horiz], after);
+      QCOMPARE(win.parts.chatDockHost.chatRestoreExtent[horiz], after);
     }
     // Nothing to grab while it floats — the window frame owns that resize.
     win.chatDock->setFloating(true);
@@ -145,7 +145,7 @@ class MainWindowGuiTest : public QObject {
       do {
         s.append(dock->isVisible() ? dock->width() : 0);
         QTest::qWait(16);
-      } while (win.parts.dockChrome.chatAnim && t.elapsed() < 1200);
+      } while (win.parts.chatDockHost.chatAnim && t.elapsed() < 1200);
       return s;
     };
     auto hasIntermediate = [](const QList<int>& s, int full) {
@@ -180,7 +180,7 @@ class MainWindowGuiTest : public QObject {
     // Reopening restores the extent it was dismissed at.
     chat->setChecked(true);
     QTRY_VERIFY(dock->width() > 200);
-    awaitAnim(win.parts.dockChrome.chatAnim);
+    awaitAnim(win.parts.chatDockHost.chatAnim);
     QVERIFY2(qAbs(dock->width() - full) <= 8, "reopen lost the remembered width");
 
     // Floating: no edge to slide from — plain show/hide, and the tear-off size
@@ -201,5 +201,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.chatDockEdge.gui.moc"

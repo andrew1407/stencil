@@ -60,13 +60,15 @@ pub fn pushChunk(gpa: std.mem.Allocator, dst: anytype, pending: *std.ArrayList(u
     }
 }
 
-/// Put `line` at `i`, the lines from there on moving one down — a wrapped line's tail, so only
-/// what just arrived moves.
-pub fn insertAt(lines: *Lines, gpa: std.mem.Allocator, i: usize, line: []u8) !void {
-    try lines.pushBack(gpa, line);
+/// Insert `items` at `i` in order — a wrapped line's rows behind its head — the lines from `i` on
+/// moving down once, together.
+pub fn insertManyAt(lines: *Lines, gpa: std.mem.Allocator, i: usize, items: []const []u8) !void {
+    if (items.len == 0) return;
+    try lines.ensureUnusedCapacity(gpa, items.len);
+    for (items) |it| lines.pushBackAssumeCapacity(it);
     var j = lines.len - 1;
-    while (j > i) : (j -= 1) lines.atPtr(j).* = lines.at(j - 1);
-    lines.atPtr(i).* = line;
+    while (j >= i + items.len) : (j -= 1) lines.atPtr(j).* = lines.at(j - items.len);
+    for (items, 0..) |it, k| lines.atPtr(i + k).* = it;
 }
 
 /// Take line `i` out, the lines after it moving one up; the caller owns it.
@@ -112,8 +114,8 @@ test "Lines: a wrapped tail goes in behind its head, a notice comes out, and the
     var pending: std.ArrayList(u8) = .empty;
     defer pending.deinit(a);
     pushChunk(a, &lines, &pending, "one\nthree\n");
-    try insertAt(&lines, a, 1, try a.dupe(u8, "two"));
-    try insertAt(&lines, a, 3, try a.dupe(u8, "four"));
+    try insertManyAt(&lines, a, 1, &.{try a.dupe(u8, "two")});
+    try insertManyAt(&lines, a, 3, &.{try a.dupe(u8, "four")});
     for ([_][]const u8{ "one", "two", "three", "four" }, 0..) |want, i| try testing.expectEqualStrings(want, lines.at(i));
     a.free(removeAt(&lines, 1));
     try testing.expectEqualStrings("three", lines.at(1));

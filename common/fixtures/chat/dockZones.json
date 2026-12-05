@@ -1,5 +1,5 @@
 {
-  "_comment": "Which dock zone a dragged chat arms: _schema.md. Walked by browser/tests/ui/chat/dockZoneCorpus.test.js and desktop/tests/app/drag/dockZoneRule.headless.cpp.",
+  "_comment": "Which dock zone a dragged chat arms: _schema.md. Walked by browser/tests/ui/chat/dockPlace.test.js and desktop/tests/app/drag/dockZoneRule.headless.cpp.",
   "band": 72,
   "area": { "w": 1000, "h": 800 },
   "cases": [

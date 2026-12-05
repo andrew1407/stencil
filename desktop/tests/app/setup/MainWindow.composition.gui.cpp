@@ -146,7 +146,7 @@ class MainWindowGuiTest : public QObject {
     // its own filters (Escape leaves fullscreen from any focus; the viewport zooms).
     QVERIFY(win.notify && win.remote.session && win.dataExport && win.remoteSync &&
             win.projectTransfer && win.overlays.tooltip && win.arrowPan && win.projectTitle &&
-            win.parts.view.scrollbarHideTimer && win.parts.dockChrome.chatNaturalMin.width() > 0);
+            win.parts.view.scrollbarHideTimer && win.parts.chatDockHost.chatNaturalMin.width() > 0);
     QVERIFY(win.testAttribute(Qt::WA_Hover));
     QVERIFY(win.acceptDrops());
     QCOMPARE(win.windowTitle(), QStringLiteral("Stencil"));
@@ -209,5 +209,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.composition.gui.moc"

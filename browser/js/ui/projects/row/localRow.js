@@ -1,7 +1,7 @@
 import { icon } from '../../icons.js';
 import { escapeHtml } from '../../base.js';
 import { attachRowActions, attachIncognitoActions } from './actions.js';
-import { isPairAddress } from '../../../net/urlRules.js';
+import { isPairAddress } from '../../../core/connection/urlRules.js';
 import { hostBadgeLabel } from '../../pair/guest/target.js';
 
 // A linked row's badge: a server by its address, a paired host (shared in) by its name.

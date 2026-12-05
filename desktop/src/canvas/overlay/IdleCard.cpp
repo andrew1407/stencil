@@ -87,10 +87,10 @@ namespace stencil::gui {
     QColor accent = accentPrimary(accentKey);
     if (!accent.isValid()) accent = pal.textMuted;
     // A skin's card still arrives in the motion mode; only its hover stays still (browser css/skin/still.css).
-    if (support::isWebcore() || support::isAqua()) {
+    if (const support::SkinTraits& skin = support::skinTraits(); skin.hasBevelChrome || skin.hasGlassChrome) {
       p.save();
       wearArrival(p, box);
-      cardBox = support::isWebcore() ? paintSkinCard(p, wr, label, cardFont, fit)
+      cardBox = skin.hasBevelChrome ? paintSkinCard(p, wr, label, cardFont, fit)
                 : paintAquaCard(p, box, label, cardFont, {ICON_PX, GAP, PAD_Y}, armed);
       p.restore();
       paintArrivalLight(p, cardBox, accent);

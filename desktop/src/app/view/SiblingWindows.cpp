@@ -64,8 +64,8 @@ namespace stencil::gui {
     // restoreLast=false → a brand-new empty editor.
     auto* win = new MainWindow(nullptr, /*restoreLast=*/false);
     win->setAttribute(Qt::WA_DeleteOnClose);
-    if (win->acts.incognito->isEnabled())
-      win->acts.incognito->setChecked(true);  // no image yet → toggle allowed
+    if (win->incognitoAction()->isEnabled())
+      win->incognitoAction()->setChecked(true);  // no image yet → toggle allowed
     win->show();
   }
 
@@ -73,14 +73,14 @@ namespace stencil::gui {
     auto* win = new MainWindow();
     win->setAttribute(Qt::WA_DeleteOnClose);
     win->show();
-    QTimer::singleShot(0, win, [win] { win->projectHost.flows.openProjects(); });
+    QTimer::singleShot(0, win, [win] { win->projects().flows.openProjects(); });
   }
 
   void SiblingWindows::openProjectWindowById(const QString& id) {
     auto* win = new MainWindow();
     win->setAttribute(Qt::WA_DeleteOnClose);
     win->show();
-    if (!win->projectHost.loadProjectIntoCanvas(id)) win->close();
+    if (!win->projects().loadProjectIntoCanvas(id)) win->close();
   }
 
   // Connected to qApp so the lambdas outlive the window that built the menu. A no-op off macOS.

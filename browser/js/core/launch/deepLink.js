@@ -1,4 +1,4 @@
-import { isLoopbackHost, normalizeUrl } from '../../net/urlRules.js';
+import { isLoopbackHost, normalizeUrl } from '../connection/urlRules.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 
 // Project deep links: a new tab carries the target id in `?open=<id>`, which the booting

@@ -1,7 +1,7 @@
 import { PROJECT_ACTION } from '../../worker/messages.js';
 import { buildOpenProjectUrl, buildExternalLaunchUrl } from '../launch/deepLink.js';
-import { requireConnection } from '../../net/remoteSync.js';
-import * as meta from './meta/projectMetaOps.js';
+import { requireConnection } from '../remote/link.js';
+import * as metaOps from './meta/projectMetaOps.js';
 import * as xfer from './serverTransfer.js';
 import { copyProject } from './copy/copyProject.js';
 
@@ -149,17 +149,17 @@ export class ProjectTransferController {
   }
 
   // Delegators, not re-exports: callers drive these through the instance that holds the deps.
-  renameProject(id, name) { return meta.renameProject(this, id, name); }
+  renameProject(id, name) { return metaOps.renameProject(this, id, name); }
 
-  pushProjectFieldToServer(id, fields, failMsg) { return meta.pushProjectFieldToServer(this, id, fields, failMsg); }
+  pushProjectFieldToServer(id, fields, failMsg) { return metaOps.pushProjectFieldToServer(this, id, fields, failMsg); }
 
-  setProjectColor(id, color, opts) { return meta.setProjectColor(this, id, color, opts); }
+  setProjectColor(id, color, opts) { return metaOps.setProjectColor(this, id, color, opts); }
 
-  setProjectKeywords(id, keywords, opts) { return meta.setProjectKeywords(this, id, keywords, opts); }
+  setProjectKeywords(id, keywords, opts) { return metaOps.setProjectKeywords(this, id, keywords, opts); }
 
-  setProjectDescription(id, description, opts) { return meta.setProjectDescription(this, id, description, opts); }
+  setProjectDescription(id, description, opts) { return metaOps.setProjectDescription(this, id, description, opts); }
 
-  setProjectBlankColor(id, color) { return meta.setProjectBlankColor(this, id, color); }
+  setProjectBlankColor(id, color) { return metaOps.setProjectBlankColor(this, id, color); }
 
   moveProjectToServer(id, address) { return xfer.moveProjectToServer(this, id, address); }
 

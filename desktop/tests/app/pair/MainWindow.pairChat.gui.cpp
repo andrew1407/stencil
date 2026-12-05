@@ -3,7 +3,7 @@
 // the host's assistant with nothing changed and the reason said, an editor's edits, and unsharing puts
 // the guest's own transcript back; and a host's flood of entries leaves a guest the newest
 // caps.maxChatEntries. Browser twin: e2e/tests/browser/pair/pair-chat.spec.js. Loopback only.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowPair.gui.hpp"
 #include "../../../src/app/pair/PairController.hpp"
 #include "../../../src/app/pair/PairTarget.hpp"
 #include "fileStore.hpp"
@@ -17,29 +17,15 @@ namespace pair = stencil::net::pair;
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
-  static bool waitFor(const std::function<bool()>& ready, int ms = 5000) {
-    QElapsedTimer t;
-    t.start();
-    while (!ready() && t.elapsed() < ms) QTest::qWait(20);
-    return ready();
-  }
-
   // `host` shares a 200×150 blank; `guest` joins as a viewer and follows it.
   static bool pairUp(MainWindow& host, MainWindow& guest) {
     PairFollow::writeOn(true);
     host.show();
     guest.show();
     host.parts.sourceOpener.createBlankImage(QColor("#ffffff"), 200, 150);
-    bool hosted = false, joined = false;
-    host.pairing->host({}, [&hosted](bool ok, QString) { hosted = ok; });
-    if (!waitFor([&hosted] { return hosted; })) return false;
-    const auto [hostEnd, guestEnd] = pair::loopbackPair(nullptr);
-    pair::PairHost::LinkOptions opts;
-    opts.access = [] { return QStringLiteral("view"); };
-    opts.secret = QStringLiteral("chat-secret");
-    host.pairing->addGuestLink(hostEnd, opts);
-    guest.pairing->join(guestEnd, opts.secret, [&joined](bool ok, QString) { joined = ok; });
-    return waitFor([&joined] { return joined; }) && waitFor([&guest] { return guest.canvas->hasImage(); });
+    if (!linkPair(*host.pairing, *guest.pairing, QStringLiteral("view"), QStringLiteral("chat-secret")))
+      return false;
+    return waitFor([&guest] { return guest.canvas->hasImage(); });
   }
 
   // Each card the dock shows, as "sender: body" (no sender: the body alone).
@@ -225,5 +211,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairChat.gui.moc"

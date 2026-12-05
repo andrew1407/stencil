@@ -7,7 +7,7 @@ import assert from 'node:assert';
 import { encodeFrame, decodeFrame, Reassembler, CAPS, jsonTooDeep } from '../../../js/net/pair/frames.js';
 import { chunkMessage, streamParts } from '../../../js/net/pair/endpoint.js';
 import { respond, viewerMay } from '../../../js/net/pair/host/responder.js';
-import { pairAddress, isPairAddress } from '../../../js/net/urlRules.js';
+import { pairAddress, isPairAddress } from '../../../js/core/connection/urlRules.js';
 import { FRAMES, ROUTES, ADDRESSES, fromHex, toHex, matches, seededStore, routeRequest, streamBody } from '../../helpers/pairRig.js';
 
 test('frames.json encode: each frame encodes to its hex and decodes back', () => {

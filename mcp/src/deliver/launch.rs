@@ -11,8 +11,16 @@ use base64::Engine;
 
 use crate::pipeline::gui_env;
 
-/// The longest URL handed to the OS opener: under Linux's 128 KiB cap on one argument.
-pub(super) const OPEN_MAX: usize = 96 * 1024;
+/// The longest URL handed to the OS opener (constants.json `LAUNCH.openerMaxBytes`): under
+/// Linux's 128 KiB cap on one argument.
+pub(super) static OPEN_MAX: std::sync::LazyLock<usize> = std::sync::LazyLock::new(|| {
+    let constants: serde_json::Value =
+        serde_json::from_str(include_str!("../../../common/config/constants.json"))
+            .expect("canonical common/config/constants.json is not valid JSON");
+    constants["LAUNCH"]["openerMaxBytes"]
+        .as_u64()
+        .expect("constants.json: LAUNCH.openerMaxBytes must be a number") as usize
+});
 
 /// The longest URL returned in a tool result, where every byte is the model's context.
 pub(super) const ECHO_MAX: usize = 32 * 1024;

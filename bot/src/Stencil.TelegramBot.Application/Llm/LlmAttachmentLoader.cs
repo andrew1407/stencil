@@ -8,14 +8,9 @@ namespace Stencil.TelegramBot.Application.Llm;
 // (shrink-only PNG), a failed downscale degrades to the original. Memoised per path on (mtime, length).
 public sealed class LlmAttachmentLoader
 {
-    private static readonly Dictionary<string, string> _mediaTypes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        [".png"] = "image/png",
-        [".jpg"] = "image/jpeg",
-        [".jpeg"] = "image/jpeg",
-        [".webp"] = "image/webp",
-        [".gif"] = "image/gif",
-    };
+    // providers.json attachments.mediaTypes, keyed by the extension as Path.GetExtension spells it.
+    private static readonly Dictionary<string, string> _mediaTypes = ProvidersAsset.AttachmentMediaTypes
+        .ToDictionary(static p => "." + p.Key, static p => p.Value, StringComparer.OrdinalIgnoreCase);
 
     // A JPEG SOF can trail sizeable EXIF/ICC segments; 64 KB covers every §7 format.
     private const int _sniffPrefixBytes = 64 * 1024;

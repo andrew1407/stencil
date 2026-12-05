@@ -16,10 +16,10 @@ export const TIP_SHOW_DELAY_MS = 200;
 export const TIP_GROW_CLASS = 'tip-grow-in';
 export const TIP_SHRINK_CLASS = 'tip-shrink-out';
 // ms: animations/overlays.css stTipGrowIn / stTipShrinkOut, and Sliding's pour, half again the grow.
-const TIP_GROW_MS = 220;
+export const TIP_GROW_MS = 220;
 export const TIP_SHRINK_MS = 180;
-const TIP_SLIDE_IN_MS = 330;
-const TIP_SLIDE_OUT_MS = 270;
+export const TIP_SLIDE_IN_MS = 330;
+export const TIP_SLIDE_OUT_MS = 270;
 const TIP_IN_MS = Object.freeze({ transition: TIP_GROW_MS });   // the grow where no pour plays; 0 in any other mode
 // `landed` runs once the tip is seen, after its flight (the extension's genieIn takes no `landed` of its own).
 export const tipFallbackIn = (el, point, landed = null) => {

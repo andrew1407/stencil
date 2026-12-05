@@ -4,7 +4,6 @@
 #include "text.hpp"
 
 #include <algorithm>
-#include <cctype>
 
 namespace stencil::core::script {
 
@@ -17,7 +16,7 @@ namespace stencil::core::script {
     void lowerInto(std::string_view in, std::string& out) {
       out.clear();
       out.reserve(in.size());
-      for (char c : in) out.push_back(c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c);
+      for (char c : in) out.push_back(toLowerAsciiChar(c));
     }
 
     // Past this a name gets no suggestion: nobody mistypes a word that long by two letters.

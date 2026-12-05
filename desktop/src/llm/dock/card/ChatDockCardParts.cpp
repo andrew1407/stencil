@@ -58,7 +58,7 @@ namespace stencil::gui {
     static constexpr int RETRY_ICON = 18;
     static constexpr int RETRY_EDGE = 30;
     // vice tiles.css .chat-hbtn: a compact 34 x 23 tile, its glyph the header's 14px.
-    const bool vice = support::isVice();
+    const bool vice = support::skinTraits().hasCompactHeaderTiles;
     const int retryIcon = vice ? 14 : RETRY_ICON;
     retry->setIconSize(QSize(retryIcon, retryIcon));
     support::pinSize(retry, vice ? QSize(34, 23) : QSize(RETRY_EDGE, RETRY_EDGE));

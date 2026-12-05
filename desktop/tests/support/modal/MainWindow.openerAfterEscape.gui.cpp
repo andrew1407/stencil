@@ -66,5 +66,5 @@ class MainWindowGuiTest : public QObject {
   void openersRestAfterEscapeUnderVice() { checkOpeners("vice"); }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.openerAfterEscape.gui.moc"

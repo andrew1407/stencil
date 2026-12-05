@@ -131,6 +131,7 @@ int main(int argc, char** argv) {
   paircorpus::walkHello();
   paircorpus::checkAddress();
   paircorpus::checkCharges();
+  paircorpus::checkChatBusyFirst();
   std::printf("%s (%d failures)\n", failures ? "FAILED" : "OK", failures);
   return failures ? 1 : 0;
 }

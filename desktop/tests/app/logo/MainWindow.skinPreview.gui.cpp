@@ -1,7 +1,7 @@
 // MainWindow GUI e2e — An accent previewed from the logo's popover under a session skin repaints the
 // skin's accent-derived parts live (aqua's gel and gel mark, webcore's ring and pixel mark) and the
 // end of the preview puts the worn accent back. Browser twin: ui/accent/shownAccent.js.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 #include "skinPrefs.hpp"
 #include "theme.hpp"
 #include "../../../src/support/skin/skinAppliers.hpp"
@@ -17,11 +17,6 @@ class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
  private:
-  static bool shown(MainWindow& win) {
-    win.resize(1000, 760);
-    win.show();
-    return QTest::qWaitForWindowExposed(&win);
-  }
   // The header's mark as LogoHoverFx re-takes it on every applyTheme (its button icon is blanked).
   static QImage mark(MainWindow& win) { return win.parts.theme.makeLogoPixmap(32).toImage(); }
   static void seed(MainWindow& win) {
@@ -71,5 +66,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.skinPreview.gui.moc"

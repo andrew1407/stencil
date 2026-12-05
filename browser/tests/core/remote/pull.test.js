@@ -6,6 +6,7 @@ import { installDom } from '../../helpers/dom.js';
 
 installDom();
 const { RemotePull } = await import('../../../js/core/remote/pull.js');
+const { netPorts } = await import('../../../js/net/ports.js');
 const { normalizeKeywords } = await import('../../../js/core/project/meta/projectNaming.js');
 
 const PNG = () => new Blob([new Uint8Array([1])], { type: 'image/png' });
@@ -15,7 +16,7 @@ test('fetchRemoteOriginal: the stored original first, the http(s) source only wh
   const savedFetch = globalThis.fetch;
   globalThis.fetch = async (url) => { fetched.push(url); return { ok: true, blob: async () => PNG(), headers: new Map() }; };
   try {
-    const pull = new RemotePull({});
+    const pull = new RemotePull({ net: netPorts });
     const stored = await pull.fetchRemoteOriginal({ fetchFile: async () => PNG() }, 'r1', 'https://pics/a.png');
     assert.equal(stored?.type, 'image/png');
     assert.deepEqual(fetched, [], 'the source is not asked while the server holds the original');

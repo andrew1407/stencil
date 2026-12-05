@@ -5,16 +5,85 @@
 #include <QImage>
 #include <QSize>
 #include <QString>
+#include <functional>
+#include <utility>
+
+class QColor;
+class QJsonObject;
+class QToolButton;
+
+namespace stencil::core { struct UnitFormat; }
+namespace stencil::net { class ConnectionManager; }
 
 namespace stencil::gui {
 
+  class CanvasWidget;
+  class ChatAppliers;
+  class ChatDock;
+  class ChatDockHost;
+  class ChatSessionController;
+  class ConsoleHost;
+  class DataExportController;
+  class EditorView;
   class MainWindow;
+  class Notifications;
+  class PopoverController;
+  class ProjectHost;
+  class ProjectNameBar;
+  class ProjectTitleController;
+  class SourceOpener;
+  class StyleControls;
+  class UnitsController;
   struct Project;
+  struct RemoteState;
+  struct Settings;
+  struct ToolbarControls;
+  struct WindowActions;
 
-  // Live-editor PlanTarget: every op goes through the SAME appliers the toolbar / dialogs use, persistence and co-edit pushes included. Friend of MainWindow.
+  // Live-editor PlanTarget: every op goes through the SAME appliers the toolbar / dialogs use, persistence and co-edit pushes included.
   class ChatPlanTarget : public llm::PlanTarget {
    public:
-    explicit ChatPlanTarget(MainWindow& w) : w(w) {}
+    struct Hooks {
+      WindowActions* acts = nullptr;
+      ProjectNameBar* nameBar = nullptr;
+      ProjectHost* projectHost = nullptr;
+      RemoteState* remote = nullptr;
+      Settings* settings = nullptr;
+      ToolbarControls* tools = nullptr;
+      UnitsController* units = nullptr;
+      ChatAppliers* chatAppliers = nullptr;
+      ChatDockHost* chatDockHost = nullptr;
+      ConsoleHost* console = nullptr;
+      PopoverController* popover = nullptr;
+      SourceOpener* sourceOpener = nullptr;
+      StyleControls* styleControls = nullptr;
+      EditorView* view = nullptr;
+      std::function<CanvasWidget*()> canvas;
+      std::function<ChatDock*()> chatDock;
+      std::function<Notifications*()> notify;
+      std::function<ChatSessionController*()> chatSession;
+      std::function<DataExportController*()> dataExport;
+      std::function<ProjectTitleController*()> projectTitle;
+      std::function<void(const QString& mode, bool asUndoStep)> applyImageFilter;
+      std::function<void(const Settings&, bool persist)> applySettings;
+      std::function<void(const QColor& color, bool asUndoStep)> applyTintColor;
+      std::function<net::ConnectionManager*()> ensureConnections;
+      std::function<void()> fitToWindow;
+      std::function<void(const QImage&, const QJsonObject& layout, const QByteArray& bytes, const QString& ext)>
+          loadImageWithLayout;
+      std::function<void()> onSelectionChanged;
+      std::function<QString()> pageSizeValue;
+      std::function<void()> persistSettings;
+      std::function<void()> refreshActions;
+      std::function<void(double scale, bool syncCombo, bool reveal)> setZoom;
+      std::function<core::UnitFormat()> unitFormat;
+      std::function<void(QToolButton*, const QColor&)> updateColorSwatch;
+      std::function<void()> updateImageSizeInfo;
+      std::function<QString(bool say)> viewerRefusal;
+    };
+    // The window's own seam (MainWindow::planTargetSeam).
+    explicit ChatPlanTarget(MainWindow& w);
+    ChatPlanTarget(MainWindow& w, Hooks hooks) : w(w), hooks(std::move(hooks)) {}
     bool hasImage() const override;
     QString editRefusal() const override;
     bool isVideoInput() const override;
@@ -81,6 +150,7 @@ namespace stencil::gui {
     const Project* resolveLocalProject(const QString& name, QString* note) const;
 
     MainWindow& w;
+    Hooks hooks;
   };
 
 }  // namespace stencil::gui

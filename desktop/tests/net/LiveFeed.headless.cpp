@@ -4,6 +4,7 @@
 // flag, and that an https base is declined. Built only when Qt is present.
 #include "LiveFeed.hpp"
 #include "ServerClient.hpp"
+#include "fetchGuard.hpp"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -140,7 +141,7 @@ int main(int argc, char** argv) {
         bad->readAll();
         if (sent) return;
         sent = true;
-        bad->write(QByteArray((1 << 20) + 16, 'x') + '\n');
+        bad->write(QByteArray(stencil::net::fetchGuard::networkValue(QStringLiteral("feedFrameMaxBytes")) + 16, 'x') + '\n');
         bad->write("{\"type\":\"project-event\",\"event\":\"updated\",\"project\":{\"id\":\"p9\",\"version\":2}}\n");
         bad->flush();
       });

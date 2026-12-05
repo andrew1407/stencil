@@ -33,67 +33,61 @@ namespace stencil::gui {
     const auto begin = [this](QToolButton* icon) -> DragBegin {
       return [this, icon = QPointer<QToolButton>(icon)] {
         if (!icon || QApplication::activeModalWidget()) return false;
-        QAction* own = w.pop.buttons.value(icon.data(), nullptr);
-        if (w.pop.clickTimer) w.pop.clickTimer->stop();
-        w.pop.pendingAction.clear();
-        w.pop.dblClickAction.clear();
-        if (own && w.pop.peekAction == own) w.pop.peekAction.clear();
-        if (own) w.pop.swallowRelease = true;
-        if (w.pop.active) w.dismissPopover();
+        hooks.parts->popover.yieldToDrag(icon.data());
         return true;
       };
     };
 
     // The icons a click opens a dialog with: the popover's set, but the chat and the console, and crop. A popover
     // still up unwinds first, so the full window opens once its loop has returned.
-    QSet<QAction*> dialogs = w.pop.dialogActions;
-    for (QAction* nonDialog : {w.acts.chat, w.acts.console}) dialogs.remove(nonDialog);
-    dialogs.insert(w.acts.crop);
+    QSet<QAction*> dialogs = hooks.parts->popover.getDialogActions();
+    for (QAction* nonDialog : {hooks.acts->chat, hooks.acts->console}) dialogs.remove(nonDialog);
+    dialogs.insert(hooks.acts->crop);
     for (QToolButton* icon : icons) {
       QAction* act = icon->defaultAction();
       if (!act || !dialogs.contains(act)) continue;
       installDialogDrag(icon, begin(icon), [this, act](const QPoint& at) {
         const auto open = [this, act = QPointer<QAction>(act), at] {
-          if (w.tearingDown || !act || !act->isEnabled()) return;
-          w.pop.anchor.clear();   // the full modal a click opens, never the compact popover
+          if (hooks.tearingDown() || !act || !act->isEnabled()) return;
+          hooks.parts->popover.clearAnchor();   // the full modal a click opens, never the compact popover
           const support::DialogLanding landing(at);
           act->trigger();
         };
-        QDialog* up = w.pop.active.data();
+        QDialog* up = hooks.parts->popover.openDialog();
         if (!up) return open();
         QObject::connect(up, &QObject::destroyed, &w, [this, open] { QTimer::singleShot(0, &w, open); },
                          Qt::SingleShotConnection);
-        w.dismissPopover();
+        hooks.parts->popover.dismiss();
       });
     }
 
-    if (QToolButton* chat = iconFor(w.acts.chat)) {
+    if (QToolButton* chat = iconFor(hooks.acts->chat)) {
       ChatPlacing placing;
       placing.showZones = [this](std::function<bool()> live) {
-        w.parts.dockChrome.showChatDockZones(std::move(live));
+        hooks.parts->dockChrome.showChatDockZones(std::move(live));
       };
-      placing.zones = [this] { return static_cast<DockZonesOverlay*>(w.overlays.dockZones); };
+      placing.zones = [this] { return static_cast<DockZonesOverlay*>(hooks.overlays->dockZones); };
       // A placement is the user's own layout: no lingering peek closes it after.
       placing.dock = [this](Qt::DockWidgetArea area) {
-        w.parts.popoverGestures.stopLingerPoll();
-        w.parts.dockChrome.openChatDocked(area);
+        hooks.parts->popover.stopLingerPoll();
+        hooks.parts->chatDockHost.openChatDocked(area);
       };
       placing.floatAt = [this](const QPoint& at) {
-        w.parts.popoverGestures.stopLingerPoll();
-        w.parts.dockChrome.openChatFloatingAt(at);
+        hooks.parts->popover.stopLingerPoll();
+        hooks.parts->chatDockHost.openChatFloatingAt(at);
       };
       installChatDrag(chat, begin(chat), std::move(placing));
     }
 
-    const auto canvas = [this]() -> QWidget* { return w.scroll; };
-    QToolButton* clear = iconFor(w.acts.clearAll);
+    const auto canvas = [this]() -> QWidget* { return hooks.scroll(); };
+    QToolButton* clear = iconFor(hooks.acts->clearAll);
     // The drop is the decision: no confirm, still one undo step and the confirmed clear's notice.
     installCanvasDrag(clear, begin(clear), canvas, [this] {
-      if (!w.acts.clearAll->isEnabled()) return;
-      w.canvas->clearAll();
-      if (w.notify) w.notify->success(MainWindow::tr("All lines cleared"));
+      if (!hooks.acts->clearAll->isEnabled()) return;
+      hooks.canvas()->clearAll();
+      if (hooks.notify()) hooks.notify()->success(MainWindow::tr("All lines cleared"));
     });
-    for (QAction* act : {w.acts.rotateLeft, w.acts.rotateRight, w.acts.flipImage}) {
+    for (QAction* act : {hooks.acts->rotateLeft, hooks.acts->rotateRight, hooks.acts->flipImage}) {
       QToolButton* icon = iconFor(act);
       installCanvasDrag(icon, begin(icon), canvas, [act] {
         if (act->isEnabled()) act->trigger();
@@ -101,24 +95,24 @@ namespace stencil::gui {
     }
 
     ZoomView view;
-    view.zoom = [this] { return w.canvas->getScale(); };
+    view.zoom = [this] { return hooks.canvas()->getScale(); };
     view.hold = [this] {
-      const EditorView::ViewAnchor from = w.parts.view.viewAnchor();
+      const EditorView::ViewAnchor from = hooks.parts->view.viewAnchor();
       ZoomHold held;
       held.at = [this, from](double z) {
         EditorView::ViewAnchor at = from;
         at.scale = z;
         at.fit = false;
-        w.parts.view.restoreAnchor(at);
+        hooks.parts->view.restoreAnchor(at);
       };
-      held.restore = [this, from] { w.parts.view.restoreAnchor(from); };
+      held.restore = [this, from] { hooks.parts->view.restoreAnchor(from); };
       return held;
     };
-    QToolButton* out = iconFor(w.acts.zoomOut);
-    QToolButton* in = iconFor(w.acts.zoomIn);
+    QToolButton* out = iconFor(hooks.acts->zoomOut);
+    QToolButton* in = iconFor(hooks.acts->zoomIn);
     installZoomDrag(out, begin(out), -1, view);
     installZoomDrag(in, begin(in), +1, view);
-    installFitDrag(w.tools.zoomFitBtn, out, in, begin(w.tools.zoomFitBtn), view);
+    installFitDrag(hooks.tools->zoomFitBtn, out, in, begin(hooks.tools->zoomFitBtn), view);
   }
 
 }  // namespace stencil::gui

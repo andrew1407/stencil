@@ -12,6 +12,21 @@ export interface GuestView { id: string; name: string; own: boolean; kind: strin
 export interface HostGuest { id: string; link: PairLink; welcomed: boolean; own: boolean; name: string; tokens: Set<string>; access: PairAccess | (() => PairAccess); }
 export type { ChatImageRef, ChatEntryWire, ChatEntryIn } from '../chat.js';
 export declare const newLinkId: () => string;
+/** The host's shared chat (§6c). */
+export interface SharedChatHandle {
+  /** `entries` (oldest first) becomes the shared transcript, every guest's restarting from it; null stops sharing. */
+  share(entries: ChatEntryIn[] | null): void;
+  /** One entry added or changed while the host shares; dropped while it does not. */
+  entry(e: ChatEntryIn): void;
+  /** Holds a picture for an entry about to be sent and names its id; '' while the host does not share. */
+  image(type: string, bytes: Uint8Array): string;
+  /** A held picture of the shared transcript; null for any other, or while the host does not share. */
+  picture(id: string): { type: string; bytes: Uint8Array } | null;
+  /** Whether the host's assistant answered its last check, sent to guests while it shares. */
+  status(ready: boolean): void;
+  readonly shared: boolean;
+}
+
 export declare class PairHost {
   constructor(store: PairHostStore, opts?: { name?: string; onChange?: (c: { type: 'joined' | 'left' | 'access' | 'fileRemoved'; guest: GuestView; code?: string; projectId?: string; kind?: string; project?: string }) => void; onChat?: (p: { guest: GuestView; text: string; images: Array<{ type: string; bytes: Uint8Array }>; done: () => void }) => void });
   readonly linkId: string;
@@ -27,17 +42,8 @@ export declare class PairHost {
   addLink(link: PairLink, opts?: { secret?: string; own?: boolean; access?: PairAccess | (() => PairAccess); timing?: Partial<Timing>; caps?: Partial<Caps> }): HostGuest | null;
   /** Leads every guest (not the host's own) to `projectId` (null: an empty editor); null stops leading. */
   focus(f: PairFocus | null): void;
-  /** §6c: `entries` (oldest first) becomes the shared transcript, every guest's restarting from it; null stops sharing. */
-  shareChat(entries: ChatEntryIn[] | null): void;
-  /** One entry added or changed while the host shares; dropped while it does not. */
-  chatEntry(e: ChatEntryIn): void;
-  /** Holds a picture for an entry about to be sent and names its id; '' while the host does not share. */
-  chatImage(type: string, bytes: Uint8Array): string;
-  /** A held picture of the shared transcript; null for any other, or while the host does not share. */
-  chatPicture(id: string): { type: string; bytes: Uint8Array } | null;
-  /** Whether the host's assistant answered its last check, sent to guests while it shares (§6c). */
-  chatStatus(ready: boolean): void;
-  readonly chatShared: boolean;
+  /** §6c: the shared chat, one handle for every layer above. */
+  readonly chat: SharedChatHandle;
   /** Sets one guest's access and tells that guest; false for the host's own, no such guest or an unknown word. */
   setAccess(id: string, access: PairAccess): boolean;
   /** Closes one guest's link with `removed`; false for no such guest (the host's own never). */

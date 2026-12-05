@@ -18,6 +18,7 @@ const fetchStub = installFetchStub((...args) => fetchImpl(...args));
 const fetchCalls = fetchStub.calls;
 
 const { applyExternalLaunch, MAX_LAUNCH_SCRIPT } = await import('../../../js/core/launch/controller.js');
+const { netPorts } = await import('../../../js/net/ports.js');
 const constants = (await import('../../../../common/config/constants.json', { with: { type: 'json' } })).default;
 
 // The decode boundary: the real load reads its file and the picture decodes after `decode.delayMs`,
@@ -49,6 +50,7 @@ const resetGlobals = () => {
 // script must wait for it rather than run against the page behind it.
 const makeMock = (over = {}) => {
   const mock = {
+    net: netPorts,
     image: null,
     storage: { incognito: false, temporary: false, store: {}, save() {} },
     activeProjectId: 'p1',

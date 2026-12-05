@@ -204,7 +204,7 @@ fn main() {
                 walk.case(format!("cli/{file}"), move || check_cli(&bin, fx));
             }
         }
-        Err(_) => eprintln!("skipping cli/*: stencil CLI not found (build it in cli/ or set STENCIL_CLI)"),
+        Err(_) => common::e2e::skip_cli("cli/*"),
     }
     walk.run()
 }

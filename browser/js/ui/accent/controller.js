@@ -69,10 +69,9 @@ export class AccentController {
     }
   }
 
-// Every copy of the button: the fullscreen layer clones the toolbar with its ids.
   updateThemeIcon() {
-    const glyph = this.app.theme === 'dark' ? icon('sun') : icon('moon');
-    for (const btn of document.querySelectorAll('[id="theme-toggle"]')) btn.innerHTML = glyph;
+    const btn = document.querySelector('#theme-toggle');
+    if (btn) btn.innerHTML = this.app.theme === 'dark' ? icon('sun') : icon('moon');
   }
 
 // A light accent flags <html> so accent-backed controls take the dark ink (theme.css

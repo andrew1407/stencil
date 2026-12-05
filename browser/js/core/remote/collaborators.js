@@ -31,6 +31,7 @@ const transferHost = (app) => ({
   set imageBaseName(name) { app.imageBaseName = name; },
   get chatPersistence() { return app.chatPersistence; },
   get pairing() { return app.pairing; },
+  get net() { return app.net; },
   updateProjectTitle: (force) => app.updateProjectTitle(force),
   updateIncognitoUI: () => app.updateIncognitoUI(),
   newEditor: (opts) => newEditor(app, opts),

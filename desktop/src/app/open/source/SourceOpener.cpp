@@ -25,26 +25,26 @@ namespace stencil::gui {
   void SourceOpener::loadLocalImageReset(const QString& path, std::function<void(bool)> done) {
     const QString ext = QFileInfo(path).suffix().toLower();
     auto bytes = std::make_shared<QByteArray>();
-    w.decodeForCanvas(
+    hooks.decodeForCanvas(
         [path, ext, bytes] {
           if (!ext.isEmpty()) readFileBytes(path, *bytes);
           return QImage(path);
         },
         [this, path, ext, bytes, done](const QImage& decoded) {
-          const core::PageSize page = naturalPageCm(w.pageSizeValue(),
-                                                    w.settings.customPageWidth,
-                                                    w.settings.customPageHeight);
-          w.canvas->setPageCm(page.width, page.height);
-          if (!w.canvas->loadImage(path, decoded)) {
-            w.notify->error("Failed to load image");
+          const core::PageSize page = naturalPageCm(hooks.pageSizeValue(),
+                                                    hooks.settings->customPageWidth,
+                                                    hooks.settings->customPageHeight);
+          hooks.canvas()->setPageCm(page.width, page.height);
+          if (!hooks.canvas()->loadImage(path, decoded)) {
+            hooks.notify()->error("Failed to load image");
             if (done) done(false);
             return;
           }
-          w.projectHost.docSource.setBytes(*bytes, ext);   // untouched file bytes ⇒ a lossless .stencil bundle
-          w.projectHost.docSource.currentSource.clear();  // a local file has no source/resource provenance
-          w.projectHost.docSource.currentResource.clear();
-          w.projectHost.docSource.blankColor.clear();     // a loaded image is not a blank project
-          w.refreshActions();
+          hooks.projectHost->docSource.setBytes(*bytes, ext);   // untouched file bytes ⇒ a lossless .stencil bundle
+          hooks.projectHost->docSource.currentSource.clear();  // a local file has no source/resource provenance
+          hooks.projectHost->docSource.currentResource.clear();
+          hooks.projectHost->docSource.blankColor.clear();     // a loaded image is not a blank project
+          hooks.refreshActions();
           if (done) done(true);
         },
         [done] { if (done) done(false); });
@@ -53,33 +53,32 @@ namespace stencil::gui {
   // The unified Open dialog (browser openImageModal.js): file, URL, or a NEW BLANK canvas.
   void SourceOpener::openImageDialog(bool startBlank) {
     // The crop page, as before the fit: the fit moves page readouts only, never a new picture's size.
-    const auto px = core::defaultBlankSizePx(core::pageDimensions(w.pageSizeValue().toStdString(), w.canvas->imageWidth(),
-                                                                  w.canvas->imageHeight(), w.settings.customPageWidth,
-                                                                  w.settings.customPageHeight));
+    const auto px = core::defaultBlankSizePx(core::pageDimensions(hooks.pageSizeValue().toStdString(), hooks.canvas()->imageWidth(),
+                                                                  hooks.canvas()->imageHeight(), hooks.settings->customPageWidth,
+                                                                  hooks.settings->customPageHeight));
     // Over a window already raised on the editor (Projects' Blank image), or macOS opens it behind that one.
     QWidget* over = QApplication::activeModalWidget();
     OpenImageDialog dlg(over ? over : &w, canReplaceActive(), px.width, px.height, startBlank,
-                        w.settings.pageSize);
+                        hooks.settings->pageSize);
     const QStringList targets = offerTargets(dlg);
-    w.projectHost.docSource.pendingServerTarget.clear();
+    hooks.projectHost->docSource.pendingServerTarget.clear();
     // Raised by neither toolbar half nor the idle card: the canvas stands in for the opener.
-    if (!w.pop.dialogAnchor && !w.pop.dialogAnchorRect.isValid())
-      w.pop.dialogAnchorRect = canvasAnchorRect(&w);
+    if (!hooks.popover->hasDialogOrigin()) hooks.popover->setDialogOriginRect(canvasAnchorRect(&w));
     QPointer<MainWindow> self(&w);
     // Over another window the toolbar lies under it: the close goes back to what raised it (user report).
     if (!over)
-      w.pop.dialogCloseRect = [self](bool opened) {   // an accept always opened an image
+      hooks.popover->setDialogCloseRect([self](bool opened) {   // an accept always opened an image
         return opened ? openImageAnchorRect(self.data()) : QRect();
-      };
+      });
     // Asked over this dialog, which stays up when it is declined (browser create-blank; user report).
     QString blankTo;
     dlg.setBlankGate([this, &dlg, over, &blankTo] {
       const std::optional<pairTarget::Placed> placed = placeNewImage(QString(), false, &dlg);
-      if (!placed || (!placed->fresh && w.canvas->hasImage() && !confirmReplaceWithBlank(&dlg, over))) return false;
+      if (!placed || (!placed->fresh && hooks.canvas()->hasImage() && !confirmReplaceWithBlank(&dlg, over))) return false;
       blankTo = placed->address;
       return true;
     });
-    if (w.execMaybePopover(dlg) != QDialog::Accepted) return;
+    if (hooks.execMaybePopover(dlg, nullptr) != QDialog::Accepted) return;
     if (dlg.getOutcome() == OpenImageDialog::Outcome::BLANK) {
       createBlankImage(dlg.blankColor(), dlg.blankWidth(), dlg.blankHeight(), blankTo);
       return;
@@ -92,7 +91,7 @@ namespace stencil::gui {
       const auto placed = dlg.getIncognito() ? std::optional<pairTarget::Placed>(pairTarget::Placed{})
                                              : placeNewImage(dlg.serverTarget(), !targets.isEmpty());
       if (!placed) return;
-      w.projectHost.docSource.pendingServerTarget = placed->address;
+      hooks.projectHost->docSource.pendingServerTarget = placed->address;
     }
 
     // Preview path: adopt the pixels the dialog already decoded (no re-download/seek) and honour its Crop toggle.
@@ -134,11 +133,11 @@ namespace stencil::gui {
 
   // A guest's picker names its host and starts on it; a pairing's address is never a server.
   QStringList SourceOpener::offerTargets(OpenImageDialog& dlg) {
-    const QStringList targets = w.remote.conns() && !w.projectHost.incognito
-                                    ? pairTarget::targetUrls(w.pairing.get(), w.remote.conns()->urls()) : QStringList();
+    const QStringList targets = hooks.remote->conns() && !hooks.projectHost->incognito
+                                    ? pairTarget::targetUrls(hooks.pairing(), hooks.remote->conns()->urls()) : QStringList();
     QStringList labels;
-    for (const QString& u : targets) labels << pairTarget::targetLabel(w.pairing.get(), u);
-    const std::optional<pairTarget::Host> host = pairTarget::joinedHost(w.pairing.get());
+    for (const QString& u : targets) labels << pairTarget::targetLabel(hooks.pairing(), u);
+    const std::optional<pairTarget::Host> host = pairTarget::joinedHost(hooks.pairing());
     if (!targets.isEmpty()) dlg.setServerTargets(targets, labels, host && targets.contains(host->address) ? host->address : QString());
     return targets;
   }
@@ -190,10 +189,10 @@ namespace stencil::gui {
     freshEditorIn(incognito);
     // Never the default page-aspect auto-crop: what was previewed is what opens.
     if (cropToPage)
-      w.projectHost.docSource.pendingCrop = {QuickCropOpts::Mode::PAGE, cropAlbum, cropPage, cropRect};
+      hooks.projectHost->docSource.pendingCrop = {QuickCropOpts::Mode::PAGE, cropAlbum, cropPage, cropRect};
     else
-      w.projectHost.docSource.pendingCrop = QuickCropOpts::none();
-    w.projectHost.docSource.pendingProvSource = provSource;
+      hooks.projectHost->docSource.pendingCrop = QuickCropOpts::none();
+    hooks.projectHost->docSource.pendingProvSource = provSource;
     onLaunchImageLoaded(image, localPath);
   }
 

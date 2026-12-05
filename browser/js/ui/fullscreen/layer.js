@@ -5,12 +5,9 @@ import { glideFrom, endGlide, FLIP_MS } from '../motion/flip.js';
 import { canvasOrigin } from '../../core/zoom/pan.js';
 import { publish, EVENTS } from '../../eventBus/appBus.js';
 import { fullscreenLayerInner } from './markup.js';
-import { copyFsControls, recopyOnToolbarLayout, clearFsControls, populateFsPoints, followCoordBody, dropTypingHolds } from './clones.js';
+import { hostIn, dressPointsList } from './hosted.js';
 import { createFsPanels } from './panels.js';
 import { wireFsZones } from './zones.js';
-import { onScreenTwin } from './twin.js';
-import { setMenuAnchor } from '../control/dropdownMenu.js';
-import { wireLinesList } from '../panel/lines/events.js';
 import { fsBarSettle } from './selectionBar.js';
 import { syncFsSelectionPanel } from '../panel/selectionPanel.js';
 import { windowTookEscape } from '../modal/registry.js';
@@ -81,21 +78,19 @@ export class StencilFullscreenLayer extends StencilElement {
 
     let mode = null;   // null | 'screen' | 'window' (button.js FS_KINDS)
 
-    // The copy's rows answer as the live ones do: a point's delete and edits, a line's swatches, name and bin.
-    const wireCopy = (copy) => {
-      app?.coordTable?.wireCopy?.(copy.querySelector('#fs-clone-coordinates-body'));
-      const lines = copy.querySelector('#fs-clone-lines-body');
-      if (lines && app) wireLinesList(lines, app.coordinatesBody?.closest?.('#coord-body') ?? fsPointsPanel, app);
-    };
-    const showPoints = () => populateFsPoints(fsPointsPanel, wireCopy);
-    const panels = createFsPanels({ fsControlsPanel, fsPointsPanel, showPoints });
+    const panels = createFsPanels({ fsControlsPanel, fsPointsPanel });
     const resetFsPanels = panels.reset;
-
-    followCoordBody(document.getElementById('coord-body'), () => !!mode, showPoints);
+    // The moves back home of the live tool rows and points list, while they stand in the strips.
+    const homes = [];
+    const sendHome = () => { for (const back of homes.splice(0)) back(); };
+    const hostLive = () => {
+      sendHome();
+      homes.push(hostIn(document.querySelector('#controls-body .controls'), fsControlsPanel),
+        hostIn(document.getElementById('coord-panel'), fsPointsPanel, dressPointsList));
+    };
 
     this.unwireZones?.();   // a re-wire never stacks a second set of bands
     this.unwireZones = wireFsZones({ el: (id) => document.getElementById(id), panels, chat: document.querySelector('stencil-chat-panel') }).dispose;
-    setMenuAnchor(onScreenTwin);   // a list opened from the strip stands at the strip's copy of its trigger
 
     // The in-app layer on (a kind) or off (null); the OS half is choose()'s.
     const setLayer = (next) => {
@@ -110,8 +105,9 @@ export class StencilFullscreenLayer extends StencilElement {
       const ground = mode && !next && vp ? globalThis.getComputedStyle?.(vp)?.backgroundColor : '';
       if (ground) vp.style.setProperty('--fs-ground', ground);
       mode = next;
+      if (!mode) sendHome();   // before the toolbar shows again, so no layout reads it empty
       wearFullscreen(!!mode);
-// The toolbar a pinned popover measured is about to be hidden and re-cloned elsewhere.
+// The toolbar a pinned popover measured is about to move into the strip, or back.
       try {
         publish(EVENTS.fullscreenChanged, { on: !!mode });
       } catch { /* no DOM (tests) */ }
@@ -121,8 +117,7 @@ export class StencilFullscreenLayer extends StencilElement {
       if (mode) {
 // components/fullscreen.css pins the box to the window; syncViewportHeight's in-flow height must go.
         if (vp) vp.style.maxHeight = '';
-        copyFsControls(app, fsControlsPanel, fsMenu);
-        showPoints();
+        hostLive();
 // One frame, so position:fixed is committed and vp.clientWidth/Height are full-window.
         requestAnimationFrame(() => {
           restoreView();
@@ -144,9 +139,6 @@ export class StencilFullscreenLayer extends StencilElement {
         const fsSel = document.getElementById('fs-selection-panel');
         if (fsSel) fsBarSettle(fsSel);
         resetFsPanels();   // after the overlay is gone, so the band it measures is the bare one
-        clearFsControls(fsControlsPanel);
-        dropTypingHolds();
-        app?.updateButtons?.();   // the gates fed the copy while it held the ids
         restoreView();
       }
 // Measured last, after both branches settled the viewport's box. Transform-only; a hidden tab has no
@@ -183,9 +175,7 @@ export class StencilFullscreenLayer extends StencilElement {
     };
     app.toggleFullscreen = choose;
     app.fullscreenKind = () => mode;
-    const fsMenu = wireFullscreenButton(fsBtn, { getMode: () => mode, choose });
-    this.unwatchLayout?.();
-    this.unwatchLayout = recopyOnToolbarLayout(() => !!mode, () => copyFsControls(app, fsControlsPanel, fsMenu));
+    wireFullscreenButton(fsBtn, { getMode: () => mode, choose });
     syncFsButton(fsBtn, mode);
     // The browser's own way out (Escape, F11, the system UI, a tab switch) leaves the layer with it.
     onScreenExit({ isOurs: () => mode === 'screen', capture: () => captureView(app, viewport()), leave,

@@ -193,3 +193,17 @@ test('close resets the element for the next owner', () => {
   assert.deepEqual(menuEl.children, []);
   assert.equal(btn.classList.contains('active'), false);
 });
+
+test('the pop grows from the point it opened at, through the shared origin helper; each open arms Escape once', async () => {
+  const { menuTransformOrigin } = await import('../../../src/lib/chat/msgMenu.js');
+  const { doc, menuEl, menu } = build();
+  menuEl.offsetWidth = 150;
+  menuEl.offsetHeight = 100;
+  menu.openAt(50, 60, () => {});
+  assert.equal(menuEl.style.transformOrigin,
+    menuTransformOrigin({ x: 50, y: 60, left: 50, top: 60, size: { width: 150, height: 100 } }));
+  menu.openAt(70, 80, () => {});
+  assert.equal(doc.listeners.filter((l) => l.type === 'keydown').length, 1, 'a re-open re-arms, never stacks');
+  menu.close();
+  assert.equal(doc.listeners.filter((l) => l.type === 'keydown').length, 0);
+});

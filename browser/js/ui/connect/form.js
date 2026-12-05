@@ -2,7 +2,7 @@
 // row gathers in on the list's removal hold, so the connections echo cannot rebuild it.
 // Desktop twin: ConnectDialog::doConnect (dialogs/connect/ConnectDialogActions.cpp).
 import { notify } from '../../utils.js';
-import { normalizeUrl, isInsecureRemote } from '../../net/urlRules.js';
+import { normalizeUrl, isInsecureRemote } from '../../core/connection/urlRules.js';
 import { rowDustGrid } from '../motion/surface/tiles.js';
 import { materialize } from '../motion/control/chatFx.js';
 import { batchNote } from './rules.js';

@@ -27,7 +27,16 @@ public sealed partial class HttpStencilServerClient
 
     // A stored session token dies with a server DB wipe: on 401/403, when this client carries its credential,
     // re-mint once and retry in place (extension connections.js req parity); /auth/token never retries.
+    // The content is this call's, resent by the retry and disposed once the exchange is over.
     private async Task<HttpResponseMessage> sendAsync(HttpMethod method, string path, HttpContent? content, CancellationToken ct)
+    {
+        using (content)
+        {
+            return await sendOwnedAsync(method, path, content, ct).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<HttpResponseMessage> sendOwnedAsync(HttpMethod method, string path, HttpContent? content, CancellationToken ct)
     {
         HttpResponseMessage response = await sendOnceAsync(method, path, content, _token, ct).ConfigureAwait(false);
         int status = (int)response.StatusCode;
@@ -60,12 +69,9 @@ public sealed partial class HttpStencilServerClient
 
     private async Task<HttpResponseMessage> sendOnceAsync(HttpMethod method, string path, HttpContent? content, string bearer, CancellationToken ct)
     {
-        HttpRequestMessage request = new(method, BaseUrl + path);
+        using HttpRequestMessage request = new(method, BaseUrl + path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
-        if (content is not null)
-        {
-            request.Content = content;
-        }
+        request.Content = content;
         try
         {
             return await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -83,6 +89,10 @@ public sealed partial class HttpStencilServerClient
         {
             throw new ServerException("timeout", $"{BaseUrl} didn't answer within {_http.Timeout.TotalSeconds:0} s");
         }
+        finally
+        {
+            request.Content = null; // the caller's, which a re-mint sends again
+        }
     }
 
     private async Task<byte[]> readBodyAsync(HttpResponseMessage response, CancellationToken ct) =>
@@ -93,7 +103,8 @@ public sealed partial class HttpStencilServerClient
     // Null on any refusal.
     private async Task<string?> tryMintAsync(CancellationToken ct)
     {
-        using HttpResponseMessage response = await sendOnceAsync(HttpMethod.Post, "/auth/token", emptyBody(), _credential, ct)
+        using StringContent request = emptyBody();
+        using HttpResponseMessage response = await sendOnceAsync(HttpMethod.Post, "/auth/token", request, _credential, ct)
             .ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {

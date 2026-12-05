@@ -6,6 +6,11 @@ public sealed record ScriptPlan(
     IReadOnlyList<ScriptDiagnostic> Diagnostics,
     IReadOnlyList<ScriptBlock> Blocks)
 {
+    // The envelope's `registry` pair, the CLI's opRegistry.json size and FNV-1a 64; null = none sent.
+    public long? RegistryBytes { get; init; }
+
+    public string? RegistryFnv1a64 { get; init; }
+
     public bool HasErrors => Diagnostics.Any(static d => d.IsError);
 
     public IEnumerable<ScriptDiagnostic> Errors => Diagnostics.Where(static d => d.IsError);

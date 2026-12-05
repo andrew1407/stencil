@@ -86,23 +86,34 @@ pub fn wrapNewLines(self: *Screen, from: usize) void {
     var i = from;
     while (i < self.lines.len) : (i += 1) {
         const line = self.lines.at(i);
-        const cut = ansi.splitAt(line, self.cols);
-        if (cut >= line.len) continue; // fits
-        const head = self.gpa.dupe(u8, line[0..cut]) catch continue;
-        const tail = self.gpa.dupe(u8, line[cut..]) catch {
-            self.gpa.free(head);
+        if (ansi.splitAt(line, self.cols) >= line.len) continue; // fits
+        const pieces = cutRows(self.gpa, line, self.cols) catch continue;
+        defer self.gpa.free(pieces);
+        tty.insertManyAt(&self.lines, self.gpa, i + 1, pieces[1..]) catch {
+            for (pieces) |p| self.gpa.free(p);
             continue;
         };
-        tty.insertAt(&self.lines, self.gpa, i + 1, tail) catch {
-            self.gpa.free(head);
-            self.gpa.free(tail);
-            continue;
-        };
-        self.lines.atPtr(i).* = head;
+        self.lines.atPtr(i).* = pieces[0];
         self.gpa.free(line);
-        // The tail is re-examined on the next turn of the loop, so a very long line keeps
-        // splitting until every piece fits.
+        i += pieces.len - 1;
     }
+}
+
+/// `line` cut into rows of at most `cols` cells in one pass, each row owned.
+fn cutRows(gpa: std.mem.Allocator, line: []const u8, cols: u16) ![][]u8 {
+    var rows: std.ArrayList([]u8) = .empty;
+    errdefer {
+        for (rows.items) |r| gpa.free(r);
+        rows.deinit(gpa);
+    }
+    var rest = line;
+    while (rest.len != 0) {
+        const cut = ansi.splitAt(rest, cols);
+        try rows.ensureUnusedCapacity(gpa, 1);
+        rows.appendAssumeCapacity(try gpa.dupe(u8, rest[0..cut]));
+        rest = rest[cut..];
+    }
+    return rows.toOwnedSlice(gpa);
 }
 
 /// Swap scrollback line `idx` for `bytes` in place — a transient notice advancing a frame. Only

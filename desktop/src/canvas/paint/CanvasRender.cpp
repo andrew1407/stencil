@@ -10,6 +10,7 @@ namespace stencil::gui {
   // path and resets lines/history/scale, mirroring a fresh load.
   void CanvasWidget::loadFromImage(const QImage& img, bool keepZoom) {
     if (img.isNull()) return;
+    if (gesture.dragging()) cancelGesture();
     ++pictureGen;
     unsetCursor();   // drop the idle "pointing hand" (set while the empty-canvas hint was showing)
     blankPage = false;   // a fresh load is a picture until the owner marks it a blank
@@ -42,6 +43,7 @@ namespace stencil::gui {
   void CanvasWidget::loadFromImage(const QImage& img, const core::CropRect& cropRect,
                                    int rotationQuarters, bool mirrored) {
     if (img.isNull()) return;
+    if (gesture.dragging()) cancelGesture();
     CanvasScene::loadFromImage(img, cropRect, rotationQuarters, mirrored);
     selectedPoint = -1;
     selectedLineIdx = -1;
@@ -72,6 +74,7 @@ namespace stencil::gui {
   }
 
   void CanvasWidget::clearImage() {
+    if (gesture.dragging()) cancelGesture();
     if (!image.isNull()) support::playCanvasLeave(this);   // photographed before the picture goes
     // Arrives when a picture LEAVES, never on an already-empty editor (browser `idle-arriving`).
     if (!image.isNull() && !support::motionReduced()) idle.arriveSoon([this] { return image.isNull(); });

@@ -15,8 +15,8 @@ const lines = @import("lines.zig");
 /// A copy of the op-plan envelope's `limits.MAX_ACTIONS` (common/config/llm/opRegistry.json),
 /// which this layer sits below; tests/script/script_plan_test.zig pins the two together.
 pub const MAX_ACTIONS: usize = 16;
-/// `limits.MAX_UNDO_STEPS` of the same registry.
-const MAX_STEPS: usize = 20;
+/// `limits.MAX_UNDO_STEPS` of the same registry, pinned the same way.
+pub const MAX_STEPS: usize = 20;
 
 /// The image size lengths resolve against; it moves as the block's crops narrow it.
 pub const Dims = struct { w: f64, h: f64 };

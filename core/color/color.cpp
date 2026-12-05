@@ -1,6 +1,6 @@
 #include "color.hpp"
 
-#include "hexNibble.hpp"
+#include "text.hpp"
 
 namespace stencil::core {
 

@@ -25,6 +25,8 @@ export interface ProjectTransferHost {
   } | null;
   /** The pairing, whose host stops sharing a project it removes (contracts/pair §7). */
   readonly pairing?: { unshare(id: string): void } | null;
+  /** The app's network capabilities: a copy reads a thumbnail or an original through `fetchBlob`. */
+  readonly net: import('../../net/ports.js').NetPorts;
   /** The live editor as a registry row + payload (copy/source.js liveProjectSnapshot). */
   liveProject(): Omit<CopySource, 'remote'>;
   updateProjectTitle(): void;

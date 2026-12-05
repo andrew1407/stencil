@@ -1,4 +1,5 @@
 #include "CanvasWidget.hpp"
+#include "canvasPaintCache.hpp"
 #include "gestureRoutes.hpp"
 
 #include <QMouseEvent>
@@ -130,6 +131,12 @@ namespace stencil::gui {
   // Trackpad pinch arrives as QEvent::NativeGesture - QWidget has no virtual for it. value() is
   // the incremental scale delta, so scale *= (1 + delta), anchored at the cursor.
   bool CanvasWidget::event(QEvent* e) {
+    if (e->type() == QEvent::Paint) {   // the palette looked up once a frame, not once a line (drawLineScaled)
+      framePalette = &paintPalette(dark, accentKey, selGlow, hoverRing);
+      const bool done = QWidget::event(e);
+      framePalette = nullptr;
+      return done;
+    }
     if (e->type() == QEvent::NativeGesture) {
       auto* g = static_cast<QNativeGestureEvent*>(e);
       if (g->gestureType() == Qt::ZoomNativeGesture) {

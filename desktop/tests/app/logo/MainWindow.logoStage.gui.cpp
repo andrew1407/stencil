@@ -1,6 +1,6 @@
 // MainWindow GUI e2e — The logo stage: the hold that opens it, the lock it puts on the editor,
 // and the pink show's edit. Shared ground (helpers, the loaded window) is in MainWindow.gui.hpp.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 #include "LogoStage.hpp"
 #include "logoStageRules.hpp"
 
@@ -24,7 +24,6 @@ class MainWindowGuiTest : public QObject {
     hold->setInterval(1);
     QTest::qWait(40);
   }
-  static LogoStage* stageOf(MainWindow& win) { return win.findChild<LogoStage*>("logoStage"); }
 
  private slots:
   void initTestCase() { prepareGuiTestCase(); }
@@ -84,9 +83,9 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(QTest::qWaitForWindowExposed(&win));
     win.settings.accentColor = "violet";
     LogoStage* stage = stageOf(win);
-    win.fs.active = true;
+    win.parts.fullscreen.state.active = true;
     QVERIFY2(!stage->activateByName("neonOn"), "fullscreen opens nothing");
-    win.fs.active = false;
+    win.parts.fullscreen.state.active = false;
     QVERIFY(stage->activateByName("neonOn"));
     QVERIFY2(!stage->activateByName("neonOn"), "the show that is up is not restarted");
     QVERIFY2(stage->activateByName("makeSomeSunshine"), "another show replaces it");
@@ -154,8 +153,7 @@ class MainWindowGuiTest : public QObject {
     QTest::qWait(60);
     const double early = stage->boostNow();
     QVERIFY2(early > 1.0 && early < full, "the press is part way in, not already there");
-    QTest::qWait(700);
-    QVERIFY2(stage->boostNow() > full * 0.9, "…and it arrives while held");
+    QTRY_VERIFY2_WITH_TIMEOUT(stage->boostNow() > full * 0.9, "…and it arrives while held", 2000);
 
     QMouseEvent release(QEvent::MouseButtonRelease, QPointF(c), win.mapToGlobal(c),
                         Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
@@ -163,8 +161,7 @@ class MainWindowGuiTest : public QObject {
     QTest::qWait(60);
     const double falling = stage->boostNow();
     QVERIFY2(falling < full && falling > 1.0, "letting go eases back out, not off");
-    QTest::qWait(900);
-    QVERIFY2(stage->boostNow() < 1.05, "…all the way to rest");
+    QTRY_VERIFY2_WITH_TIMEOUT(stage->boostNow() < 1.05, "…all the way to rest", 3000);
     stage->dismiss();
   }
 
@@ -221,5 +218,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.logoStage.gui.moc"

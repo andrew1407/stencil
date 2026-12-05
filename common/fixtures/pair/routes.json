@@ -477,6 +477,64 @@
     },
     {
       "name": "create",
+      "seed": [
+        {
+          "record": {
+            "id": "p1",
+            "name": "Shared",
+            "createdAt": 10,
+            "updatedAt": 20,
+            "version": 3,
+            "hasImage": true,
+            "imageW": 4,
+            "imageH": 3,
+            "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81"
+          },
+          "layout": {
+            "lines": []
+          },
+          "files": {
+            "original": {
+              "ext": "png",
+              "bodyHex": "010203"
+            }
+          }
+        },
+        {
+          "record": {
+            "id": "p2",
+            "name": "Other",
+            "createdAt": 15,
+            "updatedAt": 15,
+            "version": 0,
+            "hasImage": false,
+            "imageW": 0,
+            "imageH": 0
+          },
+          "layout": null,
+          "files": {}
+        },
+        {
+          "record": {
+            "id": "p9",
+            "name": "Never shared",
+            "createdAt": 12,
+            "updatedAt": 12,
+            "version": 0,
+            "hasImage": true,
+            "imageW": 1,
+            "imageH": 1
+          },
+          "layout": null,
+          "files": {
+            "original": {
+              "ext": "png",
+              "bodyHex": "0a0b0c"
+            }
+          },
+          "shared": false
+        }
+      ],
       "steps": [
         {
           "request": {
@@ -484,7 +542,7 @@
             "path": "/projects",
             "json": {
               "name": "New",
-              "hasImage": false
+              "hasImage": true
             }
           },
           "expect": {
@@ -493,7 +551,7 @@
               "id": "$string",
               "name": "New",
               "version": 0,
-              "hasImage": false
+              "hasImage": true
             }
           },
           "events": [
@@ -834,7 +892,7 @@
           "expect": {
             "status": 201,
             "json": {
-              "path": "p2/result.png"
+              "path": "projects/p2/result.png"
             }
           }
         }
@@ -1300,7 +1358,8 @@
             "method": "POST",
             "path": "/projects",
             "json": {
-              "name": "First"
+              "name": "First",
+              "hasImage": true
             }
           },
           "expect": {
@@ -1316,7 +1375,8 @@
             "method": "POST",
             "path": "/projects",
             "json": {
-              "name": "Second"
+              "name": "Second",
+              "hasImage": true
             }
           },
           "expect": {
@@ -1528,7 +1588,8 @@
             "method": "POST",
             "path": "/projects",
             "json": {
-              "name": "New"
+              "name": "New",
+              "hasImage": true
             }
           },
           "expect": {
@@ -1672,7 +1733,8 @@
             "method": "POST",
             "path": "/projects",
             "json": {
-              "name": 5
+              "name": 5,
+              "hasImage": true
             }
           },
           "expect": {
@@ -1690,7 +1752,8 @@
             "path": "/projects",
             "json": {
               "name": "A",
-              "keywords": "x"
+              "keywords": "x",
+              "hasImage": true
             }
           },
           "expect": {
@@ -1711,7 +1774,8 @@
               "keywords": [
                 "a",
                 1
-              ]
+              ],
+              "hasImage": true
             }
           },
           "expect": {
@@ -1747,7 +1811,8 @@
             "path": "/projects",
             "json": {
               "name": "A",
-              "imageW": 70000
+              "imageW": 70000,
+              "hasImage": true
             }
           },
           "expect": {
@@ -1765,7 +1830,8 @@
             "path": "/projects",
             "json": {
               "name": "A",
-              "imageH": 1.5
+              "imageH": 1.5,
+              "hasImage": true
             }
           },
           "expect": {
@@ -1783,7 +1849,8 @@
             "path": "/projects",
             "json": {
               "name": "A",
-              "imageW": -1
+              "imageW": -1,
+              "hasImage": true
             }
           },
           "expect": {
@@ -1801,7 +1868,8 @@
             "path": "/projects",
             "json": {
               "name": "A",
-              "description": {}
+              "description": {},
+              "hasImage": true
             }
           },
           "expect": {
@@ -1841,7 +1909,8 @@
               "name": "N",
               "description": null,
               "keywords": null,
-              "imageW": null
+              "imageW": null,
+              "hasImage": true
             }
           },
           "expect": {
@@ -1970,7 +2039,8 @@
             "path": "/projects",
             "json": {
               "name": "A",
-              "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "hasImage": true
             }
           },
           "expect": {
@@ -2424,6 +2494,24 @@
             "path": "/projects/p1",
             "json": {
               "expiresAt": 9007199254740992,
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "$string"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "expiresAt": -1,
               "version": 3
             }
           },
@@ -3337,7 +3425,8 @@
                 [
                   1
                 ]
-              ]
+              ],
+              "hasImage": true
             }
           },
           "expect": {
@@ -3359,7 +3448,8 @@
                     1
                   ]
                 ]
-              ]
+              ],
+              "hasImage": true
             }
           },
           "expect": {
@@ -3449,7 +3539,7 @@
           "request": {
             "method": "POST",
             "path": "/projects",
-            "bodyHex": "7b226e616d65223a2244656570222c2278223a5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d7d",
+            "bodyHex": "7b226e616d65223a2244656570222c22686173496d616765223a747275652c2278223a5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d7d",
             "headers": {
               "content-type": "application/json"
             }
@@ -3467,7 +3557,7 @@
           "request": {
             "method": "POST",
             "path": "/projects",
-            "bodyHex": "7b226e616d65223a2244656570222c2278223a5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d7d",
+            "bodyHex": "7b226e616d65223a2244656570222c22686173496d616765223a747275652c2278223a5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d7d",
             "headers": {
               "content-type": "application/json"
             }
@@ -4040,10 +4130,7 @@
             "path": "/projects/%+F"
           },
           "expect": {
-            "status": 404,
-            "json": {
-              "code": "notFound"
-            }
+            "status": 400
           }
         },
         {
@@ -4052,10 +4139,7 @@
             "path": "/projects/%-1"
           },
           "expect": {
-            "status": 404,
-            "json": {
-              "code": "notFound"
-            }
+            "status": 400
           }
         },
         {
@@ -4064,10 +4148,7 @@
             "path": "/projects/p1%G0"
           },
           "expect": {
-            "status": 404,
-            "json": {
-              "code": "notFound"
-            }
+            "status": 400
           }
         },
         {
@@ -4076,10 +4157,7 @@
             "path": "/projects/p1%"
           },
           "expect": {
-            "status": 404,
-            "json": {
-              "code": "notFound"
-            }
+            "status": 400
           }
         },
         {
@@ -4088,10 +4166,7 @@
             "path": "/projects/p1%4"
           },
           "expect": {
-            "status": 404,
-            "json": {
-              "code": "notFound"
-            }
+            "status": 400
           }
         },
         {
@@ -4104,10 +4179,7 @@
             }
           },
           "expect": {
-            "status": 404,
-            "json": {
-              "code": "notFound"
-            }
+            "status": 400
           },
           "events": []
         },
@@ -4118,10 +4190,7 @@
             "auth": "none"
           },
           "expect": {
-            "status": 404,
-            "json": {
-              "code": "notFound"
-            }
+            "status": 400
           }
         },
         {
@@ -4182,7 +4251,8 @@
             "path": "/projects",
             "json": {
               "name": "Big",
-              "imageW": 101
+              "imageW": 101,
+              "hasImage": true
             }
           },
           "expect": {
@@ -4200,7 +4270,8 @@
             "json": {
               "name": "Fits",
               "imageW": 100,
-              "imageH": 0
+              "imageH": 0,
+              "hasImage": true
             }
           },
           "expect": {

@@ -4,7 +4,7 @@ import { retryWithoutCors } from '../canvas/mediaCors.js';
 
 // What each pair holds: the source key being loaded, its kind, the object URL behind
 // it, and a decode that landed while its tab was away (delivered on the way back).
-const freshTab = () => ({ loading: null, isVideo: false, pending: false, objectUrl: null, src: '', pixelsReadable: true });
+const freshTab = () => ({ loading: null, isVideo: false, pending: false, objectUrl: null, src: '', pixelsReadable: true, download: null });
 
 export function createMediaPairs({ previewImg, previewVideo, statusEl, tab, onDecode, onFrameBounds, onSeeked }) {
   // One pair per tab (desktop twin: TabPreviewCache), so a switch back re-decodes nothing.
@@ -22,7 +22,12 @@ export function createMediaPairs({ previewImg, previewVideo, statusEl, tab, onDe
   const mediaPixels = () => (st().isVideo
     ? { width: video.videoWidth, height: video.videoHeight }
     : { width: img.naturalWidth, height: img.naturalHeight });
-  const revoke = (s) => { if (s.objectUrl) { URL.revokeObjectURL(s.objectUrl); s.objectUrl = null; } };
+  // A remote clip still downloading goes with what it would have been shown in.
+  const revoke = (s) => {
+    s.download?.abort();
+    s.download = null;
+    if (s.objectUrl) { URL.revokeObjectURL(s.objectUrl); s.objectUrl = null; }
+  };
 
   // Each pair's own events. Only the ACTIVE tab's decode lands now; one arriving while
   // its tab is away waits (pending) and lands when the tab is shown again.

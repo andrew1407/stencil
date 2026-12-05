@@ -25,8 +25,36 @@ chrome.storage.onChanged.addListener((changes, area) => {
   pinsCache = Array.isArray(changes[PINS_KEY].newValue) ? changes[PINS_KEY].newValue : [];
   pinsLoaded = true;
 });
+
+// The maps die with a sleeping worker, so each probe is mirrored into storage.session, where a
+// click that wakes a fresh worker finds it. A captured frame is left out: the click recaptures it.
+const SESSION_PREFIX = 'stencil-ctx-';
+const sessionKey = (tabId) => SESSION_PREFIX + tabId;
+
+export const recordProbe = (tabId, { target = null, video = null, poster = '' }) => {
+  lastTargetByTab.set(tabId, target);
+  lastVideoByTab.set(tabId, video);
+  lastPosterByTab.set(tabId, poster);
+  const kept = target && target.video && String(target.url || '').startsWith('data:') ? { ...target, url: undefined } : target;
+  try { Promise.resolve(chrome.storage.session.set({ [sessionKey(tabId)]: { target: kept, video, poster } })).catch(() => {}); }
+  catch { /* no session storage */ }
+};
+
+export const probeFor = async (tabId) => {
+  if (tabId == null) return { target: null, video: null, poster: '' };
+  if (lastTargetByTab.has(tabId) || lastVideoByTab.has(tabId) || lastPosterByTab.has(tabId)) {
+    return { target: lastTargetByTab.get(tabId) ?? null, video: lastVideoByTab.get(tabId) ?? null, poster: lastPosterByTab.get(tabId) || '' };
+  }
+  try {
+    const rec = (await chrome.storage.session.get(sessionKey(tabId)))[sessionKey(tabId)];
+    if (rec) return { target: rec.target ?? null, video: rec.video ?? null, poster: rec.poster || '' };
+  } catch { /* nothing kept */ }
+  return { target: null, video: null, poster: '' };
+};
+
 chrome.tabs.onRemoved.addListener((tabId) => {
   lastTargetByTab.delete(tabId);
   lastVideoByTab.delete(tabId);
   lastPosterByTab.delete(tabId);
+  try { Promise.resolve(chrome.storage.session.remove(sessionKey(tabId))).catch(() => {}); } catch { /* none kept */ }
 });

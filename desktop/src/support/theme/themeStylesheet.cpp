@@ -1,12 +1,11 @@
 #include "theme.hpp"
 #include "themeTokens.hpp"
 #include "../skin/SkinLookStrategy.hpp"
-#include <QDir>
+#include "../sheets/artCache.hpp"
 #include <QFile>
 #include <QHash>
 #include <QPainter>
 #include <QRegularExpression>
-#include <QStandardPaths>
 #ifdef Q_OS_LINUX
 #endif
 
@@ -17,32 +16,24 @@ static void ensureAppResources() { Q_INIT_RESOURCE(app); }
 namespace stencil::gui {
 
   namespace {
-    // Drawn into the cache dir and referenced by path — the only way to put a shape in a
-    // QSS sub-control. Written at "@2x" too so it stays sharp on retina.
+    // Referenced by path — the only way to put a shape in a QSS sub-control — and sharp on retina at @2x.
     QString caretImagePath(const QColor& colour) {
-      const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-      QDir().mkpath(dir);
-      const QString base = dir + "/caret-" + colour.name(QColor::HexRgb).mid(1);
-      const QString path = base + ".png";
-      if (!QFile::exists(path)) {
-        for (const int scale : {1, 2}) {
-          const int px = 9 * scale;
-          QImage img(px, px, QImage::Format_ARGB32_Premultiplied);
-          img.fill(Qt::transparent);
-          QPainter p(&img);
-          p.setRenderHint(QPainter::Antialiasing);
-          QPen pen(colour, 1.5 * scale);
-          pen.setCapStyle(Qt::RoundCap);
-          pen.setJoinStyle(Qt::RoundJoin);
-          p.setPen(pen);
-          const qreal m = 1.5 * scale, mid = px / 2.0;
-          p.drawPolyline(QPolygonF({QPointF(m, mid - m / 1.5), QPointF(mid, px - m * 1.6),
-                                    QPointF(px - m, mid - m / 1.5)}));
-          p.end();
-          img.save(scale == 1 ? path : base + "@2x.png", "PNG");
-        }
-      }
-      return path;
+      return support::cachedArt("app-caret-" + colour.name(QColor::HexRgb).mid(1), [&colour](int scale) {
+        const int px = 9 * scale;
+        QImage img(px, px, QImage::Format_ARGB32_Premultiplied);
+        img.fill(Qt::transparent);
+        QPainter p(&img);
+        p.setRenderHint(QPainter::Antialiasing);
+        QPen pen(colour, 1.5 * scale);
+        pen.setCapStyle(Qt::RoundCap);
+        pen.setJoinStyle(Qt::RoundJoin);
+        p.setPen(pen);
+        const qreal m = 1.5 * scale, mid = px / 2.0;
+        p.drawPolyline(QPolygonF({QPointF(m, mid - m / 1.5), QPointF(mid, px - m * 1.6),
+                                  QPointF(px - m, mid - m / 1.5)}));
+        p.end();
+        return img;
+      });
     }
 
     // tests/pins/stylesheets.txt hashes the finished sheet, whitespace included.

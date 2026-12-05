@@ -45,33 +45,33 @@ namespace stencil::gui {
     QWidget* scope = w.findChild<QToolBar*>("mainToolbar");
     const auto act = [&](QAction* a) {
       QToolButton* b = buttonFor(scope, a);
-      if (!b && w.tools.arrange) b = buttonFor(w.tools.arrange->parking, a);
+      if (!b && hooks.tools->arrange) b = buttonFor(hooks.tools->arrange->parking, a);
       return QList<QWidget*>{b};
     };
     const auto both = [&](QAction* a, QAction* b) { return act(a) + act(b); };
     return {
-      {"saveImage", act(w.acts.saveImage)}, {"copyImage", act(w.acts.copyImage)}, {"shareImage", act(w.acts.shareImage)},
-      {"openIn", act(w.acts.openIn)}, {"openImage", L(w.tools.openImageBtn) + act(w.acts.openAnother)},
-      {"copyProject", act(w.acts.copyProject)},
-      {"description", act(w.acts.description)}, {"keywords", act(w.acts.keywords)}, {"links", act(w.acts.links)},
-      {"projects", act(w.acts.projects)}, {"saveProject", act(w.acts.saveProjectFile)}, {"openProject", act(w.acts.openProjectFile)},
-      {"liveSync", act(w.acts.stencilLiveSync)}, {"deleteProject", act(w.acts.deleteProjectFile)},
-      {"connect", act(w.acts.connect)}, {"pair", act(w.acts.pair)}, {"chat", act(w.acts.chat)},
-      {"filter", L(w.tools.imageFilter, w.tools.filterColorBtn)}, {"pageFit", L(w.tools.pageFit, w.tools.pageAnchor, w.tools.cropBtn)},
-      {"flip", act(w.acts.flipImage)}, {"rotateLeft", act(w.acts.rotateLeft)}, {"rotateRight", act(w.acts.rotateRight)},
-      {"undo", act(w.acts.undo)}, {"redo", act(w.acts.redo)}, {"blankColor", L(w.nameBar.blankColorBtn)},
-      {"lineColor", L(w.tools.lineColorBtn)}, {"lineThickness", L(w.tools.lineThickness)}, {"lineStyle", L(w.tools.lineStyle)},
-      {"pointColor", L(w.tools.pointColorBtn)}, {"pointSize", L(w.tools.pointSize)},
-      {"drawToggle", L(w.tools.startDrawBtn)}, {"drawMode", L(w.tools.drawModeBtn)},
-      {"compare", L(w.tools.compareCombo)}, {"showPoints", L(w.tools.showPointsCheck)}, {"showLines", L(w.tools.showLinesCheck)},
-      {"clearLines", act(w.acts.clearAll)},
-      {"zoom", L(w.tools.zoomFitBtn) + both(w.acts.zoomOut, w.acts.zoomIn) + L(w.zoom)},
-      {"pageSize", L(w.units.pageSize)}, {"units", L(w.units.unitCombo, w.units.customGroup)},
-      {"formula", L(w.tools.allowFormulas, w.tools.formulaGroup)},
-      {"console", act(w.acts.console)}, {"script", act(w.acts.script)}, {"copyLayout", act(w.acts.copyLayout)},
-      {"downloadJson", act(w.acts.downloadJson)}, {"uploadJson", act(w.acts.uploadJson)}, {"clearProject", act(w.acts.clearProject)},
-      {"incognito", act(w.acts.incognito)}, {"fullscreen", act(w.acts.fullscreen)}, {"theme", act(w.acts.theme)},
-      {"shortcuts", act(w.acts.shortcuts)}, {"visuals", act(w.acts.settings)}, {"help", act(w.acts.info)},
+      {"saveImage", act(hooks.acts->saveImage)}, {"copyImage", act(hooks.acts->copyImage)}, {"shareImage", act(hooks.acts->shareImage)},
+      {"openIn", act(hooks.acts->openIn)}, {"openImage", L(hooks.tools->openImageBtn) + act(hooks.acts->openAnother)},
+      {"copyProject", act(hooks.acts->copyProject)},
+      {"description", act(hooks.acts->description)}, {"keywords", act(hooks.acts->keywords)}, {"links", act(hooks.acts->links)},
+      {"projects", act(hooks.acts->projects)}, {"saveProject", act(hooks.acts->saveProjectFile)}, {"openProject", act(hooks.acts->openProjectFile)},
+      {"liveSync", act(hooks.acts->stencilLiveSync)}, {"deleteProject", act(hooks.acts->deleteProjectFile)},
+      {"connect", act(hooks.acts->connect)}, {"pair", act(hooks.acts->pair)}, {"chat", act(hooks.acts->chat)},
+      {"filter", L(hooks.tools->imageFilter, hooks.tools->filterColorBtn)}, {"pageFit", L(hooks.tools->pageFit, hooks.tools->pageAnchor, hooks.tools->cropBtn)},
+      {"flip", act(hooks.acts->flipImage)}, {"rotateLeft", act(hooks.acts->rotateLeft)}, {"rotateRight", act(hooks.acts->rotateRight)},
+      {"undo", act(hooks.acts->undo)}, {"redo", act(hooks.acts->redo)}, {"blankColor", L(hooks.nameBar->blankColorBtn)},
+      {"lineColor", L(hooks.tools->lineColorBtn)}, {"lineThickness", L(hooks.tools->lineThickness)}, {"lineStyle", L(hooks.tools->lineStyle)},
+      {"pointColor", L(hooks.tools->pointColorBtn)}, {"pointSize", L(hooks.tools->pointSize)},
+      {"drawToggle", L(hooks.tools->startDrawBtn)}, {"drawMode", L(hooks.tools->drawModeBtn)},
+      {"compare", L(hooks.tools->compareCombo)}, {"showPoints", L(hooks.tools->showPointsCheck)}, {"showLines", L(hooks.tools->showLinesCheck)},
+      {"clearLines", act(hooks.acts->clearAll)},
+      {"zoom", L(hooks.tools->zoomFitBtn) + both(hooks.acts->zoomOut, hooks.acts->zoomIn) + L(hooks.zoom())},
+      {"pageSize", L(hooks.units->pageSize)}, {"units", L(hooks.units->unitCombo, hooks.units->customGroup)},
+      {"formula", L(hooks.tools->allowFormulas, hooks.tools->formulaGroup)},
+      {"console", act(hooks.acts->console)}, {"script", act(hooks.acts->script)}, {"copyLayout", act(hooks.acts->copyLayout)},
+      {"downloadJson", act(hooks.acts->downloadJson)}, {"uploadJson", act(hooks.acts->uploadJson)}, {"clearProject", act(hooks.acts->clearProject)},
+      {"incognito", act(hooks.acts->incognito)}, {"fullscreen", act(hooks.acts->fullscreen)}, {"theme", act(hooks.acts->theme)},
+      {"shortcuts", act(hooks.acts->shortcuts)}, {"visuals", act(hooks.acts->settings)}, {"help", act(hooks.acts->info)},
     };
   }
 
@@ -112,13 +112,13 @@ namespace stencil::gui {
     auto* wrap = wrapRowIn(w.findChild<QToolBar*>("mainToolbar"));
     if (!wrap) return;
     const QHash<QString, QList<QWidget*>> parts = toolbarItemWidgets();
-    const QWidget* parked = w.tools.arrange ? w.tools.arrange->parking.data() : nullptr;
+    const QWidget* parked = hooks.tools->arrange ? hooks.tools->arrange->parking.data() : nullptr;
     QHash<QString, QList<QWidget*>> slotMap;
     QSet<QWidget*> owned;
     for (auto it = parts.begin(); it != parts.end(); ++it)
       for (QWidget* p : it.value())
         if (QWidget* s = p ? slotOf(p, parked) : nullptr; s && !slotMap[it.key()].contains(s)) { slotMap[it.key()].push_back(s); owned.insert(s); }
-    ToolbarArrangeState& st = stateFor(w, w.tools.arrange, wrap, owned);
+    ToolbarArrangeState& st = stateFor(w, hooks.tools->arrange, wrap, owned);
 
     QList<QWidget*> seps, placed;
     for (QLayoutItem* item; (item = wrap->getFlow()->takeAt(0));) {
@@ -166,9 +166,9 @@ namespace stencil::gui {
   }
 
   void ToolbarBuilder::arrangeSavedToolbar() {
-    if (w.tools.arrange ? w.tools.arrange->applied == w.settings.toolbarLayout : w.settings.toolbarLayout.isEmpty()) return;
-    arrangeToolbar(support::parseToolbarLayout(w.settings.toolbarLayout));
-    if (w.tools.arrange) w.tools.arrange->applied = w.settings.toolbarLayout;
+    if (hooks.tools->arrange ? hooks.tools->arrange->applied == hooks.settings->toolbarLayout : hooks.settings->toolbarLayout.isEmpty()) return;
+    arrangeToolbar(support::parseToolbarLayout(hooks.settings->toolbarLayout));
+    if (hooks.tools->arrange) hooks.tools->arrange->applied = hooks.settings->toolbarLayout;
   }
 
 }  // namespace stencil::gui

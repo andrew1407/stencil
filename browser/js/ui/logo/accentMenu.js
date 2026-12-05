@@ -10,6 +10,7 @@ import { subscribe, EVENTS } from '../../eventBus/appBus.js';
 import { attachMenuScrollbar } from '../control/menuScrollbar.js';
 import { growFrom } from '../control/dropdownMenu.js';
 import { onAltKeys, pointerIn, wirePeekBox, wireReleasePick } from '../tip/altPeek.js';
+import { escapeLayer } from '../popup/escape.js';
 // The logo's accent preset menu (right-click / Alt-hover): the Visuals dialog's rows on the
 // shared popup motion.
 // Sliding pours the menu out of the logo and back; true when it flew home.
@@ -33,7 +34,7 @@ export function wireLogoAccentMenu(logo, wrap, app) {
   const menuShowing = () => !!menu && !menu.hidden && !menu.classList.contains('dd-closing');
   const reducedMotion = () => motionReduced();
   const onDocDown = (e) => { if (!wrap.contains(e.target)) closeMenu(); };
-  const onMenuKey = (e) => { if (e.key === 'Escape') closeMenu(); };
+  const escape = escapeLayer(() => closeMenu());
   // The event carries the NEW value (app.accent lands a beat later); a custom hex marks nothing.
   const onAccentMoved = (e) => {
     if (!menu || menu.hidden) return;
@@ -80,7 +81,7 @@ export function wireLogoAccentMenu(logo, wrap, app) {
     offAccentMoved = subscribe(EVENTS.accentChanged, onAccentMoved);
   };
   const scrollWatch = closeOnScrollAway(() => wrap, (t) => !!menu?.contains(t), () => closeMenu());   // its own rows scroll
-  const listen = (f) => { document[f]('pointerdown', onDocDown, true); document[f]('keydown', onMenuKey); scrollWatch(f === 'addEventListener'); };
+  const listen = (f) => { document[f]('pointerdown', onDocDown, true); escape[f === 'addEventListener' ? 'on' : 'off'](); scrollWatch(f === 'addEventListener'); };
   const closeMenu = () => {
     if (!menu || menu.hidden || menu.classList.contains('dd-closing')) return;
     // Reverts to the committed accent and drops the row's latched hover (picker.js).

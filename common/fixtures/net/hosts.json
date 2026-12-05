@@ -88,5 +88,9 @@
   {"name": "name-with-dotted-quad-prefix", "host": "1.2.3.4.example.com", "address": null},
   {"name": "name-with-hex-label", "host": "0x7f.example", "address": null},
   {"name": "loopback-name", "host": "localhost", "address": null, "loopbackName": true},
-  {"name": "loopback-name-trailing-dot", "host": "localhost.", "address": null, "loopbackName": true}
+  {"name": "loopback-name-trailing-dot", "host": "localhost.", "address": null, "loopbackName": true},
+  {"name": "escaped-metadata", "host": "%31%36%39.254.169.254", "address": null, "escaped": true, "expect": {"fetch": "block", "fetch+allowLoopback": "block", "serverTarget": "block", "serverTarget+allowPrivate": "block"}},
+  {"name": "escaped-loopback", "host": "%31%32%37.0.0.1", "address": null, "escaped": true, "expect": {"fetch": "block", "fetch+allowLoopback": "block", "serverTarget": "block", "serverTarget+allowPrivate": "block"}},
+  {"name": "escaped-loopback-name-mixed-case", "host": "%6c%6F%63%61%6C%68%6f%73%74", "address": null, "escaped": true, "expect": {"fetch": "block", "fetch+allowLoopback": "block", "serverTarget": "block", "serverTarget+allowPrivate": "block"}},
+  {"name": "escaped-public", "host": "%38.8.8.8", "address": null, "escaped": true, "expect": {"fetch": "block", "fetch+allowLoopback": "block", "serverTarget": "block", "serverTarget+allowPrivate": "block"}}
 ]

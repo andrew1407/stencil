@@ -86,3 +86,16 @@ test('every injected func is self-contained — it closes over nothing it import
   assert.deepEqual([...injected].filter((n) => !found.has(n)), [],
     'an injected function has no top-level definition to check — the scanner or the name moved');
 });
+
+// An injected function runs in the page's ISOLATED world, beside the LLM keys and server tokens
+// storage.local holds: it reaches storage only through the worker (background/handlers/pageStore.js).
+test('no injected func touches chrome.storage', () => {
+  const injected = new Set(CALL_SITES.flatMap(({ src }) => injectedAt(src)));
+  for (const file of FILES) {
+    const src = read(file);
+    for (const name of injected) {
+      const body = bodyOf(src, name);
+      if (body) assert.equal(/chrome\.storage/.test(body), false, `${rel(file)}: ${name} reads chrome.storage in the page`);
+    }
+  }
+});

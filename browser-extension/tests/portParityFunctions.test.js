@@ -57,7 +57,7 @@ const FUNCTIONS = [
   // (labels passed in), enhanceSelect itself (own face, row match, hover delay), swapGeometry bezierY (function form).
   ['webcoreIcons', '../../browser/js/ui/webcore/icons.js', '../src/lib/webcore/icons.js', ['pixelRects', 'themeInk']],
   ['glyphNames', '../../browser/js/ui/skin/glyphs.js', '../src/lib/skin/page.js', ['NAME_RE']],
-  ['urlRules', '../../browser/js/net/urlRules.js', '../src/lib/connection/model.js', ['isLoopbackHost', 'normalizeUrl', 'parseInviteUrl']],
+  ['urlRules', '../../browser/js/core/connection/urlRules.js', '../src/lib/connection/model.js', ['isLoopbackHost', 'normalizeUrl', 'parseInviteUrl']],
   ['nameEditor', '../../browser/js/utils/nameEditor.js', '../src/lib/displayName.js', ['NAME_DISPLAY_CHARS', 'shortName']],
   ['chatTurn', '../../browser/js/llm/chat/turn.js', '../src/llm/chatController.js', ['HISTORY_LIMIT', 'MAX_ATTACHMENTS', 'splitDataUrl', 'replayMessages']],
   ['chatGeometry', '../../browser/js/ui/chat/geometry.js', '../src/lib/chat/statusTip.js', ['gearTipFootText']],
@@ -69,8 +69,9 @@ const FUNCTIONS = [
   // In-extension inline copies: a content script or an injected function cannot import.
   ['pageImagesEditorApi', '../src/lib/image/pageImages.js', '../src/content/editorApiMain.js', ['nameFromUrl']],
   ['pageImagesMedia', '../src/lib/image/pageImages.js', '../src/content/pageApiMedia.js', ['cssImageUrls', 'nameFromUrl']],
-  ['pageImagesScan', '../src/lib/image/pageImages.js', '../src/lib/image/scan.js', ['cssImageUrls']],
-  ['highlightRgb', '../src/lib/highlight/highlight.js', '../src/lib/highlight/hoverHighlight.js', ['toRgb']],
+  ['pageImagesScan', '../src/lib/image/pageImages.js', '../src/content/pageKit/kit.js', ['cssImageUrls', 'srcsetUrls']],
+  ['filtersKit', '../src/lib/highlight/filters.js', '../src/content/pageKit/kit.js', ['extractCssUrls']],
+  ['highlightRgb', '../src/lib/highlight/color.js', '../src/content/pageApiHighlight.js', ['toRgb']],
 ];
 
 // A port as one string: a file, or every .js under a directory — either side may hold its

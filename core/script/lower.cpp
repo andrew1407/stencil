@@ -35,11 +35,6 @@ namespace stencil::core::script {
       return op;
     }
 
-    bool isStencilUse(const Stmt& st) {
-      return st.kind == Directive::USE && !st.args.empty() &&
-             toLowerAscii(unquoteWord(st.args[0].text)) == "stencil";
-    }
-
     // Notes whatever lowering one expanded statement reported, however the loop leaves it.
     struct CallSiteNote {
       std::vector<Diagnostic>& diags;

@@ -152,14 +152,17 @@ classDiagram
 - **A formula evaluation.** The caller applies `FormulaParser::apply` per axis after
   `pixelToPageRaw`; a failure leaves the value unchanged, and an unsupplied `FormulaContext`
   field is NaN, so its name fails rather than reading zero. `applyPoints` does the same for a
-  whole run of points in one call, each with both of its raw axes in reach.
+  whole run of points in one call, each with both of its raw axes in reach: it compiles each
+  formula once to a `FormulaProgram` (postfix steps, names resolved per run) and runs it per
+  point, the same operations in the same order as one evaluation.
 - **A history push and undo.** `push` drops the redo branch and trims the oldest steps past `MAX_STEPS`,
   then while the points kept exceed `MAX_POINTS`, never the step just pushed. Below
   the first entry sits a floor with no lines and the stack's base view, so undoing the first
   crop restores the crop before it.
 - **A co-edit merge.** `mergeLines(server, local)` keeps the peer's lines, then each local line
   whose `lineDedupeKey` is new. The key spells each number by its exact bits, matching the JS
-  `String(n)` key without linking float formatting into wasm.
+  `String(n)` key without linking float formatting into wasm; `mergeKeep` hashes those bits and
+  compares fields on a collision, building the key only for a line whose text holds a `|`.
 - **Projects store expiry.** `ProjectMeta::expiresAt` (0 = keep forever) is seeded from fixed
   period presets, so no calendar library enters; only these pure rules reach wasm.
 - **A plan walk.** A host creates a `Schema` from its registry text and hands each model reply
@@ -208,7 +211,7 @@ Emscripten's single-thread stubs.
 1. **Parity.** Each module ports the browser call site its header's doc banner names,
    identical down to edge cases (the helpers with no browser call site — `abi/HandleTable.hpp`,
    `abi/marshal.hpp`, `cliApi.h`, `raster/downscale.hpp`, `raster/pixelBlend.hpp`,
-   `color/hexNibble.hpp`, `rgba.hpp`, `text.hpp` — name none); its tests port `browser/tests/`, and
+   `rgba.hpp`, `text.hpp` — name none); its tests port `browser/tests/`, and
    `browser/tests/wasm/wasm-parity.test.js` holds the compiled core to the JS fallback op-for-op.
 2. **No `eval`.** `parse/formulaParser` is recursive descent over `+ - * / ** ( )`, both axes
    and the `FormulaContext` constants — `**` right-associative, empty = identity, division by

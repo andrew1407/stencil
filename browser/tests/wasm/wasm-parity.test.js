@@ -30,7 +30,8 @@ const CASES = {
   formula: [['x+9', 'x', 3], ['2**x', 'x', 3], ['(x-1)*4/2', 'x', 7], ['', 'x', 5], ['x +', 'x', 2],
     // Each of these once threw out of std::stod or read differently than parseFloat.
     ['.', 'x', 4], ['x*1e999', 'x', 4], ['1e-400', 'x', 4], ['1**(1/0)', 'x', 4], ['1.2.3', 'x', 4],
-    ['\u00a0x', 'x', 4], ['\u00a0', 'x', 4], ['0.5**(1/0)', 'x', 4],
+    ['\u00a0x', 'x', 4], ['\u00a0', 'x', 4], ['0.5**(1/0)', 'x', 4], ['2**3**2', 'x', 0], ['-x**2', 'x', 3], ['--x - -+x', 'x', 0.1],
+    ['0.1+0.2*x-x/3', 'x', 7], ['('.repeat(126) + 'x+1' + ')'.repeat(126), 'x', 2], ['('.repeat(128) + 'x+1' + ')'.repeat(128), 'x', 2],
     // LIMITS.formulaMaxChars (1000): the longest accepted, then one past it (identity).
     ['x' + ' '.repeat(999), 'x', 4], ['x' + ' '.repeat(1000), 'x', 4]],
   // [expr, the axis `val` binds, val] against CTX below; the last three are invalid.
@@ -38,7 +39,7 @@ const CASES = {
     ['x / y', 'x', 10], ['PAGE_WIDTH + PAGE_HEIGHT - x / 2', 'x', 8], ['9', 'x', 5],
     ['PAGE_WIDTHS', 'x', 42], ['page_width', 'x', 42], ['IMAGE_DEPTH', 'x', 42]],
   hex: ['#7c3aed', '#000000', '#ffffff', '#0a1b2c', 'nope'],
-  duration: ['days 23', 'fortnight', 'month', '3 weeks', 'off', 'banana', 'days 0', 'days 100000000', 'days 200000000'],
+  duration: ['days 23', 'fortnight', 'month', '3 weeks', 'off', 'banana', 'days 0', 'days 100000000', 'days 200000000', '5\u00a0days', ' 5 DAYS ', 'wee\u212a', '2\u2003weeks', '\u00a0off'],
   scale: [99, 0.001, 1, 5, 32, 40, 0.05, -3],
   // [scale, step]: below 100%, at it, well above it, a negative (zoom-out) step.
   step: [[0.5, 0.25], [1, 0.25], [9.4, 0.25], [4, -0.05], [32, 1]],

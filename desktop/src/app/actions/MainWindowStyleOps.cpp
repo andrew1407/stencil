@@ -1,4 +1,5 @@
 #include "MainWindow.hpp"
+#include "Notifications.hpp"
 #include "windowSheets.hpp"
 #include <QButtonGroup>
 #include <QComboBox>
@@ -94,6 +95,32 @@ namespace stencil::gui {
     }
     btn->setIcon(QIcon(pm));
     btn->setIconSize(pm.size());
+  }
+
+  ExportMenus::Hooks MainWindow::exportMenusSeam() {
+    return {this, &acts, [this] { return canvas; }, &settings};
+  }
+
+  StyleControls::Hooks MainWindow::styleControlsSeam() {
+    return {[this] { return canvas; }, &settings, &tools, &ctxMenu, [this] { persistSettings(); },
+            [this] { refreshActions(); }};
+  }
+
+  SettingsDialogs::Hooks MainWindow::settingsDialogsSeam() {
+    SettingsDialogs::Hooks h;
+    h.window = this;
+    h.acts = &acts;
+    h.keys = &keys;
+    h.popover = &parts.popover;
+    h.settings = &settings;
+    h.incognito = [this] { return projectHost.incognito; };
+    h.chatDock = [this] { return chatDock; };
+    h.chat = [this] { return chatSession.get(); };
+    h.notify = [this] { return notify.data(); };
+    h.applySettings = [this](const Settings& s) { applySettings(s, true); };
+    h.execPopover = [this](QDialog& dlg, QAction* opener) { return execMaybePopover(dlg, opener); };
+    h.refreshActions = [this] { refreshActions(); };
+    return h;
   }
 
 }  // namespace stencil::gui

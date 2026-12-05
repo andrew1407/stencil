@@ -19,6 +19,7 @@ const core_sources = [_][]const u8{
     "raster/downscale.cpp",
     "parse/formulaContext.cpp",
     "parse/formulaParser.cpp",
+    "parse/formulaProgram.cpp",
     "parse/DurationParser.cpp",
     "parse/lengthTokens.cpp",
     "parse/cropSpec.cpp",
@@ -69,8 +70,6 @@ const core_sources = [_][]const u8{
 const core_include_dirs = [_][]const u8{
     "../core",
     "../core/abi",
-    "../core/script",
-    "../core/script/program",
     "../core/geometry",
     "../core/raster",
     "../core/color",
@@ -78,6 +77,8 @@ const core_include_dirs = [_][]const u8{
     "../core/page",
     "../core/format",
     "../core/state",
+    "../core/script",
+    "../core/script/program",
     "../core/json",
     "../core/opplan",
 };
@@ -124,10 +125,11 @@ fn wireNative(b: *std.Build, mod: *std.Build.Module, stb: *std.Build.Dependency,
     if (pair) |libs| pair_build.link(mod, libs);
     // stb's DECODER (untrusted input) keeps UBSan on; regex_shim owns the POSIX regex_t for
     // the --source-name filter (Zig can't embed the opaque translated regex_t by value).
+    const max_side = imageMaxSideFlag(b);
     mod.addCSourceFiles(.{
         .root = b.path("src"),
         .files = &.{ "media/stb_read_impl.c", "scrape/regex_shim.c" },
-        .flags = if (small) &.{ "-std=c11", "-O2" } else &.{"-std=c11"},
+        .flags = if (small) &.{ "-std=c11", "-O2", max_side } else &.{ "-std=c11", max_side },
     });
     // stb's JPEG encoder relies on signed-shift wraparound; Zig instruments C with UBSan in Debug
     // and would trap on it. Its own TU so the exemption never reaches the decoder.
@@ -136,6 +138,19 @@ fn wireNative(b: *std.Build, mod: *std.Build.Module, stb: *std.Build.Dependency,
         .files = &.{"media/stb_write_impl.c"},
         .flags = if (small) &.{ "-std=c11", "-fno-sanitize=undefined", "-O2" } else &.{ "-std=c11", "-fno-sanitize=undefined" },
     });
+}
+
+/// stb's STBI_MAX_DIMENSIONS as a define: common/config/constants.json LIMITS.imageMaxSide, the
+/// cap media/decodeGuard.zig reads at compile time too.
+fn imageMaxSideFlag(b: *std.Build) []const u8 {
+    const rel = b.pathJoin(&.{ b.root.sub_path, "../common/config/constants.json" });
+    const text = b.root.root_dir.handle.readFileAlloc(b.graph.io, rel, b.graph.arena, .limited(1 << 20)) catch
+        @panic("cannot read ../common/config/constants.json");
+    const needle = "\"imageMaxSide\": ";
+    const at = (std.mem.indexOf(u8, text, needle) orelse @panic("constants.json: no LIMITS.imageMaxSide")) + needle.len;
+    var end = at;
+    while (end < text.len and std.ascii.isDigit(text[end])) end += 1;
+    return b.fmt("-DSTBI_MAX_DIMENSIONS={s}", .{text[at..end]});
 }
 
 pub fn build(b: *std.Build) void {

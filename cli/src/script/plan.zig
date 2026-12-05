@@ -18,6 +18,8 @@ pub const VERSION: i64 = 1;
 
 /// The registry's `limits.MAX_ACTIONS`, a plan's size; tests/script/script_plan_test.zig pins it.
 pub const MAX_ACTIONS = sequence.MAX_ACTIONS;
+pub const MAX_STEPS = sequence.MAX_STEPS;
+pub const MAX_LINES = @import("plan/lines.zig").MAX_LINES;
 
 /// The whole envelope, and whether every block planned. A script with an error still reports
 /// its diagnostics but lowers to no blocks — nothing in it is safe to act on — and so does one
@@ -62,6 +64,8 @@ pub fn envelope(
     try js.beginObject();
     try js.objectField("version");
     try js.write(VERSION);
+    try js.objectField("registry");
+    try js.write(try opplan.fingerprint(a));
     try js.objectField("script");
     try js.write(label);
     try js.objectField("diagnostics");

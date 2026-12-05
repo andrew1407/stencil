@@ -2,12 +2,14 @@
 // or peer news, and the one-time open when the page starts empty while a saved project waits.
 import { subscribe, EVENTS } from '../../../eventBus/appBus.js';
 import { getProjectsBackend } from '../../../core/project/store/projectsBackend.js';
+import { forgetRemoteThumbs } from '../row/remoteThumb.js';
 
 export function wireLiveRefresh({ app, store, mayRefresh, render, invalidateRemotes, setPeers,
   setIncognitoPeers, open }) {
   subscribe(EVENTS.connectionsChanged, () => {
     // The cached listing is stale; the next render re-fetches (never mid-drag or mid-removal).
     invalidateRemotes();
+    forgetRemoteThumbs((url) => !!app.connections?.has?.(url));
     if (mayRefresh()) render();
   });
 

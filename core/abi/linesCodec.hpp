@@ -102,6 +102,10 @@ namespace stencil::core::abi {
       std::string* field[5] = {&line.color, &line.style, &line.fillColor, &line.pointColor,
                                &line.name};
       for (int f = 0; f < 5 && ok; ++f) {
+        if (len[f] == 0) {  // an empty field needs no text buffer at all
+          field[f]->clear();
+          continue;
+        }
         if (text == nullptr || t + len[f] > textLen) { ok = false; break; }
         field[f]->assign(reinterpret_cast<const char*>(text) + t,
                          static_cast<std::size_t>(len[f]));

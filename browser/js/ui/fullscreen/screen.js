@@ -1,6 +1,6 @@
 // The OS-level half of fullscreen: the Fullscreen API on the document. The in-app layer
 // (layer.js) is the other half; 'screen' mode runs both, 'window' mode the layer alone.
-// Desktop twin: EditorViewFullscreen.cpp showFullScreen()/showNormal().
+// Desktop twin: FullscreenMode.cpp showFullScreen()/showNormal().
 
 const doc = () => (typeof document === 'undefined' ? null : document);
 

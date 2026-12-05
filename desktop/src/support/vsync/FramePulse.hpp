@@ -46,6 +46,14 @@ namespace stencil::support {
     // True when the display's refresh beats the clock (cocoa's CVDisplayLink), not a timer.
     bool isSynced() const { return beatWindow != nullptr; }
 
+    // The motions' clock, ms: wall time, or one frame per stepping beat while stepped (a suite's), so a
+    // loaded machine slows a motion down rather than skipping its frames.
+    static qint64 now() { return clock().stepped ? clock().steppedMs : clock().wall.elapsed(); }
+    static void setStepped(bool on) {
+      if (on && !clock().stepped) clock().steppedMs = clock().wall.elapsed();
+      clock().stepped = on;
+    }
+
     // The refresh interval of the screen the user works on (ms, 4–16).
     static int frameMs() {
       const QWindow* focus = QGuiApplication::focusWindow();
@@ -87,6 +95,11 @@ namespace stencil::support {
       }
       since.start();
     }
+    struct Clock { QElapsedTimer wall; bool stepped = false; qint64 steppedMs = 0; Clock() { wall.start(); } };
+    static Clock& clock() {
+      static Clock c;
+      return c;
+    }
     static QPointer<FramePulse>& slot() {
       static QPointer<FramePulse> pulse;
       return pulse;
@@ -121,6 +134,7 @@ namespace stencil::support {
       const bool skipped = isHalfRate() && (++parity & 1);   // every other beat while held to half rate
       if ((!fromLink || since.elapsed() * 2 >= frame) && !skipped) {
         since.restart();
+        if (clock().stepped) clock().steppedMs += frame;
         const std::vector<SubPtr> now = subs;   // a step may join another mid-beat
         for (const SubPtr& s : now)
           if (!s->owner || !s->step()) s->isDone = true;

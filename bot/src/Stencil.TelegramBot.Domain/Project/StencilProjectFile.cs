@@ -25,14 +25,30 @@ public static class StencilProjectFile
     public const string FORMAT = "stencil-project";
     public const int VERSION = 1;
 
-    private static readonly Dictionary<string, string> _mimeByExt = new(StringComparer.Ordinal)
-    {
-        ["png"] = "image/png", ["jpg"] = "image/jpeg", ["jpeg"] = "image/jpeg",
-        ["bmp"] = "image/bmp", ["webp"] = "image/webp", ["gif"] = "image/gif",
-    };
+    private const string _mediaTypesResource = "Stencil.TelegramBot.Domain.Assets.mediaTypes.json";
+
+    // mediaTypes.json projectImage: a listed extension's mimeOverrides entry, else image/<ext>; any other the fallback.
+    private static readonly Lazy<(Dictionary<string, string> ByExt, string Fallback)> _mime = new(loadMime);
 
     private static string mimeForExt(string ext) =>
-        _mimeByExt.GetValueOrDefault(ext.ToLowerInvariant(), "application/octet-stream");
+        _mime.Value.ByExt.GetValueOrDefault(ext.ToLowerInvariant(), _mime.Value.Fallback);
+
+    private static (Dictionary<string, string>, string) loadMime()
+    {
+        using Stream stream = typeof(StencilProject).Assembly.GetManifestResourceStream(_mediaTypesResource)
+            ?? throw new InvalidOperationException($"embedded resource {_mediaTypesResource} is missing");
+        using JsonDocument doc = JsonDocument.Parse(stream);
+        JsonElement project = doc.RootElement.GetProperty("projectImage");
+        JsonElement overrides = doc.RootElement.GetProperty("mimeOverrides");
+        string prefix = doc.RootElement.GetProperty("image").GetProperty("mimePrefix").GetString()!;
+        Dictionary<string, string> byExt = new(StringComparer.Ordinal);
+        foreach (JsonElement e in project.GetProperty("extensions").EnumerateArray())
+        {
+            string ext = e.GetString()!;
+            byExt[ext] = overrides.TryGetProperty(ext, out JsonElement o) ? o.GetString()! : prefix + ext;
+        }
+        return (byExt, project.GetProperty("fallback").GetString()!);
+    }
 
     private static Dictionary<string, object?> buildRoot(StencilProject project)
     {

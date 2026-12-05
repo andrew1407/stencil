@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sha256, sha256Plain } from '../../js/core/sha256.js';
+import { randomChars, randomHex } from '../../js/core/randomId.js';
 
 const hex = (b) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 const subtle = async (bytes) => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
@@ -35,4 +36,21 @@ test('the async digest takes crypto.subtle where the page has it, and the plain 
   const had = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
   Object.defineProperty(globalThis, 'crypto', { value: { getRandomValues: crypto.getRandomValues.bind(crypto) }, configurable: true });
   try { assert.equal(hex(await sha256(bytes)), want); } finally { Object.defineProperty(globalThis, 'crypto', had); }
+});
+
+// core/randomId.js: n characters of a–z0–9 every one of them reachable, and bytes as lowercase hex.
+test('randomChars gives exactly n of a–z0–9, every character reachable', () => {
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) {
+    const id = randomChars(16);
+    assert.match(id, /^[a-z0-9]{16}$/);
+    for (const c of id) seen.add(c);
+  }
+  assert.equal(seen.size, 36);
+  assert.equal(randomChars(0), '');
+});
+
+test('randomHex gives two lowercase hex digits a byte', () => {
+  assert.match(randomHex(16), /^[0-9a-f]{32}$/);
+  assert.notEqual(randomHex(16), randomHex(16));
 });

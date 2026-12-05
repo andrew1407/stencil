@@ -15,14 +15,14 @@ class MainWindowGuiTest : public QObject {
     if (!QTest::qWaitForWindowExposed(&win)) return false;
     win.acts.chat->setChecked(true);
     if (!QTest::qWaitFor([&win] { return win.chatDock->isVisible(); }, 2000)) return false;
-    win.parts.dockChrome.dockChatTo(area);
+    win.parts.chatDockHost.dockChatTo(area);
     QTest::qWait(400);
     const QPoint mid = win.mapToGlobal(QPoint(win.width() / 2, win.height() / 2));
     QCursor::setPos(mid);
     if (QCursor::pos() != mid) return false;
-    win.parts.view.toggleFullscreenKind(/*inWindow=*/true);
+    win.parts.fullscreen.toggleFullscreenKind(/*inWindow=*/true);
     QTest::qWait(300);
-    return win.fs.active;
+    return win.parts.fullscreen.state.active;
   }
 
  private slots:
@@ -36,12 +36,12 @@ class MainWindowGuiTest : public QObject {
     win.resize(1200, 800);
     win.show();
     QVERIFY(QTest::qWaitForWindowExposed(&win));
-    win.parts.view.toggleFullscreenKind(true);
-    QTRY_VERIFY(win.fs.active);
-    const auto at = [&win](QPoint p) { win.fs.pointer = win.mapToGlobal(p); win.parts.view.fsHoverTick(); };
+    win.parts.fullscreen.toggleFullscreenKind(true);
+    QTRY_VERIFY(win.parts.fullscreen.state.active);
+    const auto at = [&win](QPoint p) { win.parts.fullscreen.state.pointer = win.mapToGlobal(p); win.parts.fullscreen.fsHoverTick(); };
     const QPoint mid(win.width() / 2, win.height() / 2);
     for (const QPoint band : {QPoint(win.width() / 2, 3), QPoint(win.width() - 3, win.height() / 2)}) {
-      const auto up = [&win, band] { return band.y() == 3 ? win.fs.barsShown : win.fs.panelShown; };
+      const auto up = [&win, band] { return band.y() == 3 ? win.parts.fullscreen.state.barsShown : win.parts.fullscreen.state.panelShown; };
       at(band);
       QVERIFY(up());
       QTest::qWait(700);
@@ -54,7 +54,7 @@ class MainWindowGuiTest : public QObject {
       at(mid);
       QTest::qWait(stencil::gui::foldOutMs(band.y() == 3) + 100);
     }
-    win.fs.pointer.reset();
+    win.parts.fullscreen.state.pointer.reset();
     qputenv("STENCIL_NO_ANIM", noAnim);
   }
 
@@ -71,15 +71,15 @@ class MainWindowGuiTest : public QObject {
     QTest::qWait(300);
     const QPoint rest = at();
     const int foot = win.chatDock->mapTo(&win, QPoint(0, win.chatDock->height())).y();
-    win.fs.pointer = win.mapToGlobal(QPoint(win.width() / 2, foot + 4));
-    win.parts.view.fsHoverTick();
-    QTRY_VERIFY(win.fs.barsShown);
+    win.parts.fullscreen.state.pointer = win.mapToGlobal(QPoint(win.width() / 2, foot + 4));
+    win.parts.fullscreen.fsHoverTick();
+    QTRY_VERIFY(win.parts.fullscreen.state.barsShown);
     QTest::qWait(300);
     QVERIFY2((at() - rest).manhattanLength() <= 2, qPrintable(QStringLiteral("the picture moved from %1,%2 to %3,%4")
                                                                 .arg(rest.x()).arg(rest.y()).arg(at().x()).arg(at().y())));
-    win.fs.pointer.reset();
+    win.parts.fullscreen.state.pointer.reset();
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.fullscreenReveals.gui.moc"

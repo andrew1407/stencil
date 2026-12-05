@@ -29,7 +29,7 @@ namespace stencil::gui {
 
   inline ToastDress toastDress(bool special, bool error, const QColor& normalBg, const QColor& errorBg) {
     const support::LogoStageConfig& stage = support::logoStageConfig();
-    const support::SkinBevel bevel = support::isWebcore() ? support::skinBevel() : support::SkinBevel{};
+    const support::SkinBevel bevel = support::skinTraits().hasBevelChrome ? support::skinBevel() : support::SkinBevel{};
     ToastDress d;
     d.skinned = bevel.hilight.isValid();
     // Gold under the skin too: the browser sets a show's notice inline, over the face rule.
@@ -43,12 +43,12 @@ namespace stencil::gui {
       d.ink = pal->textMain;
       d.border = pal->borderMain;
     }
-    if (support::isVice() && !special) {   // browser css/vice/windows.css: the game's help box, a sheer black band
+    if (support::skinTraits().hasBandToast && !special) {   // browser css/vice/windows.css: the game's help box, a sheer black band
       d.bg = support::VC_TIP_BAND;
       d.ink = QColor(0xd8, 0xd8, 0xdc);
     }
     // windows.css .notify-toast: the panel's night and its ink, whatever the kind; a show's notice keeps its gold.
-    if (const auto pal = special || !support::isRetrowave() ? std::nullopt : support::skinLook().palette(support::skinDark())) {
+    if (const auto pal = special || !support::skinTraits().hasNeonTiles ? std::nullopt : support::skinLook().palette(support::skinDark())) {
       d.bg = pal->neonPanel;
       d.ink = pal->textMain;
       d.border = pal->neon;
@@ -75,7 +75,7 @@ namespace stencil::gui {
                                   : d.bg.name(),
                d.ink.name())
           .arg(special ? 5 : 6)
-          .arg(support::isVice() ? 0 : 6);
+          .arg(support::skinTraits().toastRadiusPx);
     const support::SkinBevel bevel = support::skinBevel();
     return QString("QLabel#toast { background: %1; color: %2; border-radius: 0; "
                    "padding: %3px 10px 6px 6px; "

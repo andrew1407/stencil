@@ -53,15 +53,16 @@ forbids `Telegram.Bot`, `System.Net.Http`, `System.Diagnostics.Process` and
 | `Domain/Serialization/`, `Domain/Exceptions/` | `StencilJson`, `JsonRead`; the CLI and server exceptions | every typed (de)serialization runs under `StencilJson.Options` (or `Indented`); a DOM read (`JsonDocument`, `JsonNode`) parses on its own |
 | `Application/Editing/` | `EditingService`, project files, video frames, and `RemoteImageUrl`, the fetch guard over `AddressRanges` (the embedded `net/blockedRanges.json`) | every render replays the state through `IStencilCli` |
 | `Application/Servers/` | `ServerService`, the project layout mapper and writer, invite links | version-guarded writes |
-| `Application/Llm/` (+ `Plan/`) | the prompt and script turns; `Plan/` maps core's verdict onto typed actions | no validator: the mapper only types core's verdict; the embedded `opRegistry.json` feeds the prompt and the skew fingerprint |
+| `Application/Llm/` (+ `Plan/`, `Prompt/`) | the prompt and script turns; `Plan/` maps core's verdict onto typed actions; `Prompt/` holds the parts `PromptService` owns — the history, the turn builder, the plan executor and the action groups its handlers run on | no validator: the mapper only types core's verdict; the embedded `opRegistry.json` feeds the prompt and the skew fingerprint |
 | `Infrastructure/Cli/`, `Infrastructure/Processes/` | `ProcessStencilCli`, its argv builder and outcome parser, the CLI locator, `ChildEnvironment` | a child inherits only `ChildEnvironment`'s allowlist; output read up to a cap |
-| `Infrastructure/Server/` | `HttpStencilServerClient`, its factory, `UrlNormalizer` | REST only; every non-2xx is a `ServerException`, redirects never followed |
+| `Infrastructure/Server/` | `HttpStencilServerClient`, its factory (one `HttpClient` per TLS choice), `UrlNormalizer` | REST only; every non-2xx is a `ServerException`, redirects never followed |
 | `Infrastructure/Net/` | `GuardedConnect`, `CappedBody` | the dial-time half of the fetch guard, shared by `LayoutFetcher` and the server clients |
 | `Infrastructure/Llm/` | `HttpLlmClient` + one `IProviderMapping` per wire shape | the platform's `HttpClient`; endpoint from configuration only |
 | `Infrastructure/Sessions/`, `Infrastructure/Workspace/` | the in-memory and Redis session stores; `UserWorkspace` | bytes live in the workspace, never in a session |
-| `Infrastructure/Configuration/`, `Links/`, `Media/` | `BotOptions`; deep and desktop links, `LayoutFetcher`; the ffmpeg downscaler | operator environment in, never chat text |
+| `Infrastructure/Configuration/`, `Links/`, `Media/` | `BotOptions`; deep and desktop links, `LayoutFetcher`; the ffmpeg downscaler (local files and still-image demuxers only) | operator environment in, never chat text |
 | `src/Stencil.TelegramBot.Bot/` | `Program` + `BotComposition` (the DI root), `UpdatePump`, `UpdateIntake` | `Program` registers nothing else; it builds the `UpdatePump` and the `UpdateIntake` in front of it itself, outside DI, and loads the dotenv files beside the app (`AppContext.BaseDirectory`), in the CWD, then in `bot/` of the CWD and its parents, real environment variables winning |
 | `Bot/Telegram/` (+ `Commands/`, `Intake/`, `Messaging/`, `Access/`, `Sync/`) | the routers, then a folder per step of an update's path | the only code that sees Telegram types |
+| `Bot/Telegram/Commands/` | `CommandHandlers`, the verb table, and one folder per command family (`Assistant/`, `Projects/`, `Draw/`, `Edits/`, `Script/`, `Sources/`, …), each an owned object built with only the dependencies it uses; `Results/ResultSender` sends every rendered result | a feature object never calls another's commands; what two share is an owned object handed to both |
 | `Bot/Telegram/Api/` | `TelegramBotClient`, the Bot API over the platform's `HttpClient`; one request class per method, the `BotApi` call-site helpers, the update and file types, `UpdatePoller` | every call is a request object through `ITelegramBotClient.SendRequest`; the token lives only in the request URI; a reply is read up to `MAX_REPLY_BYTES`, under the one `Timeout` that covers the call and its whole body |
 | `Bot/Assets/` | `botCommands.json`, `botStrings.json` | `<EmbeddedResource>`s; the dispatch table, the `/` menu and every reply |
 | `tests/` | xUnit, offline: `Doubles/` (mocks and `planChecks.json`, core's recorded verdicts), `Goldens/`, the shared `TempDirs` scratch fixture and `TestHandlers` (the handler graph, a button `Tap`) | no token, server, CLI or Redis unless `BOT_TEST_CLI` names a built CLI |
@@ -98,7 +99,7 @@ classDiagram
 | `PlanCheck` | Core's verdict on one reply, kept raw, plus the CLI's registry fingerprint | returned by `IStencilCli.PlanCheckAsync` | mapped into an `OpPlan`; fingerprint checked by `OpRegistryAsset.Matches` |
 | `OpPlan` | A validated model reply: text, actions, `OpVariant`s, an optional `AskCard` | mapped by `OpPlanParser` from core's verdict; one turn | `PlanAction`; canonical is `common/config/llm/opRegistry.json` |
 | `PlanAction` | The op-plan action union, one record per `Op` | inside an `OpPlan` | dispatched through `OpRegistry.HandlerFor` |
-| `ScriptPlan` | One `.stc` as the CLI lowered it: diagnostics and, without an error, one `ScriptBlock` per `@source` | parsed from the `--script-plan` envelope; one `/script` run | the envelope is `cli/CONTRACT.md` §4.3 |
+| `ScriptPlan` | One `.stc` as the CLI lowered it: diagnostics, the CLI's registry fingerprint and, without an error, one `ScriptBlock` per `@source` | parsed from the `--script-plan` envelope; one `/script` run | the envelope is `cli/CONTRACT.md` §4.3; fingerprint checked by `OpRegistryAsset.Matches` |
 | `ScriptBlock` | One block's source, its kind and core's verdict on each chunk | inside a `ScriptPlan` | each check mapped by `OpPlanParser.MapScriptChunk` |
 | `LlmChatRequest` | The system prompt, the replayed history, the server URL/token and the picked `LlmOptions` | built by `PromptService.BuildTurn`; one per model round | mapped by an `IProviderMapping`; persisted as a `ChatDocument` |
 
@@ -108,12 +109,12 @@ classDiagram
 |---|---|---|
 | Ports & Adapters | `Domain/Abstractions/*` ← `Infrastructure/*` | the rings themselves; the tests swap every port for a `Doubles/Mock*` |
 | Adapter | `CliArgvBuilder`, `CliOutcomeParser`, `ProcessStencilCli`; `OpPlanParser.Map` | a typed `EditRequest` to the CLI's documented flags and back |
-| Command | `HistoryStack<EditState>` via `EditSessions.WithHistory`; the `OpHandler` on each `OpDescriptor` | undo restores a whole `EditState`; each op-plan action is one executable entry |
+| Command | `HistoryStack<EditState>` via `EditSessions.WithHistory`; the `OpHandler` on each `OpDescriptor`, run on `PlanActions` | undo restores a whole `EditState`; each op-plan action is one executable entry |
 | Strategy | `HttpLlmClient` → `IProviderMapping` | one wire shape per provider, selected by table lookup |
 | Chain of Responsibility | `MessageRouter.chain`; the fetch guard `RemoteImageUrl.ValidateAsync` → `LayoutFetcher` → the CLI's scheme guard | each link claims or declines; link order is the precedence |
 | Actor | `UpdatePump` lanes keyed by `UpdateRouter.LaneOf` | a user's updates run one at a time in arrival order; a waiting lane holds no worker; an overfull lane drops the update |
 | Repository | `ISessionStore` → in-memory or Redis | chosen in `AddStencilInfrastructure` |
-| Mediator | `CommandHandlers`; `UpdateRouter` over the gates and routers | the services never talk to each other or to the chat |
+| Mediator | `CommandHandlers` over its owned feature objects (`PromptCommands`, `ProjectCommands`, `DrawCommands`, `ScriptCommands`, `SourceCommands`, …); `PromptService` over its history, turn builder and plan executor; `UpdateRouter` over the gates and routers | the services never talk to each other or to the chat |
 | Table-driven dispatch | `CommandHandlers._routes` keyed by `BotCommands.Canonical`; `OpRegistry.Ops` → `HandlerFor` | the prompt is assembled from the same entries the executor dispatches on |
 | Hosted loop | `SyncWatcher`, `WorkspaceJanitor` | `BackgroundService`s; SIGTERM cancels and awaits both |
 | Fixture walker, Golden pin | `*FixtureWalkerTests`, `SharedOutcomeFixturesTests`; `TextGoldenTests`; `MockStencilCli` replaying `planChecks.json` | the shared corpora; byte-exact user-facing text; core's verdicts recorded once |
@@ -142,15 +143,18 @@ classDiagram
   replays the history plus the contour edge map, and `ILlmClient` posts through an
   `IProviderMapping`. `OpPlanParser` hands the reply to `IStencilCli.PlanCheckAsync` — core
   extracts, validates and normalizes it under the bot's surface — and maps the verdict onto
-  `PlanAction`s in core's words. `executeAsync` pre-flights the whole plan (forbidden ops, the
-  `openUrl` user-echo guard), then applies each action through `OpRegistry.HandlerFor` onto the
-  `EditingService` methods the slash commands use, `PlanFrameMapper` re-mapping coordinates. An
+  `PlanAction`s in core's words. `PlanExecutor` pre-flights the whole plan (forbidden ops, the
+  `openUrl` user-echo guard), then applies each action through `OpRegistry.HandlerFor` onto
+  `PlanActions`' groups, which fold onto the `EditingService` methods the slash commands use, `PlanFrameMapper` re-mapping coordinates. An
   `AskCard` becomes an inline keyboard.
 - **A script turn.** `/script <text>` or an uploaded `.stc` is written to a temp file in the
   workspace and lowered by `--script-plan` with `--plan-surface bot`, so every chunk arrives
   judged; the planner treats it as a chat user's script (no local `@layout`, no loopback
-  fetches). An error diagnostic ends it — nothing runs. Otherwise each chunk takes the model
-  plan's mapper, pre-flight and executor. A local path, directory or glob block is refused.
+  fetches). An envelope whose `registry` pair is not the bot's own, or that names none, is refused
+  whole, as a skewed `--plan-check` is. An error diagnostic ends it — nothing runs. Otherwise each chunk takes the model
+  plan's mapper, pre-flight and executor. A local path, directory or glob block is refused. A
+  session with no image is asked for one first unless a statement — split at a newline or a `;`
+  outside strings and comments, as the `.stc` contract does — opens a `@source` block.
 - **Save and sync.** `/save` renders, merges `EditState` into the active project's layout JSON
   and updates it guarded by `ActiveProjectVersion`. A 409 re-reads the project and hands its
   lines, the session's and the previous pass's peer lines (`seen`) to `IStencilCli.MergeLinesAsync`
@@ -179,7 +183,7 @@ classDiagram
   unbounded cursor, or pages past the reply cap together, fail a listing, never truncate it. The
   `stencil-server` LLM provider dials a server the user connected through the same guard; only
   the operator's own `STENCIL_LLM_SERVER_URL` uses the unguarded client.
-- **A fetch.** `/url` → `RemoteImageUrl.ValidateAsync` (http(s) only; every resolved address
+- **A fetch.** `/url` → `RemoteImageUrl.ValidateAsync` (http(s) only, no percent-escaped host; every resolved address
   passes `IsBlockedAddress`, the table's `fetch` policy), then the CLI fetches. `/layout <url>`
   goes through `LayoutFetcher` with the same predicate; `/sourcesite` scrapes through the CLI into
   a per-user scratch directory.
@@ -187,7 +191,9 @@ classDiagram
   `WorkspaceJanitor` prunes files no session references. The bounded LLM history stays in `PromptService`; with `SaveChats` it is
   mirrored as a `ChatDocument` into the active project's chat file.
 - **Composition.** `BotComposition.AddStencilBot` registers every ring and the hosted loops;
-  once started, `OpPlanParser.RegistrySkewAsync` logs a CLI built from another registry.
+  once started, `OpPlanParser.RegistrySkewAsync` logs a CLI built from another registry, and
+  `OpPlanParser.ParseAsync` refuses every verdict such a CLI gives and `OpPlanParser.CheckScriptRegistry`
+  every script it lowers, as mcp does.
 
 ## Concurrency
 
@@ -218,7 +224,8 @@ and every semaphore below hold for one process only, whichever session store is 
    run with `NO_COLOR=1` and `STENCIL_FETCH_STRICT=1` (the CLI keeps `RemoteImageUrl`'s loopback
    refusal), its stderr parsed. `--confine-output` refuses an absolute path, so the
    child is spawned *in* the output's folder with only the leaf name, and the relative paths it
-   prints are re-rooted on the way back. `--script-plan`, `--plan-check` and
+   prints are re-rooted on the way back and kept only when they resolve inside the run's own
+  output directory through no link, since a scraped page can make it print a forged `wrote` line. `--script-plan`, `--plan-check` and
    `--merge-lines` carry no `--confine-output`: they write nothing and print their envelope on stdout.
 2. **Core judges every plan.** The bot validates none itself: a model reply goes through
    `--plan-check`, a script chunk arrives judged, and the mapper only types core's normalized
@@ -249,8 +256,7 @@ and every semaphore below hold for one process only, whichever session store is 
     restores `--locked-mode`; no globally installed tooling.
 11. **Background loops are hosted services** so SIGTERM cancels *and awaits* them.
 12. **A namespace is its folder**, except a partial class split into feature subfolders
-    (`Commands/Assistant/`, `Llm/Prompt/`, `Editing/CropSpec/`): every part keeps the class's
-    namespace.
+    (`Editing/CropSpec/`): every part keeps the class's namespace.
 
 ## Tests
 
@@ -270,7 +276,7 @@ registry. A save's merge runs offline on `MockStencilCli`'s `mergeLines` in mini
 
 The fixture walkers replay the shared corpora under `common/fixtures/` through the real parsers,
 measured divergences pinned in `FixtureOverrides.json`; `SharedOutcomeFixturesTests` replays
-`common/fixtures/cli/outcome.json`. The script suites run a canned `--script-plan` envelope
+`common/fixtures/cli/outcome.json`, and `ServerCorpusTests` holds the REST client to the server wire corpus `common/fixtures/server/`. The script suites run a canned `--script-plan` envelope
 through the real `ScriptService`, proving a lowered plan takes the op-plan route.
 `TextGoldenTests` pins every reply, keyboard label, callback token and menu entry byte-exact;
 `LayerBoundaryTests` pins the ring order and `CompositionRootTests` resolves the whole DI graph.

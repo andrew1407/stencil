@@ -4,6 +4,7 @@
 #include <QJsonDocument>
 #include <QRegularExpression>
 #include <QStringList>
+#include <cctype>
 #include <cmath>
 
 namespace stencil::gui::launchUri {
@@ -13,11 +14,17 @@ namespace stencil::gui::launchUri {
 
     struct Pair { QString key, value; };
 
-    // application/x-www-form-urlencoded: `+` is a space, then percent escapes decode.
+    // application/x-www-form-urlencoded: `+` is a space, then a `%` and two hex digits decode;
+    // any other `%` stays literal.
     QString formDecode(const QString& raw) {
-      QByteArray bytes = raw.toUtf8();
-      bytes.replace('+', ' ');
-      return QUrl::fromPercentEncoding(bytes);
+      const QByteArray in = raw.toUtf8();
+      QByteArray out;
+      for (qsizetype i = 0; i < in.size(); ++i) {
+        const bool escape = in[i] == '%' && i + 2 < in.size() && std::isxdigit(uchar(in[i + 1])) && std::isxdigit(uchar(in[i + 2]));
+        if (escape) { out += char(QByteArray(in.constData() + i + 1, 2).toInt(nullptr, 16)); i += 2; }
+        else out += in[i] == '+' ? ' ' : in[i];
+      }
+      return QString::fromUtf8(out);
     }
     // `mainColor`, `main_color` and `main-color` are one key.
     QString kebab(const QString& k) {
@@ -49,13 +56,11 @@ namespace stencil::gui::launchUri {
       const QString t = v->trimmed();
       return t.isEmpty() ? std::nullopt : std::optional<QString>(t);
     }
-    // JS `Number(v)`: a finite number, else `fallback`.
+    // JS `Number(v)` of a present, non-empty value: a finite number, else `fallback`.
     std::optional<double> numberOr(const std::optional<QString>& v, std::optional<double> fallback) {
-      const auto t = text(v);
-      if (!t) return fallback;
-      bool ok = false;
-      const double n = t->toDouble(&ok);
-      return ok && std::isfinite(n) ? std::optional<double>(n) : fallback;
+      if (!v || v->isEmpty()) return fallback;
+      const double n = jsNumber(*v);
+      return std::isfinite(n) ? std::optional<double>(n) : fallback;
     }
     std::optional<double> sizeOr(const std::optional<QString>& v) {
       const auto n = numberOr(v, std::nullopt);

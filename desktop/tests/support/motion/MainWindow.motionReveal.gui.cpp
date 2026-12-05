@@ -82,17 +82,17 @@ class MainWindowGuiTest : public QObject {
     QWidget* b2 = win.buttonForAction(second);
     QVERIFY2(b1 && b2 && b1 != b2, "expected a distinct toolbar button per action");
     first->trigger();
-    QCOMPARE(win.pop.dialogAnchor.data(), b1);
+    QCOMPARE(win.parts.popover.state.dialogAnchor.data(), b1);
     second->trigger();
-    QCOMPARE(win.pop.dialogAnchor.data(), b2);
+    QCOMPARE(win.parts.popover.state.dialogAnchor.data(), b2);
     // An action with no toolbar icon of its own clears the anchor instead of inheriting the last icon —
     // the "it flew out of the wrong button" case. It has no slot either, so nothing opens.
     auto* iconless = new QAction("Menu-only command", &win);
     win.addAction(iconless);
     win.parts.actionsBuilder.bindRevealAnchors();     // idempotent — binds whatever is not bound yet
-    win.pop.dialogAnchor = b2;
+    win.parts.popover.state.dialogAnchor = b2;
     iconless->trigger();
-    QVERIFY2(!win.pop.dialogAnchor, "an icon-less action left the previous icon as the origin");
+    QVERIFY2(!win.parts.popover.state.dialogAnchor, "an icon-less action left the previous icon as the origin");
   }
 
   // End-to-end: open a dialog the way a user does and read where its flight STARTS — an icon-backed
@@ -211,5 +211,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.motionReveal.gui.moc"

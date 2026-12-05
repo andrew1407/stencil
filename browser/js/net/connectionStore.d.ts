@@ -1,5 +1,4 @@
-// Persisted server connections + the auto-connect and sync-to-server preferences, in
-// localStorage. Every access is guarded so importing this leaf in Node stays inert.
+// Persisted server connections + the auto-connect preference, in localStorage. Every access is guarded so importing this leaf in Node stays inert.
 
 /** One saved server: the ORIGINAL credential, its kind, and whether the server refused it. */
 export interface SavedServer {
@@ -18,6 +17,3 @@ export declare const mergeSaved: (live: readonly SavedServer[], saved: readonly 
 /** Defaults ON: restore the saved server set on open. */
 export declare const getAutoConnect: () => boolean;
 export declare const setAutoConnect: (on: boolean) => void;
-/** Defaults ON: edits to a fetched server project push live; OFF = edit-in-memory only. */
-export declare const getSyncToServer: () => boolean;
-export declare const setSyncToServer: (on: boolean) => void;

@@ -1,6 +1,6 @@
 // The rows' shared magnifier card: debounced, token-guarded against a slow fetch, and
 // memoising thumbnail-sized sources so they never flash an empty card twice. It comes and goes
-// as a tip does, in whatever motion mode is on, and Alt held doubles it (browser projectThumbZoom.js).
+// as a tip does, in whatever motion mode is on, and Alt held doubles it (browser popup/magnifier.js).
 import {
   surfaceOut, settleSurface, centerOf, motionMode, tipIn, tipFallbackOut,
   TIP_DUST_IN_MS, TIP_DUST_OUT_MS, TIP_SHRINK_MS,

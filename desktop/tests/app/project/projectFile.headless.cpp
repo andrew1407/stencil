@@ -5,6 +5,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <cstdio>
+#include <utility>
 
 using namespace stencil;
 using namespace stencil::gui;
@@ -134,6 +135,16 @@ int main(int argc, char** argv) {
     const Project back = fileStore::projectFromJson(fileStore::projectToJson(pr));
     check(fileStore::parseChatDoc(back.chat).size() == 1,
           "project-record chat round-trips through projects.json");
+  }
+
+  // The embedded image's media type is mediaTypes.json `projectImage`, the cli's, the bot's and pystencil's.
+  for (const auto& [ext, mime] : {std::pair{"JPG", "image/jpeg"}, {"webp", "image/webp"}, {"tga", "image/x-tga"},
+                                  {"tiff", "application/octet-stream"}}) {
+    fileStore::ProjectFileData pf;
+    pf.imageBytes = QByteArray("\x01", 1);
+    pf.imageExt = QString::fromLatin1(ext);
+    check(fileStore::buildProjectFile(pf).contains(QByteArray("data:") + mime + ";base64,"),
+          qPrintable(QStringLiteral("a .%1 image embeds as %2").arg(ext, mime)));
   }
 
   std::printf("%s: %d failure(s)\n", failures ? "FAIL" : "OK", failures);

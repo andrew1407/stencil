@@ -49,15 +49,24 @@ namespace stencil::gui {
   // A chain of handlers in THIS order: void ones observe, an optional-returning one that answers ends the chain.
   // tests/app/setup/MainWindow.composition.gui.cpp pins the verdicts.
   bool MainWindow::eventFilter(QObject* obj, QEvent* event) {
+    switch (event->type()) {   // the app-wide hot ones no stage reads: the chain is skipped
+      case QEvent::Paint: case QEvent::UpdateRequest: case QEvent::UpdateLater: case QEvent::Timer:
+      case QEvent::MetaCall: case QEvent::LayoutRequest: case QEvent::Polish: case QEvent::PolishRequest:
+      case QEvent::ChildAdded: case QEvent::ChildRemoved: case QEvent::ChildPolished: case QEvent::DeferredDelete:
+      case QEvent::DynamicPropertyChange: case QEvent::StyleChange: case QEvent::ToolTipChange:
+        return QMainWindow::eventFilter(obj, event);
+      default:
+        break;
+    }
     parts.events.filterPointerChrome(obj, event);
     parts.events.filterDockChrome(obj, event);
     if (obj == this && event->type() == QEvent::WindowStateChange)
-      parts.view.followSystemFullscreen(static_cast<QWindowStateChangeEvent*>(event)->oldState(), windowState());
+      parts.fullscreen.followSystemFullscreen(static_cast<QWindowStateChangeEvent*>(event)->oldState(), windowState());
     if (const auto r = parts.events.filterKeyClaims(obj, event)) return *r;
-    if ((event->type() == QEvent::MouseButtonPress || event->type() == QEvent::KeyPress) && !pop.active)
+    if ((event->type() == QEvent::MouseButtonPress || event->type() == QEvent::KeyPress) && !parts.popover.isOpen())
       blurFieldOn(this, obj, event);
-    if (const auto r = parts.events.filterPopoverGestures(obj, event)) return *r;
-    if (const auto r = parts.events.filterPopoverButton(obj, event)) return *r;
+    if (const auto r = parts.popover.filterGestures(obj, event)) return *r;
+    if (const auto r = parts.popover.filterButton(obj, event)) return *r;
     if (const auto r = parts.events.filterZoomAndLogo(obj, event)) return *r;
     if (const auto r = parts.events.filterCanvasViewport(obj, event)) return *r;
     if (const auto r = parts.events.filterProjectNameBar(obj, event)) return *r;
@@ -77,7 +86,7 @@ namespace stencil::gui {
     const int key = event->key();
 
     // Escape leaves fullscreen (browser parity).
-    if (key == Qt::Key_Escape && fs.active) { parts.view.toggleFullscreen(); event->accept(); return; }
+    if (key == Qt::Key_Escape && parts.fullscreen.state.active) { parts.fullscreen.toggleFullscreen(); event->accept(); return; }
 
     // ~ pressed twice toggles drawing, beside Alt+A (browser drawDoublePress.js); a third press starts over.
     if (isTildeKey(event) && !(mods & (Qt::AltModifier | Qt::ControlModifier | Qt::MetaModifier))) {

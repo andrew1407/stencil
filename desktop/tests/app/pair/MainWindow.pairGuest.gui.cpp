@@ -2,7 +2,7 @@
 // the host's project, cannot replace its picture (anything loaded over it starts a local project) or remove it, and
 // sees the host by name in pickers and Projects rows; a guest's paste to the host starts a project
 // there, a move to local copies, and the host's paste replaces its shared picture in place.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowPair.gui.hpp"
 #include "ProjectsDialog.hpp"
 
 #include <QClipboard>
@@ -21,29 +21,16 @@ namespace pair = stencil::net::pair;
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
-  static bool waitFor(const std::function<bool()>& ready, int ms = 5000) {
-    QElapsedTimer t;
-    t.start();
-    while (!ready() && t.elapsed() < ms) QTest::qWait(20);
-    return ready();
-  }
-
   // `host` shares its open local project; `guest` joins it over a loopback link.
   static QString pairUp(MainWindow& host, MainWindow& guest) {
     PairFollow::writeOn(true);
     host.loadImageWithLayout(QImage::fromData(stencil::guitest::pngOf(Qt::white)), stencil::guitest::layoutOf({}));
     host.projectHost.createLocalProject(QStringLiteral("shared %1").arg(QDateTime::currentMSecsSinceEpoch()), false);
     const QString id = host.projectHost.activeProjectId;
-    bool hosted = false, joined = false;
-    host.pairing->host({}, [&hosted](bool ok, QString) { hosted = ok; });
-    if (!waitFor([&hosted] { return hosted; })) return QString();
-    const auto [hostEnd, guestEnd] = pair::loopbackPair(nullptr);
-    pair::PairHost::LinkOptions opts;
-    opts.access = [] { return QStringLiteral("edit"); };   // an editor guest, as an edit invite makes it
-    opts.secret = QStringLiteral("gui-secret");
-    host.pairing->addGuestLink(hostEnd, opts);
-    guest.pairing->join(guestEnd, opts.secret, [&joined](bool ok, QString) { joined = ok; });
-    return waitFor([&joined] { return joined; }) ? id : QString();
+    // an editor guest, as an edit invite makes it
+    if (!linkPair(*host.pairing, *guest.pairing, QStringLiteral("edit"), QStringLiteral("gui-secret")))
+      return QString();
+    return id;
   }
 
   // The row menu's labels, read while it is up, then closed.
@@ -225,5 +212,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairGuest.gui.moc"

@@ -1,13 +1,13 @@
 // The core's page-metric and point-geometry ops over the wasm ABI: page dimensions and the
 // format table, the pixel→page mapping, and the in-place rotate / flip / bounding-box centre.
-import { heapAlloc } from './coreMarshal.js';
+import { heapAlloc, withHeapStrings } from './coreMarshal.js';
 
 export const buildPageOps = (core, { F64, allocPoints }) => {
   const cPageFormats = core.cwrap('stencil_pageFormats', 'string', []);
-  // cwrap resolves the export once where ccall looked it up per call; a page name is a few
-  // bytes, so its 'string' marshal on the wasm stack is safe. pixelToPageRaw is parity-only.
-  const cPageDimsFn = core.cwrap('stencil_pageDimensions', null, ['string', 'number', 'number', 'number', 'number', 'number', 'number']);
-  const cPageDims   = (name, cw, ch, cuW, cuH, out) => cPageDimsFn(name, cw, ch, cuW, cuH, out, out + F64);
+  // A page name is peer data of any length, so it crosses on the heap. pixelToPageRaw is parity-only.
+  const cPageDimsFn = core.cwrap('stencil_pageDimensions', null, ['number', 'number', 'number', 'number', 'number', 'number', 'number']);
+  const cPageDims   = (name, cw, ch, cuW, cuH, out) =>
+    withHeapStrings(core, [name], (p) => cPageDimsFn(p, cw, ch, cuW, cuH, out, out + F64));
   const cPixelRaw   = (x, y, dW, dH, cw, ch, out) =>
     core.ccall('stencil_pixelToPageRaw', null, ['number', 'number', 'number', 'number', 'number', 'number', 'number', 'number'], [x, y, dW, dH, cw, ch, out, out + F64]);
   const cRotate     = core.cwrap('stencil_rotatePoints', null, ['number', 'number', 'number', 'number', 'number']);

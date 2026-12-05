@@ -36,7 +36,7 @@ int main(int argc, char** argv) {
   std::printf("a line against a window:\n");
   {
     MainWindow win(nullptr, /*restoreLast=*/false);
-    ConsoleHost host(win);
+    ConsoleHost host(win.consoleSeam());
     ConsoleContext window{host, false};
     ConsoleContext cli{host, true};
     ConsoleOutput got;

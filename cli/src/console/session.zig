@@ -30,7 +30,6 @@ pub const combineLinesJson = layoutJson.combineLinesJson;
 pub const innerArray = layoutJson.innerArray;
 pub const parseLayoutInto = layoutJson.parseLayoutInto;
 pub const jsonStr = layoutJson.jsonStr;
-pub const jsonInt = layoutJson.jsonInt;
 pub const jsonNum = layoutJson.jsonNum;
 
 pub const Session = struct {

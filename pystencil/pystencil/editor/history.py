@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from .._ffi.pagefit import DEFAULT_PAGE_ANCHOR, DEFAULT_PAGE_FIT
 from ..image import Image
-from ._snapshot import _MAX_STATES, _Snapshot, _evictions
+from ._snapshot import _Snapshot, _evictions
 
 
 class _HistoryApi:
@@ -18,13 +18,14 @@ class _HistoryApi:
 
   def _push(self, snapshot: _Snapshot) -> None:
     """The CLI's ``pushState``: truncate the redo tail, append, advance, then evict the oldest
-    EDITS (from index 1, never the pristine [0] nor the newest) past ``_MAX_STATES``, then while
-    the points kept pass core's cap (LIMITS.historyPointsMax)."""
+    EDITS (from index 1, never the pristine [0] nor the newest) past core's depth cap
+    (LIMITS.historyMax), then while the points kept pass its points cap (LIMITS.historyPointsMax)."""
     snapshot.points = sum(len(line.points) for line in snapshot.lines)
     self._history = self._history[: self._cursor + 1]
     self._history.append(snapshot)
     self._cursor = len(self._history) - 1
-    drop = _evictions(self._history, _MAX_STATES, self._get_core().history_caps()[1])
+    states, points = self._get_core().history_caps()
+    drop = _evictions(self._history, states, points)
     del self._history[1 : 1 + drop]
     self._cursor -= drop
     self._revision += 1

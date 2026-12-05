@@ -3,7 +3,7 @@
 // reason and its canvas is read-only — then an editor again, everything back; every other way in (a dropped
 // script, the console, the blank's colour, undo, the page and formulas) refusing with that reason; and the Pairing window's
 // Viewer / Editor select before a card's Cancel and before a guest's code, each telling its hook.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowPair.gui.hpp"
 #include "PairDialog.hpp"
 #include "consoleCommands.hpp"
 #include "../../../src/app/pair/PairController.hpp"
@@ -22,29 +22,16 @@ namespace pair = stencil::net::pair;
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
-  static bool waitFor(const std::function<bool()>& ready, int ms = 5000) {
-    QElapsedTimer t;
-    t.start();
-    while (!ready() && t.elapsed() < ms) QTest::qWait(20);
-    return ready();
-  }
-
   // `host` shares its open local project (a white picture, or a blank); `guest` joins it over a loopback link.
   static bool pairUp(MainWindow& host, MainWindow& guest, bool blank = false) {
     PairFollow::writeOn(true);
     if (blank) host.parts.sourceOpener.createBlankImage(QColor("#ffffff"), 200, 150);
     else host.loadImageWithLayout(QImage::fromData(stencil::guitest::pngOf(Qt::white)), stencil::guitest::layoutOf({}));
     if (!blank) host.projectHost.createLocalProject(QStringLiteral("access %1").arg(QDateTime::currentMSecsSinceEpoch()), false);
-    bool hosted = false, joined = false;
-    host.pairing->host({}, [&hosted](bool ok, QString) { hosted = ok; });
-    if (!waitFor([&hosted] { return hosted; })) return false;
-    const auto [hostEnd, guestEnd] = pair::loopbackPair(nullptr);
-    pair::PairHost::LinkOptions opts;
-    opts.access = [] { return QStringLiteral("edit"); };   // an editor guest, as an edit invite makes it
-    opts.secret = QStringLiteral("gui-secret");
-    host.pairing->addGuestLink(hostEnd, opts);
-    guest.pairing->join(guestEnd, opts.secret, [&joined](bool ok, QString) { joined = ok; });
-    return waitFor([&] { return joined && guest.canvas->hasImage(); });
+    // an editor guest, as an edit invite makes it
+    if (!linkPair(*host.pairing, *guest.pairing, QStringLiteral("edit"), QStringLiteral("gui-secret")))
+      return false;
+    return waitFor([&] { return guest.canvas->hasImage(); });
   }
 
   static bool saysViewOnly(MainWindow& w) {
@@ -212,5 +199,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairAccess.gui.moc"

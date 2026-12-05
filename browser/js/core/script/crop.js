@@ -1,7 +1,7 @@
 // Port of core/script/crop.cpp — the two `@crop` forms, keys and positional insets.
 import { whereOf } from './args.js';
 import { makeDiag } from './diagnostics.js';
-import { unquoteWord } from './types.js';
+import { asciiLower, unquoteWord } from './types.js';
 import {
   cursorOf, isMalformedNumber, isPunct, malformedNumberMessage, readLength, skipPunct,
 } from './values.js';
@@ -28,7 +28,7 @@ export const argsCrop = (st, state, op, diags) => {
     skipPunct(c, ',');
     if (c.i >= c.args.length) break;
     const t = c.args[c.i];
-    const slot = t.kind === 'ident' ? CROP_KEYS.indexOf(t.text.toLowerCase()) : -1;
+    const slot = t.kind === 'ident' ? CROP_KEYS.indexOf(asciiLower(t.text)) : -1;
 
     if (slot >= 0) {
       sawKey = true;
@@ -57,7 +57,7 @@ export const argsCrop = (st, state, op, diags) => {
       const tok = readLength(c, state.unit);
       if (tok === null) {
         diags.push(makeDiag('error', 'E_BAD_TOKEN', c.args[c.i] ?? t,
-          `'${t.text.toLowerCase()}' needs a length`));
+          `'${asciiLower(t.text)}' needs a length`));
         return false;
       }
       edges[slot] = tok;
@@ -68,7 +68,7 @@ export const argsCrop = (st, state, op, diags) => {
       positional.push(readLength(c, state.unit));
       continue;
     }
-    if (t.kind === 'ident' && t.text.toLowerCase() === 'album') {
+    if (t.kind === 'ident' && asciiLower(t.text) === 'album') {
       album = 1;
       c.i += 1;
       continue;

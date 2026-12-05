@@ -11,5 +11,3 @@ export declare const fromBase64Url: (s: string) => Uint8Array | null;
 export declare const newSecret: () => string;
 export declare const encodeCode: (kind: CodeKind, payload: OfferPayload | AnswerPayload) => Promise<string>;
 export declare const decodeCode: (kind: CodeKind, text: string) => Promise<OfferPayload | AnswerPayload>;
-/** '' when the text carries neither prefix. */
-export declare const codeKind: (text: string) => CodeKind | '';

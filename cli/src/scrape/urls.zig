@@ -58,12 +58,12 @@ fn schemeOf(url: []const u8) ?[]const u8 {
     return url[0..c];
 }
 
-/// `scheme://host[:port]` of an absolute URL (no trailing path).
-fn originOf(url: []const u8) []const u8 {
-    const s = std.mem.indexOf(u8, url, "://") orelse return url;
-    const after = s + 3;
-    const slash = std.mem.indexOfScalarPos(u8, url, after, '/') orelse url.len;
-    return url[0..slash];
+/// `scheme://host[:port]` of an absolute URL, its authority ending at `/`, `?` or `#`; the whole
+/// string when it has no "://".
+pub fn originOf(url: []const u8) []const u8 {
+    const after = (std.mem.indexOf(u8, url, "://") orelse return url) + 3;
+    const end = std.mem.indexOfAnyPos(u8, url, after, "/?#") orelse url.len;
+    return url[0..end];
 }
 
 fn baseNoQuery(url: []const u8) []const u8 {

@@ -10,7 +10,7 @@ const css = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 const ANIMS = animationsCss();
 const MOTION = motionSrc();
 const THEME = themeCss();
-const OVERLAY = css('../../../src/lib/drop/overlay.js');
+const OVERLAY = css('../../../src/content/pageKit/modalStyle.js') + css('../../../src/content/pageKit/modal.js');
 
 // ── The CSS contract ────────────────────────────────────────────────────────
 test('a dusted surface waits behind its motes, and its old pop stays off for good', () => {
@@ -66,7 +66,7 @@ test('the tooltip keeps its mask grain as the fallback under the real motes', ()
 });
 
 test('the injected in-page modal carries the same grain inline (it can link nothing)', () => {
-  // MV3: overlay.js is serialized into the HOST page, so its motion has to be self-contained.
+  // MV3: the modal runs in the HOST page, so its motion has to be self-contained.
   assert.match(OVERLAY, /const grain = \(d\) => \{/);
   assert.match(OVERLAY, /120 - rate \* d/);
   assert.match(OVERLAY, /stop\(160\)\},\$\{stop\(140\)\},\$\{stop\(125\)\}/);

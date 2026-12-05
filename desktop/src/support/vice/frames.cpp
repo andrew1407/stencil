@@ -3,7 +3,7 @@
 #include "paint.hpp"
 #include "outerBar.hpp"
 #include "shadow.hpp"
-#include "../retrowave/ground.hpp"
+#include "../skin/widgetKind.hpp"
 #include "../drag/iconDrag.hpp"
 #include "../skin/tileRole.hpp"
 
@@ -35,15 +35,14 @@ namespace stencil::support {
     constexpr char SHEER[] = "vcSheer";   // set where the skin made a popup window translucent, to give it back
     constexpr char SHEER_BARE[] = "vcSheerBare";   // WA_NoSystemBackground as the window had it before
 
-    bool isWindowShell(const QWidget* w) { return rwNamed(w, {"modalShell"}); }
-    bool isPanel(const QWidget* w) { return w->inherits("stencil::gui::SelectionPanel"); }
-    bool isConsoleScreen(const QWidget* w) { return rwNamed(w, {"consoleBox"}); }
-    bool isChatWindow(const QWidget* w) { return rwNamed(w, {"llmChatDock"}); }
+    bool isWindowShell(const QWidget* w) { return isNamed(w, {"modalShell"}); }
+    bool isConsoleScreen(const QWidget* w) { return isNamed(w, {"consoleBox"}); }
+    bool isChatWindow(const QWidget* w) { return isNamed(w, {"llmChatDock"}); }
 
     // windows.css: a menu's slate (97%) and the help box (88%) let the window under them through.
     bool isSheerPopup(const QWidget* w) {
       return w->isWindow() && (qobject_cast<const QMenu*>(w) || w->inherits("QComboBoxPrivateContainer") ||
-                               w->inherits("QTipLabel") || rwNamed(w, {"stencilAppTooltip"}));
+                               w->inherits("QTipLabel") || isNamed(w, {"stencilAppTooltip"}));
     }
 
     // A hidden window's native surface is dropped so its next show takes the new format: before the attribute goes,
@@ -65,11 +64,11 @@ namespace stencil::support {
     }
 
     // The points and lines tables: their bar stands outside them (outerBar.cpp); other tables keep their own.
-    bool isCoordTable(const QWidget* w) { return qobject_cast<const QTableView*>(w) && rwNamed(w, {"pointsTable", "linesList"}); }
+    bool isCoordTable(const QWidget* w) { return qobject_cast<const QTableView*>(w) && isNamed(w, {"pointsTable", "linesList"}); }
 
     QMargins insetOf(const QWidget* w) {
-      return isWindowShell(w) ? WINDOW_INSET : rwNamed(w, {"selPanelTitle"}) ? PANEL_TITLE_INSET
-             : rwNamed(w, {"selPanelCard"}) ? PANEL_CARD_INSET : rwNamed(w, {"chatTitleBar"}) ? CHAT_TITLE_INSET : QMargins();
+      return isWindowShell(w) ? WINDOW_INSET : isNamed(w, {"selPanelTitle"}) ? PANEL_TITLE_INSET
+             : isNamed(w, {"selPanelCard"}) ? PANEL_CARD_INSET : isNamed(w, {"chatTitleBar"}) ? CHAT_TITLE_INSET : QMargins();
     }
 
     ViceTileState stateOf(const QWidget* w) {
@@ -78,7 +77,7 @@ namespace stencil::support {
       s.hover = w->underMouse() && !s.disabled;
       s.active = isTileChosen(w);
       s.primary = w->property("primaryCta").toBool() || w->property("successCta").toBool() ||
-                  (w->property("accentCta").toBool() && !w->property("dismissCta").toBool() && !rwNamed(w, {"chatConfigureCta"}));
+                  (w->property("accentCta").toBool() && !w->property("dismissCta").toBool() && !isNamed(w, {"chatConfigureCta"}));
       s.danger = isTileDanger(w);
       s.whole = w->property(DROP_TARGET_PROPERTY).toBool();
       return s;
@@ -88,9 +87,9 @@ namespace stencil::support {
   // The shared rule leaves a control with a sheet of its own, and the table's bin, to draw themselves; under vice the
   // draw face's pair (its sheet is padding alone) and the bin are tiles too (tiles.css .del-pt-btn).
   bool isViceTile(const QWidget* w) {
-    if (!w || rwNamed(w, {"modalClosePill"}) || w->property("kwChipX").toBool()) return false;   // tiles.css .kw-chip-x: a bare glyph
-    if (rwNamed(w, {"drawFaceBtn", "pointDelBtn"}) && qobject_cast<const QAbstractButton*>(w)) return true;
-    return rwKindOf(w) == RwKind::TILE;
+    if (!w || isNamed(w, {"modalClosePill"}) || w->property("kwChipX").toBool()) return false;   // tiles.css .kw-chip-x: a bare glyph
+    if (isNamed(w, {"drawFaceBtn", "pointDelBtn"}) && qobject_cast<const QAbstractButton*>(w)) return true;
+    return widgetKindOf(w) == WidgetKind::TILE;
   }
 
   bool isViceChosenUnchecked(const QWidget* w) {
@@ -157,7 +156,7 @@ namespace stencil::support {
         // A sheer window paints no sheet background: the help box's band is laid here (windows.css rgba(8,8,10,.88)).
         if (w->property(SHEER).toBool() && !qobject_cast<QMenu*>(w) && !w->inherits("QComboBoxPrivateContainer"))
           QPainter(w).fillRect(w->rect(), VC_TIP_BAND);
-        if (isGround(w) || isPanel(w) || isWindowShell(w) || isConsoleScreen(w) || isChatWindow(w)) return paintOver(w, pe);
+        if (isGround(w) || isPointsPanel(w) || isWindowShell(w) || isConsoleScreen(w) || isChatWindow(w)) return paintOver(w, pe);
         const ViceShadow kind = viceShadowOf(w);
         if (kind == ViceShadow::NONE) return false;
         inside.insert(w);
@@ -167,7 +166,7 @@ namespace stencil::support {
       }
       case QEvent::Enter: case QEvent::Leave: case QEvent::EnabledChange:
       case QEvent::MouseButtonPress: case QEvent::MouseButtonRelease:
-        if (isViceTile(w) || rwNamed(w, {"modalClosePill"})) w->update();
+        if (isViceTile(w) || isNamed(w, {"modalClosePill"})) w->update();
         return false;
       case QEvent::Show:
         insetWindow(w, true);
@@ -202,8 +201,8 @@ namespace stencil::support {
     if (isGround(w)) {
       const QRect box = wrapperBox(w);
       if (!box.isEmpty()) paintViceCard(p, viceCardPath(QRectF(box), /*dropsRight=*/true));
-    } else if (isPanel(w)) {
-      paintViceCard(p, viceCardPath(QRectF(rwFrameBox(w)), /*dropsRight=*/false));
+    } else if (isPointsPanel(w)) {
+      paintViceCard(p, viceCardPath(QRectF(frameBoxOf(w)), /*dropsRight=*/false));
     } else if (isConsoleScreen(w)) {   // windows.css: border 16px solid --vc-c64-ink, inside the 3px black edge
       QPainterPath ring;
       ring.addRect(QRectF(w->rect()).adjusted(3, 3, -3, -3));

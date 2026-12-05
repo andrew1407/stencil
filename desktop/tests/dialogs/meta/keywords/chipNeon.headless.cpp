@@ -4,6 +4,7 @@
 #include "chipNeon.hpp"
 #include "../../../../src/support/skinPrefs.hpp"
 #include "../../../../src/support/retrowave/tokens.hpp"
+#include "../../../../src/support/skin/skinAppliers.hpp"
 
 #include <QApplication>
 #include <QElapsedTimer>
@@ -57,8 +58,10 @@ namespace {
     setSkin(Skin::DEFAULT);
     check(chipNeonColor(accent) == accent, "the light is the accent");
     setSkin(Skin::RETROWAVE);
+    applyRetrowaveLook(true);   // as the app installs a skin: its prefs and its look
     setSkinDark(true);
     check(chipNeonColor(accent) == retrowaveTokens(accent, true).a, "…retrowave's tube (--rw-a) under its skin");
+    applyRetrowaveLook(false);
     setSkin(Skin::DEFAULT);
   }
 

@@ -38,7 +38,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(QTest::qWaitForWindowExposed(win.data()));
     QVERIFY(win->tools.logoBtn && win->tools.logoBtn->isVisible());
     QDialog dlg;
-    win->pop.anchor = win->tools.logoBtn;
+    win->parts.popover.state.anchor = win->tools.logoBtn;
     QTimer::singleShot(150, win.data(), [win] { win->close(); });
     const int result = win->execMaybePopover(dlg);
     QCOMPARE(result, int(QDialog::Rejected));
@@ -84,7 +84,7 @@ class MainWindowGuiTest : public QObject {
     spy.onClose = [&] { seen << notices->shown; };
     win->installEventFilter(&spy);
     win->parts.scriptHost.runScriptFromFile(path);
-    QVERIFY2(win->pop.loops.isEmpty() && win->pop.awaits.size() == 1,
+    QVERIFY2(win->parts.popover.state.loops.isEmpty() && win->parts.popover.state.awaits.size() == 1,
              "the script waits with no nested loop under it");
     QVERIFY2(!win->close(), "a close during the load waits for the script's answer");
     QVERIFY(!win.isNull());
@@ -120,7 +120,7 @@ class MainWindowGuiTest : public QObject {
     reply.text = QStringLiteral("{\"version\":1,\"reply\":\"Opening.\",\"actions\":[{\"op\":\"openUrl\","
                                 "\"url\":\"%1\"},{\"op\":\"filter\",\"mode\":\"bw\"}]}").arg(url);
     win->chatSession->onChatReply(reply);
-    QVERIFY2(win->chatSession->planRunning && win->pop.loops.isEmpty(),
+    QVERIFY2(win->chatSession->planRunning && win->parts.popover.state.loops.isEmpty(),
              "the plan waits with no nested loop under it");
     QVERIFY2(!win->close(), "a close during the await waits for the plan's answer");
     QVERIFY(!win.isNull());
@@ -136,11 +136,11 @@ class MainWindowGuiTest : public QObject {
   void closeOutsideLoopIsImmediate() {
     QPointer<MainWindow> win = openDeletingWindow();
     QVERIFY(QTest::qWaitForWindowExposed(win.data()));
-    QVERIFY(win->pop.loops.isEmpty() && win->pop.awaits.isEmpty());
+    QVERIFY(win->parts.popover.state.loops.isEmpty() && win->parts.popover.state.awaits.isEmpty());
     QVERIFY(win->close());
     QTRY_VERIFY(win.isNull());
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.closeInLoop.gui.moc"

@@ -1,4 +1,4 @@
-// MainWindow GUI e2e — switching Multiple windows while a window is open (PopoverGesturesSideBySide.cpp;
+// MainWindow GUI e2e — switching Multiple windows while a window is open (PopoverControllerSideBySide.cpp;
 // browser twin ui/modal/registry.js): the open window is re-shown under the new mode's modality and its
 // caller keeps waiting; switched off, the others close and the one kept blocks the app again under its
 // backdrop — only its own window when it plays video. Shared ground: MainWindow.gui.hpp.
@@ -13,7 +13,7 @@ class MainWindowGuiTest : public QObject {
     win.applySettings(s, /*persist=*/false);
   }
   static QDialog* openWindow(MainWindow& win) {
-    for (const QPointer<QDialog>& d : win.pop.windows)
+    for (const QPointer<QDialog>& d : win.parts.popover.state.windows)
       if (d && d->isVisible()) return d.data();
     return nullptr;
   }
@@ -44,7 +44,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(modalAtOpen, "one window at a time opens it application-modal");
     QVERIFY2(sideBySide && stillOpen, "switched on, the same window is re-shown non-modal and stays");
     QVERIFY2(modalAgain, "switched off, the window kept blocks the app again");
-    QVERIFY(win.pop.windows.isEmpty());
+    QVERIFY(win.parts.popover.state.windows.isEmpty());
   }
 
   void aVideoWindowBlocksOnlyItsOwnWindow() {
@@ -72,9 +72,9 @@ class MainWindowGuiTest : public QObject {
     win.parts.sourceOpener.openImage();
     QVERIFY2(ownAtOpen, "Open Image blocks only the window it opened over, its parent restored");
     QVERIFY2(ownAgain, "back to one window at a time, it still blocks only that window");
-    QVERIFY(win.pop.windows.isEmpty());
+    QVERIFY(win.parts.popover.state.windows.isEmpty());
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.windowMode.gui.moc"

@@ -38,19 +38,6 @@ func KnownProvider(p string) bool {
 	return false
 }
 
-// DefaultBaseURL is the per-provider endpoint used when LLM_BASE_URL is unset —
-// the same defaults table every client ships (contract §5).
-func DefaultBaseURL(provider string) string {
-	switch provider {
-	case ProviderOllama:
-		return "http://localhost:11434"
-	case ProviderOpenAI:
-		return "http://localhost:1234/v1"
-	default:
-		return "https://api.anthropic.com"
-	}
-}
-
 // NeedsKey reports whether a provider requires an API key to be usable. Local
 // servers (Ollama, LM Studio, llama.cpp) need none; Anthropic always does.
 func NeedsKey(provider string) bool {

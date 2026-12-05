@@ -1,5 +1,5 @@
-// The options page's connection list: the admin cue, the kind pills and the row chrome, read as
-// source text, plus the filter transition its wholesale rebuild plays.
+// The options page's connection list: the markup and stylesheet the rows lean on, plus the filter
+// transition its wholesale rebuild plays. The rows themselves: connectionsRows.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,28 +15,12 @@ const optionsHtml = () => ['options.html', 'options.css']
 // ── The options page wires the kind cue + filter ──
 test('options page: golden admin outline and the three-way kind filter', () => {
   const html = optionsHtml();
-  const js = readFileSync(new URL('../../src/options/connections.js', import.meta.url), 'utf8');
-  // Gold outline, the same #f5c518 cue a server-backed pin wears.
+  // Gold outline, the same #f5c518 cue a server-backed pin wears (the row: connectionsRows.test.js).
   assert.match(html, /\.pin-row\.conn-admin\s*\{[^}]*#f5c518/);
-  assert.match(js, /conn-admin/);
-  assert.match(js, /can mint session tokens/, 'the row explains what admin means');
   // Three .chk accent pills, one choice (radios), All checked by default.
   for (const v of ['all', 'admin', 'other'])
     assert.match(html, new RegExp(`<input type="radio" name="conn-kind" value="${v}"`));
   assert.match(html, /value="all" checked/);
-  assert.match(js, /filterConnections\(all, connKind\(\)\)/, 'the render filters the list');
-});
-
-// Just the connections module — the pins renderer beside it has its own buttons.
-const connectionsJs = () =>
-  readFileSync(new URL('../../src/options/connections.js', import.meta.url), 'utf8');
-
-test('options page: removing a connection uses the destructive trash glyph', () => {
-  const js = connectionsJs();
-  assert.match(js, /remove\.innerHTML = icon\('trash'/, 'a delete uses the trash icon, not an x');
-  assert.doesNotMatch(js, /remove\.innerHTML = icon\('x'/);
-  assert.match(js, /remove\.className = 'pin-btn danger'/, 'it keeps the danger colour');
-  assert.match(js, /setTip\(remove, 'Remove connection/);
 });
 
 test('options page: row action buttons read as enabled at rest, disabled only when disabled', () => {
@@ -52,13 +36,7 @@ test('options page: row action buttons read as enabled at rest, disabled only wh
   assert.match(html, /\.pin-btn:disabled \{[^}]*opacity:\.45[^}]*color:var\(--muted\)/);
 });
 
-test('options page: the admin badge sits at the RIGHT, beside the action buttons', () => {
-  const js = connectionsJs();
-  // A row child between .pin-info and .pin-actions — NOT inside .conn-name, where it
-  // would trail the host label and eat the ellipsis budget of a long one.
-  assert.match(js, /li\.append\(info, \.\.\.\(badge \? \[badge\] : \[\]\), actions\);/);
-  assert.doesNotMatch(js, /name\.append\(badge\)/);
-  assert.match(js, /setTip\(badge, 'Admin credential/, 'it keeps its explanation');
+test('options page: the admin badge stays gold and unwrapped beside a long host label', () => {
   const html = optionsHtml();
   // Still the gold cue, and it never shrinks or wraps as the host label grows.
   assert.match(html, /\.pin-badge-server \{[^}]*color:#f5c518/);
@@ -66,8 +44,7 @@ test('options page: the admin badge sits at the RIGHT, beside the action buttons
   assert.match(html, /\.conn-label \{[^}]*text-overflow:ellipsis/, 'the host still ellipsises');
 });
 
-test('options page: the connection row is a .pin-row sibling with its own padding', () => {
-  assert.match(connectionsJs(), /li\.className = 'pin-row conn-row'/);
+test('options page: the thumb-less connection row sets its own padding', () => {
   const html = optionsHtml();
   assert.match(html, /\.pin-row\.conn-row \{[^}]*padding:/, 'the thumb-less row sets its own padding');
   assert.match(html, /\.pin-row:hover \{[^}]*border-color:/, 'rows share one hover cue');

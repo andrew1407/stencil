@@ -60,7 +60,7 @@
         max-width: calc(100vw - 24px);
         max-height: 92vh;
     }
-    .shortcut-hint, .ctx-hotkey { display: none; }
+    .ctx-hotkey { display: none; }
     .info-key { flex: 0 0 110px; font-size: 11px; }
 }
 

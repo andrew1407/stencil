@@ -14,6 +14,8 @@ set(STENCIL_CONSOLE_SOURCES
   src/app/console/ConsoleHostFlows.cpp
   src/app/console/ConsoleHostPageFit.cpp
   src/app/console/ConsoleHostOpen.cpp
+  src/app/console/ConsoleHostAssistant.cpp
+  src/app/console/MainWindowConsole.cpp
   src/app/console/ConsoleHostLaunch.cpp)
 
 # CLI mode (app/cli): the banner maths and the skins are pure over the qrc tables and travel into
@@ -38,7 +40,8 @@ set(STENCIL_CLI_SOURCES
 set(STENCIL_GUI_SOURCES
   src/app/MainWindow.cpp
   src/app/setup/WindowAssemblySignals.cpp
-  src/app/events/popover/MainWindowExecPopover.cpp
+  src/app/events/popover/MainWindowPopover.cpp
+  src/app/events/popover/PopoverControllerExec.cpp
   src/app/events/popover/popoverFlight.cpp
   src/app/events/popover/popoverHalo.cpp
   src/app/actions/SettingsDialogs.cpp
@@ -65,6 +68,11 @@ set(STENCIL_GUI_SOURCES
   src/app/drag/toolbarDragsZoom.cpp
   src/app/actions/MenuBuilder.cpp
   src/app/actions/MenuBuilderSwitches.cpp
+  src/app/actions/MainWindowBuilders.cpp
+  src/app/context/MainWindowCanvasMenu.cpp
+  src/app/open/source/MainWindowSourceOpener.cpp
+  src/app/chrome/MainWindowDockChrome.cpp
+  src/app/view/MainWindowEditorView.cpp
   src/app/theme/MainWindowTheme.cpp
   src/app/theme/ThemePainter.cpp
   src/app/theme/ThemePainterIcons.cpp
@@ -86,7 +94,7 @@ set(STENCIL_GUI_SOURCES
   src/app/events/MainWindowEvents.cpp
   src/app/events/WindowEvents.cpp
   src/app/events/WindowEventsChrome.cpp
-  src/app/events/popover/WindowEventsPopover.cpp
+  src/app/events/popover/PopoverControllerFilter.cpp
   src/app/theme/ThemePainterAccent.cpp
   src/app/open/MainWindowBlank.cpp
   src/app/open/source/SourceOpenerBlank.cpp
@@ -97,9 +105,13 @@ set(STENCIL_GUI_SOURCES
   src/app/chat/ChatFullscreen.cpp
   src/app/chat/ChatFullscreenFlight.cpp
   src/app/chrome/DockChromePlace.cpp
-  src/app/chrome/DockChromeCompact.cpp
-  src/app/chrome/DockChromeShow.cpp
-  src/app/chrome/DockChromeMoveRoom.cpp
+  src/app/chat/dock/ChatDockHostCompact.cpp
+  src/app/chat/dock/ChatDockHostShow.cpp
+  src/app/chat/dock/ChatDockHostMoveRoom.cpp
+  src/app/chat/dock/ChatDockHostPlace.cpp
+  src/app/chat/dock/ChatDockHostPour.cpp
+  src/app/chat/dock/ChatDockHostDrop.cpp
+  src/app/chat/dock/MainWindowChatDockHost.cpp
   src/app/chrome/DockChromePour.cpp
   src/app/chrome/DockChrome.cpp
   src/app/context/CanvasContextMenu.cpp
@@ -111,9 +123,11 @@ set(STENCIL_GUI_SOURCES
   src/app/events/MainWindowDnd.cpp
   src/app/chrome/DockChromeDust.cpp
   src/app/chrome/DockChromeDrop.cpp
-  src/app/view/EditorViewFullscreen.cpp
-  src/app/view/EditorViewFullscreenZoom.cpp
-  src/app/view/FullscreenButton.cpp
+  src/app/view/fullscreen/FullscreenMode.cpp
+  src/app/view/fullscreen/FullscreenModeReveal.cpp
+  src/app/view/fullscreen/FullscreenModeZoom.cpp
+  src/app/view/fullscreen/FullscreenModeButton.cpp
+  src/app/view/fullscreen/MainWindowFullscreen.cpp
   src/app/meta/HoverTip.cpp
   src/app/meta/HoverTipLatch.cpp
   src/app/meta/MainWindowImageInfo.cpp
@@ -124,8 +138,9 @@ set(STENCIL_GUI_SOURCES
   src/app/project/flows/ProjectFlowsOpenIn.cpp
   ${STENCIL_CONSOLE_SOURCES}
   ${STENCIL_CLI_SOURCES}
-  src/app/events/popover/PopoverGestures.cpp
-  src/app/events/popover/PopoverGesturesSideBySide.cpp
+  src/app/events/popover/PopoverController.cpp
+  src/app/events/popover/PopoverControllerIcons.cpp
+  src/app/events/popover/PopoverControllerSideBySide.cpp
   src/app/project/ProjectHostClose.cpp
   src/app/project/flows/ProjectFlowsCrud.cpp
   src/app/project/flows/ProjectFlowsClose.cpp

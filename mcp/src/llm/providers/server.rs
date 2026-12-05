@@ -4,6 +4,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::{bearer, to_json, ChatError, ChatMessage, LlmConfig, ProviderMapping, Request};
+use crate::llm::Provider;
 use crate::llmtransport::{clip, SNIPPET_LEN};
 
 /// §6.3 request body: `protocol.LlmChatRequest` (`model` omitted when empty).
@@ -55,7 +56,7 @@ impl ProviderMapping for StencilServer {
             model: (!config.model.is_empty()).then_some(config.model.as_str()),
         };
         (
-            format!("{}/llm/chat", config.server_url),
+            format!("{}{}", config.server_url, Provider::StencilServer.chat_path()),
             bearer(&config.server_token),
             to_json(&body),
         )

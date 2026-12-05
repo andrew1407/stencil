@@ -95,11 +95,11 @@ func serve(ctx context.Context, srv *http.Server, tcpLn net.Listener, h *hub.Hub
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), drain)
 	defer cancel()
 	stop()            // cancel rootCtx so the expiry-sweep goroutine winds down
-	sweepWG.Wait()    // join it before run()'s deferred st.Close()/b.Close() fire
 	_ = tcpLn.Close() // stop accepting new TCP feeds; ServeListener now drains
 	// Notice, then cancel, every live connection so their handlers unwind: ctx-aware TCP Reads return
 	// and hijacked WebSocket feeds (which Shutdown cannot close) release, so Shutdown finishes.
 	h.CloseAll()
+	sweepWG.Wait() // join the sweeps before run()'s deferred st.Close()/b.Close() fire
 	err := srv.Shutdown(shutdownCtx)
 	h.Close()
 	return err

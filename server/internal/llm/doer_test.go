@@ -5,6 +5,8 @@ package llm
 import (
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -33,7 +35,20 @@ func (f *mockDoer) Do(req *http.Request) (*http.Response, error) {
 }
 
 func testClient(d Doer) *Client {
-	return &Client{provider: ProviderAnthropic, base: "https://api.example.test", key: "sk-secret-key", model: "claude-opus-5", maxTokens: 8192, http: d}
+	return &Client{provider: ProviderAnthropic, base: "https://api.example.test", key: "sk-secret-key", model: "claude-opus-5", maxTokens: 8192, wires: testWires, http: d}
 }
+
+// testWires is the table config embeds: its generated copy of common/config/llm/providers.json.
+var testWires = func() Wires {
+	raw, err := os.ReadFile(filepath.Join("..", "config", "assets", "providers.json"))
+	if err != nil {
+		panic("llm tests: run go generate ./... first: " + err.Error())
+	}
+	w, err := ParseWires(raw)
+	if err != nil {
+		panic(err)
+	}
+	return w
+}()
 
 const okResponse = `{"model":"claude-opus-5","stop_reason":"end_turn","content":[{"type":"text","text":"hello"}]}`

@@ -62,6 +62,24 @@ pub const Schema = struct {
     }
 };
 
+/// The registry's size and FNV-1a 64 as core reports them: `--plan-check`'s `registryBytes` and
+/// `registryFnv1a64`, `--script-plan`'s `registry`; an adapter refuses a CLI whose pair differs.
+pub const Fingerprint = struct { bytes: i64, fnv1a64: []const u8 };
+
+pub fn fingerprint(a: std.mem.Allocator) error{ OutOfMemory, SchemaRefused }!Fingerprint {
+    const schema = Schema.open("cli", null);
+    defer schema.close();
+    const doc = std.json.parseFromSliceLeaky(std.json.Value, a, schema.entries(), .{}) catch |e| switch (e) {
+        error.OutOfMemory => return error.OutOfMemory,
+        else => return error.SchemaRefused,
+    };
+    if (doc != .object) return error.SchemaRefused;
+    const bytes = doc.object.get("registryBytes") orelse return error.SchemaRefused;
+    const fnv = doc.object.get("registryFnv1a64") orelse return error.SchemaRefused;
+    if (bytes != .integer or fnv != .string) return error.SchemaRefused;
+    return .{ .bytes = bytes.integer, .fnv1a64 = try a.dupe(u8, fnv.string) };
+}
+
 const testing = std.testing;
 
 test "opplan bridge: every core surface loads, an unknown one is refused with a reason" {

@@ -3,7 +3,8 @@ import { connectModalInner } from './markup.js';
 import { createConnectList } from './list.js';
 import { wireConnectBatch } from './batch.js';
 import { wireConnectForm } from './form.js';
-import { getAutoConnect, setAutoConnect, getSyncToServer, setSyncToServer } from '../../net/connectionStore.js';
+import { getAutoConnect, setAutoConnect } from '../../net/connectionStore.js';
+import { getSyncToServer, setSyncToServer } from '../../core/remote/syncPref.js';
 import { canRefreshList } from '../../core/project/openGesture.js';
 import { subscribe, EVENTS } from '../../eventBus/appBus.js';
 
@@ -56,16 +57,13 @@ export class StencilConnectModal extends StencilElement {
     });
 
     // A refused saved session must be visible without opening this modal: the Servers
-    // button's tooltip says so, mirrored onto the fullscreen toolbar clone. No badge.
+    // button's tooltip says so. No badge.
     const syncExpiredBadge = () => {
-      const on = (mgr()?.expiredUrls?.length || 0) > 0;
-      for (const el of [$('connect-btn'), ...document.querySelectorAll('#fs-controls-panel #connect-btn')]) {
-        if (el) {
-          el.dataset.title = on
-            ? 'Servers — a saved session expired, reconnect to sign in again'
-            : 'Servers — connect to share & co-edit projects';
-        }
-      }
+      const el = $('connect-btn');
+      if (!el) return;
+      el.dataset.title = (mgr()?.expiredUrls?.length || 0) > 0
+        ? 'Servers — a saved session expired, reconnect to sign in again'
+        : 'Servers — connect to share & co-edit projects';
     };
 
     syncExpiredBadge();

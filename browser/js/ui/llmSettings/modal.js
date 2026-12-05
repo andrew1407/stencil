@@ -5,7 +5,7 @@ import { wireSessionKeyRows } from './keyRows.js';
 import { loadLlmSettings, saveLlmSettings, serverBearerToken, withProvider, settingsRows } from '../../llm/settings.js';
 import { listModels, probeProvider } from '../../llm/client.js';
 import { loadSavedServers } from '../../net/connectionStore.js';
-import { isPairAddress } from '../../net/urlRules.js';
+import { isPairAddress } from '../../core/connection/urlRules.js';
 import { visibleChatMoreBtn } from '../chat/view.js';
 import { publish, EVENTS } from '../../eventBus/appBus.js';
 

@@ -22,8 +22,8 @@ use execute::{attach, chat_once, execute_concurrently, prepare_outputs};
 use merge::{kept_or_error, merged_response};
 pub use response::{PromptPayload, PromptResult};
 
-/// The tool's whole body: `output_dir` placed inside the roots and the input anchored on
-/// them, then the flow below over the real plain-http transport.
+/// The tool's whole body: `output_dir` placed inside the roots and a local input admitted only
+/// from inside them, then the flow below over the real plain-http transport.
 pub async fn run(
     config: &Config,
     roots: &Roots,
@@ -35,7 +35,12 @@ pub async fn run(
             Err(message) => return Ok(err_result(message)),
         }
     }
-    params.input = params.input.as_deref().map(|input| roots.resolve(input));
+    if let Some(input) = params.input.as_deref() {
+        match roots.admit_read("input", input) {
+            Ok(full) => params.input = Some(full),
+            Err(message) => return Ok(err_result(message)),
+        }
+    }
     run_prompt(
         config,
         std::sync::Arc::new(PlainHttpTransport::new()),

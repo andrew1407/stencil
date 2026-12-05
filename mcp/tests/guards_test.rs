@@ -122,6 +122,19 @@ fn a_body_at_the_cap_is_still_accepted() {
     assert_eq!(body, "{}");
 }
 
+/// A server that answers and closes at once: on macOS the read timeout can no longer be set on that
+/// socket, and the reply already sent must still be read, every time.
+#[test]
+fn a_reply_from_a_server_that_already_closed_is_still_read() {
+    for round in 0..50 {
+        let base = canned_server("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\n{}");
+        let body = PlainHttpTransport::with_timeout(Duration::from_secs(5))
+            .post_json(&base, &[], "{}")
+            .unwrap_or_else(|e| panic!("round {round}: {e:?}"));
+        assert_eq!(body, "{}", "round {round}");
+    }
+}
+
 // ── Output-path confinement ──
 
 /// A run whose output escapes its sandbox root never reaches the CLI at all: the rewrite
@@ -154,6 +167,7 @@ async fn an_output_outside_the_confinement_root_is_refused_before_the_cli_runs()
 async fn the_cli_refuses_an_absolute_output_under_the_flag() {
     let _env = cli_env();
     let Ok(bin) = stencil_mcp::locate::find_cli() else {
+        assert!(std::env::var_os("STENCIL_REQUIRE_LIVE").is_none(), "STENCIL_REQUIRE_LIVE is set but the stencil CLI was not found");
         eprintln!("skipping: stencil CLI not found (build it in cli/ or set STENCIL_CLI)");
         return;
     };

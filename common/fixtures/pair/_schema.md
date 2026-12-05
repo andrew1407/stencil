@@ -46,6 +46,9 @@ bytes. A `caps` object overrides those `common/config/pair.json` caps for that c
 
 ## `routes.json` (§6)
 
+The Go server walks the cases that are not about pairing against its own handlers
+(`server/internal/httpapi/pairroutes_test.go`): each of those a paired host answers as the server does.
+
 Each case runs on a fresh responder holding `seed` (records, layouts and file bytes; a file's
 `ext` names its type as the server derives it) — or the case's own `seed`, which replaces it — its `caps`, when present, overriding the guests'
 caps; the walker's guest is not the host's own, so its writes are charged. A seed entry with `shared: false` is a

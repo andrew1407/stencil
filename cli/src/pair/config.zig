@@ -159,8 +159,8 @@ fn cleanBytes(out: []u8, name: []const u8, max_chars: usize) []const u8 {
     return out[0..n];
 }
 
-/// Room for any cleaned name: four UTF-8 bytes a character.
-pub const NameBuf = [4 * 200]u8;
+/// Room for any cleaned name: four UTF-8 bytes a character of `caps.maxProjectNameChars`.
+pub const NameBuf = [4 * t.int("caps", "maxProjectNameChars")]u8;
 
 test "cleanName drops control characters and cuts by characters, not bytes" {
     var buf: NameBuf = undefined;

@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -18,6 +20,19 @@ import (
 	"stencil/server/internal/protocol"
 	"stencil/server/internal/testutil"
 )
+
+// upstreamWires is the proxy's wire table, read from config's generated copy of providers.json.
+func upstreamWires(t *testing.T) llm.Wires {
+	raw, err := os.ReadFile(filepath.Join("..", "config", "assets", "providers.json"))
+	if err != nil {
+		t.Fatalf("run go generate ./... first: %v", err)
+	}
+	w, err := llm.ParseWires(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return w
+}
 
 // An internal fault (a bug in this server, not an upstream condition) keeps the
 // package's fixed message: there is nothing the user could act on.
@@ -71,7 +86,7 @@ func TestLLMChatUpstreamFailuresSayWhy(t *testing.T) {
 				rw.Write([]byte(c.body))
 			}))
 			defer up.Close()
-			api := llmAPI(t, llm.New(c.provider, up.URL, "sk-secret-key-value", "m", 1024, 5*time.Second))
+			api := llmAPI(t, llm.New(c.provider, up.URL, "sk-secret-key-value", "m", 1024, 5*time.Second, upstreamWires(t)))
 			tok := issueToken(t, api, "")
 			rec := do(t, api, http.MethodPost, "/llm/chat", tok, []byte(`{"messages":[{"role":"user","text":"hi"}]}`))
 			if rec.Code != http.StatusBadGateway {
@@ -106,7 +121,7 @@ func TestLLMChatUnknownUpstreamShapeKeepsItsText(t *testing.T) {
 	}))
 	defer up.Close()
 
-	api := llmAPI(t, llm.New(llm.ProviderAnthropic, up.URL, "sk-secret-key-value", "m", 1024, 5*time.Second))
+	api := llmAPI(t, llm.New(llm.ProviderAnthropic, up.URL, "sk-secret-key-value", "m", 1024, 5*time.Second, upstreamWires(t)))
 	tok := issueToken(t, api, "")
 	rec := do(t, api, http.MethodPost, "/llm/chat", tok, []byte(`{"messages":[{"role":"user","text":"hi"}]}`))
 	var errResp protocol.ErrorResponse
@@ -123,7 +138,7 @@ func TestLLMChatUnreachableUpstream(t *testing.T) {
 	addr := dead.URL
 	dead.Close() // nothing listens there now
 
-	api := llmAPI(t, llm.New(llm.ProviderAnthropic, addr, "sk-secret-key-value", "m", 1024, 5*time.Second))
+	api := llmAPI(t, llm.New(llm.ProviderAnthropic, addr, "sk-secret-key-value", "m", 1024, 5*time.Second, upstreamWires(t)))
 	tok := issueToken(t, api, "")
 	rec := do(t, api, http.MethodPost, "/llm/chat", tok, []byte(`{"messages":[{"role":"user","text":"hi"}]}`))
 	var errResp protocol.ErrorResponse
@@ -147,7 +162,7 @@ func TestLLMChatUpstreamTimeout(t *testing.T) {
 	}))
 	defer slow.Close()
 
-	api := llmAPI(t, llm.New(llm.ProviderAnthropic, slow.URL, "", "m", 1024, 50*time.Millisecond))
+	api := llmAPI(t, llm.New(llm.ProviderAnthropic, slow.URL, "", "m", 1024, 50*time.Millisecond, upstreamWires(t)))
 	tok := issueToken(t, api, "")
 	rec := do(t, api, http.MethodPost, "/llm/chat", tok, []byte(`{"messages":[{"role":"user","text":"hi"}]}`))
 	var errResp protocol.ErrorResponse
@@ -167,7 +182,7 @@ func TestLLMChatNeverLeaksTheKeyFromAnUpstreamError(t *testing.T) {
 	}))
 	defer up.Close()
 
-	api := llmAPI(t, llm.New(llm.ProviderAnthropic, up.URL, key, "m", 1024, 5*time.Second))
+	api := llmAPI(t, llm.New(llm.ProviderAnthropic, up.URL, key, "m", 1024, 5*time.Second, upstreamWires(t)))
 	tok := issueToken(t, api, "")
 	rec := do(t, api, http.MethodPost, "/llm/chat", tok, []byte(`{"messages":[{"role":"user","text":"hi"}]}`))
 	body := rec.Body.String()

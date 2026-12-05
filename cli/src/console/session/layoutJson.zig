@@ -6,6 +6,7 @@ const image = @import("../../media/image.zig");
 const core = @import("../../core.zig");
 const layout_mod = @import("../../media/layout.zig");
 const EditState = @import("../session.zig").EditState;
+const json = @import("../../json/value.zig");
 
 pub fn rasterizeLinesJson(gpa: std.mem.Allocator, img: *image.Rgba8, lines_json: []const u8) void {
     const wrapped = gpa.print("{{\"lines\":{s}}}", .{lines_json}) catch return;
@@ -94,8 +95,8 @@ fn mapLinesJson(gpa: std.mem.Allocator, lines_json: []const u8, m: PointMap) ![]
             const xp = pt_v.object.getPtr("x") orelse continue;
             const yp = pt_v.object.getPtr("y") orelse continue;
             const p = m.apply(.{ .x = numOf(xp.*), .y = numOf(yp.*) });
-            xp.* = jsonOfNum(p.x);
-            yp.* = jsonOfNum(p.y);
+            xp.* = json.number(p.x);
+            yp.* = json.number(p.y);
         }
     }
     return std.json.Stringify.valueAlloc(gpa, parsed.value, .{});
@@ -109,12 +110,6 @@ fn numOf(v: std.json.Value) f64 {
     };
 }
 
-// An integral point stays a JSON integer, so a turned layout reads as the browser writes it.
-fn jsonOfNum(v: f64) std.json.Value {
-    if (v == @floor(v) and @abs(v) < 1e15) return .{ .integer = @intFromFloat(v) };
-    return .{ .float = v };
-}
-
 /// Read a server layout document into an EditState (mirror, rotation, crop, filter, lines).
 pub fn parseLayoutInto(gpa: std.mem.Allocator, layout_bytes: []const u8, out: *EditState) !void {
     out.lines_json = try extractLinesJson(gpa, layout_bytes);
@@ -122,50 +117,27 @@ pub fn parseLayoutInto(gpa: std.mem.Allocator, layout_bytes: []const u8, out: *E
     defer parsed.deinit();
     if (parsed.value != .object) return;
     const obj = parsed.value.object;
-    if (jsonStr(obj, "imageFilter")) |m| out.filter_mode = try gpa.dupe(u8, m);
-    if (jsonStr(obj, "filterColor")) |c| out.filter_color = try gpa.dupe(u8, c);
-    if (jsonInt(obj, "rotationQuarters")) |r| out.rotation = core.normalizeQuarters(@intCast(r));
+    if (json.str(obj, "imageFilter")) |m| out.filter_mode = try gpa.dupe(u8, m);
+    if (json.str(obj, "filterColor")) |c| out.filter_color = try gpa.dupe(u8, c);
+    if (json.intAt(i32, obj, "rotationQuarters")) |r| out.rotation = core.normalizeQuarters(r);
     if (obj.get("mirrored")) |mv| out.mirrored = mv == .bool and mv.bool;
     if (obj.get("cropRect")) |cv| {
         if (cv == .object) {
             const co = cv.object; // canonical {x,y,w,h} wins over the legacy {width,height} (common/fixtures/layout)
             out.crop = .{
-                .x = @intFromFloat(jsonNum(co, "x")),
-                .y = @intFromFloat(jsonNum(co, "y")),
-                .w = @intFromFloat(jsonNum(co, if (co.contains("w")) "w" else "width")),
-                .h = @intFromFloat(jsonNum(co, if (co.contains("h")) "h" else "height")),
+                .x = json.clamped(i32, json.num(co, "x", 0)),
+                .y = json.clamped(i32, json.num(co, "y", 0)),
+                .w = json.clamped(i32, json.num(co, if (co.contains("w")) "w" else "width", 0)),
+                .h = json.clamped(i32, json.num(co, if (co.contains("h")) "h" else "height", 0)),
             };
         }
     }
 }
 
-pub fn jsonStr(obj: std.json.ObjectMap, key: []const u8) ?[]const u8 {
-    if (obj.get(key)) |v| {
-        if (v == .string) return v.string;
-    }
-    return null;
-}
-
-pub fn jsonInt(obj: std.json.ObjectMap, key: []const u8) ?i64 {
-    if (obj.get(key)) |v| {
-        return switch (v) {
-            .integer => |i| i,
-            .float => |f| @intFromFloat(f),
-            else => null,
-        };
-    }
-    return null;
-}
+pub const jsonStr = json.str;
 
 pub fn jsonNum(obj: std.json.ObjectMap, key: []const u8) f64 {
-    if (obj.get(key)) |v| {
-        return switch (v) {
-            .integer => |i| @floatFromInt(i),
-            .float => |f| f,
-            else => 0,
-        };
-    }
-    return 0;
+    return json.num(obj, key, 0);
 }
 
 const testing = std.testing;
@@ -226,4 +198,16 @@ test "extractLinesJson pulls the lines array, defaults to []" {
     const none = try extractLinesJson(a, "{\"imageFilter\":\"bw\"}");
     defer a.free(none);
     try testing.expectEqualStrings("[]", none);
+}
+
+test "a layout's out-of-range numbers clamp instead of trapping" {
+    const a = testing.allocator;
+    var st: EditState = .{};
+    defer st.deinit(a);
+    try parseLayoutInto(a, "{\"rotationQuarters\":1e12,\"cropRect\":{\"x\":1e40,\"y\":-1e40,\"w\":12.7,\"h\":-0.5}}", &st);
+    try testing.expectEqual(std.math.maxInt(i32), st.crop.?.x);
+    try testing.expectEqual(std.math.minInt(i32), st.crop.?.y);
+    try testing.expectEqual(@as(i32, 12), st.crop.?.w);
+    try testing.expectEqual(@as(i32, 0), st.crop.?.h);
+    try testing.expectEqual(core.normalizeQuarters(std.math.maxInt(i32)), st.rotation);
 }

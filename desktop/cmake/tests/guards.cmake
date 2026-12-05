@@ -25,16 +25,23 @@ stencil_headless_test(stencil_medialoader_headless
   LIBS Qt6::Gui Qt6::Network Qt6::Multimedia)
 
 # The SSRF guard (net/fetchGuard, a port of cli/src/net.zig) and the shared host corpus under every
-# policy of net/blockedRanges.json. Nothing is fetched; the one DNS case resolves `localhost`.
+# policy of net/blockedRanges.json, a server target's check included. Nothing is fetched; the DNS
+# cases resolve `localhost` and a `.invalid` name.
 stencil_headless_test(stencil_fetchguard_headless
   SOURCES tests/net/fetchGuard.headless.cpp tests/net/hostsFixtures.headless.cpp
-    ${STENCIL_FETCHGUARD_SOURCES} resources/app.qrc
+    ${STENCIL_FETCHGUARD_SOURCES} ${STENCIL_SERVERCLIENT_SOURCES} resources/app.qrc
   DEFS ${STENCIL_FIXTURE_WALKER_DEFS}
-  LIBS Qt6::Network)
+  LIBS stencil_core Qt6::Gui Qt6::Network)
 
 # Import-direction lint (tests/layerBoundary.headless.cpp) over desktop/src's #include lines.
 stencil_headless_test(stencil_layerboundary_headless
   SOURCES tests/layerBoundary.headless.cpp
+  LIBS Qt6::Core)
+
+# The layer ranks (an include never reaches a higher layer), the MainWindow friend-list ratchet and
+# primaryScreen() only as a fallback.
+stencil_headless_test(stencil_layerrank_headless
+  SOURCES tests/layerRank.headless.cpp
   LIBS Qt6::Core)
 
 # Test-count floor: counts the add_test( lines of the generated CTestTestfile.cmake.

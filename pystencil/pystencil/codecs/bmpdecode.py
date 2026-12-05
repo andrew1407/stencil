@@ -21,7 +21,6 @@ def decode_bmp(data: bytes) -> tuple[int, int, bytearray]:
     raise CodecError("truncated BMP header (%d bytes)" % len(data))
 
   pixel_offset = struct.unpack("<I", data[10:14])[0]
-  header_size = struct.unpack("<I", data[14:18])[0]
   width = struct.unpack("<i", data[18:22])[0]
   height_raw = struct.unpack("<i", data[22:26])[0]
   bpp = struct.unpack("<H", data[28:30])[0]

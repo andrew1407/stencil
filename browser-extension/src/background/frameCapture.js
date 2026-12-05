@@ -2,6 +2,7 @@
 // canvas readback, an extension-side byte re-fetch, and a screenshot crop as a last resort.
 import { blobToDataUrl } from '../lib/stencil.js';
 import { guardedFetch, readBlobCapped } from '../lib/connection/urlGuard.js';
+import { executeWithKit } from '../lib/pageKit/inject.js';
 
 // An un-capped retina crop, as a data URL in the editor launch URL, overflows Chrome's limit.
 const FRAME_MAX_SIDE = 1920;
@@ -32,7 +33,7 @@ export const captureVideoFrameInTab = async (tabId, frameId, point) => {
   const target = { tabId };
   if (frameId != null) target.frameIds = [frameId];
   try {
-    const [res] = await chrome.scripting.executeScript({
+    const [res] = await executeWithKit({
       target,
       args: [point ? point.x : null, point ? point.y : null, FRAME_MAX_SIDE],
       func: async (px, py, maxSide) => {
@@ -59,14 +60,7 @@ export const captureVideoFrameInTab = async (tabId, frameId, point) => {
           }
           return best;
         };
-        const draw = (video) => {
-          const s = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
-          const w = Math.max(1, Math.round(video.videoWidth * s)), h = Math.max(1, Math.round(video.videoHeight * s));
-          const c = document.createElement('canvas');
-          c.width = w; c.height = h;
-          c.getContext('2d').drawImage(video, 0, 0, w, h);
-          return c.toDataURL('image/jpeg', 0.92);
-        };
+        const draw = (video) => globalThis.__stencilPageKit.drawFrame(video, maxSide);
         // largest() is the no-point fallback (Chrome video context without a probe point).
         const v = px != null ? at(px, py) : largest();
         if (!v || !v.videoWidth || !v.videoHeight || v.readyState < 2) return null;
@@ -122,7 +116,7 @@ export const captureVideoFrameViaFetch = async (tabId, frameId, src, t, pageUrl 
     const dataUrl = await blobToDataUrl(await readBlobCapped(resp, VIDEO_FETCH_MAX));
     const target = { tabId };
     if (frameId != null) target.frameIds = [frameId];
-    const [res] = await chrome.scripting.executeScript({
+    const [res] = await executeWithKit({
       target,
       args: [dataUrl, t || 0, FRAME_MAX_SIDE],
       func: async (durl, time, maxSide) => {
@@ -149,12 +143,7 @@ export const captureVideoFrameViaFetch = async (tabId, frameId, src, t, pageUrl 
           });
           v.addEventListener('seeked', () => {
             try {
-              const s = Math.min(1, maxSide / Math.max(v.videoWidth, v.videoHeight));
-              const w = Math.max(1, Math.round(v.videoWidth * s)), h = Math.max(1, Math.round(v.videoHeight * s));
-              const c = document.createElement('canvas');
-              c.width = w; c.height = h;
-              c.getContext('2d').drawImage(v, 0, 0, w, h);
-              fin(c.toDataURL('image/jpeg', 0.92));
+              fin(globalThis.__stencilPageKit.drawFrame(v, maxSide));
             } catch {
               fin(null);
             }

@@ -142,7 +142,7 @@
       /* Browser .oi-tabs, as the Open Image window: no pane box, only the hairline under the strip. */
       QTabWidget#pairTabs::pane { border: 0; border-radius: 0; border-top: 1px solid %BORDER%; top: -1px; }
       QLabel#pairStatus { color: %TEXT%; font-weight: 600; }
-      QLabel#pairPeers, QLabel#pairHint, QLabel#pairGuestsHint, QLabel#pairNote, QLabel#pairShareCount, QLabel#pairWindowsCount { color: %MUTED%; }
+      QLabel#pairHint, QLabel#pairGuestsHint, QLabel#pairNote, QLabel#pairShareCount, QLabel#pairWindowsCount { color: %MUTED%; }
       /* The Host page's two checks are plain: no focus wash behind either (browser .pair-follow). */
       QCheckBox#pairFollow:focus, QCheckBox#pairChatShare:focus { background: transparent; }
       /* A code to copy, never to type (PairDialog::codeDisplay): a quiet well in the text colour, no ring

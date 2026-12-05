@@ -120,7 +120,11 @@ export const installChatDom = () => {
   flyout.append($('ctx-assist-transcript'), $('ctx-assist-sizer'), $('ctx-assist-input'), $('ctx-assist-send'));
   $('ctx-assist-menu').append(flyout);
   $('ctx-menu').append($('ctx-assist-menu'));
+  // The menu holds every ctx-* row: its scoped `#id` lookup answers from the permissive document.
+  const within = $('ctx-menu').querySelector;
+  $('ctx-menu').querySelector = (sel) => (/^#[\w-]+$/.test(sel) ? $(sel.slice(1)) : within(sel));
   $('chat-panel').append($('chat-transcript'), $('chat-input-sizer'), $('chat-input'), $('chat-send'));
+  $('chat-panel').$ = (id) => $(id);
   for (const prefix of ['chat', 'ctx-assist']) {
     const menu = $(`${prefix}-more-menu`);
     const item = makeEl('button');

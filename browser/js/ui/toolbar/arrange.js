@@ -41,10 +41,15 @@ const slotOf = (el) => {
 
 const SPANS = '[data-needs-image], #image-actions';
 
+// The rows' own box: found once, as it stands in the fullscreen strip while that mode is on (fullscreen/hosted.js).
+const controlsOf = (root) => (root.tbControls ??= root.querySelector('#controls-body .controls'));
+// `sel` in the rows, else in the parking.
+const findIn = (root, sel) => controlsOf(root)?.querySelector(sel) ?? root.querySelector(`.toolbar-parking ${sel}`);
+
 const sectionsOf = (root) => {
   root.tbCustom ??= new Map();
   root.tbSections ??= (() => {
-    const els = [...root.querySelectorAll('#controls-body .controls > .ctrl-section')];
+    const els = [...(controlsOf(root)?.querySelectorAll(':scope > .ctrl-section') ?? [])];
     return new Map(TOOLBAR_CANON.sections.map((s, i) => [s.id, els[i]]).filter(([, el]) => el));
   })();
   return root.tbSections;
@@ -68,20 +73,19 @@ const makeSection = () => {
 };
 
 const gatedSpanOf = (root, sectionId, el) => {
-  if (sectionId === 'image') return root.querySelector('#image-actions');
+  if (sectionId === 'image') return findIn(root, '#image-actions');
   const had = el.querySelector(':scope > .ctrl-section-row > [data-needs-image]');
   if (had) return had;
   const span = document.createElement('span');
   span.dataset.needsImage = '';
   span.style.cssText = 'align-items:center;gap:4px;';
-  span.style.display = root.querySelector('#image-actions')?.style.display ?? 'none';
+  span.style.display = findIn(root, '#image-actions')?.style.display ?? 'none';
   return span;
 };
 
 // Every slot resolved before anything moves: a row rebuilt early would otherwise drop a later section's node.
 const slotsOf = (root) => {
-  const find = (sel) => root.querySelector(`#controls-body ${sel}, .toolbar-parking ${sel}`);
-  const pairs = Object.values(ITEM_PARTS).flat().map((sel) => [sel, find(sel)]).filter(([, node]) => node);
+  const pairs = Object.values(ITEM_PARTS).flat().map((sel) => [sel, findIn(root, sel)]).filter(([, node]) => node);
   return new Map(pairs.map(([sel, node]) => [sel, slotOf(node)]));
 };
 
@@ -126,7 +130,7 @@ const fillSection = (root, sec, el, { slots, owned, withTail, riders, parking })
 
 // Returns the sections now in the toolbar, for the caller's resize watch.
 export const arrangeToolbar = (root, layout) => {
-  const controls = root.querySelector('#controls-body .controls');
+  const controls = controlsOf(root);
   if (!controls || !layout?.sections) return [];
   const defaults = sectionsOf(root);
   const parking = parkingOf(root);
@@ -155,6 +159,7 @@ export const arrangeToolbar = (root, layout) => {
 // An untouched toolbar keeps its markup as written; a saved layout, and each one saved later, moves the real
 // nodes. `onArranged(sections)` after each; returns the unsubscribe.
 export const followToolbarLayout = (root, onArranged = () => {}) => {
+  sectionsOf(root);   // found at home: a first layout may be saved while the rows stand in the fullscreen strip
   const arrange = (layout) => onArranged(arrangeToolbar(root, layout));
   const saved = loadToolbarLayout(TOOLBAR_ITEM_IDS);
   if (!isDefaultToolbarLayout(saved, TOOLBAR_ITEM_IDS)) arrange(saved);

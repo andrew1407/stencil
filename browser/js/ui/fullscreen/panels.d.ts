@@ -57,10 +57,9 @@ export declare function panelDust(panel: HTMLElement, dock: 'top' | 'right' | 'l
                                   landed?: (() => void) | null, pointer?: { x: number; y: number } | null,
                                   outer?: Box | null): boolean | 'poured';
 
-/** The two slide-in panels and their auto-hide timers. `showPoints` re-clones the list; `dust` is panelDust unless a test supplies its own. */
+/** The two slide-in panels and their auto-hide timers; `dust` is panelDust unless a test supplies its own. */
 export declare function createFsPanels(deps: {
   fsControlsPanel: HTMLElement;
   fsPointsPanel: HTMLElement;
-  showPoints: () => void;
   dust?: typeof panelDust;
 }): FsPanels;

@@ -7,7 +7,7 @@ import { resolveAbs } from '../paths.mjs';
 import { shellMask } from './mask.mjs';
 
 // The shell's list operators, kept by the split; `&` only where it is not part of `>&` / `&>` / `|&`.
-const OPS = /(&&|\|\||;|\n|\|(?!\|)|(?<![<>&|])&(?![>&]))/;
+export const OPS = /(&&|\|\||;|\n|\|(?!\|)|(?<![<>&|])&(?![>&]))/;
 const GROUPING = /[(){}]|\$\(|`/;
 const CD = /^\s*cd\s+(\S+)\s*$/;
 // A cd target the guard can name: no variable but a leading $HOME, no glob or quote, not `-`.

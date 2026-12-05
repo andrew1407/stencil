@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 
 FILES = ("llm/providers.json", "llm/systemPrompt.json", "llm/opRegistry.json",
-         "net/blockedRanges.json", "launchQuery.json")
+         "net/blockedRanges.json", "launchQuery.json", "constants.json", "mediaTypes.json")
 LOCK_NAME = ".sync.lock"
 
 

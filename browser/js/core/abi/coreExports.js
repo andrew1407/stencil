@@ -19,10 +19,8 @@ export const RUNTIME_EXPORTS = Object.freeze([
   'stencil_scriptParse', 'stencil_scriptDestroy', 'stencil_scriptErrorCount',
   'stencil_scriptDiagCount', 'stencil_scriptDiagAt', 'stencil_scriptTokenCount',
   'stencil_scriptBlockCount', 'stencil_scriptBlockAt',
-  'stencil_scriptOpCount', 'stencil_scriptOpAt', 'stencil_scriptOpStr',
-  'stencil_scriptOpNum', 'stencil_scriptOpResolve', 'stencil_scriptDump',
-  'stencil_scriptOpTokCount', 'stencil_scriptOpTok', 'stencil_scriptDiagRelated',
-  'stencil_scriptTokens',
+  'stencil_scriptOpCount', 'stencil_scriptOpPack', 'stencil_scriptDump',
+  'stencil_scriptDiagRelated', 'stencil_scriptTokens',
 ]);
 
 // Op names → the exports behind them; `state` is the handle classes and project rules together.

@@ -55,6 +55,8 @@ namespace stencil::gui {
   inline constexpr int TEMP_ROLE = Qt::UserRole + 11;
   // UserRole+12: a paired host's project — its badge ("Host · name"), drawn with two thin gold lines.
   inline constexpr int PAIRED_ROLE = Qt::UserRole + 12;
+  // The inline rename box's property: its row's "server|id" key, then its top below the row's (px).
+  inline constexpr const char* RENAME_ROW_KEY = "renameRowKey";
 
   // Qt maps macOS ⌘ to ControlModifier; Meta is accepted too for a remapped keyboard.
   bool isNewWindowMod(Qt::KeyboardModifiers m);

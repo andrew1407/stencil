@@ -21,17 +21,17 @@ import { subscribe } from '../../eventBus/appBus.js';
 import { wireStatusTip, paintStatusRow } from '../chat/statusTip.js';
 
 export const wireCtxAssistantChat = (app, host, openChatPanel) => {
-  const item = document.getElementById('ctx-assist-menu');
-  const flyout = document.getElementById('ctx-assist-sub');
-  const transcript = document.getElementById('ctx-assist-transcript');
-  const input = document.getElementById('ctx-assist-input');
-  const sendBtn = document.getElementById('ctx-assist-send');
+  const item = host.menu.querySelector('#ctx-assist-menu');
+  const flyout = host.menu.querySelector('#ctx-assist-sub');
+  const transcript = host.menu.querySelector('#ctx-assist-transcript');
+  const input = host.menu.querySelector('#ctx-assist-input');
+  const sendBtn = host.menu.querySelector('#ctx-assist-send');
   attachVoiceDust(sendBtn, () => sendBtn.classList.contains('chat-voice-listening'));
-  const attachBtn = document.getElementById('ctx-assist-attach-btn');
-  const attachInput = document.getElementById('ctx-assist-attach-input');
-  const gearBtn = document.getElementById('ctx-assist-settings-btn');
-  const statusDot = document.getElementById('ctx-assist-status-dot');
-  const attachList = document.getElementById('ctx-assist-attachments');
+  const attachBtn = host.menu.querySelector('#ctx-assist-attach-btn');
+  const attachInput = host.menu.querySelector('#ctx-assist-attach-input');
+  const gearBtn = host.menu.querySelector('#ctx-assist-settings-btn');
+  const statusDot = host.menu.querySelector('#ctx-assist-status-dot');
+  const attachList = host.menu.querySelector('#ctx-assist-attachments');
   if (!item || !flyout || !transcript || !input || !sendBtn) return;
 
   let turnAbort = null;
@@ -81,7 +81,7 @@ export const wireCtxAssistantChat = (app, host, openChatPanel) => {
 
   // The flyout is a fixed-height column, so growing the input takes room from the
   // transcript; re-placed anyway (it can hit the viewport clamp), the root menu never is.
-  wireInputSizer(document.getElementById('ctx-assist-sizer'), input, {
+  wireInputSizer(host.menu.querySelector('#ctx-assist-sizer'), input, {
     hold: (on) => { resizing = on; },
     onDrag: () => { if (flyout.classList.contains('ctx-sub-visible')) host.positionSub(item, flyout); },
   });
@@ -151,12 +151,12 @@ export const wireCtxAssistantChat = (app, host, openChatPanel) => {
   wireChatMoreMenu('ctx-assist', document, { onOpen: () => {
     tip.hide();
     updateControls();
-    const clr = document.getElementById('ctx-assist-clear');
+    const clr = host.menu.querySelector('#ctx-assist-clear');
     if (clr) clr.disabled = !!transcript.querySelector('.chat-empty');
   } });
   wireChatSideToggle('ctx-assist', transcript, document);
   // One controller, one log: both surfaces repaint.
-  document.getElementById('ctx-assist-clear')?.addEventListener('click', () => {
+  host.menu.querySelector('#ctx-assist-clear')?.addEventListener('click', () => {
     if (host.sending() || chatTurnInFlight()) return;
     clearTranscript(app);
   });

@@ -5,7 +5,7 @@ const std = @import("std");
 const testing = std.testing;
 
 const emit = @import("../../src/script/emit.zig");
-const report = @import("../../src/app/report.zig");
+const report = @import("../../src/report/report.zig");
 const run = @import("../../src/script/run.zig");
 const save = @import("../../src/script/save.zig");
 

@@ -9,6 +9,9 @@ import { icon } from '../../icons.js';
 import { notify } from '../../../utils.js';
 import { publish, EVENTS } from '../../../eventBus/appBus.js';
 import constants from '../../../../../common/config/constants.json' with { type: 'json' };
+import { escapeLayer } from '../../popup/escape.js';
+import { flipAt, placePopup } from '../../popup/place.js';
+import { dismissOn } from '../../popup/dismiss.js';
 
 const { POPOVER } = constants;
 
@@ -45,13 +48,11 @@ const openChatRowMenu = (row, x, y, hooks, trigger = null) => {
     if (!menuAway(menu, pointBox({ x, y }))) surfaceOut(menu, { x, y }, { ms: SURFACE_MENU_OUT_MS });
     menu.remove();
     announcePopup();
-    document.removeEventListener('pointerdown', onDown, true);
-    document.removeEventListener('keydown', onKey, true);
-    window.removeEventListener('scroll', close, true);
-    window.removeEventListener('blur', close);
+    undismiss();
+    escape.off();
   };
-  const onDown = (e) => { if (!menu.contains(e.target) && !trigger?.contains?.(e.target)) close(); };
-  const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  let undismiss = () => {};
+  const escape = escapeLayer(() => close());
   const act = {
     copy: async () => {
       if (!(await copyText(row.text))) notify('Could not copy the message', 'fail');
@@ -71,27 +72,16 @@ const openChatRowMenu = (row, x, y, hooks, trigger = null) => {
     menu.appendChild(b);
   }
   document.body.appendChild(menu);
-  const mw = menu.offsetWidth;
-  const mh = menu.offsetHeight;
-  const left = Math.max(8, x + mw > window.innerWidth - 8 ? x - mw : x);
-  const top = Math.max(8, y + mh > window.innerHeight - 8 ? y - mh : y);
-  menu.style.left = `${left}px`;
-  menu.style.top = `${top}px`;
+  const { left, top, width: mw, height: mh } = placePopup(menu, (size, view) => flipAt({ x, y }, size, view));
 // The entry pop (animations/overlay/overlays.css menuPop) grows out of the open point; the plain
 // pop is the fallback when motion.js cannot play dust.
   menu.style.transformOrigin = menuPopOrigin(x, y, { left, top, width: mw, height: mh });
   if (!surfaceIn(menu, { x, y }, { ms: SURFACE_MENU_IN_MS })) menuIn(menu, pointBox({ x, y }));
   rowMenuEl = menu;
   rowMenuClose = close;
+  escape.on();   // at once: no Escape rides the opening right-click, and the context menu under it must not take one
   announcePopup();
-// Wired a tick late, or the opening right-click's own events would close it.
-  setTimeout(() => {
-    if (rowMenuEl !== menu) return;
-    document.addEventListener('pointerdown', onDown, true);
-    document.addEventListener('keydown', onKey, true);
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('blur', close);
-  }, 0);
+  undismiss = dismissOn({ close, inside: (t) => menu.contains(t) || !!trigger?.contains?.(t), scroll: true, blur: true });
 };
 
 // Touch has no hover: a long-press or a double-tap on a bubble opens the menu. Pure

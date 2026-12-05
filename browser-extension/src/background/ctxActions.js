@@ -4,7 +4,7 @@ import { fetchAsDataUrl, filenameFromUrl, openEditorTab, launchEditorModal, laun
 import { MENU, resolveContextAction, PIN_ITEMS, LINK_ITEMS } from '../lib/menu/contextMenu.js';
 import { buildStencilSchemeUrl, INLINE_MAX_CHARS } from '../lib/menu/openIn.js';
 import { setPinned, loadPins, isPinnedIn, siteOf } from '../lib/prefs/pins.js';
-import { lastTargetByTab, lastVideoByTab, lastPosterByTab } from './tabState.js';
+import { probeFor } from './tabState.js';
 import { captureFrameFromScreenshot, captureVideoFrameInTab, captureVideoFrameViaFetch } from './frameCapture.js';
 import { copyLinkFromMenu } from './linkCopy.js';
 
@@ -29,7 +29,7 @@ const openFreshEditor = async (info) => {
 
 // Preview submenu: act on the video's POSTER (a normal image URL), never a frame.
 const actOnPreview = async (info, tab, tabId) => {
-  const poster = (tabId != null ? lastPosterByTab.get(tabId) : '') || '';
+  const { poster } = await probeFor(tabId);
   const act = resolveContextAction({ menuItemId: info.menuItemId, srcUrl: poster }, poster);
   if (!act) return;   // no poster on this element
   const resource = tab?.url || '';
@@ -54,8 +54,7 @@ const actOnPreview = async (info, tab, tabId) => {
 
 // A pin keys on the openable SOURCE URL, the same thing "open in new tab" uses.
 const togglePinFromMenu = async (info, tab, tabId) => {
-  const rec = tabId != null ? lastTargetByTab.get(tabId) : null;
-  const poster = tabId != null ? lastPosterByTab.get(tabId) : '';
+  const { target: rec, poster } = await probeFor(tabId);
   const byItem = {
     [MENU.BG_PIN]: { source: (rec && rec.url) || info.srcUrl || '', kind: 'background' },
     [MENU.FRAME_PIN]: { source: info.srcUrl || poster || '', kind: 'video' },
@@ -89,7 +88,7 @@ const openInDesktopFromMenu = async (src, pageUrl = '') => {
 
 // Default: an <img> / background / <video>-frame click resolves the image bytes.
 const openImageOrFrame = async (info, tab, tabId) => {
-  const rec = tabId != null ? lastTargetByTab.get(tabId) : null;
+  const { target: rec, video: vinfo, poster } = await probeFor(tabId);
   let src = resolveSrc(info, rec);
 
   // A media URL is NEVER used as the image (.mp4 won't decode); sourceUrl is captured
@@ -97,8 +96,6 @@ const openImageOrFrame = async (info, tab, tabId) => {
   const sourceUrl = src || '';
   const resource = tab?.url || '';
 
-  const vinfo = tabId != null ? lastVideoByTab.get(tabId) : null;
-  const poster = (tabId != null ? lastPosterByTab.get(tabId) : '') || '';
   const isVideo = info.mediaType === 'video' || !!vinfo || !!(rec && rec.video);
   if (isVideo && !(rec && rec.video && rec.url)) {
     const frameId = vinfo ? vinfo.frameId : info.frameId;

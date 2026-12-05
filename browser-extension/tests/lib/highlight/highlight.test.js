@@ -1,13 +1,15 @@
-// The two injected outliners: lib/highlight/highlight.js (the "highlight on page" toggle, which marks
-// EVERY grabbable element) and lib/highlight/hoverHighlight.js (the single element a hovered list row
-// points at). Both run inside the scanned page via chrome.scripting, so they import nothing
-// and are driven here over a fabricated document.
+// The injected outliner lib/highlight/highlight.js (the "highlight on page" toggle, which marks
+// EVERY grabbable element). It runs inside the scanned page via chrome.scripting, so it imports
+// nothing and is driven here over a fabricated document.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { toggleStencilHighlight } from '../../../src/lib/highlight/highlight.js';
-import { highlightSourceOnTab } from '../../../src/lib/highlight/hoverHighlight.js';
 import { installDom } from '../../helpers/domStub.js';
 import { MSG } from '../../../src/lib/messages.js';
+import { highlightRules } from '../../../src/lib/highlight/color.js';
+import { loadKit } from '../../helpers/pageKit.js';
+
+await loadKit('highlight');
 
 const PAGE = 'https://shop.example/gallery';
 
@@ -37,6 +39,7 @@ const page = (nodes, { withChrome = true } = {}) => {
   const listeners = {};
   const body = el('body');
   const created = [];
+  const observers = [];
   const document = {
     documentElement: el('html'),
     body,
@@ -51,19 +54,23 @@ const page = (nodes, { withChrome = true } = {}) => {
     },
     addEventListener: (t, fn) => { (listeners[t] ||= []).push(fn); },
     removeEventListener: (t, fn) => { listeners[t] = (listeners[t] || []).filter((f) => f !== fn); },
+    dispatchEvent: (ev) => { for (const fn of [...(listeners[ev.type] || [])]) fn(ev); return true; },
   };
   body.querySelectorAll = document.querySelectorAll;
   const restore = installDom({
     document,
     location: { href: PAGE },
     getComputedStyle: (node) => ({ backgroundImage: node.bg || 'none' }),
-    MutationObserver: class { observe() {} disconnect() {} },
+    MutationObserver: class {
+      constructor(fn) { observers.push(this); this.fn = fn; this.live = false; }
+      observe() { this.live = true; } disconnect() { this.live = false; }
+    },
     innerWidth: 1000,
     innerHeight: 800,
-    window: { innerWidth: 1000, innerHeight: 800, __stencilHlCleanup: null },
+    window: { innerWidth: 1000, innerHeight: 800 },
     ...(withChrome ? { chrome: { runtime: { sendMessage: (m, cb) => { sent.push(m); if (cb) cb(); }, lastError: null } } } : {}),
   });
-  return { sent, created, restore, fire: (t, ev) => { for (const fn of listeners[t] || []) fn(ev); } };
+  return { sent, created, restore, listeners, observers, fire: (t, ev) => { for (const fn of [...(listeners[t] || [])]) fn(ev); } };
 };
 
 const marked = (nodes) => nodes.filter((n) => n.hasAttribute('data-stencil-hl'));
@@ -96,7 +103,7 @@ test('turning it off clears every mark and drops the stylesheet', () => {
 test('the outline colour is the caller\'s, and the hover ring is that colour brightened', () => {
   const p = page([el('img', { src: '/a.png' })]);
   try {
-    toggleStencilHighlight(true, '#00a0ff');
+    toggleStencilHighlight(true, highlightRules('#00a0ff'));
     const css = p.created.find((n) => n.id === 'stencil-hl-style').textContent;
     assert.match(css, /outline:2px solid #00a0ff !important/);
     // 0x00 → 71, 0xa0 → 187, 0xff → 255: each channel lifted 28% toward white.
@@ -108,7 +115,7 @@ test('the outline colour is the caller\'s, and the hover ring is that colour bri
 test('a malformed colour falls back to the brand violet rather than emitting broken CSS', () => {
   const p = page([el('img', { src: '/a.png' })]);
   try {
-    toggleStencilHighlight(true, 'not-a-colour');
+    toggleStencilHighlight(true, highlightRules('not-a-colour'));
     const css = p.created.find((n) => n.id === 'stencil-hl-style').textContent;
     assert.match(css, /rgb\(161,113,242\)/, 'the hover ring is the default violet, lifted');
   } finally { p.restore(); }
@@ -163,31 +170,42 @@ test('a page with no extension messaging still highlights — the reverse hover 
   } finally { p.restore(); }
 });
 
-// ── highlightSourceOnTab: the injection wrapper ──
-
-test('the outline is injected into EVERY frame, and true means some frame found it', async () => {
-  const calls = [];
-  const restore = installDom({
-    chrome: { scripting: { executeScript: async (opts) => { calls.push(opts); return [{ result: false }, { result: true }]; } } },
-  });
+test('turning it off unhooks the hover listener and the observer, whichever world clears it', () => {
+  const img = el('img', { src: '/a.png' });
+  const p = page([img]);
   try {
-    assert.equal(await highlightSourceOnTab(7, 'https://x/y.png', '#ff0000'), true);
-    assert.deepEqual(calls[0].target, { tabId: 7, allFrames: true });
-    assert.deepEqual(calls[0].args, ['https://x/y.png', '#ff0000']);
-  } finally { restore(); }
+    const base = (p.listeners.mouseover || []).length;
+    toggleStencilHighlight(true);
+    assert.equal(p.listeners.mouseover.length, base + 1);
+    assert.equal(p.observers.filter((o) => o.live).length, 1);
+    // The page API's MAIN-world clear reaches this world only through the DOM.
+    document.dispatchEvent(new CustomEvent('stencil-hl-teardown'));
+    assert.equal(p.listeners.mouseover.length, base);
+    assert.equal(p.observers.filter((o) => o.live).length, 0);
+    assert.equal((p.listeners['stencil-hl-teardown'] || []).length, 0);
+  } finally { p.restore(); }
 });
 
-test('a falsy source clears the outline, and a restricted page is false, never a throw', async () => {
-  const calls = [];
-  let restore = installDom({
-    chrome: { scripting: { executeScript: async (o) => { calls.push(o); return [{ result: false }]; } } },
-  });
+test('mutations are judged once per frame, and an element\'s verdict is cached until it changes', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const host = el('div');
+  const p = page([host]);
+  let reads = 0;
+  const realGcs = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = (node, pseudo) => { reads++; return realGcs(node, pseudo); };
   try {
-    assert.equal(await highlightSourceOnTab(7, ''), false);
-    assert.deepEqual(calls[0].args, ['', '#7c3aed'], 'and it defaults to the brand violet');
-  } finally { restore(); }
-  restore = installDom({ chrome: { scripting: { executeScript: async () => { throw new Error('cannot access'); } } } });
-  try {
-    assert.equal(await highlightSourceOnTab(7, 'https://x/y.png'), false);
-  } finally { restore(); }
+    toggleStencilHighlight(true);
+    const [obs] = p.observers;
+    const added = el('div', { bg: 'url("/x.png")' });
+    reads = 0;
+    obs.fn([{ type: 'childList', addedNodes: [added] }]);
+    obs.fn([{ type: 'attributes', target: host }]);
+    assert.equal(reads, 0, 'nothing judged inside the observer callback');
+    t.mock.timers.tick(16);
+    assert.ok(added.hasAttribute('data-stencil-hl'));
+    const afterFlush = reads;
+    p.fire('mouseover', { target: host });
+    p.fire('mouseover', { target: host });
+    assert.equal(reads, afterFlush, 'hover walks reuse the verdicts');
+  } finally { globalThis.getComputedStyle = realGcs; p.restore(); }
 });

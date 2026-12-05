@@ -4,7 +4,7 @@
 const std = @import("std");
 const net = @import("../net.zig");
 const jobCall = @import("../net/jobCall.zig");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 const wire = @import("wire.zig");
 const providers = @import("providers.zig");
 const anthropic = @import("transport/anthropic.zig");
@@ -139,6 +139,7 @@ fn netSend(gpa: std.mem.Allocator, io: std.Io, url: []const u8, headers: []const
         .payload = body,
         .extra_headers = headers,
         .timeout_ms = @intCast(request_timeout_ms), // the socket's deadline is the one the waiter watches
+        .max_bytes = providers.reply_max_bytes,
     });
 }
 

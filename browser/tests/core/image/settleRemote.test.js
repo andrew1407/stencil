@@ -13,6 +13,7 @@ const resultCanvas = () => ({ width: 0, height: 0, getContext: () => recordingCt
 const doc = installDom({ createElement: (tag) => (tag === 'canvas' ? resultCanvas() : createStubElement(tag)) });
 doc.register('notify-balloon', createStubElement('div', { notify() {} }));
 const { settleLoadedImage } = await import('../../../js/core/image/settle.js');
+const { netPorts } = await import('../../../js/net/ports.js');
 const { RemoteSyncController } = await import('../../../js/core/remote/syncController.js');
 const { originalHashOf, withOriginal, imageSignature } = await import('../../../js/core/remote/peerLayout.js');
 
@@ -47,7 +48,7 @@ const rig = ({ link = null, answers = true, onOriginal = () => {} } = {}) => {
     fetchFile: async () => { calls.fetches++; return new Blob([BYTES], { type: 'image/png' }); },
   };
   const app = {
-    remoteLink: link, connections: { get: () => conn }, activeProjectId: null,
+    net: netPorts, remoteLink: link, connections: { get: () => conn }, activeProjectId: null,
     imageBaseName: 'img', imageExt: 'png', originalImage: { width: 4, height: 3 },
     image: {}, canvas: { width: 4, height: 3 }, rotationQuarters: 0, lines: [],
     selectedLineIdx: -1, selectedLines: [], coordLineIdx: -1, pendingLines: null,

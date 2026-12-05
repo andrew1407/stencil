@@ -16,6 +16,7 @@
 #include <QStyledItemDelegate>
 #include <QStyleOptionViewItem>
 #include "../../support/skinPrefs.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 #include "../../support/vice/inks.hpp"
 
 namespace stencil::gui {
@@ -159,7 +160,7 @@ namespace stencil::gui {
     void paint(QPainter* p, const QStyleOptionViewItem& opt,
                const QModelIndex& idx) const override {
       // The selection fill is transparent via QSS; only the outline is stroked here.
-      const bool vice = support::isVice();
+      const bool vice = support::skinTraits().hasWholeRowPick;
       const auto* view = qobject_cast<const QAbstractItemView*>(opt.widget);
       // vice marks the whole row as the browser's <tr> is, the # cell and the bin's included (tiles.css).
       const bool rowPickedAny = vice && view && view->selectionModel() && view->selectionModel()->rowIntersectsSelection(idx.row(), idx.parent());
@@ -169,7 +170,7 @@ namespace stencil::gui {
       if (rowPickedAny) cell.state |= QStyle::State_Selected;
       else if (lit) p->fillRect(opt.rect, support::viceTokensNow().legend);
       QStyledItemDelegate::paint(p, cell, idx);
-      if (support::isWebcore()) return;   // the skin marks a picked row with its navy fill instead
+      if (!support::skinTraits().hasPickedRowRing) return;   // the skin marks a picked row with its fill alone
       const bool picked = (cell.state & QStyle::State_Selected) || idx.data(SELECTED_ROLE).toBool();
       if (!picked && !lit) return;
       p->save();

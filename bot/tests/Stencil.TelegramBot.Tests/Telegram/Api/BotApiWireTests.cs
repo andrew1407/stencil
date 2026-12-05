@@ -181,6 +181,19 @@ public sealed class BotApiWireTests : IDisposable
     }
 
     [Fact]
+    public async Task Should_Hold_A_Trickling_Download_Body_To_The_Same_Timeout()
+    {
+        _rig.Reply(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new BotApiRig.StalledStream()) });
+        _rig.Client.Timeout = TimeSpan.FromMilliseconds(100);
+
+        Task download = _rig.Client.DownloadFile("photos/a.jpg", new MemoryStream());
+        Task first = await Task.WhenAny(download, Task.Delay(TimeSpan.FromSeconds(5)));
+
+        Assert.Same(download, first);
+        await Assert.ThrowsAsync<TimeoutException>(() => download);
+    }
+
+    [Fact]
     public async Task Should_Unwind_The_Callers_Own_Cancellation_As_One()
     {
         using CannedHttpMessageHandler silent = new((_, _) => BotApiRig.Ok("true")) { Hang = true };

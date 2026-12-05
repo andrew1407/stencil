@@ -56,3 +56,15 @@ test('the canvas menu carries Make a Copy after Image / Layout, before Fullscree
   assert.deepEqual(rows, ['image', 'layout', 'project']);
   assert.match(html, /Image and Layout/);
 });
+
+test('Escape shuts the open list alone (a window or fullscreen under it never hears that press), then lets go', async () => {
+  const { escapeDepth } = await import('../../../js/ui/popup/escape.js');
+  const { el, menuOf } = makeTrigger();
+  wireCopyProjectMenu(el, { image: {} });
+  el.dispatch('pointerdown', { clientX: 0, clientY: 0, pointerType: 'mouse' });
+  el.dispatch('click');
+  assert.equal(escapeDepth(), 1);
+  let stopped = false;
+  doc.dispatch('keydown', { key: 'Escape', stopPropagation: () => { stopped = true; } });
+  assert.deepEqual([menuOf().hidden, stopped, escapeDepth()], [true, true, 0]);
+});

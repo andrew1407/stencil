@@ -84,8 +84,8 @@
     return out;
   };
 
-  // Live filter state, two-way bound to the popup's controls via chrome.storage.local.popupFilters
-  // (the bridge proxies storage). One-off queries search()/format()/size() stay unfiltered.
+  // Live filter state, two-way bound to the popup's controls through the stored popupFilters
+  // (the bridge relays it, via the worker). One-off queries search()/format()/size() stay unfiltered.
   const filters = {
     searchText: '',
     regex: false,                   // treat searchText as a case-insensitive RegExp (stencil.regex)

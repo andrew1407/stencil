@@ -13,6 +13,7 @@ namespace stencil::gui {
   // A scripted or planned edit lands here instead: the user's undo stack survives and the
   // change becomes one step on it, where setLines drops the stack on the floor.
   void CanvasWidget::commitLines(const core::Lines& lines) {
+    if (gesture.dragging()) cancelGesture();
     resetStrokeFx();
     this->lines = lines;
     clearHoverCache();   // indices are meaningless against the new set
@@ -28,6 +29,7 @@ namespace stencil::gui {
   }
 
   bool CanvasWidget::commitLayout(const core::Lines& lines, const core::CropRect& crop, int quarters, int mirrored) {
+    if (gesture.dragging()) cancelGesture();
     resetStrokeFx();
     const bool rebuilt = CanvasScene::commitLayout(lines, crop, quarters, mirrored);
     clearHoverCache();

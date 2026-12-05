@@ -1,38 +1,46 @@
-using System.Text;
 using Microsoft.Extensions.Logging;
 using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Application.Llm;
 using Stencil.TelegramBot.Application.Servers;
 using Stencil.TelegramBot.Domain.Abstractions;
-using Stencil.TelegramBot.Domain.Editing;
 using Stencil.TelegramBot.Domain.Configuration;
-using Stencil.TelegramBot.Domain.Exceptions;
-using Stencil.TelegramBot.Domain.Projects;
 using Stencil.TelegramBot.Domain.Sessions;
 using Stencil.TelegramBot.Infrastructure.Links;
 using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Access;
 using Stencil.TelegramBot.Bot.Telegram.Sync;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
+using Stencil.TelegramBot.Bot.Telegram.Commands.Assistant;
+using Stencil.TelegramBot.Bot.Telegram.Commands.Draw;
+using Stencil.TelegramBot.Bot.Telegram.Commands.Edits;
+using Stencil.TelegramBot.Bot.Telegram.Commands.Exports;
+using Stencil.TelegramBot.Bot.Telegram.Commands.PageFit;
+using Stencil.TelegramBot.Bot.Telegram.Commands.Projects;
+using Stencil.TelegramBot.Bot.Telegram.Commands.Results;
+using Stencil.TelegramBot.Bot.Telegram.Commands.Script;
+using Stencil.TelegramBot.Bot.Telegram.Commands.Sources;
 
 namespace Stencil.TelegramBot.Bot.Telegram.Commands;
 
-// Each command folds through the same Application services the callback buttons use, then replies
-// over Telegram.
-public sealed partial class CommandHandlers
+// The command mediator: a verb is routed to the feature object that owns it, each folding through
+// the same Application services the callback buttons use.
+public sealed class CommandHandlers
 {
-    private readonly EditingService _editing;
-    private readonly IServerService _servers;
     private readonly ISessionStore _store;
     private readonly ITelegramBotClient _bot;
-    private readonly IBotPolicy _options;
-    private readonly SyncRegistry _sync;
-    private readonly LayoutFetcher _layoutFetcher;
-    private readonly PromptService _prompts;
-    private readonly ScriptService _script;
-    private readonly LlmAttachmentLoader _attachments;
-    private readonly PromptCancellations _cancellations;
-    private readonly ILogger<CommandHandlers> _logger;
+    private readonly ResultSender _results;
+    private readonly PromptCommands _prompt;
+    private readonly ChatCommands _chat;
+    private readonly ConnectionCommands _connections;
+    private readonly ProjectCommands _projects;
+    private readonly ProjectMetaCommands _meta;
+    private readonly DrawCommands _draw;
+    private readonly EditCommands _edits;
+    private readonly HistoryCommands _history;
+    private readonly PageFitCommands _pageFit;
+    private readonly ScriptCommands _script;
+    private readonly ExportCommands _exports;
+    private readonly SourceCommands _sources;
 
     public CommandHandlers(
         EditingService editing,
@@ -48,68 +56,112 @@ public sealed partial class CommandHandlers
         PromptCancellations cancellations,
         ILogger<CommandHandlers> logger)
     {
-        _editing = editing;
-        _servers = servers;
         _store = store;
         _bot = bot;
-        _options = options;
-        _sync = sync;
-        _layoutFetcher = layoutFetcher;
-        _prompts = prompts;
-        _script = script;
-        _attachments = attachments;
-        _cancellations = cancellations;
-        _logger = logger;
+        _results = new ResultSender(editing, servers, store, bot, logger);
+        ChatPersistence chats = new(store, prompts, servers, bot, logger);
+        _prompt = new PromptCommands(store, bot, options, prompts, attachments, cancellations, logger, _results, chats);
+        _chat = new ChatCommands(options, store, bot, prompts, servers, logger);
+        _connections = new ConnectionCommands(store, servers, bot, options, _results);
+        _projects = new ProjectCommands(store, servers, bot, sync, _results, chats);
+        _meta = new ProjectMetaCommands(store, servers, bot, sync);
+        _draw = new DrawCommands(store, bot, editing, _results);
+        _edits = new EditCommands(store, bot, editing, options, layoutFetcher, _results);
+        _history = new HistoryCommands(store, bot, editing, prompts, _results);
+        _pageFit = new PageFitCommands(store, bot, editing);
+        _script = new ScriptCommands(store, bot, options, script, logger, _results);
+        _exports = new ExportCommands(store, bot, editing);
+        _sources = new SourceCommands(editing, bot, options, (u, c, ct) => RenderAndSendAsync(u, c, ct));
     }
 
-    // Streams the result file as a "result.png" photo; shared by the render, prompt-render and
-    // album paths.
-    private async Task sendResultPhotoAsync(long chatId, string path, string caption,
-        InlineKeyboardMarkup? keyboard, CancellationToken ct)
+    // Aliases live in botCommands.json (BotCommands.Canonical); a verb with no arm falls back to a
+    // /help hint.
+    private static readonly Dictionary<string, Route> _routes = new(StringComparer.Ordinal)
     {
-        await using FileStream stream = File.OpenRead(path);
-        InputFile photo = InputFile.FromStream(stream, "result.png");
-        await _bot.SendPhoto(
-            chatId,
-            photo,
-            caption: caption,
-            replyMarkup: keyboard,
-            cancellationToken: ct);
-    }
+        ["start"] = (h, u, c, cmd, ct) => h._connections.StartAsync(u, c, cmd, ct),
+        ["help"] = (h, u, c, cmd, ct) => h.helpAsync(c, ct),
+        ["prompt"] = (h, u, c, cmd, ct) => h._prompt.PromptAsync(u, c, cmd, ct),
+        ["script"] = (h, u, c, cmd, ct) => h._script.ScriptAsync(u, c, cmd, ct),
+        ["chat"] = (h, u, c, cmd, ct) => h._chat.ChatAsync(u, c, cmd, ct),
+        ["chatapi"] = (h, u, c, cmd, ct) => h._chat.ChatApiAsync(u, c, cmd, ct),
+        ["connect"] = (h, u, c, cmd, ct) => h._connections.ConnectAsync(u, c, cmd, ct),
+        ["disconnect"] = (h, u, c, cmd, ct) => h._connections.DisconnectAsync(u, c, cmd, ct),
+        ["connections"] = (h, u, c, cmd, ct) => h._connections.ConnectionsAsync(u, c, cmd, ct),
+        ["projects"] = (h, u, c, cmd, ct) => h._projects.ProjectsAsync(u, c, cmd, ct),
+        ["fetch"] = (h, u, c, cmd, ct) => h._projects.FetchAsync(u, c, cmd, ct),
+        ["create"] = (h, u, c, cmd, ct) => h._projects.CreateAsync(u, c, cmd, ct),
+        ["save"] = (h, u, c, cmd, ct) => h._projects.SaveAsync(u, c, ct),
+        ["sync"] = (h, u, c, cmd, ct) => h._projects.SyncAsync(u, c, cmd, ct),
+        ["link"] = (h, u, c, cmd, ct) => h._connections.LinkAsync(u, c, ct),
+        ["projectcolor"] = (h, u, c, cmd, ct) => h._meta.ProjectColorAsync(u, c, cmd, ct),
+        ["projectname"] = (h, u, c, cmd, ct) => h._meta.ProjectNameAsync(u, c, cmd, ct),
+        ["projectdescription"] = (h, u, c, cmd, ct) => h._meta.ProjectDescriptionAsync(u, c, cmd, ct),
+        ["blankcolor"] = (h, u, c, cmd, ct) => h._meta.BlankColorAsync(u, c, cmd, ct),
+        ["expire"] = (h, u, c, cmd, ct) => h._meta.ExpireAsync(u, c, cmd, ct),
+        ["delete"] = (h, u, c, cmd, ct) => h._meta.DeleteProjectAsync(u, c, cmd, ct),
+        ["blank"] = (h, u, c, cmd, ct) => h._edits.BlankAsync(u, c, cmd, ct),
+        ["format"] = (h, u, c, cmd, ct) => h._edits.FormatAsync(u, c, cmd, ct),
+        ["pagefit"] = (h, u, c, cmd, ct) => h._pageFit.PageFitAsync(u, c, cmd, ct),
+        ["url"] = (h, u, c, cmd, ct) => h._sources.UrlAsync(u, c, cmd, ct),
+        ["sourcesite"] = (h, u, c, cmd, ct) => h._sources.SourceSiteAsync(u, c, cmd, ct),
+        ["sourceupload"] = (h, u, c, cmd, ct) => h._sources.SourceUploadAsync(u, c, cmd, ct),
+        ["frame"] = (h, u, c, cmd, ct) => h._edits.FrameAsync(u, c, cmd, ct),
+        ["crop"] = (h, u, c, cmd, ct) => h._edits.CropAsync(u, c, cmd, ct),
+        ["rotate"] = (h, u, c, cmd, ct) => h._edits.RotateAsync(u, c, cmd, ct),
+        ["flip"] = (h, u, c, _, ct) => h._edits.FlipAsync(u, c, ct),
+        ["filter"] = (h, u, c, cmd, ct) => h._edits.FilterAsync(u, c, cmd, ct),
+        ["draw"] = (h, u, c, cmd, ct) => h._draw.DrawAsync(u, c, cmd, ct),
+        ["line"] = (h, u, c, cmd, ct) => h._draw.DrawShapeAsync(u, c, "line", cmd.Args, ct),
+        ["rect"] = (h, u, c, cmd, ct) => h._draw.DrawShapeAsync(u, c, "rect", cmd.Args, ct),
+        ["poly"] = (h, u, c, cmd, ct) => h._draw.DrawShapeAsync(u, c, "poly", cmd.Args, ct),
+        ["color"] = (h, u, c, cmd, ct) => h._draw.PenColorAsync(u, c, cmd, ct),
+        ["thickness"] = (h, u, c, cmd, ct) => h._draw.PenThicknessAsync(u, c, cmd, ct),
+        ["points"] = (h, u, c, cmd, ct) => h._draw.PenPointsAsync(u, c, cmd, ct),
+        ["style"] = (h, u, c, cmd, ct) => h._draw.PenStyleAsync(u, c, cmd, ct),
+        ["fill"] = (h, u, c, cmd, ct) => h._draw.PenFillAsync(u, c, cmd, ct),
+        ["pen"] = (h, u, c, cmd, ct) => h._draw.PenAsync(u, c, ct),
+        ["undo"] = (h, u, c, cmd, ct) => h._history.UndoAsync(u, c, ct),
+        ["redo"] = (h, u, c, cmd, ct) => h._history.RedoAsync(u, c, ct),
+        ["undoline"] = (h, u, c, cmd, ct) => h._history.UndoLineAsync(u, c, ct),
+        ["clearlines"] = (h, u, c, cmd, ct) => h._history.ClearLinesAsync(u, c, ct),
+        ["reset"] = (h, u, c, cmd, ct) => h._history.ResetAsync(u, c, ct),
+        ["drop"] = (h, u, c, cmd, ct) => h._history.DropAsync(u, c, ct),
+        ["image"] = (h, u, c, cmd, ct) => h._history.ImageAsync(u, c, ct),
+        ["layout"] = (h, u, c, cmd, ct) => h._edits.LayoutAsync(u, c, cmd, ct),
+        ["json"] = (h, u, c, cmd, ct) => h._exports.JsonAsync(u, c, ct),
+        ["project"] = (h, u, c, cmd, ct) => h._exports.ProjectAsync(u, c, ct),
+        ["status"] = (h, u, c, cmd, ct) => h.statusAsync(u, c, ct),
+        ["cancel"] = (h, u, c, cmd, ct) => h.cancelAsync(c, ct),
+    };
+
+    private delegate Task Route(CommandHandlers handlers, long userId, long chatId, BotCommand cmd, CancellationToken ct);
+
+    // The drift test's view of the table.
+    public static IReadOnlyCollection<string> HandledVerbs => _routes.Keys;
+
+    public Task DispatchAsync(long userId, long chatId, BotCommand cmd, CancellationToken ct) =>
+        _routes.TryGetValue(BotCommands.Canonical(cmd.Verb), out Route? route)
+            ? route(this, userId, chatId, cmd, ct)
+            : unknownAsync(chatId, ct);
+
+    // Shared by the mutating commands and by UpdateRouter after a fresh upload or layout apply.
+    public Task RenderAndSendAsync(long userId, long chatId, CancellationToken ct, bool mutating = true) =>
+        _results.RenderAndSendAsync(userId, chatId, ct, mutating);
+
+    public IDisposable BeginRenderCapture(long userId, List<PromptRender> captured) =>
+        _results.BeginRenderCapture(userId, captured);
+
+    public Task SendRenderAlbumAsync(long chatId, IReadOnlyList<PromptRender> renders, CancellationToken ct) =>
+        _results.SendRenderAlbumAsync(chatId, renders, ct);
+
+    public Task RunScriptAsync(long userId, long chatId, string text, CancellationToken ct) =>
+        _script.RunScriptAsync(userId, chatId, text, ct);
+
+    public Task SelectChatApiOrExplainAsync(long userId, long chatId, string name, CancellationToken ct) =>
+        _chat.SelectChatApiOrExplainAsync(userId, chatId, name, ct);
 
     private Task helpAsync(long chatId, CancellationToken ct) =>
         _bot.SendMessage(chatId, Replies.HelpText(), replyMarkup: Keyboards.MainMenu(), cancellationToken: ct);
-
-    private async Task jsonAsync(long userId, long chatId, CancellationToken ct)
-    {
-        UserSession session = await _store.GetAsync(userId, ct);
-        if (!session.HasImage)
-        {
-            await _bot.SendMessage(chatId, Replies.NoImage(), cancellationToken: ct);
-            return;
-        }
-        string json = _editing.ExportLayoutJson(session);
-        byte[] bytes = Encoding.UTF8.GetBytes(json);
-        string fileName = $"{safeLabel(session.ImageLabel)}.json";
-        using MemoryStream stream = new(bytes);
-        InputFile document = InputFile.FromStream(stream, fileName);
-        await _bot.SendDocument(chatId, document, caption: Replies.ExportLayoutCaption(), cancellationToken: ct);
-    }
-
-    private async Task projectAsync(long userId, long chatId, CancellationToken ct)
-    {
-        UserSession session = await _store.GetAsync(userId, ct);
-        if (!session.HasImage)
-        {
-            await _bot.SendMessage(chatId, Replies.NoImage(), cancellationToken: ct);
-            return;
-        }
-        byte[] bytes = await _editing.ExportProjectFileAsync(userId, ct);
-        string fileName = $"{safeLabel(session.ImageLabel)}.stencil";
-        using MemoryStream stream = new(bytes);
-        InputFile document = InputFile.FromStream(stream, fileName);
-        await _bot.SendDocument(chatId, document, caption: Replies.ExportProjectCaption(), cancellationToken: ct);
-    }
 
     private async Task statusAsync(long userId, long chatId, CancellationToken ct)
     {
@@ -126,87 +178,4 @@ public sealed partial class CommandHandlers
 
     private Task unknownAsync(long chatId, CancellationToken ct) =>
         _bot.SendMessage(chatId, Replies.UnknownCommand(), cancellationToken: ct);
-
-    // Shared by the mutating commands and by UpdateRouter after a fresh upload or layout apply.
-    public async Task RenderAndSendAsync(long userId, long chatId, CancellationToken ct, bool mutating = true)
-    {
-        // Album batch: buffer the render for the single media-group reply instead of sending.
-        if (_renderCaptures.TryGetValue(userId, out List<PromptRender>? captured))
-        {
-            RenderResult buffered = await _editing.RenderAsync(userId, ct);
-            UserSession current = await _store.GetAsync(userId, ct);
-            // Only the last render is the photo's result, so an earlier one is spent.
-            captured.ForEach(superseded => _editing.Discard(superseded.Result));
-            captured.Clear();
-            captured.Add(new PromptRender(current.ImageLabel ?? "image", buffered));
-            return;
-        }
-        await _bot.SendChatAction(chatId, ChatAction.UPLOAD_PHOTO, cancellationToken: ct);
-        RenderResult result = await _editing.RenderAsync(userId, ct);
-        try
-        {
-            UserSession session = await _store.GetAsync(userId, ct);
-            await sendResultPhotoAsync(chatId, result.Path, buildCaption(session, result),
-                Keyboards.EditMenu(session.ActiveProjectId is not null), ct);
-            // Live sync: a mutating edit on a synced active project auto-uploads the same render.
-            if (mutating && session.SyncEnabled && session.ActiveProjectId is not null)
-            {
-                await autoSyncAsync(userId, chatId, result, ct);
-            }
-        }
-        finally
-        {
-            _editing.Discard(result);
-        }
-    }
-
-    private async Task autoSyncAsync(long userId, long chatId, RenderResult result, CancellationToken ct)
-    {
-        try
-        {
-            ProjectRecord record = await _servers.SaveActiveProjectAsync(userId, result, ct);
-            await _bot.SendMessage(chatId, Replies.SyncSaved(record.Name, record.Version), cancellationToken: ct);
-        }
-        catch (ServerException ex)
-        {
-            await _bot.SendMessage(chatId, Replies.SyncFailed(ex.Message), cancellationToken: ct);
-        }
-    }
-
-    private static string buildCaption(UserSession session, RenderResult result)
-    {
-        string label = session.ImageLabel ?? "image";
-        string caption = $"{label} — {result.Size}";
-        // Show where the image came from (Telegram auto-links the URL, so it's tappable).
-        if (session.SourceUrl is string src)
-        {
-            caption += Replies.CaptionSource(src);
-        }
-        return caption;
-    }
-
-    private static string labelFromUrl(string url)
-    {
-        if (Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
-        {
-            string name = Path.GetFileName(uri.LocalPath);
-            return name.Length > 0 ? name : uri.Host;
-        }
-        return "image";
-    }
-
-    private static string safeLabel(string? label)
-    {
-        if (string.IsNullOrWhiteSpace(label))
-        {
-            return "layout";
-        }
-        StringBuilder sb = new();
-        foreach (char c in label)
-        {
-            sb.Append(char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_');
-        }
-        string cleaned = sb.ToString().Trim('_');
-        return cleaned.Length == 0 ? "layout" : cleaned;
-    }
 }

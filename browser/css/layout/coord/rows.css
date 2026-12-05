@@ -29,10 +29,6 @@
     outline-offset: -2px;
 }
 
-/* The Fill toggle is a ROW, not inline text: as a plain label the box sat on the text's
-   baseline and the two read as misaligned. Flex centres them on each other. */
-.fill-toggle { display: inline-flex; align-items: center; gap: 6px; }
-
 /* One height for everything in the bar. The row used to mix 34px fields with 28px buttons
    and a 19px cross, which is what made it look ragged. */
 #selection-panel input:not([type="checkbox"]):not([type="color"]),

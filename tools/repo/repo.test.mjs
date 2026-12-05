@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { blobsAt, listFiles, mapLimit, readAll } from './io.mjs';
-import { MAX_WORKERS, floorFor, floorVerdict, tapTotal, testWorkers } from './testRun.mjs';
+import { MAX_WORKERS, floorFor, floorVerdict, folderFloorsFor, folderVerdicts, tapTotal, testWorkers } from './testRun.mjs';
 
 test('the runner takes half the cores, at least one and at most the cap, unless told otherwise', () => {
   assert.deepEqual([1, 2, 4, 8, 12, 16, 64].map((c) => testWorkers(c, undefined)), [1, 1, 2, 4, 6, 6, 6]);
@@ -63,6 +63,43 @@ test('a bare run that falls below its floor fails naming both numbers', () => {
     const low = spawnSync(process.execPath, [runner], { cwd: dir, env, encoding: 'utf8' });
     assert.equal(low.status, 1);
     assert.match(low.stderr, /collapsed to 2 tests, floor is 3/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('per-folder floors: read from stencil.testFloors on a bare run, each folder counted by prefix', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'testFloors-'));
+  try {
+    assert.equal(folderFloorsFor(dir, []), null);
+    writeFileSync(path.join(dir, 'package.json'), '{"stencil":{"testFloors":{"tests/net":2,"tests/ui":"3","":4}}}');
+    assert.deepEqual(folderFloorsFor(dir, []), { 'tests/net': 2 });
+    assert.equal(folderFloorsFor(dir, ['tests/net']), null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  const files = ['tests/net/a.test.js', 'tests/net/deep/b.test.js', 'tests/netx/c.test.js', 'tests/ui/d.test.js'];
+  assert.deepEqual(folderVerdicts('pkg', files, { 'tests/net': 2, 'tests/ui/': 1 }), []);
+  assert.deepEqual(folderVerdicts('pkg', files, { 'tests/net': 3, 'tests/wasm': 1 }),
+    ['pkg tests/net collapsed to 2 tests, floor is 3', 'pkg tests/wasm collapsed to 0 tests, floor is 1']);
+});
+
+test('a bare run whose folder falls below its floor fails naming the folder; suites are not tests', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'testRunFolders-'));
+  try {
+    const runner = fileURLToPath(new URL('./testRun.mjs', import.meta.url));
+    const { NODE_TEST_CONTEXT, ...env } = process.env;
+    mkdirSync(path.join(dir, 'tests', 'net'), { recursive: true });
+    writeFileSync(path.join(dir, 'tests', 'net', 'ok.test.mjs'),
+      "import { describe, test } from 'node:test'; describe('s', () => { test('a', () => {}); test('b', () => {}); });\n");
+    writeFileSync(path.join(dir, 'tests', 'root.test.mjs'), "import { test } from 'node:test'; test('c', () => {});\n");
+    writeFileSync(path.join(dir, 'package.json'), '{"stencil":{"testFloors":{"tests/net":2}}}');
+    assert.equal(spawnSync(process.execPath, [runner], { cwd: dir, env }).status, 0);
+    writeFileSync(path.join(dir, 'package.json'), '{"stencil":{"testFloor":3,"testFloors":{"tests/net":3}}}');
+    const low = spawnSync(process.execPath, [runner], { cwd: dir, env, encoding: 'utf8' });
+    assert.equal(low.status, 1);
+    assert.match(low.stderr, /tests\/net collapsed to 2 tests, floor is 3/);
+    assert.doesNotMatch(low.stderr, /suite collapsed/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

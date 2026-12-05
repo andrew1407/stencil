@@ -12,8 +12,6 @@ import (
 	"stencil/server/internal/protocol"
 )
 
-const openAIChatPath = "/chat/completions"
-
 type openAIContent struct {
 	Type     string `json:"type"`
 	Text     string `json:"text,omitempty"`
@@ -82,7 +80,7 @@ func (openAIMapping) chat(ctx context.Context, c *Client, req protocol.LlmChatRe
 	if c.key != "" { // optional: LM Studio / llama.cpp need none
 		headers["Authorization"] = "Bearer " + c.key
 	}
-	raw, status, err := c.postJSON(ctx, c.base+openAIChatPath, body, headers)
+	raw, status, err := c.postJSON(ctx, c.base+c.wires.of(ProviderOpenAI).ChatPath, body, headers)
 	if err != nil {
 		return protocol.LlmChatResponse{}, err
 	}

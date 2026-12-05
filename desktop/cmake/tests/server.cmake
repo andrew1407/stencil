@@ -126,3 +126,12 @@ stencil_headless_test(stencil_serverlist_headless
 stencil_headless_test(stencil_servercreate_headless
   SOURCES tests/net/serverCreate.headless.cpp ${STENCIL_SERVERCLIENT_SOURCES} resources/app.qrc
   LIBS stencil_core Qt6::Gui Qt6::Network)
+
+# ServerClient and LiveFeed over the shared server corpus (common/fixtures/server/): every request
+# built as the corpus shows it, every answer and feed frame read back whole.
+stencil_headless_test(stencil_servercorpus_headless
+  SOURCES tests/net/serverCorpus.headless.cpp tests/net/serverCorpusFeed.headless.cpp
+    src/net/LiveFeed.cpp ${STENCIL_SERVERCLIENT_SOURCES} resources/app.qrc
+  DEFS "STENCIL_CORPUS_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/../common/fixtures\""
+    "STENCIL_OVERRIDES_JSON=\"${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtureOverrides.json\""
+  LIBS stencil_core Qt6::Gui Qt6::Network)

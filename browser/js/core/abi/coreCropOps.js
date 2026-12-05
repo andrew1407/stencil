@@ -7,7 +7,7 @@ export const buildCropOps = (core, { withF64Out, withRectOut }) => {
   const cCenteredCrop = core.cwrap('stencil_centeredCrop', null, ['number', 'number', 'number', 'number']);
   const cResizeCorner = core.cwrap('stencil_resizeCropFromCorner', null, ['number', 'number', 'number', 'number', 'number', 'number', 'number', 'number', 'number', 'number', 'number', 'number']);
   const cMoveCrop = core.cwrap('stencil_moveCropClamped', null, ['number', 'number', 'number', 'number', 'number', 'number', 'number', 'number', 'number']);
-  const cScaleCrop = core.cwrap('stencil_scaleCropCentered', null, ['number', 'number', 'number', 'number', 'number', 'number', 'number', 'number', 'number']);
+  const cScaleCrop = core.cwrap('stencil_scaleCropCentered', null, ['number', 'number', 'number', 'number', 'number', 'number', 'number', 'number', 'number', 'number']);
   const cSwapCrop = core.cwrap('stencil_swapCropOrientation', null, ['number', 'number', 'number', 'number', 'number', 'number', 'number', 'number']);
   const cCropChange = core.cwrap('stencil_cropChange', null, ['number', 'number', 'number', 'number', 'number', 'number', 'number', 'number', 'number']);
   const cRotateCrop = core.cwrap('stencil_rotateCropRectQuarter', null, ['number', 'number', 'number', 'number', 'number', 'number', 'number', 'number']);
@@ -36,8 +36,8 @@ export const buildCropOps = (core, { withF64Out, withRectOut }) => {
       return withRectOut(out => cMoveCrop(cur.x, cur.y, cur.width, cur.height, dx, dy, imageW, imageH, out));
     },
 
-    scaleCropCentered(cur, factor, aspectWoverH, imageW, imageH) {
-      return withRectOut(out => cScaleCrop(cur.x, cur.y, cur.width, cur.height, factor, aspectWoverH, imageW, imageH, out));
+    scaleCropCentered(cur, factor, aspectWoverH, imageW, imageH, minSize = 16) {
+      return withRectOut(out => cScaleCrop(cur.x, cur.y, cur.width, cur.height, factor, aspectWoverH, imageW, imageH, minSize, out));
     },
 
     swapCropOrientation(cur, aspectWoverH, imageW, imageH) {

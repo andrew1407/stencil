@@ -86,7 +86,7 @@ pub fn putFile(s: *Store, id: []const u8, kind: []const u8, bytes: []u8, ext: []
     defer if (!taken) s.gpa.free(bytes);
     const e = s.get(id) orelse return error.notFound;
     if (guest and !s.fits(id, kind, bytes.len)) return error.full;
-    var out = Written{ .path = try std.fmt.allocPrint(s.gpa, "{s}/{s}.{s}", .{ id, kind, ext }), .w = w, .h = h };
+    var out = Written{ .path = try std.fmt.allocPrint(s.gpa, "projects/{s}/{s}.{s}", .{ id, kind, ext }), .w = w, .h = h };
     errdefer s.gpa.free(out.path);
     if (std.mem.eql(u8, kind, "original")) {
         var d: [32]u8 = undefined;

@@ -12,15 +12,16 @@
   const HL_STYLE_ID = 'stencil-hl-style';
   const HL_ATTR = 'data-stencil-hl';
   const HL_HOVER = 'data-stencil-hl-hover';
+  const HL_TEARDOWN = 'stencil-hl-teardown';   // a DOM event, so the popup's ISOLATED world hears it
   const highlightActive = () => !!document.getElementById(HL_STYLE_ID);
-  const hlToRgb = (hex) => {
+  const toRgb = (hex) => {
     let h = String(hex || '').trim().replace('#', '');
     if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
     const n = parseInt(h, 16);
     return Number.isFinite(n) && h.length === 6 ? { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 } : { r: 124, g: 58, b: 237 };
   };
   const hlStyleText = () => {
-    const { r, g, b } = hlToRgb(hlColor);
+    const { r, g, b } = toRgb(hlColor);
     const lift = (v) => Math.round(v + (255 - v) * 0.28);
     const hov = `rgb(${lift(r)},${lift(g)},${lift(b)})`, glow = `rgba(${lift(r)},${lift(g)},${lift(b)},.45)`;
     return '[' + HL_ATTR + ']{outline:2px solid ' + hlColor + ' !important;outline-offset:-2px !important;' +
@@ -29,12 +30,17 @@
   };
   const hlAt = (start) => { for (let n = start; n && n.nodeType === 1; n = n.parentElement) if (n.hasAttribute && n.hasAttribute(HL_ATTR)) return n; return null; };
   let hlCurrent = null, hlBound = false;
+  const hlUnbind = () => {
+    document.removeEventListener('mouseover', hlOnOver, true);
+    document.removeEventListener(HL_TEARDOWN, hlUnbind);
+    if (hlCurrent) hlCurrent.removeAttribute(HL_HOVER);
+    hlCurrent = null; hlBound = false;
+  };
   const hlOnOver = (e) => {
     const t = hlAt(e.target);
     if (t === hlCurrent) return;
     if (hlCurrent) hlCurrent.removeAttribute(HL_HOVER);
-    hlCurrent = t;
-    if (hlCurrent) hlCurrent.setAttribute(HL_HOVER, '');
+    if ((hlCurrent = t)) hlCurrent.setAttribute(HL_HOVER, '');
   };
   const applyHighlight = () => {
     document.querySelectorAll('[' + HL_ATTR + ']').forEach((el) => el.removeAttribute(HL_ATTR));
@@ -44,15 +50,10 @@
       style.textContent = hlStyleText();
       (document.head || document.documentElement).appendChild(style);
     }
-    // Cleanup teardown is shared with the popup via window.__stencilHlCleanup.
     if (!hlBound && typeof document.addEventListener === 'function') {
       document.addEventListener('mouseover', hlOnOver, true);
+      document.addEventListener(HL_TEARDOWN, hlUnbind);
       hlBound = true;
-      window.__stencilHlCleanup = () => {
-        document.removeEventListener('mouseover', hlOnOver, true);
-        if (hlCurrent) hlCurrent.removeAttribute(HL_HOVER);
-        hlCurrent = null; hlBound = false;
-      };
     }
     for (const e of scanFiltered()) { const el = e.element; if (el && el.setAttribute) el.setAttribute(HL_ATTR, ''); }
   };
@@ -61,19 +62,18 @@
     document.querySelectorAll('[' + HL_ATTR + ']').forEach((el) => el.removeAttribute(HL_ATTR));
     document.querySelectorAll('[' + HL_HOVER + ']').forEach((el) => el.removeAttribute(HL_HOVER));
     const style = document.getElementById(HL_STYLE_ID); if (style) style.remove();
-    try { if (typeof window.__stencilHlCleanup === 'function') { window.__stencilHlCleanup(); window.__stencilHlCleanup = null; } } catch { /* ignore */ }
+    try { document.dispatchEvent(new CustomEvent(HL_TEARDOWN)); } catch { /* no DOM events */ }
   };
 
   let syncing = false;   // true while applying a pushed update, so we don't echo it back
+  // searchText and regex stay page-local: the bridge neither pushes nor stores them.
   const toPopupShape = () => ({
-    search: filters.searchText, regex: filters.regex, minW: filters.minWidth, maxW: filters.maxWidth, minH: filters.minHeight, maxH: filters.maxHeight,
+    minW: filters.minWidth, maxW: filters.maxWidth, minH: filters.minHeight, maxH: filters.maxHeight,
     includeImg: filters.image, includeBg: filters.background, includeVideo: filters.video, includePosters: filters.poster, includeMeta: filters.meta,
     disabledFormats: [...filters.disabledFormats],
   });
   const fromPopupShape = (f) => {
     if (!f) return;
-    filters.searchText = String(f.search || '');
-    filters.regex = f.regex === true;
     filters.minWidth = f.minW ?? null; filters.maxWidth = f.maxW ?? null; filters.minHeight = f.minH ?? null; filters.maxHeight = f.maxH ?? null;
     filters.image = f.includeImg !== false; filters.background = f.includeBg !== false;
     filters.video = f.includeVideo !== false; filters.poster = f.includePosters !== false;

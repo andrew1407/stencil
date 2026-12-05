@@ -1,6 +1,6 @@
 import { setSelectAllFace } from '../../icons.js';
 import { revealControls, revealBar } from '../../motion/control/revealControls.js';
-import { isPairAddress } from '../../../net/urlRules.js';
+import { isPairAddress } from '../../../core/connection/urlRules.js';
 import { HOST_OWNS } from '../../../net/pair/links.js';
 import { gate } from '../../pair/busy.js';
 

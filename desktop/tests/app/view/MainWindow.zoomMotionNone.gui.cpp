@@ -24,7 +24,7 @@ class MainWindowGuiTest : public QObject {
     QList<double> seen;
     for (QElapsedTimer t; !t.isValid() || t.elapsed() < ms;) {
       if (!t.isValid()) t.start();
-      *animated |= win.fs.zoomAnim != nullptr || win.parts.view.fitAnim != nullptr;
+      *animated |= win.parts.fullscreen.state.zoomAnim != nullptr || win.parts.view.fitAnim != nullptr;
       seen << win.canvas->getScale();
       QTest::qWait(16);
     }
@@ -40,12 +40,12 @@ class MainWindowGuiTest : public QObject {
     openIn(win, "none");
     win.setZoom(1.5);
     const double chosen = win.canvas->getScale();
-    win.parts.view.toggleFullscreen();
+    win.parts.fullscreen.toggleFullscreen();
     bool animated = false;
     const QList<double> seen = watch(win, 600, &animated);
     QVERIFY2(!animated, "motion None started a zoom animation");
     for (double s : seen) QVERIFY2(std::abs(s - chosen) < 1e-6, qPrintable(QStringLiteral("the zoom passed %1 on its way to %2").arg(s).arg(chosen)));
-    win.parts.view.toggleFullscreen();
+    win.parts.fullscreen.toggleFullscreen();
   }
 
   void underAnyOtherMotionTheFullscreenZoomPlays() {
@@ -53,12 +53,12 @@ class MainWindowGuiTest : public QObject {
     MainWindow win(nullptr, /*restoreLast=*/false);
     openIn(win, "water");
     win.setZoom(1.5);
-    win.parts.view.toggleFullscreen();
+    win.parts.fullscreen.toggleFullscreen();
     bool animated = false;
     watch(win, 600, &animated);
     QVERIFY2(animated, "the fullscreen handoff no longer glides under water");
-    settle([&] { return !win.fs.zoomAnim; }, 1500);
-    win.parts.view.toggleFullscreen();
+    settle([&] { return !win.parts.fullscreen.state.zoomAnim; }, 1500);
+    win.parts.fullscreen.toggleFullscreen();
   }
 
   // Fit, the ± steps and a typed zoom each land in the same turn.
@@ -107,5 +107,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.zoomMotionNone.gui.moc"

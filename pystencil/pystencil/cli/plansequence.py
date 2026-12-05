@@ -15,8 +15,8 @@ from .._ffi.types import NoneType
 from . import planactions as acts
 from . import planlines
 
-# Copies of the registry's limits.MAX_ACTIONS and MAX_UNDO_STEPS;
-# tests/script/test_script_cli.py pins the first against it.
+# Copies of the registry's limits.MAX_ACTIONS and MAX_UNDO_STEPS, pinned against it by
+# tests/test_canonical_drift.py and tests/script/test_script_cli.py.
 MAX_ACTIONS = 16
 _MAX_STEPS = 20
 _TOO_MANY = ("more than %d lines would show at once, and a plan's layout carries at most %d "

@@ -1,7 +1,8 @@
 // The panel's row drag injects a 4-quadrant overlay on the target tab; a drop in one
 // quadrant comes back here and reuses the same hand-off machinery as the page relays.
 import { fetchAsDataUrl, filenameFromUrl, openEditorTab, launchEditorModal, launchCrop, getSettings, buildHandoff } from '../../lib/stencil.js';
-import { mountDropZones, unmountDropZones } from '../../lib/drop/zones.js';
+import { mountDropZones, unmountDropZones, DROPZONE_FILES } from '../../lib/drop/zones.js';
+import { executeWithKit } from '../../lib/pageKit/inject.js';
 import { mountDropChoice } from '../../lib/drop/choice.js';
 import { ACCENT_HEX, DEFAULT_HL, ACCENT_STORAGE_KEY } from '../../lib/highlight/color.js';
 import { THEME_STORAGE_KEY, RESOLVED_STORAGE_KEY, THEME_MODES, injectedScheme } from '../../lib/prefs/shellTheme.js';
@@ -25,7 +26,7 @@ export const dropZoneHandlers = {
         mode = injectedScheme(mode, l[RESOLVED_STORAGE_KEY]);
       } catch { /* defaults */ }
       const probe = await askEditorTab(msg.tabId, { type: MSG.EDITOR_STATE, thumbnail: false });
-      chrome.scripting.executeScript({ target: { tabId: msg.tabId }, world: 'ISOLATED', func: mountDropZones, args: [accent, !!probe.ok, mode] })
+      executeWithKit({ files: DROPZONE_FILES, target: { tabId: msg.tabId }, world: 'ISOLATED', func: mountDropZones, args: [accent, !!probe.ok, mode] })
         .catch(() => { /* restricted page — no overlay */ });
     })();
   },
@@ -41,7 +42,10 @@ export const dropZoneHandlers = {
       try {
         const { url, action } = msg;
         if (!url) return;
-        if (action === 'newtab') { chrome.tabs.create({ url }); return; }
+        if (action === 'newtab') {
+          if (/^https?:\/\//i.test(url)) chrome.tabs.create({ url });
+          return;
+        }
         const tabId = sender.tab?.id;
         const resource = sender.tab?.url || '';
         const name = filenameFromUrl(url);

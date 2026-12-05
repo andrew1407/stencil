@@ -1,7 +1,7 @@
 // MainWindow GUI e2e — words, glyphs and grips under the skins against the browser: a caption whole after a partial
 // repaint, the fit glyph in the selector's pink, the pointer readout in the HUD's heavy green, the incognito lenses and
 // the more dots (iconsVice.json), and the resizers unseen at rest and pink lit (css/vice/tiles.css, ground.css, tokens.css).
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 #include "skinPrefs.hpp"
 #include "ChatDock.hpp"
 #include "../../../src/support/skin/skinAppliers.hpp"
@@ -32,9 +32,6 @@ class MainWindowGuiTest : public QObject {
       for (int x = 0; x < img.width(); ++x)
         if (const QColor c = img.pixelColor(x, y); c.alpha() > 128 && std::abs(c.red() - pink.red()) + std::abs(c.green() - pink.green()) + std::abs(c.blue() - pink.blue()) < 60) ++n;
     return n;
-  }
-  static void save(const QImage& img, const QString& name) {
-    if (qEnvironmentVariableIsSet("STENCIL_COMPARE_DIR")) img.save(qEnvironmentVariable("STENCIL_COMPARE_DIR") + '/' + name);
   }
 
  private slots:
@@ -82,7 +79,7 @@ class MainWindowGuiTest : public QObject {
     QComboBox* fit = win.tools.pageFit;
     QVERIFY(fit);
     const QImage glyph = fit->itemIcon(fit->currentIndex()).pixmap(QSize(42, 42)).toImage().convertToFormat(QImage::Format_ARGB32);
-    save(fit->grab().toImage(), QStringLiteral("fit-combo-desktop.png"));
+    keepForCompare(fit->grab().toImage(), QStringLiteral("fit-combo-desktop.png"));
     QVERIFY2(pinkish(glyph, support::viceTokensNow().pink) > 20, "the fit glyph is not in the selector's pink");
   }
 
@@ -98,7 +95,7 @@ class MainWindowGuiTest : public QObject {
     QCOMPARE(win.status->palette().color(QPalette::WindowText), support::viceTokensNow().money);
     win.status->setText(QStringLiteral("Pixel (57, 377) · Page (0.92, 6.12) in · To edge (10.77, 10.42) in"));
     QTest::qWait(40);
-    save(win.status->grab().toImage(), QStringLiteral("readout-desktop.png"));
+    keepForCompare(win.status->grab().toImage(), QStringLiteral("readout-desktop.png"));
   }
 
   // iconsVice.json incognito: the lenses are sheen-filled solids under the bridge and shine, bright, not black.
@@ -111,7 +108,7 @@ class MainWindowGuiTest : public QObject {
     const QIcon icon = win.acts.incognito->icon();
     for (const QIcon::Mode mode : {QIcon::Normal, QIcon::Disabled}) {
       const QImage img = icon.pixmap(QSize(64, 64), 1.0, mode).toImage().convertToFormat(QImage::Format_ARGB32);
-      save(img, QStringLiteral("incognito-%1-desktop.png").arg(mode == QIcon::Normal ? "on" : "dead"));
+      keepForCompare(img, QStringLiteral("incognito-%1-desktop.png").arg(mode == QIcon::Normal ? "on" : "dead"));
       const QColor lens = img.pixelColor(img.width() * 9 / 32, img.height() * 24 / 32);   // left lens, 9.5/23.5 of 32
       QVERIFY2(lens.alpha() > 200 && lens.lightness() > 80, qPrintable(QStringLiteral("the lens is %1").arg(lens.name())));
     }
@@ -128,7 +125,7 @@ class MainWindowGuiTest : public QObject {
     const QColor dot = support::viceTokensNow().pink;   // glyphs.css: the dots' middle stop is the accent's pink
     for (const char* name : {"more", "dots"}) {
       const QImage art = support::viceIconImage(QString::fromLatin1(name), 2).convertToFormat(QImage::Format_ARGB32);
-      save(art, QStringLiteral("icon-%1-desktop.png").arg(name));
+      keepForCompare(art, QStringLiteral("icon-%1-desktop.png").arg(name));
       QVERIFY2(pinkish(art, dot) > 30, qPrintable(QStringLiteral("%1's dots are not pink").arg(name)));
     }
     win.acts.chat->trigger();
@@ -136,7 +133,7 @@ class MainWindowGuiTest : public QObject {
     auto* more = win.findChild<QToolButton*>("chatMore");
     QVERIFY(more && more->isVisible());
     const QImage shot = more->grab().toImage().convertToFormat(QImage::Format_ARGB32);
-    save(shot, QStringLiteral("chat-more-desktop.png"));
+    keepForCompare(shot, QStringLiteral("chat-more-desktop.png"));
     QVERIFY2(pinkish(shot, dot) >= 3, "the composer's more shows no pink dots");   // three dots of a 16px glyph at 1x
     // Under a grass accent the dots are the grass's vice colour, nothing of the pink left.
     win.settings.accentColor = QStringLiteral("grass");
@@ -145,11 +142,11 @@ class MainWindowGuiTest : public QObject {
     const QColor grass = support::viceTokensNow().pink;
     QVERIFY2(grass.green() > grass.red(), qPrintable(grass.name()));
     const QImage art = support::viceIconImage(QStringLiteral("more"), 2).convertToFormat(QImage::Format_ARGB32);
-    save(art, QStringLiteral("icon-more-grass-desktop.png"));
+    keepForCompare(art, QStringLiteral("icon-more-grass-desktop.png"));
     QVERIFY2(pinkish(art, grass) > 30, "the dots follow the accent");
     QCOMPARE(pinkish(art, QColor("#ff6fcf")), 0);
     const QImage greenMore = more->grab().toImage().convertToFormat(QImage::Format_ARGB32);
-    save(greenMore, QStringLiteral("chat-more-grass-desktop.png"));
+    keepForCompare(greenMore, QStringLiteral("chat-more-grass-desktop.png"));
     QVERIFY2(pinkish(greenMore, grass) >= 3, "the composer's more takes the accent too");
   }
 
@@ -178,8 +175,8 @@ class MainWindowGuiTest : public QObject {
       QApplication::sendEvent(grip, &enter);
       QTest::qWait(350);
       const QImage lit = win.grab(at).toImage();
-      save(rest, QStringLiteral("resizer%1-rest-desktop.png").arg(n));
-      save(lit, QStringLiteral("resizer%1-hover-desktop.png").arg(n));
+      keepForCompare(rest, QStringLiteral("resizer%1-rest-desktop.png").arg(n));
+      keepForCompare(lit, QStringLiteral("resizer%1-hover-desktop.png").arg(n));
       QVERIFY2(pinkish(lit.convertToFormat(QImage::Format_ARGB32), pink) > 10, qPrintable(QStringLiteral("resizer %1 is not pink lit").arg(n)));
       QEvent leave(QEvent::Leave);
       QApplication::sendEvent(grip, &leave);
@@ -188,5 +185,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.viceToolbarText.gui.moc"

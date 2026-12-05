@@ -6,6 +6,7 @@
 #include "../skin/SkinLookStrategy.hpp"
 #include "../skin/skinAppliers.hpp"
 #include "../skin/skinFont.hpp"
+#include "../skinPrefs.hpp"
 #include "../tip/SnappyTooltipStyle.hpp"
 
 namespace stencil::support {
@@ -19,6 +20,9 @@ namespace stencil::support {
       QString iconSvg(const QString& name) const override { return pixelIconSvg(name); }
       QImage iconImage(const QString& name, bool dark, int scale) const override { return pixelIconImage(name, dark, scale); }
       QString stylesheet(bool dark, const QString& accentKey) const override { return buildWebcoreStylesheet(dark, accentKey); }
+      std::optional<QString> chatSheet(ChatSheet which, const stencil::gui::Palette& pal) const override {
+        return webcoreChatSheet(which, pal);
+      }
       // The pixel S-mark, its ring in the accent.
       std::optional<LogoArt> logoArt(const QColor& accent, bool) const override {
         static const QColor DEFAULT_RING(stencil::gui::DEFAULT_ACCENT_HEX);
@@ -35,6 +39,27 @@ namespace stencil::support {
       }
       // The grip is the ink on the dark face, the shadow on the light one; lit, the chosen accent (--wc-focus).
       GripInk gripInk(const stencil::gui::Palette& pal, bool dark) const override { return {dark ? pal.textMain : pal.borderMain, pal.textKey}; }
+      // The shell's light grey on its black field, the muted lines a darker grey.
+      ConsoleLook consoleLook() const override { return {QColor(), QColor(0xc0, 0xc0, 0xc0), QColor(0x80, 0x80, 0x80), QColor(Qt::black), true}; }
+      TabLook tabLook() const override { return TabLook::BEVEL; }
+      // webcore/tokens.css points the tooltip set at its yellow note; notices.css gives the box a 1px black rim.
+      void restyleTip(TipFrame& l, bool dark) const override {
+        const auto wc = [dark](const char* n) { return webcoreToken(n, dark); };
+        l.box = l.td = wc("--wc-tip-bg");
+        l.th = wc("--wc-face");
+        l.edge = l.grid = wc("--wc-dark");
+        l.thInk = l.tdInk = wc("--wc-tip-ink");
+        l.muted = wc("--wc-muted");
+        l.edgePx = 1;
+        l.radius = 0;   // webcore/chrome.css: no corner anywhere
+        l.pad = QMargins(6, 3, 6, 3);
+        l.shadowBlur = 0;
+      }
+      // menus.css: a picked row is the navy bar, a hovered one the light face.
+      QColor rowWash(bool picked, const QPalette& pal) const override { return picked ? pal.color(QPalette::Highlight) : skinBevel().light; }
+      // qss/webcore/chat.qss: the raised chatBody's sides, which a layout does not see.
+      QMargins chatBodyMargins() const override { return QMargins(2, 0, 2, 2); }
+      std::optional<QMargins> modalHeaderMargins() const override { return QMargins(8, 3, 4, 3); }
     };
   }  // namespace
 

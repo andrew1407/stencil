@@ -2,6 +2,7 @@
 // shown eases like every later one (Open Image's Blank tab jumped there), and the Pairing window's tabs
 // ease its window to each one's own height. Ground: MainWindow.gui.hpp.
 #include "../../../MainWindow.gui.hpp"
+#include "../../../steppedFrames.gui.hpp"
 #include "OpenImageDialog.hpp"
 #include "PairDialog.hpp"
 
@@ -11,18 +12,22 @@
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
-  // The distinct heights `w` passes through over ~500 ms, sampled every 35 ms.
+  // The distinct heights `w` passes through over 32 frames of motion (~500 ms), sampled once a frame.
   static QList<int> sampleHeights(QWidget* w) {
     QList<int> seen{w->height()};
-    for (int i = 0; i < 15; ++i) {
-      settle([] { return false; }, 35);
-      if (w->height() != seen.last()) seen << w->height();
+    int frames = 0;
+    {
+      const auto sampler = SteppedFrames::eachFrame([&] {
+        ++frames;
+        if (w->height() != seen.last()) seen << w->height();
+      });
+      (void)QTest::qWaitFor([&] { return frames >= 32; }, 20000);
     }
     return seen;
   }
 
   static QToolButton* popoverIcon(MainWindow& win, QAction* act) {
-    for (auto it = win.pop.buttons.cbegin(); it != win.pop.buttons.cend(); ++it) {
+    for (auto it = win.parts.popover.state.buttons.cbegin(); it != win.parts.popover.state.buttons.cend(); ++it) {
       auto* b = static_cast<QToolButton*>(it.key());
       if (it.value() == act && b->isVisible() && it.value()->isEnabled()) return b;
     }
@@ -34,16 +39,26 @@ class MainWindowGuiTest : public QObject {
     QToolButton* icon = popoverIcon(win, act);
     if (!icon) return false;
     bool saw = false;
-    QTimer::singleShot(600, &win, [&] {
-      if (auto* dlg = qobject_cast<QDialog*>(win.pop.active.data()); dlg && win.pop.overlay) {
+    // Looked for until it is up, however slow the open: one fixed look at 600 ms missed it under load.
+    QTimer probe;
+    QElapsedTimer probing;
+    probing.start();
+    QObject::connect(&probe, &QTimer::timeout, &win, [&] {
+      auto* dlg = qobject_cast<QDialog*>(win.parts.popover.state.active.data());
+      const bool up = dlg && win.parts.popover.state.overlay;
+      if ((!up || probing.elapsed() < 600) && probing.elapsed() < 10000) return;
+      probe.stop();
+      if (up) {
+        (void)awaitFlights(&win, 10000);   // its open has landed
         saw = true;
         inside(dlg);
       }
       win.dismissPopover();
     });
+    probe.start(25);
     QContextMenuEvent ctx(QContextMenuEvent::Mouse, icon->rect().center(), icon->mapToGlobal(icon->rect().center()));
     QApplication::sendEvent(icon, &ctx);
-    settle([&] { return saw && !win.pop.active; }, 8000);
+    settle([&] { return !probe.isActive() && !win.parts.popover.state.active; }, 30000);
     return saw;
   }
 
@@ -58,6 +73,7 @@ class MainWindowGuiTest : public QObject {
 
   void theFirstSwitchToBlankEasesThePopover() {
     const auto motion = withMotion();
+    const SteppedFrames frames;
     MainWindow win(nullptr, false);
     win.resize(1250, 980);
     win.show();
@@ -66,7 +82,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(asPopover(win, win.acts.open, [&](QDialog* dlg) {
       dlg->findChild<QTabWidget*>(QStringLiteral("oiTabs"))->setCurrentIndex(2);
       toBlank = sampleHeights(dlg);
-      overlayAt = {win.pop.overlay->height()};
+      overlayAt = {win.parts.popover.state.overlay->height()};
     }), "right-click on Open Image must open the compact popover");
     QVERIFY2(toBlank.size() >= 4, qPrintable("the first switch to Blank jumped: " + heights(toBlank)));
     QCOMPARE(overlayAt.value(0), toBlank.last());
@@ -74,6 +90,7 @@ class MainWindowGuiTest : public QObject {
 
   void thePairingWindowEasesBetweenItsTabs() {
     const auto motion = withMotion();
+    const SteppedFrames frames;
     MainWindow win(nullptr, false);
     win.resize(1250, 980);
     win.show();
@@ -115,7 +132,7 @@ class MainWindowGuiTest : public QObject {
     if (!asPopover(win, win.acts.pair, [&](QDialog* dlg) {
           dlg->findChild<QTabWidget*>(QStringLiteral("pairTabs"))->setCurrentIndex(1);
           asPop = sampleHeights(dlg);
-          overlayAt = {win.pop.overlay->height()};
+          overlayAt = {win.parts.popover.state.overlay->height()};
         }))
       QSKIP("no Pairing icon on this toolbar");
     QVERIFY2(asPop.size() >= 4, qPrintable("as a popover, Host → Join: " + heights(asPop)));
@@ -137,12 +154,12 @@ class MainWindowGuiTest : public QObject {
     const char* kind = "pairDialog";
     bool opened = false, inOverlay = false, stayed = false, done = false;
     QTimer::singleShot(700, &win, [&] {
-      QDialog* dlg = win.pop.active;
+      QDialog* dlg = win.parts.popover.state.active;
       opened = dlg && dlg->objectName() == QLatin1String(kind);
-      inOverlay = dlg && !dlg->isWindow() && dlg->parentWidget() == win.pop.overlay.data();
+      inOverlay = dlg && !dlg->isWindow() && dlg->parentWidget() == win.parts.popover.state.overlay.data();
       QTimer::singleShot(900, &win, [&] {
-        stayed = win.pop.active && win.pop.active->objectName() == QLatin1String(kind) && win.pop.active->isVisible();
-        if (win.pop.active) win.dismissPopover();
+        stayed = win.parts.popover.state.active && win.parts.popover.state.active->objectName() == QLatin1String(kind) && win.parts.popover.state.active->isVisible();
+        if (win.parts.popover.state.active) win.dismissPopover();
         else if (QWidget* modal = QApplication::activeModalWidget()) static_cast<QDialog*>(modal)->reject();
         done = true;
       });
@@ -154,12 +171,12 @@ class MainWindowGuiTest : public QObject {
                     t == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
       QApplication::sendEvent(icon, &e);
     }
-    settle([&] { return done && !win.pop.active; }, 8000);
+    settle([&] { return done && !win.parts.popover.state.active; }, 8000);
     QVERIFY2(opened, "a double-click must open the window as the compact popover");
     QVERIFY2(inOverlay, "the popover is a child of its overlay, never its own window");
     QVERIFY2(stayed, "the popover must stay open after the double-click");
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.popoverTabs.gui.moc"

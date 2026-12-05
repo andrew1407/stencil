@@ -126,21 +126,15 @@
   "stencilProject": {
     "version-as-numeric-string-accepted": {
       "verdict": "error",
-      "note": "cli jsonInt() reads a STRING version as 0, so version \"1\" fails the 1..VERSION gate with UnsupportedVersion; the browser coerces \"1\" to 1 and accepts"
-    },
-    "version-fractional-above-current": {
-      "verdict": "ok",
-      "note": "cli jsonInt() truncates version 1.5 via @intFromFloat to 1, PASSING the version gate; the browser rejects fractional-above-current as a newer format"
+      "note": "cli reads a STRING version as 0, so version \"1\" fails the 1..VERSION gate with UnsupportedVersion; the browser coerces \"1\" to 1 and accepts"
     },
     "full-featured": {
       "cli": {
         "name": "  Floor plan  ",
         "color": "FF8800",
-        "ext": "JPG",
-        "w": 800,
-        "h": 0
+        "ext": "JPG"
       },
-      "note": "cli keeps metadata verbatim: name untrimmed, color not #-normalized/lowercased, ext not lowercased; w 800.7 truncates to 800 (browser rounds 801); h \"600\" is a string -> 0 (no numeric-string coercion). keywords[] and theme{} have no cli representation at all — dropped on read"
+      "note": "cli keeps metadata verbatim: name untrimmed, color not #-normalized/lowercased, ext not lowercased. image w/h, keywords[] and theme{} have no cli representation at all — dropped on read"
     },
     "blank-project-truthy-blank-short-hex": {
       "cli": {
@@ -151,11 +145,9 @@
     },
     "invalid-theme-and-nonpositive-dims-dropped": {
       "cli": {
-        "ext": "...",
-        "w": -5,
-        "h": 0
+        "ext": "..."
       },
-      "note": "cli keeps ext \"...\" verbatim (browser falls back to png) and does not validate dims (w -5 / h 0 kept as-is); the invalid theme is dropped either way (no cli theme field)"
+      "note": "cli keeps ext \"...\" verbatim (browser falls back to png); dims and the invalid theme are dropped either way (no cli field)"
     },
     "data-url-leading-whitespace-accepted-preserved": {
       "note": "note-only, verdicts agree: cli locates \"base64,\" anywhere in the dataUrl, so the leading whitespace is harmless; it stores the DECODED bytes rather than preserving the raw dataUrl string"

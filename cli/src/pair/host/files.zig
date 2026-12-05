@@ -80,7 +80,7 @@ pub fn route(gpa: std.mem.Allocator, store: *Store, id: []const u8, kind: []cons
         store.deleteFile(id, kind) catch |e| return if (e == error.OutOfMemory) e else responder.notFound(gpa);
         return .{ .status = 204 };
     }
-    // A guest gives a project its first stored picture, though its create may claim `hasImage`.
+    // A guest gives a project its first stored picture, though its create claims `hasImage`.
     if (guest and std.mem.eql(u8, kind, "original")) {
         if (store.getFile(id, kind)) |_| return responder.fail(gpa, 403, "forbidden", "only the host replaces a project's image") else |_| {}
     }

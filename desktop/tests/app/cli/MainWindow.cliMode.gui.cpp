@@ -169,15 +169,15 @@ class MainWindowGuiTest : public QObject {
     QTest::keyClick(stage, Qt::Key_V, Qt::AltModifier);                           // openVisuals
     QTest::keyClick(stage, Qt::Key_G, Qt::AltModifier);                           // toggleChat
     QTest::qWait(50);
-    QVERIFY2(!QApplication::activeModalWidget() && !win->pop.active, "no dialog opened under the stage");
-    for (const QPointer<QDialog>& d : win->pop.windows) QVERIFY2(!d || !d->isVisible(), "no side window opened under the stage");
+    QVERIFY2(!QApplication::activeModalWidget() && !win->parts.popover.state.active, "no dialog opened under the stage");
+    for (const QPointer<QDialog>& d : win->parts.popover.state.windows) QVERIFY2(!d || !d->isVisible(), "no side window opened under the stage");
     QVERIFY2(!win->acts.chat || !win->acts.chat->isChecked(), "the chat stayed closed");
     // Alt held over the page peeks a toolbar icon's window; under the stage it must not.
     if (QWidget* icon = win->buttonForAction(win->acts.description)) {
       QTest::mouseMove(icon, icon->rect().center());
       QTest::keyPress(stage, Qt::Key_Alt);
       QTest::qWait(400);
-      QVERIFY2(!QApplication::activeModalWidget() && !win->pop.active, "Alt under the stage peeks nothing");
+      QVERIFY2(!QApplication::activeModalWidget() && !win->parts.popover.state.active, "Alt under the stage peeks nothing");
       QTest::keyRelease(stage, Qt::Key_Alt);
     }
     QVERIFY(win->parts.console.cliModeOn());
@@ -221,5 +221,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.cliMode.gui.moc"

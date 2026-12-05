@@ -2,19 +2,9 @@
 
 #include "decimal.hpp"
 #include "jsText.hpp"
+#include "text.hpp"
 
 namespace stencil::core::json::scan {
-
-  namespace {
-    int hexDigit(char c) {
-      if (c >= '0' && c <= '9') return c - '0';
-      if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-      if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-      return -1;
-    }
-
-    bool isDigit(char c) { return c >= '0' && c <= '9'; }
-  }  // namespace
 
   void Scanner::ws() {
     while (pos < s.size() && (s[pos] == ' ' || s[pos] == '\t' || s[pos] == '\n' || s[pos] == '\r'))
@@ -34,7 +24,7 @@ namespace stencil::core::json::scan {
       if (at + 6 > s.size() || s[at] != '\\' || s[at + 1] != 'u') return -1;
       long u = 0;
       for (std::size_t i = at + 2; i < at + 6; ++i) {
-        const int h = hexDigit(s[i]);
+        const int h = hexNibble(s[i]);
         if (h < 0) return -1;
         u = u * 16 + h;
       }
@@ -86,18 +76,18 @@ namespace stencil::core::json::scan {
       ++pos;
     } else {
       if (pos >= s.size() || s[pos] < '1' || s[pos] > '9') return false;
-      while (pos < s.size() && isDigit(s[pos])) ++pos;
+      while (pos < s.size() && isAsciiDigit(s[pos])) ++pos;
     }
     if (is('.')) {
       ++pos;
-      if (pos >= s.size() || !isDigit(s[pos])) return false;
-      while (pos < s.size() && isDigit(s[pos])) ++pos;
+      if (pos >= s.size() || !isAsciiDigit(s[pos])) return false;
+      while (pos < s.size() && isAsciiDigit(s[pos])) ++pos;
     }
     if (is('e') || is('E')) {
       ++pos;
       if (is('+') || is('-')) ++pos;
-      if (pos >= s.size() || !isDigit(s[pos])) return false;
-      while (pos < s.size() && isDigit(s[pos])) ++pos;
+      if (pos >= s.size() || !isAsciiDigit(s[pos])) return false;
+      while (pos < s.size() && isAsciiDigit(s[pos])) ++pos;
     }
     const std::string_view text = s.substr(start, pos - start);
     const auto v = parseDecimal(text);

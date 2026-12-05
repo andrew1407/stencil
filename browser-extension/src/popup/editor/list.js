@@ -11,27 +11,58 @@ import { confirmDialog } from './dialogs.js';
 // message hops without a stall.
 const MAGNIFY_PX = 1024;
 
-export const createEditorList = ({ listEl, searchEl, regexEl, ask, menu, setStatus,
-                                   dismiss, run, preview, getEditorTabId }) => {
-  const edTransition = createFilterTransition({ list: listEl });
-  let editors = [];              // the last EDITOR_LIST rows
-  const magnified = new Map();   // tabId → the big hover capture
+const badge = (cls, text, title) => {
+  const b = document.createElement('span');
+  b.className = `badge ${cls}`;
+  b.textContent = text;
+  if (title) setTip(b, title);
+  return b;
+};
 
-  const emptyRow = (text) => {
-    const li = document.createElement('li');
-    li.className = 'ed-empty';
-    li.textContent = text;
-    listEl.appendChild(li);
-  };
+// The row's preview; the hover re-captures it at MAGNIFY_PX, kept in `magnified` per tab.
+const rowThumb = (row, { preview, magnified, ask }) => {
+  // A silent bridge sends no thumbnail: leave the slot blank, never an empty src.
+  const thumb = document.createElement('img');
+  thumb.className = 'ed-thumb' + (row.thumbnail ? '' : ' blank');
+  thumb.alt = '';
+  if (row.thumbnail) thumb.src = row.thumbnail;
+  // The row preview is a 256px JPEG, mush when blown up: the hover re-captures at MAGNIFY_PX.
+  if (row.thumbnail && preview) {
+    preview.bind(thumb, row.thumbnail, async () => {
+      if (magnified.has(row.tabId)) return magnified.get(row.tabId);
+      const res = await ask({ type: MSG.EDITOR_STATE, tabId: row.tabId, thumbMax: MAGNIFY_PX });
+      const big = (res && res.ok && res.state && res.state.thumbnail) || '';
+      if (big) magnified.set(row.tabId, big);
+      return big;
+    });
+  }
+  return thumb;
+};
 
-  const badge = (cls, text, title) => {
-    const b = document.createElement('span');
-    b.className = `badge ${cls}`;
-    b.textContent = text;
-    if (title) setTip(b, title);
-    return b;
-  };
+// Name, badges and the image read-out — all page data, so textContent.
+const rowMeta = (row) => {
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  const name = document.createElement('div');
+  name.className = 'name';
+  // All three are page data: textContent.
+  name.textContent = row.projectName || row.title || row.url;
+  const sub = document.createElement('div');
+  sub.className = 'sub';
+  if (row.incognito) sub.appendChild(badge('incog', 'incognito', 'This project is not persisted by the editor'));
+  if (!row.ready) sub.appendChild(badge('offline', 'no answer', 'This tab’s bridge didn’t answer — an older editor build, or a page still loading'));
+  const detail = document.createElement('span');
+  detail.className = 'dim';
+  detail.textContent = row.hasImage
+    ? [row.imageName, row.imageSize ? `${row.imageSize.w}×${row.imageSize.h}` : ''].filter(Boolean).join(' · ')
+    : (row.ready ? 'no image' : '');
+  sub.appendChild(detail);
+  meta.append(name, sub);
+  return meta;
+};
 
+// The row's actions: focus its tab, switch its project in place, close it after a confirm.
+const createEditorActions = ({ ask, menu, setStatus, dismiss, refresh }) => {
   // The item's label is a TEXT NODE: a project name comes from the editor page.
   const menuItem = menu.item;
 
@@ -52,7 +83,7 @@ export const createEditorList = ({ listEl, searchEl, regexEl, ask, menu, setStat
       return;
     }
     setStatus(`Switched that editor to “${res.projectName || project.name}”.`);
-    await refreshEditors();
+    await refresh();
   };
 
   // Confirmed first: the tab may hold an unsaved incognito session.
@@ -63,7 +94,7 @@ export const createEditorList = ({ listEl, searchEl, regexEl, ask, menu, setStat
       'Close', anchor);
     if (!ok) return;
     try { await chrome.tabs.remove(row.tabId); } catch { /* already gone */ }
-    await refreshEditors();
+    await refresh();
   };
 
   // `anchor` is the ⋯ button the menu opened from; the close-confirm popover pins to it.
@@ -77,6 +108,24 @@ export const createEditorList = ({ listEl, searchEl, regexEl, ask, menu, setStat
     return nodes;
   };
 
+  return { focusEditor, rowMenuNodes };
+};
+
+export const createEditorList = ({ listEl, searchEl, regexEl, ask, menu, setStatus,
+                                   dismiss, run, preview, getEditorTabId }) => {
+  const edTransition = createFilterTransition({ list: listEl });
+  let editors = [];              // the last EDITOR_LIST rows
+  const magnified = new Map();   // tabId → the big hover capture
+
+  const emptyRow = (text) => {
+    const li = document.createElement('li');
+    li.className = 'ed-empty';
+    li.textContent = text;
+    listEl.appendChild(li);
+  };
+
+  const { focusEditor, rowMenuNodes } = createEditorActions({ ask, menu, setStatus, dismiss, refresh: () => refreshEditors() });
+
   const renderEditorRow = (row) => {
     const li = document.createElement('li');
     li.dataset.key = String(row.tabId);   // the filter transition diffs renders by this
@@ -84,40 +133,6 @@ export const createEditorList = ({ listEl, searchEl, regexEl, ask, menu, setStat
     el.className = 'ed-row' + (row.current ? ' current' : '');
     setTip(el, [row.projectName || row.title || row.url, row.current ? '(the tab this panel is on)' : '',
       row.url, 'Click: focus this editor tab'].filter(Boolean).join('\n'));
-
-    // A silent bridge sends no thumbnail: leave the slot blank, never an empty src.
-    const thumb = document.createElement('img');
-    thumb.className = 'ed-thumb' + (row.thumbnail ? '' : ' blank');
-    thumb.alt = '';
-    if (row.thumbnail) thumb.src = row.thumbnail;
-    // The row preview is a 256px JPEG, mush when blown up: the hover re-captures at MAGNIFY_PX.
-    if (row.thumbnail && preview) {
-      preview.bind(thumb, row.thumbnail, async () => {
-        if (magnified.has(row.tabId)) return magnified.get(row.tabId);
-        const res = await ask({ type: MSG.EDITOR_STATE, tabId: row.tabId, thumbMax: MAGNIFY_PX });
-        const big = (res && res.ok && res.state && res.state.thumbnail) || '';
-        if (big) magnified.set(row.tabId, big);
-        return big;
-      });
-    }
-
-    const meta = document.createElement('div');
-    meta.className = 'meta';
-    const name = document.createElement('div');
-    name.className = 'name';
-    // All three are page data: textContent.
-    name.textContent = row.projectName || row.title || row.url;
-    const sub = document.createElement('div');
-    sub.className = 'sub';
-    if (row.incognito) sub.appendChild(badge('incog', 'incognito', 'This project is not persisted by the editor'));
-    if (!row.ready) sub.appendChild(badge('offline', 'no answer', 'This tab’s bridge didn’t answer — an older editor build, or a page still loading'));
-    const detail = document.createElement('span');
-    detail.className = 'dim';
-    detail.textContent = row.hasImage
-      ? [row.imageName, row.imageSize ? `${row.imageSize.w}×${row.imageSize.h}` : ''].filter(Boolean).join(' · ')
-      : (row.ready ? 'no image' : '');
-    sub.appendChild(detail);
-    meta.append(name, sub);
 
     const more = document.createElement('button');
     more.className = 'more-btn';
@@ -129,7 +144,7 @@ export const createEditorList = ({ listEl, searchEl, regexEl, ask, menu, setStat
     });
 
     el.addEventListener('click', () => run(() => focusEditor(row)));
-    el.append(thumb, meta, more);
+    el.append(rowThumb(row, { preview, magnified, ask }), rowMeta(row), more);
     li.appendChild(el);
     listEl.appendChild(li);
   };

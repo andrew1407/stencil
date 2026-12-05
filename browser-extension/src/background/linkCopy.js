@@ -3,7 +3,7 @@
 import { getSettings } from '../lib/stencil.js';
 import { MENU, INCOGNITO_LINK_ITEMS } from '../lib/menu/contextMenu.js';
 import { shareLink } from '../lib/menu/shareLink.js';
-import { lastTargetByTab } from './tabState.js';
+import { probeFor } from './tabState.js';
 import { copyText } from './clipboard.js';
 
 const BG = new Set([MENU.BG_LINK, MENU.BG_LINK_INCOGNITO]);
@@ -38,7 +38,7 @@ const tell = async (tabId, frameId, text) => {
 };
 
 export const copyLinkFromMenu = async (info, tab, tabId) => {
-  const rec = tabId != null ? lastTargetByTab.get(tabId) : null;
+  const { target: rec } = await probeFor(tabId);
   const incognito = INCOGNITO_LINK_ITEMS.includes(info.menuItemId);
   const { shareUrl } = await getSettings();
   const link = shareLink(shareUrl, sourceOf(info, rec), { incognito });

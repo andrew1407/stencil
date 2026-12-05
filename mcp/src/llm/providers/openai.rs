@@ -5,6 +5,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::{bearer, to_json, ChatBody, ChatError, ChatMessage, LlmConfig, ProviderMapping, Request};
+use crate::llm::Provider;
 use crate::llmtransport::{clip, SNIPPET_LEN};
 
 #[derive(Serialize)]
@@ -62,7 +63,7 @@ impl ProviderMapping for OpenaiCompat {
             messages: wire,
         };
         (
-            format!("{}/chat/completions", config.base_url),
+            format!("{}{}", config.base_url, Provider::OpenaiCompat.chat_path()),
             bearer(&config.api_key),
             to_json(&body),
         )

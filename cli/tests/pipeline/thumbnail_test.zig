@@ -4,7 +4,7 @@ const std = @import("std");
 const pipeline = @import("../../src/pipeline.zig");
 const args = @import("../../src/args.zig");
 const image = @import("../../src/media/image.zig");
-const report = @import("../../src/app/report.zig");
+const report = @import("../../src/report/report.zig");
 const testing = std.testing;
 const sample = @embedFile("sample.png");
 

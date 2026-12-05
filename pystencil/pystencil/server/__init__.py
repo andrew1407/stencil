@@ -1,6 +1,6 @@
 """Stencil collaboration-server client (REST over urllib).
 
-Twin of browser/js/net/connectionManager.js + remoteSync.js over
+Twin of browser/js/net/connectionManager.js + core/remote/link.js over
 server/internal/protocol/protocol.go. REST-only: a "connection" is a validated token + base URL.
 """
 
@@ -17,6 +17,7 @@ from .http import (
   _http_open,
   _json_request,
   _parse_http_error,
+  _LLM_REPLY_BYTES,
   _LLM_TIMEOUT,
   _REQUEST_TIMEOUT,
 )

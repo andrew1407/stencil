@@ -158,9 +158,9 @@ test('a host whose change listener throws keeps its guest and leaves no unhandle
 
 test('a host closed while it shares its chat keeps no transcript, picture or waiting message', () => {
   const host = new PairHost(seededStore(), { name: 'Host' });
-  host.shareChat([{ id: 1, role: 'user', text: 'hi', by: 'Ann' }]);
-  const id = host.chatImage('image/png', new Uint8Array(8));
-  host.chatEntry({ id: 2, role: 'user', text: 'pic', images: [{ id, type: 'image/png' }] });
+  host.chat.share([{ id: 1, role: 'user', text: 'hi', by: 'Ann' }]);
+  const id = host.chat.image('image/png', new Uint8Array(8));
+  host.chat.entry({ id: 2, role: 'user', text: 'pic', images: [{ id, type: 'image/png' }] });
   host.close();
-  assert.deepEqual([host.chatShared, host.chatPicture(id)], [false, null]);
+  assert.deepEqual([host.chat.shared, host.chat.picture(id)], [false, null]);
 });

@@ -12,6 +12,7 @@ import { cliModeOn } from '../../../console/shell/gate.js';
 import { ZOOM_PRESS_STEP, ZOOM_PRESS_STEP_BIG } from '../../../core/zoom/pan.js';
 import { refusesEdit } from '../../../core/app/viewerLock.js';
 import { pressWaits } from './coordLatch.js';
+import { editorCovered } from '../../modal/registry.js';
 export function wireKeyboard(app) {
   const { HK_HANDLERS, EDIT_HOTKEYS, LINE_TRANSFORM_HOTKEYS } = hotkeyActions(app);
   document.addEventListener('keydown', e => {
@@ -27,7 +28,7 @@ export function wireKeyboard(app) {
     }
     // Modifier-free only, so Alt+Delete keeps its own binding and Ctrl/Cmd+Shift+Backspace still
     // deletes the project file.
-    if ((e.key === 'Delete' || e.key === 'Backspace') &&
+    if ((e.key === 'Delete' || e.key === 'Backspace') && !editorCovered(e.target) &&
         !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey &&
         !app.isDrawing && !app.compareReadOnly() && selectedIndices(app).length) {
       e.preventDefault();
@@ -45,6 +46,7 @@ export function wireKeyboard(app) {
       // Skip 'paste' here — let the browser fire its native paste event
       if (def.id === 'paste') return;
       // Compare view is read-only — swallow editing shortcuts (but keep view/nav ones); a viewer is told why.
+      if (EDIT_HOTKEYS.has(def.id) && editorCovered(e.target)) return;
       if (EDIT_HOTKEYS.has(def.id) && refusesEdit(app)) { e.preventDefault(); return; }
       // With text selected, let the native Ctrl+C variants copy that text instead of hijacking them
       // for copy-image / copy-layout.

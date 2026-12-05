@@ -2,7 +2,6 @@
 //! run would do, with nothing fetched and nothing written.
 
 use rmcp::model::CallToolResult;
-use rmcp::ErrorData as McpError;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -11,7 +10,7 @@ use super::ScriptFile;
 use crate::args::{self, ScriptPlanParams};
 use crate::confine::Roots;
 use crate::pipeline::{self, ProcessRunner};
-use crate::server::tools::{err_result, ok_result};
+use crate::server::tools::{ok_result, Refuse, Step};
 
 /// The CLI's plan envelope: its version, the script, every diagnostic, and one entry per
 /// `@source` block with its inputs, op-plans and concrete saves.
@@ -27,32 +26,19 @@ pub struct PlanPayload {
     blocks: Vec<Value>,
 }
 
-pub async fn run(roots: &Roots, mut params: ScriptPlanParams) -> Result<CallToolResult, McpError> {
-    if let Err(error) = params.source.validate() {
-        return Ok(err_result(error.to_string()));
-    }
+pub async fn run(roots: &Roots, mut params: ScriptPlanParams) -> Step<CallToolResult> {
+    let file = ScriptFile::from_source(&params.source, roots)?;
     params.input = params.input.as_deref().map(|input| roots.resolve(input));
-    let file = match ScriptFile::from_source(&params.source, roots) {
-        Ok(file) => file,
-        Err(message) => return Ok(err_result(message)),
-    };
-    let argv = match args::build_plan_argv(&params, &file.path) {
-        Ok(argv) => argv,
-        Err(error) => return Ok(err_result(error.to_string())),
-    };
-    let envelope = match pipeline::script::plan(&ProcessRunner, &argv, roots.primary()).await {
-        Ok(envelope) => envelope,
-        Err(message) => return Ok(err_result(message)),
-    };
-    let mut plan: PlanPayload = match serde_json::from_value(envelope) {
-        Ok(plan) => plan,
-        Err(e) => return Ok(err_result(format!("the CLI's plan envelope did not parse: {e}"))),
-    };
+    let argv = args::build_plan_argv(&params, &file.path).refuse()?;
+    let envelope = pipeline::script::plan(&ProcessRunner, &argv, roots.primary()).await.refuse()?;
+    let mut plan: PlanPayload = serde_json::from_value(envelope)
+        .map_err(|e| format!("the CLI's plan envelope did not parse: {e}"))
+        .refuse()?;
     // Inline text ran from a temp file whose name means nothing to the caller.
     if file.inline {
         plan.script = "<inline>".to_string();
     }
-    ok_result(summary(&plan), plan)
+    Ok(ok_result(summary(&plan), plan)?)
 }
 
 /// One line for the plan as a whole, then one per block.

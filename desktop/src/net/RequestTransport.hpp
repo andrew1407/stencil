@@ -21,6 +21,12 @@ namespace stencil::net {
     QByteArray ifNoneMatch;
   };
 
+  // A project route, each id a percent-encoded path segment (browser encodeURIComponent): `/projects/{id}[/files/{kind}]`.
+  inline QString projectPath(const QString& id, const QString& kind = QString()) {
+    const auto seg = [](const QString& s) { return QString::fromLatin1(QUrl::toPercentEncoding(s)); };
+    return "/projects/" + seg(id) + (kind.isEmpty() ? QString() : "/files/" + seg(kind));
+  }
+
   // `status` 0 = no answer (cut short, aborted, timed out); `transportError` then says why.
   struct TransportReply {
     int status = 0;

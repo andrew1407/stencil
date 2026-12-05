@@ -1,4 +1,3 @@
-#include "MainWindow.hpp"
 #include "SharedState.hpp"
 #include "ChatAppliers.hpp"
 #include "ChatSessionController.hpp"
@@ -10,6 +9,10 @@
 #include "RemoteSession.hpp"
 #include "ServerClient.hpp"
 #include "SiblingWindows.hpp"
+#include "PopoverController.hpp"
+#include "ProjectHost.hpp"
+#include "RemoteState.hpp"
+#include "fileStore.hpp"
 
 #include <QDir>
 
@@ -20,48 +23,47 @@ namespace stencil::gui {
 
   void ChatAppliers::offerChatVideoUpload(const QString& path) {
     // Optional server storage with kind "video" (contract §8).
-    const auto& link = w.remote.session->getLink();
-    if (link.address.isEmpty() || !w.remote.conns()) return;
-    auto* c = w.remote.conns()->find(link.address);
+    const auto& link = hooks.remote->session->getLink();
+    if (link.address.isEmpty() || !hooks.remote->conns()) return;
+    auto* c = hooks.remote->conns()->find(link.address);
     if (!c) return;
     const QString host = QUrl(link.address).host();
-    if (!confirmYesNo(&w, "Upload video",
+    if (!confirmYesNo(hooks.window, "Upload video",
                       QStringLiteral("Store this video with the shared project on %1?").arg(host)))
       return;
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly)) {
-      w.notify->error(QStringLiteral("Could not read the video file"));
+      hooks.notify()->error(QStringLiteral("Could not read the video file"));
       return;
     }
     const QByteArray bytes = f.readAll();
     QString ext = QFileInfo(path).suffix().toLower();
     if (ext.isEmpty()) ext = QStringLiteral("mp4");
-    QPointer<MainWindow> self(&w);
     c->uploadFileAsync(link.id, QStringLiteral("video"), bytes, ext, 0, 0,
-                       [self](bool ok) {
+                       [self = QPointer<QWidget>(hooks.window), notify = hooks.notify](bool ok) {
                          if (!self) return;
-                         if (ok) self->notify->success("Video uploaded to the server");
-                         else self->notify->error("Video upload failed");
+                         if (ok) notify()->success("Video uploaded to the server");
+                         else notify()->error("Video upload failed");
                        });
   }
 
   // Sequential seeks, answered once the last lands (the MediaLoader timeout backstops a stuck
   // seek). A close lapses it as a success with no frames, so the plan runs on to its end.
   void ChatAppliers::chatExtractFramesThen(const QVector<int>& indices, llm::OpDone done) {
-    if (w.chatSession->chatVideoPath.isEmpty())
+    if (hooks.chat()->chatVideoPath.isEmpty())
       return done(false, QStringLiteral("frame: no video attached"));
-    if (!w.chatSession->chatMedia) w.chatSession->chatMedia = new MediaLoader(&w);
+    if (!hooks.chat()->chatMedia) hooks.chat()->chatMedia = new MediaLoader(hooks.window);
     const auto frames = std::make_shared<QList<QImage>>();
     PlanAwait::start(
-        w, w.pop,
+        *hooks.window, *hooks.popover,
         [this, indices, frames, done](bool ok, const QString& error) {
           if (!ok) return done(false, QStringLiteral("frame: %1").arg(error));
           fileExtractedFrames(*frames, indices);
           done(true, QString());
         },
         [&](PlanAwait* await) {
-          w.chatSession->chatMedia->extractFrames(
-              w.chatSession->chatVideoPath, QList<int>(indices.begin(), indices.end()),
+          hooks.chat()->chatMedia->extractFrames(
+              hooks.chat()->chatVideoPath, QList<int>(indices.begin(), indices.end()),
               [guard = QPointer<PlanAwait>(await), frames](QList<QImage> f, QString e) {
                 if (!guard || guard->isSettled()) return;
                 *frames = std::move(f);
@@ -81,24 +83,24 @@ namespace stencil::gui {
           registryChanged;
     // ONE registry write + dock-menu rebuild for the whole extraction.
     if (registryChanged) {
-      SharedState::instance().saveProjects(&w);
-      SiblingWindows::refreshDockMenu(w.projectHost.projectList);
+      SharedState::instance().saveProjects(hooks.window);
+      SiblingWindows::refreshDockMenu(hooks.projects->projectList);
     }
-    w.refreshActions();
-    w.notify->success(QStringLiteral("Opened %1 video frame(s) as projects").arg(frames.size()));
+    hooks.refreshActions();
+    hooks.notify()->success(QStringLiteral("Opened %1 video frame(s) as projects").arg(frames.size()));
   }
 
   QString ChatAppliers::addImageProjectEntry(const QImage& img, const QString& baseName,
                                            bool deferRegistrySave) {
-    if (img.isNull() || w.projectHost.incognito) return QString();  // incognito never persists
+    if (img.isNull() || hooks.projects->incognito) return QString();  // incognito never persists
     Project pr;
-    pr.meta.id = w.projectHost.projectsStore.createId(nowMs(), makeSalt());
+    pr.meta.id = hooks.projects->projectsStore.createId(nowMs(), makeSalt());
     // Unique-ify against the local list with the shared collision rules (checkProjectName → core validateName).
     QString name = baseName.isEmpty() ? QStringLiteral("variant") : baseName;
     {
       QString candidate = name;
       int i = 2;
-      while (!w.projectHost.checkProjectName(candidate, QString()).ok)
+      while (!hooks.projects->checkProjectName(candidate, QString()).ok)
         candidate = QStringLiteral("%1 %2").arg(name).arg(i++);
       name = candidate;
     }
@@ -114,10 +116,10 @@ namespace stencil::gui {
     pr.meta.hasImage = true;
     pr.meta.imageW = img.width();
     pr.meta.imageH = img.height();
-    w.projectHost.projectList.push_back(pr);
+    hooks.projects->projectList.push_back(pr);
     if (!deferRegistrySave) {
-      SharedState::instance().saveProjects(&w);
-      SiblingWindows::refreshDockMenu(w.projectHost.projectList);
+      SharedState::instance().saveProjects(hooks.window);
+      SiblingWindows::refreshDockMenu(hooks.projects->projectList);
     }
     return QString::fromStdString(pr.meta.id);
   }

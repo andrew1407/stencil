@@ -82,5 +82,19 @@
     "model": "claude-opus-5",
     "maxTokens": 32768,
     "note": "the Anthropic model and max_tokens defaults: the server env LLM_MODEL / LLM_MAX_TOKENS (server/internal/config) and the direct anthropic wire"
+  },
+  "reply": {
+    "maxBytes": 8388608,
+    "note": "the most one provider reply buffers, on every client and the server's upstream read: a configurable endpoint must not grow the heap"
+  },
+  "attachments": {
+    "mediaTypes": {
+      "png": "image/png",
+      "jpg": "image/jpeg",
+      "jpeg": "image/jpeg",
+      "webp": "image/webp",
+      "gif": "image/gif"
+    },
+    "note": "§7: the image attachments a chat turn may carry, by file extension; the server's allowlist is the set of media types"
   }
 }

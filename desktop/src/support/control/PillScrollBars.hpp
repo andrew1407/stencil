@@ -4,6 +4,7 @@
 // handle square and its `::handle:hover` never lit the dialogs' bars.
 #include "motionPrefs.hpp"   // motionReduced()
 #include "../skinPrefs.hpp"
+#include "../skin/SkinLookStrategy.hpp"
 
 #include <QApplication>
 #include <QColor>
@@ -115,10 +116,10 @@ namespace stencil::gui {
                                                          QStyle::SC_ScrollBarSlider, bar);
       const bool hot = bar->underMouse() || bar->isSliderDown();
       // A skin's own bar: webcore's bevel, its thumb lit in the chosen accent; aqua's gel lozenge.
-      if (support::isWebcore() || support::isAqua()) {
+      if (const support::SkinTraits& skin = support::skinTraits(); skin.hasBevelChrome || skin.hasGlassChrome) {
         QPainter p(bar);
         bar->style()->drawComplexControl(QStyle::CC_ScrollBar, &opt, &p, bar);
-        if (support::isWebcore() && hot && slider.isValid() && support::skinAccent().isValid())
+        if (skin.hasPresetAccent && hot && slider.isValid() && support::skinAccent().isValid())
           p.fillRect(slider.adjusted(2, 2, -2, -2), support::skinAccent());
         return true;
       }

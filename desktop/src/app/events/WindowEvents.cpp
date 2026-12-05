@@ -34,7 +34,7 @@ namespace stencil::gui {
     }
     // Alt-GLIDE onto the logo: its own copy of the shared peek route, since the logo is excluded from that block.
     if (obj == w.tools.logoBtn && event->type() == QEvent::Enter && support::altKeyHeld()) {
-      w.parts.popoverGestures.altPeekOpenSoon(w.tools.logoBtn, w.acts.accent);
+      w.parts.popover.altPeekOpenSoon(w.tools.logoBtn, w.acts.accent);
       return false;   // hover styling (LogoHoverFx) must still see the Enter
     }
     // Consumed whole: a stray Alt+click must not fall through to clicked() and fire the accent CYCLE.

@@ -1,4 +1,4 @@
-"""The file half of a connection's REST surface, plus remote sync (twin of ``remoteSync.js``).
+"""The file half of a connection's REST surface, plus remote sync (twin of ``core/remote/link.js``).
 
 The server is codec-free, so every upload carries its dimensions and extension in the query
 while the pixel bytes go in an octet-stream body.
@@ -6,10 +6,12 @@ while the pixel bytes go in an octet-stream body.
 
 from __future__ import annotations
 
+import json
 import urllib.parse
 from typing import Any
 
 from .._ffi.types import NoneType
+from .http import ServerError
 
 
 class _FileApi:
@@ -22,7 +24,8 @@ class _FileApi:
     """POST /projects/{id}/files/{kind}?ext&w&h → {path, w, h}."""
     path = f"/projects/{urllib.parse.quote(str(pid))}/files/{urllib.parse.quote(str(kind))}"
     query = {"ext": ext, "w": str(w), "h": str(h)}
-    return self._request("POST", path, body=data, raw=True, query=query)
+    reply = self._request("POST", path, body=data, raw=True, query=query)
+    return json.loads(reply.decode("utf-8")) if reply else dict()
 
   def delete_file(self, pid: str, kind: str) -> None:
     """DELETE /projects/{id}/files/{kind}, idempotent; only `video`, `variantN` and `chat` —

@@ -16,7 +16,7 @@ const withHost = async (settings, body) => {
   const { vscode, calls } = makeVscode({ settings });
   const host = installVscodeStub(vscode);
   try {
-    return await body({ calls, diagnostics: await host.import('diagnostics.js') });
+    return await body({ calls, vscode, diagnostics: await host.import('diagnostics.js') });
   } finally {
     host.restore();
   }
@@ -58,6 +58,19 @@ test('checkOnType off: typing schedules no check at all', async () => {
     calls.events.change[0]({ document: makeDocument({ text: TEXT }) });
     await delay(diagnostics.DEBOUNCE_MS * 2);
     assert.equal(calls.collections[0].entries.size, 0, 'nothing was checked while typing');
+  });
+});
+
+test('typing in another language reads no setting and arms no timer', async () => {
+  await withHost({ 'stencil.cliPath': '/nowhere/stencil' }, async ({ calls, diagnostics, vscode }) => {
+    diagnostics.register({ subscriptions: [] });
+    let reads = 0;
+    const read = vscode.workspace.getConfiguration;
+    vscode.workspace.getConfiguration = (...args) => { reads += 1; return read(...args); };
+    calls.events.change[0]({ document: makeDocument({ text: TEXT, languageId: 'markdown' }) });
+    assert.equal(reads, 0);
+    calls.events.change[0]({ document: makeDocument({ text: TEXT }) });
+    assert.equal(reads, 1, 'a .stc buffer still reads the switch');
   });
 });
 

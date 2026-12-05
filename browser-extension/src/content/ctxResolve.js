@@ -1,8 +1,11 @@
 // The right-click probe's resolver (runs before ctxTarget.js in the same ISOLATED world, whose
 // window the page cannot see): what Stencil can grab under the cursor — an image, a CSS
-// background, a video frame or poster, an image link. Classic script — no import.
+// background, a video frame or poster, an image link. Loaded after the page kit
+// (content/pageKit/kit.js). Classic script — no import.
 (() => {
   if (window.__stencilCtxResolve) return;
+  const K = globalThis.__stencilPageKit;
+  if (!K) return;
 
   // Some players strip <video poster> once playback starts: stamped on the element, where this
   // probe and the popup scan (same isolated world) can recover it.
@@ -18,16 +21,7 @@
   };
   const posterOf = (v) => (v && (v.poster || v[STAMP])) || '';
 
-  const firstCssImageUrl = (bg) => {
-    if (!bg || bg === 'none') return null;
-    const re = /url\((['"]?)(.*?)\1\)/g;
-    let m;
-    while ((m = re.exec(bg))) {
-      const u = m[2];
-      if (u) return u;
-    }
-    return null;
-  };
+  const firstCssImageUrl = (bg) => K.extractCssUrls(bg)[0] || null;
 
   const cssImageUrlOf = (el) => {
     for (const pseudo of [null, '::before', '::after']) {
@@ -37,10 +31,6 @@
     return null;
   };
 
-  // Cap the captured frame's longest side: it rides in the editor launch URL as a
-  // data URL, and an un-capped 4K frame overflows Chrome's URL limit (about:blank).
-  const FRAME_MAX_SIDE = 1920;
-
   // On its POSTER (never played, or no decoded data) drawImage() yields frame 0, commonly
   // black — the caller should use the poster instead.
   const showingPoster = (v) => (v.paused && !v.currentTime) || v.readyState < 2;
@@ -49,15 +39,9 @@
   // the poster, then a tab screenshot.
   const captureVideoFrame = (video) => {
     if (!video) return null;
-    const vw = video.videoWidth, vh = video.videoHeight;
-    if (!vw || !vh || showingPoster(video)) return null;
-    const s = Math.min(1, FRAME_MAX_SIDE / Math.max(vw, vh));
-    const w = Math.max(1, Math.round(vw * s)), h = Math.max(1, Math.round(vh * s));
+    if (!video.videoWidth || !video.videoHeight || showingPoster(video)) return null;
     try {
-      const c = document.createElement('canvas');
-      c.width = w; c.height = h;
-      c.getContext('2d').drawImage(video, 0, 0, w, h);
-      return c.toDataURL('image/jpeg', 0.92);
+      return K.drawFrame(video);
     } catch {
       return null; // tainted — caller falls back to a tab screenshot
     }
@@ -127,7 +111,7 @@
   };
 
   const bgUrlFor = (start) => {
-    for (let node = start; node && node.nodeType === 1; node = node.parentElement) {
+    for (let node = start; node && node.nodeType === 1; node = node.parentElement || (node.parentNode && node.parentNode.host)) {
       const u = cssImageUrlOf(node);
       if (u) {
         try {

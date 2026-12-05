@@ -16,6 +16,16 @@ test "helloFrame and frame are newline-delimited" {
     try testing.expect(std.mem.indexOf(u8, h, "\"projectId\":\"p_a_b\"") != null);
     try testing.expect(std.mem.indexOf(u8, h, "\"token\":\"tkn\"") != null);
 
+    try testing.expectEqualStrings("{\"type\":\"hello\",\"token\":\"tkn\",\"projectId\":\"p_a_b\",\"clientId\":\"c1\"}\n", h);
+
+    // A token carrying a quote or a newline stays one string in one frame.
+    const odd = try helloFrame(a, "t\"k\nn", "", "c1");
+    defer a.free(odd);
+    try testing.expectEqual(@as(usize, 1), std.mem.count(u8, odd, "\n"));
+    const parsed = try std.json.parseFromSlice(struct { type: []const u8, token: []const u8, projectId: []const u8, clientId: []const u8 }, a, odd, .{});
+    defer parsed.deinit();
+    try testing.expectEqualStrings("t\"k\nn", parsed.value.token);
+
     const f = try frame(a, "{\"type\":\"ping\"}");
     defer a.free(f);
     try testing.expectEqualStrings("{\"type\":\"ping\"}\n", f);

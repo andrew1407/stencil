@@ -144,7 +144,7 @@ block 0 file "a.png"
 --- diagnostics
 2:18:1: error: 'aspect' needs a W:H ratio of two whole numbers above 0 [E_BAD_TOKEN]
 3:18:4: error: 'aspect' needs a W:H ratio of two whole numbers above 0 [E_BAD_TOKEN]
-4:18:24: error: 'aspect' needs a W:H ratio of two whole numbers above 0 [E_BAD_TOKEN]
+4:18:26: error: 'aspect' needs a W:H ratio of two whole numbers above 0 [E_BAD_TOKEN]
 5:18:3: error: 'aspect' needs a W:H ratio of two whole numbers above 0 [E_BAD_TOKEN]
 === err-crop-mixed-form
 --- script
@@ -1236,3 +1236,43 @@ block 0 file "a.png"
 --- diagnostics
 2:10:7: error: 'stretch' is not a page fit [E_UNKNOWN_FIT]
 3:24:6: error: 'middle' is not a page anchor [E_UNKNOWN_FIT]
+=== err-undo-non-ascii-capital
+--- script
+@source a.png:
+    @layout "é.json"
+    @undo @layout "É.json"
+--- dump
+block 0 file "a.png"
+  op open "a.png" 1
+  op layout edit=1 "é.json" "combine" 1
+--- diagnostics
+3:5:5: error: no edit in this block matches 'layout "É.json"' [E_UNDO_OUT_OF_RANGE]
+=== err-kelvin-sign-colour
+--- script
+@source a.png:
+    @filter blacK
+--- dump
+block 0 file "a.png"
+  op open "a.png" 1
+--- diagnostics
+2:13:7: error: 'blacK' is not a filter mode or a colour [E_UNKNOWN_FILTER]
+=== err-nbsp-is-not-whitespace
+--- script
+@source a.png:
+    @crop 10%
+    @filter bw
+--- dump
+block 0 file "a.png"
+  op open "a.png" 1
+--- diagnostics
+2:5:10: error: unknown directive '@crop 10%' [E_UNKNOWN_DIRECTIVE]
+3:5:11: error: unknown directive '@filter bw' [E_UNKNOWN_DIRECTIVE]
+=== err-escaped-string-span
+--- script
+@source a.png:
+    @filter "b\"w"
+--- dump
+block 0 file "a.png"
+  op open "a.png" 1
+--- diagnostics
+2:13:6: error: 'b"w' is not a filter mode or a colour [E_UNKNOWN_FILTER]

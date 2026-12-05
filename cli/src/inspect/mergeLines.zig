@@ -4,7 +4,7 @@
 const std = @import("std");
 const input = @import("../safety/input.zig");
 const merge = @import("../media/layout/merge.zig");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 
 /// This envelope's version, bumped only when a consumer must change.
 pub const VERSION = 1;

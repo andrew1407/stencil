@@ -7,10 +7,13 @@ import { dataUrlOfBlob } from '../../core/project/store/imageBlobs.js';
 import { PROJECT_ACTION } from '../../worker/messages.js';
 import { redrawSharedBlank } from '../../core/image/blankImage.js';
 import { sha256Hex } from './host/store.js';
+import { blobOfDataUrl, isDataUrl } from '../../core/project/store/thumbBlobs.js';
+import { guardedFetch } from '../fetchGuard.js';
+import { readBlobCapped } from '../cappedBody.js';
 
 const dataUrlBytes = async (url) => {
   if (!url) return null;
-  const blob = await (await fetch(url)).blob();
+  const blob = isDataUrl(url) ? blobOfDataUrl(url) : await readBlobCapped(await guardedFetch(url));
   return { bytes: new Uint8Array(await blob.arrayBuffer()), ext: (blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg') };
 };
 

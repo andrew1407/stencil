@@ -5,7 +5,7 @@ use serde::Deserialize;
 
 use super::argv::{Argv, ArgvBuilder};
 use super::errors::EditError;
-use super::flags::{FLAG_INPUT, FLAG_SCRIPT};
+use super::flags::{FLAG_INPUT, FLAG_NO_CLOBBER, FLAG_SCRIPT};
 
 /// The largest inline script accepted. The language's own caps (`MAX_LINES`, `MAX_TOKENS`)
 /// sit far above it; this bounds what crosses the JSON-RPC channel before a file is written.
@@ -39,6 +39,11 @@ pub struct ScriptParams {
     /// at most 512 px) in image content blocks. Defaults to false.
     #[serde(default)]
     pub preview: bool,
+
+    /// Let a `@save` replace a file that already exists. Defaults to false: the CLI then
+    /// refuses the whole run, before anything is written, when any `@save` target exists.
+    #[serde(default)]
+    pub overwrite: bool,
 }
 
 impl ScriptParams {
@@ -108,8 +113,8 @@ pub(super) fn dash_free(field: &'static str, value: &str) -> Result<(), EditErro
     }
 }
 
-/// Build the `stencil --script <file> [-i <input>]` argv. A script's writes are its own
-/// `@save` targets, which `confine::confine_dir` fences into the sandbox root.
+/// Build the `stencil --script <file> [-i <input>] [--no-clobber]` argv. A script's writes are
+/// its own `@save` targets, which `confine::confine_dir` fences into the sandbox root.
 pub fn build_script_argv(params: &ScriptParams, script_file: &str) -> Result<Argv, EditError> {
     params.validate()?;
 
@@ -118,5 +123,6 @@ pub fn build_script_argv(params: &ScriptParams, script_file: &str) -> Result<Arg
     if let Some(input) = &params.input {
         b.opt(FLAG_INPUT, input.to_string());
     }
+    b.switch_if(FLAG_NO_CLOBBER, !params.overwrite);
     Ok(b.into_argv())
 }

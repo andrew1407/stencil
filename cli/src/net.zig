@@ -3,7 +3,7 @@
 //! given as http(s) URLs are downloaded in-process (a clip then reaches ffmpeg as a local
 //! file, media/remoteVideo.zig).
 const std = @import("std");
-const report = @import("app/report.zig");
+const report = @import("report/report.zig");
 const host_guard = @import("net/host.zig");
 const send = @import("net/send.zig");
 const job = @import("net/job.zig");
@@ -60,13 +60,20 @@ fn guardHost(io: std.Io, url: []const u8, strict: bool) Error!void {
         return Error.BlockedHost;
     };
     try refusePair(host);
+    var hb: shown.Buf = undefined;
+    const said = shown.of(&hb, host);
     if (isBlockedFetchHost(host, strict)) {
-        report.err("refusing to fetch internal/blocked host '{s}'\n", .{host});
+        report.err("refusing to fetch internal/blocked host '{s}'\n", .{said});
         return Error.BlockedHost;
     }
-    // A DNS name must also not RESOLVE to an internal target (the literal check can't see that).
-    if (!host_guard.isNumericHost(host) and host_guard.hostResolvesToBlocked(io, host, strict)) {
-        report.err("refusing to fetch host '{s}' — it resolves to an internal address\n", .{host});
+    if (host_guard.isNumericHost(host)) return;
+    // A DNS name must also not RESOLVE to an internal target; one that resolves to nothing fails closed.
+    const blocked = host_guard.hostResolvesToBlocked(io, host, strict) catch |e| {
+        if (e != error.Canceled) report.err("refusing to fetch host '{s}' — it does not resolve\n", .{said});
+        return Error.BlockedHost;
+    };
+    if (blocked) {
+        report.err("refusing to fetch host '{s}' — it resolves to an internal address\n", .{said});
         return Error.BlockedHost;
     }
 }
@@ -74,7 +81,8 @@ fn guardHost(io: std.Io, url: []const u8, strict: bool) Error!void {
 /// A pair address (contracts/pair §7) is reached only through its pairing: never resolved or dialled.
 fn refusePair(host: []const u8) Error!void {
     if (!pair_address.isPairHost(host)) return;
-    report.err("refusing to resolve '{s}' — a pair address is reached only through its pairing\n", .{host});
+    var hb: shown.Buf = undefined;
+    report.err("refusing to resolve '{s}' — a pair address is reached only through its pairing\n", .{shown.of(&hb, host)});
     return Error.BlockedHost;
 }
 
@@ -83,13 +91,15 @@ fn refusePair(host: []const u8) Error!void {
 /// ones to dial, so the address judged is the address reached.
 fn guardServer(io: std.Io, host: []const u8, out: []std.Io.net.IpAddress) Error!pin.Resolved {
     try refusePair(host);
+    var hb: shown.Buf = undefined;
+    const said = shown.of(&hb, host);
     if (isBlockedServerHost(host)) {
-        report.err("refusing to connect to '{s}' — a link-local, metadata, multicast or reserved address is no server\n", .{host});
+        report.err("refusing to connect to '{s}' — a link-local, metadata, multicast or reserved address is no server\n", .{said});
         return Error.BlockedHost;
     }
     const got = pin.resolve(io, host, out);
     if (got == .blocked) {
-        report.err("refusing to connect to '{s}' — it resolves to a link-local, metadata, multicast or reserved address\n", .{host});
+        report.err("refusing to connect to '{s}' — it resolves to a link-local, metadata, multicast or reserved address\n", .{said});
         return Error.BlockedHost;
     }
     return got;

@@ -111,3 +111,19 @@ TEST_CASE("a line's name and hidden flag survive the round trip") {
   CHECK_FALSE(back[1].hidden);
   CHECK(back[1].color == "#fff");
 }
+
+TEST_CASE("decodeLines needs no text buffer when every text field is empty") {
+  Line l;
+  l.color.clear();
+  l.style.clear();
+  l.fillColor.clear();
+  l.pointColor.clear();
+  l.points = {{1, 2}, {3, 4}};
+  const abi::LinesSize sz = abi::linesSize({l});
+  REQUIRE(sz.text == 0);
+  std::vector<double> nums(static_cast<std::size_t>(sz.nums));
+  abi::encodeLines({l}, nums.data(), nullptr);
+  const Lines back = abi::decodeLines(nums.data(), sz.nums, nullptr, 0);
+  REQUIRE(back.size() == 1);
+  CHECK(back[0].points.size() == 2);
+}

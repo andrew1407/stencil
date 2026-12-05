@@ -47,11 +47,11 @@ namespace stencil::gui {
       // From the toolbar or the canvas menu it closes into the toolbar's copy button, or up when folded.
       QPointer<QWidget> self(w.window);
       QPointer<CopyProjectDialog> live(&dlg);
-      w.pop.dialogCloseRect = [this, self, live](bool) {
+      w.popover.setDialogCloseRect([this, self, live](bool) {
         QWidget* b = self ? w.buttonForAction(w.acts.copyProject) : nullptr;
         if (b && b->isVisible() && b->width() > 0) return QRect(b->mapToGlobal(QPoint(0, 0)), b->size());
         return live ? support::riseRect(*live) : QRect();
-      };
+      });
       answer = w.execMaybePopover(dlg, w.acts.copyProject);
     }
     if (answer != QDialog::Accepted) return;

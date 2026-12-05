@@ -4,6 +4,7 @@
 // answer a modal. The per-area suites carry the cases themselves.
 #include "MainWindow.hpp"
 #include "support/browserCopy.hpp"
+#include "MainWindowSuite.gui.hpp"
 #include "../src/support/dust/ThemeSwapOverlay.hpp"
 #include "../src/support/notify/Notifications.hpp"
 #include "../src/support/notify/ToastStack.hpp"
@@ -37,7 +38,6 @@
 #include "menuIconColumn.hpp"
 #include "iconInline.hpp"
 #include <QStyleFactory>
-#include "theme.hpp"
 #include "modalReveal.hpp"
 #include "SettingsDialog.hpp"
 #include "theme.hpp"   // NAME_CHIP_BOX

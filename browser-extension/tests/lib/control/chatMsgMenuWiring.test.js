@@ -1,39 +1,10 @@
-// The wiring around the message menu that a stub DOM cannot reach — popup/assistant.js's
-// contextmenu hook, the real clipboard and send loop, and the CSS the trigger and bubbles lean on.
+// The CSS the message menu's trigger and bubbles lean on. The menu's wiring runs in the panel rig
+// (tests/popup/assistant/msgMenuWiring.test.js); the shared action menu in actionMenu.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { animationsCss, assistantSrc, popupCss, themeCss } from '../../helpers/sources.js';
-import { readFileSync } from 'node:fs';
+import { animationsCss, popupCss, themeCss } from '../../helpers/sources.js';
 
-// ── assistant.js wiring (source assertions — the stub DOM cannot reach these) ──
-const assistant = assistantSrc();
 const css = popupCss();
-
-test('the transcript wires the menu on right-click, skipping notes and typing rows', () => {
-  assert.match(assistant, /transcriptEl\.addEventListener\('contextmenu'/);
-  assert.match(assistant, /closest\?\.\('\.msg'\)/);
-  assert.match(assistant, /classList\.contains\('note'\) \|\| el\.classList\.contains\('typing-row'\)/);
-});
-
-test('copy uses the real clipboard', () => {
-  assert.match(assistant, /navigator\.clipboard\?\.writeText\(t\.text\)/);
-});
-
-test('insert appends into the composer; resend rides the normal send loop', () => {
-  assert.match(assistant, /insert: \(t\) => appendToPrompt\(inputEl, t\.text\)/);
-  assert.match(assistant, /if \(!state\.busy\) send\(t\.resendText, t\.attachments\)/);
-});
-
-test('the user turn records its original text + attachments for resend', () => {
-  assert.match(assistant, /msgMeta\.set\(userEl, \{ text: text \|\| '\(attached images\)', resendText: text, attachments \}\)/);
-});
-
-test('the menu dismisses on outside press and transcript scroll; Escape is its own', () => {
-  assert.match(assistant, /msgMenu\.isOpen\(\) && !msgMenu\.el\.contains\(e\.target\) && !openedBy\?\.contains\(e\.target\)\) msgMenu\.close\(\)/);
-  // Escape moved INTO msgMenu.js (open-scoped); no lingering document listener here.
-  assert.doesNotMatch(assistant, /'Escape'\) msgMenu\.close\(\)/);
-  assert.match(assistant, /transcriptEl\.addEventListener\('scroll', \(\) => msgMenu\.close\(\)\)/);
-});
 
 test('message text is selectable; the menu itself is not', () => {
   assert.match(css, /#sec-assistant \.msg \{[^}]*user-select: text/);
@@ -46,29 +17,14 @@ test('the message menu hugs its content; other action menus keep their floor', (
   assert.match(css, /\.action-menu \{[^}]*min-width: 168px/);
 });
 
-test('every bubble (never notes) grows the hover trigger, wired through openMenuAt', () => {
-  assert.match(assistant, /if \(cls !== 'note'\) state\.addMsgMenuBtn\(el\);/);
-  assert.match(assistant, /createMsgMenuButton\(\{/);
-  assert.match(assistant, /openMenuAt\(el, e\.clientX, e\.clientY\)/);   // right-click, same path
-  assert.match(assistant, /openMenuAt\(el, r\.left, r\.bottom \+ 2\)/);  // "⋯", anchored at its rect
-});
-
 test('the shared pop keyframe lives on .action-menu and respects reduced motion', () => {
   assert.match(css, /\.action-menu \{[^}]*animation: action-menu-pop \.13s ease-out/);
   assert.match(css, /@keyframes action-menu-pop \{\s*from \{ transform: scale\(\.62\); opacity: 0; \}/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.action-menu \{ animation: none; \}/);
 });
 
-const actionMenu = readFileSync(new URL('../../../src/lib/control/actionMenu.js', import.meta.url), 'utf8');
 const theme = themeCss();
 const anim = animationsCss();
-
-test('the shared action menu places via the origin helper; its Escape is armed per open', () => {
-  assert.match(actionMenu, /menuEl\.style\.transformOrigin = menuTransformOrigin\(\{/);
-  assert.match(actionMenu, /const armEscape = \(\) => doc\.addEventListener\('keydown', onEscape, true\)/);
-  assert.match(actionMenu, /doc\.removeEventListener\('keydown', onEscape, true\)/);   // in close()
-  assert.match(actionMenu, /e\.preventDefault\(\);\s*e\.stopPropagation\(\);\s*close\(\)/);  // stops the surface's own Escape
-});
 
 test('the trigger is an absolute ghost, revealed only for hover-capable pointers', () => {
   assert.match(css, /\.msg-menu-btn \{[^}]*position: absolute/);

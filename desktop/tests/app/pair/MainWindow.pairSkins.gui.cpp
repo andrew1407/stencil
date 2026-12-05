@@ -4,7 +4,7 @@
 // unchanged by hover or focus, a click selecting the whole code; a guest's row, its code a monospace
 // chip and its Remove an icon-only red trash no taller than a card button; and a greyed tab its words
 // alone, dimmed, nothing behind them. Fake hooks only.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowPair.gui.hpp"
 #include "PairDialog.hpp"
 #include "skinPrefs.hpp"
 #include "../../../src/support/skin/skinAppliers.hpp"
@@ -33,9 +33,6 @@ class MainWindowGuiTest : public QObject {
     };
     return h;
   }
-
-  template <typename T>
-  static T* find(QWidget* w, const char* name) { return w->findChild<T*>(QLatin1String(name)); }
 
   static void showUp(QDialog& dlg) {
     dlg.show();
@@ -172,5 +169,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairSkins.gui.moc"

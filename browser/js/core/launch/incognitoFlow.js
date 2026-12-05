@@ -1,7 +1,7 @@
 // Incognito: adopting the current turn into an unsaved editor, and the two ways out of it —
 // publishing to a server, or keeping it as a local project. Both are explicit user acts.
 import { notify } from '../../utils.js';
-import { requireConnection, createRemoteProject, saveRemoteProject } from '../../net/remoteSync.js';
+import { requireConnection, createRemoteProject, saveRemoteProject } from '../remote/link.js';
 import { currentLayoutPayload } from '../project/meta/projectMeta.js';
 import { newEditor } from './openFlow.js';
 import { CHANGE, changed } from '../app/changes.js';

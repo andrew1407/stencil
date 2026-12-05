@@ -5,6 +5,7 @@ import { attachMenuScrollbar } from '../control/menuScrollbar.js';
 import { wireAltPeek } from '../tip/altPeek.js';
 import { isTypingInFocus } from '../../utils.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
+import { escapeLayer } from '../popup/escape.js';
 
 const PREVIEW_HOVER_MS = constants.DEBOUNCE.previewHoverMs;
 
@@ -194,13 +195,13 @@ export function buildAccentPicker(mount, { current, onSelect, preview = null }) 
     markSelected(menu, value);
   };
   const onDocClick = (e) => { if (!mount.contains(e.target) && !menu.contains(e.target)) close(); };
-  const onKey = (e) => { if (e.key === 'Escape') { close(); trigger.focus(); } };
+  const escape = escapeLayer(() => { close(); trigger.focus(); });
   const open = () => {
     showMenu(menu, trigger, { dismiss: () => close() });
     attachMenuScrollbar(menu);   // only a list too tall for its cap draws a thumb
     trigger.setAttribute('aria-expanded', 'true');
     document.addEventListener('pointerdown', onDocClick, true);
-    document.addEventListener('keydown', onKey);
+    escape.on();
   };
   const close = () => {
     resetHover();     // a menu dismissed mid-hover reverts to the committed accent, and
@@ -209,7 +210,7 @@ export function buildAccentPicker(mount, { current, onSelect, preview = null }) 
     hideMenu(menu);
     trigger.setAttribute('aria-expanded', 'false');
     document.removeEventListener('pointerdown', onDocClick, true);
-    document.removeEventListener('keydown', onKey);
+    escape.off();
   };
 // onSelect commits before close, so close's off() is a no-op and nothing flashes back.
   const choose = (key) => { value = key; syncTrigger(); onSelect?.(key); close(); };

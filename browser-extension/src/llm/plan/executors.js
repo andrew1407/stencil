@@ -4,6 +4,10 @@
 // Every capability is injected; a surface that lacks one warns instead of throwing.
 // `history` is the controller's live message array — openUrl's echo guard reads it.
 
+// A whole word of the user's text, less surrounding brackets and punctuation: a prefix of a typed URL never matches.
+const typedUrl = (text, url) => String(text).split(/[\s<>"'`]+/)
+  .some((w) => w === url || w.replace(/^[([{]+/, '').replace(/[)\]}.,;:!?]+$/, '') === url);
+
 export const createOpExecutors = ({
   history = [], focusImage, openImage, attachImage, pinImage, unpinImage, openUrlImage,
   setTheme, setAccent, setFilters, scanTab, rescan, askClear = () => {},
@@ -67,7 +71,7 @@ export const createOpExecutors = ({
     // The model may only ECHO the user: the exact URL must appear in the user's own messages this
     // conversation — page content, scan results and the model never introduce a host (§10 parity).
     const typed = history.filter((m) => m.role === 'user').map((m) => m.text).join('\n');
-    if (!typed.includes(a.url)) {
+    if (!typedUrl(typed, a.url)) {
       x.warnings.push(`openUrl blocked: "${a.url}" is not a URL you gave in this conversation`);
       x.cards.push({ kind: 'openUrl', url: a.url, ok: false });
       return;

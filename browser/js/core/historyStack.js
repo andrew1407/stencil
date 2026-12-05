@@ -90,9 +90,9 @@ export class HistoryStack {
 
 // baseStep: loadImage passes lines.length > 0 ? 0 : -1, restore passes 0.
   reset(snapshot, baseStep) {
-    const step = baseStep !== undefined ? baseStep : (linesOf(snapshot).length > 0 ? 0 : -1);
+    const step = (baseStep !== undefined ? baseStep >= 0 : linesOf(snapshot).length > 0) ? 0 : -1;
 // A negative step means "no current snapshot": keep the history empty so canRedo() stays
-// false (a phantom empty snapshot would surface a stray redo after a blank image).
+// false (a phantom empty snapshot would surface a stray redo after a blank image). Any other is 0.
     this.history = step >= 0 ? [this.#store(snapshot)] : [];
     this.#points = step >= 0 ? [pointsOf(snapshot)] : [];
     this.#total = this.#points[0] ?? 0;

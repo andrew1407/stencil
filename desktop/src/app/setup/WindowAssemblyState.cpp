@@ -168,17 +168,15 @@ namespace stencil::gui {
     w.updateStatusIdle();
     SiblingWindows::refreshDockMenu(w.projectHost.projectList);  // macOS Dock menu (no-op elsewhere)
 
-    // Follow the OS scheme only in "system" mode; colorSchemeChanged arrived in Qt 6.5, older Qt
-    // applies it at startup only.
-#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
-    // macOS re-announces the scheme as the app comes back to the front; only a real flip re-themes.
-    QObject::connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, &w,
-                     [this](Qt::ColorScheme) {
-                       if (w.settings.themeMode == "system" &&
-                           support::forcedDark().value_or(resolveDark(w.settings.themeMode)) != w.painted.dark)
-                         w.applyTheme();
-                     });
-#endif
+    // Follow the OS scheme only in "system" mode. macOS re-announces the scheme as the app comes back
+    // to the front, and a Linux desktop probe answers late: only a real flip re-themes.
+    const auto follow = [this] {
+      if (w.settings.themeMode == "system" &&
+          support::forcedDark().value_or(resolveDark(w.settings.themeMode)) != w.painted.dark)
+        w.applyTheme();
+    };
+    QObject::connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, &w, [follow](Qt::ColorScheme) { follow(); });
+    systemSchemeLearned().listen(&w, follow);
   }
 
 }  // namespace stencil::gui

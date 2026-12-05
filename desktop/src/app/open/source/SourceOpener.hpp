@@ -5,22 +5,74 @@
 #include <QString>
 #include <QStringList>
 #include <functional>
+#include <utility>
 
+class QAction;
 class QColor;
+class QDialog;
 class QImage;
+class QJsonObject;
 class QWidget;
 
 namespace stencil::gui {
 
+  class CanvasWidget;
+  class ChatSessionController;
+  class DataExportController;
   class MainWindow;
+  class MediaLoader;
+  class Notifications;
   class OpenImageDialog;
+  class PairController;
+  class PopoverController;
+  class ProjectHost;
+  class ProjectTitleController;
+  class RemoteSyncController;
+  class StencilFileSync;
+  class UnitsController;
+  struct RemoteState;
+  struct WindowActions;
+  struct WindowOverlays;
 
   // Opens a picture into the editor or a new window: the Open-Image dialog's outcomes, a local
   // file, a URL or video frame through MediaLoader, a blank page, and replacing the active
   // project's image. Filing the result as a project stays on the window.
   class SourceOpener {
    public:
-    explicit SourceOpener(MainWindow& w) : w(w) {}
+    struct Hooks {
+      WindowActions* acts = nullptr;
+      WindowOverlays* overlays = nullptr;
+      ProjectHost* projectHost = nullptr;
+      RemoteState* remote = nullptr;
+      Settings* settings = nullptr;
+      UnitsController* units = nullptr;
+      PopoverController* popover = nullptr;
+      MediaLoader** mediaLoader = nullptr;   // the window's, made on the first load
+      std::function<bool()> tearingDown;
+      std::function<CanvasWidget*()> canvas;
+      std::function<Notifications*()> notify;
+      std::function<ChatSessionController*()> chatSession;
+      std::function<DataExportController*()> dataExport;
+      std::function<PairController*()> pairing;
+      std::function<ProjectTitleController*()> projectTitle;
+      std::function<RemoteSyncController*()> remoteSync;
+      std::function<StencilFileSync*()> stencilSync;
+      std::function<void(const QString& mode, bool asUndoStep)> applyImageFilter;
+      std::function<void(bool keyed)> applyTheme;
+      std::function<void(std::function<QImage()> decode, std::function<void(const QImage&)> adopt,
+                         std::function<void()> dropped)> decodeForCanvas;
+      std::function<int(QDialog&, QAction* opener)> execMaybePopover;
+      std::function<void()> fitToWindow;
+      std::function<void(const QImage&, const QJsonObject& layout, const QByteArray& bytes, const QString& ext)>
+          loadImageWithLayout;
+      std::function<QString()> pageSizeValue;
+      std::function<void()> persistSettings;
+      std::function<void()> playImageArrival;
+      std::function<void()> refreshActions;
+      std::function<void()> saveSessionNow;
+      std::function<QString(bool say)> viewerRefusal;
+    };
+    SourceOpener(MainWindow& w, Hooks hooks) : w(w), hooks(std::move(hooks)) {}
 
     void openImageDialog(bool startBlank);
     // The Open dialog's Create blank over a picture: true = replace it. `overWindow`: raised over another window.
@@ -101,6 +153,7 @@ namespace stencil::gui {
     // Fills the Open dialog's Save to picker; the urls it offers.
     QStringList offerTargets(OpenImageDialog& dlg);
     MainWindow& w;
+    Hooks hooks;
   };
 
 }  // namespace stencil::gui

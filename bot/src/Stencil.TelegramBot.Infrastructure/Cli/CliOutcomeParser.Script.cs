@@ -18,7 +18,20 @@ public static partial class CliOutcomeParser
         {
             throw new StencilCliException(_notAScriptPlan);
         }
-        return new ScriptPlan(readDiagnostics(root), readBlocks(root));
+        (long? bytes, string? fnv) = readRegistry(root);
+        return new ScriptPlan(readDiagnostics(root), readBlocks(root)) { RegistryBytes = bytes, RegistryFnv1a64 = fnv };
+    }
+
+    // `registry: {bytes, fnv1a64}`; a missing or malformed pair reads as none, which the skew check refuses.
+    private static (long? Bytes, string? Fnv1a64) readRegistry(JsonElement root)
+    {
+        if (!root.TryGetProperty("registry", out JsonElement r) || r.ValueKind != JsonValueKind.Object
+            || !r.TryGetProperty("bytes", out JsonElement b) || b.ValueKind != JsonValueKind.Number || !b.TryGetInt64(out long bytes)
+            || !r.TryGetProperty("fnv1a64", out JsonElement f) || f.ValueKind != JsonValueKind.String)
+        {
+            return (null, null);
+        }
+        return (bytes, f.GetString());
     }
 
     private static JsonDocument parseEnvelope(string stdout)

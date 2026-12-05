@@ -123,9 +123,9 @@ test('motion.js keeps no pointer state for the swap to fall back to', () => {
   assert.deepEqual(listened.filter((l) => /pointer|mouse|touch/.test(l)), [], '…nor did the swap start listening');
 });
 
-test('originOfId is null when every copy is hidden, and never throws on a stub', () => {
+test('originOfId is null when the control is hidden or absent, and never throws on a stub', () => {
   const prior = globalThis.document;
-  globalThis.document = { querySelectorAll: () => [{ getBoundingClientRect: () => ({ width: 0, height: 0, left: 0, top: 0 }) }] };
+  globalThis.document = { querySelector: () => ({ getBoundingClientRect: () => ({ width: 0, height: 0, left: 0, top: 0 }) }) };
   try { assert.equal(originOfId('theme-toggle'), null); } finally { globalThis.document = prior; }
   globalThis.document = {};
   try { assert.equal(originOfId('theme-toggle'), null); } finally { globalThis.document = prior; }

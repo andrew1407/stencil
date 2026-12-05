@@ -11,7 +11,7 @@
 #include "ServerClient.hpp"
 #include "PairTarget.hpp"
 
-// Publishing to a server: the incognito session, or a new server project (browser remoteSync.js).
+// Publishing to a server: the incognito session, or a new server project (browser core/remote/link.js).
 
 namespace stencil::gui {
 
@@ -47,7 +47,7 @@ namespace stencil::gui {
   }
 
   // POST /projects, upload the 'original', link the session. Mirrors the browser's
-  // createRemoteProject (remoteSync.js).
+  // createRemoteProject (core/remote/link.js).
   void ProjectFlows::createServerProject(const QString& serverUrl, const QString& name,
                                        std::function<void()> onLinked) {
     if (const QString why = pairTarget::viewerRefusal(w.pairing.get(), serverUrl); !why.isEmpty()) return w.notify->info(why);

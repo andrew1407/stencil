@@ -21,7 +21,6 @@ import (
 	"stencil/server/internal/protocol"
 	"stencil/server/internal/ratelimit"
 	"stencil/server/internal/service"
-	"stencil/server/internal/store"
 )
 
 // Deps bundles everything the API handlers require.
@@ -77,7 +76,7 @@ func New(deps Deps) *API {
 		deps.TokenTTL = 7 * 24 * time.Hour
 	}
 	if deps.OpTimeout <= 0 {
-		deps.OpTimeout = store.DefaultOpTimeout
+		deps.OpTimeout = service.DefaultOpTimeout
 	}
 	if deps.RetryAfter <= 0 {
 		deps.RetryAfter = defaultRetryAfter

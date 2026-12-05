@@ -29,8 +29,7 @@ const hostCtl = (session) => {
     get state() { return { role: 'host', status: session.status, chatShare: ctl.chatShare, peers: session.peers, shared: session.store?.ids || [], peerName: '' }; },
     chatShare: false, displayName: () => 'Host', viewing: () => false,
     onChange: (cb) => bus.on('change', cb), onChat: () => () => {}, onChatPost: (cb) => session.onChatPost(cb),
-    shareChat: (e) => session.shareChat(e), chatEntry: (e) => session.chatEntry(e), chatStatus: (r) => session.chatStatus(r),
-    chatImage: (type, bytes) => session.chatImage(type, bytes),
+    get chat() { return session.chat; },
     share: (on) => { ctl.chatShare = on; bus.emit('change', ctl.state); },
   };
   return ctl;

@@ -31,7 +31,7 @@ class MainWindowGuiTest : public QObject {
       catchModal(seen);
       dragIcon(icon, drop, drop);
       QTRY_VERIFY2(seen.seen, qPrintable(act->text() + " opened no dialog"));
-      QVERIFY2(!win.pop.active, "the full dialog, never the compact popover");
+      QVERIFY2(!win.parts.popover.state.active, "the full dialog, never the compact popover");
       const QPoint landed = stencil::support::topLeftAt(drop, seen.frame.size(), screenOf(win));
       QVERIFY2(seen.frame.topLeft() == landed, qPrintable(act->text() + " does not open with its top-left on the drop"));
       moved += landed != stencil::support::centredTopLeft(hostMid, seen.frame.size(), screenOf(win));
@@ -66,7 +66,7 @@ class MainWindowGuiTest : public QObject {
     catchModal(seen, stencil::support::uiTimings().doubleClickMs + 400);
     dragIcon(icon, win.scroll->mapToGlobal(QPoint(200, 200)), iconCentre(icon));
     QTest::qWait(stencil::support::uiTimings().doubleClickMs + 300);
-    QVERIFY2(!seen.seen && !win.pop.pendingAction, "released on its icon, the drag opened the dialog");
+    QVERIFY2(!seen.seen && !win.parts.popover.state.pendingAction, "released on its icon, the drag opened the dialog");
     ModalSeen clicked;
     catchModal(clicked);
     QTest::mouseClick(icon, Qt::LeftButton);
@@ -88,14 +88,14 @@ class MainWindowGuiTest : public QObject {
     iconMouse(icon, QEvent::MouseButtonRelease, iconCentre(icon));
     iconMouse(icon, QEvent::MouseButtonDblClick, iconCentre(icon));
     iconMouse(icon, QEvent::MouseMove, iconCentre(icon) + QPoint(0, 40));
-    QVERIFY2(stencil::support::iconDragActive(icon) && !win.pop.active, "the double-click's popover took the drag");
+    QVERIFY2(stencil::support::iconDragActive(icon) && !win.parts.popover.state.active, "the double-click's popover took the drag");
     dropIcon(icon, drop);
     QTRY_VERIFY2(seen.seen, "the drop opened no dialog");
     QCOMPARE(seen.frame.topLeft(), stencil::support::topLeftAt(drop, seen.frame.size(), screenOf(win)));
     ModalSeen after;
     catchModal(after, stencil::support::uiTimings().doubleClickMs + 400);
     QTest::qWait(stencil::support::uiTimings().doubleClickMs + 300);
-    QVERIFY2(!after.seen && !win.pop.active, "the click or the double-click still opened something");
+    QVERIFY2(!after.seen && !win.parts.popover.state.active, "the click or the double-click still opened something");
   }
 
   // A popover up when an icon is dragged off unwinds, and the full window opens on the drop.
@@ -110,16 +110,16 @@ class MainWindowGuiTest : public QObject {
     ModalSeen seen;
     bool wasUp = false;
     QTimer::singleShot(40, &win, [&] {
-      wasUp = win.pop.active;
+      wasUp = win.parts.popover.state.active;
       catchModal(seen);
       dragIcon(icon, drop, drop);
     });
-    win.pop.anchor = icon;
+    win.parts.popover.state.anchor = icon;
     win.acts.settings->trigger();   // the popover's own loop, which the drag above runs inside
     QVERIFY2(wasUp, "the icon's popover never opened");
     QTRY_VERIFY2(seen.seen, "the full window never opened");
     QCOMPARE(seen.frame.topLeft(), stencil::support::topLeftAt(drop, seen.frame.size(), screenOf(win)));
-    QVERIFY(!win.pop.active);
+    QVERIFY(!win.parts.popover.state.active);
   }
 
   void theChatIconDocksOnABandOrFloatsWhereItDrops() {
@@ -149,7 +149,7 @@ class MainWindowGuiTest : public QObject {
     const QPoint mid = win.scroll->mapToGlobal(win.scroll->rect().center());
     dragIcon(icon, mid, mid);
     QTRY_VERIFY(win.chatDock->isFloating() && win.chatDock->isVisible());
-    const QRect floated = win.parts.dockChrome.chatFloatRect;
+    const QRect floated = win.parts.chatDockHost.chatFloatRect;
     QCOMPARE(floated.topLeft(), stencil::support::topLeftAt(mid, floated.size(), screenOf(win)));
     QCOMPARE(win.chatDock->geometry(), floated);
 
@@ -158,7 +158,7 @@ class MainWindowGuiTest : public QObject {
     const QPoint elsewhere = win.scroll->mapToGlobal(QPoint(win.scroll->width() / 3, win.scroll->height() / 2));
     dragIcon(win.buttonForAction(win.acts.chat), elsewhere, elsewhere);
     QTRY_VERIFY(win.chatDock->isVisible() && win.chatDock->isFloating() && win.acts.chat->isChecked());
-    QCOMPARE(win.chatDock->geometry().center(), win.parts.dockChrome.chatFloatRect.center());
+    QCOMPARE(win.chatDock->geometry().center(), win.parts.chatDockHost.chatFloatRect.center());
 
     const QRect before = win.chatDock->geometry();
     icon = win.buttonForAction(win.acts.chat);
@@ -178,9 +178,9 @@ class MainWindowGuiTest : public QObject {
     dropIcon(icon, mid);
     QTRY_VERIFY(win.chatDock->isVisible() && win.chatDock->isFloating());
     QTest::qWait(stencil::support::uiTimings().doubleClickMs + 200);
-    QVERIFY2(win.chatDock->isVisible() && !win.parts.dockChrome.chatCompactPopover && win.acts.chat->isChecked(),
+    QVERIFY2(win.chatDock->isVisible() && !win.parts.chatDockHost.chatCompactPopover && win.acts.chat->isChecked(),
              "a click and then a drag still toggled the chat or opened its popover");
-    QCOMPARE(win.chatDock->geometry(), win.parts.dockChrome.chatFloatRect);
+    QCOMPARE(win.chatDock->geometry(), win.parts.chatDockHost.chatFloatRect);
   }
 
   // Lifted past the slop, only the named icons start a drag; Escape ends each one that does.
@@ -214,5 +214,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.toolbarDrags.gui.moc"

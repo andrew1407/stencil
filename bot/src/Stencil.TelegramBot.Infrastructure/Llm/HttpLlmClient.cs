@@ -160,11 +160,15 @@ public sealed class HttpLlmClient : ILlmClient
             Headers.ContentType = new MediaTypeHeaderValue("application/json") { CharSet = "utf-8" };
         }
 
-        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context)
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
+            SerializeToStreamAsync(stream, context, CancellationToken.None);
+
+        // The writer buffers the whole body; it reaches the socket through one awaited flush.
+        protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context, CancellationToken cancellationToken)
         {
-            using Utf8JsonWriter writer = new(stream);
+            await using Utf8JsonWriter writer = new(stream);
             _body.WriteTo(writer);
-            return Task.CompletedTask;
+            await writer.FlushAsync(cancellationToken).ConfigureAwait(false);
         }
 
         protected override bool TryComputeLength(out long length)

@@ -1,7 +1,7 @@
 
       /* The editor is the browser's .container; the window around it keeps --bg-page. */
       QMainWindow { background: %BG_CONTAINER%; }
-      QMainWindow#stencilWindow, QWidget#centralBackdrop { background: %BG_PAGE%; }
+      QMainWindow#stencilWindow { background: %BG_PAGE%; }
       /* VERTICAL bars stay a drag handle; the HORIZONTAL ones are 1px, so no strip sits between
          the Image Size bar and the canvas (user report). */
       QMainWindow::separator { background: %BG_CONTAINER%; width: %SEP_W%px; height: 1px; }

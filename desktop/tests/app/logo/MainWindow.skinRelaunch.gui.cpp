@@ -1,7 +1,7 @@
 // MainWindow GUI e2e — A skin survives a relaunch: the skin on at the quit is worn again by the next
 // process's first window over the stored settings, which hold the word's look (still and Gray, or
 // Sliding and Blue) until the user picks others; no picture. Browser twin: ui/webcore/toggle.test.js restoreSkin.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 #include "skinPrefs.hpp"
 #include "../../../src/support/skin/skinDefaults.hpp"
 #include "../../../src/support/motionPrefs.hpp"
@@ -16,11 +16,6 @@ class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
  private:
-  static bool shown(MainWindow& win) {
-    win.resize(1000, 760);
-    win.show();
-    return QTest::qWaitForWindowExposed(&win);
-  }
   static QByteArray settingsBytes() {
     QFile f(fileStore::settingsPath());
     return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
@@ -114,5 +109,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.skinRelaunch.gui.moc"

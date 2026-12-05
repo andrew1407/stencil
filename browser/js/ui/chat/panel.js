@@ -44,12 +44,11 @@ export class StencilChatPanel extends StencilElement {
   }
 
   wire(app) {
-    const $ = (id) => document.getElementById(id);
     const host = this;
-    const transcript = $('chat-transcript');
-    const attachList = $('chat-attachments');
-    const input = $('chat-input');
-    const sendBtn = $('chat-send');
+    const transcript = host.$('chat-transcript');
+    const attachList = host.$('chat-attachments');
+    const input = host.$('chat-input');
+    const sendBtn = host.$('chat-send');
     attachVoiceDust(sendBtn, () => sendBtn.classList.contains('chat-voice-listening'));
 
 // The app's one controller (js/llm/chat/session.js), created lazily so it consumes the
@@ -73,13 +72,13 @@ export class StencilChatPanel extends StencilElement {
     paint();   // renders whatever the conversation already holds
 
     const { invalidatePillRects } = wireJumpPills({
-      transcript, jumps: $('chat-jumps'), jumpPills: [$('chat-jump-top'), $('chat-jump-bottom')],
+      transcript, jumps: host.$('chat-jumps'), jumpPills: [host.$('chat-jump-top'), host.$('chat-jump-bottom')],
     });
 
 // Provider status: the dot on the "…" trigger plus its tooltip (ui/chat/statusTip.js).
 // The gear lives inside the menu and is hidden most of the time, so the "…" trigger hosts both.
     const { refreshStatus, hideGearTip } = createChatStatusTip({
-      app, statusDot: $('chat-status-dot'), statusHost: $('chat-more-btn') || $('chat-settings-btn'),
+      app, statusDot: host.$('chat-status-dot'), statusHost: host.$('chat-more-btn') || host.$('chat-settings-btn'),
     });
 
     // Attachments row: the context-menu composer paints the same queue.
@@ -97,7 +96,7 @@ export class StencilChatPanel extends StencilElement {
       renderAttachments();
       notifyAttachmentsChanged();
     };
-    const attachBtn = $('chat-attach-btn');
+    const attachBtn = host.$('chat-attach-btn');
 
     let voiceCtl = null;
     const updateControls = () => {
@@ -142,7 +141,7 @@ export class StencilChatPanel extends StencilElement {
       toggleMode: () => voiceCtl?.toggleMode(),
       toggleListening: () => voiceCtl?.toggleListening(),
     };
-    const send = wireChatComposer({ input, sendBtn, attachBtn, attachInput: $('chat-attach-input') }, {
+    const send = wireChatComposer({ input, sendBtn, attachBtn, attachInput: host.$('chat-attach-input') }, {
       isSending: () => turn.stoppable,
       abort: () => turn.abort(),
       submit: (text) => {
@@ -175,20 +174,20 @@ export class StencilChatPanel extends StencilElement {
 
 // A slider-style strip above the input row (the textarea is bottom-anchored, so only the
 // top edge can move). Session-only.
-    const inputSizer = $('chat-input-sizer');
+    const inputSizer = host.$('chat-input-sizer');
     wireInputSizer(inputSizer, input, { host });
 
-    const dropRow = $('chat-input-wrap');
+    const dropRow = host.$('chat-input-wrap');
     wirePanelDrop({ host, dropRow, attachFiles });
 
-    const openBtn = $('chat-btn');
+    const openBtn = document.getElementById('chat-btn');
     const { setOpen, markChatBusy, chatDock, setDock, adoptLayout, openFrom } = wireOpenState({
       host, input, openBtn, panelIsOpen, refreshStatus, invalidatePillRects, restoreScroll: wireScrollMemory(transcript),
-      resizer: $('chat-resizer'), header: $('chat-header'), backdrop: $('chat-backdrop'), closeBtn: $('chat-close'),
+      resizer: host.$('chat-resizer'), header: host.$('chat-header'), backdrop: document.getElementById('chat-backdrop'), closeBtn: host.$('chat-close'),
     });
     settleReleases.set(this, settleOnMotionChange(host));
 // Clear = a fresh conversation; settings and the working image are untouched.
-    const clearBtn = $('chat-clear');
+    const clearBtn = host.$('chat-clear');
     clearBtn.addEventListener('click', () => {
       if (turn.isSending || chatTurnInFlight()) return;
       clearTranscript(app);

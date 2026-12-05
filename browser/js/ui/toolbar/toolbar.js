@@ -170,7 +170,7 @@ ${toolbarPageSectionsHtml()}
     wireVoiceChatToggle(this.querySelector('#voice-chat-btn'), _app);
     wireCopyProjectMenu(this.querySelector('#copy-project-btn'), _app);
     // The section separators follow the wrap (below): measured again whenever this
-    // toolbar, or the window around the fullscreen clone, changes size.
+    // toolbar, or the window around the fullscreen strip the rows stand in, changes size.
     const syncSeps = () => {
       syncWrappedSeparators(this);
       const fs = document.getElementById('fs-controls-panel');

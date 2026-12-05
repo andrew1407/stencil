@@ -10,13 +10,14 @@ import { canvasMouseMove } from '../../../core/pointer/hoverController.js';
 import { confirmCloseProject } from '../../projects/closeProject.js';
 import { ZOOM_PRESS_STEP, ZOOM_PRESS_STEP_BIG } from '../../../core/zoom/pan.js';
 import { WINDOWS } from '../../../console/api/windowsApi.js';
+import { gateOff } from '../../control/state.js';
 // Every hotkey id the editor answers to, as one table of actions — plus the two sets
 // the dispatcher consults: which are edits (inert while comparing) and which act on
 // the selection. The keydown loop above is the only caller.
 export function hotkeyActions(app) {
   const clickIfActive = id => {
     const el = document.getElementById(id);
-    if (!el || el.disabled) return;
+    if (!el || gateOff(app, id, el.disabled)) return;
     // Alt+<letter> presses Alt first, and Alt over an icon opens its window as a hover-peek
     // (ui/tip/popover.js); without claiming the peek the letter would toggle it straight back shut.
     if (el.__stencilGestures?.hotkey?.()) return;
@@ -40,8 +41,8 @@ export function hotkeyActions(app) {
   const HK_HANDLERS = {
     // A window's hotkey presses its opener (common/config/uiStrings.json `windows`).
     ...Object.fromEntries(WINDOWS.filter((w) => typeof w.opener === 'string').map((w) => [w.hotkey, () => clickIfActive(w.opener)])),
-    undo: () => { if (!document.getElementById('undo').disabled) app.undo(); },
-    redo: () => { if (!document.getElementById('redo').disabled) app.redo(); },
+    undo: () => { if (!gateOff(app, 'undo')) app.undo(); },
+    redo: () => { if (!gateOff(app, 'redo')) app.redo(); },
     startDraw: () => toggleDrawing(app),
     togglePoints: (e) => {
       const cb = document.getElementById('show-points');

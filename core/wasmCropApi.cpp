@@ -49,9 +49,9 @@ extern "C" {
 
   void stencil_scaleCropCentered(double x, double y, double w, double h, double factor,
                                  double aspectWoverH, double imageW, double imageH,
-                                 double* out) {
+                                 double minSize, double* out) {
     const CropRect r = scaleCropCentered(CropRect{x, y, w, h}, factor, aspectWoverH,
-                                         imageW, imageH);
+                                         imageW, imageH, minSize);
     writeRect(r, out);
   }
 

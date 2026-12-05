@@ -2,6 +2,7 @@
 // that re-run it.
 import { getSettings, originPattern } from '../lib/stencil.js';
 import { syncDesktopMenuVisibility } from './menus.js';
+import { PAGE_KIT_FILE } from '../lib/pageKit/inject.js';
 
 // Declared/registered content scripts only inject into pages loaded AFTER
 // install/update/registration — this covers the tabs already open.
@@ -24,9 +25,10 @@ const injectIntoOpenTabs = async (urlPatterns, scripts, { allFrames = false } = 
 };
 
 // The probe's files in run order, as manifest.json's content_scripts entry lists them.
-// orphan.js first: each ISOLATED script that binds listeners claims its guard through it.
+// orphan.js first: each ISOLATED script that binds listeners claims its guard through it; the
+// page kit before the resolver that uses it.
 const ORPHAN_FILE = 'src/content/orphan.js';
-export const CTX_PROBE_FILES = [ORPHAN_FILE, 'src/content/ctxResolve.js', 'src/content/ctxTarget.js'];
+export const CTX_PROBE_FILES = [ORPHAN_FILE, PAGE_KIT_FILE, 'src/content/ctxResolve.js', 'src/content/ctxTarget.js'];
 
 // Inject the probe into already-open http(s) tabs, so the menu works without
 // reloading every tab. The probe guards against binding twice (see ctxTarget.js).
@@ -68,8 +70,8 @@ const SCRIPT_SETS = [
   },
 ];
 
-// Registration is unregister-then-register and several triggers fire it concurrently;
-// interleaved, a second register throws `Duplicate script ID`. Serialised, one at a time.
+// Several triggers fire a pass concurrently; interleaved, a second register throws
+// `Duplicate script ID`. Serialised, one at a time.
 let registrationQueue = Promise.resolve();
 const serializeRegistration = (fn) => {
   const next = registrationQueue.then(fn, fn);   // run even if the previous pass rejected
@@ -77,15 +79,24 @@ const serializeRegistration = (fn) => {
   return next;
 };
 
-// Register one content script, replacing any prior registration of the same id. A stray
-// duplicate (left by an earlier worker generation) is cleared and retried once.
-const replaceContentScript = async (id, script, label) => {
-  try { await chrome.scripting.unregisterContentScripts({ ids: [id] }); } catch { /* not registered */ }
+const registeredScripts = async () => {
+  try { return new Map((await chrome.scripting.getRegisteredContentScripts()).map((s) => [s.id, s])); }
+  catch { return new Map(); }
+};
+const sameRegistration = (have, want) => !!have
+  && ['js', 'matches', 'runAt', 'allFrames'].every((k) => JSON.stringify(have[k]) === JSON.stringify(want[k]))
+  && (have.world || 'ISOLATED') === (want.world || 'ISOLATED');
+
+// A registration that already matches is left alone, so a page loading during a wake is never
+// in a gap with no script; a changed one is updated in place, a missing one registered.
+const ensureContentScript = async (script, label, registered) => {
+  const have = registered.get(script.id);
+  if (sameRegistration(have, script)) return;
   try {
-    await chrome.scripting.registerContentScripts([script]);
+    await (have ? chrome.scripting.updateContentScripts([script]) : chrome.scripting.registerContentScripts([script]));
   } catch (e) {
     try {
-      await chrome.scripting.unregisterContentScripts({ ids: [id] });
+      try { await chrome.scripting.unregisterContentScripts({ ids: [script.id] }); } catch { /* not registered */ }
       await chrome.scripting.registerContentScripts([script]);
     } catch (again) {
       console.warn(`[stencil] could not register ${label}:`, again?.message || e?.message);
@@ -99,15 +110,16 @@ export const setUpScripts = ({ keys, inject = true } = {}) => serializeRegistrat
   const settings = await getSettings();
   const ctx = { settings, pattern: originPattern(settings.editorUrl) };
   const sets = keys ? SCRIPT_SETS.filter((s) => keys.includes(s.key)) : SCRIPT_SETS;
+  const registered = await registeredScripts();
   await Promise.all(sets.map(async (set) => {
     const matches = set.matches(ctx);
     if (!matches) {
       try { await chrome.scripting.unregisterContentScripts({ ids: set.scripts.map((s) => s.id) }); } catch { /* not registered */ }
       return;
     }
-    await Promise.all(set.scripts.map((s) => replaceContentScript(s.id, {
+    await Promise.all(set.scripts.map((s) => ensureContentScript({
       id: s.id, js: s.files || [s.file], matches, runAt: s.runAt, allFrames: false, ...(s.world ? { world: s.world } : {}),
-    }, set.label)));
+    }, set.label, registered)));
     if (inject === true || inject.includes(set.key)) await injectIntoOpenTabs(set.openTabs || matches, set.scripts);
   }));
 });

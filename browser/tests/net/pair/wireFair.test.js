@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import PAIR from '../../../../common/config/pair.json' with { type: 'json' };
-import { PairLink } from '../../../js/net/pair/link.js';
+import { PairLink, loopbackPair } from '../../../js/net/pair/link.js';
 import { PairEndpoint } from '../../../js/net/pair/endpoint.js';
 import { Reassembler, decodeFrame } from '../../../js/net/pair/frames.js';
 import { chunkMessage, jsonBytes } from '../../../js/net/pair/endpoint.js';
@@ -117,4 +117,22 @@ test('a cap in characters counts code points', () => {
   assert.equal(charCount('a😀b'), 3);
   assert.equal(cutChars('😀😀😀', 2), '😀😀');
   assert.equal(cleanName('😀'.repeat(PAIR.caps.maxNameChars + 5)), '😀'.repeat(PAIR.caps.maxNameChars), 'never half a pair');
+});
+
+// The loopback link drains on the microtask queue: a sender waiting on drained() resumes before any
+// timer, never on the base link's 10 ms poll.
+test('a loopback drained() resolves once its queue is empty, before any timer fires', async () => {
+  const [a, b] = loopbackPair();
+  const got = [];
+  b.onMessage((bytes) => got.push(bytes.byteLength));
+  a.send(new Uint8Array(8));
+  a.send(new Uint8Array(4));
+  assert.equal(a.bufferedAmount, 12);
+  let timerFired = false;
+  const timer = setTimeout(() => { timerFired = true; }, 0);
+  await a.drained();
+  clearTimeout(timer);
+  assert.equal(timerFired, false);
+  assert.equal(a.bufferedAmount, 0);
+  assert.deepEqual(got, [8, 4]);
 });

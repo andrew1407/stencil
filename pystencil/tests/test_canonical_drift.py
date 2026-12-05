@@ -126,6 +126,13 @@ class OpRegistryAssetDriftTests(unittest.TestCase):
     ]
     self.assertEqual(set(OP_REGISTRY), {e["name"] for e in mine})
 
+  def test_the_script_planner_line_and_undo_caps_match_the_canonical_op_registry(self):
+    from pystencil.cli import planlines, plansequence
+    from pystencil.llm.plan import limits
+
+    self.assertEqual(planlines.MAX_LINES, limits.REGISTRY["limits"]["MAX_LAYOUT_LINES"])
+    self.assertEqual(plansequence._MAX_STEPS, limits.REGISTRY["limits"]["MAX_UNDO_STEPS"])
+
   def test_prompt_bullets_come_from_the_asset(self):
     """Every registered op's bullet IS the asset's — no hand-copied prose here.
 

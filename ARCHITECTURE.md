@@ -192,7 +192,7 @@ only shrink, and the surface's doc names it.
 | pystencil | `_native` + `core` → `image`, `codecs/`, `layout` → `editor/` → `llm/`, `server/`, `sitesource/` → `cli/` | `pystencil/tests/test_layer_boundary.py` |
 | server | `protocol`, `clock`, `ratelimit`, `transport` → `validate`, `auth`, `eventbus`, `llm` → `store`, `filestore`, `redisbus` → `service`, `hub`, `config` → `httpapi` (transport only) → `cmd/` | the import-edge lint in `internal/lint/` |
 | bot | `Domain` → `Application`, `Infrastructure` → `Bot` (dependencies point inward) | project references + `LayerBoundaryTests.cs` |
-| mcp | `llm/` + `llmtransport/` → `pipeline/` → `args/` → `plan/` → `server/` + tools | `mcp/tests/layer_boundary_test.rs` |
+| mcp | `llm/` + `llmtransport/` → `pipeline/` → `args/` → `plan/` → `server/` + tools | `mcp/tests/suite/layer_boundary_test.rs` |
 | core | value types → `geometry/`, `color/`, `parse/`, `json/` → `raster/`, `page/`, `format/`, `state/`, `script/`, `opplan/` → `abi/` → the two ABIs | convention + the no-throw lint |
 
 Two rules cut across every surface: the pure logic ring (browser `core/`, the desktop's core

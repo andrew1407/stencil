@@ -79,11 +79,11 @@ platform the suites run on.
   (`support::PLAYS_VIDEO_PROPERTY`). Offscreen never gets a frame either: prove it on screen.
 - **A window-modal window with a transient parent opens as an AppKit sheet**, pinned to the
   parent's top edge: `move()` and every landing or flight are ignored. Show it parentless and
-  restore the transient parent right after (`showUnsheeted`, `PopoverGesturesSideBySide.cpp`).
+  restore the transient parent right after (`showUnsheeted`, `PopoverControllerSideBySide.cpp`).
 - **Veil a top-level (`setWindowOpacity(0)`) before it maps**, or it flashes before its reveal.
 - **Mapping a window flushes the others**: a layout pinned only to be photographed (a pour's
   `pin(full)` + `grab`) is put back before a ghost window shows and repaints, or that layout
-  blinks on screen for a frame (`DockChrome::pourDockedChat`).
+  blinks on screen for a frame (`ChatDockHost::pourDockedChat`).
 - **A layout that slides a widget out from under a still pointer leaves it hovered**: no Leave
   comes. The motion's end calls `support::dropStaleHover` on the control that was pressed.
 - **A closed dialog can leave a stale cursor** — `setWindowCursor` skips an unchanged shape; the

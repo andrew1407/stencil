@@ -33,7 +33,7 @@ graph TD
 ## Layers
 
 `llm/` (+ `llmtransport/`) → `pipeline/` → `args/` → `plan/` → `server/` + tools; a layer
-may use everything to its left. `tests/layer_boundary_test.rs` scans every `crate::` reference
+may use everything to its left. `tests/suite/layer_boundary_test.rs` scans every `crate::` reference
 in `src/` and fails one that points right, beyond the frozen allowance in that file: the
 `pipeline → args` crossing of `pipeline/mod.rs` and `pipeline/run.rs`, where the runner takes
 `args::EditParams` and builds its argv, an upward reference. The helper modules (`config`,
@@ -56,7 +56,7 @@ job.
 | `src/confine.rs`, `locate.rs` | the `Roots` and the `--confine-output` spawn rewrite; binary discovery (`STENCIL_CLI` → the executable's checkout → `PATH`) | the one write fence |
 | `src/llmtransport/` | the hand-rolled plain-http `POST` client | no TLS; credential headers go only to a loopback peer, decided per resolved address; one deadline bounds the reply; no redirect followed; a non-2xx body is sanitised |
 | `src/llm/`, `src/registry/`, `src/plan/` | providers behind one trait; the embedded `opRegistry.json` and its fingerprint; the plan surface: check → typed result → actions → `lower/` → ask cards | core judges every plan before an edit spawns; a CLI built from another registry is refused |
-| `tests/` | every suite, goldens and the shared fixture walkers | flat: Cargo sees an integration test only directly in `tests/` |
+| `tests/` | every suite, goldens and the shared fixture walkers | `suite/` is the one binary most suites share as modules; a suite that sets process-wide environment or times a deadline, each `harness = false` walker and the `argv/`, `opplan_*/` folders stay their own binaries |
 
 ## Entities
 
@@ -130,7 +130,7 @@ classDiagram
   scope, results in request order; a cancel or the first failure aborts the runs still going.
 - **Plan checking.** The raw reply goes on stdin to `--plan-check - --plan-surface mcp`; a
   `CheckDoc` whose fingerprint differs from the embedded registry's is refused, and `main`
-  probes the same at startup. `chatOnly` is a chat-only turn, `invalid` an `OpPlanError` with
+  probes the same at startup; a `--script-plan` envelope whose `registry` differs, or is missing, is refused the same way. `chatOnly` is a chat-only turn, `invalid` an `OpPlanError` with
   core's `message`, `valid` each normalized action lowered through the typed `lower`. An `ask`
   becomes an `AskCard`. A CLI that cannot judge the reply ends the turn.
 - **Lowering.** `to_edit_requests` splits the actions at `image` (restarting the working image)
@@ -200,13 +200,16 @@ and a plan's runs on a `JoinSet` the call owns. Process-wide state is two lazily
    the call's roots, symbolic links resolved, the child spawned there with `--confine-output`;
    an edit with no root is refused. `--script` is one of confine's path flags, so every `@save`
    is fenced into `output_dir`. The server's own scratch renders (a preview, the §7 edge map)
-   run confined too.
+   run confined too. **A read that leaves the machine is fenced:** `stencil_prompt` sends a
+   local `input` to the LLM endpoint as its §7 vision attachment, so that `input` is admitted
+   only from inside the roots (a URL passes to the CLI's fetch guard). Other reads stay open: an
+   `input`, a `layout` path or a `script_path` of an edit or script may name any readable file.
 4. **Endpoints and credentials are operator configuration.** The LLM provider, endpoint and
    key come from the environment — a call may override only `model`. A collaboration server
    is reachable only from the `STENCIL_MCP_SERVERS` allowlist, its token only from
    `STENCIL_MCP_SERVER_TOKENS`: never a parameter, never in a URL, never on a command line.
-5. **Children get only what they need.** A CLI child runs on an allowlisted environment: no LLM
-   key, no server token but the run's own. Its pipes are bounded; it dies with a cancelled call.
+5. **Children get only what they need.** A CLI child runs on an allowlisted environment, its
+   names matched case-insensitively: no LLM key, no server token but the run's own. Its pipes are bounded; it dies with a cancelled call.
    The desktop app and the OS opener run on the same allowlist widened by what a GUI session
    needs.
 6. **One model round per turn**, bounded to a single §7 auto-continuation. A plan that does not

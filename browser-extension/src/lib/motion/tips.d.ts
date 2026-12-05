@@ -5,6 +5,10 @@ export declare const TIP_GROW_CLASS: string;
 export declare const TIP_SHRINK_CLASS: string;
 /** ms Transition's shrink plays over: the tip stays laid out that long. */
 export declare const TIP_SHRINK_MS: number;
+/** ms Transition's grow, and Sliding's pour in and out (motion.json ui). */
+export declare const TIP_GROW_MS: number;
+export declare const TIP_SLIDE_IN_MS: number;
+export declare const TIP_SLIDE_OUT_MS: number;
 /** Sliding's pour or Transition's grow out of `point`; its run in ms, 0 (or false) where neither plays. `landed` runs as it lands. */
 export declare const tipFallbackIn: (el: HTMLElement | null | undefined, point: { x: number; y: number } | null,
   landed?: (() => void) | null) => number | false;

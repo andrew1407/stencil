@@ -66,7 +66,6 @@ namespace stencil::gui {
     const CliSkin* skin() const { return worn; }
     void wearSkin(const CliSkin* next);
     const support::TypewriterReveal& scrollback() const { return *reveal; }
-    const support::PromptLine& promptLine() const { return line; }
     CliPeek* peek() const { return peekView; }
     bool wipeRunning() const;
     QRect nameRect() const { return statusName; }
@@ -75,7 +74,6 @@ namespace stencil::gui {
     // The mouse selection over the body, a terminal's: dragged over cells, Ctrl/Cmd+C copies it.
     QString selectedText() const;
     bool hasSelection() const { return selAnchor.line >= 0 && (selAnchor.line != selEnd.line || selAnchor.col != selEnd.col); }
-    QColor accentPainted() const { return paintedAccent; }
     bool pressFrameShown() const { return compactFrame; }
 
    protected:

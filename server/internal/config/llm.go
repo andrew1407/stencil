@@ -10,12 +10,13 @@ func loadLLM(get getter, cfg *Config) error {
 	cfg.AnthropicKey = get("ANTHROPIC_API_KEY", "")
 	cfg.LLMModel = get("LLM_MODEL", serverLLMDefaults.Model)
 	cfg.LLMBaseURL = get("LLM_BASE_URL", "") // "" = the provider's default
+	cfg.LLMWires = serverLLMWires
 
 	var err error
 	if cfg.LLMMaxTokens, err = positiveInt(get, "LLM_MAX_TOKENS", serverLLMDefaults.MaxTokens, 1); err != nil {
 		return err
 	}
-	seconds, err := positiveInt(get, "LLM_TIMEOUT_SECONDS", int(defaultLLMTimeout/time.Second), 1)
+	seconds, err := positiveInt(get, "LLM_TIMEOUT_SECONDS", int(serverLLMDefaults.ChatTimeout/time.Second), 1)
 	if err != nil {
 		return err
 	}

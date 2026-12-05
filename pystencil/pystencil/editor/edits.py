@@ -65,8 +65,6 @@ class _EditApi:
     ``session.applyCrop``. An unparseable spec is a no-op, as in the CLI.
     """
     self._require_original()
-    core = self._get_core()
-    cur = self._current()
     if spec is None: spec = self._build_crop_spec(x1, y1, x2, y2)
     rect = self.resolve_crop_rect(spec, album=album)
     if rect is None:

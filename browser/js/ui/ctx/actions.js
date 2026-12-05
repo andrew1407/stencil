@@ -14,8 +14,8 @@ import { replaceQuestion } from '../../core/image/loadFlow.js';
 export const wireCtxActions = (app, { menu, closeMenu, wireSubmenu }) => {
 
   // Nested submenu parents: the top-level loop only wires direct menu children.
-  wireSubmenu(document.getElementById('ctx-copy-img'), document.getElementById('ctx-copy-img-sub'));
-  wireSubmenu(document.getElementById('ctx-dl-img'), document.getElementById('ctx-dl-img-sub'));
+  wireSubmenu(menu.querySelector('#ctx-copy-img'), menu.querySelector('#ctx-copy-img-sub'));
+  wireSubmenu(menu.querySelector('#ctx-dl-img'), menu.querySelector('#ctx-dl-img-sub'));
 
   // Each variant row copies/downloads its own literal variant; Alt+hover previews it.
   const IMG_ACTIONS = [
@@ -24,13 +24,13 @@ export const wireCtxActions = (app, { menu, closeMenu, wireSubmenu }) => {
   ];
   for (const [prefix, run] of IMG_ACTIONS) {
     for (const v of EXPORT_VARIANTS) {
-      const item = document.getElementById(`${prefix}${v}`);
+      const item = menu.querySelector(`#${prefix}${v}`);
       item.addEventListener('click', () => { closeMenu(); run(v); });
       wireAltPreview(item, app, v);
     }
   }
 
-  const shareItem = document.getElementById('ctx-share-img');
+  const shareItem = menu.querySelector('#ctx-share-img');
   if (shareItem && supportsShareFiles()) shareItem.style.display = '';
   // shareImage() first, closeMenu() after: the Web Share API needs the call inside the
   // click's user-activation window, and the close flight is dead weight ahead of it.
@@ -49,19 +49,19 @@ export const wireCtxActions = (app, { menu, closeMenu, wireSubmenu }) => {
     });
   }
 
-  document.getElementById('ctx-dl-layout').addEventListener('click', () => {
+  menu.querySelector('#ctx-dl-layout').addEventListener('click', () => {
     closeMenu(); app.export.downloadJSON();
   });
 
-  document.getElementById('ctx-ul-layout').addEventListener('click', () => {
+  menu.querySelector('#ctx-ul-layout').addEventListener('click', () => {
     closeMenu(); if (!viewerRefuses(app)) document.getElementById('upload-json').click();
   });
 
-  document.getElementById('ctx-copy-layout').addEventListener('click', () => {
+  menu.querySelector('#ctx-copy-layout').addEventListener('click', () => {
     closeMenu(); app.export.copyLayoutToClipboard();
   });
 
-  document.getElementById('ctx-paste-img').addEventListener('click', async () => {
+  menu.querySelector('#ctx-paste-img').addEventListener('click', async () => {
     closeMenu();
     if (viewerRefuses(app)) return;
     try {
@@ -85,7 +85,7 @@ export const wireCtxActions = (app, { menu, closeMenu, wireSubmenu }) => {
     }
   });
 
-  document.getElementById('ctx-paste-layout').addEventListener('click', async () => {
+  menu.querySelector('#ctx-paste-layout').addEventListener('click', async () => {
     closeMenu();
     try {
       const text = await navigator.clipboard.readText();
@@ -106,14 +106,14 @@ export const wireCtxActions = (app, { menu, closeMenu, wireSubmenu }) => {
     }
   });
 
-  document.getElementById('ctx-draw-toggle').addEventListener('click', () => {
+  menu.querySelector('#ctx-draw-toggle').addEventListener('click', () => {
     closeMenu();
     if (app.isDrawing) stopDrawingMode(app);
     else if (app.image) startDrawingMode(app);
   });
 
   // Switch to that mode and start drawing; a selected line is continued (one-shot).
-  document.getElementById('ctx-draw-line').addEventListener('click', () => {
+  menu.querySelector('#ctx-draw-line').addEventListener('click', () => {
     closeMenu();
     if (!app.image) { notify('Load an image first', 'fail'); return; }
     setDrawMode(app, 'line');
@@ -121,7 +121,7 @@ export const wireCtxActions = (app, { menu, closeMenu, wireSubmenu }) => {
     notify('Drag to draw a line', 'info');
   });
 
-  document.getElementById('ctx-draw-rect').addEventListener('click', () => {
+  menu.querySelector('#ctx-draw-rect').addEventListener('click', () => {
     closeMenu();
     if (!app.image) { notify('Load an image first', 'fail'); return; }
     setDrawMode(app, 'rect');
@@ -129,21 +129,21 @@ export const wireCtxActions = (app, { menu, closeMenu, wireSubmenu }) => {
     notify('Drag to draw a rectangle', 'info');
   });
 
-  document.getElementById('ctx-show-points').addEventListener('click', () => {
+  menu.querySelector('#ctx-show-points').addEventListener('click', () => {
     app.showPoints = !app.showPoints;
     setChecked(document.getElementById('show-points'), app.showPoints);
     app.renderer.redraw(); app.storage.saveSoon();
-    swapCheckGlyph(document.getElementById('ctx-chk-points'), app.showPoints ? icon('check', { size: 14 }) : '');
+    swapCheckGlyph(menu.querySelector('#ctx-chk-points'), app.showPoints ? icon('check', { size: 14 }) : '');
   });
 
-  document.getElementById('ctx-show-lines').addEventListener('click', () => {
+  menu.querySelector('#ctx-show-lines').addEventListener('click', () => {
     app.showLines = !app.showLines;
     setChecked(document.getElementById('show-lines'), app.showLines);
     app.renderer.redraw(); app.storage.saveSoon();
-    swapCheckGlyph(document.getElementById('ctx-chk-lines'), app.showLines ? icon('check', { size: 14 }) : '');
+    swapCheckGlyph(menu.querySelector('#ctx-chk-lines'), app.showLines ? icon('check', { size: 14 }) : '');
   });
 
-  document.getElementById('ctx-clear-lines').addEventListener('click', () => {
+  menu.querySelector('#ctx-clear-lines').addEventListener('click', () => {
     closeMenu();
     app.clearAllLines();
   });

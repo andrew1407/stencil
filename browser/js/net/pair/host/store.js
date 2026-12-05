@@ -20,7 +20,7 @@ const text = (v) => typeof v === 'string';
 // §6: each field's type as the server decodes it; a null field is an absent one.
 const FIELD_OK = { name: text, source: text, resource: text, color: text, description: text, blankColor: text,
   keywords: (v) => Array.isArray(v) && v.every(text), hasImage: (v) => typeof v === 'boolean',
-  imageW: isRecordSide, imageH: isRecordSide, expiresAt: Number.isSafeInteger };
+  imageW: isRecordSide, imageH: isRecordSide, expiresAt: (v) => Number.isSafeInteger(v) && v >= 0 };
 const wellFormed = (v) => (text(v) ? v.toWellFormed() : Array.isArray(v) ? v.map(wellFormed) : v);
 // The named `fields` of a body, or null when one has the wrong type.
 const fieldsOf = (body, fields, caps) => {
@@ -194,7 +194,7 @@ export class PairHostStore {
     this.#bump(e);
     this.#backing.fileWritten?.(wire(e.record), kind, bytes, ext);
     this.#announce('updated', e.record);
-    const out = { path: `${id}/${kind}.${ext}`, w, h };
+    const out = { path: `projects/${id}/${kind}.${ext}`, w, h };
     if (hash) out.originalHash = hash;
     return { written: out };
   }

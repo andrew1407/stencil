@@ -36,7 +36,6 @@ test "one-shot: --blank bundles a .stencil, which renders back out at its own si
     try testing.expectEqualStrings("blank", parsed.name);
     try testing.expect(parsed.blank);
     try testing.expectEqualStrings("red", parsed.blank_color);
-    try testing.expectEqual(@as(i64, 16), parsed.image_w);
 
     // …and the project renders back out through the Session path at the same size.
     try project_cli.runOneShot(a, io, .{ .input = proj, .output = out });

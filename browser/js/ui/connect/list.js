@@ -2,7 +2,7 @@
 // the removal hold that keeps a wipe from being re-rendered under itself.
 // Desktop twin: dialogs/connect/ConnectDialog.cpp, ConnectDialogAuth.cpp, ConnectDialogFilter.cpp.
 import { setSelectAllFace } from '../icons.js';
-import { isPairAddress } from '../../net/urlRules.js';
+import { isPairAddress } from '../../core/connection/urlRules.js';
 import { createConnectRowDrag } from './rowDrag.js';
 import { connectRow } from './row.js';
 import { matchesConnFilter } from './rules.js';

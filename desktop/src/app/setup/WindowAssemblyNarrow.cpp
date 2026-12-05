@@ -24,27 +24,27 @@ namespace stencil::gui {
     ui.toolRow = w.findChild<QToolBar*>(QStringLiteral("mainToolbar"));
     ui.canvasView = w.scroll;
     NarrowLayout::Hooks hooks;
-    hooks.fullscreen = [this] { return w.fs.active; };
+    hooks.fullscreen = [this] { return w.parts.fullscreen.state.active; };
     hooks.panelWidth = [this] { return w.panelSlide.restoreWidth > 120 ? w.panelSlide.restoreWidth : w.panelSlide.DEFAULT_WIDTH; };
     hooks.setPanelWidth = [this](int width) { w.panelSlide.restoreWidth = width; };
     hooks.panelPlaced = [this] { w.parts.dockChrome.updatePanelReopenButton(); };
     hooks.closeChat = [this] { if (w.chatDock && !w.tearingDown) emit w.chatDock->closeRequested(); };
-    hooks.dropChatPopover = [this] { w.parts.dockChrome.setChatCompactPopover(false); };
+    hooks.dropChatPopover = [this] { w.parts.chatDockHost.setChatCompactPopover(false); };
     hooks.redockChat = [this](Qt::DockWidgetArea area) {
       if (!w.chatDock || w.tearingDown) return;
       w.addDockWidget(area, w.chatDock);
       w.chatDock->setFloating(false);
       const bool horiz = area == Qt::LeftDockWidgetArea || area == Qt::RightDockWidgetArea;
       if (w.chatDock->isVisible())
-        w.resizeDocks({w.chatDock}, {chatOpenExtent(w.parts.dockChrome.chatRestoreExtent[horiz], horiz)},
+        w.resizeDocks({w.chatDock}, {chatOpenExtent(w.parts.chatDockHost.chatRestoreExtent[horiz], horiz)},
                       horiz ? Qt::Horizontal : Qt::Vertical);
       w.positionOverlayArrows();   // the chat's edge and the toast inset follow it
     };
     hooks.squeezeChat = [this, wide = 0](bool on) mutable {
-      QSize& floor = w.parts.dockChrome.chatNaturalMin;   // what every slide's end gives the dock back
+      QSize& floor = w.parts.chatDockHost.chatNaturalMin;   // what every slide's end gives the dock back
       if (wide <= 0) wide = floor.width();
       floor.setWidth(on ? std::min(wide, NarrowLayout::CHAT_NARROW_MIN_W) : wide);
-      if (w.chatDock && !w.parts.dockChrome.chatAnim) w.chatDock->setMinimumWidth(floor.width());
+      if (w.chatDock && !w.parts.chatDockHost.chatAnim) w.chatDock->setMinimumWidth(floor.width());
     };
     w.narrow = std::make_unique<NarrowLayout>(ui, std::move(hooks));
     w.narrow->refresh();

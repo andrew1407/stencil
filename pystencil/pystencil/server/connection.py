@@ -139,12 +139,13 @@ class ServerConnection(_ProjectApi, _FileApi):
 
   def _probe(self) -> None:
     """Validate the session token with ``GET /auth/session``; a server that predates the
-    route answers 404 and is probed with a one-record ``GET /projects?limit=1``."""
+    route answers 404 and is probed with a one-record ``GET /projects?limit=1``. A refusal is
+    connect()'s to answer, so the probe never re-mints on its own."""
     try:
-      self._request("GET", "/auth/session")
+      self._request("GET", "/auth/session", _retried=True)
     except ServerError as err:
       if err.status != 404: raise
-      self._request("GET", "/projects", query={"limit": "1"})
+      self._request("GET", "/projects", query={"limit": "1"}, _retried=True)
 
   def close(self) -> None:
     """REST-only, so this only flips `status`."""

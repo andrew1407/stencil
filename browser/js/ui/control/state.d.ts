@@ -12,6 +12,10 @@ export interface ControlArea {
   after?(app: DrawingApp): void;
 }
 
+/** Records a control's `disabled` in the gate view-model and paints it on the control. */
+export declare const setGate: (app: DrawingApp, id: string, off: boolean, doc?: Document) => void;
+/** Whether the view-model holds the control off; `fallback` for a control no area gates. */
+export declare const gateOff: (app: DrawingApp | null, id: string, fallback?: boolean) => boolean;
 /** Every area, in sweep order. */
 export declare const AREAS: readonly ControlArea[];
 /** The full sweep: every area, one tooltip pass, then the followers. */

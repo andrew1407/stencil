@@ -1,9 +1,11 @@
 import type { DrawingApp } from '../core/drawingApp.js';
 import type { StencilSettings } from './stencilApi.js';
+import type { ConsoleUi } from './apiPart.js';
 
 export interface SettingsFacadeDeps {
   app: DrawingApp;
   guard: <T extends object>(obj: T) => T;
+  ui?: Partial<ConsoleUi>;
 }
 
 export interface SettingsFacade {

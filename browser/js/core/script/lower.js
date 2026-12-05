@@ -5,7 +5,7 @@ import { hasErrors, makeDiag, noteCallSite, tokenOfStmt } from './diagnostics.js
 import { argsUse } from './lineStyle.js';
 import { expandStencilUse, reportUnusedTemplates, templateIndex } from './templates.js';
 import {
-  MAX_OPS, MAX_SOURCE_CHARS, MAX_TEMPLATE_EXPANSIONS, SOURCE_KINDS, classifySource,
+  MAX_OPS, MAX_SOURCE_CHARS, MAX_TEMPLATE_EXPANSIONS, SOURCE_KINDS, asciiLower, classifySource,
   defaultLineStyle, isEditDirective, isStencilUse, utf8Length, utf8Truncate,
 } from './types.js';
 import { EditLedger, applyHistoryStmt } from './undo.js';
@@ -25,7 +25,7 @@ const normalizedText = (s) => {
   let out = s.directive;
   for (const t of s.args) {
     if (t.kind === 'comment') continue;
-    out += ` ${t.text.toLowerCase()}`;
+    out += ` ${asciiLower(t.text)}`;
   }
   return out;
 };

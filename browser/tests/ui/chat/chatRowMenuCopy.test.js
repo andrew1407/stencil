@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { docListeners, stubDom, menuOn, itemLabels, clickItem, wiredRow } from '../../helpers/chatRowMenuRig.js';
+import { escapeDepth } from '../../../js/ui/popup/escape.js';
 
 // ── Opening / gating ──
 test('right-click on a settled row opens the menu; Copy message copies that row\'s text', async () => {
@@ -62,9 +63,10 @@ test('the menu closes on Escape (and arms outside-press + scroll closers)', asyn
   const { body, rightClick } = await wiredRow({ role: 'user', text: 'hi' }, {}, '-close');
   rightClick();
   assert.ok(menuOn(body));
-  await new Promise((r) => setTimeout(r, 5));   // the closers arm a tick late
+  assert.equal(escapeDepth(), 1, 'it holds Escape from the moment it opens, over the context menu');
+  await new Promise((r) => setTimeout(r, 5));   // the outside-press closer arms a tick late
   const key = docListeners.find((l) => l.t === 'keydown' && l.cap);
-  assert.ok(key, 'Escape closes via a capture listener (it must beat the ctx-menu\'s own)');
+  assert.ok(key, 'Escape is heard in the capture phase (it must beat the ctx-menu\'s own)');
   const stops = [];
   key.fn({ key: 'x', stopPropagation: () => stops.push('x') });
   assert.ok(menuOn(body), 'other keys leave it open');
@@ -73,6 +75,6 @@ test('the menu closes on Escape (and arms outside-press + scroll closers)', asyn
   assert.strictEqual(menuOn(body), null, 'Escape closes it');
   assert.deepStrictEqual(stops, ['esc'], 'and only Escape is swallowed');
   // …and close() unhooks its document closers — nothing leaks past the menu.
-  assert.ok(!docListeners.some((l) => l.t === 'keydown'), 'the keydown closer is removed with the menu');
+  assert.equal(escapeDepth(), 0, 'it lets go of Escape with the menu');
   assert.ok(!docListeners.some((l) => l.t === 'pointerdown'), 'so is the outside-press closer');
 });

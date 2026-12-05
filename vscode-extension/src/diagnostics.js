@@ -101,6 +101,7 @@ const register = (context) => {
     vscode.workspace.onDidSaveTextDocument((d) => refresh(d, { saved: true })),
     vscode.workspace.onDidCloseTextDocument(close),
     vscode.workspace.onDidChangeTextDocument((e) => {
+      if (e.document.languageId !== LANGUAGE_ID) return;
       if (settings().get(SETTINGS.checkOnType, true)) later(e.document);
     }),
   );

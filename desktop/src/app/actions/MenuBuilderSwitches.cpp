@@ -43,45 +43,45 @@ namespace stencil::gui {
   }  // namespace
 
   void MenuBuilder::addDesktopSwitches() {
-    ActionsBuilder& build = w.parts.actionsBuilder;
-    w.acts.autosave = build.newAction("Autosave", QString());
-    w.acts.nativeMenuBar = build.newAction("Use System Menu Bar", QString());
-    w.acts.openInTargets = build.newAction("Open In Targets…", QString());
-    w.setActionTip(w.acts.autosave, "Automatically save the session as you edit");
-    w.setActionTip(w.acts.nativeMenuBar,
+    ActionsBuilder& build = hooks.parts->actionsBuilder;
+    hooks.acts->autosave = build.newAction("Autosave", QString());
+    hooks.acts->nativeMenuBar = build.newAction("Use System Menu Bar", QString());
+    hooks.acts->openInTargets = build.newAction("Open In Targets…", QString());
+    hooks.setActionTip(hooks.acts->autosave, "Automatically save the session as you edit");
+    hooks.setActionTip(hooks.acts->nativeMenuBar,
         "On: the menu bar goes where your desktop puts it (the macOS menu bar, or a GNOME/Unity app menu). "
         "Off: it stays inside the window.");
-    w.setActionTip(w.acts.openInTargets, "Where Open In… hands a project off: the browser app URL and the Telegram bot");
+    hooks.setActionTip(hooks.acts->openInTargets, "Where Open In… hands a project off: the browser app URL and the Telegram bot");
 
     // Each persists at once, as Show Points does; a menu re-reads them as it opens, so a change
     // another window made is what it shows.
     const auto sync = [this] {
-      for (auto [act, on] : {std::pair{w.acts.autosave, w.settings.autosave},
-                             std::pair{w.acts.nativeMenuBar, w.settings.nativeMenuBar}}) {
+      for (auto [act, on] : {std::pair{hooks.acts->autosave, hooks.settings->autosave},
+                             std::pair{hooks.acts->nativeMenuBar, hooks.settings->nativeMenuBar}}) {
         const QSignalBlocker quiet(act);
         act->setChecked(on);
       }
     };
-    for (QAction* a : {w.acts.autosave, w.acts.nativeMenuBar}) a->setCheckable(true);
+    for (QAction* a : {hooks.acts->autosave, hooks.acts->nativeMenuBar}) a->setCheckable(true);
     sync();
-    QObject::connect(w.acts.autosave, &QAction::toggled, &w, [this](bool on) {
-      w.settings.autosave = on;
-      w.persistSettings();
-      if (on) w.scheduleAutosave();
+    QObject::connect(hooks.acts->autosave, &QAction::toggled, &w, [this](bool on) {
+      hooks.settings->autosave = on;
+      hooks.persistSettings();
+      if (on) hooks.scheduleAutosave();
     });
-    QObject::connect(w.acts.nativeMenuBar, &QAction::toggled, &w, [this](bool on) {
-      Settings s = w.settings;
+    QObject::connect(hooks.acts->nativeMenuBar, &QAction::toggled, &w, [this](bool on) {
+      Settings s = *hooks.settings;
       s.nativeMenuBar = on;
-      w.applySettings(s, true);
+      hooks.applySettings(s, true);
     });
-    QObject::connect(w.acts.openInTargets, &QAction::triggered, &w, [this] { w.parts.dialogs.openInTargets(); });
+    QObject::connect(hooks.acts->openInTargets, &QAction::triggered, &w, [this] { hooks.parts->dialogs.openInTargets(); });
 
-    placeAfter(w.acts.saveSession, w.acts.autosave);
+    placeAfter(hooks.acts->saveSession, hooks.acts->autosave);
 #ifndef Q_OS_WIN
-    placeAfter(w.acts.settings, w.acts.nativeMenuBar);   // Windows has no global menu bar
+    placeAfter(hooks.acts->settings, hooks.acts->nativeMenuBar);   // Windows has no global menu bar
 #endif
-    placeAfter(w.acts.openIn, w.acts.openInTargets);
-    for (QAction* anchor : {w.acts.saveSession, w.acts.settings})
+    placeAfter(hooks.acts->openIn, hooks.acts->openInTargets);
+    for (QAction* anchor : {hooks.acts->saveSession, hooks.acts->settings})
       if (QMenu* menu = menuOf(anchor)) QObject::connect(menu, &QMenu::aboutToShow, &w, sync);
   }
 
@@ -89,11 +89,11 @@ namespace stencil::gui {
 #ifdef Q_OS_WIN
     Q_UNUSED(asked);
 #else
-    if (w.settings.nativeMenuBar == placedFor) return;
-    placedFor = w.settings.nativeMenuBar;
-    if (w.acts.nativeMenuBar) {
-      const QSignalBlocker quiet(w.acts.nativeMenuBar);
-      w.acts.nativeMenuBar->setChecked(placedFor);
+    if (hooks.settings->nativeMenuBar == placedFor) return;
+    placedFor = hooks.settings->nativeMenuBar;
+    if (hooks.acts->nativeMenuBar) {
+      const QSignalBlocker quiet(hooks.acts->nativeMenuBar);
+      hooks.acts->nativeMenuBar->setChecked(placedFor);
     }
     // A window not shown yet places its bar as it is built, on every platform.
     if (!(barMovesLive ? barMovesLive() : movesLive()) && w.isVisible()) {
@@ -107,7 +107,7 @@ namespace stencil::gui {
     bar->setNativeMenuBar(placedFor);
     barNative = placedFor;
     // Qt shows a bar it takes back into the window; fullscreen keeps it folded until its exit.
-    if (w.fs.active && !bar->isNativeMenuBar()) bar->setVisible(false);
+    if (hooks.parts->fullscreen.state.active && !bar->isNativeMenuBar()) bar->setVisible(false);
     for (QAction* top : bar->actions())
       if (QMenu* menu = top->menu()) support::rearmMenuBarReveal(*menu, *bar);
 #endif
@@ -123,7 +123,7 @@ namespace stencil::gui {
     spec.cancelLabel = MainWindow::tr("Later");
     const bool now = confirmModal(&w, spec);
     relaunchOffered = false;
-    if (now && w.settings.nativeMenuBar != barNative) SiblingWindows::relaunch();
+    if (now && hooks.settings->nativeMenuBar != barNative) SiblingWindows::relaunch();
   }
 
 }  // namespace stencil::gui

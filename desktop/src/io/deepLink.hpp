@@ -25,6 +25,18 @@ namespace stencil::gui::deepLink {
     return cap;
   }
 
+  // One constants.json LAUNCH value (0 without the qrc): `inlineWarnChars` and `inlineMaxChars`
+  // bound an inline stencil:// / #stencil= hand-off's length, as the browser's desktopLink.js does.
+  inline qsizetype launchLimit(const QString& key) {
+    static const QJsonObject launch = [] {
+      QFile f(QStringLiteral(":/config/constants.json"));
+      return f.open(QIODevice::ReadOnly)
+          ? QJsonDocument::fromJson(f.readAll()).object().value(QLatin1String("LAUNCH")).toObject()
+          : QJsonObject();
+    }();
+    return static_cast<qsizetype>(launch.value(key).toInteger());
+  }
+
   // "<browserBase>#stencil=<percent-encoded JSON>"; decodeURIComponent-compatible.
   QString buildBrowserLaunchUrl(const QString& browserBase, const QJsonObject& payload);
 

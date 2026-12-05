@@ -3,6 +3,7 @@
 // is in abi/shared.inc.
 
 #include "lineChain.hpp"
+#include "marshal.hpp"
 
 #include <cstddef>
 #include <vector>
@@ -10,14 +11,6 @@
 using namespace stencil::core;
 
 namespace {
-  std::vector<Point> pointsOf(const double* pts, int n) {
-    std::vector<Point> out;
-    if (pts == nullptr || n <= 0) return out;
-    out.reserve(static_cast<std::size_t>(n));
-    for (int i = 0; i < n; ++i) out.push_back(Point{pts[2 * i], pts[2 * i + 1]});
-    return out;
-  }
-
   void writePoints(const std::vector<Point>& pts, double* out) {
     if (out == nullptr) return;
     for (std::size_t i = 0; i < pts.size(); ++i) {
@@ -33,7 +26,7 @@ extern "C" {
   // when the line is not an area and nothing changed.
   int stencil_chainUnchain(const double* pts, int n, int locked, double* out) {
     Line line;
-    line.points = pointsOf(pts, n);
+    line.points = abi::toPoints(pts, n);
     line.locked = locked != 0;
     if (!chain::unchainLine(line)) return -1;
     writePoints(line.points, out);
@@ -44,7 +37,7 @@ extern "C" {
   int stencil_chainPullOut(const double* pts, int n, int locked, int onPoint, int index,
                            double x, double y, double* out, int* outCount) {
     Line line;
-    line.points = pointsOf(pts, n);
+    line.points = abi::toPoints(pts, n);
     line.locked = locked != 0;
     const int at = chain::pullOutPoint(line, chain::PullTarget{onPoint != 0, index}, x, y);
     writePoints(line.points, out);

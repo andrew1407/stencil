@@ -6,7 +6,7 @@ import { motionMs } from '../../motion/motionPrefs.js';
 import { LEAVING_CLASS, wipeDurationMs } from '../../motion/enterLeave.js';
 import { icon } from '../../icons.js';
 import { publish } from '../../../eventBus/appBus.js';
-import { wireThumbPreview } from './chatThumbPreview.js';
+import { wireThumbPreview } from '../../popup/magnifier.js';
 
 export { CHAT_ATTACHMENTS_EVENT };
 export const notifyAttachmentsChanged = () => publish(CHAT_ATTACHMENTS_EVENT);

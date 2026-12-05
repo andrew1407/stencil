@@ -1,4 +1,5 @@
 #include "chatDockShared.hpp"
+#include "MediaLoader.hpp"   // capReader: LIMITS' decode cap
 #include "../../support/theme/faceSwap.hpp"
 
 #include "../../support/motion/DisintegrateOverlay.hpp"
@@ -100,9 +101,8 @@ namespace stencil::gui::chatdock {
   }
 
   QPair<QColor, QColor> chatSplitterInk(const Palette& pal) {
-    if (!support::isVice()) return {pal.borderMain, pal.accent};
-    const support::SkinLookStrategy::GripInk grip = support::skinLook().gripInk(pal, support::skinDark());
-    return {grip.rest, grip.lit};
+    if (const auto grip = support::skinLook().chatSplitterInk(pal, support::skinDark())) return {grip->rest, grip->lit};
+    return {pal.borderMain, pal.accent};
   }
 
   void readImageFilesThen(QObject* ctx, const QStringList& paths,
@@ -112,7 +112,7 @@ namespace stencil::gui::chatdock {
       for (const QString& p : paths) {
         QImageReader reader(p);
         reader.setAutoTransform(true);
-        read.append({reader.read(), QFileInfo(p).fileName()});
+        read.append({capReader(reader) ? reader.read() : QImage(), QFileInfo(p).fileName()});
       }
       return read;
     }, std::move(done));

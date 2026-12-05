@@ -67,6 +67,9 @@ namespace stencil::core::json {
   // A canonical array index ("0".."4294967294"): JS orders these keys first.
   bool isArrayIndex(std::string_view key, std::uint32_t* out = nullptr);
 
+  // An array holding the string `s`; false for anything that is not an array.
+  bool arrayHasString(const Value* list, std::string_view s);
+
   // `===` over two parsed values: arrays and objects are never equal.
   bool strictEquals(const Value& a, const Value& b);
 

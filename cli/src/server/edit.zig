@@ -3,9 +3,10 @@
 const std = @import("std");
 const builtin = @import("builtin");
 const net = @import("../net.zig");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 const Error = @import("errors.zig").Error;
 const urls = @import("urls.zig");
+const constants = @import("../json/constants.zig");
 const pair = @import("../pair/pair.zig");
 const hostAndPort = urls.hostAndPort;
 const editPort = urls.editPort;
@@ -19,10 +20,10 @@ pub fn frame(gpa: std.mem.Allocator, json: []const u8) ![]u8 {
 /// Build the hello frame that opens a TCP/WS edit session (empty project_id selects
 /// the global events feed). Caller owns the returned slice.
 pub fn helloFrame(gpa: std.mem.Allocator, token: []const u8, project_id: []const u8, client_id: []const u8) ![]u8 {
-    return gpa.print(
-        "{{\"type\":\"hello\",\"token\":\"{s}\",\"projectId\":\"{s}\",\"clientId\":\"{s}\"}}\n",
-        .{ token, project_id, client_id },
-    );
+    const hello = .{ .type = "hello", .token = token, .projectId = project_id, .clientId = client_id };
+    const body = try std.json.Stringify.valueAlloc(gpa, hello, .{});
+    defer gpa.free(body);
+    return frame(gpa, body);
 }
 
 /// A parsed project-update event from the global feed (caller owns id + name). `version` is the server's
@@ -68,9 +69,9 @@ pub fn parseEvent(gpa: std.mem.Allocator, json: []const u8) !?Event {
     };
 }
 
-/// Bytes one frame may hold: the server's `MaxMessageBytes` (server/internal/transport/transport.go).
-/// A longer line is no frame the server sends, so the subscription is closed instead of grown.
-pub const max_frame_bytes = 16 << 20;
+/// Bytes one frame may hold (constants.json NETWORK.feedFrameMaxBytes, the server's own cap). A
+/// longer line is no frame the server sends, so the subscription is closed instead of grown.
+pub const max_frame_bytes = constants.int("NETWORK", "feedFrameMaxBytes");
 
 /// A read-only subscription to a server's global project-events feed over the raw-TCP
 /// edit channel. Connects, sends a hello, and drains "updated" events without blocking.
@@ -186,7 +187,7 @@ pub const EditConn = struct {
     }
 
     /// Pop and parse complete NDJSON frames from the buffer, returning the next project-update event
-    /// (skipping welcome/synced frames) or null. Pure buffer work — no socket — so it is unit-tested.
+    /// (skipping any frame that is no project-event) or null. Pure buffer work — no socket — so it is unit-tested.
     pub fn nextEvent(self: *EditConn) !?Event {
         while (std.mem.indexOfScalarPos(u8, self.rbuf.items, self.head, '\n')) |nl| {
             const line = self.rbuf.items[self.head..nl];

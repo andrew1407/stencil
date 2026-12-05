@@ -5,7 +5,7 @@
          and a dark bottom-right one, as QSS has no box-shadow. */
       * { font-family: %WC_FONT%; font-size: %WC_FONT_PX%px; }
       /* The window's own face; the teal workspace is what the canvas frame is sunk INTO. */
-      QMainWindow, QWidget#centralBackdrop { background: %WC_FACE%; }
+      QMainWindow { background: %WC_FACE%; }
       QMainWindow::separator { background: %WC_FACE%; width: %SEP_W%px; height: 1px; }
       QMainWindow#stencilWindow::separator { width: %CHAT_GAP%px; height: %CHAT_GAP%px; }
       /* A covered chat slide carries the gap in its own extent, so it slides from 0 (DockChrome::setChatGapless). */

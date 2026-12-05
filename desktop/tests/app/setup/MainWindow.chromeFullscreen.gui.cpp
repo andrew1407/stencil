@@ -113,11 +113,11 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(fs);
     fs->trigger();
     // Outlast the ramp itself plus the bounded wait for the window manager's resize.
-    QTRY_VERIFY_WITH_TIMEOUT(!win.fs.zoomAnim, 3000);
+    QTRY_VERIFY_WITH_TIMEOUT(!win.parts.fullscreen.state.zoomAnim, 3000);
     QCOMPARE(canvas->getScale(), chosen);  // entering never changed the user's zoom
 
     fs->trigger();
-    QTRY_VERIFY_WITH_TIMEOUT(!win.fs.zoomAnim, 3000);
+    QTRY_VERIFY_WITH_TIMEOUT(!win.parts.fullscreen.state.zoomAnim, 3000);
     QCOMPARE(canvas->getScale(), chosen);  // …and neither did leaving
   }
 
@@ -151,11 +151,11 @@ class MainWindowGuiTest : public QObject {
       return n;
     };
     QVERIFY2(cloudsUp() > 0, "the test's own cloud never started");
-    win.parts.view.toggleFullscreen();
+    win.parts.fullscreen.toggleFullscreen();
     QTRY_VERIFY2(cloudsUp() == 0, "a cloud was left flying over the fullscreen canvas");
     QVERIFY2(!win.tools.logoBtn->isVisible(), "fullscreen kept the header row");
     QVERIFY2(!fx->isVisible(), "the logo's mark stayed up with its button gone");
-    win.parts.view.toggleFullscreen();   // …and back, with the header row and its mark restored
+    win.parts.fullscreen.toggleFullscreen();   // …and back, with the header row and its mark restored
     QTRY_VERIFY_WITH_TIMEOUT(win.tools.logoBtn->isVisible(), 2000);
     QTRY_VERIFY_WITH_TIMEOUT(fx->isVisible(), 2000);
     beat();
@@ -172,8 +172,8 @@ class MainWindowGuiTest : public QObject {
     settle([&] { return win.selPanel->width() > 300; }, 1000);   // the deferred resizeDocks to the default width
     const int settledWidth = win.selPanel->width();
     QVERIFY(settledWidth > 300);
-    win.parts.view.toggleFullscreen();
-    settle([&] { return !win.fs.zoomAnim; }, 1500);
+    win.parts.fullscreen.toggleFullscreen();
+    settle([&] { return !win.parts.fullscreen.state.zoomAnim; }, 1500);
     win.setPanelShown(true, true);
     settle([&] { return win.selPanel->width() > 60; }, 1000);
     QVERIFY2(win.panelSlide.anim, "the reveal should still be sliding");
@@ -183,7 +183,7 @@ class MainWindowGuiTest : public QObject {
     win.setPanelShown(true, true);
     settle([&] { return !win.panelSlide.anim; }, 2000);
     QCOMPARE(win.selPanel->width(), settledWidth);
-    win.parts.view.toggleFullscreen();
+    win.parts.fullscreen.toggleFullscreen();
     settle([&] { return win.selPanel->width() == settledWidth; }, 1500);
     QCOMPARE(win.selPanel->width(), settledWidth);
   }
@@ -197,8 +197,8 @@ class MainWindowGuiTest : public QObject {
     win.show();
     QVERIFY(QTest::qWaitForWindowExposed(&win));
     QVERIFY(win.parts.dockChrome.panelGrip);
-    win.parts.view.toggleFullscreen();
-    settle([&] { return !win.fs.zoomAnim; }, 1500);
+    win.parts.fullscreen.toggleFullscreen();
+    settle([&] { return !win.parts.fullscreen.state.zoomAnim; }, 1500);
     QVERIFY(!win.parts.dockChrome.panelGrip->isVisible());
     win.setPanelShown(true, true);
     settle([&] { return win.selPanel->width() > 60; }, 1000);
@@ -206,8 +206,8 @@ class MainWindowGuiTest : public QObject {
     settle([&] { return !win.panelSlide.anim; }, 2000);
     QVERIFY2(win.parts.dockChrome.panelGrip->isVisible(), "no grip on the revealed fullscreen panel");
     QVERIFY(win.selPanel->maximumWidth() > win.selPanel->minimumWidth());   // …and it can still be dragged
-    win.parts.view.toggleFullscreen();
-    settle([&] { return !win.fs.active && !win.panelSlide.anim; }, 1500);
+    win.parts.fullscreen.toggleFullscreen();
+    settle([&] { return !win.parts.fullscreen.state.active && !win.panelSlide.anim; }, 1500);
     QVERIFY(win.parts.dockChrome.panelGrip->isVisible());
   }
 
@@ -226,5 +226,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.chromeFullscreen.gui.moc"

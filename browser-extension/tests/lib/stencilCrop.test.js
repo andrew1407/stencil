@@ -45,10 +45,10 @@ test('a refused set opens the page with the reason, never the previous image', a
   } finally { stub.restore(); }
 });
 
-test('?src= still wins, and an unread entry past its minute is swept by the next launch', async () => {
+test('a ?src= the URL names is ignored, and an unread entry past its minute is swept by the next launch', async () => {
   const { stub, opened } = install({ session: { [`${CROP_KEY_PREFIX}stale`]: { src: 'data:x', t: Date.now() - 120_000 } } });
   try {
-    assert.equal((await takeCropHandoff('?src=https%3A%2F%2Fa%2Fb.png')).src, 'https://a/b.png');
+    assert.equal((await takeCropHandoff('?src=https%3A%2F%2Fa%2Fb.png')).src, '');
     await launchCrop({ src: 'data:image/png;base64,NEW' });
     assert.deepEqual(Object.keys(stub.peekSession()), [`${CROP_KEY_PREFIX}${new URLSearchParams(searchOf(opened[0])).get('k')}`]);
   } finally { stub.restore(); }

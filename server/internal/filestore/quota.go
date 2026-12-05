@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -33,10 +34,12 @@ func (unmetered) commit(_, _ string, _ int64, _ []string, swap func() error) err
 }
 func (unmetered) free(_ func() int64, remove func() error) error { return remove() }
 
-// capped meters against the aggregate cap, one owner's cap, or both; a zero quota is no cap.
+// capped meters against the aggregate cap, one owner's cap, or both; a zero quota is no cap. An owner's
+// directories are walked under that owner's lock alone, so the process-wide mu spans one directory read.
 type capped struct {
 	quota    int64
 	perOwner int64
+	owners   KeyLock // keyed by the owner's least directory, which every upload of that owner names
 	mu       sync.Mutex
 	usage    int64 // total bytes under root, guarded by mu; kept only under an aggregate quota
 }
@@ -62,13 +65,16 @@ func (c *capped) ownedDirs(owned func() ([]string, error)) ([]string, error) {
 }
 
 func (c *capped) commit(dir, kind string, n int64, dirs []string, swap func() error) error {
+	if len(dirs) > 0 {
+		defer c.owners.Lock(min(dir, slices.Min(dirs)))()
+		if ownedBytes(dir, dirs)+n-kindBytes(dir, kind) > c.perOwner {
+			return ErrQuotaExceeded
+		}
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	before := kindBytes(dir, kind)
 	if c.quota > 0 && c.usage+n-before > c.quota {
-		return ErrQuotaExceeded
-	}
-	if len(dirs) > 0 && ownedBytes(dir, dirs)+n-before > c.perOwner {
 		return ErrQuotaExceeded
 	}
 	if err := swap(); err != nil {

@@ -1,13 +1,16 @@
 // Outlines the one page element whose source matches a hovered list row. Independent of
-// lib/highlight/highlight.js (its own attribute + style); the injected function is self-contained.
+// lib/highlight/highlight.js (its own attribute + style); the injected function closes over
+// nothing but the page kit (content/pageKit/kit.js) loaded ahead of it.
+import { listHoverRules } from './color.js';
+import { executeWithKit } from '../pageKit/inject.js';
 
 // True when some frame marked the element; false on a restricted page. A falsy
 // `source` clears the outline everywhere.
 export const highlightSourceOnTab = async (tabId, source, color) => {
   try {
-    const results = await chrome.scripting.executeScript({
+    const results = await executeWithKit({
       target: { tabId, allFrames: true }, func: highlightPageElementForSource,
-      args: [source || '', color || '#7c3aed'],
+      args: [source || '', listHoverRules(color || '#7c3aed')],
     });
     return results.some((r) => r && r.result);
   } catch {
@@ -15,7 +18,8 @@ export const highlightSourceOnTab = async (tabId, source, color) => {
   }
 };
 
-const highlightPageElementForSource = (source, color = '#7c3aed') => {
+// `css` is lib/highlight/color.js listHoverRules.
+const highlightPageElementForSource = (source, css = '') => {
   const STYLE_ID = 'stencil-listhover-style';
   const ATTR = 'data-stencil-listhover';
 
@@ -30,16 +34,8 @@ const highlightPageElementForSource = (source, color = '#7c3aed') => {
   const want = abs(source);
   if (!want) return false;
 
-  const bgUrls = (el, pseudo) => {
-    const bg = getComputedStyle(el, pseudo).backgroundImage;
-    const urls = [];
-    if (bg && bg !== 'none') {
-      const re = /url\((['"]?)(.*?)\1\)/g;
-      let m;
-      while ((m = re.exec(bg))) if (m[2]) urls.push(abs(m[2]));
-    }
-    return urls;
-  };
+  const { extractCssUrls } = globalThis.__stencilPageKit;
+  const bgUrls = (el, pseudo) => extractCssUrls(getComputedStyle(el, pseudo).backgroundImage).map(abs);
   const matches = (el) => {
     if (!el.matches) return false;
     if (el.matches('img')) return abs(el.currentSrc || el.src) === want;
@@ -53,29 +49,19 @@ const highlightPageElementForSource = (source, color = '#7c3aed') => {
     if (matches(el)) { target = el; break; }
   }
   if (!target) {
+    // Elements judged per hover, as lib/image/scan.js MAX_IMAGES: a huge page costs a bounded walk.
+    let budget = 10000;
     for (const el of document.querySelectorAll('*')) {
+      if (budget-- <= 0) break;
       if (matches(el)) { target = el; break; }
     }
   }
   if (!target) return false;
 
   if (!document.getElementById(STYLE_ID)) {
-    const toRgb = (hex) => {
-      let h = String(hex || '').trim().replace('#', '');
-      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-      const n = parseInt(h, 16);
-      return Number.isFinite(n) && h.length === 6 ? { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 } : { r: 124, g: 58, b: 237 };
-    };
-    const { r, g, b } = toRgb(color);
     const style = document.createElement('style');
     style.id = STYLE_ID;
-    style.textContent =
-      '@keyframes stencil-listhover-pulse{0%{box-shadow:0 0 0 0 rgba(' + r + ',' + g + ',' + b + ',.9),0 0 0 0 rgba(' + r + ',' + g + ',' + b + ',.35);}'
-      + '100%{box-shadow:0 0 0 4px rgba(' + r + ',' + g + ',' + b + ',.85),0 0 22px 10px rgba(' + r + ',' + g + ',' + b + ',.35);}}'
-      + '[' + ATTR + ']{outline:4px solid ' + color + ' !important;outline-offset:2px !important;'
-      + 'box-shadow:0 0 0 4px rgba(' + r + ',' + g + ',' + b + ',.85),0 0 22px 10px rgba(' + r + ',' + g + ',' + b + ',.35) !important;'
-      + 'animation:stencil-listhover-pulse .22s ease-out !important;'
-      + 'transition:outline-color .12s ease,box-shadow .12s ease !important;}';
+    style.textContent = css;
     (document.head || document.documentElement).appendChild(style);
   }
   target.setAttribute(ATTR, '');

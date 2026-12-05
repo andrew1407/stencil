@@ -18,7 +18,7 @@ globalThis.window.removeEventListener ??= () => {};
 globalThis.window.dispatchEvent ??= () => {};
 
 const { logoDragHooks } = await import('../../../js/ui/drag/logoDrag.js');
-const { originalOf, resetDropped, sameTarget, logoTargetAt } = await import('../../../js/ui/drag/logoTargets.js');
+const { resetDropped, sameTarget, logoTargetAt } = await import('../../../js/ui/drag/logoTargets.js');
 const { cliModeOn } = await import('../../../js/console/shell/gate.js');
 const { exitCliMode } = await import('../../../js/ui/cli/mode.js');
 const { applyToolbarStyle } = await import('../../../js/core/line/selection.js');
@@ -119,18 +119,12 @@ test('dropped on a control it resets through the given reset; the glow sits on i
   assert.ok(!pill.classes.has(TARGET_CLASS));
 });
 
-test('a fullscreen clone resets its original and then shows what the original holds', () => {
-  const orig = createStubElement('input', { type: 'number', id: 'line-thickness', value: '9' });
-  const doc = { querySelector: (sel) => (sel === '#controls-body #line-thickness' ? orig : null) };
-  const clone = createStubElement('input', { type: 'number', id: 'line-thickness', value: '9', ownerDocument: doc,
+test('a control in the fullscreen strip is the live one: the drop resets it in place', () => {
+  const live = createStubElement('input', { type: 'number', id: 'line-thickness', value: '9',
     closest: (sel) => (sel === '#fs-controls-panel' ? {} : null) });
-  assert.equal(originalOf(clone), orig);
-  const plain = createStubElement('input', { id: 'x' });
-  assert.equal(originalOf(plain), plain);
-  orig.dispatchEvent = () => true;
-  resetDropped(clone);
-  assert.equal(orig.value, '2', 'the toolbar thickness default');
-  assert.equal(clone.value, '2');
+  live.dispatchEvent = () => true;
+  assert.equal(resetDropped(live), true);
+  assert.equal(live.value, '2', 'the toolbar thickness default');
 });
 
 test('over the console icon the icon is the target, and the drop takes the page over as the CLI', async () => {

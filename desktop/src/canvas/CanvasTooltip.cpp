@@ -6,6 +6,7 @@
 #include "../support/motionPrefs.hpp"
 #include "../support/menu/popupSlide.hpp"
 #include <QApplication>
+#include <QScreen>
 #include <QPainter>
 #include <QVariantAnimation>
 
@@ -81,7 +82,8 @@ namespace stencil::gui {
     lastCursor = globalCursor;
     // Mid-entrance it stays where the flight aims: moved under it, it jumped as it landed (browser tooltip.js).
     if (isVisible() && !closing && !moveHold.hasExpired()) return;
-    const QRect scr = QApplication::primaryScreen()->availableGeometry();
+    const QScreen* screen = QGuiApplication::screenAt(globalCursor);
+    const QRect scr = (screen ? screen : QGuiApplication::primaryScreen())->availableGeometry();
     // The box is what stands by the pointer; its shadow's room lies round it.
     const QSize box = lay.box.size();
     int left = globalCursor.x() + 15;

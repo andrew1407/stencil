@@ -3,7 +3,7 @@ using Stencil.TelegramBot.Infrastructure.Cli;
 
 namespace Stencil.TelegramBot.Tests.Cli;
 
-/// <summary>Parsing the CLI's stderr into structured results — a port of <c>mcp/tests/outcome_test.rs</c> over <c>cli/CONTRACT.md</c> §2, including the collaboration-server delivery lines.</summary>
+/// <summary>Parsing the CLI's stderr into structured results — a port of <c>mcp/tests/suite/outcome_test.rs</c> over <c>cli/CONTRACT.md</c> §2, including the collaboration-server delivery lines.</summary>
 public sealed class CliOutcomeParserTests
 {
     [Fact]

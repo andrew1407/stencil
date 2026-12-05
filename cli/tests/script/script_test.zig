@@ -6,7 +6,7 @@ const testing = std.testing;
 
 const check = @import("../../src/script/check.zig");
 const image = @import("../../src/media/image.zig");
-const report = @import("../../src/app/report.zig");
+const report = @import("../../src/report/report.zig");
 const run = @import("../../src/script/run.zig");
 const save = @import("../../src/script/save.zig");
 const scriptCore = @import("../../src/script/core.zig");

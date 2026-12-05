@@ -1,7 +1,7 @@
 import { notify } from '../../utils.js';
 import { adoptServerFilter, adoptServerPageFormat, adoptServerFormulas } from '../../ui/canvas/serverLayoutPaint.js';
-import { getSyncToServer } from '../../net/connectionStore.js';
-import { shouldReloadFromEvent, ECHO_WINDOW_MS } from '../../net/remoteSync.js';
+import { getSyncToServer } from './syncPref.js';
+import { shouldReloadFromEvent, ECHO_WINDOW_MS } from './link.js';
 import { ResultUploader } from './resultUpload.js';
 import { imageSignature, withOriginal, samePicture, applyPeerLayout } from './peerLayout.js';
 import { pushLayout, putResult, captureResult, sameLink } from './push.js';

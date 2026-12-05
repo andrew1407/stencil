@@ -4,7 +4,6 @@
 import ART from '../../../../common/config/iconsAqua.json' with { type: 'json' };
 import { setIconSkin } from '../icons.js';
 
-export const AQUA_ICONS = ART;
 let minted = 0;
 // The art with its `%u` gradient ids made this copy's own.
 export const aquaIconArt = (name) => {

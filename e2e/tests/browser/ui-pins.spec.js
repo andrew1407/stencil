@@ -123,7 +123,7 @@ test.describe('browser UI pins', () => {
     await page.evaluate(() => window.stencil.chat.close());
 
     // Fullscreen is a CSS mode (no Fullscreen API): the top trigger zone reveals the
-    // cloned control strip on hover, and hovering the strip itself cancels its auto-hide.
+    // hosted control strip on hover, and hovering the strip itself cancels its auto-hide.
     await page.evaluate(() => { window.stencil.fullscreen = 'windowed'; });
     const strip = page.locator('#fs-controls-panel');
     await page.mouse.move(400, 2);

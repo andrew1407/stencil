@@ -36,6 +36,13 @@ type connReg struct {
 	cancel  context.CancelFunc
 	conn    transport.Conn
 	session string // the authenticated session's id once its hello passed, guarded by Hub.mu
+	// revokedEarly: a revocation arrived before session was stamped, guarded by Hub.mu
+	revokedEarly bool
+	// The hello's token, the session's expiry (epoch ms, 0 = never) and the last re-verify, guarded by
+	// Hub.mu: what reverify.go checks against the store.
+	token   string
+	expires int64
+	checked time.Time
 }
 
 // New constructs a hub and takes its one subscription to the global feed. Its own context carries ctx's
@@ -56,6 +63,9 @@ func New(ctx context.Context, b eventbus.Bus, resolver auth.SessionResolver, opt
 		opt(h)
 	}
 	h.feed = newFeed(h.tune.FeedBuffer)
+	if resolver != nil {
+		go h.reverifyLoop()
+	}
 	if b == nil {
 		h.feed.close()
 		return h
@@ -79,9 +89,11 @@ func (h *Hub) trackConn(conn transport.Conn, cancel context.CancelFunc) (*connRe
 	}
 }
 
-// authenticated stamps the session a connection's hello proved, so a revocation can find it.
-func (h *Hub) authenticated(reg *connReg, session string) {
+// authenticated stamps the session a connection's hello proved, so a revocation and the re-verify can find
+// it, and reports whether a revocation arrived before the stamp, which the caller settles by verifying again.
+func (h *Hub) authenticated(reg *connReg, sess auth.Session, token string) bool {
 	h.mu.Lock()
-	reg.session = session
-	h.mu.Unlock()
+	defer h.mu.Unlock()
+	reg.session, reg.token, reg.expires, reg.checked = sess.ID, token, sess.ExpiresAt, time.Now()
+	return reg.revokedEarly
 }

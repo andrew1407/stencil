@@ -19,6 +19,13 @@ const verdict = (blocked) => (blocked ? 'block' : 'allow');
 
 for (const c of CASES) {
   test(`host corpus: ${c.name} (${c.host})`, () => {
+    if (c.escaped) {
+      // Written as is: the URL parser decodes it, so the guard refuses the spelling itself.
+      const raw = `http://${c.host}/x.png`;
+      assert.equal(isAllowedImageUrl(raw), false, 'fetch');
+      assert.equal(isAllowedImageUrl(raw, { allowLoopback: true }), false, 'fetch+allowLoopback');
+      return;
+    }
     const url = `http://${urlHost(c.host)}/x.png`;
     const hostname = hostnameOf(url);
     if (!c.expect) {

@@ -69,9 +69,8 @@ class _PromptCommands:
       self._confirm_clear_chat()
 
 
-  def _prompt_round(self, arg: str):
-    """One model round. True = the plan only LOADED an image, so the caller should
-    re-send once with it attached; anything else = the turn is finished."""
+  def _round_inputs(self):
+    """``(images, transient, system)`` for one round: the snapshot, the edge map and the uploads."""
     images: Attachments = list()
     transient: Attachments = list()
     # The system prompt is §4 + the console settings-op block; the dynamic suffix carries the
@@ -99,6 +98,12 @@ class _PromptCommands:
     if len(self._attachments) > 1:
       transient.extend((mt, data) for mt, data, _label in self._attachments)
     system = "%s\n\n%s" % (CONSOLE_SYSTEM_PROMPT, "\n\n".join(suffix_parts))
+    return images, transient, system
+
+  def _prompt_round(self, arg: str):
+    """One model round. True = the plan only LOADED an image, so the caller should
+    re-send once with it attached; anything else = the turn is finished."""
+    images, transient, system = self._round_inputs()
     try:
       client = self._llm_client()
       if self._chat_on:

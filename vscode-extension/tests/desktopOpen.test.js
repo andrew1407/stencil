@@ -46,3 +46,16 @@ test('a desktop hand-off takes only a .stc, and warns about a local @source like
     assert.match(calls.warnings.at(-1), /desktop cannot open \.\/cat\.png/);
   });
 });
+
+test('a #, & or + in the script survives both hand-offs, and the mode rides after it', async () => {
+  const script = '@line (1, 1) (2, 2) #ff0000\n# a & b + c\n';
+  await withHost({}, async ({ calls, vscode, web }) => {
+    open(vscode, { text: `@source https://cdn.example/i.png:\n${script}` });
+    await web.openInDesktop();
+    assert.deepEqual([...linkParams(calls)], [
+      ['script', `@source https://cdn.example/i.png:\n${script}`], ['scriptMode', 'open']]);
+    await web.openScriptInWeb();
+    assert.deepEqual(openedPayload(calls), {
+      script: `@source https://cdn.example/i.png:\n${script}`, scriptMode: 'open' });
+  });
+});

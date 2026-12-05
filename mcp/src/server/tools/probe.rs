@@ -2,11 +2,10 @@
 //! or — only when no CLI binary can be found — what a local header says on its own.
 
 use rmcp::model::CallToolResult;
-use rmcp::ErrorData as McpError;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{err_result, ok_result};
+use super::{ok_result, Refuse, Step};
 use crate::args::{self, ProbeParams};
 use crate::confine::Roots;
 use crate::{imagesize, locate, pipeline};
@@ -30,27 +29,18 @@ pub struct ProbePayload {
     frames: Option<u64>,
 }
 
-pub async fn run(roots: &Roots, params: ProbeParams) -> Result<CallToolResult, McpError> {
+pub async fn run(roots: &Roots, params: ProbeParams) -> Step<CallToolResult> {
     let input = roots.resolve(&params.input);
     if let Err(missing) = locate::find_cli() {
-        return match header_only(&input).await {
-            Some(payload) => ok_result(summary(&payload), payload),
-            None => Ok(err_result(missing)),
-        };
+        let payload = header_only(&input).await.ok_or(missing).refuse()?;
+        return Ok(ok_result(summary(&payload), payload)?);
     }
-    let argv = match args::build_probe_argv(&input) {
-        Ok(argv) => argv,
-        Err(error) => return Ok(err_result(error.to_string())),
-    };
-    let document = match pipeline::run_probe(&argv).await {
-        Ok(document) => document,
-        Err(message) => return Ok(err_result(message)),
-    };
-    let payload: ProbePayload = match serde_json::from_value(document) {
-        Ok(payload) => payload,
-        Err(e) => return Ok(err_result(format!("the CLI's probe did not parse: {e}"))),
-    };
-    ok_result(summary(&payload), payload)
+    let argv = args::build_probe_argv(&input).refuse()?;
+    let document = pipeline::run_probe(&argv).await.refuse()?;
+    let payload: ProbePayload = serde_json::from_value(document)
+        .map_err(|e| format!("the CLI's probe did not parse: {e}"))
+        .refuse()?;
+    Ok(ok_result(summary(&payload), payload)?)
 }
 
 /// A local still's own header, for a host with no CLI binary: no video, no URL.

@@ -141,7 +141,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(QTest::qWaitForWindowExposed(&win));
     win.acts.chat->setChecked(true);
     QTRY_VERIFY(win.chatDock->isVisible());
-    awaitAnim(win.parts.dockChrome.chatAnim);   // the open slide, on its own end
+    awaitAnim(win.parts.chatDockHost.chatAnim);   // the open slide, on its own end
     QWidget* chips = win.chatDock->findChild<QWidget*>(QStringLiteral("chatSuggest"));
     QVERIFY(chips);
     const auto btns = chips->findChildren<QPushButton*>(QStringLiteral("chatSuggestChip"));
@@ -179,5 +179,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.chatCardsScroll.gui.moc"

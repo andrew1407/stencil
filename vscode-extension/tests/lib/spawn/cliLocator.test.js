@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 
 import { installVscodeStub, makeDocument, makeVscode } from '../../helpers/vscodeStub.js';
 
@@ -104,6 +104,16 @@ test('a name with a separator is a path, never a PATH lookup', POSIX_ONLY, async
     const path = executable(dir);
     assert.equal(pathSearch.onPath(path, { PATH: dir }), path);
     assert.equal(pathSearch.onPath(join(dir, 'absent'), { PATH: dir }), null);
+  });
+});
+
+test('a relative PATH entry is skipped, so `.` never runs a binary from the script folder', POSIX_ONLY, async () => {
+  await withLib({}, ({ dir, pathSearch }) => {
+    executable(dir);
+    const rel = relative(process.cwd(), dir);
+    assert.ok(rel && !rel.startsWith('/'));
+    assert.equal(pathSearch.onPath('stencil', { PATH: rel }), null);
+    assert.equal(pathSearch.onPath('stencil', { PATH: `${rel}:${dir}` }), join(dir, 'stencil'));
   });
 });
 

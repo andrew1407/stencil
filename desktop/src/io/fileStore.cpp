@@ -8,6 +8,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QFile>
 #include <QLocale>
 #include <algorithm>
 
@@ -147,14 +148,17 @@ namespace stencil::gui {
   }
 
   namespace {
+    // mediaTypes.json `projectImage`: `mimeOverrides`, else image/<ext>, for a listed extension.
     QString stencilMimeForExt(const QString& ext) {
+      static const QJsonObject media = [] {
+        QFile f(QStringLiteral(":/config/mediaTypes.json"));
+        return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+      }();
       const QString e = ext.toLower();
-      if (e == "png") return "image/png";
-      if (e == "jpg" || e == "jpeg") return "image/jpeg";
-      if (e == "bmp") return "image/bmp";
-      if (e == "webp") return "image/webp";
-      if (e == "gif") return "image/gif";
-      return "application/octet-stream";
+      const QJsonObject project = media.value(QStringLiteral("projectImage")).toObject();
+      if (!project.value(QStringLiteral("extensions")).toArray().contains(e))
+        return project.value(QStringLiteral("fallback")).toString();
+      return media.value(QStringLiteral("mimeOverrides")).toObject().value(e).toString(QStringLiteral("image/") + e);
     }
   }
 

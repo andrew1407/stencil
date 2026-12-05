@@ -4,6 +4,7 @@
 #include "iconInline.hpp"
 #include "theme.hpp"
 #include "../../support/skinPrefs.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 
 #include <QLabel>
 #include <algorithm>
@@ -92,7 +93,7 @@ namespace stencil::gui {
     const Palette pal = themePalette(resolveDark(settings.themeMode), settings.accentColor);
     const int glyphPx = std::max(12, QFontMetrics(tools.imageSizeInfo->font()).height() - 2);
     // The skin's accent is its navy, lost on the dark face: there the tag takes the bar's ink.
-    const QColor tagInk = support::isWebcore() ? pal.textMain : pal.accent;
+    const QColor tagInk = support::skinTraits().isIncognitoTagInked ? pal.textMain : pal.accent;
     return QStringLiteral("<span style=\"color:%1;\">|</span>&nbsp;&nbsp;"
                           "%2<span style=\"color:%3;font-weight:700;vertical-align:middle;\">"
                           "&nbsp;Incognito &mdash; not saved</span>")

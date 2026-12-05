@@ -39,7 +39,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(console && console->isVisible(), "the action opens the console window");
     QVERIFY2(console->isWindow() && console->windowModality() == Qt::NonModal, "a window of its own, non-modal");
     QVERIFY2(!QApplication::activeModalWidget(), "nothing is blocked");
-    QVERIFY2(win.pop.windows.isEmpty(), "it is not one of the side-by-side windows");
+    QVERIFY2(win.parts.popover.state.windows.isEmpty(), "it is not one of the side-by-side windows");
     QVERIFY2(console->minimumSize().width() >= 400 && console->findChild<QSizeGrip*>(), "resizable through its own grip");
     QCOMPARE(console->objectName(), QString("stencilConsoleDialog"));
     // The editor keeps working behind it.
@@ -107,13 +107,13 @@ class MainWindowGuiTest : public QObject {
     const auto watch = [&win](Look& look) {
       QTimer::singleShot(300, &win, [&win, &look] {
         ConsoleWindow* c = consoleOf(win);
-        look.popover = c && win.pop.active == c && !c->isWindow() && win.pop.overlay;
-        look.size = win.pop.overlay ? win.pop.overlay->size() : QSize();
+        look.popover = c && win.parts.popover.state.active == c && !c->isWindow() && win.parts.popover.state.overlay;
+        look.size = win.parts.popover.state.overlay ? win.parts.popover.state.overlay->size() : QSize();
         look.prompt = c && QApplication::focusWidget() == c->promptField();
       });
       QTimer::singleShot(1500, &win, [&win, &look] {
         ConsoleWindow* c = consoleOf(win);
-        look.stillOpen = c && win.pop.active == c && c->isVisible();
+        look.stillOpen = c && win.parts.popover.state.active == c && c->isVisible();
         if (c) QTest::keyClick(c->promptField(), Qt::Key_Escape);
         look.done = true;
       });
@@ -130,13 +130,13 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(dbl.prompt, "the prompt takes the keys");
     QVERIFY2(dbl.stillOpen, "and it stays open: the trailing release toggles nothing");
     ConsoleWindow* console = consoleOf(win);
-    QTRY_VERIFY2(!console->isVisible() && !win.pop.active, "Escape closes the popover");
+    QTRY_VERIFY2(!console->isVisible() && !win.parts.popover.state.active, "Escape closes the popover");
     QVERIFY2(console->isWindow(), "the window is its own again once the popover is down");
     const auto shortcuts = console->findChildren<QShortcut*>().size();   // its own: no run holds the window
 
     send(QEvent::MouseButtonPress);
     send(QEvent::MouseButtonRelease);
-    QTRY_VERIFY2_WITH_TIMEOUT(console->isVisible() && console->isWindow() && !win.pop.active, "a single click opens the full window", 3000);
+    QTRY_VERIFY2_WITH_TIMEOUT(console->isVisible() && console->isWindow() && !win.parts.popover.state.active, "a single click opens the full window", 3000);
     QVERIFY2(console->width() >= 420 && console->findChild<QSizeGrip*>()->isVisibleTo(console), "full size, grip back");
 
     // A popover gesture over the full window re-shapes it, as another icon's does.
@@ -146,7 +146,7 @@ class MainWindowGuiTest : public QObject {
     QApplication::sendEvent(icon, &menu);
     settle([&] { return ctx.done; }, 4000);
     QVERIFY2(ctx.popover && ctx.stillOpen, "a right-click with the full window up opens the popover");
-    QTRY_VERIFY(!console->isVisible() && !win.pop.active);
+    QTRY_VERIFY(!console->isVisible() && !win.parts.popover.state.active);
     QCOMPARE(console->findChildren<QShortcut*>().size(), shortcuts);   // each run's chords leave with it
     QVERIFY2(console->outputText().startsWith("Console"), "one transcript throughout");
     // installHoverShimmer marks what it sweeps (ShimmerOverlay has no Q_OBJECT for findChildren).
@@ -177,5 +177,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.console.gui.moc"

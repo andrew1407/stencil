@@ -3,7 +3,7 @@
 // code, a trash that removes that guest alone) rebuilt only when the guests change, folding with its
 // count; a guest's single code in the band with no Remove; and the "is connecting" note cleared once the
 // guest is in or the pairing ends. Fake hooks only.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowPair.gui.hpp"
 #include "PairDialog.hpp"
 
 using namespace stencil::gui;
@@ -14,20 +14,11 @@ class MainWindowGuiTest : public QObject {
   static constexpr const char* CODE_TIP = "Verification code — the other side's Pairing window shows these same six "
                                           "digits. If they differ, someone is between you: disconnect.";
 
-  template <typename T>
-  static T* find(QWidget* w, const char* name) { return w->findChild<T*>(QLatin1String(name)); }
-
   static QList<QWidget*> rowsOf(QWidget* dlg) {
     QList<QWidget*> rows;
     for (QWidget* r : dlg->findChildren<QWidget*>(QStringLiteral("pairPeerRow")))
       if (!r->isHidden()) rows << r;
     return rows;
-  }
-
-  static void showUp(QDialog& dlg) {
-    dlg.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&dlg));
-    QTest::qWait(50);
   }
 
  private slots:
@@ -210,5 +201,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairBand.gui.moc"

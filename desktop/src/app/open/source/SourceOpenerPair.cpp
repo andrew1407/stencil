@@ -27,51 +27,51 @@ namespace stencil::gui {
       if (c == ConfirmChoice::CANCEL) return std::nullopt;
       return c == ConfirmChoice::CONFIRM;
     };
-    return pairTarget::placeNewImage(w.pairing.get(), w.remote.session->getLink().address, address, answered, ask,
+    return pairTarget::placeNewImage(hooks.pairing(), hooks.remote->session->getLink().address, address, answered, ask,
                                      [this] { newEditor(); });
   }
 
   // Browser newEditor: what is open is kept, then the editor starts over unlinked.
   void SourceOpener::newEditor() {
     keepWhatIsOpen();
-    w.remoteSync->stopRemotePoll();
-    w.projectHost.flows.resetToBlankEditor();
+    hooks.remoteSync()->stopRemotePoll();
+    hooks.projectHost->flows.resetToBlankEditor();
   }
 
   bool SourceOpener::leaveHostProject() {
-    if (!pairTarget::hostOwns(w.pairing.get(), w.remote.session->getLink().address)) return false;
+    if (!pairTarget::hostOwns(hooks.pairing(), hooks.remote->session->getLink().address)) return false;
     newEditor();
     return true;
   }
 
   bool SourceOpener::leavePairedProject() {
-    if (!net::ServerClient::isPairAddress(w.remote.session->getLink().address)) return false;
+    if (!net::ServerClient::isPairAddress(hooks.remote->session->getLink().address)) return false;
     newEditor();
     return true;
   }
 
   bool SourceOpener::confirmBlankOverServer() {
-    const QString address = w.remote.session->getLink().address;
-    if (!w.canvas->hasImage() || w.projectHost.incognito || address.isEmpty() || pairTarget::hostOwns(w.pairing.get(), address))
+    const QString address = hooks.remote->session->getLink().address;
+    if (!hooks.canvas()->hasImage() || hooks.projectHost->incognito || address.isEmpty() || pairTarget::hostOwns(hooks.pairing(), address))
       return true;
     return confirmReplaceWithBlank(&w, /*overWindow=*/true);
   }
 
   bool SourceOpener::loadOverCurrent(const QImage& img, const QString& blankColor) {
     if (leaveHostProject()) return false;   // a guest never replaces its host's picture: it starts a local project
-    if (img.isNull() || !w.canvas->hasImage() || w.projectHost.incognito || w.remote.session->getLink().address.isEmpty())
+    if (img.isNull() || !hooks.canvas()->hasImage() || hooks.projectHost->incognito || hooks.remote->session->getLink().address.isEmpty())
       return false;
-    w.canvas->loadFromImage(img);   // the lines go with the old picture; the binding stays
-    w.projectHost.docSource.setBytes({}, {});
-    w.projectHost.docSource.currentSource.clear();
-    w.projectHost.docSource.currentResource.clear();
-    w.projectHost.docSource.blankColor = blankColor;
-    w.canvas->setBlankPage(!blankColor.isEmpty());
-    w.refreshActions();
-    w.fitToWindow();
-    w.playImageArrival();
+    hooks.canvas()->loadFromImage(img);   // the lines go with the old picture; the binding stays
+    hooks.projectHost->docSource.setBytes({}, {});
+    hooks.projectHost->docSource.currentSource.clear();
+    hooks.projectHost->docSource.currentResource.clear();
+    hooks.projectHost->docSource.blankColor = blankColor;
+    hooks.canvas()->setBlankPage(!blankColor.isEmpty());
+    hooks.refreshActions();
+    hooks.fitToWindow();
+    hooks.playImageArrival();
     QPointer<MainWindow> self(&w);
-    replaceServerOriginal([this, self] { if (self) w.projectHost.saveToActiveProject(); }, blankColor);
+    replaceServerOriginal([this, self] { if (self) hooks.projectHost->saveToActiveProject(); }, blankColor);
     return true;
   }
 

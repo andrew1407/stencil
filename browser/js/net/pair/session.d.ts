@@ -3,7 +3,7 @@ import type { PairChatEntry } from './chat.js';
 import type { ConnectionManager } from '../connectionManager.js';
 import type { PairLink } from './link.js';
 import type { PairHostStore, ShareEntry, HostBacking, ProjectRecord } from './host/store.js';
-import type { HostGuest, PairFocus, ChatEntryIn } from './host/guests.js';
+import type { HostGuest, PairFocus, SharedChatHandle } from './host/guests.js';
 
 export type PairStatus = 'idle' | 'hosting' | 'joining' | 'joined' | 'ended';
 /** The close code an error ends a pairing with: its own when it names one of pair.json's, else `linkLost`. */
@@ -48,14 +48,8 @@ export declare class PairSession {
   setGuestAccess(id: string, access: 'edit' | 'view'): boolean;
   /** As host: leads every guest's editor (null stops leading). */
   focus(f: PairFocus | null): void;
-  /** §6c: `entries` (oldest first) becomes the shared transcript; null stops sharing. */
-  shareChat(entries: ChatEntryIn[] | null): void;
-  chatEntry(e: ChatEntryIn): void;
-  /** As host, holds a picture for an entry about to be sent and names its id ('' while not sharing). */
-  chatImage(type: string, bytes: Uint8Array): string;
-  /** Whether the host's assistant answered its last check, sent to guests while it shares (§6c). */
-  chatStatus(ready: boolean): void;
-  readonly chatShared: boolean;
+  /** §6c, as host: the shared chat, null while it does not host. */
+  readonly chat: SharedChatHandle | null;
   /** As guest, a message to the host's shared chat. */
   postChat(text: string, images?: Array<{ type: string; data: string }>): Promise<unknown>;
   /** As guest, one of the host's shared-chat pictures; rejects with `status` 404 once the host no longer holds it,

@@ -1,5 +1,5 @@
 // Headless check of io/MediaLoader's candidate list (loadFirstOf) — the desktop twin of
-// fetchFirstDraggedMediaFile in browser/js/core/pointer/dragImageUrl.js: it advances past a
+// fetchFirstDraggedMediaFile in browser/js/net/mediaFetch.js: it advances past a
 // candidate that cannot resolve, stops at the first that can, and reports the FIRST failure
 // when none does (guard-blocked hosts, so nothing is fetched); every decode is off-thread. Its
 // sibling TUs walk the decode routing and the shared image-header corpus.
@@ -26,6 +26,7 @@ using stencil::test::Run;
 void checkImageHeaderCorpus();                  // imageHeaderFixtures.headless.cpp
 void checkDecodeRouting(const QString& dir);    // mediaLoaderRouting.headless.cpp
 void checkGuardedRemote();                      // mediaLoaderGuard.headless.cpp
+void checkRemoteClip();                         // mediaLoaderGuard.headless.cpp
 void checkDecodeCap();                          // mediaLoaderGuard.headless.cpp
 
 // Blocked in loose mode too (private / link-local / TEST-NET), so resolve() refuses them
@@ -166,6 +167,7 @@ int main(int argc, char** argv) {
 
   checkDecodeRouting(dir.path());
   checkGuardedRemote();
+  checkRemoteClip();
   checkDecodeCap();
   checkImageHeaderCorpus();
 

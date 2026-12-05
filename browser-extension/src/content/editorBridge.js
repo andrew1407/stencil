@@ -15,7 +15,7 @@
     EDITOR_SWITCH_PROJECT: 'stencil-editor-switch-project', EDITOR_CROP: 'stencil-editor-crop',
     EDITOR_FOCUS_TAB: 'stencil-editor-focus-tab',
     SOURCE_TABS: 'stencil-source-tabs', SCAN_TAB: 'stencil-scan-tab',
-    PAGE_OPEN: 'stencil-page-open', PAGE_CROP: 'stencil-page-crop',
+    PAGE_OPEN: 'stencil-page-open', PAGE_CROP: 'stencil-page-crop', STORE_READ: 'stencil-store-read', STORE_CHANGED: 'stencil-store-changed',
   };
   const SRC = { EXT_REQ: 'stencil-ext-req', EXT_RES: 'stencil-ext-res', EXT_API: 'stencil-ext-api', EXT_API_RES: 'stencil-ext-api-res' };
   // Must match ProjectsStore.REGISTRY_KEY in browser/js/core/project/store/projectsStore.js.
@@ -135,25 +135,24 @@
 
   // The relayable types are a WHITELIST: `e.source === window` only proves same-document, and
   // some types are privileged. The relay rides on `editorPageApi` AND a user-set editorUrl.
+  // Storage is the worker's (background/handlers/pageStore.js); no answer leaves the relay off.
   let pageApiEnabled = false;
+  const applySetting = (s) => {
+    const url = String((s && s.editorUrl) || '').trim();
+    pageApiEnabled = !!s && s.editorPageApi !== false && url !== '' && url !== DEFAULT_EDITOR_URL;
+  };
   const readPageApiSetting = () => {
     try {
-      chrome.storage.sync.get({ editorPageApi: true, editorUrl: '' }, (s) => {
-        const url = String(s.editorUrl || '').trim();
-        pageApiEnabled = !chrome.runtime.lastError && s.editorPageApi !== false && url !== '' && url !== DEFAULT_EDITOR_URL;
-      });
-    } catch {
-      pageApiEnabled = false;   // no storage access → assume off, the safe direction
-    }
+      Promise.resolve(chrome.runtime.sendMessage({ type: MSG.STORE_READ, keys: ['editorPageApi', 'editorUrl'] }))
+        .then((r) => applySetting(r && r.ok && r.values), () => applySetting(null));
+    } catch { applySetting(null); }   // no extension context → off, the safe direction
   };
   readPageApiSetting();
   try {
-    chrome.storage.onChanged?.addListener((changes, area) => {
-      if (area === 'sync' && (changes.editorPageApi || changes.editorUrl)) readPageApiSetting();
+    chrome.runtime.onMessage?.addListener((m) => {
+      if (m && m.type === MSG.STORE_CHANGED && m.area === 'sync' && (m.changes?.editorPageApi || m.changes?.editorUrl)) readPageApiSetting();
     });
-  } catch {
-    /* no storage events — the initial read stands for this document's lifetime */
-  }
+  } catch { /* no runtime events — the initial read stands for this document's lifetime */ }
 
   const RELAYABLE = new Set([
     MSG.EDITOR_LIST, MSG.EDITOR_STATE, MSG.EDITOR_IMPORT, MSG.EDITOR_SWITCH_PROJECT,

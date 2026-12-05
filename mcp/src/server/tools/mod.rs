@@ -35,6 +35,40 @@ pub(super) fn err_result(message: String) -> CallToolResult {
     CallToolResult::error(vec![Content::text(message)])
 }
 
+/// Why a tool body stopped early: a refusal the caller reads as a tool error, or a protocol
+/// error.
+pub(super) enum Stop {
+    Refused(CallToolResult),
+    Failed(McpError),
+}
+
+impl From<McpError> for Stop {
+    fn from(error: McpError) -> Stop {
+        Stop::Failed(error)
+    }
+}
+
+/// A tool body's result: `?` on [`Refuse::refuse`] answers the call with a tool error.
+pub(super) type Step<T> = Result<T, Stop>;
+
+pub(super) trait Refuse<T> {
+    fn refuse(self) -> Step<T>;
+}
+
+impl<T, E: std::fmt::Display> Refuse<T> for Result<T, E> {
+    fn refuse(self) -> Step<T> {
+        self.map_err(|e| Stop::Refused(err_result(e.to_string())))
+    }
+}
+
+/// A tool body's step as the `#[tool]` method answers it.
+pub(super) fn settle(step: Step<CallToolResult>) -> Result<CallToolResult, McpError> {
+    match step {
+        Ok(result) | Err(Stop::Refused(result)) => Ok(result),
+        Err(Stop::Failed(error)) => Err(error),
+    }
+}
+
 /// The `outputSchema` a payload type publishes.
 pub(super) fn schema<T: JsonSchema + 'static>() -> Arc<JsonObject> {
     schema_for_output::<T>().unwrap_or_else(|e| panic!("an invalid output schema: {e}"))

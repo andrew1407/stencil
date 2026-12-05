@@ -28,11 +28,15 @@ registerHooks({
 });
 globalThis.__vscodeStubs = stubs;
 
+const percentDecoded = (value) => String(value).replace(/(%[0-9A-Fa-f]{2})+/g, (run) => {
+  try { return decodeURIComponent(run); } catch { return run; }
+});
+
 // `settings` seeds getConfiguration; `calls` collects what was registered or shown.
 export const makeVscode = ({
   settings = {}, openDialog = [], shell = '/bin/sh', themeKind = 2,
   inputBox = [], quickPick = [], debugAnswers = [], startDebugging = true, launcherAnswers = false,
-  childDelayMs = 0, workspaceFolder = '',
+  childDelayMs = 0, workspaceFolder = '', warningAnswers = [],
 } = {}) => {
   const calls = {
     collections: [], commands: new Map(), completionProviders: [], errors: [], events: {},
@@ -54,11 +58,13 @@ export const makeVscode = ({
     SemanticTokensLegend: class { constructor(types, mods = []) { this.tokenTypes = types; this.tokenModifiers = mods; } },
     Uri: {
       file: (path) => ({ scheme: 'file', fsPath: path, toString: () => `file://${path}` }),
-      parse: (value) => ({ scheme: String(value).split(':')[0], toString: () => String(value) }),
+      // As the editor's URI: parsing decodes every escape, and only toString() re-encodes.
+      parse: (value) => ({ scheme: String(value).split(':')[0], toString: (skip) => (skip ? percentDecoded(value) : String(value)) }),
     },
     env: {
       shell,
-      openExternal(uri) { calls.opened.push(String(uri)); return Promise.resolve(true); },
+      // A string opens verbatim; a Uri opens as encodeURI(uri.toString(true)), as the editor does.
+      openExternal(uri) { calls.opened.push(typeof uri === 'string' ? uri : encodeURI(uri.toString(true))); return Promise.resolve(true); },
     },
     debug: {
       activeDebugSession: undefined,
@@ -121,7 +127,7 @@ export const makeVscode = ({
         return terminal;
       },
       showErrorMessage(message) { calls.errors.push(message); return Promise.resolve(undefined); },
-      showWarningMessage(message) { calls.warnings.push(message); return Promise.resolve(undefined); },
+      showWarningMessage(message) { calls.warnings.push(message); return Promise.resolve(warningAnswers.shift()); },
       showInformationMessage(message) { calls.infos.push(message); return Promise.resolve(undefined); },
       showOpenDialog() { return Promise.resolve(openDialog); },
       showInputBox() { return Promise.resolve(inputBox.shift()); },

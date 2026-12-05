@@ -2,6 +2,7 @@
 // and the pixel→page affine map. Reference + fallback of core/page/pageMetrics pageDimensions
 // (fit arg) and pageMapping; the wasm twins are the pageFitDimensions / pageMapping ops.
 import { core } from '../abi/stencilCore.js';
+import { asciiLower } from './ascii.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 const { PAGE_SIZES, PAGE_FIT } = constants;
 
@@ -12,7 +13,7 @@ export const DEFAULT_PAGE_ANCHOR = PAGE_FIT.defaultAnchor;
 
 // The table's spelling of `word` in any case (every surface matches so); `fallback` otherwise.
 const spelled = (names, word, fallback) =>
-  names.find((n) => n.toLowerCase() === String(word ?? '').toLowerCase()) ?? fallback;
+  names.find((n) => asciiLower(n) === asciiLower(word ?? '')) ?? fallback;
 export const normalizePageFit = (fit) => spelled(PAGE_FIT_MODES, fit, DEFAULT_PAGE_FIT);
 export const normalizePageAnchor = (a) => spelled(PAGE_ANCHORS, a, DEFAULT_PAGE_ANCHOR);
 // Per mode: the orientation it forces ('' = the image's own) and whether it keeps the aspect.

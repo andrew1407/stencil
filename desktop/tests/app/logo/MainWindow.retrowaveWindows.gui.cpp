@@ -1,7 +1,7 @@
 // MainWindow GUI e2e — The retrowave skin's windows: a control scrolled out of the settings list lights nothing over the
 // footer, a popover and a side-by-side window wear their light, and (opt-in, STENCIL_GUI_SHOTS=<dir>) the window, its dialogs, the canvas readout and the open formula
 // fields photographed at the browser comparison's 1000×620 for a side-by-side with the browser's own.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 #include "skinPrefs.hpp"
 #include "iconSet.hpp"
 #include "CanvasTooltip.hpp"
@@ -24,15 +24,6 @@ class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
  private:
-  static bool shown(MainWindow& win) {
-    win.resize(1000, 760);
-    win.show();
-    return QTest::qWaitForWindowExposed(&win);
-  }
-  static void type(MainWindow& win, const QString& word) {
-    QWidget* to = QApplication::focusWidget() ? QApplication::focusWidget() : &win;
-    QTest::keyClicks(to, word);
-  }
   // The `cls` window `act` opens over `win`, handed to `look` once its reveal has run, then closed.
   static void withDialog(MainWindow& win, QAction* act, const char* cls, std::function<void(QWidget*)> look) {
     QTimer::singleShot(900, &win, [look, cls] {
@@ -77,8 +68,7 @@ class MainWindowGuiTest : public QObject {
     MainWindow win(nullptr, /*restoreLast=*/false);
     QVERIFY(shown(win));
     type(win, QStringLiteral("retrowave"));
-    QTest::qWait(600);
-    QVERIFY(support::isRetrowave());
+    QTRY_VERIFY(support::isRetrowave());
     bool looked = false;
     withSettings(win, [&looked](QWidget* top) {
       QPushButton* reset = nullptr;
@@ -103,22 +93,21 @@ class MainWindowGuiTest : public QObject {
     MainWindow win(nullptr, /*restoreLast=*/false);
     QVERIFY(shown(win));
     type(win, QStringLiteral("retrowave"));
-    QTest::qWait(600);
-    QVERIFY(support::isRetrowave());
+    QTRY_VERIFY(support::isRetrowave());
     const auto lit = [](QWidget* halo, QWidget* box) {
       const QImage img = halo->grab().toImage();
       const double dpr = img.devicePixelRatio();
       return img.pixelColor((QPointF(halo->width() / 2.0, (halo->height() - box->height()) / 2.0 - 4) * dpr).toPoint()).alpha() > 0;
     };
-    for (auto it = win.pop.buttons.cbegin(); it != win.pop.buttons.cend(); ++it)
-      if (it.value() == win.acts.projects) win.pop.anchor = static_cast<QWidget*>(it.key());
-    QVERIFY(win.pop.anchor);
+    for (auto it = win.parts.popover.state.buttons.cbegin(); it != win.parts.popover.state.buttons.cend(); ++it)
+      if (it.value() == win.acts.projects) win.parts.popover.state.anchor = static_cast<QWidget*>(it.key());
+    QVERIFY(win.parts.popover.state.anchor);
     bool popLit = false;
     QTimer::singleShot(900, &win, [&] {
       QWidget* overlay = win.findChild<QWidget*>(QStringLiteral("popoverOverlay"));
       QWidget* halo = win.findChild<QWidget*>(QStringLiteral("popoverHalo"));
       popLit = overlay && halo && halo->isVisible() && lit(halo, overlay);
-      if (win.pop.active) win.pop.active->reject();
+      if (win.parts.popover.state.active) win.parts.popover.state.active->reject();
     });
     win.acts.projects->trigger();
     QVERIFY2(popLit, "the projects popover has no light round it");
@@ -206,5 +195,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.retrowaveWindows.gui.moc"

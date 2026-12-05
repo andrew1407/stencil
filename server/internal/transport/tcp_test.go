@@ -120,7 +120,7 @@ func TestTCPAcceptsAFrameAtTheLimit(t *testing.T) {
 	client, server := tcpPair(t)
 	server.SetReadLimit(MaxMessageBytes)
 	raw := client.(*tcpConn)
-	payload := strings.Repeat("a", MaxMessageBytes)
+	payload := strings.Repeat("a", int(MaxMessageBytes))
 	go func() { _, _ = raw.conn.Write(append([]byte(payload), '\n')) }()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -128,7 +128,7 @@ func TestTCPAcceptsAFrameAtTheLimit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a frame of exactly MaxMessageBytes was rejected: %v", err)
 	}
-	if len(got) != MaxMessageBytes {
+	if int64(len(got)) != MaxMessageBytes {
 		t.Errorf("read %d bytes, want %d", len(got), MaxMessageBytes)
 	}
 }

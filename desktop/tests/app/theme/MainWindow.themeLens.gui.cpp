@@ -87,7 +87,7 @@ class MainWindowGuiTest : public QObject {
     const bool dark = win.painted.dark;
     const QString sheet = qApp->styleSheet();
     const std::optional<bool> forced = stencil::support::forcedDark();
-    const QByteArray stored = storedSettings();
+    const QByteArray stored = settingsBytes();
     const QPoint ground = groundOf(win);
     const QPoint picture = canvas->mapTo(&win, canvas->rect().center());
     const QImage before = win.grab().toImage();
@@ -100,7 +100,7 @@ class MainWindowGuiTest : public QObject {
     QCOMPARE(lens->pos() + QPoint(ThemeLens::REACH, ThemeLens::REACH), ground);
     QVERIFY2(win.painted.dark == dark && qApp->styleSheet() == sheet && stencil::support::forcedDark() == forced,
              "its photograph put the live theme back");
-    QVERIFY2(storedSettings() == stored && win.settings.themeMode == mode, "…and stored nothing");
+    QVERIFY2(settingsBytes() == stored && win.settings.themeMode == mode, "…and stored nothing");
     const QImage overGround = win.grab().toImage();
     iconMouse(button, QEvent::MouseMove, win.mapToGlobal(picture));
     QCOMPARE(lens->pos() + QPoint(ThemeLens::REACH, ThemeLens::REACH), picture);
@@ -220,5 +220,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.themeLens.gui.moc"

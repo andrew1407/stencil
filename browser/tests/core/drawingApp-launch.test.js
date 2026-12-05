@@ -26,6 +26,7 @@ const fetchStub = installFetchStub((...args) => fetchImpl(...args));
 const fetchCalls = fetchStub.calls;
 
 const { applyExternalLaunch } = await import('../../js/core/launch/controller.js');
+const { netPorts } = await import('../../js/net/ports.js');
 
 // The decode boundary: the load reads its file and the picture decodes at once, so the real
 // loadImageFromFile and settleLoadedImage run against the mock. `reads` is every file loaded.
@@ -57,6 +58,7 @@ const resetGlobals = () => {
 // The minimum app applyExternalLaunch, the load and its settle touch on the paths we drive: an
 // open project (so nothing is promoted), and an image model whose crop is the identity.
 const makeMock = (over = {}) => ({
+  net: netPorts,
   storage: { incognito: false, temporary: false, store: {}, save() {} },
   activeProjectId: 'p1',
   lines: [],

@@ -1,4 +1,5 @@
-// Unit tests for the docPaths.mjs beside this file over a synthetic tree, plus the live repo under --check.
+// Unit tests for the docPaths.mjs beside this file over a synthetic tree, plus the live repo under --check;
+// then repo/docSections.mjs, the eight ARCHITECTURE.md sections, over the same live docs.
 // Run: node --test tools/docPaths.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,6 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { anchorsOf, deadRefs, dropIgnored, extractRefs, isCandidate, makeUniverse, resolves, scan, slugOf } from './docPaths.mjs';
+import { SECTIONS, headingsOf, isSurfaceDoc, scan as scanSections, sectionFaults } from './repo/docSections.mjs';
 
 const u = makeUniverse([
   'browser/js/ui/tip/controlTooltip.js',
@@ -117,4 +119,31 @@ test('the repo has no dead doc path', async () => {
   const dead = await scan(fileURLToPath(new URL('..', import.meta.url)));
   assert.deepEqual(dead.map((d) => `${d.doc}:${d.line}  ${d.kind === 'link' ? 'link' : 'path'}  ${d.token}`), [],
     'dead paths in the docs — fix the path, or declare a non-path in ALLOW');
+});
+
+const doc = (names) => `# T\n\nIntro.\n\n${names.map((n) => `## ${n}\n\nText.\n\n### Sub\n`).join('\n')}`;
+
+test('the eight sections in order pass; ### and fenced ## lines are not sections', () => {
+  assert.deepEqual(sectionFaults(doc(SECTIONS)), []);
+  const fenced = doc(SECTIONS).replace('## Rules', '```md\n## Not a section\n```\n\n## Rules');
+  assert.deepEqual(headingsOf(fenced), [...SECTIONS]);
+});
+
+test('a missing, extra, repeated or reordered section is a fault', () => {
+  assert.deepEqual(sectionFaults(doc(SECTIONS.filter((s) => s !== 'Patterns'))), ['missing "Patterns"']);
+  assert.deepEqual(sectionFaults(doc([...SECTIONS, 'Roadmap'])), ['extra "Roadmap"']);
+  assert.deepEqual(sectionFaults(doc([...SECTIONS, 'Tests'])), ['repeated "Tests"']);
+  const swapped = ['Where things go', 'Layers', ...SECTIONS.slice(2)];
+  assert.deepEqual(sectionFaults(doc(swapped)), [`out of order: ${swapped.join(' · ')}`]);
+});
+
+test('a surface doc is any ARCHITECTURE.md below the root', () => {
+  assert.equal(isSurfaceDoc('cli/ARCHITECTURE.md'), true);
+  assert.equal(isSurfaceDoc('ARCHITECTURE.md'), false);
+  assert.equal(isSurfaceDoc('cli/README.md'), false);
+});
+
+test('every surface ARCHITECTURE.md carries the eight sections in order', async () => {
+  const faults = await scanSections(fileURLToPath(new URL('..', import.meta.url)));
+  assert.deepEqual(faults.map((f) => `${f.doc}  ${f.fault}`), [], 'fix the doc: .claude/rules/docs.md fixes its sections');
 });

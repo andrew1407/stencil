@@ -1,9 +1,6 @@
-#include "ConsoleHost.hpp"
-#include "MainWindow.hpp"
+#include "ConsoleHostParts.hpp"
 #include "CanvasWidget.hpp"
 #include "CliStage.hpp"
-#include "DockChrome.hpp"
-#include "LogoHoverFx.hpp"
 #include "ConsoleWindow.hpp"
 #include "Notifications.hpp"
 #include "ToastStack.hpp"
@@ -15,6 +12,7 @@
 #include "logoStageRules.hpp"
 #include "../../support/motion/toastShine.hpp"
 #include "../../support/skinPrefs.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 #include "../../support/console/TypewriterReveal.hpp"
 
 #include <QTimer>
@@ -32,12 +30,12 @@ namespace stencil::gui {
   void ConsoleHost::buildStage() {
     CliStage::Hooks h;
     h.accent = [this] {
-      const QColor a = accentPrimary(w.settings.accentColor);
+      const QColor a = accentPrimary(hooks.settings->accentColor);
       return a.isValid() ? a : QColor(DEFAULT_ACCENT_HEX);
     };
-    h.accentKey = [this] { return w.settings.accentColor; };
-    h.dark = [this] { return w.parts.theme.paintingDark(); };
-    h.cycleAccent = [this] { w.parts.theme.cycleAccentPreset(); };
+    h.accentKey = [this] { return hooks.settings->accentColor; };
+    h.dark = [this] { return hooks.paintingDark(); };
+    h.cycleAccent = [this] { hooks.cycleAccent(); };
     h.run = [this](const QString& line, support::ConsoleDone done) {
       ConsoleContext ctx{*this, true};
       runConsoleLine(ctx, line, std::move(done));
@@ -47,25 +45,25 @@ namespace stencil::gui {
       const Status s = status();
       return CliStatus{s.text, s.name, s.color};
     };
-    h.editingPicture = [this] { return w.canvas->hasImage() ? w.canvas->renderToImage(true) : QImage(); };
+    h.editingPicture = [this] { return hooks.canvas()->hasImage() ? hooks.canvas()->renderToImage(true) : QImage(); };
     // The export's original: the picture as cropped and rotated, without the filter and the lines (browser 'original').
-    h.originalPicture = [this] { return w.canvas->hasImage() ? w.canvas->renderToImage(QStringLiteral("original")) : QImage(); };
+    h.originalPicture = [this] { return hooks.canvas()->hasImage() ? hooks.canvas()->renderToImage(QStringLiteral("original")) : QImage(); };
     h.speed = [this] { return speed(); };
     h.leave = [this] { leaveCli(); };
-    h.customAccent = [this](const QString& hex) { ChatPlanTarget(w).setAccent(hex); };
-    h.previewAccent = [this](const QString& hex) { w.parts.theme.previewAccent(hex); };
-    h.endAccentPreview = [this] { w.parts.theme.endAccentPreview(); };
+    h.customAccent = [this](const QString& hex) { hooks.planTarget()->setAccent(hex); };
+    h.previewAccent = [this](const QString& hex) { hooks.previewAccent(hex); };
+    h.endAccentPreview = [this] { hooks.endAccentPreview(); };
     h.holdMs = support::cliModeConfig().holdMs;
-    stage = new CliStage(&w, std::move(h));
+    stage = new CliStage(hooks.window, std::move(h));
   }
 
   void ConsoleHost::enterCli() {
     if (cliModeOn()) return;
     closeEverything();
     if (!wayPoll) {
-      wayPoll = new QTimer(&w);
+      wayPoll = new QTimer(hooks.window);
       wayPoll->setSingleShot(true);
-      QObject::connect(wayPoll, &QTimer::timeout, &w, [this] {
+      QObject::connect(wayPoll, &QTimer::timeout, hooks.window, [this] {
         if (!windowBare() && wayTries++ < WAY_TRIES_MAX) {
           wayPoll->start(WAY_POLL_MS);
           return;
@@ -73,9 +71,9 @@ namespace stencil::gui {
         if (!stage) buildStage();
         coverChrome(true);
         stage->enter();
-        if (!w.notify) return;
-        w.notify->show(support::logoStageConfig().toast, Notifications::Level::SUCCESS, 3000, /*special=*/true);
-        support::installToastShine(w.notify->toasts()->lastToast());
+        if (!hooks.notify()) return;
+        hooks.notify()->show(support::logoStageConfig().toast, Notifications::Level::SUCCESS, 3000, /*special=*/true);
+        support::installToastShine(hooks.notify()->toasts()->lastToast());
       });
     }
     wayTries = 0;
@@ -87,7 +85,7 @@ namespace stencil::gui {
     if (!stage || !stage->isOpen()) return;
     stage->leave();
     coverChrome(false);
-    support::resyncHover(&w);
+    support::resyncHover(hooks.window);
   }
 
   bool ConsoleHost::cliModeOn() const { return stage && stage->isOpen(); }
@@ -101,10 +99,7 @@ namespace stencil::gui {
   // What a logo show does to the chrome it covers (ToolbarBuilderHeader coverChrome): the header
   // mark's overlay and the dock edges re-raise themselves on layout passes, so they stand down.
   void ConsoleHost::coverChrome(bool on) {
-    w.showCovered = on;
-    if (w.tools.logoFx) asLogoFx(w.tools.logoFx)->standDown(on);
-    w.parts.dockChrome.positionPanelGrip();
-    w.parts.dockChrome.positionChatEdge();
+    hooks.coverChrome(on);
   }
 
   void ConsoleHost::rebuildWindowForSkin() {
@@ -126,7 +121,7 @@ namespace stencil::gui {
 
   void ConsoleHost::onThemeApplied() {
     // A popover holds the window in its loop: it rebuilds once handed back (openConsolePopover).
-    if (window && window->isWindow() && window->builtForWebcore() != support::isWebcore()) rebuildWindowForSkin();
+    if (window && window->isWindow() && window->builtForWebcore() != support::skinLook().consoleLook().framed) rebuildWindowForSkin();
     else if (window) window->repaintAll();
     if (stage && stage->isOpen()) stage->onThemeChanged();
   }

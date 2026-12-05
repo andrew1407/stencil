@@ -1,6 +1,6 @@
 // The pairing's numbers read from common/config/pair.json, and the words and addresses judged by
 // its patterns (contracts/pair/pair-contract.md §4, §7, §8). Browser twin: the PAIR imports of
-// browser/js/net/pair/, deviceName.js cleanName, urlRules.js isPairAddress and rtc/stun.js.
+// browser/js/net/pair/, deviceName.js cleanName, core/connection/urlRules.js isPairAddress and rtc/stun.js.
 #include "PairConfig.hpp"
 
 #include <QFile>

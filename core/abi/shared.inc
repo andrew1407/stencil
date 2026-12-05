@@ -152,7 +152,7 @@ int STENCIL_ABI(mergeLinesKeep, mergeLinesKeep)(const double* sNums, int sNumsLe
 int STENCIL_ABI(logoBanner, logoBanner)(const char* mark, int compact, int boxed, char* out,
                                         int cap) {
   LogoMark m;
-  if (!mark || mark[1] != '\0') return 0;
+  if (!mark || mark[0] == '\0' || mark[1] != '\0') return 0;
   if (mark[0] == 'S') m = LogoMark::S;
   else if (mark[0] == 'P') m = LogoMark::P;
   else if (mark[0] == 'M') m = LogoMark::M;

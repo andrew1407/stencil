@@ -10,10 +10,18 @@ pub const FIXTURE: &str = concat!(
 
 pub fn cli_present() -> bool {
     if locate::find_cli().is_err() {
-        eprintln!("skipping e2e: stencil CLI not found (build it in cli/ or set STENCIL_CLI)");
+        skip_cli("e2e");
         return false;
     }
     true
+}
+
+/// Notes a skip for want of the CLI; under `STENCIL_REQUIRE_LIVE` (CI provides the CLI) a skip is a failure.
+pub fn skip_cli(what: &str) {
+    if std::env::var_os("STENCIL_REQUIRE_LIVE").is_some() {
+        panic!("STENCIL_REQUIRE_LIVE is set but the stencil CLI was not found ({what})");
+    }
+    eprintln!("skipping {what}: stencil CLI not found (build it in cli/ or set STENCIL_CLI)");
 }
 
 pub fn edit_params(value: serde_json::Value) -> EditParams {

@@ -109,7 +109,7 @@ async fn deliver_browser(result: &EditResult, config: &Config) -> DeliveryNote {
     if result.width.is_none() {
         return DeliveryNote::fail("browser", PROJECT_NOT_IMAGE.into());
     }
-    let cap = if config.auto_open { OPEN_MAX } else { ECHO_MAX };
+    let cap = if config.auto_open { *OPEN_MAX } else { ECHO_MAX };
     let url = match build_launch_url(&result.path, &config.browser_url, cap).await {
         Ok(url) => url,
         Err(e) => return DeliveryNote::fail("browser", e),

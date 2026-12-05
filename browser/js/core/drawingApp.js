@@ -67,10 +67,12 @@ export class DrawingApp extends EditingBase {
 
   #view;
 
-// `view`: the shell's nodes and html state, the viewport sync and the pointer controllers (ui/app/viewPorts.js).
-  constructor(view) {
+// `view`: the shell's nodes and html state, the viewport sync and the pointer controllers (ui/app/viewPorts.js);
+// `net`: the guarded fetch and the reads its flows make (net/ports.js).
+  constructor(view, net) {
     super();
     this.#view = view;
+    this.net = net;
     Object.assign(this, view.shellNodes());
     this.ctx = this.canvas.getContext('2d');
 

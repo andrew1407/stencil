@@ -160,8 +160,10 @@ test "a script with an error plans nothing at all, and says why" {
     try testing.expect(parsed.value.object.get("diagnostics").?.array.items.len > 0);
 }
 
-test "the plan's action cap is the registry's own MAX_ACTIONS" {
+test "the plan's caps are the registry's own MAX_ACTIONS, MAX_LAYOUT_LINES and MAX_UNDO_STEPS" {
     try testing.expectEqual(@as(f64, @floatFromInt(plan.MAX_ACTIONS)), opSchema.get().limitNamed("MAX_ACTIONS"));
+    try testing.expectEqual(@as(f64, @floatFromInt(plan.MAX_LINES)), opSchema.get().limitNamed("MAX_LAYOUT_LINES"));
+    try testing.expectEqual(@as(f64, @floatFromInt(plan.MAX_STEPS)), opSchema.get().limitNamed("MAX_UNDO_STEPS"));
 }
 
 test "a glob over two sizes plans each input against its own, and keeps the first-input fields" {

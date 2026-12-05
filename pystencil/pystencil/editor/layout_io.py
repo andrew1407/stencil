@@ -4,7 +4,6 @@ project to browser-compatible layout JSON, and coercing whatever the caller pass
 
 from __future__ import annotations
 
-import json
 import os
 
 from .._ffi.pagefit import DEFAULT_PAGE_ANCHOR, DEFAULT_PAGE_FIT, anchor_name, fit_name

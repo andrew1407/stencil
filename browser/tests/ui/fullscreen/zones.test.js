@@ -28,7 +28,7 @@ const setup = (t, side, { unpinned = false } = {}) => {
   };
   const panels = createFsPanels({
     fsControlsPanel: doc.getElementById('fs-controls-panel'), fsPointsPanel: doc.getElementById('fs-points-panel'),
-    showPoints: () => {}, dust,
+    dust,
   });
   wireFsZones({ el: (id) => doc.getElementById(id), panels, chat, dust });
   const el = (id) => doc.getElementById(id);

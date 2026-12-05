@@ -20,44 +20,44 @@ namespace stencil::gui {
 
   void CanvasContextMenu::buildDrawNowActions() {
     // contextMenu.js ctx-draw-line/ctx-draw-rect: two fixed actions, each with its own outline glyph (browser parity).
-    w.ctxMenu.drawLineNow = new QAction("Draw Line", &w);
-    QObject::connect(w.ctxMenu.drawLineNow, &QAction::triggered, &w, [this] {
-      if (!w.canvas->hasImage()) {
-        w.notify->error("Load an image first");
+    hooks.ctxMenu->drawLineNow = new QAction("Draw Line", &w);
+    QObject::connect(hooks.ctxMenu->drawLineNow, &QAction::triggered, &w, [this] {
+      if (!hooks.canvas()->hasImage()) {
+        hooks.notify()->error("Load an image first");
         return;
       }
-      w.canvas->setDrawMode(CanvasWidget::DrawMode::LINE);
-      w.canvas->startDrawingMode();  // continues the selected line if one is set
-      w.notify->info("Drag to draw a line");
+      hooks.canvas()->setDrawMode(CanvasWidget::DrawMode::LINE);
+      hooks.canvas()->startDrawingMode();  // continues the selected line if one is set
+      hooks.notify()->info("Drag to draw a line");
     });
 
-    w.ctxMenu.drawRectNow = new QAction("Draw Rectangle", &w);
-    QObject::connect(w.ctxMenu.drawRectNow, &QAction::triggered, &w, [this] {
-      if (!w.canvas->hasImage()) {
-        w.notify->error("Load an image first");
+    hooks.ctxMenu->drawRectNow = new QAction("Draw Rectangle", &w);
+    QObject::connect(hooks.ctxMenu->drawRectNow, &QAction::triggered, &w, [this] {
+      if (!hooks.canvas()->hasImage()) {
+        hooks.notify()->error("Load an image first");
         return;
       }
-      w.canvas->setDrawMode(CanvasWidget::DrawMode::RECT);
-      w.canvas->startDrawingMode();  // continues the selected line if one is set
-      w.notify->info("Drag to draw a rectangle");
+      hooks.canvas()->setDrawMode(CanvasWidget::DrawMode::RECT);
+      hooks.canvas()->startDrawingMode();  // continues the selected line if one is set
+      hooks.notify()->info("Drag to draw a rectangle");
     });
   }
 
   void CanvasContextMenu::buildContextTooltipActions() {
     // contextMenu.js:96-107, 546-557. Real QCheckBoxes in QWidgetActions so a click flips them WITHOUT dismissing the menu.
     // The enable toggle mirrors the View-menu acts.tooltip.
-    addContextCheckRow("Show Tooltips", w.settings.tooltipEnabled, w.ctxMenu.tooltipEnableCheck, w.ctxMenu.tooltipEnable);
-    QObject::connect(w.ctxMenu.tooltipEnableCheck, &QCheckBox::toggled, &w, [this](bool on) {
-      w.settings.tooltipEnabled = on;
+    addContextCheckRow("Show Tooltips", hooks.settings->tooltipEnabled, hooks.ctxMenu->tooltipEnableCheck, hooks.ctxMenu->tooltipEnable);
+    QObject::connect(hooks.ctxMenu->tooltipEnableCheck, &QCheckBox::toggled, &w, [this](bool on) {
+      hooks.settings->tooltipEnabled = on;
       {
-        QSignalBlocker b(w.acts.tooltip);
-        w.acts.tooltip->setChecked(on);  // keep the View-menu item in lock-step
+        QSignalBlocker b(hooks.acts->tooltip);
+        hooks.acts->tooltip->setChecked(on);  // keep the View-menu item in lock-step
       }
-      w.persistSettings();
+      hooks.persistSettings();
       if (!on)
-        w.overlays.tooltip->hide();
+        hooks.overlays->tooltip->hide();
       else if (!QApplication::activePopupWidget())
-        w.parts.view.onHovered(w.parts.view.lastHoverX, w.parts.view.lastHoverY);  // re-show at the current hover (not while the menu's up)
+        hooks.view->onHovered(hooks.view->lastHoverX, hooks.view->lastHoverY);  // re-show at the current hover (not while the menu's up)
     });
     // Binding `backing` to the settings field keeps the toggles in sync with the source of truth.
     auto mkRowToggle = [this](const QString& text, bool& backing,
@@ -65,20 +65,20 @@ namespace stencil::gui {
       addContextCheckRow(text, backing, box, act);
       QObject::connect(box, &QCheckBox::toggled, &w, [this, &backing](bool on) {
         backing = on;
-        w.persistSettings();
+        hooks.persistSettings();
         // Showing the tooltip window while the menu is up would steal the popup's grab and dismiss it.
-        if (!QApplication::activePopupWidget()) w.parts.view.onHovered(w.parts.view.lastHoverX, w.parts.view.lastHoverY);
+        if (!QApplication::activePopupWidget()) hooks.view->onHovered(hooks.view->lastHoverX, hooks.view->lastHoverY);
       });
     };
-    mkRowToggle("Page (cm)", w.settings.tooltipShowPage, w.ctxMenu.ttPageCheck, w.ctxMenu.ttPage);
-    mkRowToggle("Screen (px)", w.settings.tooltipShowScreen, w.ctxMenu.ttScreenCheck, w.ctxMenu.ttScreen);
-    mkRowToggle("To Edge (cm)", w.settings.tooltipShowCoords, w.ctxMenu.ttCoordsCheck, w.ctxMenu.ttCoords);
+    mkRowToggle("Page (cm)", hooks.settings->tooltipShowPage, hooks.ctxMenu->ttPageCheck, hooks.ctxMenu->ttPage);
+    mkRowToggle("Screen (px)", hooks.settings->tooltipShowScreen, hooks.ctxMenu->ttScreenCheck, hooks.ctxMenu->ttScreen);
+    mkRowToggle("To Edge (cm)", hooks.settings->tooltipShowCoords, hooks.ctxMenu->ttCoordsCheck, hooks.ctxMenu->ttCoords);
 
     // contextMenu.js:84-100. Twins of the toolbar formula widgets — edits here drive those, so the validate/apply/persist pipeline runs unchanged.
-    addContextCheckRow("Allow Formulas", w.settings.allowFormulas, w.ctxMenu.allowFormulas, w.ctxMenu.allowFormulasAct);
-    QObject::connect(w.ctxMenu.allowFormulas, &QCheckBox::toggled, &w, [this](bool on) {
-      w.tools.allowFormulas->setChecked(on);   // the canonical toolbar handler does settings/persist/apply
-      revealMenuRows({w.ctxMenu.formulaXAct, w.ctxMenu.formulaYAct}, on);
+    addContextCheckRow("Allow Formulas", hooks.settings->allowFormulas, hooks.ctxMenu->allowFormulas, hooks.ctxMenu->allowFormulasAct);
+    QObject::connect(hooks.ctxMenu->allowFormulas, &QCheckBox::toggled, &w, [this](bool on) {
+      hooks.tools->allowFormulas->setChecked(on);   // the canonical toolbar handler does settings/persist/apply
+      revealMenuRows({hooks.ctxMenu->formulaXAct, hooks.ctxMenu->formulaYAct}, on);
     });
     auto mkFormulaRow = [this](const QString& label, const QString& placeholder,
                                              QLineEdit*& edit, QWidgetAction*& act) {
@@ -91,14 +91,14 @@ namespace stencil::gui {
       lay->addStretch(1);
       lay->addWidget(edit);
     };
-    mkFormulaRow("x(x)=", "e.g. x + 9", w.ctxMenu.formulaX, w.ctxMenu.formulaXAct);
-    mkFormulaRow("y(y)=", "e.g. (y-7)*4", w.ctxMenu.formulaY, w.ctxMenu.formulaYAct);
+    mkFormulaRow("x(x)=", "e.g. x + 9", hooks.ctxMenu->formulaX, hooks.ctxMenu->formulaXAct);
+    mkFormulaRow("y(y)=", "e.g. (y-7)*4", hooks.ctxMenu->formulaY, hooks.ctxMenu->formulaYAct);
     // Mirror into the canonical toolbar inputs (guarded against a feedback loop).
-    QObject::connect(w.ctxMenu.formulaX, &QLineEdit::textChanged, &w, [this](const QString& t) {
-      if (w.tools.formulaX->text() != t) w.tools.formulaX->setText(t);
+    QObject::connect(hooks.ctxMenu->formulaX, &QLineEdit::textChanged, &w, [this](const QString& t) {
+      if (hooks.tools->formulaX->text() != t) hooks.tools->formulaX->setText(t);
     });
-    QObject::connect(w.ctxMenu.formulaY, &QLineEdit::textChanged, &w, [this](const QString& t) {
-      if (w.tools.formulaY->text() != t) w.tools.formulaY->setText(t);
+    QObject::connect(hooks.ctxMenu->formulaY, &QLineEdit::textChanged, &w, [this](const QString& t) {
+      if (hooks.tools->formulaY->text() != t) hooks.tools->formulaY->setText(t);
     });
   }
 
@@ -109,22 +109,22 @@ namespace stencil::gui {
     auto mkUnit = [this, unitGroup](const QString& text, const QString& code) {
       auto* a = new QAction(text, &w);
       a->setCheckable(true);
-      a->setChecked(w.settings.units == code);
+      a->setChecked(hooks.settings->units == code);
       unitGroup->addAction(a);
       QObject::connect(a, &QAction::toggled, &w, [this, code](bool on) {
-        if (on) w.parts.view.applyUnits(code);
+        if (on) hooks.view->applyUnits(code);
       });
       return a;
     };
-    w.units.unitCm = mkUnit("Centimeters (cm)", "cm");
-    w.units.unitMm = mkUnit("Millimeters (mm)", "mm");
-    w.units.unitIn = mkUnit("Inches (in)", "in");
+    hooks.units->unitCm = mkUnit("Centimeters (cm)", "cm");
+    hooks.units->unitMm = mkUnit("Millimeters (mm)", "mm");
+    hooks.units->unitIn = mkUnit("Inches (in)", "in");
   }
 
   // Mirrors browser/js/ui/contextMenu/contextMenu.js grouping, reusing the shared QActions.
   void CanvasContextMenu::showContextMenuFromKeyboard() {
-    if (!w.scroll) return;
-    const QWidget* vp = w.scroll->viewport();
+    if (!hooks.scroll()) return;
+    const QWidget* vp = hooks.scroll()->viewport();
     const QRect vpGlobal(vp->mapToGlobal(QPoint(0, 0)), vp->size());
     const QPoint cursor = QCursor::pos();
     showContextMenu(vpGlobal.contains(cursor) ? cursor : vpGlobal.center());
@@ -132,53 +132,53 @@ namespace stencil::gui {
 
   // Live-sync the submenu state before exec — contextMenu.js:239-297 syncState().
   void CanvasContextMenu::syncContextActions() {
-    const bool hasImg = w.canvas->hasImage();
-    const bool hasLines = !w.canvas->allLines().empty();
-    w.parts.view.syncFullscreenTip();
+    const bool hasImg = hooks.canvas()->hasImage();
+    const bool hasLines = !hooks.canvas()->allLines().empty();
+    hooks.fullscreen->syncFullscreenTip();
 
     // contextMenu.js:254-264
-    w.parts.exportMenus.syncExportActions();
-    w.acts.pasteImage->setEnabled(true);  // dispatch notifies "Load an image first"
-    w.acts.copyLayout->setEnabled(hasLines);
-    w.acts.downloadJson->setEnabled(hasLines);
-    w.acts.pasteLayout->setEnabled(hasImg);
-    w.acts.uploadJson->setEnabled(hasImg);
-    w.acts.saveProjectFile->setEnabled(hasImg);
+    hooks.exportMenus->syncExportActions();
+    hooks.acts->pasteImage->setEnabled(true);  // dispatch notifies "Load an image first"
+    hooks.acts->copyLayout->setEnabled(hasLines);
+    hooks.acts->downloadJson->setEnabled(hasLines);
+    hooks.acts->pasteLayout->setEnabled(hasImg);
+    hooks.acts->uploadJson->setEnabled(hasImg);
+    hooks.acts->saveProjectFile->setEnabled(hasImg);
 
     // contextMenu.js:274-276; blocked so seeding doesn't re-fire handlers.
     {
-      QSignalBlocker bm(w.ctxMenu.pointSpin), bt(w.ctxMenu.thickSpin);
-      w.ctxMenu.pointSpin->setValue(w.settings.defaultPointSize);
-      w.ctxMenu.thickSpin->setValue(w.settings.defaultThickness);
+      QSignalBlocker bm(hooks.ctxMenu->pointSpin), bt(hooks.ctxMenu->thickSpin);
+      hooks.ctxMenu->pointSpin->setValue(hooks.settings->defaultPointSize);
+      hooks.ctxMenu->thickSpin->setValue(hooks.settings->defaultThickness);
     }
-    for (QAction* a : w.ctxMenu.lineStyleGroup->actions())
-      a->setChecked(a->data().toString() == w.settings.defaultStyle);
+    for (QAction* a : hooks.ctxMenu->lineStyleGroup->actions())
+      a->setChecked(a->data().toString() == hooks.settings->defaultStyle);
 
     // contextMenu.js:278-282
-    for (QAbstractButton* b : w.ctxMenu.filterButtons->buttons()) {
+    for (QAbstractButton* b : hooks.ctxMenu->filterButtons->buttons()) {
       QSignalBlocker bl(b);   // seeding the check state must not re-fire applyImageFilter
-      b->setChecked(b->property("filterValue").toString() == w.settings.imageFilter);
+      b->setChecked(b->property("filterValue").toString() == hooks.settings->imageFilter);
     }
-    w.ctxMenu.tintColorAction->setVisible(w.settings.imageFilter == "custom");
+    hooks.ctxMenu->tintColorAction->setVisible(hooks.settings->imageFilter == "custom");
 
     // contextMenu.js:289-293; blocked so seeding doesn't re-fire the toggle handlers.
     {
-      QSignalBlocker be(w.ctxMenu.tooltipEnableCheck), bp(w.ctxMenu.ttPageCheck), bs(w.ctxMenu.ttScreenCheck), bc(w.ctxMenu.ttCoordsCheck);
-      w.ctxMenu.tooltipEnableCheck->setChecked(w.settings.tooltipEnabled);
-      w.ctxMenu.ttPageCheck->setChecked(w.settings.tooltipShowPage);
-      w.ctxMenu.ttScreenCheck->setChecked(w.settings.tooltipShowScreen);
-      w.ctxMenu.ttCoordsCheck->setChecked(w.settings.tooltipShowCoords);
+      QSignalBlocker be(hooks.ctxMenu->tooltipEnableCheck), bp(hooks.ctxMenu->ttPageCheck), bs(hooks.ctxMenu->ttScreenCheck), bc(hooks.ctxMenu->ttCoordsCheck);
+      hooks.ctxMenu->tooltipEnableCheck->setChecked(hooks.settings->tooltipEnabled);
+      hooks.ctxMenu->ttPageCheck->setChecked(hooks.settings->tooltipShowPage);
+      hooks.ctxMenu->ttScreenCheck->setChecked(hooks.settings->tooltipShowScreen);
+      hooks.ctxMenu->ttCoordsCheck->setChecked(hooks.settings->tooltipShowCoords);
     }
 
     // contextMenu.js:294-297; blocked so seeding doesn't re-apply.
     {
-      QSignalBlocker ba(w.ctxMenu.allowFormulas), bx(w.ctxMenu.formulaX), by(w.ctxMenu.formulaY);
-      w.ctxMenu.allowFormulas->setChecked(w.settings.allowFormulas);
-      w.ctxMenu.formulaX->setText(w.settings.formulaX);
-      w.ctxMenu.formulaY->setText(w.settings.formulaY);
+      QSignalBlocker ba(hooks.ctxMenu->allowFormulas), bx(hooks.ctxMenu->formulaX), by(hooks.ctxMenu->formulaY);
+      hooks.ctxMenu->allowFormulas->setChecked(hooks.settings->allowFormulas);
+      hooks.ctxMenu->formulaX->setText(hooks.settings->formulaX);
+      hooks.ctxMenu->formulaY->setText(hooks.settings->formulaY);
     }
-    w.ctxMenu.formulaXAct->setVisible(w.settings.allowFormulas);
-    w.ctxMenu.formulaYAct->setVisible(w.settings.allowFormulas);
+    hooks.ctxMenu->formulaXAct->setVisible(hooks.settings->allowFormulas);
+    hooks.ctxMenu->formulaYAct->setVisible(hooks.settings->allowFormulas);
   }
 
 }  // namespace stencil::gui

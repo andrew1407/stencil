@@ -4,13 +4,15 @@
 //! it; a launched app is left to run.
 const std = @import("std");
 const builtin = @import("builtin");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 
 /// ms an ffmpeg frame grab or ffprobe read may run: a remote clip is already a local file by
 /// then, so this bounds decoding alone.
 pub const media_timeout_ms: u32 = 60_000;
 /// ms a clipboard helper (osascript, pbcopy, wl-paste, xclip, powershell) may run.
 pub const helper_timeout_ms: u32 = 10_000;
+/// Bytes of a child's stderr kept: what an error line quotes is far less, and past it the run fails.
+pub const stderr_cap: usize = 1 << 20;
 
 const llm_prefix = "STENCIL_LLM_";
 const server_token_keys = [_][]const u8{ "STENCIL_SERVER_TOKEN", "STENCIL_SERVER_TOKENS" };
@@ -30,17 +32,21 @@ pub fn parentVar(key: []const u8) ?[]const u8 {
 
 pub const RunError = std.process.RunError || std.mem.Allocator.Error || error{TimedOut};
 
-/// `std.process.run`, with the credentials taken out of the child's environment and the child
-/// killed once `timeout_ms` (0 = none) has passed; `TimedOut` has already said so.
+/// `std.process.run`, with the credentials taken out of the child's environment, its stdout held
+/// to `stdout_cap` bytes and its stderr to `stderr_cap`, and the child killed once `timeout_ms`
+/// (0 = none) has passed; `TimedOut` has already said so.
 pub fn run(
     gpa: std.mem.Allocator,
     io: std.Io,
     options: std.process.RunOptions,
     timeout_ms: u32,
+    stdout_cap: usize,
 ) RunError!std.process.RunResult {
     var env = try scrubbedEnv(gpa);
     defer if (env) |*m| m.deinit();
     var opts = options;
+    opts.stdout_limit = .limited(stdout_cap);
+    opts.stderr_limit = .limited(stderr_cap);
     if (env) |*m| opts.environ_map = m;
     if (timeout_ms != 0) {
         const budget: std.Io.Clock.Duration = .{ .raw = .fromMilliseconds(timeout_ms), .clock = .awake };
@@ -165,13 +171,29 @@ test "a child past its deadline is killed and reported, not waited on" {
     defer report.uninstall();
 
     const start = std.Io.Clock.awake.now(io);
-    try testing.expectError(error.TimedOut, run(a, io, .{ .argv = &.{ "/bin/sleep", "30" } }, 100));
+    try testing.expectError(error.TimedOut, run(a, io, .{ .argv = &.{ "/bin/sleep", "30" } }, 100, 0));
     const took = start.durationTo(std.Io.Clock.awake.now(io)).toMilliseconds();
     try testing.expect(took < 10_000);
     try testing.expectEqualStrings("sleep did not finish within 1s — stopped\n", Sink.line[0..Sink.len]);
 
-    const ok = try run(a, io, .{ .argv = &.{ "/bin/sleep", "0" } }, 5_000);
+    const ok = try run(a, io, .{ .argv = &.{ "/bin/sleep", "0" } }, 5_000, 0);
     defer a.free(ok.stdout);
     defer a.free(ok.stderr);
     try testing.expectEqual(std.process.Child.Term{ .exited = 0 }, ok.term);
+}
+
+test "a child's output past its cap ends the run instead of growing without bound" {
+    if (builtin.os.tag == .windows) return error.SkipZigTest;
+    const a = testing.allocator;
+    var threaded = std.Io.Threaded.init(a, .{});
+    defer threaded.deinit();
+    const io = threaded.io();
+    const loud = [_][]const u8{ "/bin/sh", "-c", "head -c 4096 /dev/zero" };
+    try testing.expectError(error.StreamTooLong, run(a, io, .{ .argv = &loud }, 5_000, 1024));
+    const fits = try run(a, io, .{ .argv = &loud }, 5_000, 8192);
+    defer a.free(fits.stdout);
+    defer a.free(fits.stderr);
+    try testing.expectEqual(@as(usize, 4096), fits.stdout.len);
+    const noisy = [_][]const u8{ "/bin/sh", "-c", "head -c 2000000 /dev/zero >&2" };
+    try testing.expectError(error.StreamTooLong, run(a, io, .{ .argv = &noisy }, 5_000, 0));
 }

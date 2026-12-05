@@ -231,7 +231,7 @@ answers `429 {"code":"rateLimited"}` — `LLM_MODEL`
 `https://api.anthropic.com`, Ollama `http://localhost:11434`, OpenAI-compatible
 `http://localhost:1234/v1`), `LLM_MAX_TOKENS` (default 32768), `LLM_TIMEOUT_SECONDS`
 (default 120). Token issuance is never silently open next to a usable upstream: an unset
-`ADMIN_TOKEN` gets a random per-boot token (printed once at startup), it is not ignored.
+`ADMIN_TOKEN` gets a random per-boot token (written owner-only to `FILESTORE_ROOT/.admin-token`), it is not ignored.
 The server calls
 `POST {LLM_BASE_URL}/v1/messages` with headers `x-api-key`,
 `anthropic-version: 2023-06-01` (the `providers.json` → `anthropicUpstream` constants);

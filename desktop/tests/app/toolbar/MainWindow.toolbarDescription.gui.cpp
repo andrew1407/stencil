@@ -48,7 +48,7 @@ class MainWindowGuiTest : public QObject {
     QCOMPARE(win.acts.description->shortcut(), QKeySequence(win.keys.value("openDescription", "Alt+Shift+D")));
     QCOMPARE(win.acts.keywords->shortcut(), QKeySequence(win.keys.value("openKeywords", "Alt+Shift+K")));
     // …and the popover gestures reach all three.
-    for (QAction* a : want) QVERIFY(win.pop.dialogActions.contains(a));
+    for (QAction* a : want) QVERIFY(win.parts.popover.state.dialogActions.contains(a));
 
     // No project: all three dead, each with its reason on the tooltip.
     const auto reasonShown = [](QAction* a) {
@@ -145,5 +145,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.toolbarDescription.gui.moc"

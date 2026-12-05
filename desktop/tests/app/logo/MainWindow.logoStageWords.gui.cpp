@@ -1,7 +1,7 @@
 // MainWindow GUI e2e — The logo stage's typed words: a show's name typed into the bare window
 // opens it, under the layout the keys are labelled in or any other. Shared ground is in
 // MainWindow.gui.hpp.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 #include "LogoStage.hpp"
 #include "typedLetter.hpp"
 
@@ -17,7 +17,6 @@ class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
  private:
-  static LogoStage* stageOf(MainWindow& win) { return win.findChild<LogoStage*>("logoStage"); }
   static void typeAt(MainWindow& win, const QString& word) {
     QTest::keyClicks(QApplication::focusWidget() ? QApplication::focusWidget() : &win, word);
   }
@@ -97,12 +96,12 @@ class MainWindowGuiTest : public QObject {
     stage->dismiss();
     QTest::qWait(500);
 
-    win.parts.view.toggleFullscreen();
-    QVERIFY(win.fs.active);
+    win.parts.fullscreen.toggleFullscreen();
+    QVERIFY(win.parts.fullscreen.state.active);
     QVERIFY2(!stage->activateByName("firework"), "a bare activation is still refused");
     typeAt(win, QStringLiteral("firework"));
     QTRY_VERIFY2(stage->isOpen(), "the word leaves fullscreen and opens its show");
-    QVERIFY(!win.fs.active);
+    QVERIFY(!win.parts.fullscreen.state.active);
     stage->dismiss();
   }
 
@@ -153,5 +152,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.logoStageWords.gui.moc"

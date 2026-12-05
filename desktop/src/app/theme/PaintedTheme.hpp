@@ -14,6 +14,7 @@ namespace stencil::gui {
     bool done = false;
     bool dark = false;
     QString accent;
+    QString passKey;   // dark, accent, skin, menu bar and theme mode of the last palette pass
     // The wipe in flight; a second toggle is ignored. QPointer — it deleteLater()s itself.
     QPointer<QWidget> wipe;
     bool swapping() const { return !wipe.isNull(); }

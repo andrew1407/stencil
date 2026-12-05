@@ -35,19 +35,19 @@ namespace stencil::gui {
     const QString id = rec.value("id").toString();
     if (rec.value("version").toInt() == show.sceneVersion && !id.isEmpty() && openSkinProject(show.projectName(), id)) return;
     skinScene(show);
-    if (!w.projectHost.activeProjectId.isEmpty()) writeRecord(QString(show.name), w.projectHost.activeProjectId, show.sceneVersion);
+    if (!hooks.projectHost->activeProjectId.isEmpty()) writeRecord(QString(show.name), hooks.projectHost->activeProjectId, show.sceneVersion);
   }
 
   // The local project the skin named before (or, with `id`, that one project), reopened; false without one.
   bool ThemePainter::openSkinProject(const QString& name, const QString& onlyId) {
     const QString want = name.trimmed().toLower();
-    for (const Project& p : w.projectHost.projectList) {
+    for (const Project& p : hooks.projectHost->projectList) {
       const QString id = QString::fromStdString(p.meta.id);
       if ((onlyId.isEmpty() ? QString::fromStdString(p.meta.name).trimmed().toLower() != want : id != onlyId) ||
-          w.projectHost.projectOpenInOtherWindow(id))
+          hooks.projectHost->projectOpenInOtherWindow(id))
         continue;
-      if (w.projectHost.incognito) w.acts.incognito->setChecked(false);
-      if (w.projectHost.loadProjectIntoCanvas(id)) return true;
+      if (hooks.projectHost->incognito) hooks.acts->incognito->setChecked(false);
+      if (hooks.projectHost->loadProjectIntoCanvas(id)) return true;
     }
     return false;
   }
@@ -55,18 +55,18 @@ namespace stencil::gui {
   // Mirrors createBlankImage: a synthetic picture with no provenance, the word as one step on the user's
   // own history, and a local project under the skin's name; a guest's editor leaves its host's project first.
   void ThemePainter::skinScene(const SkinShow& show) {
-    w.parts.sourceOpener.leavePairedProject();   // a demo scene never becomes a shared project's picture
-    if (w.projectHost.incognito) w.acts.incognito->setChecked(false);
-    if (w.settings.imageFilter != QLatin1String("none")) w.applyImageFilter("none", /*asUndoStep=*/false);
-    w.projectHost.activeProjectId.clear();
-    w.canvas->loadFromImage(show.paint());
-    w.projectHost.docSource.setBytes({}, {});
-    w.projectHost.docSource.currentSource.clear();
-    w.projectHost.docSource.currentResource.clear();
-    w.projectHost.docSource.blankColor.clear();
-    w.canvas->setBlankPage(false);
-    const QSize picture = w.canvas->getImage().size();
-    core::Lines lines = w.canvas->getLines();
+    hooks.sourceOpener->leavePairedProject();   // a demo scene never becomes a shared project's picture
+    if (hooks.projectHost->incognito) hooks.acts->incognito->setChecked(false);
+    if (hooks.settings->imageFilter != QLatin1String("none")) hooks.applyImageFilter("none", /*asUndoStep=*/false);
+    hooks.projectHost->activeProjectId.clear();
+    hooks.canvas()->loadFromImage(show.paint());
+    hooks.projectHost->docSource.setBytes({}, {});
+    hooks.projectHost->docSource.currentSource.clear();
+    hooks.projectHost->docSource.currentResource.clear();
+    hooks.projectHost->docSource.blankColor.clear();
+    hooks.canvas()->setBlankPage(false);
+    const QSize picture = hooks.canvas()->getImage().size();
+    core::Lines lines = hooks.canvas()->getLines();
     for (const support::WordLine& wl : show.words(picture.width(), picture.height())) {
       core::Line line;
       line.locked = true;
@@ -77,9 +77,9 @@ namespace stencil::gui {
       lines.push_back(line);
     }
     ChatPlanTarget(w).commitLayoutLines(lines);
-    w.refreshActions();
-    w.fitToWindow();
-    w.projectHost.createLocalProject(show.projectName(), /*announce=*/false);
+    hooks.refreshActions();
+    hooks.fitToWindow();
+    hooks.projectHost->createLocalProject(show.projectName(), /*announce=*/false);
   }
 
 }  // namespace stencil::gui

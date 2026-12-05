@@ -65,7 +65,8 @@ namespace stencil::support {
   }
 
   QColor glyphInk(const QWidget* w) {
-    if (isVice() && w && w->isEnabled()) return viceTokensNow().pink;
+    const QColor skin = skinLook().ink(SkinLookStrategy::Ink::GLYPH, skinDark());
+    if (skin.isValid() && w && w->isEnabled()) return skin;
     return w ? w->palette().color(QPalette::Text) : QApplication::palette().color(QPalette::Text);
   }
 
@@ -96,7 +97,7 @@ namespace stencil::support {
     opt.decorationSize = QSize(glyphs.rowPx, glyphs.rowPx);
     const double dpr = p->device() ? p->device()->devicePixelRatio() : 1.0;
     // Always the row's TEXT colour: HighlightedText's white vanished on the light theme's accent wash.
-    opt.icon = glyphs.frame(mode, isVice() ? glyphInk(view) : opt.palette.color(QPalette::Text), ms, glyphs.rowPx, dpr);
+    opt.icon = glyphs.frame(mode, skinLook().ink(SkinLookStrategy::Ink::GLYPH, skinDark()).isValid() ? glyphInk(view) : opt.palette.color(QPalette::Text), ms, glyphs.rowPx, dpr);
     opt.features |= QStyleOptionViewItem::HasDecoration;
     const QWidget* w = opt.widget;
     QStyle* style = w ? w->style() : QApplication::style();

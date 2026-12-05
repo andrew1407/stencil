@@ -3,9 +3,6 @@
 // delegate to the panel's own scripting surface, so UI and scripting never diverge.
 import { loadLlmSettings, saveLlmSettings, PROVIDERS, withProvider, URL_KEYS, isHttpUrl } from '../../llm/settings.js';
 import { readSessionKey, setSessionKey, forgetSessionKey } from '../../llm/sessionKey.js';
-import {
-  chatSide, setChatSide, applyChatSide, CHAT_SIDE_SWAPPED,
-} from '../../ui/chat/layoutPrefs.js';
 import { publish, EVENTS } from '../../eventBus/appBus.js';
 import { str } from '../coerce.js';
 import { cliModeGate } from '../shell/gate.js';
@@ -15,7 +12,7 @@ const originOf = (url) => { try { return new URL(url).origin; } catch { return '
 // While a paired host's assistant answers here (contracts/pair §6c), its settings are not this editor's.
 const unlocked = () => { if (assistantLock()) throw new Error(`stencil: ${assistantLock()}`); return loadLlmSettings(); };
 
-export const createAssistantApi = ({ app, guard }) => {
+export const createAssistantApi = ({ app, guard, ui = {} }) => {
   let stencil;   // the frozen facade, handed over by setFacade after the guard
 
   // Validate + persist a partial LLM-settings update through the SAME store the
@@ -67,8 +64,8 @@ export const createAssistantApi = ({ app, guard }) => {
   // transcripts share the one preference, so restamp whichever is mounted.
   const applyChatSideEverywhere = (side) => {
     if (typeof document === 'undefined') return;
-    applyChatSide(document.getElementById('chat-transcript'), side);
-    applyChatSide(document.getElementById('ctx-assist-transcript'), side);
+    ui.applyChatSide(document.getElementById('chat-transcript'), side);
+    ui.applyChatSide(document.getElementById('ctx-assist-transcript'), side);
   };
 
   const api = {
@@ -122,9 +119,9 @@ export const createAssistantApi = ({ app, guard }) => {
         get isSending() { return !!app.chat && app.chat.isSending; },
         // Which side chat bubbles draw on. Scoped to THIS tab's session — never persisted
         // (layoutPrefs.js).
-        get swapSides() { return chatSide() === CHAT_SIDE_SWAPPED; },
+        get swapSides() { return ui.chatSide() === ui.CHAT_SIDE_SWAPPED; },
         set swapSides(v) {
-          setChatSide(v ? CHAT_SIDE_SWAPPED : 'normal');
+          ui.setChatSide(v ? ui.CHAT_SIDE_SWAPPED : 'normal');
           applyChatSideEverywhere();
         },
         // Dictation into the panel's composer — the mic face (the "…" item, a

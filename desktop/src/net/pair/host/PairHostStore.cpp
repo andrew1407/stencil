@@ -200,7 +200,7 @@ namespace stencil::net::pair {
     bump(e);
     if (backing.fileWritten) backing.fileWritten(wireRecord(e.record), kind, bytes, ext);
     announce(QStringLiteral("updated"), e.record);
-    written = QJsonObject{{"path", QStringLiteral("%1/%2.%3").arg(id, kind, ext)}, {"w", w}, {"h", h}};
+    written = QJsonObject{{"path", QStringLiteral("projects/%1/%2.%3").arg(id, kind, ext)}, {"w", w}, {"h", h}};
     if (!hash.isEmpty()) written.insert("originalHash", hash);
     return QString();
   }

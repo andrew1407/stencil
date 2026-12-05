@@ -9,9 +9,6 @@ import { swapAquaLogo, aquaFavicon } from './logo.js';
 import { setAquaIcons } from './icons.js';
 import { paintAquaImage } from './image.js';
 
-// The preset the word sets, as webcore's sets Gray: the user may pick another while it is on (config/aqua.json `look`).
-export const AQUA_ACCENT = AQUA.look.accent;
-
 const GEL_NAMES = Object.freeze(Object.keys(gelTokens(null)));
 const paintGel = (doc, { hex, dark }) => {
   const root = doc.documentElement;

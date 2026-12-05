@@ -9,11 +9,13 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#ifdef Q_OS_LINUX
 #include <QDateTime>
 #include <QProcess>
+#include <QTimer>
+#include <functional>
+#include <memory>
+#include <utility>
 #include "../process/childEnv.hpp"
-#endif
 
 // A pre-main caller (tipContent.cpp's static initializer) can run before the resource's
 // own global initializer, so force registration on first read.
@@ -23,51 +25,55 @@ namespace stencil::gui {
 
   void ensureThemeResources() { ensureAppResources(); }
 
-#ifdef Q_OS_LINUX
   namespace {
-    // Trimmed stdout, empty on failure — the X11/GNOME fallback.
-    QString readCommand(const QString& program, const QStringList& args) {
-      QProcess proc;
-      proc.setProcessEnvironment(support::scrubbedChildEnv());
-      proc.start(program, args);
-      if (!proc.waitForFinished(1000)) {
-        proc.kill();
-        return QString();
-      }
-      return QString::fromUtf8(proc.readAllStandardOutput()).trimmed();
+    // Trimmed stdout, empty on failure or past 1 s (the child is killed and reaped): the X11/GNOME fallback.
+    void readCommandAsync(const QString& program, const QStringList& args, std::function<void(QString)> done) {
+      auto* proc = new QProcess(qApp);
+      proc->setProcessEnvironment(support::scrubbedChildEnv());
+      auto once = std::make_shared<std::function<void(QString)>>(std::move(done));
+      const auto finish = [proc, once](const QString& out) {
+        if (*once) std::exchange(*once, {})(out);
+        proc->deleteLater();
+      };
+      QObject::connect(proc, &QProcess::finished, proc, [proc, finish](int, QProcess::ExitStatus st) {
+        finish(st == QProcess::NormalExit ? QString::fromUtf8(proc->readAllStandardOutput()).trimmed() : QString());
+      });
+      QObject::connect(proc, &QProcess::errorOccurred, proc, [finish](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart) finish(QString());
+      });
+      QTimer::singleShot(1000, proc, [proc] { proc->kill(); });   // finished() follows with a crash exit
+      proc->start(program, args);
     }
 
     // color-scheme from the portal, else gsettings: 1 dark, 0 light, -1 neither says.
-    int probeDesktop() {
+    void probeDesktopAsync(std::function<void(int)> done) {
       // "(<<uint32 1>>,)": 1 = prefer dark, 2 = prefer light, 0 = none.
-      const QString portal = readCommand(
-          "gdbus",
-          {"call", "--session", "--dest", "org.freedesktop.portal.Desktop",
-           "--object-path", "/org/freedesktop/portal/desktop", "--method",
-           "org.freedesktop.portal.Settings.Read", "org.freedesktop.appearance",
-           "color-scheme"});
-      if (portal.contains("uint32 1")) return 1;
-      if (portal.contains("uint32 2")) return 0;
-      const QString gnome = readCommand(
-          "gsettings", {"get", "org.gnome.desktop.interface", "color-scheme"});
-      if (gnome.contains("dark", Qt::CaseInsensitive)) return 1;
-      if (gnome.contains("light", Qt::CaseInsensitive) || gnome.contains("default", Qt::CaseInsensitive))
-        return 0;
-      return -1;
+      readCommandAsync("gdbus", {"call", "--session", "--dest", "org.freedesktop.portal.Desktop", "--object-path",
+                                 "/org/freedesktop/portal/desktop", "--method", "org.freedesktop.portal.Settings.Read",
+                                 "org.freedesktop.appearance", "color-scheme"},
+                       [done](const QString& portal) {
+        if (portal.contains("uint32 1")) return done(1);
+        if (portal.contains("uint32 2")) return done(0);
+        readCommandAsync("gsettings", {"get", "org.gnome.desktop.interface", "color-scheme"}, [done](const QString& gnome) {
+          if (gnome.contains("dark", Qt::CaseInsensitive)) return done(1);
+          const bool light = gnome.contains("light", Qt::CaseInsensitive) || gnome.contains("default", Qt::CaseInsensitive);
+          done(light ? 0 : -1);
+        });
+      });
     }
 
-    // ms: a theme apply asks many times; the two processes run once per window of this, or again
-    // once Qt reports the scheme changed.
+    // ms: asked again once this old, or once Qt reports the scheme changed. Off the GUI thread's
+    // clock: the answer lands later and a changed one re-themes through systemSchemeLearned.
     constexpr qint64 PROBE_TTL_MS = 30000;
     struct Probe {
       int answer = -1;
       qint64 at = 0;
       bool fresh = false;
+      bool running = false;
     };
 
-    int cachedProbe() {
+    [[maybe_unused]] int cachedProbe() {
       static Probe probe;
-#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
       static const bool hooked = [] {
         if (!qGuiApp) return false;
         QObject::connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, qGuiApp,
@@ -75,13 +81,34 @@ namespace stencil::gui {
         return true;
       }();
       (void)hooked;
-#endif
       const qint64 now = QDateTime::currentMSecsSinceEpoch();
-      if (!probe.fresh || now - probe.at > PROBE_TTL_MS) probe = {probeDesktop(), now, true};
+      if (qGuiApp && !probe.running && (!probe.fresh || now - probe.at > PROBE_TTL_MS)) {
+        probe.running = true;
+        probeDesktopAsync([now](int answer) {
+          const bool moved = answer != probe.answer;
+          probe = {answer, now, true, false};
+          if (moved) systemSchemeLearned().notify();
+        });
+      }
       return probe.answer;
     }
   }  // namespace
-#endif
+
+  void SchemeListeners::evict() {
+    all.erase(std::remove_if(all.begin(), all.end(), [](const auto& l) { return !l.first; }), all.end());
+  }
+  void SchemeListeners::listen(QObject* ctx, std::function<void()> fn) {
+    evict();
+    all.emplace_back(ctx, std::move(fn));
+  }
+  void SchemeListeners::notify() {
+    evict();
+    for (const auto& l : std::vector(all)) if (l.first) l.second();
+  }
+  SchemeListeners& systemSchemeLearned() {
+    static SchemeListeners listeners;
+    return listeners;
+  }
 
   // Browser matchMedia('(prefers-color-scheme: dark)'). QStyleHints::colorScheme() is
   // Unknown (or wrongly Light) on X11/GNOME, so the portal and gsettings are asked FIRST.

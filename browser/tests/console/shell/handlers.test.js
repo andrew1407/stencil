@@ -85,3 +85,24 @@ test('parseBlank: a format or a pixel pair, then a colour; never both, never jun
   assert.equal(parseBlank('white extra'), null);
   assert.deepEqual(parseBlank(''), { format: null, width: null, height: null, color: '#ffffff' });
 });
+
+test('apply <url> draws the fetched layout as an object, and a body that is not JSON throws', async () => {
+  const { app, h } = rig({ image: { width: 4, height: 2 } });
+  const layout = { imageWidth: 4, imageHeight: 2, lines: [{ points: [{ x: 1, y: 1 }] }] };
+  const real = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response(JSON.stringify(layout));
+    assert.equal(await h.apply('https://example.com/l.json'), 'layout drawn');
+    assert.deepEqual(lastCall(app, 'installLayout')[1], layout);
+    globalThis.fetch = async () => new Response('<html>');
+    await assert.rejects(() => h.apply('https://example.com/l.json'), /is not a layout/);
+  } finally { globalThis.fetch = real; }
+});
+
+test('apply refuses a binary layout and a layout it could not draw instead of printing "drawn"', async () => {
+  const { stencil } = rig({ image: { width: 4, height: 2 } });
+  assert.throws(() => stencil.applyLayout(new ArrayBuffer(8)), /object or its JSON text/);
+  const bare = rig();
+  bare.app.export.installLayout = () => false;
+  assert.throws(() => bare.stencil.applyLayout({ lines: [] }), /not drawn/);
+});

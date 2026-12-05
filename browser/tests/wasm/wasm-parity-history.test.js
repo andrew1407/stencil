@@ -216,3 +216,7 @@ wtest('history: handles are independent and destroy() releases one for good', ()
   a.destroy();                                   // idempotent
   assert.throws(() => a.historyStep, /destroyed/);
 });
+
+wtest('history: an out-of-range base step clamps the same way on both sides', () => {
+  drive([['reset', [line()], 3], ['undo'], ['redo'], ['reset', [line()], -5], ['undo'], ['redo'], ['push', [line()]]]);
+});

@@ -15,7 +15,7 @@ const llm = @import("llm.zig");
 const net = @import("net.zig");
 const logo = @import("app/logo.zig");
 const about = @import("app/about.zig");
-const report = @import("app/report.zig");
+const report = @import("report/report.zig");
 const messages = @import("app/messages.zig");
 const child = @import("safety/child.zig");
 const terminal = @import("console/screen/terminal.zig");
@@ -147,6 +147,7 @@ test {
     _ = @import("net.zig");
     _ = @import("llm.zig");
     _ = @import("scrape.zig");
+    _ = @import("imageHeader/sniff.zig");
     _ = @import("server/client.zig");
     _ = @import("pipeline.zig");
     _ = @import("project.zig");
@@ -167,10 +168,11 @@ test {
     _ = @import("net/shown.zig");
     _ = @import("net/jobCall.zig");
     _ = @import("media/imageRows.zig");
-    _ = @import("app/report.zig");
+    _ = @import("report/report.zig");
+    _ = @import("json/value.zig");
+    _ = @import("json/constants.zig");
     // The console's terminal (termios, pipes, signals) is POSIX-only: Windows ships no console.
     if (builtin.os.tag != .windows) {
-        _ = @import("line_edit/line_edit.zig");
         _ = @import("console.zig");
     }
 }

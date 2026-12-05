@@ -15,6 +15,16 @@
 
 using namespace stencil::gui;
 
+namespace {
+// A part as stored: a string, or a {"$repeat": {prefix, char, length}} recipe for one too long.
+QString part(const QJsonValue& v) {
+  if (!v.isObject()) return v.toString();
+  const QJsonObject r = v.toObject().value("$repeat").toObject();
+  const QString prefix = r.value("prefix").toString();
+  return prefix + r.value("char").toString().repeated(r.value("length").toInt() - int(prefix.size()));
+}
+}  // namespace
+
 int main(int argc, char** argv) {
   QCoreApplication app(argc, argv);
 
@@ -25,7 +35,7 @@ int main(int argc, char** argv) {
   for (const QJsonValue& cv : cases) {
     const QJsonObject c = cv.toObject();
     const QString name = c.value("name").toString();
-    const auto got = launchUri::parseParts(c.value("search").toString(), c.value("hash").toString());
+    const auto got = launchUri::parseParts(part(c.value("search")), part(c.value("hash")));
     const QJsonValue expect = c.value("expect");
     if (expect.isNull()) {
       check(!got.has_value(), qPrintable(name + " → null"));
@@ -38,7 +48,7 @@ int main(int argc, char** argv) {
     // The vector's `expect` is merged over the empty query.
     QJsonObject want = launchUri::LaunchUri{}.toJson();
     const QJsonObject e = expect.toObject();
-    for (auto it = e.begin(); it != e.end(); ++it) want.insert(it.key(), it.value());
+    for (auto it = e.begin(); it != e.end(); ++it) want.insert(it.key(), it.key() == "script" ? QJsonValue(part(it.value())) : it.value());
     checkJsonEq(got->toJson(), want, name);
   }
   std::printf("  walked %d vectors\n", int(cases.size()));

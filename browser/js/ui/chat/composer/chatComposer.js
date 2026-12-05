@@ -9,6 +9,7 @@ import { SURFACE_MENU_IN_MS, SURFACE_MENU_OUT_MS } from '../../motion/surface/mo
 import { settleGenie } from '../../motion/genie/window.js';
 import { rectCenter } from '../../motion/control/tips.js';
 import { announcePopup, openComposerMenus } from '../row/chatRowMenu.js';
+import { escapeLayer } from '../../popup/escape.js';
 import { applyChatSide, toggleChatSide } from '../layoutPrefs.js';
 import { icon } from '../../icons.js';
 
@@ -65,9 +66,11 @@ export const wireChatMoreMenu = (prefix, doc = document, { onOpen } = {}) => {
     if (!on) menu.hidden = true;
     btn.setAttribute('aria-expanded', String(on));
     if (on) openComposerMenus.add(menu); else openComposerMenus.delete(menu);
+    if (on) escape.on(); else escape.off();
     announcePopup();
   };
   const close = () => setOpen(false);
+  const escape = escapeLayer(close, doc);
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
     if (menu.hidden) onOpen?.();
@@ -75,7 +78,6 @@ export const wireChatMoreMenu = (prefix, doc = document, { onOpen } = {}) => {
   });
   for (const item of menu.querySelectorAll('.chat-more-item')) item.addEventListener('click', close);
   doc.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) close(); });
-  doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) close(); });
 };
 
 // Both surfaces share the one preference (layoutPrefs.js).

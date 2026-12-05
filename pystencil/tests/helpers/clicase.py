@@ -43,6 +43,7 @@ class _StubConn:
   def __init__(self, base, projects=(), token="sekrit-token", credential_kind="none") -> None:
     self.base = base
     self.token = token
+    self.credential = token
     self.credential_kind = credential_kind
     self._projects = [
       {"name": n, "id": "p%d" % i} for i, n in enumerate(projects)

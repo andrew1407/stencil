@@ -84,15 +84,15 @@ class MainWindowGuiTest : public QObject {
     const auto flight = [&win] { return surfaceFlight(&win); };
     // Past the whole surface flight, so a cloud from the LAST swap can never be mistaken
     // for the next one's (the gather is the longer of the two clocks).
-    const auto flushGhosts = [&win] { awaitAnim(win.parts.dockChrome.chatAnim); awaitFlights(&win); };
+    const auto flushGhosts = [&win] { awaitAnim(win.parts.chatDockHost.chatAnim); awaitFlights(&win); };
 
     // Put the chat in `floating` shape with a message in it, ready to be swapped.
     const auto arm = [&](bool floating, const QString& mark) {
-      win.parts.dockChrome.setChatShown(false, false);
-      win.parts.dockChrome.chatCompactPopover = false;
+      win.parts.chatDockHost.setChatShown(false, false);
+      win.parts.chatDockHost.chatCompactPopover = false;
       dock->setFloating(floating);
       win.acts.chat->setChecked(true);
-      win.parts.dockChrome.setChatShown(true, false);
+      win.parts.chatDockHost.setChatShown(true, false);
       QTRY_VERIFY(dock->isVisible());
       QCOMPARE(dock->isFloating(), floating);
       win.chatDock->appendUser(mark);
@@ -108,7 +108,7 @@ class MainWindowGuiTest : public QObject {
                  qPrintable(QString("%1: the outgoing float must come APART, not form").arg(route)));
         QCOMPARE(from->surfaceTarget(), flightPointOf(icon, &win));
       } else {
-        QVERIFY2(win.parts.dockChrome.chatAnim != nullptr,
+        QVERIFY2(win.parts.chatDockHost.chatAnim != nullptr,
                  qPrintable(QString("%1: the docked panel did not slide out").arg(route)));
         QVERIFY2(!dock->isFloating(),
                  qPrintable(QString("%1: it tore off before the slide played").arg(route)));
@@ -137,7 +137,7 @@ class MainWindowGuiTest : public QObject {
       {
         const QString mark = shape + " peek";
         arm(floating, mark);
-        win.parts.popoverGestures.altPeekOpen(icon, win.acts.chat);
+        win.parts.popover.altPeekOpen(icon, win.acts.chat);
         expectSwap(floating, mark, qPrintable(shape + " + alt-peek"));
       }
     }
@@ -165,5 +165,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.chatCompactSwap.gui.moc"

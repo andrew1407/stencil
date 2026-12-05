@@ -91,11 +91,12 @@ pub fn buildRequestWithSystem(
     const body = try aw.toOwnedSlice();
     errdefer gpa.free(body);
 
+    const paths = providers.get();
     const url = switch (cfg.provider) {
-        .ollama => try gpa.print("{s}/api/chat", .{cfg.base_url}),
-        .openai_compat => try gpa.print("{s}/chat/completions", .{cfg.base_url}),
-        .anthropic => try gpa.print("{s}{s}", .{ cfg.base_url, providers.get().anthropic_chat_path }),
-        .stencil_server => try gpa.print("{s}/llm/chat", .{trimUrl(server_url)}),
+        .ollama => try gpa.print("{s}{s}", .{ cfg.base_url, paths.ollama_chat_path }),
+        .openai_compat => try gpa.print("{s}{s}", .{ cfg.base_url, paths.openai_chat_path }),
+        .anthropic => try gpa.print("{s}{s}", .{ cfg.base_url, paths.anthropic_chat_path }),
+        .stencil_server => try gpa.print("{s}{s}", .{ trimUrl(server_url), paths.server_chat_path }),
     };
     errdefer gpa.free(url);
 

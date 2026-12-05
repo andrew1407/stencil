@@ -1,7 +1,7 @@
 package filestore
 
 // STORAGE_QUOTA_PER_OWNER_BYTES: one owner's projects share a cap, other owners and ownerless
-// projects do not, and the check holds under the same lock as the aggregate one.
+// projects do not, and the check holds under that owner's lock without stalling anyone else's.
 
 import (
 	"bytes"
@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 
 	"stencil/server/internal/protocol"
 )
@@ -117,7 +118,7 @@ func TestOwnerQuotaIgnoresUploadTemps(t *testing.T) {
 	}
 }
 
-// Concurrent uploads into one owner's projects: the owner check runs under the meter's lock with the
+// Concurrent uploads into one owner's projects: the owner check runs under the owner's lock with the
 // rename, so no two uploads both see room for themselves.
 func TestOwnerQuotaHoldsUnderConcurrentUploads(t *testing.T) {
 	s := newOwnerStore(t, Quotas{PerOwner: 100})
@@ -150,5 +151,29 @@ func TestOwnerQuotaHoldsUnderConcurrentUploads(t *testing.T) {
 	}
 	if onDisk > 100 {
 		t.Fatalf("the owner holds %d B past its 100 B quota", onDisk)
+	}
+}
+
+// One owner's walk holds only that owner's lock: another owner's upload and an ownerless one go through.
+func TestOwnerWalkStallsNoOtherOwner(t *testing.T) {
+	s := newOwnerStore(t, Quotas{PerOwner: 100, Total: 1000})
+	ownerDir, err := s.projectDir(ownedA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	held := s.usage.(*capped).owners.Lock(ownerDir)
+	defer held()
+	done := make(chan error, 2)
+	go func() { done <- putAs(s, other, protocol.KindOriginal, 10, peersOf(other)) }()
+	go func() { done <- putAs(s, "p_noowner_1", protocol.KindOriginal, 10, peersOf()) }()
+	for range 2 {
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatal(err)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("an upload waited on another owner's walk")
+		}
 	}
 }

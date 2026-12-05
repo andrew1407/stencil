@@ -20,6 +20,7 @@ set(STENCIL_FETCHGUARD_SOURCES
 # ConnectionManager; its requests leave through net/RequestTransport.hpp.
 set(STENCIL_SERVERCLIENT_SOURCES
   src/net/blockedRanges.cpp          # a server address is judged by the SSRF table's serverTarget
+  src/net/fetchGuard.cpp             # …through the guard's own literal reading
   src/net/RequestTransport.cpp
   src/net/ServerClient.cpp
   src/net/ServerClientProjects.cpp

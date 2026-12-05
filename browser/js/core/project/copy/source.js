@@ -3,7 +3,7 @@
 // through the host; a stored row from the store; a server-only row from its server.
 import { buildLayoutState, buildProjectMeta } from '../meta/projectMeta.js';
 import { resolveSource } from '../store/projectSources.js';
-import { requireConnection } from '../../../net/remoteSync.js';
+import { requireConnection } from '../../remote/link.js';
 import { dataUrlOfBlob } from '../store/imageBlobs.js';
 
 // The live editor as a registry row + payload: its saved row's meta under what is on screen now.

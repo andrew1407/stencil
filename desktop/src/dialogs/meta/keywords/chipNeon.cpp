@@ -3,6 +3,7 @@
 #include "../../../support/skinPrefs.hpp"
 #include "../../../support/uiTimings.hpp"
 #include "../../../support/retrowave/tokens.hpp"
+#include "../../../support/skin/SkinLookStrategy.hpp"
 
 #include <QPainter>
 #include <QPainterPath>
@@ -44,7 +45,7 @@ namespace stencil::gui {
   }
 
   QColor chipNeonColor(const QColor& accent) {
-    return support::isRetrowave() ? support::retrowaveTokens(accent, support::skinDark()).a : accent;
+    return support::skinLook().chipNeon(accent, support::skinDark());
   }
 
   // --kw-neon-glow: a 1.5px ring, a 12px blur and a 28px one at 70%, each scaled by the glow from none; a blur of b

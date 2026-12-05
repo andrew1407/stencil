@@ -48,6 +48,8 @@ export const utf8Truncate: (s: string, max: number) => string;
 export const unitIndexOfColumn: (line: string, col: number) => number;
 /** unitIndexOfColumn for every 1-based byte column of `line`, precomputed; `bytes` is its UTF-8 length. */
 export const columnIndex: (line: string) => { bytes: number; unitOf: (col: number) => number };
+/** A-Z folded to a-z, every other code unit kept (the core's toLowerAscii). */
+export const asciiLower: (s: string) => string;
 export const unquoteWord: (s: string) => string;
 export const isUnitWord: (w: string) => boolean;
 export const isStencilUse: (st: { args: { text: string }[] }) => boolean;

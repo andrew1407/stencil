@@ -6,6 +6,8 @@ import { buildSelectFace } from './customSelectFace.js';
 import { wireAltPeek } from '../tip/altPeek.js';
 import { subscribe, EVENTS } from '../../eventBus/appBus.js';
 import { isTypingInFocus } from '../../utils.js';
+import { escapeLayer } from '../popup/escape.js';
+import { listboxKeys } from '../popup/listKeys.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 
 // `st` is one select's open-menu state (enhanceSelect builds it): its parts and options, the
@@ -73,12 +75,8 @@ const buildOptions = (st) => {
   }
 };
 
-const openMenu = (st) => {
+const openMenu = (st, fromKeys = false) => {
   const { menu, trigger } = st;
-  // Reopening mid-close: abort the exit, or its animationend would hide the fresh list.
-  clearTimeout(st.closeTimer);
-  if (st.closeDone) menu.removeEventListener('animationend', st.closeDone);
-  menu.classList.remove('dd-closing');
   buildOptions(st);
   st.sync();
   // Placed in viewport space: `.controls` clips its overflow.
@@ -87,27 +85,21 @@ const openMenu = (st) => {
   if (st.searchInput) st.searchInput.focus();
   trigger.setAttribute('aria-expanded', 'true');
   document.addEventListener('pointerdown', st.onDocDown, true);
-  document.addEventListener('keydown', st.onKey);
+  st.escape.on();
+  st.keys.arm(fromKeys ? st.currentRow() : null);
 };
 
-// hideMenu flies the list into the trigger (dropdownMenu.js surfaceOut) with no exit animation
-// to wait on; `.dd-closing` only guards a reopen mid-flight.
+// hideMenu flies the list into the trigger (dropdownMenu.js surfaceOut); nothing waits on an exit animation.
 const closeMenu = (st) => {
   const { menu, trigger } = st;
-  if (menu.hidden || menu.classList.contains('dd-closing')) return;
+  if (menu.hidden) return;
   st.restorePreview();   // a menu dismissed without a pick reverts to the committed value
   st.peek.notifyClosed();
   trigger.setAttribute('aria-expanded', 'false');
   document.removeEventListener('pointerdown', st.onDocDown, true);
-  document.removeEventListener('keydown', st.onKey);
-  st.closeDone = (e) => {
-    if (e && e.target !== menu) return;
-    clearTimeout(st.closeTimer);
-    menu.removeEventListener('animationend', st.closeDone);
-    menu.classList.remove('dd-closing');
-    hideMenu(menu);
-  };
-  st.closeDone();
+  st.escape.off();
+  st.keys.disarm();
+  hideMenu(menu);
 };
 
 // Custom dropdown overlaying a native <select> (kept as source of truth) — macOS cannot
@@ -126,7 +118,7 @@ export function enhanceSelect(selectEl, { search = false, icons = null, preview 
   // The committed value returns once the pointer leaves the list or the menu closes without a
   // pick; the preview waits for the pointer to settle, so skimming repaints nothing.
   const st = { selectEl, menu, trigger, search, icons, preview, hoverMs: constants.DEBOUNCE.previewHoverMs,
-    searchInput: null, noMatchRow: null, hoverTimer: null, previewActive: false, closeTimer: null, closeDone: null };
+    searchInput: null, noMatchRow: null, hoverTimer: null, previewActive: false };
   const clearHover = () => { if (st.hoverTimer) { clearTimeout(st.hoverTimer); st.hoverTimer = null; } };
   const restorePreview = () => {
     clearHover();
@@ -182,14 +174,13 @@ export function enhanceSelect(selectEl, { search = false, icons = null, preview 
   const onDocDown = (e) => {
     if (!wrap.contains(e.target) && !menu.contains(e.target)) close();
   };
-  const onKey = (e) => {
-    if (e.key === 'Escape') {
-      close();
-      trigger.focus();
-    }
-  };
+  const escape = escapeLayer(() => { close(); trigger.focus(); });
+  const shownRows = () => [...menu.querySelectorAll('.accent-dd-opt')].filter((li) => li.style.display !== 'none');
+  const currentRow = () => shownRows().find((li) => li.dataset.value === selectEl.value) ?? null;
+  const keys = listboxKeys({ rows: shownRows, focusEl: () => st.searchInput || trigger, current: currentRow,
+    pick: (li) => li.click() });
   // Open, it gives way to a window opening over it (a hotkey's), as to a press outside.
-  const open = () => { openMenu(st); st.unwatch ??= subscribe(EVENTS.windowOpened, close, { target: document }); };
+  const open = (fromKeys = false) => { openMenu(st, fromKeys === true); st.unwatch ??= subscribe(EVENTS.windowOpened, close, { target: document }); };
   const close = () => { closeMenu(st); st.unwatch?.(); st.unwatch = null; };
   // The pick applies first, so the exit and the trigger's swap play under the newly picked
   // value. The raw setter keeps the wrapped one's sync for after the dispatch.
@@ -207,12 +198,17 @@ export function enhanceSelect(selectEl, { search = false, icons = null, preview 
     if (selectEl.disabled) return;
     menu.hidden ? open() : close();
   });
+  trigger.addEventListener('keydown', (e) => {
+    if (!menu.hidden || selectEl.disabled || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+    e.preventDefault();
+    open(true);
+  });
   const peek = wireAltPeek(wrap, menu, {
     open, close, isOpen: () => !menu.hidden, enabled: () => !selectEl.disabled,
     isTyping: isTypingInFocus,
   });
   wireDragPick(trigger, menu, { open, close, enabled: () => !selectEl.disabled });
-  Object.assign(st, { sync, choose, clearHover, restorePreview, onDocDown, onKey, peek });
+  Object.assign(st, { sync, choose, clearHover, restorePreview, onDocDown, escape, keys, currentRow, peek });
   sync();   // initial trigger label; the menu itself is (re)built on open()
   // Options filled in later (server list, open-in targets) leave no value to set on load;
   // watching the element covers that and the disabled flag, which no event reports either.

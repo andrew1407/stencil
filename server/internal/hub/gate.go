@@ -8,12 +8,20 @@ import (
 	"errors"
 	"time"
 
+	"stencil/server/internal/auth"
+	"stencil/server/internal/clock"
 	"stencil/server/internal/protocol"
 	"stencil/server/internal/transport"
 )
 
 // errProjectHello ends a hello that names a project.
 var errProjectHello = errors.New("hub: hello names a project; no session is served")
+
+// errNotHello ends a connection whose first frame is not a hello.
+var errNotHello = errors.New("hub: first frame is not a hello")
+
+// errRevokedInHandshake ends a connection whose session was revoked while its hello was being verified.
+var errRevokedInHandshake = errors.New("hub: session revoked during the handshake")
 
 // tokenExpiredNotice is the last frame a connection gets when its session's token expires.
 var tokenExpiredNotice = protocol.WSMessage{
@@ -30,11 +38,14 @@ var tokenRevokedNotice = protocol.WSMessage{
 }
 
 // revoke hangs up every live connection of the session `id` ("" = every authenticated one), telling each
-// peer why first. A connection whose hello has not passed yet is left to its own verification.
+// peer why first. A connection still in its handshake is marked, and re-verifies once its session is known.
 func (h *Hub) revoke(id string) {
 	h.mu.Lock()
 	var hit []*connReg
 	for reg := range h.conns {
+		if reg.session == "" {
+			reg.revokedEarly = true
+		}
 		if reg.session != "" && (id == "" || reg.session == id) {
 			hit = append(hit, reg)
 		}
@@ -59,4 +70,17 @@ func (h *Hub) expireAt(expiresAtMs int64, conn transport.Conn, hangUp context.Ca
 		hangUp()
 	})
 	return func() { t.Stop() }
+}
+
+// recheck verifies the token again after a revocation raced its first verification: the revocation
+// deleted the row before it was published, so a token that still resolves was not the one revoked.
+func (h *Hub) recheck(ctx context.Context, conn transport.Conn, token string) error {
+	vctx, cancel := context.WithTimeout(ctx, h.tune.OpTimeout)
+	defer cancel()
+	if _, err := auth.Verify(vctx, h.resolver, token, clock.NowMs()); err != nil {
+		h.notify(conn, tokenRevokedNotice)
+		_ = conn.Close(transport.ClosePolicyViolation, "revoked")
+		return errors.Join(errRevokedInHandshake, err)
+	}
+	return nil
 }

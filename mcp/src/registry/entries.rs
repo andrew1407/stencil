@@ -82,3 +82,16 @@ pub fn fingerprint() -> (u64, String) {
     });
     (REGISTRY_JSON.len() as u64, format!("{hash:016x}"))
 }
+
+/// `None` when a CLI's reported registry is this server's, else why its plans are refused.
+pub fn skew(bytes: u64, fnv1a64: &str) -> Option<String> {
+    let (own_bytes, own_fnv) = fingerprint();
+    if bytes == own_bytes && fnv1a64 == own_fnv {
+        return None;
+    }
+    Some(format!(
+        "the stencil CLI was built from a different opRegistry.json ({bytes} bytes, fnv1a64 \
+         {fnv1a64}) than this server ({own_bytes} bytes, fnv1a64 {own_fnv}) — rebuild both from \
+         one checkout; plans are refused until then"
+    ))
+}

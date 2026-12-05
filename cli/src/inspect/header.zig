@@ -1,10 +1,10 @@
 //! What an image header says without a decode: format, pixel size and whether the pixels
-//! carry alpha, for `--probe`. The size sniff is the scraper's (scrape/sniff.zig), and stb's
+//! carry alpha, for `--probe`. The size sniff is the shared one (imageHeader/sniff.zig), and stb's
 //! header reader covers what it misses.
 const std = @import("std");
 const image = @import("../media/image.zig");
 const scrape = @import("../scrape.zig");
-const sniff = @import("../scrape/sniff.zig");
+const sniff = @import("../imageHeader/sniff.zig");
 
 pub const Header = struct { format: ?[]const u8, width: u32, height: u32, alpha: ?bool = null };
 

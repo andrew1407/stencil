@@ -1,19 +1,19 @@
 #include "PlanAwait.hpp"
 
-#include "PopoverHost.hpp"
+#include "PopoverController.hpp"
 
 #include <QMetaObject>
 #include <QTimer>
 
 namespace stencil::gui {
 
-  PlanAwait::PlanAwait(QObject& owner, PopoverHost& host, llm::OpDone done, bool lapseOk,
+  PlanAwait::PlanAwait(QObject& owner, PopoverController& host, llm::OpDone done, bool lapseOk,
                        const QString& lapseErr)
       : QObject(&owner), host(host), done(std::move(done)), lapseOk(lapseOk), lapseErr(lapseErr) {
-    host.awaits.append(this);
+    host.trackAwait(this);
   }
 
-  void PlanAwait::start(QObject& owner, PopoverHost& host, llm::OpDone done,
+  void PlanAwait::start(QObject& owner, PopoverController& host, llm::OpDone done,
                         const std::function<void(PlanAwait*)>& work, int timeoutMs, bool lapseOk,
                         const QString& lapseErr) {
     auto* await = new PlanAwait(owner, host, std::move(done), lapseOk, lapseErr);
@@ -28,7 +28,7 @@ namespace stencil::gui {
     settled = true;
     this->ok = ok;
     this->err = err;
-    host.awaits.removeAll(this);
+    host.untrackAwait(this);
     if (starting) return;   // start() answers a synchronous outcome itself
     QMetaObject::invokeMethod(this, [this] { respond(); }, Qt::QueuedConnection);
   }

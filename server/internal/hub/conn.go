@@ -125,7 +125,11 @@ func (h *Hub) HandleConn(ctx context.Context, conn transport.Conn) error {
 	if err := checkHelloFields(ctx, conn, hello); err != nil {
 		return err
 	}
-	h.authenticated(reg, sess.ID)
+	if h.authenticated(reg, sess, hello.Token) {
+		if err := h.recheck(ctx, conn, hello.Token); err != nil {
+			return err
+		}
+	}
 	defer h.expireAt(sess.ExpiresAt, conn, cancel)()
 	return h.serveEvents(ctx, conn)
 }
@@ -143,7 +147,7 @@ func (h *Hub) readHello(ctx context.Context, conn transport.Conn) (protocol.WSMe
 	var hello protocol.WSMessage
 	if err := json.Unmarshal(raw, &hello); err != nil || hello.Type != protocol.WSHello {
 		_ = conn.Close(transport.ClosePolicyViolation, "expected hello")
-		return protocol.WSMessage{}, err
+		return protocol.WSMessage{}, errors.Join(errNotHello, err)
 	}
 	return hello, nil
 }
@@ -167,10 +171,11 @@ func (h *Hub) serveEvents(ctx context.Context, conn transport.Conn) error {
 	ch, unsub := h.feed.listen()
 	defer unsub()
 
-	// Inbound frames are discarded under the hello cap; any read error (one past the cap too) ends the feed.
+	// Inbound frames are discarded under the hello cap; an idle window passes (a feed client only listens),
+	// any other read error (one past the cap too) ends the feed.
 	go func() {
 		for {
-			if _, err := conn.Read(ctx); err != nil {
+			if _, err := conn.Read(ctx); err != nil && !errors.Is(err, transport.ErrIdle) {
 				cancel()
 				return
 			}

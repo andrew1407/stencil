@@ -4,6 +4,7 @@
 // drag suite drives (app/drag/iconDragGui.hpp).
 #include "../../MainWindowPaint.gui.hpp"
 #include "../drag/iconDragGui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 
 namespace stencil::guitest {
 
@@ -18,11 +19,6 @@ namespace stencil::guitest {
   inline int wipesOn(const QWidget& win) {
     return win.findChildren<QWidget*>(QString::fromLatin1(ThemeSwapOverlay::OBJECT_NAME),
                                       Qt::FindDirectChildrenOnly).size();
-  }
-
-  inline QByteArray storedSettings() {
-    QFile f(stencil::gui::fileStore::settingsPath());
-    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
   }
 
   inline void pressEscape(QWidget& win) {

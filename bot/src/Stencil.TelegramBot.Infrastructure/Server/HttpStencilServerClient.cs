@@ -37,8 +37,8 @@ public sealed partial class HttpStencilServerClient : IStencilServerClient
 
     public int ProjectListLimit { get; init; } = BotOptions.DEFAULT_PROJECT_LIST_LIMIT;
 
-    // The CLI's max_pages: a server that keeps handing out cursors is cut off, never followed forever.
-    public const int MAX_LIST_PAGES = 1000;
+    // constants.json NETWORK.listPagesMax: a server that keeps handing out cursors is cut off, never followed forever.
+    public static readonly int MAX_LIST_PAGES = Domain.Configuration.NetworkCaps.ListPagesMax;
 
     // Handshake (pystencil connect / browser handshake() parity): no token mints one, a token is validated by
     // the session probe, and a 401/403 there may be the ADMIN token — SendAsync re-mints.

@@ -19,14 +19,10 @@ from .._net import MAX_FETCH_BYTES, _no_redirect_opener
 # Seconds a REST call may take.
 _REQUEST_TIMEOUT = 30.0
 
+_PROVIDERS = json.loads(
+  importlib.resources.files("pystencil").joinpath("_data/providers.json").read_text(encoding="utf-8"))
 # A vision op-plan routinely runs a minute or two: providers.json timeouts.chatSeconds.
-_LLM_TIMEOUT = float(
-  json.loads(
-    importlib.resources.files("pystencil")
-    .joinpath("_data/providers.json")
-    .read_text(encoding="utf-8")
-  )["timeouts"]["chatSeconds"]
-)
+_LLM_TIMEOUT = float(_PROVIDERS["timeouts"]["chatSeconds"])
 
 
 def _json_request(
@@ -50,9 +46,10 @@ def _set_bearer(req: urllib.request.Request, bearer: str) -> None:
   req.add_unredirected_header("Authorization", "Bearer " + bearer)
 
 
-# Parity with the CLI, whose REST client reads through net.zig's MAX_FETCH_BYTES. An error
-# body is a small {code, message}; past its cap it is read as a non-JSON body.
+# A REST reply reads up to the shared fetch cap, a provider's up to providers.json reply.maxBytes.
+# An error body is a small {code, message}; past its cap it is read as a non-JSON body.
 _MAX_RESPONSE_BYTES = MAX_FETCH_BYTES
+_LLM_REPLY_BYTES = _PROVIDERS["reply"]["maxBytes"]
 _MAX_ERROR_BYTES = 64 * 1024
 
 
@@ -62,22 +59,23 @@ def _http_open(
   *,
   context=None,
   timeout: float = _REQUEST_TIMEOUT,
+  max_bytes: (int | NoneType) = None,
 ) -> tuple:
   """``(status, payload bytes)`` under ``timeout``; a non-2xx becomes ``error_from(e)``, a
-  network failure ``URLError``, a body past ``_MAX_RESPONSE_BYTES`` ``OSError``.
+  network failure ``URLError``, a body past ``max_bytes`` (None: ``_MAX_RESPONSE_BYTES``) ``OSError``.
 
   A 30x is refused, never followed, so the bearer never reaches the host it names.
   """
+  cap = _MAX_RESPONSE_BYTES if max_bytes is None else max_bytes
   try:
     resp = _no_redirect_opener(context).open(req, timeout=timeout)
   except urllib.error.HTTPError as e:
     raise error_from(e) from None
   with resp:
-    payload = resp.read(_MAX_RESPONSE_BYTES + 1)
+    payload = resp.read(cap + 1)
     status = getattr(resp, "status", resp.getcode())
-  if len(payload) > _MAX_RESPONSE_BYTES:
-    raise OSError("response from %s exceeds the %d-byte cap"
-                  % (req.full_url, _MAX_RESPONSE_BYTES))
+  if len(payload) > cap:
+    raise OSError("response from %s exceeds the %d-byte cap" % (req.full_url, cap))
   return status, payload
 
 

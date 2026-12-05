@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MSG, SRC, apiRes, flush, loadBridge, pageReqs, setupEnv } from '../helpers/editorBridgeEnv.js';
+import { pushChange } from '../helpers/storeWorker.js';
 
 test('relays a stencil.extension call to the SW and posts the response back id-correlated', async () => {
   const { sent, posted, dispatch } = setupEnv({ swResponse: { ok: true, editors: [{ tabId: 7 }] } });
@@ -131,4 +132,18 @@ test('editorPageApi off still lets the extension drive the page (import/state/sw
   const { kept } = send({ type: MSG.EDITOR_STATE, thumbnail: false });
   assert.ok(kept.includes(true), 'the handler still answers asynchronously');
   assert.equal(pageReqs(posted).at(-1).request, 'state');
+});
+
+test('the relay follows the worker\'s pushed setting change, never reading storage itself', async () => {
+  const { sent, posted, dispatch, runtimeListeners } = setupEnv({ swResponse: { ok: true }, editorPageApi: false });
+  await loadBridge();
+  Object.defineProperty(globalThis.chrome, 'storage', { value: undefined, configurable: true, writable: true });
+  globalThis.chrome.runtime.sendMessage = async (m) => (m.type === 'stencil-store-read'
+    ? { ok: true, values: { editorPageApi: true, editorUrl: 'http://localhost:5173/' } } : { ok: true });
+  pushChange(runtimeListeners, 'sync', { editorPageApi: { newValue: true }, llmSettings: { newValue: { apiKey: 'k' } } });
+  await flush();
+  sent.length = 0;
+  dispatch({ source: SRC.EXT_API, id: 'on1', message: { type: MSG.EDITOR_LIST } });
+  await flush();
+  assert.equal(apiRes(posted).at(-1).ok, true);
 });

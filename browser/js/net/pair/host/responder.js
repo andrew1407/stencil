@@ -26,6 +26,10 @@ const NOT_FOUND = () => err(404, 'notFound', 'not found');
 const FULL = () => err(507, 'internal', 'the host\'s pairing storage is full');
 const BAD_FIELDS = () => err(400, 'badRequest', 'a field has the wrong type, or the record is over caps.maxRecordBytes');
 const BAD_JSON = () => err(400, 'badRequest', 'invalid JSON body');
+// The server's own refusals: a create names no picture (service.ErrImageRequired), and a path's `%`
+// is no escape, which net/http answers 400 before any route.
+const BAD_ESCAPE = () => err(400, 'badRequest', 'a % in the path is not followed by two hex digits');
+const MALFORMED_ESCAPE = /%(?![0-9a-fA-F]{2})/;
 
 export const randomToken = () => PAIR.token.prefix + randomHex(PAIR.token.randomBytes);
 
@@ -69,14 +73,15 @@ const segments = (path) => {
 // 429 while `caps.maxChatPending` messages wait, or `caps.maxChatPendingPerGuest` of this guest's. `images` arrive decoded.
 const chatRoute = (guest, req, chat, caps) => {
   if (!chat?.shared?.()) return err(409, 'chatOff', 'the host is not sharing its chat');
+  // Busy goes first: a message the host cannot take is never parsed, nor its pictures decoded.
+  const busy = (chat.waiting?.() ?? 0) >= caps.maxChatPending || (chat.waitingOf?.(guest) ?? 0) >= caps.maxChatPendingPerGuest;
+  if (busy) return err(429, 'rateLimited', 'the host is still answering earlier messages');
   const body = parseBody(req, caps);
   if (!body) return BAD_JSON();
   const text = typeof body.text === 'string' ? body.text.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '') : null;
   const images = chatImagesOf(body.images, caps);
   if (text === null || charCount(text) > caps.maxChatChars || (!text && !images?.length)) return err(400, 'badRequest', 'a message is up to caps.maxChatChars characters, empty only with a picture');
   if (!images) return err(400, 'badRequest', 'a picture is a PNG, JPEG or WebP in base64, within caps.maxChatImages, caps.maxChatImageBytes and its side and pixel caps');
-  const busy = (chat.waiting?.() ?? 0) >= caps.maxChatPending || (chat.waitingOf?.(guest) ?? 0) >= caps.maxChatPendingPerGuest;
-  if (busy) return err(429, 'rateLimited', 'the host is still answering earlier messages');
   chat.post(guest, text, images);
   return json(202, {});
 };
@@ -100,6 +105,7 @@ export const viewerMay = ({ method, path }) => {
 // event tells (§6). Answers { status, headers, body: Uint8Array }.
 export const respond = async (store, guest, req, chat = null, { removed } = {}) => {
   const { method } = req;
+  if (MALFORMED_ESCAPE.test(req.path)) return BAD_ESCAPE();
   const parts = segments(req.path);
   if (!parts) return NOT_FOUND();
   if (method === 'POST' && parts.length === 2 && parts[0] === 'auth' && parts[1] === 'token') {

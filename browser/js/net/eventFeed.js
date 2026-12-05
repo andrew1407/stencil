@@ -31,7 +31,7 @@ export class EventFeed {
       });
       ws.addEventListener('message', (ev) => {
         let msg;
-        try { msg = JSON.parse(ev.data); } catch { return; }
+        try { msg = ev.json ?? JSON.parse(ev.data); } catch { return; }
         if (msg?.type === 'project-event') this.#hooks.event(msg);
       });
       ws.addEventListener('close', () => {

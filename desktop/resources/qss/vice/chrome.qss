@@ -3,7 +3,7 @@
          its twin above at equal weight. %VC_*% are the browser's --vc-* tokens, the pink lit from the accent
          (support/vice/inks.cpp). The cards' trapezoids, the windows' rims and the tiles are painted (vice/frames.cpp). */
       /* ground.css: a dark ground (the day face's the map's sea); the toolbar box is a speckled trapezoid card on it. */
-      QMainWindow, QMainWindow#stencilWindow, QWidget#centralBackdrop { background: %VC_GROUND%; }
+      QMainWindow, QMainWindow#stencilWindow { background: %VC_GROUND%; }
       QMainWindow::separator, QMainWindow#stencilWindow::separator { background: transparent; }
       QMainWindow[fsEditor="true"], QMainWindow[fsEditor="true"]::separator { background: %VC_GROUND%; }
       QToolBar, QToolBar#headerToolbar, QToolBar#mainToolbar { background: transparent; border: 0; border-radius: 0; }

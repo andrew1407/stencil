@@ -1,5 +1,5 @@
 //! Pixel dimensions straight out of an image file's header — the twin of the CLI's
-//! `cli/src/scrape/sniff.zig` and the bot's `ImageDimensionReader`, held to the corpus
+//! `cli/src/imageHeader/sniff.zig` and the bot's `ImageDimensionReader`, held to the corpus
 //! `common/fixtures/imageHeader/cases.json`. The header answers for PNG / GIF /
 //! BMP / JPEG / WebP — size, format and whether it can carry alpha; everything else (video,
 //! URLs, exotic formats) falls back to a whole CLI render.

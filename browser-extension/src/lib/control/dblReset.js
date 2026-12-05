@@ -2,7 +2,7 @@
 // controls do (browser js/ui/control/reset/dblReset.js). The Options page still saves on Save; the
 // popup's filters apply at once through their change handlers.
 import { DEFAULT_PAGE } from '../prefs/settings.js';
-import constants from '../tip/constants.json' with { type: 'json' };
+import constants from '../../config/constants.json' with { type: 'json' };
 
 // getSettings() and prefs.js state these (prefs.js keeps its own inside its IIFE); the LLM
 // fields carry theirs as data-default, stamped by options/llm.js.

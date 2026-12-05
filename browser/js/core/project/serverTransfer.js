@@ -4,10 +4,10 @@ import { PROJECT_ACTION } from '../../worker/messages.js';
 import { buildLayoutPayload, normalizeCropRect } from '../layout.js';
 import { normalizePageFit, normalizePageAnchor } from '../parse/pageFit.js';
 import { buildExternalLaunchUrl } from '../launch/deepLink.js';
-import { requireConnection, createRemoteProject, saveRemoteProject } from '../../net/remoteSync.js';
+import { requireConnection, createRemoteProject, saveRemoteProject } from '../remote/link.js';
 import { keptSource, storedSource } from './store/projectSources.js';
 import { dataUrlOfBlob } from './store/imageBlobs.js';
-import { isPairAddress } from '../../net/urlRules.js';
+import { isPairAddress } from '../connection/urlRules.js';
 import { assertHostWritable } from '../app/viewerLock.js';
 
 // A NEW server project from a local project's content under `name`; shared by move

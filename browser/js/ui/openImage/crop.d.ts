@@ -26,7 +26,14 @@ export interface CropOverlay {
   /** Re-read the media's on-screen width into `state.scale`. */
   computeScale(): void;
   settle(): void;
+  /** A live drag restarts from the current rect at this client point (after a wheel scale). */
+  reanchor(clientX: number, clientY: number): void;
+  /** Writes the toggle's Album/Portrait face, only when it changed. */
+  renderFace(): void;
 }
+
+/** The orientation toggle's Album and Portrait faces (icon + word). */
+export declare const cropOrientFaces: () => string[];
 
 export declare const createCropOverlay: (args: {
   state: CropState;
@@ -34,4 +41,8 @@ export declare const createCropOverlay: (args: {
   pageDims: () => { width: number; height: number };
   media: () => HTMLElement;
   onDrag?: () => void;
+  /** Replaces the plain `W × H px · orientation` read-out. */
+  renderDims?: (() => void) | null;
+  /** False: the caller fixes the toggle's width (default true pins it to the wider face). */
+  pinFaces?: boolean;
 }) => CropOverlay;

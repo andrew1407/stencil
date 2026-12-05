@@ -2,11 +2,12 @@
 # the controls' motion, the webcore skin, the icons, and the app's resources.
 
 # The theme (support/theme.hpp) is three TUs: the accent resolution, the palette and the
-# stylesheet build.
+# stylesheet build; with them the cache the sheets' drawn pictures are written to.
 set(STENCIL_THEME_SOURCES
   src/support/theme/theme.cpp
   src/support/theme/themePalette.cpp
-  src/support/theme/themeStylesheet.cpp)
+  src/support/theme/themeStylesheet.cpp
+  src/support/sheets/artCache.cpp)
 
 # Notices (support/notify/Notifications.hpp): the router, the toast sink and the OS sink.
 set(STENCIL_NOTIFY_SOURCES
@@ -92,9 +93,11 @@ set(STENCIL_WEBCORE_SOURCES
   src/support/webcore/icons.cpp
   src/support/webcore/look.cpp)
 
-# What every session skin shares (support/skin/): the table rules both skins' words are set by.
+# What every session skin shares (support/skin/): the table rules both skins' words are set by, and
+# what the framed skins' painters see a widget as.
 set(STENCIL_SKIN_SOURCES
-  src/support/skin/skinTable.cpp)
+  src/support/skin/skinTable.cpp
+  src/support/skin/widgetKind.cpp)
 
 # The aqua skin (support/aqua/): its table and rules, the wallpaper, the overlay sheet and palette,
 # the glossy icons and the application look. The window's toggle is app/theme/ThemePainterSkins.cpp.
@@ -104,7 +107,6 @@ set(STENCIL_AQUA_SOURCES
   src/support/aqua/sheet.cpp
   src/support/aqua/icons.cpp
   src/support/aqua/indicators.cpp
-  src/support/aqua/artCache.cpp
   src/support/aqua/AquaCheckDelegate.cpp
   src/support/aqua/look.cpp)
 

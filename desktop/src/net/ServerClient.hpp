@@ -101,8 +101,8 @@ namespace stencil::net {
     void connectAsync(const QString& token, std::function<void(bool ok)> done,
                       CredentialKind hint = CredentialKind::NONE);
     void reconnectAsync(std::function<void(bool ok)> done);
-    // Pages are walked to the end; a server still handing out cursors after this many is cut off.
-    static constexpr int MAX_LIST_PAGES = 1000;
+    // Pages are walked to the end; a server still handing out cursors after constants.json NETWORK.listPagesMax is cut off.
+    static int maxListPages();
     void listProjectsAsync(std::function<void(bool ok, QVector<ServerProject> projects)> done);
     // `extra`: optional CreateProjectRequest fields (blankColor, expiresAt epoch ms, …) sent as given.
     void createProjectAsync(const QString& name, const QString& source, const QString& resource,

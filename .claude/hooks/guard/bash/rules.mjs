@@ -6,6 +6,7 @@ import { isOutsideRepo, isTmp, resolveAbs } from '../paths.mjs';
 import { allow, ask, deny } from '../verdict.mjs';
 import { cwdsAt } from './cwd.mjs';
 import { shellMask } from './mask.mjs';
+import { expandVars, varsAt } from './vars.mjs';
 
 export { shellMask };
 
@@ -24,8 +25,12 @@ const SECRET_TOKENS = [
   /\.git\/config$/g,
   // credentials files only — NOT the bare word, so `grep -r credentials src/` stays allowed
   /\bcredentials\.json\b/gi, /\.git-credentials\b/gi, /\/credentials$/gi, /\/secrets\.json$/g,
+  /(^|\/)\.(netrc|npmrc|pypirc)$/g, /(^|\/)\.kube\/config$/g, /(^|\/)\.config\/gh\/hosts\.yml$/g,
+  /(^|\/)\.docker\/config\.json$/g,
 ];
 const WORD_SPLIT = /[\s'"`;|&()<>=,{}[\]]+/;
+// Commands that name a secret file without reading its bytes.
+const METADATA_ONLY = /^\s*(?:(?:ls|test|git\s+(?:check-ignore|ls-files|status|rm\s+--cached))\b|\[\s)[^<>$`]*$/;
 
 // A token counts only in a path-shaped word: one holding a `/`, one the token starts, or one
 // naming a file that exists — so `SHELL.env` or `variable.other.key` in a one-liner do not.
@@ -68,37 +73,18 @@ export function bashDecision(cmd, ctx) {
       return ask('recursive force-delete outside the repository');
     }
   }
-  // secret handling
+  // secret handling: any command that names a secret path reads it, unless it only lists or tests it
   if (commandTouchesSecret(c, ctx)) {
-    if (SECRET_READERS.test(c)) return deny('reads or copies a secret/credential file');
     if (NETWORK_SINK.test(c)) return deny('sends a secret/credential over the network');
+    const touching = c.split(/&&|\|\||[;|\n]/).filter((seg) => commandTouchesSecret(seg, ctx));
+    if (SECRET_READERS.test(c) || !touching.every((seg) => METADATA_ONLY.test(seg))) {
+      return deny('reads or copies a secret/credential file');
+    }
   }
 
-  // ---- soft asks: medium-risk, confirm case-by-case ----
-  if (/\bsudo\b/.test(c)) return ask('runs with sudo');
-  if (/\b(brew|apt|apt-get|dnf|yum|pacman|npm|pnpm|yarn|pip|pip3|cargo|go|dotnet|gem|choco|winget)\b[^\n]*\b(install|add)\b/i.test(c) ||
-      /\bnpm\s+i\b/.test(c)) return ask('installs packages');
-  // force-push first, so the prompt names the history rewrite rather than a plain push
-  if (/\bgit\s+push\b[^\n;|&]*(--force-with-lease|--force\b|\s-f\b)/.test(c)) {
-    return ask('git push --force rewrites remote history');
-  }
-  if (/\bgit\s+push\b/.test(c)) return ask('git push');
-  if (/\bstencil\b[^\n;|&]*\s--remote-update\b/.test(c)) {
-    return ask('--remote-update overwrites a shared server project');
-  }
-  if (/\bgit\s+reset\s+--hard\b/.test(c)) return ask('git reset --hard discards changes');
-  if (/\bgit\s+clean\s+-[a-z]*f/i.test(c)) return ask('git clean -f deletes untracked files');
-  if (/\bgit\s+checkout\s+(--|\.)/.test(c)) return ask('git checkout discards local changes');
-  // `-D` only: `git branch -d` refuses to drop unmerged work, `-D` does not
-  if (/\bgit\s+branch\b[^\n;|&]*\s-D\b/.test(c)) return ask('git branch -D deletes an unmerged branch');
-  if (/\bgit\s+stash\s+(drop|clear)\b/.test(c)) return ask('git stash drop/clear discards stashed work');
-  // `docker compose down -v` removes the named volumes — i.e. the local Postgres the
-  // server/e2e stack keeps its data in. Plain `down` (no -v) stays allowed.
-  if (/\bdocker(-compose\b|\s+compose\b)[^\n;|&]*\bdown\b[^\n;|&]*(\s-[a-zA-Z]*v\b|--volumes\b)/.test(c) ||
-      /\bdocker\s+volume\s+rm\b/.test(c)) {
-    return ask("destroys a docker volume (the local database's data)");
-  }
-  if (/\b(crontab|launchctl|schtasks|systemctl)\b/.test(c)) return ask('schedules/daemonizes a process');
+  // ---- soft asks: medium-risk, confirm case-by-case, judged on each statement's own command word ----
+  const soft = statementsOf(c).map(softAsk).find(Boolean);
+  if (soft) return ask(soft);
   // redirected write to a path outside the repo (and not a device/tmp)
   if (redirectWrites(c).some((w) => writesOutside(w.target, c, w.index, ctx))) {
     return ask('redirects output to a path outside the repository');
@@ -108,6 +94,42 @@ export function bashDecision(cmd, ctx) {
   }
   return allow();
 }
+
+// Each simple command with quoted text blanked and wrappers (`VAR=x`, `nice`, `time`, `env`) dropped, so a word in a
+// grep pattern or a commit message is never read as a command. A shell handed a script (`sh -c`, `eval`) is read unmasked.
+const SPLIT = /&&|\|\||[;|\n&(){}`]|\$\(/;
+const WRAPPER = /^(?:\s*(?:[A-Za-z_]\w*=\S*|nice(?:\s+-n\s*-?\d+)?|time(?:\s+-p)?|command|exec|env(?:\s+-i)?)\s+)*/;
+export function statementsOf(cmd) {
+  const masked = shellMask(cmd);
+  const handed = /\b(?:sh|bash|zsh|dash)\s+(?:-\w+\s+)*-c\b|\beval\b/.test(masked);
+  return (handed ? String(cmd).split(/["']/).flatMap((s) => s.split(SPLIT)) : masked.split(SPLIT)).map((s) => s.replace(WRAPPER, '').trim()).filter(Boolean);
+}
+
+const GIT = String.raw`^git(?:\s+-[Cc]\s+\S+)*\s+`;
+const SOFT = [
+  [/^sudo\b/, 'runs with sudo'],
+  [/^(?:brew|apt|apt-get|dnf|yum|pacman|gem|choco|winget)\s+(?:-\S+\s+)*install\b/i, 'installs packages'],
+  [/^(?:npm|pnpm|yarn)\s+(?:-\S+\s+)*(?:install|i|add)\s+(?:-\S+\s+)*[^-\s]/, 'installs packages'],
+  [/^(?:pip3?|python3?\s+-m\s+pip)\s+install\b/, 'installs packages'],
+  [/^cargo\s+(?:add|install)\b/, 'installs packages'],
+  [/^go\s+(?:install|get)\b/, 'installs packages'],
+  [/^dotnet\s+(?:add\b.*\bpackage\b|tool\s+install\b)/, 'installs packages'],
+  // force-push first, so the prompt names the history rewrite rather than a plain push
+  [new RegExp(`${GIT}push\\b.*(?:--force-with-lease|--force\\b|\\s-f\\b)`), 'git push --force rewrites remote history'],
+  [new RegExp(`${GIT}push\\b`), 'git push'],
+  [/^\S*stencil\b.*\s--remote-update\b/, '--remote-update overwrites a shared server project'],
+  [new RegExp(`${GIT}reset\\s+--hard\\b`), 'git reset --hard discards changes'],
+  [new RegExp(`${GIT}clean\\s+-[a-z]*f`, 'i'), 'git clean -f deletes untracked files'],
+  [new RegExp(`${GIT}checkout\\s+(?:--|\\.)`), 'git checkout discards local changes'],
+  // `-D` only: `git branch -d` refuses to drop unmerged work, `-D` does not
+  [new RegExp(`${GIT}branch\\b.*\\s-D\\b`), 'git branch -D deletes an unmerged branch'],
+  [new RegExp(`${GIT}stash\\s+(?:drop|clear)\\b`), 'git stash drop/clear discards stashed work'],
+  // `down -v` removes the named volumes: the local Postgres the server/e2e stack keeps its data in
+  [/^docker(?:-compose|\s+compose)\b.*\bdown\b.*(?:\s-[a-zA-Z]*v\b|--volumes\b)/, "destroys a docker volume (the local database's data)"],
+  [/^docker\s+volume\s+rm\b/, "destroys a docker volume (the local database's data)"],
+  [/^(?:crontab|launchctl|schtasks|systemctl)\b/, 'schedules/daemonizes a process'],
+];
+const softAsk = (stmt) => SOFT.find(([re]) => re.test(stmt))?.[1];
 
 // The path of every `>` / `>>` outside quotes, read off the original command (a quoted target keeps its text).
 export const redirectTargets = (cmd) => redirectWrites(cmd).map((w) => w.target);
@@ -122,7 +144,8 @@ function redirectWrites(cmd) {
 }
 
 // `target` written at `index` of `cmd`, from the directory a `cd` before it moved to (cwd.mjs).
-const writesOutside = (target, cmd, index, ctx) => {
+const writesOutside = (word, cmd, index, ctx) => {
+  const target = expandVars(word, varsAt(cmd, index), ctx.env);
   if (/^\/dev\/(null|stdout|stderr|tty)$/.test(target)) return false;
   return cwdsAt(cmd, index, ctx).some((dir) => {
     const abs = resolveAbs(target, { ...ctx, repoRoot: dir });

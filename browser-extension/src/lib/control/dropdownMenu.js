@@ -32,10 +32,6 @@ export const growFrom = (menu, point, { left = null, above = false } = {}) => {
 };
 // Where each portaled menu came from, so it can be put back exactly there.
 const home = new WeakMap();
-// What a trigger is placed against: itself, unless a surface shows a copy of it while it is hidden (the browser's
-// fullscreen strip installs that lookup, fullscreen/twin.js).
-let anchorOf = (el) => el;
-export const setMenuAnchor = (fn) => { anchorOf = typeof fn === 'function' ? fn : (el) => el; };
 
 // Position an already-visible menu (portaled, position: fixed) against its trigger,
 // in viewport coordinates.
@@ -73,11 +69,10 @@ export const placeMenu = (menu, trigger) => {
   growFrom(menu, menuDustPoint(trigger), { left, above: top < a.top });
 };
 
-// Show `menu` under `control` (anchorOf's stand-in for it): move it to <body>, unhide it, and place it. Re-places on
-// resize; a scroll that carries the trigger off calls `dismiss` (its owner's close), else the list follows it.
-export const showMenu = (menu, control, { dismiss = null } = {}) => {
+// Show `menu` under `trigger`: move it to <body>, unhide it, and place it. Re-places on resize; a scroll
+// that carries the trigger off calls `dismiss` (its owner's close), else the list follows it.
+export const showMenu = (menu, trigger, { dismiss = null } = {}) => {
   if (!menu) return;
-  const trigger = anchorOf(control);
   unfollow(menu);   // a re-open while open (a second right-click) re-wires, never stacks
   if (!home.has(menu)) home.set(menu, { parent: menu.parentElement, next: menu.nextSibling });
   if (typeof document !== 'undefined' && menu.parentElement !== document.body) document.body.appendChild(menu);

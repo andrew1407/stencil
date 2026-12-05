@@ -75,7 +75,7 @@ test('the grow and the shrink outrank .dust-driven', () => {
   assert.match(ANIMATIONS_CSS, /\.dust-driven\.tip-shrink-out \{ animation: tipShrinkOut [^}]*!important; \}/);
 });
 
-// An image preview Alt resizes replays its entrance (projectThumbZoom, chatThumbPreview): in every moving mode, not
+// An image preview Alt resizes replays its entrance (popup/magnifier.js): in every moving mode, not
 // only the dust ones; a still interface plays nothing.
 test('tipIn plays a tip\'s entrance under every motion mode but None', (t) => {
   installDustPage(t);

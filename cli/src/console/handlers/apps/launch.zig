@@ -12,8 +12,8 @@ const constants_json = @embedFile("constants.json");
 pub const app_url = comptimeStr("\"appUrl\": \"");
 /// The longest fragment the browser reads (LAUNCH.fragmentMaxChars).
 pub const fragment_max: usize = comptimeInt("\"fragmentMaxChars\": ");
-/// The longest URL an OS opener takes as one argument: under Linux's 128 KiB cap on it.
-pub const open_max: usize = 96 * 1024;
+/// The longest URL an OS opener takes as one argument (LAUNCH.openerMaxBytes): under Linux's 128 KiB cap.
+pub const open_max: usize = comptimeInt("\"openerMaxBytes\": ");
 
 fn comptimeStr(comptime needle: []const u8) []const u8 {
     @setEvalBranchQuota(constants_json.len * 4);

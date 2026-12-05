@@ -20,5 +20,7 @@ void stencil_stbi_free(void *p);
 #define STBI_NO_PIC
 #define STBI_NO_PNM
 #define STBI_NO_HDR
-#define STBI_MAX_DIMENSIONS 16384
+#ifndef STBI_MAX_DIMENSIONS
+#error "build.zig passes STBI_MAX_DIMENSIONS, common/config/constants.json LIMITS.imageMaxSide"
+#endif
 #include "stb_image.h"

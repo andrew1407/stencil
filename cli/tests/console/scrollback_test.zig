@@ -45,3 +45,24 @@ test "scrollback: past the cap the oldest lines leave in one batch, off the ring
     try testing.expectEqual(storage.ptr, s.lines.buffer.ptr);
     try testing.expectEqual(storage.len, s.lines.buffer.len);
 }
+
+test "scrollback: a line wider than the window becomes one row per width, in order, before what follows" {
+    const a = testing.allocator;
+    var threaded = std.Io.Threaded.init(a, .{});
+    defer threaded.deinit();
+    var s = screen.Screen{ .gpa = a, .io = threaded.io(), .fd = -1, .rows = 12, .cols = 10 };
+    defer s.freeAllForTest();
+    s.setRevealSpeed(1.0);
+    var long: [95]u8 = undefined;
+    for (&long, 0..) |*c, i| c.* = 'a' + @as(u8, @intCast(i % 26));
+    s.append("before\n");
+    s.append(&long);
+    s.append("\nafter\n");
+    try testing.expectEqual(@as(usize, 1 + 10 + 1), s.lines.len);
+    try testing.expectEqualStrings("before", s.lines.at(0));
+    for (0..10) |r| {
+        const want = long[r * 10 .. @min(r * 10 + 10, long.len)];
+        try testing.expectEqualStrings(want, s.lines.at(1 + r));
+    }
+    try testing.expectEqualStrings("after", s.lines.at(11));
+}

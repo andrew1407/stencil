@@ -170,7 +170,7 @@ namespace serverauth {
     check(done && !listed && elsewhere.requests == 0, "a 302 fails the request and nothing reaches its target");
 
     // A reply claiming more than the fetch cap is cut off, not buffered.
-    mock.claimLength = stencil::net::fetchGuard::MAX_FETCH_BYTES + 1;
+    mock.claimLength = stencil::net::fetchGuard::maxFetchBytes() + 1;
     done = false;
     listed = true;
     mgr.find(mock.url())->listProjectsAsync([&](bool ok, QVector<stencil::net::ServerProject>) {

@@ -33,7 +33,8 @@ public sealed record BotOptions : IBotPolicy
 
     public TimeSpan ServerHttpTimeout { get; init; } = TimeSpan.FromSeconds(_defaultHttpTimeoutSeconds);
 
-    public long MaxDownloadBytes { get; init; } = (long)_defaultMaxDownloadMb * 1024 * 1024;
+    // Defaults to constants.json NETWORK.fetchBodyMaxBytes, the cap every surface reads a fetch up to.
+    public long MaxDownloadBytes { get; init; } = NetworkCaps.FetchBodyMaxBytes;
 
     // A NON-image upload is parsed WHOLE, hence the far tighter cap.
     public long MaxDocumentBytes => Math.Min(MaxDownloadBytes, (long)_defaultMaxDocumentMb * 1024 * 1024);
@@ -73,7 +74,8 @@ public sealed record BotOptions : IBotPolicy
     // Whether /connect may reach loopback and private-LAN servers; link-local never is.
     public bool AllowPrivateServers { get; init; } = true;
 
-    // One server or LLM reply; above the server's 32 MiB body cap once base64 inflates it.
+    // One server reply; above the server's 32 MiB body cap once base64 inflates it. An LLM reply
+    // takes providers.json reply.maxBytes instead.
     public long MaxServerResponseBytes { get; init; } = DEFAULT_MAX_SERVER_RESPONSE_BYTES;
 
     // The ?limit= on each GET /projects page, 1..MAX_PROJECT_LIST_LIMIT; a listing walks every page.
@@ -112,10 +114,10 @@ public sealed record BotOptions : IBotPolicy
     // The server's validate.MaxListLimit.
     public const int MAX_PROJECT_LIST_LIMIT = 500;
     public const int DEFAULT_PROJECT_LIST_LIMIT = 200;
-    public const long DEFAULT_MAX_SERVER_RESPONSE_BYTES = (long)_defaultMaxServerResponseMb * 1024 * 1024;
+    public static readonly long DEFAULT_MAX_SERVER_RESPONSE_BYTES = NetworkCaps.FetchBodyMaxBytes;
 
     private const int _defaultHttpTimeoutSeconds = 30;
-    private const int _defaultMaxDownloadMb = 50;
+    private static readonly int _defaultMaxDownloadMb = (int)(NetworkCaps.FetchBodyMaxBytes >> 20);
     private const int _defaultMaxDocumentMb = 4;
     private const int _defaultWorkspaceTtlMinutes = 60;
     private const int _defaultWorkspaceSweepFloorMinutes = 5;
@@ -128,7 +130,7 @@ public sealed record BotOptions : IBotPolicy
     private const int _defaultProgressTickSeconds = 3;
     private const int _defaultSyncPollSeconds = 6;
     private const int _defaultAlbumSettleMs = 1000;
-    private const int _defaultMaxServerResponseMb = 64;
+    private static readonly int _defaultMaxServerResponseMb = (int)(NetworkCaps.FetchBodyMaxBytes >> 20);
     private const int _defaultRefusalWindowSeconds = 300;
 
     public static BotOptions FromEnvironment() => new()

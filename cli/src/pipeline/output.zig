@@ -4,7 +4,7 @@
 const std = @import("std");
 
 const image = @import("../media/image.zig");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 const confine = @import("../safety/confine.zig");
 const sources = @import("sources.zig");
 
@@ -89,8 +89,8 @@ fn resolveOutput(gpa: std.mem.Allocator, out_raw: []const u8, fallback: image.Fo
     if (image.extOf(out)) |e| {
         if (image.formatFromExt(e)) |f| return .{ .path = out, .fmt = f };
     }
-    defer gpa.free(out);
-    const path = try gpa.print("{s}.{s}", .{ out, fallback.ext() });
+    const path = try gpa.print("{s}.{s}", .{ out, fallback.ext() }); // on failure the errdefer frees `out`
+    gpa.free(out);
     return .{ .path = path, .fmt = fallback };
 }
 
@@ -133,4 +133,12 @@ test "an existing directory under the output's name is refused before the write"
 
     try testing.expectError(error.NoOutputName, refuseDirectory(io, "stencil_dir_probe.png"));
     try refuseDirectory(io, "stencil_dir_probe_absent.png");
+}
+
+test "resolveOutput frees the bare name once when appending its extension runs out of memory" {
+    var fa = std.testing.FailingAllocator.init(testing.allocator, .{ .fail_index = 1 });
+    try testing.expectError(error.OutOfMemory, resolveOutput(fa.allocator(), "out", .png));
+    const ok = try resolveOutput(testing.allocator, "out", .png);
+    defer testing.allocator.free(ok.path);
+    try testing.expectEqualStrings("out.png", ok.path);
 }

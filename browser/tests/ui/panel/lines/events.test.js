@@ -48,13 +48,14 @@ test('hover, click and Delete reach the row under the event; a number cell never
   assert.deepEqual([app.lines.length, stopped, app.saved], [2, 1, 1]);
 });
 
-test('the bin removes its own row and never selects it', async () => {
+test('the bin removes its own row and never selects it', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const app = makeLinesApp();
   renderLinesList(app);
   const bin = cellOf(0, 8).children[0];
   let stopped = 0;
   body.dispatch('click', { target: bin, stopPropagation() { stopped++; } });
-  await new Promise((r) => setTimeout(r, 400));
+  t.mock.timers.tick(400);
   // The selection [0, 2] keeps line 3 alone, now line index 1 on top: a single selection again.
   assert.deepEqual([app.lines.length, app.lines[0].color, stopped, app.selectedLineIdx], [2, '', 1, 1]);
 });

@@ -22,6 +22,16 @@ internal static class PlanCheckRecordings
     public static string? LiveCli =>
         Environment.GetEnvironmentVariable("BOT_TEST_CLI") is { Length: > 0 } path && File.Exists(path) ? path : null;
 
+    /// <summary>The live CLI for a CLI-gated test: null skips it offline, but with <c>STENCIL_REQUIRE_LIVE=1</c> (CI) a missing one fails it instead.</summary>
+    public static string? RequireLiveCli()
+    {
+        if (LiveCli is null && Environment.GetEnvironmentVariable("STENCIL_REQUIRE_LIVE") == "1")
+        {
+            Assert.Fail("STENCIL_REQUIRE_LIVE=1 but BOT_TEST_CLI names no built CLI");
+        }
+        return LiveCli;
+    }
+
     public static ProcessStencilCli Live(string path) => new(new BotOptions { CliPath = path });
 
     public static IReadOnlyDictionary<string, string> All

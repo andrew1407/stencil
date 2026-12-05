@@ -115,8 +115,8 @@ for (const { vector: v, file } of loadFamily('deepLink')) {
     }
     if (file === 'launchQuery.json') {
       // The launch URI's parts; `expect` is the fields that differ from the empty query, or null.
-      const got = parseLaunchQuery(v.search ?? '', v.hash ?? '');
-      assert.deepStrictEqual(got, v.expect === null ? null : { ...emptyLaunchQuery(), ...v.expect });
+      const got = parseLaunchQuery(expand(v.search) ?? '', expand(v.hash) ?? '');
+      assert.deepStrictEqual(got, v.expect === null ? null : { ...emptyLaunchQuery(), ...expand(v.expect) });
       return;
     }
     const res = normalizeLaunchPayload(expand(v.payload));

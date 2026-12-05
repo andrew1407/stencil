@@ -26,7 +26,7 @@ namespace stencil::support {
   MenuHotkeyChips::MenuHotkeyChips(QMenu* root, bool compact) : compact(compact) {
     const QWidget* host = root && root->parentWidget() ? root->parentWidget() : QApplication::activeWindow();
     hideHints = widthStepOf(host) == WidthStep::SMALL;
-    if (this->compact && root) root->setStyleSheet(gui::compactMenuQss(isAqua()));
+    if (this->compact && root) root->setStyleSheet(gui::compactMenuQss(skinTraits().hasGlassMenus));
     wire(root, gui::currentPalette());
   }
 
@@ -49,7 +49,7 @@ namespace stencil::support {
     if (e->type() == QEvent::Leave || e->type() == QEvent::Hide) {
       stopShake(current.value(o));
       current.remove(o);
-      if (auto* m = qobject_cast<QMenu*>(o); m && support::isWebcore()) place(m);   // the step goes back
+      if (auto* m = qobject_cast<QMenu*>(o); m && skinTraits().menuCurrentNudgePx) place(m);   // the step goes back
     }
     return false;
   }
@@ -96,7 +96,7 @@ namespace stencil::support {
       row.chip = new gui::TipBody(menu);
       row.chip->setAttribute(Qt::WA_TransparentForMouseEvents);
       // Aqua's 3px rows: an 11px cap (browser css/aqua/menus.css .ctx-hotkey .tip-key) clears the row above.
-      row.chip->setTip(gui::comboKeycapsHtml(skinTraits().hasLowerCaseKeys ? combo.toLower() : combo, pal, gui::ON_MAC, isAqua() ? AQUA_MENU_CAP_SCALE : 1.0));
+      row.chip->setTip(gui::comboKeycapsHtml(skinTraits().hasLowerCaseKeys ? combo.toLower() : combo, pal, gui::ON_MAC, skinTraits().hasGlassMenus ? AQUA_MENU_CAP_SCALE : 1.0));
       row.chip->show();
       row.chip->adjustSize();
       // Finds the keycap regions now; nothing else here calls capCount(), and the shake
@@ -104,7 +104,7 @@ namespace stencil::support {
       row.chip->capCount();
       // A run of spaces the nearest to the chip's width less the style's slack, measured: a space's advance is rounded.
       const QFontMetrics fm = menu->fontMetrics();
-      const int slack = TAB_SPACING_PX - LABEL_KEY_GAP_PX + (a->icon().isNull() ? 0 : isAqua() ? AQUA_ICON_COLUMN_SLACK_PX : ICON_COLUMN_SLACK_PX);
+      const int slack = TAB_SPACING_PX - LABEL_KEY_GAP_PX + (a->icon().isNull() ? 0 : skinTraits().hasGlassMenus ? AQUA_ICON_COLUMN_SLACK_PX : ICON_COLUMN_SLACK_PX);
       const int need = std::max(0, row.chip->width() - slack);
       const int space = fm.horizontalAdvance(QLatin1Char(' '));
       QString run(space > 0 ? need / space : 0, QLatin1Char(' '));   // near the fit: the two loops settle the rounding
@@ -150,10 +150,10 @@ namespace stencil::support {
       if (row.chip->isHidden()) row.chip->show();
       // Right-pinned like the browser's .ctx-hotkey; compact and flat menus have no submenu arrow.
       const int MENU_RIGHT_PAD = compact || menu->property("flatMenu").toBool() ? 10
-                                 : isVice() ? gui::VICE_MENU_ITEM_RIGHT_PAD_PX : gui::MENU_ITEM_RIGHT_PAD_PX;
+                                 : skinTraits().menuRightPadPx ? skinTraits().menuRightPadPx : gui::MENU_ITEM_RIGHT_PAD_PX;
       // Under the skin the hovered row's caps step 3px right and stay (browser overlays.css
       // .ctx-item:hover padding 14 → 17px) instead of shaking.
-      const int nudge = support::isWebcore() && current.value(menu) == row.action ? 3 : 0;
+      const int nudge = current.value(menu) == row.action ? skinTraits().menuCurrentNudgePx : 0;
       const int x = r.right() - MENU_RIGHT_PAD - row.chip->width() + nudge;
       const int drop = skinTraits().menuKeyDropPx;
       const QPoint at(qMax(r.left(), x), r.top() + (r.height() - row.chip->height()) / 2 + drop);

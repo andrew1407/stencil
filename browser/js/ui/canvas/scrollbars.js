@@ -2,7 +2,8 @@
 // The native bars are hidden (layout/scrollbars.css): scrollbar-color is one colour for
 // both bars and the webkit pseudo-elements are ignored once scrollbar-width is set.
 import { motionReduced } from '../motion/motionPrefs.js';
-import { onWindowResize } from './frameSync.js';
+import { onWindowResize } from '../../utils/frameSync.js';
+import { trackPointer } from './pointerTrack.js';
 import { SB_MIN_THUMB_PX, thumbMetrics } from '../control/thumbMetrics.js';
 
 // The thumb's arithmetic stays part of this module's surface: the canvas suite reaches for it here.
@@ -130,8 +131,8 @@ export const wireCanvasScrollbars = (vp) => {
     const vertical = axis === 'y';
     b.bar.addEventListener('mouseenter', () => { held++; clearTimeout(hideTimer); hideTimer = null; });
     b.bar.addEventListener('mouseleave', () => { held = Math.max(0, held - 1); scheduleHide(); });
-    b.bar.addEventListener('mousedown', (e) => {
-      if (e.button !== 0) return;
+    b.bar.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !e.isPrimary) return;
       e.preventDefault();
       const track = vertical ? b.bar.clientHeight : b.bar.clientWidth;
       const { client, scroll, offset } = geom(axis);
@@ -148,15 +149,11 @@ export const wireCanvasScrollbars = (vp) => {
       held++;
       b.bar.classList.add('canvas-sb-drag');
       const move = (ev) => scrollTo(axis, offset + (alongOf(axis, ev) - start) * perPx);
-      const up = () => {
-        document.removeEventListener('mousemove', move);
-        document.removeEventListener('mouseup', up);
+      trackPointer((ev) => { if (ev.pointerId === e.pointerId) move(ev); }, () => {
         b.bar.classList.remove('canvas-sb-drag');
         held = Math.max(0, held - 1);
         scheduleHide();
-      };
-      document.addEventListener('mousemove', move);
-      document.addEventListener('mouseup', up);
+      });
     });
   }
 

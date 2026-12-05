@@ -21,7 +21,25 @@ public static class RemoteImageUrl
         {
             throw new InvalidOperationException("Only http(s) image links are supported.");
         }
+        if (HasEscapedHost(raw.Trim()))
+        {
+            throw new InvalidOperationException(ESCAPED_HOST_REFUSAL);
+        }
         return uri;
+    }
+
+    public const string ESCAPED_HOST_REFUSAL = "That link's host is percent-encoded, which isn't allowed.";
+
+    // A host spelled with a percent-escape outside IPv6 brackets: a client decodes it before dialling,
+    // so every policy refuses it rather than judge a reading of it (fixtures/net/hosts.json `escaped`).
+    public static bool HasEscapedHost(string url)
+    {
+        int scheme = url.IndexOf("://", StringComparison.Ordinal);
+        string rest = scheme < 0 ? url : url[(scheme + 3)..];
+        int end = rest.IndexOfAny(['/', '?', '#', '\\']);
+        string authority = end < 0 ? rest : rest[..end];
+        string host = authority[(authority.LastIndexOf('@') + 1)..];
+        return !host.StartsWith('[') && host.Contains('%');
     }
 
     // Resolution is bounded by resolveTimeout so a hung resolver can't stall the update handler.
@@ -62,6 +80,10 @@ public static class RemoteImageUrl
         if (!Uri.TryCreate(s, UriKind.Absolute, out Uri? uri) || string.IsNullOrEmpty(uri.Host))
         {
             throw new InvalidOperationException($"Invalid server URL: {raw}");
+        }
+        if (HasEscapedHost(s))
+        {
+            throw new InvalidOperationException(ESCAPED_HOST_REFUSAL);
         }
         IReadOnlyList<IPAddress> addresses;
         if (IPAddress.TryParse(uri.Host, out IPAddress? literal))

@@ -2,7 +2,7 @@
 import colorNamesTable from '../../config/colorNames.json' with { type: 'json' };
 import { makeDiag } from './diagnostics.js';
 import { isHexColorWord } from './lexer.js';
-import { MAX_POINTS_PER_LINE, isUnitWord, unquoteWord } from './types.js';
+import { MAX_POINTS_PER_LINE, asciiLower, isUnitWord, unquoteWord } from './types.js';
 
 const INT_MAX = 2_147_483_647;
 const INT_MIN = -2_147_483_648;
@@ -60,12 +60,12 @@ export const skipPunct = (c, text) => {
 export const isColorToken = (t) => {
   if (t.kind === 'color') return isHexColorWord(t.text);
   if (t.kind !== 'ident') return false;
-  const low = t.text.toLowerCase();
+  const low = asciiLower(t.text);
   return low === 'transparent' || Object.hasOwn(colorNamesTable, low);
 };
 
 export const applyUnit = (number, unit, fallback) => {
-  const u = (unit || fallback || '').toLowerCase();
+  const u = asciiLower(unit || fallback || '');
   if (!u || u === 'px') return `${number}px`;
   return `${number}${u}`;
 };
@@ -98,7 +98,7 @@ const takePairUnit = (c) => {
   const unitLike = t.kind === 'unit' || (t.kind === 'ident' && isUnitWord(t.text));
   if (!unitLike) return '';
   c.i += 1;
-  return t.text.toLowerCase();
+  return asciiLower(t.text);
 };
 
 // Reads '(x, y) (x, y) …' into flat [x0,y0,x1,y1,…] length tokens. A unit may attach to a

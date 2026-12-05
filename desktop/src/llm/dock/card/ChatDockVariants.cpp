@@ -7,6 +7,7 @@
 #include "../../../support/motionPrefs.hpp"   // support::isDustAllowed()
 #include "chatWidgets.hpp"
 #include "iconSet.hpp"
+#include "tipContent.hpp"
 #include "../../../support/sheets/pinnedSize.hpp"
 
 #include <QFileDialog>
@@ -74,7 +75,7 @@ namespace stencil::gui {
       row->addWidget(thumb);
       auto* name = makePlainLabel(v.label, card);
       name->setText(name->fontMetrics().elidedText(v.label, Qt::ElideRight, RESULT_LABEL_MAX_PX));
-      name->setToolTip(v.label);
+      setPlainToolTip(name, v.label);   // the model chose it: data, not html
       row->addWidget(name);
       row->addStretch(1);
       const QImage img = v.image;

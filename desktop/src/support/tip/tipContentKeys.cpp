@@ -5,6 +5,7 @@
 #include "../skinPrefs.hpp"
 #include "../vice/text.hpp"
 #include "../LruCache.hpp"
+#include "../skin/SkinLookStrategy.hpp"
 #include <QBuffer>
 #include <QFontMetricsF>
 #include <QLinearGradient>
@@ -110,7 +111,8 @@ namespace stencil::gui {
     std::pair<QImage, QSize> capImage(const QString& label, const Palette& pal, bool joiner, qreal scale, int lift) {
       const QFont f = capFont(joiner, scale);
       const qreal dpr = capDpr();
-      if (support::isVice()) return support::viceKeycapImage(label, joiner, 13 * scale, dpr, pal.textKey);
+      if (auto art = support::skinLook().keycapImage(label, joiner, 13 * scale, dpr, pal.textKey); !art.first.isNull())
+        return art;
       const QFontMetricsF fm(f);
       // The "+" carries 3px of air each side (browser .tip-plus margin), so caps read as ' + '.
       const qreal padX = 6 * scale, padY = 3 * scale, radius = 5, gapX = 0.5 * scale, joinPad = 3 * scale;
@@ -127,8 +129,8 @@ namespace stencil::gui {
         p.scale(dpr, dpr);
         const QRectF r(gapX, 0, w, h);
         const support::SkinGlass& glass = support::skinGlass();
-        const bool glassy = support::isAqua() && glass.top.isValid() && glass.edge.isValid();
-        if (!joiner && support::isWebcore()) {
+        const bool glassy = support::skinTraits().hasGlassChrome && glass.top.isValid() && glass.edge.isValid();
+        if (!joiner && support::skinTraits().hasBevelChrome) {
           p.setRenderHint(QPainter::Antialiasing, false);
           paintBevel(p, r, pal);
         } else if (!joiner && glassy) {
@@ -148,7 +150,7 @@ namespace stencil::gui {
         }
         p.setFont(f);
         // The skin's cap carries the page ink; its own key colour is the link blue.
-        QColor capInk = support::isWebcore() ? pal.textMain : pal.textKey;
+        QColor capInk = support::skinTraits().hasBevelChrome ? pal.textMain : pal.textKey;
         if (glassy) capInk = orElse(glass.ink, pal.textMain);
         p.setPen(joiner ? pal.textMuted : capInk);
         p.drawText(r.adjusted(0, 0, 0, joiner ? 0 : -1), Qt::AlignCenter, label);

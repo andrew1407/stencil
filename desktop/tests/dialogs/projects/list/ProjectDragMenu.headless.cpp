@@ -18,15 +18,11 @@
 #include <QVBoxLayout>
 
 #include "../../../support/check.hpp"
+#include "../../../support/pump.hpp"
 
 using stencil::gui::ProjectDragMenu;
 
 namespace {
-  void pumpFor(int ms) {
-    QElapsedTimer t;
-    t.start();
-    while (t.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-  }
   // The header polls the real cursor, as it does under a live drag.
   void holdAt(const QPoint& global, int ms = 60) {
     QCursor::setPos(global);

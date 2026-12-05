@@ -11,6 +11,9 @@ pub const Defaults = struct {
     openai_url: []const u8,
     anthropic_url: []const u8,
     anthropic_chat_path: []const u8,
+    ollama_chat_path: []const u8,
+    openai_chat_path: []const u8,
+    server_chat_path: []const u8,
     anthropic_version: []const u8, // anthropicUpstream.version: the `anthropic-version` header
     default_model: []const u8, // serverDefaults.model: an empty model means this one
     max_tokens: u32, // serverDefaults.maxTokens: the body's `max_tokens`
@@ -28,6 +31,17 @@ pub const cli_chat_seconds: u32 = blk: {
     var end = at;
     while (std.ascii.isDigit(cli[end])) end += 1;
     break :blk std.fmt.parseInt(u32, cli[at..end], 10) catch @compileError("providers.json: bad cli chatSeconds");
+};
+
+/// reply.maxBytes: the most one provider reply buffers, every surface's cap.
+pub const reply_max_bytes: usize = blk: {
+    @setEvalBranchQuota(asset.len * 4);
+    const reply = asset[std.mem.indexOf(u8, asset, "\"reply\": {").?..];
+    const needle = "\"maxBytes\": ";
+    const at = std.mem.indexOf(u8, reply, needle).? + needle.len;
+    var end = at;
+    while (std.ascii.isDigit(reply[end])) end += 1;
+    break :blk std.fmt.parseInt(usize, reply[at..end], 10) catch @compileError("providers.json: bad reply.maxBytes");
 };
 
 var cached: ?Defaults = null;
@@ -48,13 +62,14 @@ pub fn keyTtlMs() i64 {
 fn parse() Defaults {
     const Doc = struct {
         providers: struct {
-            ollama: struct { defaultBaseUrl: []const u8 },
-            @"openai-compat": struct { defaultBaseUrl: []const u8 },
+            ollama: struct { defaultBaseUrl: []const u8, chatPath: []const u8 },
+            @"openai-compat": struct { defaultBaseUrl: []const u8, chatPath: []const u8 },
             anthropic: struct {
                 defaultBaseUrl: []const u8,
                 chatPath: []const u8,
                 sessionKey: struct { ttlMinutes: u32 },
             },
+            @"stencil-server": struct { chatPath: []const u8 },
         },
         anthropicUpstream: struct { version: []const u8 },
         serverDefaults: struct { model: []const u8, maxTokens: u32 },
@@ -69,12 +84,15 @@ fn parse() Defaults {
         .openai_url = p.@"openai-compat".defaultBaseUrl,
         .anthropic_url = p.anthropic.defaultBaseUrl,
         .anthropic_chat_path = p.anthropic.chatPath,
+        .ollama_chat_path = p.ollama.chatPath,
+        .openai_chat_path = p.@"openai-compat".chatPath,
+        .server_chat_path = p.@"stencil-server".chatPath,
         .anthropic_version = doc.anthropicUpstream.version,
         .default_model = doc.serverDefaults.model,
         .max_tokens = doc.serverDefaults.maxTokens,
         .key_ttl_minutes = p.anthropic.sessionKey.ttlMinutes,
     };
-    inline for (.{ d.ollama_url, d.openai_url, d.anthropic_url, d.anthropic_chat_path, d.anthropic_version, d.default_model }) |s| {
+    inline for (.{ d.ollama_url, d.openai_url, d.anthropic_url, d.anthropic_chat_path, d.ollama_chat_path, d.openai_chat_path, d.server_chat_path, d.anthropic_version, d.default_model }) |s| {
         if (s.len == 0) @panic("embedded providers.json: an empty default");
     }
     if (d.max_tokens == 0 or d.key_ttl_minutes == 0) @panic("embedded providers.json: a zero default");
@@ -87,6 +105,9 @@ test "providers.json: the anthropic entry, its upstream constants and the sessio
     const d = get();
     try testing.expectEqualStrings("https://api.anthropic.com", d.anthropic_url);
     try testing.expectEqualStrings("/v1/messages", d.anthropic_chat_path);
+    try testing.expectEqualStrings("/api/chat", d.ollama_chat_path);
+    try testing.expectEqualStrings("/chat/completions", d.openai_chat_path);
+    try testing.expectEqualStrings("/llm/chat", d.server_chat_path);
     try testing.expectEqualStrings("2023-06-01", d.anthropic_version);
     try testing.expect(d.default_model.len != 0 and d.max_tokens > 0);
     try testing.expectEqual(@as(i64, 720 * 60 * 1000), keyTtlMs());

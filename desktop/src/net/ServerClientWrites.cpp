@@ -5,7 +5,7 @@
 namespace stencil::net {
 
   void ServerClient::deleteProjectAsync(const QString& id, std::function<void(bool)> done) {
-    requestAsync("DELETE", QString("/projects/%1").arg(id), {}, {},
+    requestAsync("DELETE", projectPath(id), {}, {},
                  [done = std::move(done)](int status, QByteArray) {
                    // A project already gone (a peer deleted it first) is deleted: the server says 404.
                    if (!isOkStatus(status) && status != 404) {

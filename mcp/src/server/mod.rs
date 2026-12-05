@@ -23,7 +23,8 @@ use crate::args::{
 use crate::config::Config;
 use crate::confine::Roots;
 use tools::{
-    edit, probe, project_file, project_update, projects, prompt, schema, script, source_site,
+    edit, probe, project_file, project_update, projects, prompt, schema, script, settle,
+    source_site,
 };
 
 /// This surface's user-facing prose, embedded from the committed canonical asset. rmcp's
@@ -63,7 +64,7 @@ impl StencilServer {
         Extension(roots): Extension<Roots>,
         Parameters(params): Parameters<EditParams>,
     ) -> Result<CallToolResult, McpError> {
-        edit::run(&self.config, &roots, params).await
+        settle(edit::run(&self.config, &roots, params).await)
     }
 
     #[doc = include_str!("../../toolDescriptions/stencil_probe.txt")]
@@ -76,7 +77,7 @@ impl StencilServer {
         Extension(roots): Extension<Roots>,
         Parameters(params): Parameters<ProbeParams>,
     ) -> Result<CallToolResult, McpError> {
-        probe::run(&roots, params).await
+        settle(probe::run(&roots, params).await)
     }
 
     #[doc = include_str!("../../toolDescriptions/stencil_prompt.txt")]
@@ -102,7 +103,7 @@ impl StencilServer {
         Extension(roots): Extension<Roots>,
         Parameters(params): Parameters<ScriptParams>,
     ) -> Result<CallToolResult, McpError> {
-        script::run(&roots, params).await
+        settle(script::run(&roots, params).await)
     }
 
     #[doc = include_str!("../../toolDescriptions/stencil_script_check.txt")]
@@ -115,7 +116,7 @@ impl StencilServer {
         Extension(roots): Extension<Roots>,
         Parameters(params): Parameters<ScriptCheckParams>,
     ) -> Result<CallToolResult, McpError> {
-        script::check::run(&roots, params).await
+        settle(script::check::run(&roots, params).await)
     }
 
     #[doc = include_str!("../../toolDescriptions/stencil_script_plan.txt")]
@@ -128,7 +129,7 @@ impl StencilServer {
         Extension(roots): Extension<Roots>,
         Parameters(params): Parameters<ScriptPlanParams>,
     ) -> Result<CallToolResult, McpError> {
-        script::plan::run(&roots, params).await
+        settle(script::plan::run(&roots, params).await)
     }
 
     #[doc = include_str!("../../toolDescriptions/stencil_script_emit.txt")]
@@ -141,7 +142,7 @@ impl StencilServer {
         Extension(roots): Extension<Roots>,
         Parameters(params): Parameters<ScriptEmitParams>,
     ) -> Result<CallToolResult, McpError> {
-        script::emit::run(&roots, params).await
+        settle(script::emit::run(&roots, params).await)
     }
 
     #[doc = include_str!("../../toolDescriptions/source_site.txt")]
@@ -154,7 +155,7 @@ impl StencilServer {
         Extension(roots): Extension<Roots>,
         Parameters(params): Parameters<ScrapeParams>,
     ) -> Result<CallToolResult, McpError> {
-        source_site::run(&roots, params).await
+        settle(source_site::run(&roots, params).await)
     }
 
     #[doc = include_str!("../../toolDescriptions/stencil_projects.txt")]
@@ -166,7 +167,7 @@ impl StencilServer {
         &self,
         Parameters(params): Parameters<ProjectsParams>,
     ) -> Result<CallToolResult, McpError> {
-        projects::run(&self.config.servers, params).await
+        settle(projects::run(&self.config.servers, params).await)
     }
 
     #[doc = include_str!("../../toolDescriptions/stencil_project_update.txt")]
@@ -178,7 +179,7 @@ impl StencilServer {
         &self,
         Parameters(params): Parameters<ProjectUpdateParams>,
     ) -> Result<CallToolResult, McpError> {
-        project_update::run(&self.config.servers, params).await
+        settle(project_update::run(&self.config.servers, params).await)
     }
 
     #[doc = include_str!("../../toolDescriptions/stencil_project_file.txt")]
@@ -191,7 +192,7 @@ impl StencilServer {
         Extension(roots): Extension<Roots>,
         Parameters(params): Parameters<ProjectFileParams>,
     ) -> Result<CallToolResult, McpError> {
-        project_file::run(&self.config.servers, &roots, params).await
+        settle(project_file::run(&self.config.servers, &roots, params).await)
     }
 }
 

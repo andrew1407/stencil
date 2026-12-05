@@ -5,7 +5,7 @@ const parser = @import("params/parse.zig");
 const inspect_flags = @import("params/inspect.zig");
 const uri = @import("params/uri.zig");
 const uri_keys = @import("params/uriKeys.zig");
-const uri_text = @import("params/uriText.zig");
+const uri_text = @import("params/uri/text.zig");
 const uri_expand = @import("params/uriExpand.zig");
 
 pub const Blank = options.Blank;

@@ -30,11 +30,8 @@ export const updateRectDrawOverlay = (s, en) => {
   overlay.style.display = 'block';
 };
 
-// Every zoom-percent input (the original plus fullscreen clones), except the one being edited.
+// The zoom-percent input, unless it is being edited.
 export const setZoomInputValue = (percent) => {
-  const inputs = document.querySelectorAll('[id="zoom-input"]');
-  inputs.forEach(el => {
-    if (document.activeElement === el) return;
-    el.value = percent;
-  });
+  const el = document.getElementById('zoom-input');
+  if (el && document.activeElement !== el) el.value = percent;
 };

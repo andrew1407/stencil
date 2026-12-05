@@ -2,7 +2,7 @@
 // window and by one opened meanwhile, a write from any of them keeps the user's own accent in the
 // file, each gives it back on the way out unless the user picked one; and the per-widget sheets a
 // sibling built before the toggle lose their hover rules the moment it turns on, and get them back.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 #include "skinPrefs.hpp"
 #include "../../../src/support/skin/skinAppliers.hpp"
 
@@ -14,15 +14,6 @@ class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
  private:
-  static bool shown(MainWindow& win) {
-    win.resize(1000, 760);
-    win.show();
-    return QTest::qWaitForWindowExposed(&win);
-  }
-  static QByteArray settingsBytes() {
-    QFile f(stencil::gui::fileStore::settingsPath());
-    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-  }
   static void seed(MainWindow& win, const QString& accent) {
     win.settings.themeMode = QStringLiteral("light");
     win.settings.accentColor = accent;
@@ -100,5 +91,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.aquaWindows.gui.moc"

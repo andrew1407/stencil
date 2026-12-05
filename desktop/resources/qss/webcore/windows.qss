@@ -22,7 +22,7 @@
       QLabel#expCalWeekday, QLabel#expLegend, QLabel#hotkeyDefault { color: %WC_INK%; }
       /* Secondary words take the browser's --text-muted (webcore: --wc-muted), as there. */
       QLabel#modalFooterHint, QLabel#modalAbout, QToolButton#modalAboutCopy, QLabel#llmStatus,
-      QLabel#llmKeyStatus, QLabel#modalEmpty, QFrame#llmNoteBox QLabel, QLabel#pairHint, QLabel#pairGuestsHint, QLabel#pairNote, QLabel#pairPeers,
+      QLabel#llmKeyStatus, QLabel#modalEmpty, QFrame#llmNoteBox QLabel, QLabel#pairHint, QLabel#pairGuestsHint, QLabel#pairNote,
       QLabel#pairCardCaption, QLabel#pairShareCount, QLabel#pairWindowsCount { color: %WC_MUTED%; }
       /* The about row's accent is the chosen one (--wc-focus): the fixed navy select reads nowhere on dark. */
       QLabel#modalAboutLink { color: %WC_INK%; }

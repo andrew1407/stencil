@@ -4,7 +4,7 @@ using Stencil.TelegramBot.Application.Editing;
 
 namespace Stencil.TelegramBot.Tests.Editing;
 
-/// <summary>Walks <c>common/fixtures/net/hosts.json</c>: each host is read out of a URL the way <c>RemoteImageUrl</c> reads it, then judged by every policy variant of the embedded address table and by the guard's own entry points. Literal hosts only, so nothing resolves.</summary>
+/// <summary>Walks <c>common/fixtures/net/hosts.json</c>: each host is read out of a URL the way <c>RemoteImageUrl</c> reads it, then judged by every policy variant of the embedded address table and by the guard's own entry points; an escaped host is refused as written. Literal hosts only, so nothing resolves.</summary>
 public sealed class HostCorpusTests
 {
     private static readonly string _path = Path.Combine(SharedFixtures.ConfigFixtureDir("net"), "hosts.json");
@@ -18,6 +18,11 @@ public sealed class HostCorpusTests
         using JsonDocument doc = SharedFixtures.Case(_path, name);
         JsonElement c = doc.RootElement;
         string host = c.GetProperty("host").GetString()!;
+        if (c.TryGetProperty("escaped", out _))
+        {
+            await assertEscapedRefused($"http://{host}/x.png");
+            return;
+        }
         string url = $"http://{urlHost(host)}/x.png";
         Assert.True(Uri.TryCreate(url, UriKind.Absolute, out Uri? uri), url);
         bool literal = IPAddress.TryParse(uri!.Host, out IPAddress? address);
@@ -41,6 +46,18 @@ public sealed class HostCorpusTests
         Assert.Equal(verdict(expect, "serverTarget+allowPrivate"), RemoteImageUrl.ServerAddressGuard(allowPrivate: true)(address));
         Exception? refused = await Record.ExceptionAsync(() => RemoteImageUrl.ValidateAsync(url));
         Assert.Equal(verdict(expect, "fetch"), refused is InvalidOperationException);
+    }
+
+    // Written as is, refused by the fetch guard and by both server variants before anything resolves.
+    private static async Task assertEscapedRefused(string url)
+    {
+        Assert.True(RemoteImageUrl.HasEscapedHost(url), url);
+        Assert.IsType<InvalidOperationException>(await Record.ExceptionAsync(() => RemoteImageUrl.ValidateAsync(url)));
+        foreach (bool allowPrivate in new[] { true, false })
+        {
+            Assert.IsType<InvalidOperationException>(await Record.ExceptionAsync(
+                () => RemoteImageUrl.ValidateServerUrlAsync(url, resolveTimeout: TimeSpan.FromMilliseconds(1), allowPrivate: allowPrivate)));
+        }
     }
 
     private static bool verdict(JsonElement expect, string variant) =>

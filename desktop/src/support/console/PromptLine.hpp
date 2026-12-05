@@ -1,5 +1,5 @@
 #pragma once
-// The prompt both consoles type into, as the Zig line editor reads it (cli/src/line_edit/): a
+// The prompt both consoles type into, as the Zig line editor reads it (cli/src/console/line_edit/): a
 // caret in the line, a 50-deep history that keeps a repeat once and gives the typed line back past
 // its newest entry, and Tab completing the first word. Browser twin: js/ui/console/input.js.
 #include <QString>

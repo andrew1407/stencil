@@ -3,7 +3,7 @@
 const std = @import("std");
 
 const confine = @import("../safety/confine.zig");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 const scriptCore = @import("core.zig");
 
 pub const Error = error{ ScriptUnreadable, ScriptHasErrors };

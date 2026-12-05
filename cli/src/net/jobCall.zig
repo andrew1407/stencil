@@ -3,7 +3,7 @@
 //! deadline stops the worker at its next Io call and waits for it: nothing it borrowed outlives the wait.
 const std = @import("std");
 const job = @import("job.zig");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 
 /// What a watched call came to: its own result, or how the watch ended it with whatever the
 /// stopped call returned — a body or a connection it had just got is the caller's to free.

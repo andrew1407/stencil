@@ -3,8 +3,8 @@
 import { notify } from '../../../utils.js';
 import { PROJECT_ACTION } from '../../../worker/messages.js';
 import { normalizeHex } from '../../settings/accents.js';
-import { requireConnection } from '../../../net/remoteSync.js';
-import { getSyncToServer } from '../../../net/connectionStore.js';
+import { requireConnection } from '../../remote/link.js';
+import { getSyncToServer } from '../../remote/syncPref.js';
 import { viewerLocked, viewerRefuses } from '../../app/viewerLock.js';
 
 // Project `id`'s server link: the open project's live one, else its stored row's (a pairing's stand-in included).

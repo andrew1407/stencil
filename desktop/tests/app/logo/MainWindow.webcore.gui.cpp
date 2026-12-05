@@ -1,7 +1,7 @@
 // MainWindow GUI e2e — The webcore word: typed into the bare window it dresses the whole app in
 // the skin, stores still and Gray as the user's own, gives an empty editor its picture and its
 // word, and typed again writes back what it replaced. Shared ground is in MainWindow.gui.hpp.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 #include "LogoStage.hpp"
 #include "SettingsDialog.hpp"
 #include "skinPrefs.hpp"
@@ -21,31 +21,6 @@ class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
  private:
-  static LogoStage* stageOf(MainWindow& win) { return win.findChild<LogoStage*>("logoStage"); }
-  static bool shown(MainWindow& win) {
-    win.resize(1000, 760);
-    win.show();
-    return QTest::qWaitForWindowExposed(&win);
-  }
-  // The hold is seconds long in the table; a test shrinks its timer the way the logo suite does.
-  static void holdLogo(MainWindow& win) {
-    auto* hold = stageOf(win)->findChild<QTimer*>("logoHold");
-    const QPoint c = win.tools.logoBtn->rect().center();
-    QMouseEvent press(QEvent::MouseButtonPress, QPointF(c), win.tools.logoBtn->mapToGlobal(c),
-                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-    QApplication::sendEvent(win.tools.logoBtn, &press);
-    QVERIFY(hold->isActive());
-    hold->setInterval(1);
-    QTest::qWait(60);
-  }
-  static QByteArray settingsBytes() {
-    QFile f(stencil::gui::fileStore::settingsPath());
-    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-  }
-  static void type(MainWindow& win, const QString& word) {
-    QWidget* to = QApplication::focusWidget() ? QApplication::focusWidget() : &win;
-    QTest::keyClicks(to, word);
-  }
   // A window whose stored look is dark and watery, so the skin has something to override.
   static void seed(MainWindow& win) {
     win.settings.themeMode = QStringLiteral("dark");
@@ -57,12 +32,7 @@ class MainWindowGuiTest : public QObject {
   // that one would reopen off-thread where the case expects the painted scene.
   static void forgetWebcoreProjects() {
     const QString name = support::webcoreConfig().projectName.trimmed().toLower();
-    std::vector<stencil::gui::Project> kept;
-    for (const stencil::gui::Project& p : stencil::gui::fileStore::loadProjects()) {
-      if (QString::fromStdString(p.meta.name).trimmed().toLower() != name) kept.push_back(p);
-      else QFile::remove(p.imagePath);
-    }
-    stencil::gui::fileStore::saveProjects(kept);
+    forgetProjectsNamed(name);
   }
 
  private slots:
@@ -180,7 +150,7 @@ class MainWindowGuiTest : public QObject {
       win.settings.motionMode = QStringLiteral("particles");
       win.settings.drawingAnimations = QString::fromLatin1(pen);
       win.applySettings(win.settings, /*persist=*/false);
-      holdLogo(win);
+      holdLogo(win, win.tools.logoBtn);
       QVERIFY2(stageOf(win)->isOpen(), "dust flying: the dust show, whatever the pen does");
       QVERIFY(!support::isWebcore());
       stageOf(win)->dismiss();
@@ -188,7 +158,7 @@ class MainWindowGuiTest : public QObject {
 
       win.settings.motionMode = QStringLiteral("none");
       win.applySettings(win.settings, /*persist=*/false);
-      holdLogo(win);
+      holdLogo(win, win.tools.logoBtn);
       QVERIFY2(support::isWebcore(), "interface still: the skin, and never a dead hold");
       QVERIFY(!stageOf(win)->isOpen());
       win.parts.theme.toggleWebcore();
@@ -225,5 +195,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.webcore.gui.moc"

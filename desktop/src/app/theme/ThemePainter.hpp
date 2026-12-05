@@ -3,29 +3,82 @@
 #include <QPixmap>
 #include <QPointer>
 #include <QString>
+#include <QTemporaryDir>
 #include <QWidget>
 
 #include <functional>
+#include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 class QAction;
+class QDialog;
+class QScrollArea;
 class QToolButton;
 class QMenu;
 namespace stencil::support { enum class Skin; }
 
 namespace stencil::gui {
 
+  struct Palette;
+
   class ThemeSwapOverlay;
 
+  class CanvasWidget;
+  class ChatDockHost;
+  class FullscreenMode;
   class MainWindow;
+  class PopoverController;
+  class ProjectHost;
+  class ProjectNameBar;
+  class ProjectTitleController;
+  class SourceOpener;
+  class StyleControls;
+  class UnitsController;
+  struct ContextMenuParts;
+  struct HotkeyTable;
+  struct PaintedTheme;
+  struct Settings;
   struct SkinShow;
+  struct ToolbarControls;
+  struct WindowActions;
 
   // Paints the chosen look onto the window's own chrome: the accent preview and pick, the action
   // and toolbar icons, the danger and toggle faces, the image-info line, and the session skins.
   class ThemePainter {
    public:
-    explicit ThemePainter(MainWindow& w) : w(w) {}
+    struct Hooks {
+      WindowActions* acts = nullptr;
+      ContextMenuParts* ctxMenu = nullptr;
+      HotkeyTable* keys = nullptr;
+      ProjectNameBar* nameBar = nullptr;
+      PaintedTheme* painted = nullptr;
+      ProjectHost* projectHost = nullptr;
+      Settings* settings = nullptr;
+      ToolbarControls* tools = nullptr;
+      UnitsController* units = nullptr;
+      ChatDockHost* chatDockHost = nullptr;
+      FullscreenMode* fullscreen = nullptr;
+      PopoverController* popover = nullptr;
+      SourceOpener* sourceOpener = nullptr;
+      StyleControls* styleControls = nullptr;
+      std::function<bool()> tearingDown;
+      std::function<CanvasWidget*()> canvas;
+      std::function<QScrollArea*()> scroll;
+      std::function<ProjectTitleController*()> projectTitle;
+      std::function<void(const QString& mode, bool asUndoStep)> applyImageFilter;
+      std::function<void(const Settings&, bool persist)> applySettings;
+      std::function<void(bool keyed)> applyTheme;
+      std::function<int(QDialog&, QAction* opener)> execMaybePopover;
+      std::function<void()> fitToWindow;
+      std::function<void()> positionOverlayArrows;
+      std::function<void()> refreshActions;
+      std::function<QColor(QAction*, const QColor& normal, const QToolButton* btn)> toolButtonIconColor;
+      std::function<void(QToolButton*, const QColor&)> updateColorSwatch;
+      std::function<void(bool isOn)> dressSiblings;   // every other open window wears the skin's change
+    };
+    ThemePainter(MainWindow& w, Hooks hooks) : w(w), hooks(std::move(hooks)) {}
 
     // The skins' words (ThemePainterSkins.cpp): the state the skin is left in. `entered` false wears
     // the skin over the stored settings, adopting nothing and opening no picture (a relaunch).
@@ -36,6 +89,7 @@ namespace stencil::gui {
     bool toggleVice(bool entered = true);
     // The skin on at the last quit, back on the process's first window.
     void restoreSkin();
+    void dressWindow(bool on);   // this window's share of a skin change, which every open window dresses
     void syncImageInfoDockHeight();
     QPixmap makeLogoPixmap(int size) const;
     void openAccentPicker();
@@ -61,6 +115,8 @@ namespace stencil::gui {
     void appInkFor(QMenu& menu);
     void restoreMenuInk();
     void restyleContextToggles(const QColor& textColor);
+    // The part of a theme pass a settings change moves with the palette standing (MainWindow::applyTheme keyed).
+    void restyleSettingsLook(const Palette& pal, const QColor& iconCol);
 
     QString accentPreviewSaved;
     bool accentPreviewActive = false;
@@ -81,7 +137,6 @@ namespace stencil::gui {
     QList<QPointer<ThemeSwapOverlay>> floodFromMark();
     void shedSkin(const SkinShow& show);
     void dressWindows(bool on);
-    void dressWindow(bool on);
     void wearWebcore(bool on);
     void adoptSkinLook(const SkinShow& show);
     void giveBackSkinLook(const SkinShow& show);
@@ -98,9 +153,11 @@ namespace stencil::gui {
     void primeLens();
 
     MainWindow& w;
+    Hooks hooks;
     QPointer<QWidget> lens;
     QPixmap primed;      // the other theme photographed at idle, ahead of a drag
     QString primedKey;   // the theme, accent and size it was taken in
+    std::unique_ptr<QTemporaryDir> glyphDir;   // the context toggles' QSS glyphs, removed with the window
   };
 
 }  // namespace stencil::gui

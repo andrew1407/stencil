@@ -1,11 +1,10 @@
 //! `source_site`: scrape a page and download the media matching the filters.
 
 use rmcp::model::CallToolResult;
-use rmcp::ErrorData as McpError;
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use super::{err_result, ok_result};
+use super::{ok_result, Refuse, Step};
 use crate::args::ScrapeParams;
 use crate::confine::Roots;
 use crate::outcome::ScrapedFile;
@@ -22,26 +21,16 @@ pub struct ScrapePayload<'a> {
 
 /// The tool's whole body: guard the surface, place the directory inside the roots, run the
 /// scrape, then report every file.
-pub async fn run(roots: &Roots, mut params: ScrapeParams) -> Result<CallToolResult, McpError> {
+pub async fn run(roots: &Roots, mut params: ScrapeParams) -> Step<CallToolResult> {
     // Scraping only writes files locally: reject any other surface before the CLI runs.
-    if let Err(message) = params.validate_surface() {
-        return Ok(err_result(message));
-    }
-    if let Err(error) = crate::args::build_scrape_argv(&params) {
-        return Ok(err_result(error.to_string()));
-    }
+    params.validate_surface().refuse()?;
+    crate::args::build_scrape_argv(&params).refuse()?;
     let dir = params.output.clone().unwrap_or_else(|| ".".to_string());
-    let (root, dir) = match roots.place("output", &dir) {
-        Ok(placed) => placed,
-        Err(message) => return Ok(err_result(message)),
-    };
+    let (root, dir) = roots.place("output", &dir).refuse()?;
     params.output = Some(dir.to_string_lossy().into_owned());
 
     let root = root.to_string_lossy();
-    let result = match pipeline::run_scrape(&params, &root).await {
-        Ok(result) => result,
-        Err(error) => return Ok(err_result(error.to_string())),
-    };
+    let result = pipeline::run_scrape(&params, &root).await.refuse()?;
 
     // A human-readable summary: one line per file, then the count/host/dir tail.
     use std::fmt::Write;
@@ -67,7 +56,7 @@ pub async fn run(roots: &Roots, mut params: ScrapeParams) -> Result<CallToolResu
         host: result.host.as_deref(),
         files: &result.files,
     };
-    ok_result(summary, payload)
+    Ok(ok_result(summary, payload)?)
 }
 
 #[cfg(test)]

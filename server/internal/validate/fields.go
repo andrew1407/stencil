@@ -28,6 +28,8 @@ const (
 	// shared LIMITS.layoutPointsMax at ~44 bytes a full-precision {x,y} point, so no layout a client may
 	// draw is refused; the storage quotas bound what one session writes in total.
 	MaxLayoutBytes = 48 << 20
+	// MaxExpiryMs is Number.MAX_SAFE_INTEGER: the largest whole ms a client reading JSON as doubles holds exactly.
+	MaxExpiryMs = 1<<53 - 1
 )
 
 // colorPattern is the one colour shape the clients write: "#rrggbb".
@@ -101,10 +103,13 @@ func layout(raw []byte) error {
 	return nil
 }
 
-// expiry refuses a negative epoch; 0 means "never".
+// expiry refuses a negative epoch, or one past MaxExpiryMs; 0 means "never".
 func expiry(ms int64) error {
 	if ms < 0 {
 		return errors.New("expiresAt must not be negative")
+	}
+	if ms > MaxExpiryMs {
+		return errors.New("expiresAt must be at most 2^53 - 1")
 	}
 	return nil
 }

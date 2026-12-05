@@ -14,7 +14,7 @@
 namespace stencil::gui {
 
   inline void fitMenuWidth(QMenu& menu) {
-    if (support::isAqua()) menu.ensurePolished();   // measured in the skin's own face, not the default
+    if (support::skinTraits().hasGlassMenus) menu.ensurePolished();   // measured in the skin's own face, not the default
     int label = 0;
     for (QAction* a : menu.actions())
       label = std::max(label, menu.fontMetrics().horizontalAdvance(a->text()));
@@ -23,7 +23,7 @@ namespace stencil::gui {
   }
 
   inline void compactIconMenu(QMenu& menu) {
-    menu.setStyleSheet(compactMenuQss(support::isAqua()));   // shared with MenuHotkeyChips' compact mode
+    menu.setStyleSheet(compactMenuQss(support::skinTraits().hasGlassMenus));   // shared with MenuHotkeyChips' compact mode
     fitMenuWidth(menu);
   }
 
@@ -34,7 +34,7 @@ namespace stencil::support {
   // 6px past Qt's column (glyph + 4) lands the label 8px past the glyph. Menus without the
   // column keep the app pad, so a plain label is never flush with the rounded hover.
   inline void tightenIconColumn(QMenu& menu) {
-    if (isWebcore()) return;
+    if (!skinTraits().isMenuColumnTight) return;
     const auto walk = [](QMenu* m, const auto& self) -> void {
       bool column = false;
       for (QAction* a : m->actions()) {

@@ -7,36 +7,9 @@ import { clearedToast } from '../../../core/project/transferController.js';
 import { copyMenuItem, afterRowCopy } from './copyItem.js';
 import { copyMenuItems } from '../../share/projectMenu.js';
 import { createOpenGesture } from '../../../core/project/openGesture.js';
-import { isPairAddress } from '../../../net/urlRules.js';
+import { isPairAddress } from '../../../core/connection/urlRules.js';
 import { hostBadgeLabel } from '../../pair/guest/target.js';
-
-// Thumbnail blobs keyed `serverUrl|id|version`, so the many re-renders (search keystrokes,
-// live events, peer pings) share one fetch per version. Twin: ProjectsDialog::remoteThumbs_.
-const remoteThumbCache = new Map();
-export const remoteThumbBlob = (conn, meta) => {
-  const id = `${meta.serverUrl}|${meta.id}`;
-  const key = `${id}|${meta.version ?? ''}`;
-  let p = remoteThumbCache.get(key);
-  if (!p) {
-    // Drop any stale-version entry for this project so we hold ~one blob per project.
-    for (const k of remoteThumbCache.keys())
-      if (k.startsWith(`${id}|`)) remoteThumbCache.delete(k);
-    // Only files the record says exist, preferring the edited `result`. With neither, this
-    // resolves null and makes NO request — no 404 spam for files the server hasn't got.
-    const hasResult = !!meta.hasResult;
-    const hasOriginal = !!meta.hasImage;
-    if (hasResult)
-      p = conn.fetchFile(meta.id, 'result')
-        .catch(() => (hasOriginal ? conn.fetchFile(meta.id, 'original') : null))
-        .catch(() => null);
-    else if (hasOriginal)
-      p = conn.fetchFile(meta.id, 'original').catch(() => null);
-    else
-      p = Promise.resolve(null);
-    remoteThumbCache.set(key, p);
-  }
-  return p;
-};
+import { remoteThumbBlob } from './remoteThumb.js';
 
 // One server-project row. Every collaborator the row needs comes in explicitly, so the
 // modal keeps the list state and this file only knows how to build and act on a row.

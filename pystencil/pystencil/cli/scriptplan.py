@@ -143,8 +143,10 @@ def lower_to_plan(program: Script, label: str, source: (str | NoneType) = None,
       blocks = [_block_entry(program, b, source, core) for b in program.blocks]
     except PlanRefused as why:
       blocks, refused = list(), why
+  entries = core.opplan_entries()
   return json.dumps({
     "version": VERSION,
+    "registry": {"bytes": entries["registryBytes"], "fnv1a64": entries["registryFnv1a64"]},
     "script": label,
     "diagnostics": _diagnostics(program, refused),
     "blocks": blocks,

@@ -74,6 +74,23 @@ class ResultCacheTests(NativeCase):
     first.data[0] = (first.data[0] + 7) & 0xFF
     self.assertNotEqual(bytes(ed.result().data), bytes(first.data))
 
+  def test_the_borrowed_view_is_the_memo_itself(self):
+    ed, spy = self._editor()
+    view = ed._view()
+    spy.reset()
+    self.assertIs(ed._view(), view)
+    self.assertEqual(spy.total, 0)
+    mine = ed.result()
+    self.assertIsNot(mine, view)
+    mine.data[0] = (mine.data[0] + 7) & 0xFF
+    self.assertNotEqual(bytes(view.data), bytes(mine.data))
+
+  def test_an_untouched_view_borrows_the_original_uncopied(self):
+    ed = Editor(core=_SpyCore(self.core))
+    ed.blank(6, 4)
+    self.assertIs(ed._view(), ed._original)
+    self.assertIsNot(ed.result(), ed._original)
+
   def test_an_edit_invalidates_the_memo(self):
     ed, spy = self._editor()
     before = ed.result()

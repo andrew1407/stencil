@@ -1,5 +1,4 @@
-#include "ConsoleHost.hpp"
-#include "MainWindow.hpp"
+#include "ConsoleHostParts.hpp"
 #include "../open/launchOptions.hpp"
 
 #include <QUrl>
@@ -20,7 +19,7 @@ namespace stencil::gui {
       done(ConsoleOutput::error(QStringLiteral("the link names nothing this app opens — a blank, the name, the editor settings, the assistant and the chat have no desktop form")));
       return true;
     }
-    w.applyLaunchOptions(o);
+    hooks.applyLaunchOptions(o);
     QStringList said{QStringLiteral("opened the launch link")};
     for (const launchUri::Warning& x : link->warnings) {
       said << (x.code == launchUri::WarningCode::SECRET_IN_QUERY

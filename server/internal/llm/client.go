@@ -16,10 +16,6 @@ import (
 	"stencil/server/internal/protocol"
 )
 
-// maxResponseBytes caps how much of an upstream response body is read: LLM_BASE_URL is configurable, so a
-// hostile upstream must not grow the heap per in-flight request. Legitimate replies are well under 1 MiB.
-const maxResponseBytes = 8 << 20 // 8 MiB
-
 // Client proxies chat turns to the configured upstream (Anthropic, Ollama or
 // any OpenAI-compatible server — llm-contract.md §6).
 type Client struct {
@@ -28,6 +24,7 @@ type Client struct {
 	key       string
 	model     string
 	maxTokens int
+	wires     Wires
 	http      Doer
 }
 
@@ -42,7 +39,7 @@ func (c *Client) tokens(asked int) int {
 
 // New builds a Client whose outbound calls are bounded by timeout. `provider`
 // is one of the §6 mappings (empty = anthropic, the historical default).
-func New(provider, base, key, model string, maxTokens int, timeout time.Duration) *Client {
+func New(provider, base, key, model string, maxTokens int, timeout time.Duration, wires Wires) *Client {
 	if provider == "" {
 		provider = ProviderAnthropic
 	}
@@ -52,6 +49,7 @@ func New(provider, base, key, model string, maxTokens int, timeout time.Duration
 		key:       key,
 		model:     model,
 		maxTokens: maxTokens,
+		wires:     wires,
 		http: &http.Client{
 			Timeout: timeout,
 			// net/http strips Authorization on a cross-host redirect but not a custom x-api-key, so a redirecting
@@ -78,15 +76,15 @@ func (c *Client) Chat(ctx context.Context, req protocol.LlmChatRequest) (protoco
 	return mappingFor(c.provider).chat(ctx, c, req, model)
 }
 
-// readBounded reads at most maxResponseBytes of an upstream body, so a hostile LLM_BASE_URL cannot grow
-// the heap per in-flight request. Shared by every provider mapping.
-func readBounded(resp *http.Response) ([]byte, error) {
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
+// readBounded reads at most max bytes of an upstream body (Wires.Reply.MaxBytes), so a hostile LLM_BASE_URL
+// cannot grow the heap per in-flight request. Shared by every provider mapping.
+func readBounded(resp *http.Response, max int) ([]byte, error) {
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, int64(max)+1))
 	if err != nil {
 		return nil, fmt.Errorf("llm: read response: %w", err)
 	}
-	if len(raw) > maxResponseBytes {
-		return nil, fmt.Errorf("llm: response body exceeds %d bytes", maxResponseBytes)
+	if len(raw) > max {
+		return nil, fmt.Errorf("llm: response body exceeds %d bytes", max)
 	}
 	return raw, nil
 }
@@ -111,7 +109,7 @@ func (c *Client) postJSON(ctx context.Context, url string, body any, headers map
 		return nil, 0, c.transportErr(err)
 	}
 	defer resp.Body.Close()
-	raw, err := readBounded(resp)
+	raw, err := readBounded(resp, c.wires.Reply.MaxBytes)
 	if err != nil {
 		return nil, 0, err
 	}

@@ -2,7 +2,7 @@
 // consulted, so nothing is word-split or expanded; the walk is memoized briefly, because an
 // open-and-save burst would otherwise stat every PATH directory twice. A miss sweeps the dead.
 import { accessSync, constants, statSync } from 'node:fs';
-import { delimiter, join } from 'node:path';
+import { delimiter, isAbsolute, join } from 'node:path';
 
 const EXE_SUFFIXES = Object.freeze(
   process.platform === 'win32' ? ['.exe', '.cmd', '.bat', ''] : ['']);
@@ -20,7 +20,8 @@ const isExecutableFile = (path) => {
 
 const walk = (name, env) => {
   for (const dir of String(env.PATH || '').split(delimiter)) {
-    if (!dir) continue;
+    // A relative entry (`.`) would resolve against the opened script's folder.
+    if (!dir || !isAbsolute(dir)) continue;
     for (const suffix of EXE_SUFFIXES) {
       const candidate = join(dir, name + suffix);
       if (isExecutableFile(candidate)) return candidate;

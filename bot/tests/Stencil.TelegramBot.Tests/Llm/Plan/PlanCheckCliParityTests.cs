@@ -13,7 +13,7 @@ public sealed class PlanCheckCliParityTests
     [Fact]
     public async Task Should_Judge_Every_Golden_Case_As_The_Golden_Records()
     {
-        if (PlanCheckRecordings.LiveCli is not string cli)
+        if (PlanCheckRecordings.RequireLiveCli() is not string cli)
         {
             return;
         }
@@ -34,7 +34,7 @@ public sealed class PlanCheckCliParityTests
     [Fact]
     public async Task Should_Agree_With_Every_Recording_The_Offline_Double_Replays()
     {
-        if (PlanCheckRecordings.LiveCli is not string cli)
+        if (PlanCheckRecordings.RequireLiveCli() is not string cli)
         {
             return;
         }
@@ -46,7 +46,7 @@ public sealed class PlanCheckCliParityTests
     [Fact]
     public async Task Should_Run_A_Cli_Built_From_The_Bots_Own_Registry()
     {
-        if (PlanCheckRecordings.LiveCli is not string cli)
+        if (PlanCheckRecordings.RequireLiveCli() is not string cli)
         {
             return;
         }

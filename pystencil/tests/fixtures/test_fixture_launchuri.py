@@ -15,13 +15,22 @@ from pystencil.cli.launch import uri as _launchuri
 _VECTORS = _load(_FIXTURES / "deepLink" / "launchQuery.json")
 
 
+def _part(v):
+  """A ``{"$repeat": {prefix, char, length}}`` recipe stands for a part too long to store."""
+  if not isinstance(v, dict): return v
+  r = v["$repeat"]
+  return r["prefix"] + r["char"] * (r["length"] - len(r["prefix"]))
+
+
 class LaunchUriCorpusTests(unittest.TestCase):
   def test_every_vector_parses_to_its_expectation(self):
     self.assertGreaterEqual(len(_VECTORS), 20)
     for case in _VECTORS:
       with self.subTest(case=case["name"]):
-        got = _launchuri.parse_parts(case.get("search", ""), case.get("hash", ""))
-        want = None if case["expect"] is None else {**_launchuri.empty_query(), **case["expect"]}
+        got = _launchuri.parse_parts(_part(case.get("search", "")), _part(case.get("hash", "")))
+        expect = case["expect"]
+        if expect is not None and "script" in expect: expect = {**expect, "script": _part(expect["script"])}
+        want = None if expect is None else {**_launchuri.empty_query(), **expect}
         self.assertEqual(got, want)
 
   def test_a_whole_url_splits_into_the_same_parts(self):
@@ -33,3 +42,20 @@ class LaunchUriCorpusTests(unittest.TestCase):
     self.assertIsNone(_launchuri.parse("file:///tmp/x?source=y"))
     self.assertIsNone(_launchuri.parse("https://cdn.example/a.png?width=800"), "a picture URL is not a link")
     self.assertIsNone(_launchuri.parse("photo.png"))
+
+  def test_numbers_read_as_javascript_reads_them(self):
+    def frame(raw):
+      return _launchuri.parse_parts("?source=https://x/a.mp4&frame=" + raw)["picture"]["frame"]
+    self.assertEqual(frame("0x10"), 16)
+    self.assertEqual(frame("1e2"), 100)
+    self.assertEqual(frame(".5"), 0.5)
+    self.assertIsNone(frame("1_000"))
+    self.assertIsNone(frame("%D9%A3"))
+    self.assertIsNone(frame("Infinity"))
+    self.assertEqual(frame("%20"), 0)
+    self.assertEqual(_launchuri.coerce("٣"), "٣")
+
+  def test_the_script_cap_counts_utf16_units(self):
+    over = "\U0001F600" * (_launchuri.SCRIPT_MAX_CHARS // 2 + 1)
+    q = _launchuri.parse_parts("?script=" + over)
+    self.assertIn({"code": "bad-value", "key": "script"}, q["warnings"])

@@ -1,8 +1,8 @@
-"""The history caps: the depth (`_MAX_STATES`) and the points kept over every state.
+"""The history caps: the depth (core's LIMITS.historyMax) and the points kept over every state.
 
 An editing session is unbounded in length, so the snapshot stack is not: a new edit past
 the cap evicts the OLDEST edit and never the pristine state, so `reset()` keeps working
-after any number of edits. The number itself is shared — see `_snapshot.py`.
+after any number of edits. Both numbers are core's, read through ``history_caps()``.
 """
 
 from __future__ import annotations
@@ -10,8 +10,11 @@ from __future__ import annotations
 from tests.helpers.nativecase import NativeCase
 
 from pystencil.editor import Editor
-from pystencil.editor._snapshot import _MAX_STATES, _Snapshot, _evictions
+from pystencil.editor._snapshot import _Snapshot, _evictions
 from pystencil.layout import Line, Point
+
+# Pinned against cli/src/console/session/state.zig's max_states.
+_MAX_STATES = 64
 
 
 class HistoryCapTests(NativeCase):
@@ -21,9 +24,21 @@ class HistoryCapTests(NativeCase):
       ed.rotate(1)
     return ed
 
-  def test_the_cap_is_the_shared_value(self):
-    # Pinned against cli/src/console/session/state.zig's max_states.
-    self.assertEqual(_MAX_STATES, 64)
+  def test_the_depth_is_read_from_core(self):
+    ed = Editor().blank(8, 8)
+    core = ed._get_core()
+
+    class Shallow:
+      def __getattr__(self, name):
+        return getattr(core, name)
+
+      def history_caps(self):
+        return (3, 2_000_000)
+
+    ed._core = Shallow()
+    for _ in range(6):
+      ed.rotate(1)
+    self.assertEqual(len(ed._history), 3)
 
   def test_the_stack_stops_growing_at_the_cap(self):
     ed = self._edited(_MAX_STATES * 3)

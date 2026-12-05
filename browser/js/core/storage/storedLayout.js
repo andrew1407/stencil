@@ -5,6 +5,10 @@ import { formulaText } from '../parse/formulaEngine.js';
 import { imageTooLarge, IMAGE_TOO_LARGE } from '../image/decodeLimit.js';
 import { normalizePageFit, normalizePageAnchor } from '../parse/pageFit.js';
 
+// A unit or a filter colour is a short word; a longer one, from a peer or an old store, is refused.
+const MAX_WORD = 32;
+const shortWord = (v) => typeof v === 'string' && v.length > 0 && v.length <= MAX_WORD;
+
 export const applyStoredPage = (app, layout) => {
   if (layout.customPageWidth) app.customPageWidth = layout.customPageWidth;
   if (layout.customPageHeight) app.customPageHeight = layout.customPageHeight;
@@ -12,7 +16,7 @@ export const applyStoredPage = (app, layout) => {
   app.pageFit = normalizePageFit(layout.pageFit);
   app.pageAnchor = normalizePageAnchor(layout.pageAnchor);
   // Stored values are cm; applyUnitToUI converts for display.
-  if (layout.unit) app.unit = layout.unit;
+  if (shortWord(layout.unit)) app.unit = layout.unit;
   app.applyUnitToUI();
 };
 
@@ -33,7 +37,7 @@ export const applyStoredDrawing = (app, layout) => {
   app.showPoints = layout.showPoints !== undefined ? layout.showPoints : true;
   app.showLines = layout.showLines !== undefined ? layout.showLines : true;
   app.imageFilter = layout.imageFilter || (layout.blackAndWhite ? 'bw' : 'none');
-  if (layout.filterColor) app.filterColor = layout.filterColor;
+  if (shortWord(layout.filterColor)) app.filterColor = layout.filterColor;
 };
 
 export const applyStoredProvenance = (app, layout) => {

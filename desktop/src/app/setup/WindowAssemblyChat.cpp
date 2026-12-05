@@ -34,7 +34,7 @@ namespace stencil::gui {
     w.chatDock->setChatSwapSides(w.settings.chatSwapSides);   // the saved "Swap message sides" preference
     // Captured before the show/hide slide pins min==max; setChatShown restores it (a 0 would drop
     // the 260 px floor).
-    w.parts.dockChrome.chatNaturalMin = QSize(w.chatDock->minimumWidth(), w.chatDock->minimumHeight());
+    w.parts.chatDockHost.chatNaturalMin = QSize(w.chatDock->minimumWidth(), w.chatDock->minimumHeight());
     // Toasts and the resize-edge tint follow the dock; the rect alone does not say which side it
     // is on.
     QObject::connect(w.chatDock, &QDockWidget::dockLocationChanged, &w,
@@ -74,7 +74,7 @@ namespace stencil::gui {
             [this] { w.parts.chatAppliers.persistActiveChat(); },
             [this] { w.parts.chatAppliers.clearPersistedChat(); },
             [this](const QString& path) { w.parts.chatAppliers.offerChatVideoUpload(path); },
-            [this] { return w.parts.dockChrome.chatClosing; },
+            [this] { return w.parts.chatDockHost.chatClosing; },
             [this] {
               if (w.acts.chat) w.acts.chat->setChecked(true);
               else if (w.chatDock) w.chatDock->setVisible(true);
@@ -92,12 +92,12 @@ namespace stencil::gui {
     // a float flies to the icon.
     QObject::connect(w.chatDock, &ChatDock::closeRequested, &w, [this] {
       if (!w.chatDock || w.tearingDown || !w.chatDock->isVisible()) return;
-      w.pop.anchor.clear();   // a plain close is never a popover gesture
+      w.parts.popover.clearAnchor();   // a plain close is never a popover gesture
       if (w.acts.chat && w.acts.chat->isChecked()) {
         w.acts.chat->setChecked(false);   // its handler runs setChatShown(false, animate)
         return;
       }
-      w.parts.dockChrome.setChatShown(false, /*animate=*/true);
+      w.parts.chatDockHost.setChatShown(false, /*animate=*/true);
     });
     QObject::connect(w.chatDock, &ChatDock::clearRequested, chat, &ChatSessionController::onChatClear);
     // Every note the dock displays is mirrored onto the menu panel, late notes included.
@@ -111,17 +111,17 @@ namespace stencil::gui {
     });
     QObject::connect(w.chatDock, &ChatDock::lateNotePosted, chat, &ChatSessionController::chatMirrorLateNote);
     // A tear-off mid-slide would carry the pinned min==max extent into the floating window.
-    QObject::connect(w.chatDock, &QDockWidget::topLevelChanged, &w, [this](bool) { w.parts.dockChrome.stopChatAnim(); });
+    QObject::connect(w.chatDock, &QDockWidget::topLevelChanged, &w, [this](bool) { w.parts.chatDockHost.stopChatAnim(); });
     // A deliberate layout choice adopts the current shape (browser chatPanel adoptLayout parity).
     QObject::connect(w.chatDock, &QDockWidget::dockLocationChanged, &w,
-                     [this](Qt::DockWidgetArea) { w.parts.dockChrome.setChatCompactPopover(false); });
+                     [this](Qt::DockWidgetArea) { w.parts.chatDockHost.setChatCompactPopover(false); });
     QObject::connect(w.chatDock, &ChatDock::titleDragStarted, &w,
-                     [this] { w.parts.dockChrome.setChatCompactPopover(false); });
+                     [this] { w.parts.chatDockHost.setChatCompactPopover(false); });
     QObject::connect(w.chatDock, &ChatDock::dockRequested, &w, [this](Qt::DockWidgetArea area) {
-      w.parts.dockChrome.setChatCompactPopover(false);
-      w.parts.dockChrome.dockChatTo(area);
+      w.parts.chatDockHost.setChatCompactPopover(false);
+      w.parts.chatDockHost.dockChatTo(area);
     });
-    QObject::connect(w.chatDock, &ChatDock::floatToggleRequested, &w, [this] { w.parts.dockChrome.toggleChatFloat(); });
+    QObject::connect(w.chatDock, &ChatDock::floatToggleRequested, &w, [this] { w.parts.chatDockHost.toggleChatFloat(); });
     // Edge drop bands for the whole title-bar drag; the window's overlap at release decides (browser parity).
     QObject::connect(w.chatDock, &ChatDock::titleDragStarted, &w, [this] {
       w.parts.dockChrome.showChatDockZones([this] { return w.chatDock && w.chatDock->getDragActive(); });
@@ -137,7 +137,7 @@ namespace stencil::gui {
       const int z = zones->zoneFor(g, w.chatDock->frameGeometry());
       w.overlays.dockZones->hide();
       if (z < 0) return;  // released outside every band → stay floating
-      w.parts.dockChrome.dockChatTo(DockZonesOverlay::area(z));
+      w.parts.chatDockHost.dockChatTo(DockZonesOverlay::area(z));
     });
     QObject::connect(w.chatDock, &ChatDock::titleDragCanceled, &w, [this] {
       if (w.overlays.dockZones) w.overlays.dockZones->hide();
@@ -172,8 +172,8 @@ namespace stencil::gui {
   // The chat's fullscreen pin and edge reveal, beside its placement arrows; after the actions, as it follows the chat's.
   void WindowAssembly::setupChatFullscreen() {
     if (!w.chatDock) return;
-    new ChatFullscreen(&w, w.chatDock, w.fs, w.acts.chat, ChatFullscreen::Hooks{
-        [this](bool show, bool animate) { w.parts.dockChrome.setChatShown(show, animate); },
+    new ChatFullscreen(&w, w.chatDock, w.parts.fullscreen.state, w.acts.chat, ChatFullscreen::Hooks{
+        [this](bool show, bool animate) { w.parts.chatDockHost.setChatShown(show, animate); },
         [this](Qt::DockWidgetArea area) {
           w.addDockWidget(area, w.chatDock);
           w.chatDock->setFloating(false);
@@ -181,7 +181,7 @@ namespace stencil::gui {
         [this](FsChat::Side side) {
           QList<QWidget*> out;
           if (side == FsChat::Side::RIGHT && w.selPanel) out << w.selPanel;
-          if (side == FsChat::Side::TOP) for (QToolBar* b : w.fs.bars) out << b;
+          if (side == FsChat::Side::TOP) for (QToolBar* b : w.parts.fullscreen.state.bars) out << b;
           return out;
         },
         [this](FsChat::Side side, bool show) {
@@ -189,7 +189,7 @@ namespace stencil::gui {
           if (side != FsChat::Side::TOP) return;
           if (QVariantAnimation* run = std::exchange(w.parts.view.barsAnim, nullptr)) { run->stop(); run->deleteLater(); }
           w.parts.dockChrome.releaseBarsVeils();
-          for (QToolBar* b : w.fs.bars) {
+          for (QToolBar* b : w.parts.fullscreen.state.bars) {
             b->setProperty(TOOLBAR_FOLDING_PROPERTY, !show);
             b->setMinimumHeight(0);
             b->setMaximumHeight(QWIDGETSIZE_MAX);

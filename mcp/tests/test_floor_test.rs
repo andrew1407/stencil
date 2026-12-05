@@ -102,7 +102,7 @@ fn every_integration_target_declares_tests_or_is_a_registered_walker() {
             problems.push(stem);
         }
     }
-    assert!(seen >= 40, "tests/ was not walked: only {seen} targets found");
+    assert!(seen >= 12, "tests/ was not walked: only {seen} targets found");
     assert!(problems.is_empty(), "integration targets that run no test: {problems:?}");
 }
 

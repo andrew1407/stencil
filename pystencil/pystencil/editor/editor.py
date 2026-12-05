@@ -6,8 +6,6 @@ any edit serializes back to layout JSON; every mutator returns ``self``.
 
 from __future__ import annotations
 
-import os
-
 from .._ffi.types import NoneType
 from .._ffi.pagefit import DEFAULT_PAGE_ANCHOR, DEFAULT_PAGE_FIT
 from ..core import Core, get_core
@@ -82,9 +80,8 @@ class Editor(
 
   def save(self, path: str, fmt: (str | NoneType) = None) -> Image:
     """Render the current view, write it to ``path``, and return the :class:`Image`."""
-    img = self.result()
-    img.save(path, fmt)
-    return img
+    self._view().save(path, fmt)
+    return self.result()
 
 
   @property

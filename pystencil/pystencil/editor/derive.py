@@ -15,8 +15,12 @@ class _DeriveApi:
   def result(self, with_lines: bool = True) -> Image:
     """The current view: mirror → rotate → crop → filter → rasterize lines (``with_lines=False``
     skips the lines). Memoized on :attr:`revision`; every caller gets its own buffer copy."""
+    return self._view(with_lines).copy()
+
+  def _view(self, with_lines: bool = True) -> Image:
+    """The memoized view itself, borrowed: read it (encode, measure), never write to it."""
     key = (self._revision, bool(with_lines))
-    if self._result is not None and self._result[0] == key: return self._result[1].copy()
+    if self._result is not None and self._result[0] == key: return self._result[1]
     orig = self._require_original()
     core = self._get_core()
     snap = self._current()
@@ -31,9 +35,11 @@ class _DeriveApi:
       cx, cy, cw, ch = self._clamp_rect(snap.crop, img.width, img.height)
       data = core.crop_image_rgba(img.data, img.width, img.height, cx, cy, cw, ch)
       img = Image(cw, ch, data)
-    # Filters run in place; the steps above hand back fresh buffers, so copy only if none ran.
-    if img is orig: img = orig.copy()
-    if snap.filter_mode and snap.filter_mode.lower() != "none":
+    lines = snap.lines if with_lines else []
+    filtered = bool(snap.filter_mode) and snap.filter_mode.lower() != "none"
+    # Filters and lines draw in place; the steps above hand back fresh buffers.
+    if img is orig and (filtered or lines): img = orig.copy()
+    if filtered:
       if snap.filter_mode.lower() == "contour":
         core.apply_contour(img.data, img.width, img.height)
       else:
@@ -42,14 +48,14 @@ class _DeriveApi:
         if arg:
           tint = core.parse_color(arg) or (0, 0, 0, 255)
           core.apply_filter(arg, img.data, img.pixel_count, (tint[0], tint[1], tint[2]))
-    for line in snap.lines if with_lines else []:
+    for line in lines:
       points = [(p.x, p.y) for p in line.points]
       core.rasterize_line(
         img.data, img.width, img.height, points, line.color, line.thickness,
         line.point_size, line.style, line.locked, line.fill_color, line.point_color,
       )
     self._result = (key, img)
-    return img.copy()
+    return img
 
 
   def set_page_format(

@@ -27,7 +27,7 @@ a fixture, and a mapper plus executor where the op runs. You write no schema cod
    `js/llm/plan/parser.js` + `js/console/stencilApi.js`; desktop `src/llm/plan/opPlan.cpp` +
    `src/llm/plan/executor/planExecutor.cpp`; cli `src/llm/plan.zig`; mcp
    `src/plan/actions.rs` + `src/plan/lower/`; bot
-   `Application/Llm/Plan/OpPlanParser*.cs` + `Application/Llm/Prompt/PromptService.Actions.cs`;
+   `Application/Llm/Plan/OpPlanParser*.cs` + `Application/Llm/Prompt/PlanExecutor.cs` + its `*Actions.cs`;
    pystencil `pystencil/llm/plan/{parse,execute}.py`; extension `src/llm/plan/plan.js`.
 4. `contracts/llm/llm-contract.md` (and the split §-files beside it) — the normative prose.
 5. Run every surface's fixture walker — they are the cross-language proof. Before a change to

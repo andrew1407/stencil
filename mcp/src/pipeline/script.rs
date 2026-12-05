@@ -7,6 +7,7 @@ use std::path::Path;
 use crate::confine::{self, FLAG_CONFINE_OUTPUT};
 use crate::outcome::{self, Diagnostic};
 use crate::pipeline::CliRunner;
+use crate::registry;
 
 /// A successful script run: every image its `@save` ops wrote, every `.stencil` project,
 /// and the `note:` lines the CLI printed along the way.
@@ -54,9 +55,26 @@ pub async fn plan<R: CliRunner>(
 ) -> Result<serde_json::Value, String> {
     let output = runner.run_capturing(&confine::absolutize(argv), Some(dir)).await?;
     match serde_json::from_str::<serde_json::Value>(output.stdout.trim()) {
-        Ok(envelope) if envelope.is_object() => Ok(envelope),
+        Ok(envelope) if envelope.is_object() => match envelope_skew(&envelope) {
+            Some(skew) => Err(skew),
+            None => Ok(envelope),
+        },
         _ if !output.success => Err(outcome::extract_errors(&output.stderr)),
         _ => Err("the stencil CLI printed no plan envelope".to_string()),
+    }
+}
+
+/// The envelope's `registry` against the embedded one: chunks lowered by another registry, or by
+/// a CLI too old to say which, are refused as `--plan-check` refuses a skewed verdict.
+fn envelope_skew(envelope: &serde_json::Value) -> Option<String> {
+    let registry = &envelope["registry"];
+    match (registry["bytes"].as_u64(), registry["fnv1a64"].as_str()) {
+        (Some(bytes), Some(fnv)) => registry::skew(bytes, fnv),
+        _ => Some(
+            "the stencil CLI printed a script plan with no registry fingerprint — rebuild it from \
+             this server's checkout; plans are refused until then"
+                .to_string(),
+        ),
     }
 }
 
@@ -77,11 +95,7 @@ pub async fn emit<R: CliRunner>(
     confined.push(Cow::Owned(relative.to_string_lossy().into_owned()));
     let output = runner.run(&confined, Some(root)).await?;
     if !output.success {
-        let message = outcome::extract_errors(&output.stderr);
-        return Err(match message.contains("--no-clobber:") {
-            true => format!("{message}; pass overwrite=true to replace it"),
-            false => message,
-        });
+        return Err(super::run::clobber_hint(outcome::extract_errors(&output.stderr)));
     }
     let documents = outcome::parse_documents(&output.stderr).into_iter();
     let (path, target) = documents.into_iter().find(|(_, kind)| kind != "project").ok_or_else(|| {

@@ -1,8 +1,9 @@
 // Popup / side panel / DevTools panel: ./scan.js reads the page, ./filters.js ranks it,
 // ./row.js draws it; this file owns the controls' wiring and the boot order.
 import { setSettings } from '../lib/stencil.js';
-import { highlightColorValue } from '../lib/highlight/color.js';
-import { toggleStencilHighlight } from '../lib/highlight/highlight.js';
+import { highlightColorValue, highlightRules } from '../lib/highlight/color.js';
+import { toggleStencilHighlight, HIGHLIGHT_FILES } from '../lib/highlight/highlight.js';
+import { executeWithKit } from '../lib/pageKit/inject.js';
 import { icon } from '../lib/icons.js';
 import { MSG } from '../lib/messages.js';
 import { routeStoreWrites } from '../lib/prefs/writeChain.js';
@@ -18,6 +19,7 @@ import { statusEl, themePref, themeBtn, IS_SIDE_PANEL, IS_DEVTOOLS } from './pan
 import { state } from './list/model.js';
 import { filterUi, applyFilters } from './list/filters.js';
 import { scan, annotateOpened } from './list/scan.js';
+import { watchOwnWindowTabs } from './list/tabWatch.js';
 import { syncServerFilterUI } from './pin/sharedPins.js';
 import { runHoverHighlight, highlightListRowForSource } from './row/hoverHighlight.js';
 import './row/row.js';
@@ -69,8 +71,8 @@ document.getElementById('f-highlight').addEventListener('change', async (e) => {
   if (state.activeTabId == null) { e.target.checked = false; return; }
   try {
     const color = await highlightColorValue();
-    await chrome.scripting.executeScript({
-      target: { tabId: state.activeTabId, allFrames: true }, func: toggleStencilHighlight, args: [e.target.checked, color]
+    await executeWithKit({
+      files: HIGHLIGHT_FILES, target: { tabId: state.activeTabId, allFrames: true }, func: toggleStencilHighlight, args: [e.target.checked, highlightRules(color)]
     });
   } catch (err) {
     statusEl.textContent = `Couldn’t toggle highlight (${err.message}).`;
@@ -133,10 +135,7 @@ document.getElementById('open-sidepanel')?.addEventListener('click', async () =>
 
 // The side panel outlives a page, so it re-scans on tab switch; the popup scans once.
 if (IS_SIDE_PANEL) {
-  chrome.tabs.onActivated.addListener(() => scan());
-  chrome.tabs.onUpdated.addListener((_id, info, tab) => {
-    if (tab.active && info.status === 'complete') scan();
-  });
+  watchOwnWindowTabs(() => scan());
 } else if (IS_DEVTOOLS) {
   chrome.devtools.network.onNavigated.addListener(() => scan());
 }

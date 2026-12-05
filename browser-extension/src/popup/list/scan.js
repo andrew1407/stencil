@@ -1,7 +1,8 @@
 import { filenameFromUrl, getSettings } from '../../lib/stencil.js';
 import { loadLedger, matchEntries, trackableSource } from '../../lib/prefs/ledger.js';
 import { loadPins, isPinnedIn, siteOf } from '../../lib/prefs/pins.js';
-import { scanPageForImages, mergeScanFrames, MAX_IMAGES, BLOCKED_SCHEMES } from '../../lib/image/scan.js';
+import { scanPageForImages, mergeScanFrames, MAX_IMAGES, BLOCKED_SCHEMES, SCAN_FILES } from '../../lib/image/scan.js';
+import { executeWithKit } from '../../lib/pageKit/inject.js';
 import { isEditorTab } from '../../lib/menu/editorTabs.js';
 import { sourceOf, pinnable } from '../../lib/image/model.js';
 import { statusEl, IS_DEVTOOLS } from '../panelDom.js';
@@ -82,8 +83,8 @@ export const scan = async () => {
   const images = [];
   const failed = [];
   // Results fold back in `scannable` order so the merged list is stable.
-  const scans = await Promise.allSettled(scannable.map((t) => chrome.scripting.executeScript({
-    target: { tabId: t.id, allFrames: true }, func: scanPageForImages, args: [MAX_IMAGES]
+  const scans = await Promise.allSettled(scannable.map((t) => executeWithKit({
+    files: SCAN_FILES, target: { tabId: t.id, allFrames: true }, func: scanPageForImages, args: [MAX_IMAGES]
   })));
   if (!isCurrent()) return;
   scans.forEach((r, i) => {

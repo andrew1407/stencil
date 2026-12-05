@@ -8,7 +8,6 @@ import getpass
 import math
 
 from ..._ffi.types import NoneType
-from ...editor import Editor
 from ...llm import PROVIDERS, ConsoleServer, LlmClient, console_context
 from ..console import mask as _mask
 from ..registry import command
@@ -55,7 +54,7 @@ class _LlmCommands:
     ed = self._editor
     cache = self._png_cache
     if cache is not None and cache[0] is ed and cache[1] == ed.revision: return cache[2]
-    data = ed.result().encode("png")
+    data = ed._view().encode("png")
     self._png_cache = (ed, ed.revision, data)
     return data
 

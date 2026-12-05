@@ -35,22 +35,8 @@ export const createChatController = ({
   workingSnapshot,
   edgeMap = contourDataUrl,
   onAttachmentsChanged,   // fired when send drains the queued attachments (chip repaint)
-  saveProject,            // §2.1 `save` op: async (name) => persist the working image + layout
-  copyRendered,           // §10 `copy` op: () => promise of the clipboard write's real outcome
-  copyLayoutRendered,     // §10 copy what:"layout": () => promise of the layout-JSON write's outcome
-  removeProjectNamed,     // §10 removeProject: async (name) => note-string | null (confirms in-app)
-  clearWorkingImage,      // §10 removeProject current:true with nothing saved: async () =>
-                          // note-string | null — the `clear` flow behind the same confirm
-  clearLocalProjects,     // §10 clearProjects: async () => note-string | null (confirms in-app)
-  renameActiveProject,    // §10 renameProject: async (name) => note-string | null (store errors as notes)
-  setBlankColor,          // §10 blankColor: async (color) => note-string | null (non-blank → note)
-  openProjectNamed,       // §10 openProject: async (name) => note-string | null (confirms in-app)
-  copyActiveProject,      // §10 copyProject: async ({what, open, incognito, local}) => note-string | null
-  setChatPlacement,       // §10 chat: async ({open, dock}) => note-string | null (the panel's own buttons)
-  openDialog,             // §10 dialog: async (name|null) => note-string | null (null closes; executor-deferred)
-  clearChatConversation,  // §10 clearChat: async () => note-string | null (confirms in-app; executor-deferred)
-  setVoiceChat,           // §10 voiceChat: (on) => note-string | null (browser-only; unsupported → note)
   editorHistory,          // { mark, rewind } over the undo stack: a variant or preview leaves no step
+  ...caps                 // the §10 / §2.1 op capabilities (ChatCapabilities in controller.d.ts)
 } = {}) => {
   const history = [];       // [{ role, text, images? }] — canonical wire shape
   const attachments = [];   // pending for the next send: { name, kind, use, dataUrl?, frames?, file? }
@@ -87,10 +73,7 @@ export const createChatController = ({
 
   const respond = createResponder({
     stencil, state, history, pushHistory, edgeOf, snapshot, getClient, loadImage, frameAt,
-    exportImage, previewThumb, savedServers, openIncognito, editorHistory,
-    caps: { saveProject, copyRendered, copyLayoutRendered, removeProjectNamed, clearWorkingImage,
-      clearLocalProjects, renameActiveProject, setBlankColor, openProjectNamed, copyActiveProject, setChatPlacement,
-      openDialog, clearChatConversation, setVoiceChat },
+    exportImage, previewThumb, savedServers, openIncognito, editorHistory, caps,
   });
 
   const controller = {

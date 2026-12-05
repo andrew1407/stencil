@@ -4,7 +4,7 @@ const std = @import("std");
 
 const image = @import("../media/image.zig");
 const net = @import("../net.zig");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 const scriptCore = @import("core.zig");
 const video = @import("../media/video.zig");
 

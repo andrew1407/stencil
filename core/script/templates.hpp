@@ -24,6 +24,9 @@ namespace stencil::core::script {
                         const TemplateIndex& index, int depth, int& expansions,
                         std::vector<Stmt>& out, std::vector<Diagnostic>& diags);
 
+  // `@use stencil <name>`: the template call the lowerer expands, not a unit or a line style.
+  bool isStencilUse(const Stmt& st);
+
   // Emits W_UNUSED_TEMPLATE for every definition no `@use stencil` reached.
   void reportUnusedTemplates(const std::vector<TemplateDef>& templates,
                              std::vector<Diagnostic>& diags);

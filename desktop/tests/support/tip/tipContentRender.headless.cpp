@@ -1,6 +1,7 @@
 // Rendering a parsed tip to HTML: the bulleted rows, the aligned term/description table, the
 // keycaps it paints, the Mac glyph forms and the escaping.
 #include "tipContentParts.hpp"
+#include <QLabel>
 #include "../../../src/support/tip/tipContentParts.hpp"   // keycapCacheSize
 
 void renderCases(const Palette& pal) {
@@ -147,5 +148,13 @@ void renderCases(const Palette& pal) {
       renderTip("Redo (Ctrl+Shift+Z)", themePalette(i % 2, QColor::fromHsv(i % 360, 90 + i % 150, 200).name()), false);
     check(keycapCacheSize() > 0 && keycapCacheSize() <= KEYCAP_CACHE_CAP,
           "the painted keycaps are held in a bounded cache, not one per accent ever shown");
+  }
+
+  {  // A tip that is data (a model's variant label) stays text, though it opens with a tag.
+    QLabel l;
+    const QString label = "<img src=\"file:///etc/x.png\"><b>v1</b>";
+    stencil::gui::setPlainToolTip(&l, label);
+    check(!l.toolTip().contains("<img") && l.toolTip().contains("&lt;img"), "a plain tip's markup is escaped, never run");
+    check(l.property(stencil::gui::PLAIN_TIP_PROPERTY).toString() == label, "…and its text is kept to re-render on a theme swap");
   }
 }

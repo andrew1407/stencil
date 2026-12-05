@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { guardedFetch, isFetchable, FETCHABLE_SCHEMES } from '../../js/net/fetchGuard.js';
 import { deleteRemoteProject } from '../../js/net/remoteSync.js';
-import { fetchUrlToFile } from '../../js/core/image/sourceLoader.js';
+import { fetchUrlToFile } from '../../js/net/mediaFetch.js';
 import { NET_TIMEOUT_MS } from '../../js/net/abortable.js';
 import { installFetchStub } from '../helpers/fetchStub.js';
 import { installMemoryStorage } from '../helpers/memoryStorage.js';
@@ -26,15 +26,19 @@ test('only the fetchable schemes pass; a local path or a file: URL never reaches
   } finally { stub.restore(); }
 });
 
-test('every guarded request carries a deadline, and an explicit init still wins', async () => {
+test("every guarded request carries a deadline, and a caller's signal joins it rather than replacing it", async () => {
   const stub = installFetchStub({ blob: new Blob(['x']) });
   try {
     await guardedFetch('https://h/i.png');
     assert.ok(stub.calls[0].options.signal, `a bare call is bounded (${NET_TIMEOUT_MS}ms)`);
-    const own = AbortSignal.abort();
-    await guardedFetch('https://h/i.png', { mode: 'cors', signal: own });
+    const own = new AbortController();
+    await guardedFetch('https://h/i.png', { mode: 'cors', signal: own.signal });
+    const sent = stub.calls[1].options.signal;
     assert.equal(stub.calls[1].options.mode, 'cors');
-    assert.equal(stub.calls[1].options.signal, own);
+    assert.notEqual(sent, own.signal, 'the deadline still applies');
+    assert.equal(sent.aborted, false);
+    own.abort();
+    assert.equal(sent.aborted, true, "the caller's abort still stops it");
   } finally { stub.restore(); }
 });
 
@@ -66,4 +70,28 @@ test('the fallback DELETE goes through a ServerConnection, not a hand-built requ
     await deleteRemoteProject(null, 'http://a:1', 'p_srv1_a');
     await assert.rejects(() => deleteRemoteProject(null, 'http://b:2', 'p_x'), /not connected/);
   } finally { stub.restore(); storage.restore(); }
+});
+
+// The caller's init (its AbortSignal) reaches the fetch, so closing the dialog stops the download.
+test('fetchUrlToFile passes its init through to the fetch', async (t) => {
+  const seen = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    seen.push(init);
+    return new Response(new Blob([new Uint8Array([1, 2])], { type: 'image/png' }), { status: 200 });
+  });
+  const ctl = new AbortController();
+  const file = await fetchUrlToFile('https://example.test/a/pic.png?x=1', { signal: ctl.signal });
+  assert.equal(seen[0].signal.aborted, false);
+  ctl.abort();
+  assert.equal(seen[0].signal.aborted, true, "the caller's abort reaches the fetch");
+  assert.equal(file.name, 'pic.png');
+  assert.equal(file.size, 2);
+});
+
+test('an aborted signal rejects the download', async (t) => {
+  t.mock.method(globalThis, 'fetch', (url, init) => (init.signal.aborted
+    ? Promise.reject(new DOMException('aborted', 'AbortError')) : Promise.resolve(new Response('x'))));
+  const ctl = new AbortController();
+  ctl.abort();
+  await assert.rejects(fetchUrlToFile('https://example.test/p.png', { signal: ctl.signal }), { name: 'AbortError' });
 });

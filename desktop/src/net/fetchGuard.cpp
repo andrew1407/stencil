@@ -77,7 +77,7 @@ namespace stencil::net::fetchGuard {
     void capSize(QNetworkReply* reply) {
       QObject::connect(reply, &QNetworkReply::downloadProgress, reply,
                        [reply](qint64 got, qint64 total) {
-                         if (got > MAX_FETCH_BYTES || total > MAX_FETCH_BYTES) reply->abort();
+                         if (got > maxFetchBytes() || total > maxFetchBytes()) reply->abort();
                        });
     }
 
@@ -119,7 +119,20 @@ namespace stencil::net::fetchGuard {
     return parseInetAtonV4(bare, &v4) ? QHostAddress(v4) : QHostAddress();
   }
 
+  bool hasEscapedHost(const QString& text) {
+    const int scheme = text.indexOf(QLatin1String("://"));
+    QString authority = scheme < 0 ? text : text.mid(scheme + 3);
+    for (int i = 0; i < authority.size(); ++i)
+      if (QStringLiteral("/?#\\").contains(authority[i])) {
+        authority.truncate(i);
+        break;
+      }
+    const QString host = authority.mid(authority.lastIndexOf(QLatin1Char('@')) + 1);
+    return !host.startsWith(QLatin1Char('[')) && host.contains(QLatin1Char('%')) && hostAddress(host).isNull();
+  }
+
   bool refusesLiteral(const QString& host, blockedRanges::Policy policy, blockedRanges::Options options) {
+    if (hasEscapedHost(host)) return true;
     // QHostAddress and inet_aton agree today; a host is refused if EITHER reads it refused.
     const QString bare = literalOf(host);
     quint32 v4 = 0;
@@ -132,15 +145,16 @@ namespace stencil::net::fetchGuard {
     if (host.isEmpty()) return true;
     if (refusesLiteral(host, blockedRanges::Policy::FETCH, {!strict, false})) return true;
     if (isNumericHost(host)) return false;
-    // The literal `localhost` name (strict only — a name, so no parser read it).
-    return strict && host.compare(QLatin1String("localhost"), Qt::CaseInsensitive) == 0;
+    // The literal `localhost` name (strict only — a name, so no parser read it); one trailing dot is the same name.
+    const QString name = host.endsWith(QLatin1Char('.')) ? host.chopped(1) : host;
+    return strict && name.compare(QLatin1String("localhost"), Qt::CaseInsensitive) == 0;
   }
 
   bool isNumericHost(const QString& host) { return !hostAddress(host).isNull(); }
 
   bool resolvesToBlocked(const QString& host, bool strict) {
     const QHostInfo info = QHostInfo::fromName(host);
-    if (info.error() != QHostInfo::NoError) return false;
+    if (info.error() != QHostInfo::NoError || info.addresses().isEmpty()) return true;
     for (const QHostAddress& a : info.addresses())
       if (classify(a, strict)) return true;
     return false;
@@ -165,10 +179,10 @@ namespace stencil::net::fetchGuard {
     }
     QHostInfo::lookupHost(host, ctx,
                           [strict, host, done = std::move(done)](const QHostInfo& info) {
+                            if (info.error() != QHostInfo::NoError || info.addresses().isEmpty())
+                              return done(QStringLiteral("refusing to fetch host '%1' — it does not resolve").arg(host));
                             bool blocked = false;
-                            if (info.error() == QHostInfo::NoError)
-                              for (const QHostAddress& a : info.addresses())
-                                blocked = blocked || classify(a, strict);
+                            for (const QHostAddress& a : info.addresses()) blocked = blocked || classify(a, strict);
                             done(blocked ? refusal(host) : QString());
                           });
   }

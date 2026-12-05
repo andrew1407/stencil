@@ -141,3 +141,25 @@ test('no stray backtick or template interpolation leaked into markup', () => {
     assert.strictEqual(count('`'), 0, 'no backticks in markup');
     assert.strictEqual(count('${'), 0, 'no ${ in markup');
 });
+
+// The links modal edits the current image's provenance only: the add-by-URL ids (links-url,
+// links-preview*, links-load, quick-crop) belong to the Open dialog, and two fields carry no caption.
+const EDIT_IDS = [
+  'links-btn', 'links-modal-overlay', 'links-close',
+  'links-edit-section',
+  'links-source', 'links-source-open', 'links-source-clear',
+  'links-resource', 'links-resource-open', 'links-resource-clear',
+];
+
+test('each links-modal id appears exactly once', () => {
+  for (const id of EDIT_IDS) {
+    assert.strictEqual(count(`id="${id}"`), 1, `id="${id}" should appear exactly once`);
+  }
+});
+
+test('the retired controls are gone from the links modal', () => {
+  for (const id of ['links-add-section', 'links-url', 'links-preview', 'links-load',
+                    'links-crop-pagesize', 'links-foot-hint']) {
+    assert.strictEqual(count(`id="${id}"`), 0, `id="${id}" should be removed`);
+  }
+});

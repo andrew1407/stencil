@@ -110,7 +110,7 @@ test('one guest\'s chat messages wait at most caps.maxChatPendingPerGuest; anoth
     return { guest, post: async (text) => (await call('/pair/chat', { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ text }) })).status };
   };
   const ann = await poster(), bob = await poster();
-  host.shareChat([]);
+  host.chat.share([]);
   const mine = [];
   for (let i = 0; i <= PAIR.caps.maxChatPendingPerGuest; i++) mine.push(await ann.post(`q${i}`));
   assert.deepEqual(mine, [...Array(PAIR.caps.maxChatPendingPerGuest).fill(202), 429]);

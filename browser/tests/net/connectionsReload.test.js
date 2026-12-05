@@ -1,10 +1,10 @@
-// Live co-edit (js/net/remoteSync.js shouldReloadFromEvent): which peer event earns a reload,
+// Live co-edit (js/core/remote/link.js shouldReloadFromEvent): which peer event earns a reload,
 // the load that waits for the NEW image, the credentials a reconnect replays, and the events
 // feed reopening itself after an unexpected drop.
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { ConnectionManager } from '../../js/net/connectionManager.js';
-import { shouldReloadFromEvent } from '../../js/net/remoteSync.js';
+import { shouldReloadFromEvent } from '../../js/core/remote/link.js';
 import { installFetchStub } from '../helpers/fetchStub.js';
 import { makeMockServer, StubWS, facadeApp } from '../helpers/connectionsRig.js';
 import { installImageDecode } from '../helpers/projectTransferRig.js';

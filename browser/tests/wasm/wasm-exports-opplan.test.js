@@ -1,7 +1,7 @@
 // The built module carries no op-plan validator: core/wasmOpplanApi.cpp is linked into stencil_wasm
 // unexported, so wasm-ld drops it — no `_stencil_opplan*` on the Module, and none of the diagnostic
 // codes only core/opplan writes left in the binary's data. Self-skips without the artifact, like
-// its siblings; the export lists' half is tests/core/abi/opplanOutOfWasm.test.js.
+// its siblings; the export lists' half is tests/core/abi/coreExports.test.js.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';

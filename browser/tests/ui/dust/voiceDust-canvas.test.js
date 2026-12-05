@@ -71,12 +71,13 @@ test('every mic face attaches the dust off its listening class; the level is --v
     }],
     ['panel', 'chat-voice-listening', (p) => {
       p.tile(p.doc.getElementById('chat-send'));
-      StencilChatPanel.prototype.wire.call(rich('stencil-chat-panel'), {});
+      StencilChatPanel.prototype.wire.call(rich('stencil-chat-panel', { $: (id) => p.doc.getElementById(id) }), {});
       return p.byId.get('chat-send');
     }],
     ['flyout', 'chat-voice-listening', (p) => {
       p.tile(p.doc.getElementById('ctx-assist-send'));
-      wireCtxAssistantChat({}, { sending: () => false, menuIsOpen: () => false, setOnMenuClose() {} }, () => {});
+      wireCtxAssistantChat({}, { menu: { querySelector: (sel) => p.doc.getElementById(sel.slice(1)) },
+        sending: () => false, menuIsOpen: () => false, setOnMenuClose() {} }, () => {});
       return p.byId.get('ctx-assist-send');
     }],
   ];

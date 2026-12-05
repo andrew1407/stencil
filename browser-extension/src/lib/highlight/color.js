@@ -22,3 +22,38 @@ export const highlightColorValue = async (settings) => {
   try { accentKey = window.StencilAccent.get(); } catch { /* default */ }
   return resolveHighlightColor(highlightColor, accentKey);
 };
+
+// The highlight's outline, and a hover ring and glow lifted 28% toward white from the same colour.
+// content/pageApiHighlight.js builds the same rules in the MAIN world.
+const toRgb = (hex) => {
+  let h = String(hex || '').trim().replace('#', '');
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  const n = parseInt(h, 16);
+  return Number.isFinite(n) && h.length === 6 ? { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 } : { r: 124, g: 58, b: 237 };
+};
+export const hexToRgb = toRgb;
+
+export const highlightRules = (color = DEFAULT_HL) => {
+  const ATTR = 'data-stencil-hl', HOVER = 'data-stencil-hl-hover';
+  const { r, g, b } = toRgb(color);
+  const lift = (v) => Math.round(v + (255 - v) * 0.28);
+  const hover = `rgb(${lift(r)},${lift(g)},${lift(b)})`;
+  const glow = `rgba(${lift(r)},${lift(g)},${lift(b)},.45)`;
+  // Transitions on !important rules still animate, so the ring eases without a keyframe
+  // running on hundreds of marked elements at once.
+  return '[' + ATTR + ']{outline:2px solid ' + color + ' !important;outline-offset:-2px !important;' +
+    'transition:outline-color .16s ease,outline-offset .16s ease,box-shadow .18s ease !important;}' +
+    '[' + HOVER + ']{outline:3px solid ' + hover + ' !important;outline-offset:-3px !important;' +
+    'box-shadow:0 0 0 3px ' + glow + ' !important;}';
+};
+
+export const listHoverRules = (color = DEFAULT_HL) => {
+  const ATTR = 'data-stencil-listhover';
+  const { r, g, b } = toRgb(color);
+  return '@keyframes stencil-listhover-pulse{0%{box-shadow:0 0 0 0 rgba(' + r + ',' + g + ',' + b + ',.9),0 0 0 0 rgba(' + r + ',' + g + ',' + b + ',.35);}'
+    + '100%{box-shadow:0 0 0 4px rgba(' + r + ',' + g + ',' + b + ',.85),0 0 22px 10px rgba(' + r + ',' + g + ',' + b + ',.35);}}'
+    + '[' + ATTR + ']{outline:4px solid ' + color + ' !important;outline-offset:2px !important;'
+    + 'box-shadow:0 0 0 4px rgba(' + r + ',' + g + ',' + b + ',.85),0 0 22px 10px rgba(' + r + ',' + g + ',' + b + ',.35) !important;'
+    + 'animation:stencil-listhover-pulse .22s ease-out !important;'
+    + 'transition:outline-color .12s ease,box-shadow .12s ease !important;}';
+};

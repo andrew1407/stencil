@@ -12,10 +12,11 @@ const net = @import("../net.zig");
 const pipeline = @import("../pipeline.zig");
 const args = @import("../args.zig");
 const confine = @import("../safety/confine.zig");
-const fetchPool = @import("../net/fetchPool.zig");
+const sanitize = @import("../safety/sanitize.zig");
+const gather = @import("collect.zig");
 const windowing = @import("window.zig");
 const urls = @import("urls.zig");
-const sniffer = @import("sniff.zig");
+const sniffer = @import("../imageHeader/sniff.zig");
 const page = @import("html.zig");
 const filters = @import("filter.zig");
 const Media = filters.Media;
@@ -30,19 +31,16 @@ pub const line = struct {
 };
 const NameMatcher = filters.NameMatcher;
 const categoryPass = filters.categoryPass;
-const dimensionPass = filters.dimensionPass;
 const formatPass = filters.formatPass;
 const max_name_pattern = filters.max_name_pattern;
 const parseMedia = page.parseMedia;
-const Sniff = sniffer.Sniff;
 const sniff = sniffer.sniff;
 const deriveName = urls.deriveName;
 const joinPath = urls.joinPath;
 const boundOpt = windowing.boundOpt;
 const effectiveCount = windowing.effectiveCount;
-const formatFor = windowing.formatFor;
 const subStrict = windowing.subStrict;
-const window = windowing.window;
+const formatFor = windowing.formatFor;
 
 const MAX_HTML = 32 << 20; // sanity cap on a scraped page (fetch itself is unbounded)
 
@@ -67,7 +65,8 @@ pub fn runImpl(gpa: std.mem.Allocator, io: std.Io, opts: args.Options, deps: Dep
 
     const site = opts.source_site.?;
     const host_raw = net.hostOf(site) orelse {
-        deps.err(arena, "could not parse a host from URL '{s}'\n", .{site});
+        var ub: sanitize.UrlBuf = undefined;
+        deps.err(arena, "could not parse a host from URL '{s}'\n", .{sanitize.shownUrl(&ub, site)});
         return error.BadSourceUrl;
     };
     const dir = opts.output orelse ".";
@@ -91,7 +90,9 @@ pub fn runImpl(gpa: std.mem.Allocator, io: std.Io, opts: args.Options, deps: Dep
 
     // Announce the scrape up front: the page fetch and the downloads take a while. It carries none of the
     // parsed prefixes (`wrote `/`scraped `/`error:`), so the mcp and bot adapters ignore it.
-    deps.emit(arena, line.start, .{site});
+    var sb: [2048]u8 = undefined;
+    const shown_site = sanitize.shownLine(&sb, site);
+    deps.emit(arena, line.start, .{shown_site});
 
     const html = try deps.fetch(arena, io, site, false); // net prints its own error on failure
     if (html.len > MAX_HTML) {
@@ -103,75 +104,25 @@ pub fn runImpl(gpa: std.mem.Allocator, io: std.Io, opts: args.Options, deps: Dep
 
     const filter = opts.source_filter orelse "all";
     const formats = opts.source_format orelse "all";
-    const min_w = boundOpt(opts.source_min_width);
-    const max_w = boundOpt(opts.source_max_width);
-    const min_h = boundOpt(opts.source_min_height);
-    const max_h = boundOpt(opts.source_max_height);
-    const dim_active = min_w != null or max_w != null or min_h != null or max_h != null;
-
-    // Category + format filter (cheap, no network).
     var candidates: std.ArrayList(Media) = .empty;
-    defer candidates.deinit(arena);
     for (medias) |m| {
         if (categoryPass(m, filter) and formatPass(m, formats) and name_matcher.matches(m.url, arena))
             try candidates.append(arena, m);
     }
-
-    // A candidate ready to write. `bytes == null` means measurement could not fetch it: it still occupies
-    // its window slot (unknown size passes the filter, as in pystencil) and the write loop re-fetches it.
-    const Ready = struct { media: Media, bytes: ?[]const u8, dims: ?Sniff };
-
-    // A dimension filter must measure every candidate before the window can be cut; without one only the
-    // window is fetched. These URLs came from page content, so loopback is allowed only on the named host.
-    const count = effectiveCount(opts.source_count);
-    const to_fetch = if (dim_active) candidates.items else window(Media, candidates.items, opts.group, count);
-    const jobs = try arena.alloc(fetchPool.Job, to_fetch.len);
-    for (to_fetch, jobs) |m, *j| j.* = .{ .url = m.url, .strict = subStrict(m.url, host) };
-    var ready: std.ArrayList(Ready) = try .initCapacity(arena, to_fetch.len);
-    defer ready.deinit(arena);
-
-    var passed: std.ArrayList(Ready) = try .initCapacity(arena, to_fetch.len); // dimension-passers, before the window is cut
-    defer passed.deinit(arena);
-    // Measured a pool's width at a time, keeping the sizes only: a gallery's bodies are never all resident,
-    // and the window's winners come back through the write loop's re-fetch.
-    const step = if (dim_active) fetchPool.max_workers else @max(jobs.len, 1);
-    var batches: std.ArrayList(fetchPool.Batch) = try .initCapacity(arena, jobs.len / step + 2); // so a fetched batch is always held
-    defer {
-        for (batches.items) |*b| b.deinit();
-        batches.deinit(arena);
-    }
-    var at: usize = 0;
-    while (at < jobs.len) : (at += step) {
-        const end = @min(at + step, jobs.len);
-        var batch = try fetchPool.fetchAll(gpa, io, deps.ctx, deps.fetchFn, jobs[at..end]);
-        for (to_fetch[at..end], batch.results) |m, got| {
-            const bytes = got.bytes orelse {
-                // A measurement failure is silent (parity with pystencil's best-effort _measure_item): the item keeps
-                // its window slot as unknown-size and the write loop re-fetches. Unmeasured, there is no second pass.
-                if (dim_active) passed.appendAssumeCapacity(.{ .media = m, .bytes = null, .dims = null }) //
-                else deps.err(arena, "could not fetch {s} ({s})\n", .{ m.url, @errorName(got.err.?) });
-                continue;
-            };
-            const dims = sniff(bytes);
-            if (!dim_active) ready.appendAssumeCapacity(.{ .media = m, .bytes = bytes, .dims = dims }) //
-            else if (dimensionPass(dims, min_w, max_w, min_h, max_h))
-                passed.appendAssumeCapacity(.{ .media = m, .bytes = null, .dims = dims });
-        }
-        if (dim_active) batch.deinit() else batches.appendAssumeCapacity(batch);
-    }
-    if (dim_active) {
-        for (window(Ready, passed.items, opts.group, count)) |it| try ready.append(arena, it);
-        // The winners measured, fetched again together; one that fails now takes the write loop's retry.
-        var again: std.ArrayList(fetchPool.Job) = .empty;
-        var slots: std.ArrayList(usize) = .empty;
-        for (ready.items, 0..) |it, i| if (it.dims != null) {
-            try again.append(arena, .{ .url = it.media.url, .strict = subStrict(it.media.url, host) });
-            try slots.append(arena, i);
-        };
-        batches.appendAssumeCapacity(try fetchPool.fetchAll(gpa, io, deps.ctx, deps.fetchFn, again.items));
-        const batch = batches.items[batches.items.len - 1];
-        for (slots.items, batch.results) |i, got| ready.items[i].bytes = got.bytes;
-    }
+    var got: gather.Collected = .{};
+    defer got.deinit();
+    try gather.collect(gpa, arena, io, deps, candidates.items, .{
+        .host = host,
+        .group = opts.group,
+        .count = effectiveCount(opts.source_count),
+        .bounds = .{
+            .min_w = boundOpt(opts.source_min_width),
+            .max_w = boundOpt(opts.source_max_width),
+            .min_h = boundOpt(opts.source_min_height),
+            .max_h = boundOpt(opts.source_max_height),
+        },
+    }, &got);
+    const ready = got.ready;
 
     if (ready.items.len != 0 and !std.mem.eql(u8, dir, ".")) {
         deps.mkdir(io, dir) catch |e| {
@@ -189,7 +140,8 @@ pub fn runImpl(gpa: std.mem.Allocator, io: std.Io, opts: args.Options, deps: Dep
         var dims = it.dims;
         const bytes = it.bytes orelse blk: {
             const b = deps.fetch(arena, io, it.media.url, subStrict(it.media.url, host)) catch |e| {
-                deps.err(arena, "could not fetch {s} ({s})\n", .{ it.media.url, @errorName(e) });
+                var ub: sanitize.UrlBuf = undefined;
+                deps.err(arena, "could not fetch {s} ({s})\n", .{ sanitize.shownUrl(&ub, it.media.url), @errorName(e) });
                 continue;
             };
             dims = sniff(b);
@@ -219,7 +171,7 @@ pub fn runImpl(gpa: std.mem.Allocator, io: std.Io, opts: args.Options, deps: Dep
     }
 
     if (written == 0) {
-        deps.err(arena, line.no_media, .{site});
+        deps.err(arena, line.no_media, .{shown_site});
         return error.NoMediaMatched;
     }
     deps.emit(arena, line.summary, .{ written, host, dir });

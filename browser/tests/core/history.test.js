@@ -180,3 +180,16 @@ test('the points kept follow truncation, eviction and reset', () => {
     assert.strictEqual(h.history.length, 2);
     assert.strictEqual(h.historyStep, 1);
 });
+
+test('reset clamps an out-of-range base step to the one snapshot it keeps', () => {
+    const high = new HistoryStack();
+    high.reset([{ points: [{ x: 7, y: 0 }] }], 3);
+    assert.strictEqual(high.historyStep, 0);
+    assert.strictEqual(high.canRedo(), false);
+    assert.deepStrictEqual(high.undo(), []);
+    const low = new HistoryStack();
+    low.reset([{ points: [{ x: 7, y: 0 }] }], -5);
+    assert.strictEqual(low.historyStep, -1);
+    assert.strictEqual(low.canUndo(), false);
+    assert.strictEqual(low.redo(), null);
+});

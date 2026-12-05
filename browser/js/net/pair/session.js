@@ -105,11 +105,8 @@ export class PairSession {
   removeGuest(id) { return this.#host?.remove(id) ?? false; }
   setGuestAccess(id, access) { return this.#host?.setAccess(id, access) ?? false; }
   focus(f) { this.#host?.focus(f); }
-  shareChat(entries) { this.#host?.shareChat(entries); }
-  chatEntry(e) { this.#host?.chatEntry(e); }
-  chatStatus(ready) { this.#host?.chatStatus(ready); }
-  get chatShared() { return !!this.#host?.chatShared; }
-  chatImage(type, bytes) { return this.#host?.chatImage(type, bytes) ?? ''; }
+  // As host, the shared chat (§6c); null while it does not host.
+  get chat() { return this.#host?.chat ?? null; }
   // As guest, a message to the host's shared chat (its entry comes back as an event), and one of its pictures.
   postChat(text, images = []) { return this.#joined ? this.#joined.postPairChat(text, images) : Promise.reject(new Error('not joined')); }
   // §6c: a picture the host would refuse is refused here too, and shown as gone.

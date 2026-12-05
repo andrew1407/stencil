@@ -5,6 +5,8 @@ import { icon } from '../icons.js';
 import { showMenu, hideMenu, wireDragPick } from './dropdownMenu.js';
 import { attachMenuScrollbar } from './menuScrollbar.js';
 import { wireAltPeek } from '../tip/altPeek.js';
+import { escapeLayer } from '../popup/escape.js';
+import { listboxKeys } from '../popup/listKeys.js';
 
 // The browser's base.js rowMatches.
 const rowMatches = (text, query) => {
@@ -76,12 +78,8 @@ const buildOptions = (st) => {
   }
 };
 
-const openMenu = (st) => {
+const openMenu = (st, fromKeys = false) => {
   const { menu, trigger } = st;
-  // Reopening mid-close: abort the exit, or its animationend would hide the fresh list.
-  clearTimeout(st.closeTimer);
-  if (st.closeDone) menu.removeEventListener('animationend', st.closeDone);
-  menu.classList.remove('dd-closing');
   buildOptions(st);
   st.sync();
   // Placed in viewport space: `.controls` clips its overflow.
@@ -90,26 +88,21 @@ const openMenu = (st) => {
   if (st.searchInput) st.searchInput.focus();
   trigger.setAttribute('aria-expanded', 'true');
   document.addEventListener('pointerdown', st.onDocDown, true);
-  document.addEventListener('keydown', st.onKey);
+  st.escape.on();
+  st.keys.arm(fromKeys ? st.currentRow() : null);
 };
 
-// hideMenu flies the list back at once; `.dd-closing` only guards a reopen mid-flight.
+// hideMenu flies the list back at once.
 const closeMenu = (st) => {
   const { menu, trigger } = st;
-  if (menu.hidden || menu.classList.contains('dd-closing')) return;
+  if (menu.hidden) return;
   st.restorePreview();   // a menu dismissed without a pick reverts to the committed value
   st.peek.notifyClosed();
   trigger.setAttribute('aria-expanded', 'false');
   document.removeEventListener('pointerdown', st.onDocDown, true);
-  document.removeEventListener('keydown', st.onKey);
-  st.closeDone = (e) => {
-    if (e && e.target !== menu) return;
-    clearTimeout(st.closeTimer);
-    menu.removeEventListener('animationend', st.closeDone);
-    menu.classList.remove('dd-closing');
-    hideMenu(menu);
-  };
-  st.closeDone();
+  st.escape.off();
+  st.keys.disarm();
+  hideMenu(menu);
 };
 
 // `icons(value)` answers an inline-SVG string for a row (or ''); `preview(value)` is
@@ -156,7 +149,7 @@ export function enhanceSelect(selectEl, { search = false, icons = null, preview 
   const curIcon = trigger.querySelector('.cs-cur-icon');
 
   const st = { selectEl, menu, trigger, search, icons, preview, hoverMs: 280,   // ms: skimming previews nothing
-    searchInput: null, noMatchRow: null, hoverTimer: null, previewActive: false, closeTimer: null, closeDone: null };
+    searchInput: null, noMatchRow: null, hoverTimer: null, previewActive: false };
   const clearHover = () => { if (st.hoverTimer) { clearTimeout(st.hoverTimer); st.hoverTimer = null; } };
   const restorePreview = () => {
     clearHover();
@@ -201,13 +194,12 @@ export function enhanceSelect(selectEl, { search = false, icons = null, preview 
   const onDocDown = (e) => {
     if (!wrap.contains(e.target) && !menu.contains(e.target)) close();
   };
-  const onKey = (e) => {
-    if (e.key === 'Escape') {
-      close();
-      trigger.focus();
-    }
-  };
-  const open = () => openMenu(st);
+  const escape = escapeLayer(() => { close(); trigger.focus(); });
+  const shownRows = () => [...menu.querySelectorAll('.accent-dd-opt')].filter((li) => li.style.display !== 'none');
+  const currentRow = () => shownRows().find((li) => li.dataset.value === selectEl.value) ?? null;
+  const keys = listboxKeys({ rows: shownRows, focusEl: () => st.searchInput || trigger, current: currentRow,
+    pick: (li) => li.click() });
+  const open = (fromKeys = false) => openMenu(st, fromKeys === true);
   const close = () => closeMenu(st);
   // The pick is APPLIED first, so the exit plays under what was just picked (None → Fire too).
   const choose = (v) => {
@@ -223,8 +215,14 @@ export function enhanceSelect(selectEl, { search = false, icons = null, preview 
     e.preventDefault();
     menu.hidden ? open() : close();
   });
+  // Arrow Up or Down on the closed trigger opens the list on its current row, as a native select does.
+  trigger.addEventListener('keydown', (e) => {
+    if (!menu.hidden || selectEl.disabled || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+    e.preventDefault();
+    open(true);
+  });
   const peek = wireAltPeek(wrap, menu, { open, close, enabled: () => !selectEl.disabled });
   wireDragPick(trigger, menu, { open, close, enabled: () => !selectEl.disabled });
-  Object.assign(st, { sync, choose, clearHover, restorePreview, onDocDown, onKey, peek });
+  Object.assign(st, { sync, choose, clearHover, restorePreview, onDocDown, escape, keys, currentRow, peek });
   sync();
 }

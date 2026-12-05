@@ -15,39 +15,47 @@ import { hostOwns } from '../pair/guest/target.js';
 import { HOST_OWNS } from '../../net/pair/links.js';
 import { setZoomInputValue } from '../../utils/zoomOverlay.js';
 import { viewerGates } from './viewerGate.js';
-import { isPairAddress } from '../../net/urlRules.js';
+import { isPairAddress } from '../../core/connection/urlRules.js';
 
 const NOTHING_TO_REMOVE = 'Open an image first — nothing to remove';
 const followers = new Set();
+// The gated controls' view-model: each area decides a control's `disabled` here and paints it on the control; a
+// hotkey or a list asking whether a control is live reads the model, never the DOM. Undo and redo ship off.
+const models = new WeakMap();
+const modelOf = (app) => {
+  if (!models.has(app)) models.set(app, new Map([['undo', true], ['redo', true]]));
+  return models.get(app);
+};
+export const setGate = (app, id, off, doc = globalThis.document) => {
+  modelOf(app).set(id, !!off);
+  const el = doc?.getElementById?.(id);
+  if (el) el.disabled = !!off;
+};
+// `fallback` answers for a control no area gates.
+export const gateOff = (app, id, fallback = false) => {
+  const model = app ? modelOf(app) : null;
+  return model?.has(id) ? model.get(id) : !!fallback;
+};
 
 // `fn(names)` runs after every sweep or flush with the areas that ran, so a surface mirroring the
 // editor (the open context menu) follows it.
 export const onButtonsUpdated = (fn) => { followers.add(fn); return () => followers.delete(fn); };
 
-const setDisabled = (id, off) => { const el = document.getElementById(id); if (el) el.disabled = off; };
-
 const historyGates = (app) => {
-  if (!app.image) {
-    document.getElementById('undo').disabled = true;
-    document.getElementById('redo').disabled = true;
-  } else if (app.isDrawing && app.currentLine) {
-    document.getElementById('undo').disabled = app.currentLine.points.length === 0;
-    document.getElementById('redo').disabled = !app.undonePoints || app.undonePoints.length === 0;
-  } else {
-    document.getElementById('undo').disabled = !app.history.canUndo();
-    document.getElementById('redo').disabled = !app.history.canRedo();
-  }
-  if (app.compareReadOnly()) {
-    document.getElementById('undo').disabled = true;
-    document.getElementById('redo').disabled = true;
-  }
+  let undo = false, redo = false;
+  if (!app.image || app.compareReadOnly()) [undo, redo] = [true, true];
+  else if (app.isDrawing && app.currentLine) {
+    undo = app.currentLine.points.length === 0;
+    redo = !app.undonePoints || app.undonePoints.length === 0;
+  } else [undo, redo] = [!app.history.canUndo(), !app.history.canRedo()];
+  setGate(app, 'undo', undo);
+  setGate(app, 'redo', redo);
 };
 
 const canvasGates = (app) => {
   const readOnly = app.compareReadOnly();
   // Fullscreen is not gated on an image: the empty editor still has the canvas and toolbar.
-  const fsBtn = document.getElementById('fullscreen-toggle');
-  if (fsBtn) fsBtn.disabled = false;
+  setGate(app, 'fullscreen-toggle', false);
   const noImage = !app.image;
   // body.canvas-empty keeps fullscreen on the page ground; both classes drive the canvas
   // cursor (css/layout/canvas/cursor.css).
@@ -58,10 +66,7 @@ const canvasGates = (app) => {
   body?.classList?.toggle('canvas-readonly', readOnly);
   // On a transition, drop the inline cursor a hover left behind; mid-drag cursors survive.
   if (app.canvas && wasAim !== (!noImage && !readOnly)) app.canvas.style.cursor = '';
-  for (const id of ['zoom-in', 'zoom-out', 'zoom-fit', 'zoom-input']) {
-    const el = document.getElementById(id);
-    if (el) el.disabled = noImage;
-  }
+  for (const id of ['zoom-in', 'zoom-out', 'zoom-fit', 'zoom-input']) setGate(app, id, noImage);
   if (noImage) setZoomInputValue(100);   // nothing to zoom: the box reads the plain 100% a new picture starts from
   // The blank-image creator lives on the empty canvas only and arrives when a picture leaves,
   // never on the first paint (display starts unset). Desktop twin: CanvasWidget::clearImage.
@@ -79,9 +84,9 @@ const canvasGates = (app) => {
 // records its current face, so the first Line↔Rect switch is a swap.
 const drawGates = (app) => {
   const off = !app.image || app.compareReadOnly();
-  setDisabled('draw-toggle', off);
+  setGate(app, 'draw-toggle', off);
   syncDrawToggleUI(app);
-  setDisabled('draw-mode-toggle', off);
+  setGate(app, 'draw-mode-toggle', off);
   syncDrawModeUI(app);
 };
 
@@ -98,11 +103,11 @@ const swapShown = (el, show) => {
 const imageGates = (app) => {
   const hasImage = !!app.image;
   for (const id of ['crop-image', 'flip-horizontal', 'rotate-left', 'rotate-right', 'compare-mode', 'save-image',
-    'save-project-btn', 'upload-json-btn']) setDisabled(id, !hasImage);
-  setDisabled('image-filter', false);   // a tint chosen ahead colours the next picture
+    'save-project-btn', 'upload-json-btn']) setGate(app, id, !hasImage);
+  setGate(app, 'image-filter', false);   // a tint chosen ahead colours the next picture
   swapShown(document.getElementById('load-image-btn'), !hasImage);
   swapShown(document.getElementById('image-actions'), hasImage);
-  for (const span of document.querySelectorAll('stencil-toolbar [data-needs-image]')) swapShown(span, hasImage);
+  for (const span of document.querySelectorAll(':is(stencil-toolbar, #fs-controls-panel) [data-needs-image]')) swapShown(span, hasImage);
   // "Open in…" hides entirely when no target is available (see openInAvailable).
   const openInBtn = document.getElementById('open-in-btn');
   if (openInBtn) openInBtn.style.display = (hasImage && app.openInAvailable()) ? '' : 'none';
@@ -114,14 +119,14 @@ const imageGates = (app) => {
     clearBtn.style.display = app.remoteLink && !isPairAddress(app.remoteLink.address) ? 'none' : '';
     clearBtn.dataset.disabledReason = guest ? HOST_OWNS : NOTHING_TO_REMOVE;
   }
-  setDisabled('clear-storage', !hasImage || guest);
+  setGate(app, 'clear-storage', !hasImage || guest);
 };
 
 // Description, keywords and links live in a saved project's meta, so the three gate together.
 const projectGates = (app) => {
   updateStencilSyncUI(app);
   const hasProject = app.activeProjectId != null && !app.storage?.incognito;
-  for (const id of ['description-btn', 'keywords-btn', 'links-btn']) setDisabled(id, !hasProject);
+  for (const id of ['description-btn', 'keywords-btn', 'links-btn']) setGate(app, id, !hasProject);
 };
 
 const projectFaces = (app) => {
@@ -131,9 +136,9 @@ const projectFaces = (app) => {
 
 const linesGates = (app) => {
   const hasLines = app.lines?.length > 0;
-  setDisabled('download-json', !hasLines);
-  setDisabled('copy-json-btn', !hasLines);
-  setDisabled('clear-all-lines', !hasLines || app.compareReadOnly());
+  setGate(app, 'download-json', !hasLines);
+  setGate(app, 'copy-json-btn', !hasLines);
+  setGate(app, 'clear-all-lines', !hasLines || app.compareReadOnly());
 };
 
 // A new line's points list as they are drawn, as the desktop's panel line (CanvasWidget::panelLine): a selected
@@ -164,7 +169,7 @@ export const AREAS = Object.freeze([
   { name: 'stroke', on: [CHANGE.history, CHANGE.drawing], after: listStroke },
   // Last, over every channel the others gate on: a viewer guest's lock wins over each control's own gate.
   { name: 'viewer', on: [CHANGE.history, CHANGE.drawing, CHANGE.compare, CHANGE.project, CHANGE.lines],
-    gate: (app) => viewerGates(app, () => updateButtons(app)) },
+    gate: (app) => viewerGates(app, () => updateButtons(app), undefined, (id, off) => setGate(app, id, off)) },
 ]);
 
 const runAreas = (app, areas) => {

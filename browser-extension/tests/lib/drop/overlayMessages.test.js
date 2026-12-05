@@ -7,6 +7,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mountStencilModal } from '../../../src/lib/drop/overlay.js';
 import { installDom, stubDoc, stubEl, stubWin } from '../../helpers/domStub.js';
+import { loadKit } from '../../helpers/pageKit.js';
+
+await loadKit('modalStyle', 'modal');
 
 // The shell reaches for its own parts by selector, so each stub remembers what it made.
 const el = (tag) => {
@@ -20,9 +23,10 @@ const el = (tag) => {
   return node;
 };
 
-const mount = () => {
+const mount = (theme = {}) => {
   const created = [];
   const sent = [];
+  const heard = [];
   const win = stubWin();
   const restore = installDom({
     document: stubDoc({
@@ -31,14 +35,14 @@ const mount = () => {
       documentElement: el('html'),
     }),
     window: win,
-    chrome: { storage: { onChanged: { addListener() {}, removeListener() {} } }, runtime: { sendMessage: (m) => sent.push(m) } },
+    chrome: { runtime: { sendMessage: (m) => sent.push(m), onMessage: { addListener: (fn) => heard.push(fn), removeListener() {} } } },
   });
-  mountStencilModal('https://editor.example/#stencil=x', 'Stencil', 3000, {});
+  mountStencilModal('https://editor.example/#stencil=x', 'Stencil', 3000, theme);
   const host = created.find((n) => n.id === 'stencil-ext-modal');
   const wrap = created.find((n) => n.innerHTML.includes('<iframe'));
   const frame = wrap.querySelector('iframe');
   const post = (data, source, origin = 'https://editor.example') => win.fire('message', { data, source, origin });
-  return { host, wrap, frame, post, restore, sent, loading: host.querySelector('.loading') };
+  return { host, wrap, frame, post, restore, sent, heard, loading: host.querySelector('.loading') };
 };
 
 // NEGATIVE: the host page forging the envelope changes nothing.
@@ -91,5 +95,21 @@ test('an editor that answers from another origin gets nothing: the payload opens
     assert.deepEqual(m.sent, [{ type: 'stencil-open-tab', url: 'https://editor.example/#stencil=x' }]);
     t.mock.timers.tick(500);
     assert.equal(m.host.removed, true);
+  } finally { m.restore(); }
+});
+
+// The worker pushes each accent or Appearance change (MSG.STORE_CHANGED); the modal never reads storage.
+test('an open modal re-themes from the worker\'s pushed change and ignores everything else', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const m = mount({ mode: 'light', accent: '#7c3aed', accents: { pink: '#ec4899' } });
+  try {
+    const accent = () => m.host.style.getPropertyValue?.('--st-accent') ?? m.host.style['--st-accent'];
+    const before = accent();
+    for (const fn of m.heard) fn({ type: 'stencil-store-changed', area: 'sync', changes: { stencil_accent: { newValue: 'pink' } } });
+    for (const fn of m.heard) fn({ type: 'stencil-other', area: 'local', changes: { stencil_accent: { newValue: 'pink' } } });
+    assert.equal(accent(), before);
+    for (const fn of m.heard) fn({ type: 'stencil-store-changed', area: 'local', changes: { stencil_accent: { newValue: 'pink' }, stencil_theme: { newValue: 'dark' } } });
+    assert.equal(accent(), '#ec4899');
+    assert.equal(m.host.getAttribute('data-stencil-theme'), 'dark');
   } finally { m.restore(); }
 });

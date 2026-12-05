@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FakeRTCPeerConnection, live } from '../../helpers/fakeRtc.js';
 import { createInvite, answerInvite } from '../../../js/net/pair/rtc/invite.js';
-import { codeKind } from '../../../js/net/pair/rtc/codes.js';
+import PAIR from '../../../../common/config/pair.json' with { type: 'json' };
 import { TabRelay, tabLabel } from '../../../js/net/pair/rtc/tabs.js';
 import { PairSession } from '../../../js/net/pair/session.js';
 import { ConnectionManager } from '../../../js/net/connectionManager.js';
@@ -15,9 +15,9 @@ const RTC = { RTCPeerConnectionImpl: FakeRTCPeerConnection };
 
 test('an invite answered opens one link, and both sides show the same verification code', async () => {
   const invite = await createInvite({ name: 'Host', ...RTC });
-  assert.equal(codeKind(invite.code), 'offer');
+  assert.ok(invite.code.startsWith(PAIR.code.offerPrefix));
   const answer = await answerInvite(invite.code, { name: 'Ann', ...RTC });
-  assert.equal(codeKind(answer.code), 'answer');
+  assert.ok(answer.code.startsWith(PAIR.code.answerPrefix));
   assert.equal(answer.hostName, 'Host');
   assert.equal(answer.secret, invite.secret);
   const host = await invite.accept(answer.code);

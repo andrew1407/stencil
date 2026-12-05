@@ -4,10 +4,12 @@ import { hotkeys } from '../../core/settings/hotkeys.js';
 import { icon } from '../icons.js';
 import { keysHtml } from '../tip/content.js';
 import { formatCombo, isMacPlatform } from '../../utils/keys.js';
-import { wirePanelResizer } from '../../utils.js';
+import { wirePanelResizer } from '../bindings/panelResizer.js';
 import { createCoordFold } from './coordFold.js';
 import { fitDropHint } from '../canvas/dropHintFit.js';
 import { renderLinesList } from './lines/list.js';
+import { isHosted } from '../fullscreen/hosted.js';
+import { subscribe, EVENTS } from '../../eventBus/appBus.js';
 
 // The paste combo as KEYCAPS in this platform's glyphs (⌘V on a Mac, Ctrl+V elsewhere);
 // `data-hk` lets hotkeys.updateCtxHints redraw them after a rebind.
@@ -124,15 +126,23 @@ export class StencilMainContent extends StencilElement {
     // The chevron sits in the header the fold pins along with the table.
     const fold = createCoordFold(panel, btn.parentElement, document.getElementById('coord-body'));
     let hidden = false;
+    let owed = false;   // toggled while the panel stands in the fullscreen list, which shows it open: folded once home
 
     btn.addEventListener('click', (e) => {
       // A pointer's or a tap's click leaves no focus behind, as the desktop's chevron takes none: a later key would ring it.
       if (e.detail > 0 || e.pointerType) btn.blur();
       hidden = !hidden;
-      fold(hidden);
+      if (isHosted(panel)) owed = !owed;
+      else fold(hidden);
       // Not swapped: animations/collapse.css spins the one chevron 180° with the panel.
       btn.dataset.title = hidden ? 'Show Last Line Points' : 'Hide panel';
       btn.dataset.tip = hotkeys.hkTitle(hidden ? 'Show Last Line Points' : 'Hide panel', 'togglePointsList');
+    });
+
+    subscribe(EVENTS.fullscreenChanged, (e) => {
+      if (e?.detail?.on || !owed) return;
+      owed = false;
+      queueMicrotask(() => fold(hidden));   // once the layer has moved it home
     });
 
     // Switching to Lines reveals #lines-list and asks the app to rebuild it.

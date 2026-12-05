@@ -1,13 +1,12 @@
 #pragma once
 #include "BlockedCursor.hpp"
+#include "ChatPlanTarget.hpp"
 #include "ContextMenuParts.hpp"
-#include "FullscreenController.hpp"
 #include "HeldKeys.hpp"
 #include "HotkeyTable.hpp"
 #include "NarrowLayout.hpp"
 #include "PaintedTheme.hpp"
 #include "PanelSlide.hpp"
-#include "PopoverHost.hpp"
 #include "ProjectHost.hpp"
 #include "ProjectNameBar.hpp"
 #include "RemoteState.hpp"
@@ -78,6 +77,10 @@ namespace stencil::gui {
     void openStencilUrl(const QUrl& url);
     // The project this window holds and its flows; another window's code reaches it here.
     ProjectHost& projects() { return projectHost; }
+    QAction* incognitoAction() const { return acts.incognito; }
+    // The console's and a plan target's seams: a headless suite builds its host, any caller a target, on them.
+    ConsoleHost::Hooks consoleSeam();
+    ChatPlanTarget::Hooks planTargetSeam();
 
    private:
     void newBlankImage();
@@ -122,13 +125,31 @@ namespace stencil::gui {
     // The project StencilFileSync writes out; the live sync itself is that controller's.
     QByteArray buildStencilBytes();
     fileStore::LayoutMeta currentLayoutMeta() const;
-    QColor toolButtonIconColor(QAction* act, const QColor& normal) const;
-    void applyTheme();
+    QColor toolButtonIconColor(QAction* act, const QColor& normal, const QToolButton* btn = nullptr) const;   // btn: act's own button, else looked up
+    void applyTheme(bool keyed = false);   // keyed: the palette pass only when its look moved
     void positionOverlayArrows();
     // A file dialog closes every open popup; Upload/Download re-open the flyout on the script row.
     void reopenScriptFlyout();
-    // The seam ProjectHost reaches the window through (app/project/MainWindowProjectSeam.cpp).
+    // The seams ProjectHost (app/project/MainWindowProjectSeam.cpp) and the owned parts (WindowParts.hpp) reach it through.
     ProjectWindow projectSeam();
+    HoverTip::Hooks hoverTipSeam();
+    ExportMenus::Hooks exportMenusSeam();
+    StyleControls::Hooks styleControlsSeam();
+    ChatAppliers::Hooks chatAppliersSeam();
+    SettingsDialogs::Hooks settingsDialogsSeam();
+    ScriptHost::Hooks scriptHostSeam();
+    DocumentPersistence::Hooks persistenceSeam();
+    PopoverController::Hooks popoverSeam();
+    FullscreenMode::Hooks fullscreenSeam();
+    ChatDockHost::Hooks chatDockHostSeam();
+    ActionsBuilder::Hooks actionsBuilderSeam();
+    MenuBuilder::Hooks menuBuilderSeam();
+    ToolbarBuilder::Hooks toolbarBuilderSeam();
+    CanvasContextMenu::Hooks canvasMenuSeam();
+    SourceOpener::Hooks sourceOpenerSeam();
+    DockChrome::Hooks dockChromeSeam();
+    ThemePainter::Hooks themeSeam();
+    EditorView::Hooks viewSeam();
     void persistSettings();
     // The pairing (app/pair/MainWindowPair.cpp): its controller, a project as a share entry, the windows.
     void setupPairing();
@@ -154,30 +175,9 @@ namespace stencil::gui {
     void resizeEvent(QResizeEvent* event) override;
     // Closing is immediate on every path — no confirmation modal, a deliberate decision.
     void closeEvent(QCloseEvent* event) override;
-
-    // The parts (WindowParts.hpp), ChatPlanTarget and the window factory reach the private hub.
-    friend class ChatPlanTarget;
-    friend class StyleControls;
+    // The dispatcher (WindowEvents), the assembler (WindowAssembly) and the GUI e2e reach the private hub.
     friend class WindowEvents;
     friend class WindowAssembly;
-    friend class ExportMenus;
-    friend class ScriptHost;
-    friend class SettingsDialogs;
-    friend class HoverTip;
-    friend class PopoverGestures;
-    friend class DocumentPersistence;
-    friend class ChatAppliers;
-    friend class ThemePainter;
-    friend class EditorView;
-    friend class DockChrome;
-    friend class SourceOpener;
-    friend class CanvasContextMenu;
-    friend class MenuBuilder;
-    friend class ActionsBuilder;
-    friend class ToolbarBuilder;
-    friend struct SiblingWindows;
-    friend class ConsoleHost;
-    // The GUI e2e drives private completion paths (mocked chat replies → toast).
     friend class ::MainWindowGuiTest;
 
     HeldKeys held;
@@ -203,10 +203,11 @@ namespace stencil::gui {
     WindowActions acts;
     ToolbarControls tools;
     ContextMenuParts ctxMenu;
-    WindowParts parts{*this};
-    bool showCovered = false;
-    PopoverHost pop;
-    FullscreenController fs;
+    WindowParts parts{*this, {hoverTipSeam(), exportMenusSeam(), styleControlsSeam(), chatAppliersSeam(), settingsDialogsSeam(),
+                            scriptHostSeam(), persistenceSeam(), popoverSeam(), consoleSeam(), fullscreenSeam(),
+                            chatDockHostSeam(), toolbarBuilderSeam(), actionsBuilderSeam(), menuBuilderSeam(),
+                            canvasMenuSeam(), sourceOpenerSeam(), dockChromeSeam(), themeSeam(), viewSeam()}};
+    bool showCovered = false, firstShow = true;
     BlockedCursor blocked;
     PaintedTheme painted;
     PanelSlide panelSlide;
@@ -214,7 +215,6 @@ namespace stencil::gui {
     Settings settings;
     ProjectHost projectHost;
     RemoteState remote;
-    bool firstShow = true;
     MediaLoader* mediaLoader = nullptr;
     std::unique_ptr<DataExportController> dataExport;
     std::unique_ptr<RemoteSyncController> remoteSync;

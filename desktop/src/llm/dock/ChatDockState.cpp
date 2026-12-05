@@ -21,7 +21,6 @@ namespace stencil::gui {
 
   using namespace chatdock;
   // chat.css #chat-panel padding 8/13/22/20, less the transcript's own 10: the rows stand inside the window's rim.
-  const QMargins VICE_CHAT_RIM(10, 0, 3, 22);
   // An item shows only while it can act (browser hides .chat-more-item the same way).
   void ChatDock::syncMoreMenuItems() {
     if (moreRows.attach)
@@ -78,7 +77,7 @@ namespace stencil::gui {
     dangerCache = pal.danger;
     mutedCache = pal.textMuted;
     setStyleSheet(
-        (support::isWebcore() ? QString() : support::chatDockSheet(pal))
+        support::chatDockSheet(pal)
         // The bubbles come from the SHARED sheet the context menu's panel applies too.
         + support::chatCardStyleSheet(pal, chatSwapSides));
     // The tails are painted, not styled: a theme change recolours them here.
@@ -97,11 +96,11 @@ namespace stencil::gui {
     restyleChatCardMores(this, chipCache, borderCache, accentCache, mutedCache);
     // Aqua's close is a red light with no glyph on it.
     const QColor headInk = pal.neon.isValid() ? pal.neon : pal.textMain;   // tiles.css: a neon skin's header glyphs are its neon
-    chrome.closeBtn->setIcon(support::isAqua() ? QIcon() : themedIcon("x", headInk, 14));
-    arrangeChatTitleBar(chrome, support::isAqua());
+    chrome.closeBtn->setIcon(support::skinTraits().hasCloseLight ? QIcon() : themedIcon("x", headInk, 14));
+    arrangeChatTitleBar(chrome, support::skinTraits().hasCloseLight);
     // A layout does not see a QSS border: qss/webcore/chat.qss's raised chatBody sides stay uncovered.
     if (QWidget* body = widget(); body && body->layout())
-      body->layout()->setContentsMargins(support::isWebcore() ? QMargins(2, 0, 2, 2) : support::isVice() ? VICE_CHAT_RIM : QMargins());
+      body->layout()->setContentsMargins(support::skinLook().chatBodyMargins());
     updatePlacementState();
     chrome.headerIcon->setPixmap(themedIcon("sparkle", headInk, 16).pixmap(16, 16));
     // browser .chat-drop-cue

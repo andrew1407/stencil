@@ -2,7 +2,7 @@
 // Projects row per project each side, a host's row drawn paired by name never address, nothing of the pairing on
 // disk, name, colour, description and keywords crossing both ways, a follow back and forth making no copies, a
 // blank's recolour redrawn by the host and reaching the guest, and following off keeping edits flowing. Loopback.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowPair.gui.hpp"
 #include "ProjectsDialog.hpp"
 #include "projectsRowChrome.hpp"
 
@@ -19,13 +19,6 @@ namespace pair = stencil::net::pair;
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
-  static bool waitFor(const std::function<bool()>& ready, int ms = 5000) {
-    QElapsedTimer t;
-    t.start();
-    while (!ready() && t.elapsed() < ms) QTest::qWait(20);
-    return ready();
-  }
-
   // `host` shares its open local project (a white picture, or a blank); `guest` joins and follows it.
   static QString pairUp(MainWindow& host, MainWindow& guest, bool blank = false) {
     PairFollow::writeOn(true);
@@ -35,16 +28,9 @@ class MainWindowGuiTest : public QObject {
     else host.loadImageWithLayout(QImage::fromData(stencil::guitest::pngOf(Qt::white)), stencil::guitest::layoutOf({}));
     if (!blank) host.projectHost.createLocalProject(QStringLiteral("shared %1").arg(QDateTime::currentMSecsSinceEpoch()), false);
     const QString id = host.projectHost.activeProjectId;
-    bool hosted = false, joined = false;
-    host.pairing->host({}, [&hosted](bool ok, QString) { hosted = ok; });
-    if (!waitFor([&hosted] { return hosted; })) return QString();
-    const auto [hostEnd, guestEnd] = pair::loopbackPair(nullptr);
-    pair::PairHost::LinkOptions opts;
-    opts.access = [] { return QStringLiteral("edit"); };   // an editor guest, as an edit invite makes it
-    opts.secret = QStringLiteral("sync-secret");
-    host.pairing->addGuestLink(hostEnd, opts);
-    guest.pairing->join(guestEnd, opts.secret, [&joined](bool ok, QString) { joined = ok; });
-    if (!waitFor([&joined] { return joined; })) return QString();
+    // an editor guest, as an edit invite makes it
+    if (!linkPair(*host.pairing, *guest.pairing, QStringLiteral("edit"), QStringLiteral("sync-secret")))
+      return QString();
     return waitFor([&] { return guest.remote.session->getLink().id == id && guest.canvas->hasImage(); }) ? id : QString();
   }
 
@@ -225,5 +211,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairSync.gui.moc"

@@ -14,6 +14,7 @@ import re
 import urllib.parse
 
 from ..._ffi.types import NoneType
+from .number import js_length, js_number, js_trim
 
 # The parsed query (§4 of the contract) and one decoded `key=value`.
 Query = dict
@@ -30,7 +31,7 @@ _FALSE_WORDS = tuple(_GRAMMAR["falseWords"])
 _UNSAFE_KEYS = ("__proto__", "constructor", "prototype")
 # LAUNCH.scriptMaxChars (common/config/constants.json), pinned by tests/test_canonical_drift.py.
 SCRIPT_MAX_CHARS = 200000
-_NUMBER_SHAPE = re.compile(r"-?\d+(\.\d+)?")
+_NUMBER_SHAPE = re.compile(r"-?\d+(\.\d+)?", re.ASCII)
 _HTTP = re.compile(r"^https?://", re.IGNORECASE)
 _PROJECT_FIELDS = (("description", "description"), ("keywords", "keywords"),
           ("project-color", "color"), ("expire", "expire"))
@@ -56,7 +57,7 @@ def __flag(value: str) -> bool:
 
 def coerce(value: str) -> (bool | int | float | str):
   """Booleans by word, numbers by shape, the rest as typed: what a console setter would get."""
-  s = value.strip()
+  s = js_trim(value)
   low = s.lower()
   if low in _TRUE_WORDS: return True
   if low in _FALSE_WORDS: return False
@@ -71,12 +72,8 @@ def __text(value: (str | NoneType)) -> (str | NoneType):
 
 def __number_or(value: (str | NoneType), fallback: (float | NoneType)) -> (float | NoneType):
   """JS ``Number(v)``: a finite number, else ``fallback``."""
-  t = __text(value)
-  if t is None: return fallback
-  try:
-    n = float(t)
-  except ValueError:
-    return fallback
+  if value is None or value == "": return fallback
+  n = js_number(value)
   return n if math.isfinite(n) else fallback
 
 
@@ -182,7 +179,7 @@ def parse_parts(search: str = "", hash_: str = "") -> (Query | NoneType):
 
   q["incognito"] = has("incognito") and __flag(first("incognito"))
   script = first("script") or ""
-  if len(script) > SCRIPT_MAX_CHARS: warn("bad-value", "script")
+  if js_length(script) > SCRIPT_MAX_CHARS: warn("bad-value", "script")
   else: q["script"] = script
   if has("theme"):
     mode = _THEME_WORDS.get(first("theme").strip().lower())

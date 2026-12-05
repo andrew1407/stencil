@@ -3,12 +3,11 @@
 //! edit, `--no-clobber` unless the caller asks to overwrite.
 
 use rmcp::model::CallToolResult;
-use rmcp::ErrorData as McpError;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::projects::entry;
-use super::{err_result, ok_result};
+use super::{ok_result, Refuse, Step};
 use crate::args::{self, ProjectFileParams};
 use crate::config::Servers;
 use crate::confine::Roots;
@@ -32,41 +31,25 @@ pub async fn run(
     servers: &Servers,
     roots: &Roots,
     params: ProjectFileParams,
-) -> Result<CallToolResult, McpError> {
-    let entry = match entry(servers, params.server.as_deref()) {
-        Ok(entry) => entry,
-        Err(message) => return Ok(err_result(message)),
-    };
+) -> Step<CallToolResult> {
+    let entry = entry(servers, params.server.as_deref()).refuse()?;
     if params.output.starts_with('-') {
-        let dashed = args::EditError::DashValue("output", params.output.clone());
-        return Ok(err_result(dashed.to_string()));
+        Err(args::EditError::DashValue("output", params.output.clone())).refuse()?;
     }
-    let (root, output) = match roots.place("output", &params.output) {
-        Ok(placed) => placed,
-        Err(message) => return Ok(err_result(message)),
-    };
+    let (root, output) = roots.place("output", &params.output).refuse()?;
     let output = output.to_string_lossy().into_owned();
-    let argv = match args::build_project_file_argv(&entry.origin, &params, &output) {
-        Ok(argv) => argv,
-        Err(error) => return Ok(err_result(error.to_string())),
-    };
+    let argv = args::build_project_file_argv(&entry.origin, &params, &output).refuse()?;
     let tokens = Servers::child_tokens([entry]);
     let root = root.to_string_lossy();
-    let document = match pipeline::run_project_file(&argv, &root, tokens.as_deref()).await {
-        Ok(document) => document,
-        Err(message) => return Ok(err_result(message)),
-    };
-    let mut payload: FilePayload = match serde_json::from_value(document) {
-        Ok(payload) => payload,
-        Err(e) => {
-            return Ok(err_result(format!("the stencil CLI's download report is unreadable: {e}")));
-        }
-    };
+    let document = pipeline::run_project_file(&argv, &root, tokens.as_deref()).await.refuse()?;
+    let mut payload: FilePayload = serde_json::from_value(document)
+        .map_err(|e| format!("the stencil CLI's download report is unreadable: {e}"))
+        .refuse()?;
     payload.server = entry.origin.clone();
     let format = payload.format.as_deref().unwrap_or("unknown format");
     let summary = format!(
         "wrote {} ({} bytes, {format}) — the {} file of {} on {}",
         payload.path, payload.bytes, payload.kind, payload.id, payload.server
     );
-    ok_result(summary, payload)
+    Ok(ok_result(summary, payload)?)
 }

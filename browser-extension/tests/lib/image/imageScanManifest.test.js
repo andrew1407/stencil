@@ -6,6 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scanPageForImages } from '../../../src/lib/image/scan.js';
 import { installDom, stubDoc } from '../../helpers/domStub.js';
+import { loadKit } from '../../helpers/pageKit.js';
+
+await loadKit('scan');
 
 const MANIFEST = () => new Response(JSON.stringify({ icons: [{ src: '/icon.png' }] }));
 

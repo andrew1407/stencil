@@ -2,6 +2,8 @@
 // surface, and running an emitted `.pystc` on its interpreter. Each runs in the reused
 // `Stencil` terminal with the script's own directory as the working directory, so a relative
 // @source resolves the way it does on the command line.
+import { existsSync } from 'node:fs';
+import { basename } from 'node:path';
 import * as vscode from 'vscode';
 
 import { COMMANDS, LANGUAGE_ID } from './lib/ids.js';
@@ -32,9 +34,16 @@ const runScriptOnImage = () => spawnCli(async (path) => {
   const image = await pickImage();
   return image ? ['-i', image, '--script', path] : null;
 });
+const OVERWRITE = 'Overwrite';
+// --no-clobber still refuses a file that appears between this check and the run.
 const emitScript = () => spawnCli(async (path) => {
   const extension = await pickEmitTarget(vscode);
-  return extension ? ['--script', path, '--script-emit', emitTarget(path, extension)] : null;
+  if (!extension) return null;
+  const out = emitTarget(path, extension);
+  if (!existsSync(out)) return ['--no-clobber', '--script', path, '--script-emit', out];
+  const choice = await vscode.window.showWarningMessage(
+    `${basename(out)} already exists — overwrite it?`, { modal: true }, OVERWRITE);
+  return choice === OVERWRITE ? ['--script', path, '--script-emit', out] : null;
 });
 
 const runPythonScript = () => spawn(vscode, {

@@ -18,11 +18,11 @@ class MainWindowGuiTest : public QObject {
     img.fill(Qt::darkCyan);
     win.loadImageWithLayout(img, QJsonObject());
     settleLayout(&win, 150);
-    win.parts.view.toggleFullscreen();
-    settle([&] { return !win.fs.zoomAnim; }, 1500);
+    win.parts.fullscreen.toggleFullscreen();
+    settle([&] { return !win.parts.fullscreen.state.zoomAnim; }, 1500);
     QTest::qWait(qApp->platformName() == QLatin1String("offscreen") ? 0 : 1500);   // the native space switch
-    win.fs.barsShown = true;
-    win.parts.view.animateBarsHeight(win.fs.bars, true);
+    win.parts.fullscreen.state.barsShown = true;
+    win.parts.view.animateBarsHeight(win.parts.fullscreen.state.bars, true);
     settle([&] { return !win.parts.view.barsAnim; }, 2000);
     settleLayout(&win, 150);
 
@@ -59,7 +59,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2((watcher.origin - want).manhattanLength() <= 2,
              qPrintable(QString("fullscreen: flight starts at %1, the revealed icon is at %2")
                             .arg(QDebug::toString(watcher.origin), QDebug::toString(want))));
-    win.parts.view.toggleFullscreen();
+    win.parts.fullscreen.toggleFullscreen();
   }
 
   // …and once the rows have folded away under the open window, the close rises into the top edge,
@@ -73,11 +73,11 @@ class MainWindowGuiTest : public QObject {
     img.fill(Qt::darkCyan);
     win.loadImageWithLayout(img, QJsonObject());
     settleLayout(&win, 150);
-    win.parts.view.toggleFullscreen();
-    settle([&] { return !win.fs.zoomAnim; }, 1500);
+    win.parts.fullscreen.toggleFullscreen();
+    settle([&] { return !win.parts.fullscreen.state.zoomAnim; }, 1500);
     QTest::qWait(qApp->platformName() == QLatin1String("offscreen") ? 0 : 1500);
-    win.fs.barsShown = true;
-    win.parts.view.animateBarsHeight(win.fs.bars, true);
+    win.parts.fullscreen.state.barsShown = true;
+    win.parts.view.animateBarsHeight(win.parts.fullscreen.state.bars, true);
     settle([&] { return !win.parts.view.barsAnim; }, 2000);
     settleLayout(&win, 150);
     QWidget* icon = win.buttonForAction(win.acts.projects);
@@ -96,8 +96,8 @@ class MainWindowGuiTest : public QObject {
       QWidget* modal = QApplication::activeModalWidget();
       if (!modal || ++upTicks < 8) return;
       if (upTicks == 8) {   // the window is up: the rows fold away under it, as the pointer leaving them does
-        win.fs.barsShown = false;
-        win.parts.view.animateBarsHeight(win.fs.bars, false);
+        win.parts.fullscreen.state.barsShown = false;
+        win.parts.view.animateBarsHeight(win.parts.fullscreen.state.bars, false);
         return;
       }
       if (win.parts.view.barsAnim || upTicks < 40) return;
@@ -110,14 +110,14 @@ class MainWindowGuiTest : public QObject {
     QTest::mouseClick(icon, Qt::LeftButton);
     settle([&] { return watcher.captured && seen != "none"; }, 4000);
     QVERIFY2(watcher.captured, qPrintable("no close flight played; the modal seen: " + seen));
-    QVERIFY2(win.fs.active, "Escape on the window also left fullscreen");
+    QVERIFY2(win.parts.fullscreen.state.active, "Escape on the window also left fullscreen");
     QVERIFY2(!icon->isVisible() || icon->height() < 4, "the rows never folded away");
     QVERIFY2(watcher.origin.y() >= 0 && watcher.origin.y() <= 2,
              qPrintable(QString("fullscreen close lands at %1, not on the window's top edge")
                             .arg(QDebug::toString(watcher.origin))));
     settle([&] { return !QApplication::activeModalWidget(); }, 1000);
     QTest::keyClick(&win, Qt::Key_Escape);   // with no window up, Escape is the mode's again
-    QVERIFY2(!win.fs.active, "Escape on the editor no longer leaves fullscreen");
+    QVERIFY2(!win.parts.fullscreen.state.active, "Escape on the editor no longer leaves fullscreen");
   }
 
   // A window opened from the revealed rows takes the pointer's moves: on the first one over it the
@@ -127,10 +127,10 @@ class MainWindowGuiTest : public QObject {
     win.resize(1400, 800);
     win.show();
     QVERIFY(QTest::qWaitForWindowExposed(&win));
-    win.parts.view.toggleFullscreen();
+    win.parts.fullscreen.toggleFullscreen();
     QTest::qWait(qApp->platformName() == QLatin1String("offscreen") ? 0 : 1500);
-    win.fs.barsShown = true;
-    win.parts.view.animateBarsHeight(win.fs.bars, true);
+    win.parts.fullscreen.state.barsShown = true;
+    win.parts.view.animateBarsHeight(win.parts.fullscreen.state.bars, true);
     settle([&] { return !win.parts.view.barsAnim; }, 2000);
     QWidget* icon = win.buttonForAction(win.acts.projects);
     QVERIFY2(icon && icon->isVisible(), "the Projects icon is not on the revealed rows");
@@ -150,7 +150,7 @@ class MainWindowGuiTest : public QObject {
         return;
       }
       if (ticks < 40) return;
-      folded = !win.fs.barsShown;
+      folded = !win.parts.fullscreen.state.barsShown;
       done = true;
       QTest::keyClick(modal, Qt::Key_Escape);
       driver.stop();
@@ -161,7 +161,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(done, "the window never opened");
     QVERIFY2(folded, "the rows stayed up under the open window");
     settle([&] { return !QApplication::activeModalWidget(); }, 1000);
-    win.parts.view.toggleFullscreen();
+    win.parts.fullscreen.toggleFullscreen();
   }
   // The system's own switch (the green button, ctrl-cmd-F) skips the toggle: left in the mode's state, a
   // normal window kept its tool rows hidden (user report). Both directions follow it.
@@ -171,13 +171,13 @@ class MainWindowGuiTest : public QObject {
     win.show();
     QVERIFY(QTest::qWaitForWindowExposed(&win));
     win.showFullScreen();
-    QTRY_VERIFY(win.fs.active);
+    QTRY_VERIFY(win.parts.fullscreen.state.active);
     QTRY_VERIFY(!win.tools.headerToolbar->isVisible());
     win.showNormal();
-    QTRY_VERIFY(!win.fs.active);
+    QTRY_VERIFY(!win.parts.fullscreen.state.active);
     QTRY_VERIFY(win.tools.headerToolbar->isVisible());
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.fullscreenFlight.gui.moc"

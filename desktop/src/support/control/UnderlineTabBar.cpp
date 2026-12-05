@@ -2,6 +2,7 @@
 #include "../skinPrefs.hpp"
 #include "tipContent.hpp"
 #include "iconMotionPainted.hpp"
+#include "../skin/SkinLookStrategy.hpp"
 
 namespace stencil::gui {
 
@@ -54,7 +55,7 @@ namespace stencil::gui {
     int w = PAD_X * 2 + fm.horizontalAdvance(tabText(index));
     if (!glyphs.value(index).isEmpty()) w += GLYPH + GAP;
     const int h = PAD_Y * 2 + std::max(fm.height(), int(GLYPH)) + UNDERLINE;
-    if (support::isRetrowave()) return QSize(w + 3 + RW_GAP, h - UNDERLINE + 3 + RW_TOP + RW_BELOW + 1);
+    if (support::skinLook().tabLook() == support::SkinLookStrategy::TabLook::NEON) return QSize(w + 3 + RW_GAP, h - UNDERLINE + 3 + RW_TOP + RW_BELOW + 1);
     return QSize(w, h);
   }
 
@@ -88,9 +89,12 @@ namespace stencil::gui {
 
   void UnderlineTabBar::paintEvent(QPaintEvent*) {
     QPainter p(this);
-    if (support::isWebcore()) return paintSkinTabs(p);
-    if (support::isAqua()) return paintAquaTabs(p);
-    if (support::isRetrowave()) return paintRetrowaveTabs(p);
+    switch (support::skinLook().tabLook()) {
+      case support::SkinLookStrategy::TabLook::BEVEL: return paintSkinTabs(p);
+      case support::SkinLookStrategy::TabLook::GLASS: return paintAquaTabs(p);
+      case support::SkinLookStrategy::TabLook::NEON: return paintRetrowaveTabs(p);
+      case support::SkinLookStrategy::TabLook::UNDERLINE: break;
+    }
     p.setRenderHint(QPainter::Antialiasing, true);
     const QColor muted = palette().color(QPalette::Mid);
     const QColor accent = palette().color(QPalette::Highlight);
@@ -181,7 +185,7 @@ namespace stencil::gui {
     animateHover(hoverIdx, 0.0);
     hoverIdx = lit;
     animateHover(hoverIdx, 1.0);
-    if (lit >= 0 && !support::isRetrowave()) sweep->sweepBand(tabRect(lit)); else sweep->cancel();   // no glass on a tube
+    if (lit >= 0 && support::skinTraits().hasTabSweep) sweep->sweepBand(tabRect(lit)); else sweep->cancel();   // no glass on a tube
   }
 
   void UnderlineTabBar::animateHover(int i, double to) {

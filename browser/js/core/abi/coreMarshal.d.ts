@@ -38,9 +38,13 @@ export declare const heapAlloc: (core: { _malloc(bytes: number): number }, bytes
 /** One buffer per size; a failure frees those already taken, then throws. */
 export declare const heapAllocAll: (core: { _malloc(bytes: number): number; _free(ptr: number): void },
   sizes: readonly number[]) => number[];
-/** Each op wrapped so a CoreHeapError calls `onExhausted` before it propagates. */
+/** A CoreHeapError, or a WebAssembly.RuntimeError from an abort or a trap. */
+export declare const isCoreFault: (err: unknown) => boolean;
+/** Each op wrapped so a core fault calls `onFault` before it propagates. */
 export declare const guardHeapOps: <T extends Record<string, (...args: never[]) => unknown>>(ops: T,
-  onExhausted: (err: CoreHeapError) => void) => T;
-/** The op `getFn()` returns, else `jsRef`; a CoreHeapError from the op is answered by `jsRef`. */
+  onFault: (err: Error) => void) => T;
+/** The op `getFn()` returns, else `jsRef`; a core fault from the op is answered by `jsRef`. */
 export declare const withJsFallback: <F extends (...args: never[]) => unknown>(getFn: () => F | null | undefined, jsRef: F) => F;
+/** NUL-terminated heap copies of `strs` for one call, freed after `fn(...ptrs)`. */
+export declare const withHeapStrings: <T>(core: unknown, strs: readonly unknown[], fn: (...ptrs: number[]) => T) => T;
 export declare const createMarshal: (core: unknown) => CoreMarshal;

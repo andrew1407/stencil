@@ -4,8 +4,8 @@
 import { notify } from '../../utils.js';
 import { mergeLines, sanitizeLines, capLayoutPoints, lineDedupeKey } from '../layout.js';
 import { editorMemento } from '../historyStack.js';
-import { getSyncToServer } from '../../net/connectionStore.js';
-import { requireConnection, saveRemoteProject, putRemoteResult } from '../../net/remoteSync.js';
+import { getSyncToServer } from './syncPref.js';
+import { requireConnection, saveRemoteProject, putRemoteResult } from './link.js';
 import { restingJob } from '../draw/restingPaint.js';
 import { resultPngBytes } from '../../worker/imageTasks.js';
 import { currentLayoutPayload } from '../project/meta/projectMeta.js';

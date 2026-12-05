@@ -4,8 +4,9 @@
 // model output and carries anti-abuse caps a user's own script must not inherit.
 import { cropSpecOf, parseScript, resolveShape } from '../core/script.js';
 import { readJsonCapped } from '../net/cappedBody.js';
+import { freeProjectName } from '../llm/projectNames.js';
 import { guardedFetch } from '../net/fetchGuard.js';
-import { notify } from '../utils.js';
+import { notify } from '../utils/dom.js';
 
 export class ScriptError extends Error {
   constructor(message, { line = 0, col = 0 } = {}) {
@@ -47,15 +48,8 @@ const shapeOp = (op, { stencil }) => {
 };
 
 // Project names are unique, so a script run twice lands beside its first result instead of
-// failing on the name it took — the desktop's uniqueLocalProjectName does the same.
-const freeName = (stencil, wanted) => {
-  if (!stencil.getProjectByName(wanted)) return wanted;
-  for (let n = 2; n < 1000; n += 1) {
-    const candidate = `${wanted} ${n}`;
-    if (!stencil.getProjectByName(candidate)) return candidate;
-  }
-  return wanted;
-};
+// failing on the name it took.
+const freeName = (stencil, wanted) => freeProjectName(wanted, (n) => !!stencil.getProjectByName(n));
 
 const stepHistory = (op, step) => {
   const steps = Math.max(1, Math.round(op.nums[0] ?? 1));

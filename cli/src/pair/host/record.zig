@@ -122,7 +122,7 @@ pub fn wellTyped(o: ObjectMap, comptime fields: anytype, max_side: usize) bool {
         else if (T == []const []const u8)
             v == .array and allStrings(v.array.items)
         else if (comptime std.mem.eql(u8, f, "expiresAt"))
-            (if (asInt(v)) |n| @abs(n) <= max_safe_int else false)
+            (if (asInt(v)) |n| n >= 0 and n <= max_safe_int else false)
         else if (asInt(v)) |n| n >= 0 and n <= max_side else false;
         if (!ok) return false;
     };
@@ -194,7 +194,7 @@ test "a field of the wrong type is told from a null one, which is absent" {
         .{ "{\"expiresAt\":\"soon\"}", false },
         .{ "{\"expiresAt\":1.5}", false },
         .{ "{\"expiresAt\":9007199254740992}", false },
-        .{ "{\"expiresAt\":-9007199254740991}", true },
+        .{ "{\"expiresAt\":-1}", false },
     };
     var side = try std.json.parseFromSlice(std.json.Value, a, "{\"imageW\":101}", .{});
     defer side.deinit();

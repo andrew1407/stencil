@@ -3,6 +3,7 @@
 #include "ModalBackdrop.hpp"   // the modal scrim + blur a showWord wears too
 #include "theme.hpp"          // accentShade
 #include "../../support/skinPrefs.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 
 #include <QPainter>
 #include <cmath>
@@ -75,7 +76,7 @@ namespace stencil::gui {
                            && (mode == support::MotionMode::SLIDE || mode == support::MotionMode::TRANSITION);
     glows = hasCloud || effect == StageEffect::NEON || effect == StageEffect::SUN || slideNeon;
     const QColor accent = hooks.accent ? hooks.accent() : QColor();
-    const QString look = QStringLiteral("%1 %2 %3").arg(support::isWebcore()).arg(accent.name()).arg(support::isParticleDark());
+    const QString look = QStringLiteral("%1 %2 %3").arg(quintptr(&support::skinLook())).arg(accent.name()).arg(support::isParticleDark());
     if (!fresh && look == markLook) return;
     markLook = look;
     remakeMark();

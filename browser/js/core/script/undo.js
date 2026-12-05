@@ -1,7 +1,7 @@
 // Port of core/script/undo.cpp + scriptHistory.cpp — the per-block edit ledger and
 // the `@undo` / `@redo` statements that drive it.
 import { makeDiag, tokenOfStmt } from './diagnostics.js';
-import { MAX_OPS } from './types.js';
+import { MAX_OPS, asciiLower } from './types.js';
 import { gluedWords, parseIntClamped } from './values.js';
 
 /* Edits are numbered 1..n as written and never renumbered. Undoing marks an edit dead; the
@@ -118,10 +118,10 @@ export class EditLedger {
 // Built exactly like scriptLower's normalizedText, so a selector and the edit it names
 // produce the same string.
 const selectorText = (st) => {
-  let out = st.args[0].text.slice(1).toLowerCase();
+  let out = asciiLower(st.args[0].text.slice(1));
   for (let i = 1; i < st.args.length; i += 1) {
     if (st.args[i].kind === 'comment') continue;
-    out += ` ${st.args[i].text.toLowerCase()}`;
+    out += ` ${asciiLower(st.args[i].text)}`;
   }
   return out;
 };

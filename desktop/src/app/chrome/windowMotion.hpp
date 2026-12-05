@@ -8,7 +8,6 @@
 #include "PanelSlide.hpp"
 
 #include <QEasingCurve>
-#include <QElapsedTimer>
 #include <QPointer>
 #include <QPropertyAnimation>
 #include <QVariantAnimation>
@@ -66,14 +65,13 @@ namespace stencil::gui {
     anim->start(QAbstractAnimation::DeleteWhenStopped);
     if (anim->state() != QAbstractAnimation::Running) return anim;   // zero-length: already done
     anim->pause();
-    QElapsedTimer clock;
-    clock.start();
+    const qint64 startedAt = support::FramePulse::now();
     const int wait = support::motionMs(delayMs);   // `delayMs`: held at `from` that long first
     if (auto* top = qobject_cast<QWidget*>(owner)) new support::PaintCost(top->window(), anim);
     QPointer<QVariantAnimation> live(anim);
-    support::FramePulse::instance().join(anim, [live, clock, wait] {
+    support::FramePulse::instance().join(anim, [live, startedAt, wait] {
       if (!live || live->state() != QAbstractAnimation::Paused) return false;
-      live->setCurrentTime(int(std::clamp<qint64>(clock.elapsed() - wait, 0, live->duration())));
+      live->setCurrentTime(int(std::clamp<qint64>(support::FramePulse::now() - startedAt - wait, 0, live->duration())));
       return live && live->state() == QAbstractAnimation::Paused;
     });
     return anim;

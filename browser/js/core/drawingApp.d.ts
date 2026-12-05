@@ -17,7 +17,9 @@ import type {
 } from './app/vocabulary.js';
 
 export declare class DrawingApp {
-  constructor(view: import('../ui/app/viewPorts.js').ViewPorts);
+  constructor(view: import('../ui/app/viewPorts.js').ViewPorts, net: import('../net/ports.js').NetPorts);
+  /** The network capabilities the launch, pull, copy and upload flows reach through. */
+  net: import('../net/ports.js').NetPorts;
 
   // ── DOM ──
   canvas: HTMLCanvasElement;

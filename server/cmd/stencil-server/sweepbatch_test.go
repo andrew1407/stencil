@@ -89,3 +89,18 @@ func TestSweepBoundsTheSessionDeleteByTheOpTimeout(t *testing.T) {
 		t.Fatal("the pass waited on a wedged store past its op timeout")
 	}
 }
+
+// A cancelled context stops handing out byte drops: shutdown joins the sweep without draining a backlog.
+func TestSweepDropsStopOnCancel(t *testing.T) {
+	ids := make([]string, 200)
+	for i := range ids {
+		ids[i] = "p_old_" + strconv.Itoa(i)
+	}
+	fs := &fakeRemover{}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	sweepOf(nil, sweepDrops(fs)).dropEach(ctx, ids)
+	if n := len(fs.list()); n != 0 {
+		t.Fatalf("%d drops ran after the cancel, want none", n)
+	}
+}

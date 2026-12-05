@@ -139,7 +139,7 @@ STENCIL_CLI=/path/to/stencil claude mcp add stencil -- /path/to/stencil-mcp
 | `stencil_probe` | Read an image's pixel size, format, alpha and byte size, or a video's length | `input` |
 | `source_site` | Scrape a web page and download its matching media into a **directory** | `source_site`, `output`, `count`, `group`, `filter`, `format`, `min_width`/`max_width`/`min_height`/`max_height` |
 | `stencil_prompt` | Ask a configured LLM to plan edits from natural language and run them (see [LLM assistant](#llm-assistant-stencil_prompt)) | `prompt`, `input`, `output_dir`, `model` override |
-| `stencil_script` | Run a `.stc` script — batch edits over files, directories or globs, confined to one output directory | `script_text` \| `script_path`, `input`, `output_dir`, `preview` |
+| `stencil_script` | Run a `.stc` script — batch edits over files, directories or globs, confined to one output directory | `script_text` \| `script_path`, `input`, `output_dir`, `overwrite`, `preview` |
 | `stencil_script_check` | Validate a `.stc` script without running it; structured diagnostics | `script_text` \| `script_path` |
 | `stencil_script_plan` | Dry-run a `.stc` script: its inputs, op-plans and save paths | `script_text` \| `script_path`, `input` |
 | `stencil_script_emit` | Rewrite a `.stc` script as JavaScript for the browser or Python for pystencil | `script_text` \| `script_path`, `output`, `overwrite` |

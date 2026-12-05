@@ -1,6 +1,7 @@
 // Shared rig for the projectTransferController specs: a recording server connection and a
 // projects-store / storage / tabs / host stand-in, plus the FileReader and Image decode Node lacks.
 import { ProjectTransferController } from '../../js/core/project/transferController.js';
+import { netPorts } from '../../js/net/ports.js';
 
 export const FAKE_DATA_URL = 'data:image/png;base64,ZmFrZQ==';
 // `reads` lists every blob handed to it, in order; onload gets the event the load flow reads.
@@ -73,6 +74,7 @@ export const makeRig = ({ conn, meta = {}, payload = {} } = {}) => {
     reloadRemoteActive: () => { calls.push(['reloadRemoteActive']); },
   };
   const host = {
+    net: netPorts,
     activeProjectId: null,
     remoteLink: null,
     blankColor: '',

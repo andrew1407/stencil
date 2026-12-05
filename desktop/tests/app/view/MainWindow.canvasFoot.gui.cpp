@@ -1,7 +1,7 @@
 // MainWindow GUI e2e — one slot under the canvas (browser mainContent.js .canvas-foot, unitDisplay.js POINTER_OUTSIDE):
 // the drop hint while nothing is open, the cursor read-out once a picture is, saying so when the pointer is off it, and
 // the slot one height on and off the picture in every skin.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 #include "skinPrefs.hpp"
 #include "../../../src/support/skin/skinAppliers.hpp"
 
@@ -14,11 +14,6 @@ class MainWindowGuiTest : public QObject {
 
   static constexpr const char* OUTSIDE = "Pointer outside the image — move over it to read its coordinates";
 
-  static void dress(MainWindow& win, const char* word) {
-    if (!*word) return;
-    QTest::keyClicks(QApplication::focusWidget() ? QApplication::focusWidget() : &win, QString::fromLatin1(word));
-    QTest::qWait(400);
-  }
   static QString hoverAt(MainWindow& win, const QPoint& p) {
     QMouseEvent move(QEvent::MouseMove, QPointF(p), win.canvas->mapToGlobal(p), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
     QApplication::sendEvent(win.canvas, &move);
@@ -197,5 +192,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.canvasFoot.gui.moc"

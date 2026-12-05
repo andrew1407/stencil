@@ -13,6 +13,7 @@ installDom({}, {
 installFetchStub(() => Promise.resolve({ ok: true, blob: async () => ({ type: 'image/png' }) }));
 
 const { DrawingApp } = await import('../../js/core/drawingApp.js');
+const { netPorts } = await import('../../js/net/ports.js');
 const { createBlankImage } = await import('../../js/core/image/blankImage.js');
 
 // The decode boundary: the load reads its file and the picture decodes at once, so the real
@@ -43,6 +44,7 @@ const resetGlobals = () => {
 // incognito, and promoting a temporary editor makes a NEW project. Every step lands in `log`.
 const makeEditorMock = (over = {}) => {
   const mock = {
+    net: netPorts,
     stored: new Map(),
     incognitoUiCalls: 0,
     activeProjectId: 'p1',

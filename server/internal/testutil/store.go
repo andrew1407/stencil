@@ -93,6 +93,7 @@ func (f *MemStore) CreateProject(_ context.Context, owner string, req protocol.C
 		Source:    req.Source, Resource: req.Resource, Color: req.Color,
 		ImageW: req.ImageW, ImageH: req.ImageH, HasImage: req.HasImage,
 		Layout: req.Layout, OwnerSession: owner,
+		Description: req.Description, Keywords: req.Keywords, BlankColor: req.BlankColor, Blank: req.BlankColor != "",
 	}
 	if rec.Name == "" {
 		rec.Name = "Untitled"
@@ -120,6 +121,15 @@ func (f *MemStore) UpdateProject(_ context.Context, id string, patch store.Proje
 	if patch.ExpiresAt != nil {
 		p.ExpiresAt = *patch.ExpiresAt
 	}
+	if patch.Description != nil {
+		p.Description = *patch.Description
+	}
+	if patch.Keywords != nil {
+		p.Keywords = *patch.Keywords
+	}
+	if patch.BlankColor != nil {
+		p.BlankColor, p.Blank = *patch.BlankColor, *patch.BlankColor != ""
+	}
 	if len(patch.Layout) > 0 {
 		p.Layout = patch.Layout
 	}
@@ -143,7 +153,7 @@ func (f *MemStore) SetFile(_ context.Context, id string, file store.StoredFile) 
 		p.OriginalHash = file.Hash
 	} else {
 		p.ResultPath = file.Path
-		p.HasResult = true
+		p.HasResult = file.Path != ""
 	}
 	p.Version++
 	f.projects[id] = p

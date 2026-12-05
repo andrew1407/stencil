@@ -3,7 +3,7 @@
 //! `caps.maxChatImageStore` bytes in all, the oldest going first. Browser twin: host/guests.js.
 const std = @import("std");
 const config = @import("../config.zig");
-const header = @import("../../scrape/sniff.zig");
+const header = @import("../../imageHeader/sniff.zig");
 
 pub const ImageType = config.ImageType;
 

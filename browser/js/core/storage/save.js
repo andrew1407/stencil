@@ -2,7 +2,7 @@
 // quota-retrying upsert, which puts the payload key down before the registry row, then the
 // confirmation that it committed to IndexedDB.
 import { shouldPersist } from '../project/store/projectsStore.js';
-import { getSyncToServer } from '../../net/connectionStore.js';
+import { getSyncToServer } from '../remote/syncPref.js';
 import { upsertWithQuota } from './quotaWriter.js';
 import { confirmCommit } from './quotaConfirm.js';
 import { buildLayoutState, buildProjectMeta } from '../project/meta/projectMeta.js';

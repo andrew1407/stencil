@@ -2,7 +2,6 @@
 
 #include "text.hpp"  // toLowerAscii
 
-#include <cctype>
 #include <vector>
 
 namespace stencil::core {
@@ -54,7 +53,7 @@ namespace stencil::core {
       if (s.empty()) return false;
       long long v = 0;
       for (char c : s) {
-        if (!std::isdigit(static_cast<unsigned char>(c))) return false;
+        if (!isAsciiDigit(c)) return false;
         const int d = c - '0';
         if (v > (MAX_SAFE - d) / 10) return false;  // overflow past 2^53 - 1
         v = v * 10 + d;

@@ -163,7 +163,7 @@ func TestChatNonJSONErrorBody(t *testing.T) {
 // make the client buffer unbounded bytes.
 func TestChatOversizedResponseRejected(t *testing.T) {
 	d := &mockDoer{status: 200, resp: `{"content":[{"type":"text","text":"` +
-		strings.Repeat("x", maxResponseBytes) + `"}]}`}
+		strings.Repeat("x", testWires.Reply.MaxBytes) + `"}]}`}
 	_, err := testClient(d).Chat(context.Background(), protocol.LlmChatRequest{
 		Messages: []protocol.LlmMessage{{Role: "user", Text: "hi"}},
 	})
@@ -194,7 +194,7 @@ func TestChatAgainstHTTPServer(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	c := New(ProviderAnthropic, srv.URL+"/", "k", "claude-opus-5", 8192, time.Second)
+	c := New(ProviderAnthropic, srv.URL+"/", "k", "claude-opus-5", 8192, time.Second, testWires)
 	resp, err := c.Chat(context.Background(), protocol.LlmChatRequest{
 		Messages: []protocol.LlmMessage{{Role: "user", Text: "hi"}},
 	})

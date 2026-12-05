@@ -174,7 +174,7 @@ stencil.formats;                   // a per-format toggle map: { png: true, jpg:
 stencil.formats.png = false;       // …turn a format off
 stencil.kinds;                     // a per-category toggle map: { image, background, video, poster, meta }
 stencil.kinds.video = false;       // …hide a whole category
-stencil.searchText = 'logo';       // name/URL substring filter
+stencil.searchText = 'logo';       // name/URL substring filter (this page's own, never synced)
 stencil.minWidth = 200;            // size bounds: minWidth/maxWidth/minHeight/maxHeight (or null)
 stencil.highlightOnPage = true;    // outline the (filtered) images on the page
 stencil.resetFilters();            // clear all filters + the highlight → the facade
@@ -192,7 +192,7 @@ e.poster; e.meta;                  // true for a poster entry / an icon-metadata
 e.pinned;                          // pinned on this site? — assignable get/set
 e.isEdited;                        // opened in an editor before? (read-only)
 e.open();                          // → open in the editor (in-page modal); returns the facade
-e.open({ newTab: true, incognito: true });   // open opts: newTab, incognito, poster, frame
+e.open({ newTab: true, incognito: true });   // open opts: newTab (on a click or key only), incognito, poster, frame
 e.crop({ album: true });           // → quick-crop tool; crop opts: album, poster
 e.pin(); e.unpin();                // same as e.pinned = true/false
 

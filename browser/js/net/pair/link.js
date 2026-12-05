@@ -48,6 +48,8 @@ class LoopbackLink extends PairLink {
   constructor(maxChunk) { super({ maxChunk, kind: 'loopback' }); }
 
   get bufferedAmount() { return this.#queued; }
+  // Every queued delivery runs before this microtask, so the queue is empty when it resolves.
+  drained() { return new Promise((resolve) => queueMicrotask(resolve)); }
 
   send(bytes) {
     if (this.closed) throw new Error('link closed');

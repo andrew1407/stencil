@@ -4,6 +4,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::{to_json, ChatBody, ChatError, ChatMessage, LlmConfig, ProviderMapping, Request};
+use crate::llm::Provider;
 use crate::llmtransport::{clip, SNIPPET_LEN};
 
 #[derive(Serialize)]
@@ -35,7 +36,7 @@ impl ProviderMapping for Ollama {
             messages: wire,
         };
         (
-            format!("{}/api/chat", config.base_url),
+            format!("{}{}", config.base_url, Provider::Ollama.chat_path()),
             Vec::new(),
             to_json(&body),
         )

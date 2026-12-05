@@ -26,7 +26,7 @@ You: /create Shared   → publishes the result as a new server project
 
 Needs the **.NET 11** SDK and the built CLI (`cd cli && zig build`) — the CLI also judges every
 assistant and script plan, so build it from the same checkout: at startup the bot logs a warning
-when the CLI carries a different op registry. Video frames and LLM image downscaling additionally
+when the CLI carries a different op registry, and refuses every plan verdict that CLI gives. Video frames and LLM image downscaling additionally
 use `ffmpeg` on `PATH` (optional).
 
 ```bash
@@ -82,7 +82,7 @@ Real environment variables always win over `.env`; the real `bot/.env` is gitign
 | `STENCIL_BOT_MAX_CONCURRENT_CLI` | CPU count | Cap on concurrent CLI processes |
 | `STENCIL_BOT_MAX_CONCURRENT_LLM` | `8` | Cap on concurrent LLM calls; full ⇒ an immediate "busy" reply; `0` = unlimited |
 | `STENCIL_BOT_HTTP_TIMEOUT_SECONDS` | `30` | Per-request timeout for server REST calls |
-| `STENCIL_BOT_MAX_DOWNLOAD_MB` | `50` | Max size of a Telegram photo/video download (a `.json` / `.stencil` document caps at 4 MB) |
+| `STENCIL_BOT_MAX_DOWNLOAD_MB` | `64` | Max size of a Telegram photo/video download (a `.json` / `.stencil` document caps at 4 MB) |
 | `STENCIL_BOT_CLI_TIMEOUT_SECONDS` | `120` | Wall-clock limit on one CLI run before it is killed |
 | `STENCIL_BOT_WORKSPACE_TTL_MINUTES` | `60` | Age after which orphaned scratch files are swept |
 | `STENCIL_BOT_WORKSPACE_SWEEP_FLOOR_MINUTES` | `5` | Shortest gap between two sweeps of those files, however short the TTL |
@@ -96,7 +96,7 @@ Real environment variables always win over `.env`; the real `bot/.env` is gitign
 | `STENCIL_BOT_PROGRESS_TICK_SECONDS` | `3` | Beat of the "Working on your request…" spinner |
 | `STENCIL_BOT_SYNC_POLL_SECONDS` | `6` | How often a `/sync`ed chat checks its server for a peer's newer version |
 | `STENCIL_BOT_ALBUM_SETTLE_MS` | `1000` | Quiet time after an album's last photo before the album is handled |
-| `STENCIL_BOT_MAX_SERVER_RESPONSE_MB` | `64` | Max size of one server or LLM reply |
+| `STENCIL_BOT_MAX_SERVER_RESPONSE_MB` | `64` | Max size of one server reply (an LLM reply caps at 8 MiB, every client's) |
 | `STENCIL_BOT_PROJECT_LIST_LIMIT` | `200` | Projects per page when `/projects`, `/fetch` and the assistant list a server; every page is read (max `500`) |
 
 **AI assistant** (`/prompt`, or `/chat` for hands-free chat mode) — the same `STENCIL_LLM_*`

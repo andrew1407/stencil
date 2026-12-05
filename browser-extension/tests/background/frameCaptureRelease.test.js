@@ -6,6 +6,9 @@ import assert from 'node:assert/strict';
 import { captureFrameFromScreenshot, captureVideoFrameInTab, captureVideoFrameViaFetch } from '../../src/background/frameCapture.js';
 import { openEditorTab } from '../../src/lib/menu/editorLaunch.js';
 import { installDom, stubDoc, stubEl } from '../helpers/domStub.js';
+import { loadKit } from '../helpers/pageKit.js';
+
+await loadKit();
 
 let bitmaps;
 let restore;
@@ -77,7 +80,7 @@ test('the CORS re-read empties its video once it has answered', async (t) => {
   });
   const { made, undo } = pageWith(pageVideo);
   let run;
-  globalThis.chrome.scripting = { executeScript: async ({ func, args }) => { run = func(...args); return [{ result: null }]; } };
+  globalThis.chrome.scripting = { executeScript: async ({ func, args }) => { if (func) run = func(...args); return [{ result: null }]; } };
   try {
     await captureVideoFrameInTab(1, 0, { x: 10, y: 10 });
     assert.equal(made.length, 1);
@@ -96,7 +99,7 @@ test('the byte re-read empties its video and revokes its blob once it has answer
     ? savedFetch(url)
     : new Response(new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]), { status: 200, headers: { 'content-type': 'video/mp4' } }));
   let run;
-  globalThis.chrome.scripting = { executeScript: async ({ func, args }) => { run = func(...args); return [{ result: null }]; } };
+  globalThis.chrome.scripting = { executeScript: async ({ func, args }) => { if (func) run = func(...args); return [{ result: null }]; } };
   try {
     await captureVideoFrameViaFetch(1, 0, 'https://cdn.example/v.mp4', 2, '');
     for (let i = 0; i < 5 && !made.length; i++) await settle();

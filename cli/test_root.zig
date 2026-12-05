@@ -33,6 +33,7 @@ test {
     _ = @import("tests/pair/host_test.zig");
     _ = @import("tests/pair/host_intake_test.zig");
     _ = @import("tests/pair/intake_caps_test.zig");
+    _ = @import("tests/pair/guests_test.zig");
     _ = @import("tests/pair/secrets_test.zig");
     _ = @import("tests/config/pair_drift_test.zig");
     _ = @import("tests/console/pair_commands_test.zig");
@@ -42,7 +43,7 @@ test {
     _ = @import("tests/console/pair_turn_test.zig");
     _ = @import("tests/console/pair_chat_pictures_test.zig");
     _ = @import("tests/console/server_crop_test.zig");
-    _ = @import("tests/scrape/sniff_fixtures_test.zig");
+    _ = @import("tests/imageHeader/sniff_fixtures_test.zig");
     _ = @import("tests/scrape/one_test.zig");
     _ = @import("tests/console/session_oom_test.zig");
     _ = @import("tests/help_flags_test.zig");
@@ -87,6 +88,8 @@ test {
     _ = @import("tests/media/decode_guard_test.zig");
     _ = @import("tests/scrape/filter_test.zig");
     _ = @import("tests/script/core_test.zig");
+    _ = @import("tests/server/corpus_feed_test.zig");
+    _ = @import("tests/server/corpus_test.zig");
     _ = @import("tests/server/edit_test.zig");
     _ = @import("tests/server/pages_test.zig");
     _ = @import("tests/server/parse_test.zig");
@@ -117,9 +120,9 @@ test {
         _ = @import("tests/console/rotate_flip_lines_test.zig");
         _ = @import("tests/console/crop_lines_test.zig");
         _ = @import("tests/console/clipboard_live_test.zig");
-        _ = @import("tests/line_edit/markers_test.zig");
-        _ = @import("tests/line_edit/keys_test.zig");
-        _ = @import("tests/line_edit/replies_test.zig");
+        _ = @import("tests/console/line_edit/markers_test.zig");
+        _ = @import("tests/console/line_edit/keys_test.zig");
+        _ = @import("tests/console/line_edit/replies_test.zig");
         _ = @import("tests/llm/llm_prompt_core_test.zig");
         _ = @import("tests/llm/llm_prompt_images_test.zig");
         _ = @import("tests/llm/llm_prompt_servers_test.zig");
@@ -145,10 +148,11 @@ test {
         _ = @import("tests/llm/llm_prompt_settings_test.zig");
         _ = @import("tests/llm/llm_prompt_files_test.zig");
         _ = @import("tests/llm/llm_prompt_runplan_test.zig");
-        _ = @import("tests/line_edit/input_block_test.zig");
+        _ = @import("tests/console/line_edit/input_block_test.zig");
         _ = @import("tests/llm/anthropic_oneshot_test.zig");
         _ = @import("tests/console/llm_key_test.zig");
         _ = @import("tests/console/launch_llm_test.zig");
-        _ = @import("tests/line_edit/secret_test.zig");
+        _ = @import("tests/console/line_edit/secret_test.zig");
+        _ = @import("tests/console/line_edit/paste_test.zig");
     }
 }

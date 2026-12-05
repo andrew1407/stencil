@@ -32,7 +32,7 @@ type FileService struct {
 	OpTimeout time.Duration
 	// recording holds one project's record-then-commit, so two uploads of a kind cannot leave the row
 	// naming one's bytes while the disk holds the other's.
-	recording keyLock
+	recording filestore.KeyLock
 }
 
 // NewFiles builds the service.
@@ -66,7 +66,7 @@ func (s *FileService) Store(ctx context.Context, put FilePut, body io.Reader) (p
 // mid-upload is compensated by RemoveKind (not Remove) and reported gone (§9).
 func (s *FileService) put(ctx context.Context, put FilePut, body io.Reader) (*protocol.ProjectRecord, protocol.FileWriteResponse, error) {
 	var none protocol.FileWriteResponse
-	if err := s.exists(ctx, put.ID); isMissing(err) {
+	if err := s.exists(ctx, put.ID); err != nil {
 		return nil, none, err
 	}
 	// The bytes count against the owner of the project they land in (STORAGE_QUOTA_PER_OWNER_BYTES).
@@ -82,8 +82,10 @@ func (s *FileService) put(ctx context.Context, put FilePut, body io.Reader) (*pr
 	if err != nil {
 		return nil, none, err
 	}
-	if err := s.exists(ctx, put.ID); isMissing(err) {
-		s.compensate(put)
+	if err := s.exists(ctx, put.ID); err != nil {
+		if isMissing(err) {
+			s.compensate(put)
+		}
 		return nil, none, err
 	}
 	return nil, protocol.FileWriteResponse{Path: rel, W: put.W, H: put.H}, nil
@@ -98,6 +100,7 @@ func (s *FileService) putRecorded(ctx context.Context, put FilePut, body io.Read
 		sum = sha256.New()
 		body = io.TeeReader(body, sum) // hashed on its way to disk: the bytes are read once
 	}
+	var rec protocol.ProjectRecord
 	st, err := s.Files.StageStreamAs(put.ID, put.Kind, put.Ext, body, charge)
 	if err != nil {
 		return nil, none, err
@@ -108,10 +111,13 @@ func (s *FileService) putRecorded(ctx context.Context, put FilePut, body io.Read
 		file.Hash = hex.EncodeToString(sum.Sum(nil))
 		resp.OriginalHash = file.Hash
 	}
-	unlock := s.recording.lock(put.ID)
+	unlock := s.recording.Lock(put.ID)
 	defer unlock()
 	octx, cancel := withOpTimeout(ctx, s.OpTimeout)
-	rec, err := s.Projects.SetFile(octx, put.ID, file)
+	prev, err := s.Projects.GetProjectMeta(octx, put.ID)
+	if err == nil {
+		rec, err = s.Projects.SetFile(octx, put.ID, file)
+	}
 	cancel()
 	switch {
 	case isMissing(err):
@@ -123,9 +129,23 @@ func (s *FileService) putRecorded(ctx context.Context, put FilePut, body io.Read
 	}
 	if err := st.Commit(); err != nil {
 		s.unstage(ctx, put, st, false)
+		s.restore(ctx, put, prev)
 		return nil, none, fmt.Errorf("service: move %s of project %s into place after its record: %w", put.Kind, put.ID, err)
 	}
 	return &rec, resp, nil
+}
+
+// restore points the row back at the file it named before an upload whose bytes never moved into place.
+func (s *FileService) restore(ctx context.Context, put FilePut, prev protocol.ProjectRecord) {
+	file := store.StoredFile{Kind: put.Kind, Path: prev.ResultPath}
+	if put.Kind == protocol.KindOriginal {
+		file = store.StoredFile{Kind: put.Kind, Path: prev.OriginalPath, W: prev.ImageW, H: prev.ImageH, Hash: prev.OriginalHash}
+	}
+	octx, cancel := withOpTimeout(context.WithoutCancel(ctx), s.OpTimeout)
+	defer cancel()
+	if _, err := s.Projects.SetFile(octx, put.ID, file); err != nil {
+		log.Printf("service: restore the %s record of project %s: %v", put.Kind, put.ID, err)
+	}
 }
 
 func (s *FileService) exists(ctx context.Context, id string) error {

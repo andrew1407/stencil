@@ -13,6 +13,14 @@ use crate::layout::Layout;
 use crate::outcome;
 use crate::pipeline::CliRunner;
 
+/// The CLI's `--no-clobber` refusal, told how the caller lifts it.
+pub(crate) fn clobber_hint(message: String) -> String {
+    match message.contains("--no-clobber:") {
+        true => format!("{message}; pass overwrite=true to replace it"),
+        false => message,
+    }
+}
+
 pub async fn edit<R: CliRunner>(
     runner: &R,
     params: &EditParams,
@@ -95,12 +103,7 @@ async fn run_cli<R: CliRunner>(runner: &R, params: &EditParams) -> Result<String
 
     let output = result?;
     if !output.success {
-        let message = outcome::extract_errors(&output.stderr);
-        return Err(match message.contains("--no-clobber:") {
-            true => format!("{message}; pass overwrite=true to replace it"),
-            false => message,
-        }
-        .into());
+        return Err(clobber_hint(outcome::extract_errors(&output.stderr)).into());
     }
     Ok(output.stderr)
 }
@@ -167,7 +170,7 @@ pub async fn script<R: CliRunner>(
     let run = confine::confine_dir(root, &argv);
     let output = runner.run(&run.argv, Some(&run.dir)).await?;
     if !output.success {
-        return Err(outcome::extract_errors(&output.stderr).into());
+        return Err(clobber_hint(outcome::extract_errors(&output.stderr)).into());
     }
     // Every path the CLI reported is relative to the root it ran in; hand back absolutes.
     let at_root = |path: String| confine::rejoin(Some(root), path);

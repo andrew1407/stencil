@@ -5,6 +5,7 @@
 #include "skinPrefs.hpp"
 #include "theme.hpp"
 #include "../vice/inks.hpp"
+#include "../skin/SkinLookStrategy.hpp"
 
 #include <QHash>
 #include <QPainter>
@@ -41,7 +42,7 @@ namespace stencil::support {
 
     // The chosen accent: webcore re-points Highlight at its navy (browser --drag-accent).
     QColor dragAccent(const QWidget* w) {
-      if (isWebcore() && skinAccent().isValid()) return skinAccent();
+      if (skinTraits().hasPresetAccent && skinAccent().isValid()) return skinAccent();
       return w->palette().color(QPalette::Highlight);
     }
 
@@ -112,7 +113,7 @@ namespace stencil::support {
                                                : palette().color(QPalette::Window);
     veil = page;
     veil.setAlphaF(1.0 - SOURCE_OPACITY);
-    const QColor gelEdge = isAqua() ? skinDropGlow().ring : QColor();
+    const QColor gelEdge = skinTraits().hasGlassChrome ? skinDropGlow().ring : QColor();
     dash = gelEdge.isValid() ? gelEdge : gui::accentShade(dragAccent(source), page.lightnessF() < 0.5);
     setGeometry(QRect(parentWidget()->mapFromGlobal(held.topLeft()), held.size()).adjusted(-3, -3, 3, 3));
     show();
@@ -161,13 +162,13 @@ namespace stencil::support {
     const double radius = shape.radius;
     // .icon-drop-target: a 2px ring at 45% and a 10px haze at 35%; under the pointer, full and 18px.
     // Aqua: the focus glow at 75% and 9px at 55%; under the pointer the gel's 3px edge in a 16px glow.
-    if (const SkinDropGlow g = skinDropGlow(); isAqua() && g.ring.isValid()) {
+    if (const SkinDropGlow g = skinDropGlow(); skinTraits().hasGlassChrome && g.ring.isValid()) {
       paintShadow(p, box, radius, g.halo, over ? 3.0 : 2.0, over ? 0.0 : 0.75, over ? 16 : 9, over ? 1.0 : 0.55);
       if (over) paintShadow(p, box, radius, g.ring, 3.0, 1.0, 0, 0);
       return;
     }
     const QColor accent = dragAccent(target);
-    if (isRetrowave()) {   // retrowave tiles.css: a lit ring in a 16px glow spread 2; over it, a white core in a 4px ring, glow 28px spread 6
+    if (skinTraits().hasNeonTiles) {   // retrowave tiles.css: a lit ring in a 16px glow spread 2; over it, a white core in a 4px ring, glow 28px spread 6
       if (!over) {
         paintShadow(p, box.adjusted(-2, -2, 2, 2), radius + 2, accent, 0.0, 0.0, 16, 0.8);
         return paintShadow(p, box, radius, accent, 2.0, 1.0, 0, 0);
@@ -176,8 +177,8 @@ namespace stencil::support {
       paintShadow(p, box, radius, accent, 4.0, 1.0, 0, 0);
       return paintShadow(p, box, radius, Qt::white, 2.0, 1.0, 0, 0);
     }
-    if (isVice()) {   // vice tiles.css: pink at 60% in a 10px haze at 45%; over it, a 3px pink ring in an 18px glow
-      const QColor pink = viceTokensNow().pink;
+    // vice tiles.css: pink at 60% in a 10px haze at 45%; over it, a 3px pink ring in an 18px glow
+    if (const QColor pink = skinLook().ink(SkinLookStrategy::Ink::DROP_GLOW, skinDark()); pink.isValid()) {
       return over ? paintShadow(p, box, radius, pink, 3.0, 1.0, 18, 1.0) : paintShadow(p, box, radius, pink, 2.0, 0.6, 10, 0.45);
     }
     if (over) paintShadow(p, box, radius, accent, 2.0, 1.0, 18, 1.0);

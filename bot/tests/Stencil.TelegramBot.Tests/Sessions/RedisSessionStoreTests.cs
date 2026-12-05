@@ -72,4 +72,16 @@ public sealed class RedisSessionStoreTests
         await _store.SaveAsync(session);
         Assert.Equal(5, (await _store.GetAsync(5)).UserId);
     }
+
+    [Fact]
+    public async Task Should_Stop_Waiting_When_The_Caller_Cancels()
+    {
+        (IConnectionMultiplexer redis, _) = FakeRedis.Create(hang: true);
+        RedisSessionStore store = new(redis);
+        using CancellationTokenSource cts = new(TimeSpan.FromMilliseconds(50));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => store.GetAsync(1, cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => store.SaveAsync(new UserSession { UserId = 1 }, cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => store.ResetAsync(1, cts.Token));
+    }
 }

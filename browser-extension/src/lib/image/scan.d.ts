@@ -47,5 +47,7 @@ export declare function mergeScanFrames(
   results: Array<{ result?: ScanEntry[] } | null | undefined> | null | undefined,
   limit?: number,
 ): ScanEntry[];
-/** Runs INJECTED in the scanned page (chrome.scripting), so it closes over nothing. */
+/** The kit and content/pageKit/scan.js, the files injected ahead of scanPageForImages. */
+export declare const SCAN_FILES: string[];
+/** Runs INJECTED in the scanned page after SCAN_FILES; closes over nothing. */
 export declare function scanPageForImages(limit: number): Promise<ScanEntry[]>;

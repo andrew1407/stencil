@@ -2,7 +2,6 @@
 //! target picked by the output's extension (`cli/CONTRACT.md` §4.4).
 
 use rmcp::model::CallToolResult;
-use rmcp::ErrorData as McpError;
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -10,7 +9,7 @@ use super::ScriptFile;
 use crate::args::{self, ScriptEmitParams};
 use crate::confine::Roots;
 use crate::pipeline::{self, ProcessRunner};
-use crate::server::tools::{err_result, ok_result};
+use crate::server::tools::{ok_result, Refuse, Step};
 
 /// The `stencil_script_emit` payload: the written file and its target (`python` or
 /// `javascript`).
@@ -20,30 +19,12 @@ pub struct EmitPayload {
     target: String,
 }
 
-pub async fn run(roots: &Roots, mut params: ScriptEmitParams) -> Result<CallToolResult, McpError> {
-    if let Err(error) = params.source.validate() {
-        return Ok(err_result(error.to_string()));
-    }
-    let root = match roots.place("output", &params.output) {
-        Ok((root, output)) => {
-            params.output = output.to_string_lossy().into_owned();
-            root
-        }
-        Err(message) => return Ok(err_result(message)),
-    };
-    let file = match ScriptFile::from_source(&params.source, roots) {
-        Ok(file) => file,
-        Err(message) => return Ok(err_result(message)),
-    };
-    let argv = match args::build_emit_argv(&params, &file.path) {
-        Ok(argv) => argv,
-        Err(error) => return Ok(err_result(error.to_string())),
-    };
-    match pipeline::script::emit(&ProcessRunner, &argv, &root).await {
-        Ok(emitted) => {
-            let summary = format!("wrote {} ({})", emitted.path, emitted.target);
-            ok_result(summary, EmitPayload { path: emitted.path, target: emitted.target })
-        }
-        Err(message) => Ok(err_result(message)),
-    }
+pub async fn run(roots: &Roots, mut params: ScriptEmitParams) -> Step<CallToolResult> {
+    let file = ScriptFile::from_source(&params.source, roots)?;
+    let (root, output) = roots.place("output", &params.output).refuse()?;
+    params.output = output.to_string_lossy().into_owned();
+    let argv = args::build_emit_argv(&params, &file.path).refuse()?;
+    let emitted = pipeline::script::emit(&ProcessRunner, &argv, &root).await.refuse()?;
+    let summary = format!("wrote {} ({})", emitted.path, emitted.target);
+    Ok(ok_result(summary, EmitPayload { path: emitted.path, target: emitted.target })?)
 }

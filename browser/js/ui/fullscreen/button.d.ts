@@ -32,8 +32,6 @@ export declare const fsButtonTitle: (mode: FsKind | null, combo?: (id: string) =
 export declare const syncFsButton: (btn: HTMLElement | null, mode: FsKind | null) => void;
 
 export interface FsButtonHandle {
-  /** Wires the right-click / hold opener onto the button's copy under `root` (the fullscreen strip). */
-  wireCopyIn(root: ParentNode | null): void;
   close(): void;
   isOpen(): boolean;
 }

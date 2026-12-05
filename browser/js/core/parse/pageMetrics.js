@@ -1,5 +1,7 @@
 import { core } from '../abi/stencilCore.js';
 import { pageFitDimensions, pageMapping, normalizePageFit } from './pageFit.js';
+import { isAsciiBlank } from './ascii.js';
+import { compileFormula } from './formulaProgram.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 const { PAGE_SIZES } = constants;
 
@@ -60,8 +62,8 @@ export const formulaContext = (app, ps = app.canvas ? getPageDimensions(app) : {
 export const pixelToPageCoords = (app, x, y) => {
   const { dims: ps, map } = cachedPage(app);
   const raw = rawPage(map, x, y);
-  const blankX = !app.allowFormulas || !String(app.formulaX ?? '').trim();
-  const blankY = !app.allowFormulas || !String(app.formulaY ?? '').trim();
+  const blankX = !app.allowFormulas || isAsciiBlank(app.formulaX);
+  const blankY = !app.allowFormulas || isAsciiBlank(app.formulaY);
   if (blankX && blankY) return raw;
 // Both axes are in reach of either formula, so f(x) may read y and f(y) may read x.
   const ctx = { ...formulaContext(app, ps), x: raw.x, y: raw.y };
@@ -71,22 +73,25 @@ export const pixelToPageCoords = (app, x, y) => {
   };
 };
 
-// The wasm op takes the first four; `formula` is the JS twin's engine (an empty expr = identity).
-const applyPoints = core.bind('formulaApplyPoints', (exprX, exprY, raws, ctx, formula) => raws.map((raw) => {
-  const at = { ...ctx, x: raw.x, y: raw.y };
-  return {
-    x: exprX ? formula.applyCtx(exprX, 'x', raw.x, true, at) : raw.x,
-    y: exprY ? formula.applyCtx(exprY, 'y', raw.y, true, at) : raw.y
-  };
-}));
+// Each formula compiled once for the run (an empty expr = identity), as FormulaParser::applyPoints.
+const applyPoints = core.bind('formulaApplyPoints', (exprX, exprY, raws, ctx) => {
+  const fx = isAsciiBlank(exprX) ? null : compileFormula(exprX);
+  const fy = isAsciiBlank(exprY) ? null : compileFormula(exprY);
+  const at = { ...ctx };
+  return raws.map((raw) => {
+    at.x = raw.x;
+    at.y = raw.y;
+    return { x: fx?.run('x', raw.x, at) ?? raw.x, y: fy?.run('y', raw.y, at) ?? raw.y };
+  });
+});
 
 // pixelToPageCoords over every point of a line, the formulas crossing into the core once
 // (core FormulaParser::applyPoints) rather than once per value.
 export const pixelToPageCoordsAll = (app, points) => {
   const { dims: ps, map } = cachedPage(app);
   const raws = points.map((p) => rawPage(map, p.x, p.y));
-  const blankX = !app.allowFormulas || !String(app.formulaX ?? '').trim();
-  const blankY = !app.allowFormulas || !String(app.formulaY ?? '').trim();
+  const blankX = !app.allowFormulas || isAsciiBlank(app.formulaX);
+  const blankY = !app.allowFormulas || isAsciiBlank(app.formulaY);
   if (blankX && blankY) return raws;
-  return applyPoints(blankX ? '' : app.formulaX, blankY ? '' : app.formulaY, raws, formulaContext(app, ps), app.formula);
+  return applyPoints(blankX ? '' : app.formulaX, blankY ? '' : app.formulaY, raws, formulaContext(app, ps));
 };

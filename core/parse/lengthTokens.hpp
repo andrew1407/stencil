@@ -7,6 +7,8 @@
 // leading '-' means "measured from the END of the axis", not a negative length.
 namespace stencil::core {
 
+  inline constexpr double CM_PER_INCH = 2.54;  // CM_PER_INCH in browser/js/utils.js
+
   enum class LengthKind { DELTA, PX, CM, PERCENT };
 
   // For Delta the sign is folded into `value`; for the absolute kinds `fromEnd` carries it.

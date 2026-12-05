@@ -76,4 +76,17 @@ public class StencilProjectFileTests
     {
         Assert.Null(StencilProjectFile.Parse(Encoding.UTF8.GetBytes(json)));
     }
+
+    // The embedded image's media type is mediaTypes.json projectImage, the cli's, the desktop's and pystencil's.
+    [Theory]
+    [InlineData("png", "image/png")]
+    [InlineData("JPG", "image/jpeg")]
+    [InlineData("webp", "image/webp")]
+    [InlineData("tga", "image/x-tga")]
+    [InlineData("tiff", "application/octet-stream")]
+    public void Should_Label_The_Embedded_Image_By_Media_Types(string ext, string mime)
+    {
+        string doc = StencilProjectFile.Build(new StencilProject { ImageBytes = _imageBytes, ImageExt = ext });
+        Assert.Contains($"\"data:{mime};base64,", doc, StringComparison.Ordinal);
+    }
 }

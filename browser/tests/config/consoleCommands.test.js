@@ -7,6 +7,8 @@ import TABLE from '../../../common/config/console/commands.json' with { type: 'j
 import UI_STRINGS from '../../../common/config/uiStrings.json' with { type: 'json' };
 import HOTKEYS from '../../../common/config/hotkeysConfig.json' with { type: 'json' };
 import { layout } from '../../js/ui/layout.js';
+import SKINS from '../../../common/config/console/skins.json' with { type: 'json' };
+import { skinOf, isSecret, SKIN_NAMES, LIST_WORD, GOLD } from '../../js/ui/cli/skin/table.js';
 
 test('every row is well formed, named once, in a declared section, on a known surface', () => {
   const seen = new Set();
@@ -29,4 +31,34 @@ test('the console window row names its overlay, its opener and its hotkey, all c
   assert.ok(markup.includes('id="console-overlay"') && markup.includes('id="console-btn"'));
   assert.ok(HOTKEYS.some((h) => h.id === 'openConsole' && h.default === 'Alt+Shift+T'));
   assert.ok(markup.indexOf('id="console-btn"') < markup.indexOf('id="script-btn"'), 'the console icon leads the Data section');
+});
+
+// config/console/skins.json: nine skins with unique words, each with a phrase or a screen, the marks
+// named, the pictures and faces the browser port reads.
+test('nine skins, each with a unique lower-case word, matched in any casing', () => {
+  assert.equal(SKIN_NAMES.length, 9);
+  const words = SKIN_NAMES.map((n) => SKINS.skins[n].word);
+  assert.equal(new Set(words).size, 9);
+  for (const w of words) assert.match(w, /^[a-z]+$/);
+  assert.equal(skinOf('MRANDERSON'), 'matrix');
+  assert.equal(skinOf('PieDay'), 'pie');
+  assert.equal(skinOf('matrix'), null);
+  assert.equal(isSecret('EasterEggs'), true);
+  assert.equal(isSecret('help'), false);
+  assert.equal(LIST_WORD, 'eastereggs');
+  assert.equal(GOLD, '#ffd700');
+});
+
+test('every skin says something going on (or shows its screen), and the mark skins name their letter', () => {
+  for (const n of SKIN_NAMES) {
+    const t = SKINS.skins[n];
+    assert.ok(t.phrase || t.body, `${n} has a phrase or a screen`);
+    if (t.paintsCells) assert.ok(/^#[0-9a-f]{6}$/.test(t.fg) && /^#[0-9a-f]{6}$/.test(t.bg), `${n}: cell colours`);
+  }
+  assert.equal(SKINS.skins.pie.mark, 'P');
+  assert.equal(SKINS.skins.bifrost.mark, 'M');
+  assert.equal(SKINS.pictures.cats.length, 3);
+  assert.equal(SKINS.cat.styles.length, 4);
+  for (const style of SKINS.cat.styles) assert.equal(style.length, 6);
+  assert.equal(SKINS.hues.bulbs.length, 6);
 });

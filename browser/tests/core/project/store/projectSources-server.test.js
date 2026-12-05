@@ -16,7 +16,7 @@ const { sourceRef, storedSource, keptSource } = await import('../../../../js/cor
 const { RemoteSyncController } = await import('../../../../js/core/remote/syncController.js');
 const { ProjectTransferController } = await import('../../../../js/core/project/transferController.js');
 const { ServerConnection } = await import('../../../../js/net/serverConnection.js');
-const { createRemoteProject } = await import('../../../../js/net/remoteSync.js');
+const { createRemoteProject } = await import('../../../../js/core/remote/link.js');
 
 const A = `data:image/png;base64,${'A'.repeat(50000)}`;
 const fresh = (s) => [...s].join('');

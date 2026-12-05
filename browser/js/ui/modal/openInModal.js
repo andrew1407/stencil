@@ -1,4 +1,4 @@
-import { isPairAddress } from '../../net/urlRules.js';
+import { isPairAddress } from '../../core/connection/urlRules.js';
 import { StencilElement, hostTag, define, wireModalShell } from '../base.js';
 import { notify, openExternalUrl } from '../../utils.js';
 import { icon } from '../icons.js';

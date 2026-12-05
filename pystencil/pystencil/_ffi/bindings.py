@@ -41,6 +41,43 @@ def bind(lib: ctypes.CDLL) -> None:
   lib.stencil_cli_resolveCrop.restype = ctypes.c_int
   lib.stencil_cli_resolveCrop.argtypes = [_cstr] + [ctypes.c_double] * 6 + [ctypes.c_int] + [_intp] * 4
 
+  _d = ctypes.c_double
+  lib.stencil_cli_validateFormula.restype = ctypes.c_int
+  lib.stencil_cli_validateFormula.argtypes = [_cstr, ctypes.c_int]
+
+  lib.stencil_cli_applyFormula.restype = ctypes.c_double
+  lib.stencil_cli_applyFormula.argtypes = [_cstr, ctypes.c_int, ctypes.c_double, ctypes.c_int]
+
+  lib.stencil_cli_validateFormulaCtx.restype = ctypes.c_int
+  lib.stencil_cli_validateFormulaCtx.argtypes = [_cstr, _d, _d, _d, _d, _d, _d, _cstr]
+
+  lib.stencil_cli_applyFormulaCtx.restype = ctypes.c_double
+  lib.stencil_cli_applyFormulaCtx.argtypes = [
+    _cstr,
+    ctypes.c_int,
+    _d,
+    ctypes.c_int,
+    _d, _d, _d, _d, _d, _d,   # x, y, pageWcm, pageHcm, imageW, imageH
+    _cstr,
+  ]
+
+  lib.stencil_cli_layoutCaps.restype = None
+  lib.stencil_cli_layoutCaps.argtypes = [_intp, _intp, _intp]
+
+  lib.stencil_cli_historyCaps.restype = None
+  lib.stencil_cli_historyCaps.argtypes = [_intp, _intp]
+
+  lib.stencil_cli_parseDuration.restype = ctypes.c_int
+  lib.stencil_cli_parseDuration.argtypes = [_cstr, ctypes.POINTER(ctypes.c_longlong)]
+
+  _bind_raster(lib)
+  _bind_script(lib)
+  _bind_opplan(lib)
+
+
+def _bind_raster(lib: ctypes.CDLL) -> None:
+  """The pixel kernels and the edit geometry beside them."""
+  _d = ctypes.c_double
   lib.stencil_cli_cropImageRGBA.restype = None
   lib.stencil_cli_cropImageRGBA.argtypes = [_src] + [ctypes.c_int] * 6 + [_u8p]
 
@@ -50,7 +87,6 @@ def bind(lib: ctypes.CDLL) -> None:
   lib.stencil_cli_rotatedDims.restype = None
   lib.stencil_cli_rotatedDims.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_int, _intp, _intp]
 
-  _d = ctypes.c_double
   lib.stencil_cli_snapCropRect.restype = None
   lib.stencil_cli_snapCropRect.argtypes = [_d] * 6 + [_dblp]
 
@@ -83,50 +119,9 @@ def bind(lib: ctypes.CDLL) -> None:
   # The double* parameter here is the one that MUST be typed or the call corrupts.
   lib.stencil_cli_rasterizeLine.restype = None
   lib.stencil_cli_rasterizeLine.argtypes = [
-    _u8p,
-    ctypes.c_int,
-    ctypes.c_int,
-    _dblp,
-    ctypes.c_int,
-    _cstr,
-    ctypes.c_double,
-    ctypes.c_double,
-    _cstr,
-    ctypes.c_int,
-    _cstr,
+    _u8p, ctypes.c_int, ctypes.c_int, _dblp, ctypes.c_int, _cstr, _d, _d, _cstr, ctypes.c_int, _cstr,
     _cstr,   # pointColor — "" inherits `color` (Line::pointColor)
   ]
-
-  lib.stencil_cli_validateFormula.restype = ctypes.c_int
-  lib.stencil_cli_validateFormula.argtypes = [_cstr, ctypes.c_int]
-
-  lib.stencil_cli_applyFormula.restype = ctypes.c_double
-  lib.stencil_cli_applyFormula.argtypes = [_cstr, ctypes.c_int, ctypes.c_double, ctypes.c_int]
-
-  lib.stencil_cli_validateFormulaCtx.restype = ctypes.c_int
-  lib.stencil_cli_validateFormulaCtx.argtypes = [_cstr, _d, _d, _d, _d, _d, _d, _cstr]
-
-  lib.stencil_cli_applyFormulaCtx.restype = ctypes.c_double
-  lib.stencil_cli_applyFormulaCtx.argtypes = [
-    _cstr,
-    ctypes.c_int,
-    _d,
-    ctypes.c_int,
-    _d, _d, _d, _d, _d, _d,   # x, y, pageWcm, pageHcm, imageW, imageH
-    _cstr,
-  ]
-
-  lib.stencil_cli_layoutCaps.restype = None
-  lib.stencil_cli_layoutCaps.argtypes = [_intp, _intp, _intp]
-
-  lib.stencil_cli_historyCaps.restype = None
-  lib.stencil_cli_historyCaps.argtypes = [_intp, _intp]
-
-  lib.stencil_cli_parseDuration.restype = ctypes.c_int
-  lib.stencil_cli_parseDuration.argtypes = [_cstr, ctypes.POINTER(ctypes.c_longlong)]
-
-  _bind_script(lib)
-  _bind_opplan(lib)
 
 
 def _bind_script(lib: ctypes.CDLL) -> None:

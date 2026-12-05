@@ -180,3 +180,19 @@ test('the logo carries the drop hint as data-title, with no native <title>', () 
   assert.equal(logoEl.children.length, 0, 'no <title> child for the browser to render');
   assert.equal(logoEl.title, '', 'and no title attribute either');
 });
+
+// The menu grows out of, and its particles fly from, the MARK — not the menu's own corner.
+test('the sprung menu names the centre of the mark as the point it grows out of', async () => {
+  const doc = stubDoc({ createElement: stubEl });
+  const logoEl = sharedEl('div', { rect: { left: 20, right: 60, top: 8, bottom: 40, width: 40, height: 32 } });
+  const menuEl = stubEl();
+  menuEl.hidden = true;
+  const origins = [];
+  createLogoDragMenu({
+    logoEl, menuEl, placeMenu: (x, y, origin) => origins.push([x, y, origin]), closeSharedMenu: () => {},
+    dragKind: () => 'url', getDraggingRow: () => null, onAction: () => {}, springMs: 5, graceMs: 10, doc,
+  });
+  doc.fire('dragover', dragEvent({ closest: (sel) => (sel === 'header .logo, header h1' ? logoEl : null) }));
+  await tick(15);
+  assert.deepEqual(origins, [[20, 46, { x: 40, y: 24 }]]);
+});

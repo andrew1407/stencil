@@ -5,7 +5,7 @@
 //! and the masks a line typing a secret is echoed and remembered under.
 const std = @import("std");
 const logo = @import("../app/logo.zig");
-const line_edit = @import("../line_edit/line_edit.zig");
+const line_edit = @import("line_edit/line_edit.zig");
 const clipboard = @import("../clipboard.zig");
 const session_mod = @import("session.zig");
 const handlers = @import("handlers.zig");

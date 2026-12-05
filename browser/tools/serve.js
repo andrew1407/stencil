@@ -37,8 +37,10 @@ const TYPES = {
 
 const inside = (target, tree) => target === tree || target.startsWith(tree + sep);
 
-function resolveTarget(url) {
-  const path = normalize(decodeURIComponent(new URL(url, 'http://x').pathname));
+// undefined for a path that does not percent-decode (`/%`), null for one outside the two trees.
+export function resolveTarget(url) {
+  let path;
+  try { path = normalize(decodeURIComponent(new URL(url, 'http://x').pathname)); } catch { return undefined; }
   const common = path === '/common' || path.startsWith('/common/');
   const tree = common ? COMMON : APP;
   const target = join(tree, common ? path.slice('/common'.length) : path);
@@ -58,9 +60,10 @@ async function listing(dir, path) {
   return `<!doctype html><meta charset="utf-8"><title>${path}</title><h1>${path}</h1><ul>${rows.join('')}</ul>`;
 }
 
-const server = createServer(async (req, res) => {
+export const server = createServer(async (req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method Not Allowed');
   let file = resolveTarget(req.url);
+  if (file === undefined) return send(res, 400, 'Bad Request');
   if (!file) return send(res, 403, 'Forbidden');
   try {
     let info = await stat(file);
@@ -88,9 +91,11 @@ const server = createServer(async (req, res) => {
   }
 });
 
-const addr = process.env.ADDR || 'localhost';
-const port = Number(process.env.PORT || 8080);
-server.listen(port, addr, () => {
-  console.log(`Serving on http://${addr}:${port}/ (Cache-Control: no-store)`);
-});
-process.on('SIGINT', () => process.exit(0));
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const addr = process.env.ADDR || 'localhost';
+  const port = Number(process.env.PORT || 8080);
+  server.listen(port, addr, () => {
+    console.log(`Serving on http://${addr}:${port}/ (Cache-Control: no-store)`);
+  });
+  process.on('SIGINT', () => process.exit(0));
+}

@@ -1,7 +1,6 @@
 // ── window.stencil's windows — the toolbar's modals, opened by title ─────────
 // Each window is opened through its own shell, from its own toolbar control, so a
 // scripted open flies out of the same button a click would.
-import { closeOpenModal } from '../../ui/base.js';
 import UI_STRINGS from '../../../../common/config/uiStrings.json' with { type: 'json' };
 import { str } from '../coerce.js';
 import { cliModeGate } from '../shell/gate.js';
@@ -18,7 +17,7 @@ const findWindow = (ref) => {
   return WINDOWS.find((w) => [w.key, w.title, w.hotkey, ...(w.aliases || [])].some((n) => windowNameKey(n) === want)) || null;
 };
 
-export const createWindowsApi = () => {
+export const createWindowsApi = ({ ui = {} } = {}) => {
   let stencil;   // the frozen facade, handed over by setFacade after the guard
 
   const api = {
@@ -46,7 +45,7 @@ export const createWindowsApi = () => {
         const shell = doc?.getElementById(w.overlay)?.__stencilModal;
         if (shell?.isOpen()) shell.close();
       }
-      closeOpenModal();
+      ui.closeOpenModal();
       return stencil;
     },
     // Which window is showing right now, by title (null when none).

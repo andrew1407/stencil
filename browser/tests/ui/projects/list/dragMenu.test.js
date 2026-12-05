@@ -172,7 +172,8 @@ test('the ⋯ and its menu come and go on the surface dust, all of it out of and
   assert.ok(near(cloudAim(btn.__dustHost), { x: 150, y: 35 }), 'into its own centre');
 });
 
-test('under Neon the ⋯ comes and goes in the header controls\' light, never popping in or out', async (t) => {
+test('under Neon the ⋯ comes and goes in the header controls\' light, never popping in or out', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   setMotionOverride({ mode: 'neon' });
   const make = doc.createElement;
   doc.createElement = (tag) => {
@@ -190,6 +191,6 @@ test('under Neon the ⋯ comes and goes in the header controls\' light, never po
   r.menu.end();
   assert.equal(lights().length, 1, 'leaving, the light plays again');
   assert.equal(r.header.children[1], btn, '…while it folds in place');
-  await new Promise((done) => setTimeout(done, REVEAL_GROUP_OUT_MS + 200));
+  t.mock.timers.tick(REVEAL_GROUP_OUT_MS + 200);
   assert.equal(r.header.children.length, 2, 'and once folded it is gone');
 });

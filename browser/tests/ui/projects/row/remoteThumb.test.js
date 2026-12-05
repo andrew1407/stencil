@@ -1,8 +1,8 @@
-// Which stored file a server-project row asks for (js/ui/projects/row/remoteRow.js): the record
-// carries flags, never storage paths, so the choice reads `hasResult` and `hasImage`.
+// Which stored file a server-project row asks for (js/ui/projects/row/remoteThumb.js): the record
+// carries flags, never storage paths, so the choice reads `hasResult` and `hasImage`; the cache stays bounded.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { remoteThumbBlob } from '../../../../js/ui/projects/row/remoteRow.js';
+import { remoteThumbBlob, forgetRemoteThumbs, remoteThumbCount, REMOTE_THUMB_CAP } from '../../../../js/ui/projects/row/remoteThumb.js';
 
 let seq = 0;
 const rig = (fail = new Set()) => {
@@ -43,4 +43,38 @@ test('a project with no stored file makes no request', async () => {
   const { asked, conn, meta } = rig();
   assert.equal(await remoteThumbBlob(conn, meta({ hasImage: false })), null);
   assert.deepEqual(asked, []);
+});
+
+test('a failed fetch is not remembered: the next render asks again', async () => {
+  const { asked, conn, meta } = rig(new Set(['original']));
+  const m = meta({ hasImage: true });
+  assert.equal(await remoteThumbBlob(conn, m), null);
+  assert.equal(await remoteThumbBlob(conn, m), null);
+  assert.deepEqual(asked, ['original', 'original']);
+});
+
+test('the cache holds at most its cap, dropping the least recently used', async () => {
+  forgetRemoteThumbs();
+  const { asked, conn, meta } = rig();
+  const first = meta({ hasImage: true });
+  await remoteThumbBlob(conn, first);
+  for (let i = 0; i < REMOTE_THUMB_CAP; i++) {
+    await remoteThumbBlob(conn, meta({ hasImage: true }));
+    if (i === 10) await remoteThumbBlob(conn, first);   // used again: it moves to the young end
+  }
+  assert.equal(remoteThumbCount(), REMOTE_THUMB_CAP);
+  const before = asked.length;
+  await remoteThumbBlob(conn, first);
+  assert.equal(asked.length, before, 'a recently used thumbnail survived the cap');
+});
+
+test('a server that went away takes its thumbnails with it', async () => {
+  forgetRemoteThumbs();
+  const { conn, meta } = rig();
+  await remoteThumbBlob(conn, meta({ hasImage: true }));
+  await remoteThumbBlob(conn, meta({ hasImage: true, serverUrl: 'https://other' }));
+  forgetRemoteThumbs((url) => url === 'https://other');
+  assert.equal(remoteThumbCount(), 1);
+  forgetRemoteThumbs();
+  assert.equal(remoteThumbCount(), 0);
 });

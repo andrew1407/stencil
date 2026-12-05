@@ -6,7 +6,7 @@
 import { hotkeys } from '../core/settings/hotkeys.js';
 import { ConnectionManager } from '../net/connectionManager.js';
 import { loadSavedServers, saveServers, getAutoConnect, mergeSaved } from '../net/connectionStore.js';
-import { notify } from '../utils.js';
+import { notify } from '../utils/dom.js';
 import { publish, EVENTS } from '../eventBus/appBus.js';
 import { createLineWrappers } from './lineAndPoint.js';
 import { createProjectWrapper } from './project.js';
@@ -28,7 +28,9 @@ import { cliModeGate } from './shell/gate.js';
 
 export { WINDOWS } from './api/windowsApi.js';
 
-export const createStencil = (app) => {
+// `ui`: the view capabilities the facade drives — motion prefs, the window shell, chat sides, logo
+// shows and CLI mode (ui/app/consolePorts.js).
+export const createStencil = (app, ui = {}) => {
   // One ConnectionManager per session, shared with the connection UI via app.connections;
   // onChange fires a DOM event so the projects modal / connect dialog can refresh.
   const firstInit = !app.connections;
@@ -115,21 +117,21 @@ export const createStencil = (app) => {
   // beside this one (lineAndPoint.js / project.js / settingsFacade.js).
   const { makePoint, makeLine, setFacade } = createLineWrappers({ app, guard });
   const makeProject = createProjectWrapper({ app, guard, openedIds });
-  const { settingsAccessors, settings } = createSettingsFacade({ app, guard });
+  const { settingsAccessors, settings } = createSettingsFacade({ app, guard, ui });
 
   // The rest of the facade lives in sibling modules, one per concern. Each returns its
   // members plus a setFacade, so their `return stencil` hands back the frozen proxy.
   const parts = [
     createProjectsApi({ app, makeProject, openedIds }),
     createConnectApi({ app, connMgr }), createPairApi({ app, guard }),
-    createAssistantApi({ app, guard }),
-    createWindowsApi(),
+    createAssistantApi({ app, guard, ui }),
+    createWindowsApi({ ui }),
     createEditorActions({ app }),
     createExportActions({ app }),
     createSessionApi({ app, connMgr }),
     createCropApi({ app }),
     createScriptApi(),
-    createEasterEggsApi({ app, guard }),
+    createEasterEggsApi({ app, guard, ui }),
     createFullscreenApi({ app, gate: cliModeGate }),
   ];
 

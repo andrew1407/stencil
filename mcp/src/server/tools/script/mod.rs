@@ -8,12 +8,11 @@ pub mod plan;
 use std::io::Write;
 
 use rmcp::model::CallToolResult;
-use rmcp::ErrorData as McpError;
 use schemars::JsonSchema;
 use serde::Serialize;
 
 use super::preview::{PreviewNote, Previews, MAX_SCRIPT_PREVIEWS};
-use super::{err_result, ok_result};
+use super::{ok_result, Refuse, Step};
 use crate::args::{ScriptParams, ScriptSource};
 use crate::confine::Roots;
 use crate::outcome::Wrote;
@@ -33,26 +32,16 @@ pub struct ScriptPayload<'a> {
 
 /// The tool's whole body: guard the parameters, place the run inside the roots, materialize
 /// inline text, run, then report.
-pub async fn run(roots: &Roots, mut params: ScriptParams) -> Result<CallToolResult, McpError> {
+pub async fn run(roots: &Roots, mut params: ScriptParams) -> Step<CallToolResult> {
     // Refuse before a temp file exists; `build_script_argv` guards the spawn again.
-    if let Err(error) = params.validate() {
-        return Ok(err_result(error.to_string()));
-    }
+    params.validate().refuse()?;
     let dir = params.root().to_string();
-    match roots.place("output_dir", &dir) {
-        Ok((_, dir)) => params.output_dir = Some(dir.to_string_lossy().into_owned()),
-        Err(message) => return Ok(err_result(message)),
-    }
+    let (_, dir) = roots.place("output_dir", &dir).refuse()?;
+    params.output_dir = Some(dir.to_string_lossy().into_owned());
     params.input = params.input.as_deref().map(|input| roots.resolve(input));
-    let file = match ScriptFile::new(&params.script_text, &params.script_path, roots) {
-        Ok(file) => file,
-        Err(message) => return Ok(err_result(message)),
-    };
+    let file = ScriptFile::new(&params.script_text, &params.script_path, roots).refuse()?;
 
-    let result = match pipeline::run_script(&params, &file.path).await {
-        Ok(result) => result,
-        Err(error) => return Ok(err_result(error.to_string())),
-    };
+    let result = pipeline::run_script(&params, &file.path).await.refuse()?;
 
     // A summary in the CLI's own vocabulary: one `wrote` line per save, then its notes.
     use std::fmt::Write as _;
@@ -110,8 +99,10 @@ pub(super) struct ScriptFile {
 }
 
 impl ScriptFile {
-    pub fn from_source(source: &ScriptSource, roots: &Roots) -> Result<Self, String> {
-        Self::new(&source.script_text, &source.script_path, roots)
+    /// A read-only mode's script: the source checked, then a file the CLI can open.
+    pub fn from_source(source: &ScriptSource, roots: &Roots) -> Step<Self> {
+        source.validate().refuse()?;
+        Self::new(&source.script_text, &source.script_path, roots).refuse()
     }
 
     pub fn new(

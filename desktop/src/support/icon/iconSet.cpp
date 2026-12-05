@@ -155,7 +155,7 @@ namespace stencil::gui {
     // A menu's highlight is the navy bar, and pixel art with its colour baked in cannot follow it:
     // a dark glyph vanished into it. Qt draws a highlighted item's icon in Active, so that mode
     // carries the same one-pixel light halo the browser gives it (css/webcore/icons.css).
-    if (baked && support::isWebcore()) {
+    if (baked && support::skinTraits().hasHaloedGlyphs) {
       const QPixmap lit = support::silhouetteOf(art, QColor(Qt::white));
       QPixmap hot(pm.size());
       hot.fill(Qt::transparent);

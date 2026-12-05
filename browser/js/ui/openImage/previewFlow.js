@@ -1,7 +1,7 @@
 // What the Open-Image preview shows and when it decodes: the arriving media, the visibility
 // sync and the load path. Part of ui/openImage/tabs.js, which owns the tabs and their memory.
 import { loadMediaCors, canReadPixels } from '../canvas/mediaCors.js';
-import { fetchUrlToFile } from '../../core/image/sourceLoader.js';
+import { fetchUrlToFile } from '../../net/mediaFetch.js';
 import { isAlbumOrientation } from '../../core/parse/cropGeometry.js';
 import { onWindowResize } from '../../utils.js';
 
@@ -10,6 +10,20 @@ import { onWindowResize } from '../../utils.js';
 const PREVIEW_MAX_SHARE = 0.6;
 const PREVIEW_MIN_H = 160;
 const MODAL_CEILING_PX = 760, MODAL_CEILING_SHARE = 0.82, MODAL_CHROME_PX = 380;
+
+// A remote clip fetched once to scrub locally; the tab's next source, a reset or the close aborts it (mediaPairs.js).
+const downloadClip = (st, key, video) => {
+  const download = st.download = new AbortController();
+  const current = () => !download.signal.aborted && st.loading === key;   // the user moved on while it downloaded
+  fetchUrlToFile(st.src, { signal: download.signal })
+    .then((f) => {
+      if (!current()) return;
+      st.download = null;
+      st.objectUrl = URL.createObjectURL(f);
+      loadMediaCors(video, st.objectUrl, true);
+    })
+    .catch(() => { if (current()) loadMediaCors(video, st.src, false); });
+};
 
 export function createPreviewFlow(ctx) {
   const { els, src, cropState, crop, cropRows, dust, frame, pairs, memo, refresh,
@@ -115,13 +129,7 @@ export function createPreviewFlow(ctx) {
       // A REMOTE video answers every seek with a range request, about a second per frame off a CDN,
       // so the clip is fetched once and scrubbed locally, as the desktop's MediaLoader does.
       pair.img.removeAttribute('src');
-      fetchUrlToFile(st.src)
-        .then((f) => {
-          if (st.loading !== key) return;   // the user moved on while it downloaded
-          st.objectUrl = URL.createObjectURL(f);
-          loadMediaCors(pair.video, st.objectUrl, true);
-        })
-        .catch(() => { if (st.loading === key) loadMediaCors(pair.video, st.src, false); });
+      downloadClip(st, key, pair.video);
       syncPreview();
       return;
     }

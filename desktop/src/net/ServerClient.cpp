@@ -1,5 +1,6 @@
 #include "ServerClient.hpp"
 #include "PairConfig.hpp"
+#include "fetchGuard.hpp"
 
 #include <QHostAddress>
 #include <QJsonDocument>
@@ -17,10 +18,8 @@ namespace stencil::net {
   ServerClient::~ServerClient() { transport.reset(); }
 
   bool ServerClient::isRefusedTarget(const QString& base) {
-    if (isPairAddress(base)) return true;
-    QHostAddress addr;
-    return addr.setAddress(QUrl(base).host()) &&
-           blockedRanges::blocked(addr, blockedRanges::Policy::SERVER_TARGET, {false, true});
+    if (isPairAddress(base) || fetchGuard::hasEscapedHost(base)) return true;
+    return fetchGuard::refusesLiteral(QUrl(base).host(), blockedRanges::Policy::SERVER_TARGET, {false, true});
   }
 
   bool ServerClient::isPairAddress(const QString& base) { return pair::isPairAddress(base); }

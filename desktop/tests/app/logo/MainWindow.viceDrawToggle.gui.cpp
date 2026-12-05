@@ -1,6 +1,6 @@
 // MainWindow GUI e2e — the draw toggle's words under vice against the browser's (css/vice/tiles.css #draw-toggle.active,
 // the face swap's opacity fade): pink on the green bar at rest, following the accent, and never a bare black drop mid-swap.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 #include "skinPrefs.hpp"
 #include "../../../src/support/skin/skinAppliers.hpp"
 #include "../../../src/support/theme/faceSwap.hpp"
@@ -39,9 +39,6 @@ class MainWindowGuiTest : public QObject {
     return n;
   }
   static int dark(const QImage& img) { return near(img, QColor(8, 4, 8), 70); }
-  static void save(const QImage& img, const QString& name) {
-    if (qEnvironmentVariableIsSet("STENCIL_COMPARE_DIR")) img.save(qEnvironmentVariable("STENCIL_COMPARE_DIR") + '/' + name);
-  }
 
  private slots:
   void initTestCase() { prepareGuiTestCase(); }
@@ -67,7 +64,7 @@ class MainWindowGuiTest : public QObject {
       QCOMPARE(btn->property("drawToggle").toString(), QStringLiteral("on"));
       const QColor pink = support::viceTokensNow().pink, ink = support::viceTokensNow().ink;
       const QImage on = caption(win, btn);
-      save(on.scaled(on.size() * 4), QStringLiteral("draw-toggle-on-%1-desktop.png").arg(accent));
+      keepForCompare(on.scaled(on.size() * 4), QStringLiteral("draw-toggle-on-%1-desktop.png").arg(accent));
       QVERIFY2(near(on, pink, 60) > 20, qPrintable(QStringLiteral("%1: %2 pink pixels").arg(accent).arg(near(on, pink, 60))));
       QVERIFY2(near(on, ink, 40) < 4, qPrintable(QStringLiteral("%1: %2 ink pixels").arg(accent).arg(near(on, ink, 40))));
       win.acts.stopDraw->trigger();
@@ -98,7 +95,7 @@ class MainWindowGuiTest : public QObject {
         ++seen;
         const QImage frame = caption(win, btn);
         if (dark(frame) > worst) worst = dark(frame), worstFrame = frame;
-        if (i == 4) save(frame.scaled(frame.size() * 4), QStringLiteral("draw-toggle-swap-%1-desktop.png").arg(seen));
+        if (i == 4) keepForCompare(frame.scaled(frame.size() * 4), QStringLiteral("draw-toggle-swap-%1-desktop.png").arg(seen));
       }
       QTRY_VERIFY(!stencil::gui::faceSwapping(btn));
     }
@@ -107,11 +104,11 @@ class MainWindowGuiTest : public QObject {
     win.acts.startDraw->trigger();
     QTest::qWait(150);
     const int onDark = dark(caption(win, btn));
-    if (!worstFrame.isNull()) save(worstFrame.scaled(worstFrame.size() * 4), QStringLiteral("draw-toggle-swap-worst-desktop.png"));
+    if (!worstFrame.isNull()) keepForCompare(worstFrame.scaled(worstFrame.size() * 4), QStringLiteral("draw-toggle-swap-worst-desktop.png"));
     QVERIFY2(worst <= std::max(idleDark, onDark) + 8,
              qPrintable(QStringLiteral("a swap frame has %1 dark pixels, the faces at rest %2 / %3").arg(worst).arg(idleDark).arg(onDark)));
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.viceDrawToggle.gui.moc"

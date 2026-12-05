@@ -5,6 +5,7 @@
 const std = @import("std");
 const uri = @import("uri.zig");
 const keys = @import("uriKeys.zig");
+const text = @import("uri/text.zig");
 const options = @import("options.zig");
 const testing = std.testing;
 
@@ -18,10 +19,12 @@ pub fn looksLikeLaunchUri(arg: []const u8) bool {
     var it = std.mem.tokenizeAny(u8, a[q + 1 ..], "&?#");
     while (it.next()) |part| {
         const k = part[0 .. std.mem.indexOfScalar(u8, part, '=') orelse part.len];
-        var buf: [48]u8 = undefined;
-        if (k.len > buf.len) continue;
-        const low = std.ascii.lowerString(&buf, k);
-        if (keys.canonicalOf(low)) |c| if (!std.mem.eql(u8, c, "open")) return true;
+        // Folded as uri.zig folds a key (query.js `kebab`), so `llm_provider` and `chatDock` count.
+        if (k.len > 48) continue;
+        var buf: [1024]u8 = undefined; // room for an ArrayList's first growth (a cache line or more)
+        var fba = std.heap.FixedBufferAllocator.init(&buf);
+        const folded = text.kebab(fba.allocator(), k) catch continue;
+        if (keys.canonicalOf(folded)) |c| if (!std.mem.eql(u8, c, "open")) return true;
     }
     return false;
 }
@@ -73,6 +76,9 @@ test "looksLikeLaunchUri: a grammar key after ? or #, never a plain picture URL"
     try testing.expect(!looksLikeLaunchUri("https://app.example/?open=p_1"));
     try testing.expect(!looksLikeLaunchUri("photo.png"));
     try testing.expect(!looksLikeLaunchUri("file:///tmp/x?source=y"));
+    try testing.expect(looksLikeLaunchUri("https://app.example/?llm_provider=ollama"));
+    try testing.expect(looksLikeLaunchUri("stencil://open?chatDock=right"));
+    try testing.expect(looksLikeLaunchUri("https://app.example/#Main_Color=%23ff0000"));
 }
 
 test "expandOptions: a source URI becomes -i -f -l, a blank one --blank, a server one --server -i --token" {

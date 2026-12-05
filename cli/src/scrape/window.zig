@@ -3,7 +3,7 @@
 const std = @import("std");
 const net = @import("../net.zig");
 const testing = std.testing;
-const sniff = @import("sniff.zig");
+const sniff = @import("../imageHeader/sniff.zig");
 const filter = @import("filter.zig");
 const Media = filter.Media;
 const formatOf = filter.formatOf;
@@ -44,6 +44,13 @@ pub fn window(comptime T: type, items: []T, group: u32, count: ?u32) []T {
     const start = @min(@as(usize, group) * n, items.len);
     const end = @min(start + n, items.len);
     return items[start..end];
+}
+
+/// `window`'s slice as indices `[start, end)`; `end` is null when the count takes all.
+pub fn bounds(group: u32, count: ?u32) struct { usize, ?usize } {
+    const n = count orelse return .{ 0, null };
+    const start = @as(usize, group) * n;
+    return .{ start, start + n };
 }
 
 test "subStrict: loopback tolerated only for same-host sub-resources" {

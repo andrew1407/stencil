@@ -39,25 +39,14 @@ using stencil::net::ConnectionManager;
 
 #include "../../../support/check.hpp"
 #include "../../../support/connectNow.hpp"
-
-inline void pumpFor(int ms) {
-  QElapsedTimer t;
-  t.start();
-  while (t.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-}
+#include "../../../support/pump.hpp"
+#include "../../../support/findButton.hpp"
 
 inline void pumpUntil(const std::function<bool()>& pred, int timeoutMs = 3000) {
   QElapsedTimer t;
   t.start();
   while (!pred() && t.elapsed() < timeoutMs)
     QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-}
-
-// The batch bar's buttons carry fixed labels — find each by its exact text.
-inline QPushButton* btnByText(QWidget* root, const QString& text) {
-  for (QPushButton* b : root->findChildren<QPushButton*>())
-    if (b->text() == text) return b;
-  return nullptr;
 }
 
 inline Project makeLocal(const QString& id, const QString& name, long long updatedAt) {

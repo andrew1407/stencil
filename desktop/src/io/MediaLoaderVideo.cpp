@@ -1,6 +1,7 @@
 #include "MediaLoader.hpp"
 #include "mediaLoaderParts.hpp"
 #include <QAudioOutput>
+#include <QBuffer>
 #include <QMediaMetaData>
 #include <QMediaPlayer>
 #include <QTimer>
@@ -10,7 +11,7 @@
 
 namespace stencil::gui {
 
-  void MediaLoader::startVideo(const QUrl& url) {
+  void MediaLoader::startVideo(const QUrl& url, const QByteArray& bytes) {
     if (done) return;
     isVideo = true;  // every video path (incl. the image-decode fallback) funnels here
     cleanupVideo();  // defensive: never run two pipelines at once
@@ -43,7 +44,12 @@ namespace stencil::gui {
     });
     timeout->start(VIDEO_TIMEOUT_MS);
 
-    player->setSource(url);
+    if (bytes.isEmpty()) return player->setSource(url);
+    clipBytes = new QBuffer(this);
+    clipBytes->setData(bytes);
+    clipBytes->open(QIODevice::ReadOnly);
+    // The url is only a name for the container sniff: a bare file name, nothing to dial.
+    player->setSourceDevice(clipBytes, QUrl(url.fileName()));
   }
 
   // Once the media is loaded, convert the requested frame index to a position and
@@ -129,6 +135,10 @@ namespace stencil::gui {
     if (audio) {
       audio->deleteLater();
       audio = nullptr;
+    }
+    if (clipBytes) {
+      clipBytes->deleteLater();
+      clipBytes = nullptr;
     }
     seekIssued = false;
   }

@@ -25,7 +25,7 @@ namespace stencil::gui {
   class ChatSessionController;
   class Notifications;
   class PairController;
-  class PopoverHost;
+  class PopoverController;
   class ProjectNameBar;
   class ProjectTitleController;
   class ProjectTransferController;
@@ -52,7 +52,7 @@ namespace stencil::gui {
     QScrollArea*& scroll;
     WindowOverlays& overlays;
     WindowParts& parts;
-    PopoverHost& pop;
+    PopoverController& popover;
     SessionController& session;
     const bool& tearingDown;
     std::unique_ptr<RemoteSyncController>& remoteSync;

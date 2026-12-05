@@ -1,6 +1,7 @@
 // Shared rig for the connections.test.js family: an in-memory server model behind a mock
 // fetch (the subset of the REST surface the client uses) and a no-op WebSocket.
 import { ConnectionManager } from '../../js/net/connectionManager.js';
+import { answerOf } from './serverCorpus.js';
 
 // ── A mock fetch backed by an in-memory server model ──
 // Routes the subset of the REST surface the client uses.
@@ -32,6 +33,7 @@ export const makeMockServer = (opts = {}) => {
     // Everything else needs a token.
     if (state.requireToken && token !== state.requireToken) return json(401, { code: 'unauthorized', message: 'bad token' });
 
+    if (u.pathname === '/auth/session' && method === 'GET' && !opts.noSessionRoute) return json(200, { sessionId: 's1', expiresAt: 0 });
     if (u.pathname === '/projects' && method === 'GET') {
       return json(200, { projects: Array.from(state.projects.values()) });
     }
@@ -75,7 +77,7 @@ export const makeMockServer = (opts = {}) => {
       if (!rec) return json(404, { code: 'notFound', message: 'gone' });
       const body = JSON.parse(init.body);
       if (body.version !== rec.version) {
-        return json(409, { code: 'conflict', message: 'stale version; reload and retry' });
+        return json(409, answerOf('update-conflict').json);
       }
       if (body.name != null) rec.name = body.name;
       if (body.layout != null) rec.layout = body.layout;
@@ -84,7 +86,7 @@ export const makeMockServer = (opts = {}) => {
     }
     if (m && method === 'DELETE') {
       // As the server: an id that names no project is 404.
-      if (!state.projects.delete(decodeURIComponent(m[1]))) return json(404, { code: 'notFound', message: 'project not found' });
+      if (!state.projects.delete(decodeURIComponent(m[1]))) return json(404, answerOf('delete-missing').json);
       return json(204, null);
     }
     return json(404, { code: 'notFound', message: 'no route ' + u.pathname });

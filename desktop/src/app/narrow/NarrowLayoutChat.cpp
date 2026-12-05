@@ -4,6 +4,7 @@
 #include "NarrowLayout.hpp"
 #include "ChatDock.hpp"
 #include "../../support/skinPrefs.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 
 #include <QMainWindow>
 #include <QPainter>
@@ -23,8 +24,7 @@ namespace stencil::gui {
      protected:
       void paintEvent(QPaintEvent*) override {
         QPainter p(this);
-        p.fillRect(rect(), support::isAqua() ? QColor(0, 20, 60, 46)
-                           : support::isWebcore() ? QColor(0, 0, 0, 64) : QColor(0, 0, 0, 128));
+        p.fillRect(rect(), QColor::fromRgba(support::skinTraits().chatScrimArgb));
       }
     };
   }  // namespace

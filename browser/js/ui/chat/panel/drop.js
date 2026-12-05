@@ -1,7 +1,8 @@
 // Paste + drop on the panel: image/video files become attachments (mediaFilesFromData,
 // the global wiring's extraction); text pastes stay native.
 import { notify } from '../../../utils.js';
-import { mediaFilesFromData, extractDraggedImageUrl, extractDraggedImageUrls, fetchFirstDraggedMediaFile } from '../../../core/pointer/dragImageUrl.js';
+import { mediaFilesFromData, extractDraggedImageUrl, extractDraggedImageUrls } from '../../../core/pointer/dragImageUrl.js';
+import { fetchFirstDraggedMediaFile } from '../../../net/mediaFetch.js';
 
 export function wirePanelDrop({ host, dropRow, attachFiles }) {
   host.addEventListener('paste', async (e) => {

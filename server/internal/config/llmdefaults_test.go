@@ -32,7 +32,7 @@ func TestProvidersAssetPinsCanonical(t *testing.T) {
 func TestLLMDefaultsComeFromTheAsset(t *testing.T) {
 	chdirTemp(t)
 	clearEnv(t)
-	for _, k := range []string{"LLM_MODEL", "LLM_MAX_TOKENS"} {
+	for _, k := range []string{"LLM_MODEL", "LLM_MAX_TOKENS", "LLM_TIMEOUT_SECONDS"} {
 		t.Setenv(k, "")
 		os.Unsetenv(k)
 	}
@@ -42,5 +42,11 @@ func TestLLMDefaultsComeFromTheAsset(t *testing.T) {
 	}
 	if cfg.LLMModel != serverLLMDefaults.Model || cfg.LLMMaxTokens != serverLLMDefaults.MaxTokens {
 		t.Fatalf("defaults %q/%d, asset says %+v", cfg.LLMModel, cfg.LLMMaxTokens, serverLLMDefaults)
+	}
+	if cfg.LLMTimeout != serverLLMDefaults.ChatTimeout || cfg.LLMTimeout <= 0 {
+		t.Fatalf("LLM timeout %v, asset says %v", cfg.LLMTimeout, serverLLMDefaults.ChatTimeout)
+	}
+	if cfg.LLMWires.BaseURL("ollama") == "" || cfg.LLMWires.AnthropicUpstream.Version == "" {
+		t.Fatalf("the wire table did not reach the config: %+v", cfg.LLMWires)
 	}
 }

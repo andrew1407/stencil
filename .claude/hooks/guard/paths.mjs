@@ -28,6 +28,12 @@ export function isOutsideRepo(p, ctx) {
   return rel === '' ? false : (rel.startsWith('..') || path.isAbsolute(rel));
 }
 
+// Claude Code's per-project memory notes: `~/.claude/projects/<project>/memory/…`.
+export function isAgentMemory(abs, ctx) {
+  const rel = toPosix(path.relative(ctx.homeDir, abs));
+  return /^\.claude\/projects\/[^/]+\/memory\/[^/]/.test(rel) && !rel.includes('..');
+}
+
 // `.env` and every `.env.<name>` (`.env.local`, `.env.production`) except the committed templates.
 const ENV_FILE = /^\.env(\.(?!(example|sample|template|dist)$)[\w.-]+)?$/i;
 
@@ -43,5 +49,7 @@ export function isSecretPath(abs) {
   if (/\/\.ssh\//.test(posix) || /\/\.aws\//.test(posix) || /\/\.config\/gcloud\//.test(posix) ||
       /\/\.gnupg\//.test(posix) || /\/\.docker\/config\.json$/.test(posix)) return true;
   if (/\/\.git\/config$/.test(posix)) return true;
+  if (/^\.(netrc|npmrc|pypirc|git-credentials)$/.test(base) || /\/\.kube\/config$/.test(posix) ||
+      /\/\.config\/gh\/hosts\.yml$/.test(posix)) return true;
   return false;
 }

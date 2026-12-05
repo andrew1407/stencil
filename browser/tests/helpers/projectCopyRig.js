@@ -3,6 +3,7 @@
 import { ProjectsStore } from '../../js/core/project/store/projectsStore.js';
 import { ProjectTransferController } from '../../js/core/project/transferController.js';
 import { createMemoryStorage } from './memoryStorage.js';
+import { netPorts } from '../../js/net/ports.js';
 
 export const IMG = 'data:image/png;base64,iVBORw0KGgo=';
 export const THUMB = 'data:image/jpeg;base64,/9j/4AAQ';
@@ -37,7 +38,7 @@ export const makeCopyRig = ({ metas = [{ ...META }], live = null, active = null,
   const storage = { store, temporary: false, incognito: false, imageReady: Promise.resolve(),
     save: () => calls.push(['save']), loadProject: (id) => { calls.push(['loadProject', id]); return true; } };
   const host = {
-    activeProjectId: active, remoteLink: null,
+    net: netPorts, activeProjectId: active, remoteLink: null,
     chatPersistence: { projectCopied: async (from, to) => { calls.push(['chat', from, to]); return true; }, projectOpened() {} },
     updateProjectTitle() {}, updateIncognitoUI: () => calls.push(['incognitoUI']),
     newEditor: () => calls.push(['newEditor']),

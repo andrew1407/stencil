@@ -1,4 +1,5 @@
 #include "ServerClient.hpp"
+#include "fetchGuard.hpp"
 
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -152,8 +153,10 @@ namespace stencil::net {
     });
   }
 
+  int ServerClient::maxListPages() { return int(fetchGuard::networkValue(QStringLiteral("listPagesMax"))); }
+
   // Every page of the list: a nextCursor asks for the rows after it (?after=), as the CLI and the bot
-  // walk it; a cursor handed back twice, or MAX_LIST_PAGES pages, fails the list rather than looping.
+  // walk it; a cursor handed back twice, or maxListPages() pages, fails the list rather than looping.
   void ServerClient::listProjectsAsync(
       std::function<void(bool, QVector<ServerProject>)> done) {
     struct Walk {
@@ -172,7 +175,7 @@ namespace stencil::net {
           w->out.push_back(projectFrom(v.toObject(), base));
         const QString cursor = page.value("nextCursor").toString();
         if (cursor.isEmpty()) return w->done(true, w->out);
-        if (w->cursors.contains(cursor) || w->cursors.size() + 1 >= MAX_LIST_PAGES) {
+        if (w->cursors.contains(cursor) || w->cursors.size() + 1 >= maxListPages()) {
           err = QStringLiteral("the server kept paging the project list");
           return w->done(false, {});
         }

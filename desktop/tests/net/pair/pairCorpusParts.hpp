@@ -83,5 +83,6 @@ namespace paircorpus {
   void walkHello();
   void checkAddress();
   void checkCharges();
+  void checkChatBusyFirst();   // a full chat queue answers before the body is parsed
 
 }  // namespace paircorpus

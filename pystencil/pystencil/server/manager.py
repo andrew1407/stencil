@@ -42,7 +42,8 @@ class ConnectionManager:
       conn = ServerConnection(norm, token, verify=self._verify)
       conn.connect()
       self._conns[norm] = conn
-    self._last = [(c.base, c.token) for c in self._conns.values()]
+    # The credential, not a minted session token: a reconnect after a restart mints afresh.
+    self._last = [(c.base, c.credential) for c in self._conns.values()]
     return self
 
   def disconnect(self, url: (str | NoneType) = None) -> "ConnectionManager":

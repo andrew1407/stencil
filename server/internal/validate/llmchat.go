@@ -6,7 +6,9 @@ package validate
 // 32 MiB single-turn prompt.
 
 import (
+	_ "embed"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"io"
 	"regexp"
@@ -33,12 +35,29 @@ const (
 // the upstream request, so keep it to the character set real model ids use.
 var llmModelPattern = regexp.MustCompile(`^[A-Za-z0-9._:-]+$`)
 
-// llmImageMediaTypes is the attachment media-type allowlist.
-var llmImageMediaTypes = map[string]bool{
-	"image/png":  true,
-	"image/jpeg": true,
-	"image/webp": true,
-	"image/gif":  true,
+// providersAsset is a generated, gitignored copy of common/config/llm/providers.json (providers_test.go pins it).
+//
+//go:generate go run ../tools/syncassets ../../../common/config/llm/providers.json assets/providers.json
+//go:embed assets/providers.json
+var providersAsset []byte
+
+// llmImageMediaTypes is the attachment media-type allowlist: providers.json attachments.mediaTypes (§7).
+var llmImageMediaTypes = loadLLMImageMediaTypes()
+
+func loadLLMImageMediaTypes() map[string]bool {
+	var asset struct {
+		Attachments struct {
+			MediaTypes map[string]string `json:"mediaTypes"`
+		} `json:"attachments"`
+	}
+	if err := json.Unmarshal(providersAsset, &asset); err != nil || len(asset.Attachments.MediaTypes) == 0 {
+		panic("validate: assets/providers.json has no attachments.mediaTypes")
+	}
+	types := map[string]bool{}
+	for _, t := range asset.Attachments.MediaTypes {
+		types[t] = true
+	}
+	return types
 }
 
 // LLMChat checks a chat request before it reaches the provider: "" when valid, else a client-facing

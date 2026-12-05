@@ -191,8 +191,9 @@ class SessionProbeTest(unittest.TestCase):
     conn, calls = self._stubbed("admintok", handler)
     conn.connect()
     self.assertEqual((conn.token, conn.credential_kind), ("sess1", "admin"))
+    # The probe never re-mints: connect() mints once and probes again, as the browser's handshake().
     self.assertEqual([c[2] for c in calls], [
-      "/auth/session", "/projects?limit=1", "/auth/token", "/projects?limit=1"])
+      "/auth/session", "/projects?limit=1", "/auth/token", "/auth/session", "/projects?limit=1"])
 
   def test_racing_stale_requests_share_one_re_mint(self) -> None:
     both_failed = threading.Barrier(2, timeout=10)

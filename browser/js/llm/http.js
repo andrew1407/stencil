@@ -1,6 +1,7 @@
 // The typed LlmError, the provider-prose sanitizer, the server's upstream classifier, the keyed
 // wire's transport rule and the one JSON POST and info GET every provider goes through
 // (llm-contract.md §6.3, llm-providers.md §6.5). Byte-pinned to browser-extension/src/llm/http.js.
+import PROVIDERS from '../../../common/config/llm/providers.json' with { type: 'json' };
 import { MAX_ERROR_BYTES, readJsonCapped } from '../net/cappedBody.js';
 
 // Typed error the chat UI renders instead of parsing a plan. Kinds: 'truncated', 'refusal', 'disabled'
@@ -16,8 +17,8 @@ export class LlmError extends Error {
   static disabled(message) { return new LlmError(message, 'disabled'); }
 }
 
-// 8 MiB, the most a provider's reply buffers: the cap cli/src/llm/check.zig and mcp's transport read to.
-export const MAX_REPLY_BYTES = 8 * 1024 * 1024;
+// The most a provider's reply buffers (bytes), on every surface.
+export const MAX_REPLY_BYTES = PROVIDERS.reply.maxBytes;
 export const readReply = (resp) => readJsonCapped(resp, MAX_REPLY_BYTES);
 
 // How much of a provider's own prose an error may quote (server upstream.go parity).

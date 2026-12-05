@@ -30,6 +30,17 @@ export const wireEscapeOnce = () => {
 
 // True while any window is up over the editor: an anchor on the canvas or the toolbar lies under it.
 export const anyWindowOpen = () => [...modalShells].some((s) => s.isOpen());
+// True while a window stands as a toolbar icon's popover.
+export const anyPopoverOpen = () => [...modalShells].some((s) => s.isPopover());
+
+// The editor's own keys stand down: the key came from inside a window, or a full window (one at a time, not a
+// popover nor the console beside it) or the confirm ask covers the editor.
+export const editorCovered = (target = null, doc = globalThis.document) => {
+  const open = [...modalShells].filter((s) => s.isOpen());
+  if (open.some((s) => s.contains(target))) return true;
+  if (!multiWindow() && open.some((s) => !s.aside && !s.isPopover())) return true;
+  return !!doc?.querySelector?.('#confirm-modal-overlay.modal-open');
+};
 
 // The shell wired over an overlay id: config/uiStrings.json `windows` names each window's overlay.
 export const shellFor = (overlayId) => {

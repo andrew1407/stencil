@@ -11,14 +11,15 @@ namespace stencil::net::pair {
   PairResponse chatRoute(const PairRequest& req, const PairChatHook* chat, const Caps& caps) {
     if (!chat || !chat->shared || !chat->shared())
       return err(409, QStringLiteral("chatOff"), QStringLiteral("the host is not sharing its chat"));
-    QString text;
-    QList<PairChatImage> images;
-    if (const QString bad = chatPostOf(req.body, caps, text, images); !bad.isEmpty())
-      return err(400, QStringLiteral("badRequest"), bad);
+    // Busy is asked before the body is decoded: a full queue never pays for a 64 MiB base64 parse.
     const bool busy = (chat->waiting && chat->waiting() >= caps.maxChatPending) ||
                       (chat->waitingMine && chat->waitingMine() >= caps.maxChatPendingPerGuest);
     if (busy)
       return err(429, QStringLiteral("rateLimited"), QStringLiteral("the host is still answering earlier messages"));
+    QString text;
+    QList<PairChatImage> images;
+    if (const QString bad = chatPostOf(req.body, caps, text, images); !bad.isEmpty())
+      return err(400, QStringLiteral("badRequest"), bad);
     if (chat->post) chat->post(text, images);
     return {202, {{"content-type", "application/json"}}, QByteArrayLiteral("{}")};
   }

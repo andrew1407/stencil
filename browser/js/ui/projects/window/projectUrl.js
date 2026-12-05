@@ -2,7 +2,7 @@
 // saved one, its server link for a server-only one, no `project` once it closes. Incognito, a framed
 // editor and a launch not yet applied leave the URL as it is.
 import { withOpenProject } from '../../../core/launch/query.js';
-import { isPairAddress } from '../../../net/urlRules.js';
+import { isPairAddress } from '../../../core/connection/urlRules.js';
 
 const framed = (win) => { try { return win.parent != null && win.parent !== win; } catch { return true; } };
 

@@ -3,7 +3,6 @@
 // the app); the same descriptors are also spread onto the facade itself, so
 // `stencil.lineColor` and `stencil.settings.lineColor` are one setter.
 import { ACCENTS, isAccent, normalizeHex, toHexColor } from '../core/settings/accents.js';
-import { motionPrefs, MOTION_MODES, DRAWING_STYLES } from '../ui/motion/motionPrefs.js';
 import { notifyChannel } from '../core/settings/notifyChannel.js';
 import { loadVoiceSettings, saveVoiceSettings, isLanguageTag, clampSilenceMs, SILENCE_MS_MIN, SILENCE_MS_MAX } from '../llm/voice/settings.js';
 import { validateHexColor } from '../core/parse/validation.js';
@@ -16,7 +15,7 @@ import { assertEditable } from '../core/app/viewerLock.js';
 const PROJECT_SETTINGS = ['filter', 'filterColor', 'pageSize', 'pageWidth', 'pageHeight', 'pageFit', 'pageAnchor', 'allowFormulas', 'formulaX', 'formulaY',
   'projectColor', 'description', 'keywords'];
 
-export const createSettingsFacade = ({ app, guard }) => {
+export const createSettingsFacade = ({ app, guard, ui = {} }) => {
   // ── Settings namespace (fresh object per access; setters close over app) ──
   const settingsAccessors = () => ({
     get lineColor() { return app.color; }, set lineColor(v) { app.settings.setColor(toHexColor(v)); },
@@ -88,21 +87,21 @@ export const createSettingsFacade = ({ app, guard }) => {
     get allowFormulas() { return app.allowFormulas; }, set allowFormulas(v) { app.settings.setAllowFormulas(v); },
     get formulaX() { return app.formulaX; }, set formulaX(v) { app.settings.setFormula('x', v); },
     get formulaY() { return app.formulaY; }, set formulaY(v) { app.settings.setFormula('y', v); },
-    get drawingAnimations() { return motionPrefs().drawing; },
+    get drawingAnimations() { return ui.motionPrefs().drawing; },
     set drawingAnimations(v) { app.settings.setMotion('drawing', typeof v === 'string' ? v : !!v); },
-    get drawingStyles() { return DRAWING_STYLES.slice(); },
-    get motionMode() { return motionPrefs().mode; },
+    get drawingStyles() { return ui.DRAWING_STYLES.slice(); },
+    get motionMode() { return ui.motionPrefs().mode; },
     set motionMode(v) { app.settings.setMotion('mode', v); },
-    get motionModes() { return MOTION_MODES.slice(); },
+    get motionModes() { return ui.MOTION_MODES.slice(); },
     // Many windows open at once, no dim or blur behind them, no outside-click close; off, one window at
     // a time over a dimmed, blurred page (support/motionPrefs.hpp multiWindow()).
-    get multiWindow() { return motionPrefs().multiWindow; },
+    get multiWindow() { return ui.motionPrefs().multiWindow; },
     set multiWindow(v) { app.settings.setMotion('multiWindow', !!v); },
     // The interface's animation speed, clamped 0.1–1 (motion.json speed); the default 0.37 is the tuned pace.
-    get motionSpeed() { return motionPrefs().speed; },
+    get motionSpeed() { return ui.motionPrefs().speed; },
     set motionSpeed(v) { app.settings.setMotion('speed', v); },
     // How fast the console reveals new output, clamped 0.01–1 (motion.json consoleSpeed); 1 shows it at once.
-    get consoleSpeed() { return motionPrefs().consoleSpeed; },
+    get consoleSpeed() { return ui.motionPrefs().consoleSpeed; },
     set consoleSpeed(v) { app.settings.setMotion('consoleSpeed', v); },
     // Where a notice shows: 'toast' (in the app) | 'system' (the browser's own, once granted).
     get notifyChannel() { return notifyChannel(); },

@@ -4,6 +4,7 @@
 #include "../../../support/skinPrefs.hpp"
 #include "../../../support/retrowave/glow.hpp"
 #include "../../../support/retrowave/tokens.hpp"
+#include "../../../support/skin/SkinLookStrategy.hpp"
 
 #include <QApplication>
 #include <QFontMetrics>
@@ -34,7 +35,7 @@ namespace stencil::gui {
       if (skin) {
         bevelBox(p, chip, !onKebab);
         p->setBrush(text);
-      } else if (support::isAqua()) {
+      } else if (support::skinTraits().hasGlassChrome) {
         const support::SkinGlass& g = support::skinGlass();
         QLinearGradient fill(chip.topLeft(), chip.bottomLeft());
         fill.setStops(g.glassStops);
@@ -43,7 +44,7 @@ namespace stencil::gui {
         p->drawRoundedRect(QRectF(chip).adjusted(0.5, 0.5, -0.5, -0.5), 7, 7);
         p->setPen(Qt::NoPen);
         p->setBrush(g.ink);
-      } else if (support::isRetrowave()) {   // tiles.css: a dark tile in a neon tube, its dots lit in the same light
+      } else if (support::skinTraits().hasNeonTiles) {   // tiles.css: a dark tile in a neon tube, its dots lit in the same light
         const support::RetrowaveTokens& t = support::retrowaveTokensNow();
         p->setBrush(onKebab ? support::rwMix(t.a, 0.18, t.tile) : t.tile);
         p->setPen(QPen(t.a, 1.5));
@@ -86,7 +87,7 @@ namespace stencil::gui {
     const bool current = idx.data(ACTIVE_ROLE).toBool();
     // Highlight = accent, Link = the accent-2 shade (--text-key) — theme.cpp buildQPalette.
     const QColor accent = o.palette.color(QPalette::Highlight);
-    const bool skin = support::isWebcore();
+    const bool skin = support::skinTraits().hasBevelChrome;
 
     // Browser .project-row borders: gold = server, bronze = .stencil file (each with a soft 1px ring),
     // the accent-2 SHADE for the project open in THIS editor, neutral hairline otherwise.

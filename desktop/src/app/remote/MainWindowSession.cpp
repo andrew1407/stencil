@@ -104,4 +104,32 @@ namespace stencil::gui {
     return m;
   }
 
+  DocumentPersistence::Hooks MainWindow::persistenceSeam() {
+    DocumentPersistence::Hooks h;
+    h.window = this;
+    h.projects = &projectHost;
+    h.remote = &remote;
+    h.settings = &settings;
+    h.session = &session;
+    h.units = &units;
+    h.canvas = [this] { return canvas; };
+    h.scroll = [this] { return scroll; };
+    h.notify = [this] { return notify.data(); };
+    h.fileSync = [this] { return stencilSync.get(); };
+    h.connections = [this] { return ensureConnections(); };
+    h.warnInsecureConnections = [this] { warnInsecureConnections(); };
+    h.syncPageFitControls = [this] { parts.view.syncPageFitControls(); };
+    h.savedZoom = [this] { return parts.view.savedZoom(); };
+    h.setZoom = [this](double scale) { setZoom(scale); };
+    h.refreshActions = [this] { refreshActions(); };
+    h.stencilBytes = [this] { return buildStencilBytes(); };
+    h.decode = [this](std::function<QImage()> decode, std::function<void(const QImage&)> adopt, std::function<void()> dropped) {
+      decodeForCanvas(std::move(decode), std::move(adopt), std::move(dropped));
+    };
+    h.loadWithLayout = [this](const QImage& img, const QJsonObject& layout, const QByteArray& bytes, const QString& ext) {
+      loadImageWithLayout(img, layout, bytes, ext);
+    };
+    return h;
+  }
+
 }  // namespace stencil::gui

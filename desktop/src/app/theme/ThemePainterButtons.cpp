@@ -4,6 +4,12 @@
 #include "toolbarMetrics.hpp"
 #include "CanvasWidget.hpp"
 #include "../../support/theme/faceSwap.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
+#include "ProjectTitleController.hpp"
+#include "theme.hpp"
+#include <QComboBox>
+#include <QLabel>
+#include <QScrollArea>
 
 #include <QButtonGroup>
 #include <QCheckBox>
@@ -23,16 +29,16 @@ namespace stencil::gui {
       if (!sect.isValid()) continue;
       // The Start/Stop toggle opts out: its accent says which state it is in. Both actions restore
       // its face, since either enable re-copies a glyph.
-      if (b == w.tools.startDrawBtn) {
+      if (b == hooks.tools->startDrawBtn) {
         b->setProperty("toolFill", QString());
         if (!b->property("fillSync").toBool()) {
           b->setProperty("fillSync", true);
           // A repaint, not a transition: the state change comes through refreshActions and must
           // not be pre-empted.
-          for (QAction* state : {w.acts.startDraw, w.acts.stopDraw})
+          for (QAction* state : {hooks.acts->startDraw, hooks.acts->stopDraw})
             QObject::connect(state, &QAction::changed, b, [b] { repaintFace(b); });
         }
-        syncDrawToggleFace(w.canvas && w.canvas->getIsDrawing(), false);
+        syncDrawToggleFace(hooks.canvas() && hooks.canvas()->getIsDrawing(), false);
         b->style()->unpolish(b);
         b->style()->polish(b);
         b->update();
@@ -40,18 +46,18 @@ namespace stencil::gui {
       }
       // No fill for a checkable toggle, where the accent means "on" (browser #chat-btn .active);
       // everything that acts on press takes the fill. Fullscreen is filled in both states.
-      const bool alwaysFilled = (a == w.acts.fullscreen);
+      const bool alwaysFilled = (a == hooks.acts->fullscreen);
       const QString fill = (a->isCheckable() && !alwaysFilled)
                                ? QString()
-                               : (w.tools.dangerIcons.contains(a) ? QStringLiteral("danger")
+                               : (hooks.tools->dangerIcons.contains(a) ? QStringLiteral("danger")
                                                            : QStringLiteral("accent"));
       b->setProperty("toolFill", fill);
       // Every unfilled toggle is the bordered ghost, whichever cluster holds it (browser #chat-btn).
       b->setProperty("toolGhostBox", fill.isEmpty());
       const auto paint = [this, a, b] {
-        const auto name = w.painted.iconNames.constFind(a);
-        if (name != w.painted.iconNames.constEnd()) {
-          const QColor ink = w.toolButtonIconColor(a, w.painted.iconColor);
+        const auto name = hooks.painted->iconNames.constFind(a);
+        if (name != hooks.painted->iconNames.constEnd()) {
+          const QColor ink = hooks.toolButtonIconColor(a, hooks.painted->iconColor, b);
           b->setIcon(themedIcon(name.value(), ink, TOOL_ICON));
         }
         // The compound [toolFill="danger"]:disabled selector needs a re-polish on every enabled
@@ -70,12 +76,14 @@ namespace stencil::gui {
     }
   }
 
-  // Menu-hosted checkboxes/radios take the theme text colour, not the accent; glyphs are cached on
-  // disk keyed by hex so a switch never serves a stale QSS image.
+  // Menu-hosted checkboxes/radios take the theme text colour, not the accent; glyphs are cached in the
+  // window's own temp dir keyed by hex, so a switch never serves a stale QSS image.
   void ThemePainter::restyleContextToggles(const QColor& textColor) {
+    if (!glyphDir) glyphDir = std::make_unique<QTemporaryDir>();
+    if (!glyphDir->isValid()) return;
     const QString hex = textColor.name().mid(1);  // "rrggbb"
-    const QString checkPath = QDir::tempPath() + "/stencil-ctx-check-" + hex + ".png";
-    const QString dotPath = QDir::tempPath() + "/stencil-ctx-dot-" + hex + ".png";
+    const QString checkPath = glyphDir->filePath("ctx-check-" + hex + ".png");
+    const QString dotPath = glyphDir->filePath("ctx-dot-" + hex + ".png");
     if (!QFileInfo::exists(checkPath))
       themedIcon("check", textColor, 12).pixmap(12, 12).save(checkPath, "PNG");
     if (!QFileInfo::exists(dotPath)) {
@@ -91,12 +99,41 @@ namespace stencil::gui {
       dot.save(dotPath, "PNG");
     }
     const QString css = support::contextToggleSheet(textColor, checkPath, dotPath);
-    QList<QWidget*> toggles = {w.ctxMenu.tooltipEnableCheck, w.ctxMenu.ttPageCheck, w.ctxMenu.ttScreenCheck,
-                               w.ctxMenu.ttCoordsCheck, w.ctxMenu.allowFormulas};
-    if (w.ctxMenu.filterButtons)
-      for (QAbstractButton* b : w.ctxMenu.filterButtons->buttons()) toggles.append(b);
+    QList<QWidget*> toggles = {hooks.ctxMenu->tooltipEnableCheck, hooks.ctxMenu->ttPageCheck, hooks.ctxMenu->ttScreenCheck,
+                               hooks.ctxMenu->ttCoordsCheck, hooks.ctxMenu->allowFormulas};
+    if (hooks.ctxMenu->filterButtons)
+      for (QAbstractButton* b : hooks.ctxMenu->filterButtons->buttons()) toggles.append(b);
     for (QWidget* toggle : toggles)
       if (toggle) toggle->setStyleSheet(css);
   }
+  // The applyTheme part a settings change can move with the palette standing: the chips, the fit pair's
+  // ink, the hint and the drop hint (their keys), the canvas ground and the overlays' places.
+  void ThemePainter::restyleSettingsLook(const Palette& pal, const QColor& iconCol) {
+    // The fit pair's glyphs are inked from the palette's Text (motionIcons.cpp reink); a neon skin lights them as its icons.
+    for (QComboBox* c : {hooks.tools->pageFit, hooks.tools->pageAnchor})
+      if (c) { QPalette cp = c->palette(); cp.setColor(QPalette::Text, support::skinTraits().hasNeonGlyphs ? iconCol : pal.inputText); c->setPalette(cp); }
+    // The colour chips' palette frame (updateColorSwatch) is re-issued after the snapshot like
+    // every other themed control.
+    if (hooks.tools->lineColorBtn) hooks.updateColorSwatch(hooks.tools->lineColorBtn, hooks.tools->lineColorValue);
+    if (hooks.tools->pointColorBtn) hooks.updateColorSwatch(hooks.tools->pointColorBtn, hooks.styleControls->effectiveDefaultPointColor());
+    if (hooks.tools->filterColorBtn) hooks.updateColorSwatch(hooks.tools->filterColorBtn, hooks.tools->filterColorValue);
+    if (hooks.nameBar->blankColorBtn && hooks.nameBar->blankColorBtn->isVisible()) {
+      const QColor blank(hooks.projectHost->docSource.blankColor);
+      hooks.updateColorSwatch(hooks.nameBar->blankColorBtn, blank.isValid() ? blank : QColor(Qt::white));
+    }
+    if (hooks.tools->statusHint) hooks.tools->statusHint->setStyleSheet(support::statusHintSheet());   // a skin lights it its own way
+    hooks.positionOverlayArrows();   // re-tint the Controls-pill chevron + the panel re-open tab
+    sizeViewToggles();
+    QPalette vp;
+    vp.setColor(QPalette::Window, pal.bgCanvas);
+    hooks.scroll()->viewport()->setAutoFillBackground(!support::skinTraits().isGroundSeeThrough);
+    if (hooks.canvas()) hooks.canvas()->setAutoFillBackground(!support::skinTraits().isGroundSeeThrough);   // QScrollArea::setWidget filled it
+    hooks.scroll()->viewport()->setPalette(vp);
+    // The drop hint's bulb and keycaps are pictures holding literal colours, so the whole line is rebuilt.
+    refreshDropHint();
+    restyleImageSizeInfo();
+    hooks.projectTitle()->applyProjectNameStyle(false);
+  }
+
 }  // namespace stencil::gui
 

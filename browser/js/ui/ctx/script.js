@@ -15,7 +15,7 @@ export const wireCtxScript = (app, host) => {
 
   // Runs on every open and on a resize, so a mode change between opens needs no reload.
   const syncScript = () => {
-    const item = document.getElementById('ctx-script');
+    const item = host.menu.querySelector('#ctx-script');
     if (!item) return;
     if (!scriptWired) {
       // Hung off the static row and wired like one of the markup's own submenu parents.
@@ -31,7 +31,7 @@ export const wireCtxScript = (app, host) => {
     const plain = isTouchLike();
     item.dataset.noSub = plain ? '1' : '0';
     item.classList.toggle('ctx-script-plain', plain);
-    if (plain && document.getElementById('ctx-script-sub')?.classList.contains('ctx-sub-visible')) {
+    if (plain && host.menu.querySelector('#ctx-script-sub')?.classList.contains('ctx-sub-visible')) {
       host.closeAllSubs();
     }
   };

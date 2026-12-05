@@ -2,12 +2,12 @@
 // the ray ring's geometry and the layer the canvas takes. What the canvas actually paints on
 // each mic face is driven in voiceDust-canvas.test.js.
 import { test } from 'node:test';
-import assert from 'node:assert';
 import { spawnCount, newMote, stepMote, moteAlpha, ringRadius, ringAlpha, ringAngles,
          DUST_SILENCE, DUST_RATE, DUST_LIFE_MS, DUST_TINTS, RING_SPOKES, RING_SPIN_MS, RING_BEAT_MS } from '../../../js/ui/dust/voiceDust.js';
 import { edgePoint } from '../../../js/ui/dust/voiceEmit.js';
 import { parseRgb, mixRgb, dustPalette, paletteTones } from '../../../js/ui/dust/voicePalette.js';
-import { layerAbove } from '../../../js/ui/dust/voiceCanvas.js';
+import { layerAbove, mountCanvas, unmountCanvas, placeCanvas } from '../../../js/ui/dust/voiceCanvas.js';
+import assert from 'node:assert/strict';
 
 // While a mic listens, motes leave its tile with the voice: none in silence, a trickle on
 // quiet speech, a swarm on a shout — the rate follows the level squared.
@@ -104,4 +104,32 @@ test('paletteTones: the accent stop with its triple and the ring stop with its c
   assert.deepEqual(tones, { accent: 'rgb(124, 58, 237)', rgb: [124, 58, 237], light: 'rgb(176, 137, 244)', clear: 'rgba(176, 137, 244, 0)' });
   assert.deepEqual(paletteTones(['oklch(0.7 0.2 300)']),
     { accent: 'oklch(0.7 0.2 300)', rgb: null, light: 'oklch(0.7 0.2 300)', clear: 'transparent' }, 'a colour that is no rgb() leaves its triple to the pixel probe');
+});
+
+// The voice visual's canvas (ui/dust/voiceCanvas.js) goes under the mic's tile, in the tile's row made
+// its own stacking layer while it stays, and leaves the row as it found it.
+const fakeCanvas = () => {
+  const c = { style: {}, attrs: {}, parentElement: null, setAttribute(k, v) { this.attrs[k] = v; },
+    getBoundingClientRect: () => ({ left: 10, top: 20 }), remove() { this.parentElement = null; } };
+  return c;
+};
+
+test('the orb paints under the tile, its row a stacking layer only while it holds it', () => {
+  const was = globalThis.document;
+  globalThis.document = { createElement: () => fakeCanvas(), body: { appendChild() { throw new Error('not above'); } } };
+  try {
+    const kids = [];
+    const row = { style: { isolation: '' }, firstChild: null, insertBefore(c) { kids.unshift(c); c.parentElement = row; } };
+    const tile = { parentElement: row };
+    const canvas = mountCanvas(tile, true);
+    assert.equal(kids[0], canvas, 'first in the tile\'s row');
+    assert.equal(canvas.style.zIndex, '-1');
+    assert.equal(canvas.style.position, 'absolute');
+    assert.equal(row.style.isolation, 'isolate');
+    placeCanvas(canvas, 40, 60);
+    assert.equal(canvas.style.transform, 'translate(30px, 40px)', 'moved by the gap to where it must stand');
+    unmountCanvas(canvas, tile);
+    assert.equal(row.style.isolation, '', 'the row\'s own isolation back');
+    assert.equal(canvas.parentElement, null);
+  } finally { globalThis.document = was; }
 });

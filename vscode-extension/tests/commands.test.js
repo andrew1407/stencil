@@ -3,40 +3,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { installVscodeStub, makeDocument, makeVscode } from './helpers/vscodeStub.js';
-
-const fakeCli = (dir) => {
-  const cli = join(dir, 'stencil');
-  writeFileSync(cli, '#!/bin/sh\nexit 0\n');
-  chmodSync(cli, 0o755);
-  return cli;
-};
-
-const withHost = async (options, body) => {
-  const dir = mkdtempSync(join(tmpdir(), 'stencil-vsce-'));
-  const { vscode, calls } = makeVscode({
-    ...options, settings: { 'stencil.cliPath': fakeCli(dir), ...(options.settings ?? {}) },
-  });
-  const host = installVscodeStub(vscode);
-  try {
-    return await body({ calls, dir, host, vscode, commands: await host.import('commands.js') });
-  } finally {
-    host.restore();
-    rmSync(dir, { recursive: true, force: true });
-  }
-};
-
-const openScript = (vscode, dir, name = 'demo.stc') => {
-  const path = join(dir, name);
-  writeFileSync(path, '@source a.png:\n');
-  const document = makeDocument({ path });
-  vscode.window.activeTextEditor = { document };
-  return path;
-};
+import { openScript, withHost } from './helpers/commandHost.js';
+import { makeDocument } from './helpers/vscodeStub.js';
 
 test('run sends `--script` to the Stencil terminal, in the script\'s directory', async () => {
   await withHost({}, async ({ calls, commands, dir, vscode }) => {
@@ -177,26 +149,6 @@ test('the handler table and the id table are frozen', async () => {
     assert.ok(Object.isFrozen(ids.COMMANDS) && Object.isFrozen(ids.SETTINGS));
     const tokens = await host.import('semanticTokens.js');
     assert.ok(Object.isFrozen(tokens.TOKEN_TYPES) && Object.isFrozen(tokens.KIND_TYPE));
-  });
-});
-
-test('emit hands the CLI the picked extension, and only that', async () => {
-  await withHost({ quickPick: [{ label: '.pystc' }] }, async ({ calls, commands, dir, vscode }) => {
-    const path = openScript(vscode, dir);
-    await commands.emitScript();
-    const line = calls.terminals[0].sent.at(-1);
-    assert.ok(line.includes('--script '), 'the script it reads');
-    assert.ok(line.includes('--script-emit '), 'the flag that writes');
-    assert.ok(line.endsWith(path.replace(/\.stc$/, '.pystc')), 'beside the script, under its stem');
-    assert.deepEqual(calls.picks[0].items.map((i) => i.label), ['.pystc', '.py', '.stcjs', '.js']);
-  });
-});
-
-test('a cancelled emit pick spawns nothing', async () => {
-  await withHost({ quickPick: [undefined] }, async ({ calls, commands, dir, vscode }) => {
-    openScript(vscode, dir);
-    await commands.emitScript();
-    assert.equal(calls.terminals.length, 0);
   });
 });
 

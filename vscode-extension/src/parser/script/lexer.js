@@ -1,6 +1,6 @@
 // Port of core/script/lexer.cpp. Owns two rules the rest of the language leans on:
 // '#' opens a comment unless the token is a hex colour, and '://' never breaks a word.
-import { MAX_LINES, MAX_TOKENS, utf8Length } from './types.js';
+import { MAX_LINES, MAX_TOKENS, asciiLower, utf8Length } from './types.js';
 
 // The §1 byte classes as bits over ASCII, read by char code. A code past 0x7f (or NaN, past the
 // end) has none, so it is a word byte, as lexer.cpp's bytes ≥ 0x80 are.
@@ -49,7 +49,7 @@ const numberEnd = (s) => {
 };
 
 const isUnit = (u) => {
-  const low = u.toLowerCase();
+  const low = asciiLower(u);
   return low === 'px' || low === 'cm' || low === 'mm' || low === 'in' || low === '%';
 };
 
@@ -98,7 +98,8 @@ export const lexScript = (text) => {
   let i = 0;
   let capped = false;
   // Past the cap the rest of the file is dropped, and the first token dropped says so.
-  const push = (kind, t, atLine, atCol) => {
+  // `span` is the source bytes the token covers, where an escaped string's text is shorter.
+  const push = (kind, t, atLine, atCol, span = utf8Length(t)) => {
     if (tokens.length >= MAX_TOKENS) {
       if (capped) return;
       capped = true;
@@ -112,7 +113,7 @@ export const lexScript = (text) => {
       });
       return;
     }
-    tokens.push({ line: atLine, col: atCol, len: utf8Length(t), kind, text: t });
+    tokens.push({ line: atLine, col: atCol, len: span, kind, text: t });
   };
 
   while (i < src.length) {
@@ -168,7 +169,7 @@ export const lexScript = (text) => {
           message: 'unterminated string — add a closing quote',
         });
       }
-      push('string', val, startLine, startCol);
+      push('string', val, startLine, startCol, utf8Length(src, i, j));
       col += utf8Length(src, i, j);
       i = j;
       continue;

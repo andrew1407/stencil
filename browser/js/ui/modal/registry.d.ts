@@ -14,6 +14,8 @@ export interface ModalShellApi {
   /** The id of the overlay the shell is wired over (null when it has none). */
   readonly overlayId: string | null;
   readonly stacked: boolean;
+  /** Opens beside whatever is up (the console). */
+  readonly aside?: boolean;
   takesEscape(): boolean;
   /** True while it is open in the compact popover shape. */
   isPopover(): boolean;
@@ -60,3 +62,8 @@ export declare function collapseToOneWindow(doc?: Document): void;
 export declare function wireCollapseOnce(): void;
 /** True while any window is up over the editor (its canvas and toolbar then lie under it). */
 export declare const anyWindowOpen: () => boolean;
+/** True while a window stands as a toolbar icon's popover. */
+export declare const anyPopoverOpen: () => boolean;
+/** True when the editor's keys must stand down: `target` is inside an open window, a full window is up
+ * (single-window mode; not a popover nor the aside console), or the confirm ask is open. */
+export declare const editorCovered: (target?: unknown, doc?: Document) => boolean;

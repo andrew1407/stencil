@@ -16,13 +16,13 @@ namespace stencil::gui {
         {QStringLiteral("project"), support::CopyScope::PROJECT}};
     static const QHash<QString, CopyOpen> OPENS = {
         {QStringLiteral("here"), CopyOpen::HERE}, {QStringLiteral("newtab"), CopyOpen::NEW_WINDOW}};
-    if (!w.canvas->hasImage()) return done(true, QStringLiteral("there is no image to copy"));
+    if (!hooks.canvas()->hasImage()) return done(true, QStringLiteral("there is no image to copy"));
     CopyRequest req;
     req.what = SCOPES.value(a.what, support::CopyScope::LAYOUT);
     req.open = OPENS.value(a.open, CopyOpen::NONE);
     req.incognito = a.incognito;
     req.local = a.local;
-    w.projectHost.copy.run(req, [done](bool ok, QString, QString note) {
+    hooks.projectHost->copy.run(req, [done](bool ok, QString, QString note) {
       if (ok) return done(true, note);
       done(true, note.isEmpty() ? QStringLiteral("could not make the copy")
                                 : QStringLiteral("could not make the copy — %1").arg(note));

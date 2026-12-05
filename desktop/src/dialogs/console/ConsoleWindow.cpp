@@ -27,7 +27,7 @@ namespace stencil::gui {
     constexpr int OPEN_H = 420;
   }  // namespace
 
-  ConsoleWindow::ConsoleWindow(QWidget* parent, Hooks hooks) : QDialog(parent), hooks(std::move(hooks)), webcore(support::isWebcore()) {
+  ConsoleWindow::ConsoleWindow(QWidget* parent, Hooks hooks) : QDialog(parent), hooks(std::move(hooks)), webcore(support::skinLook().consoleLook().framed) {
     setObjectName(QStringLiteral("stencilConsoleDialog"));
     // A tool window: above its editor, never application-modal, no backdrop of its own.
     setWindowFlags(Qt::Tool | Qt::FramelessWindowHint);

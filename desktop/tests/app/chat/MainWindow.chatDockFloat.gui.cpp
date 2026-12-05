@@ -15,7 +15,7 @@ class MainWindowGuiTest : public QObject {
     emit static_cast<stencil::gui::ChatDock*>(win.chatDock)->floatToggleRequested();
     QElapsedTimer clock;
     clock.start();
-    while (clock.elapsed() < 1500 && (win.parts.dockChrome.chatAnim || !win.chatDock->isFloating())) {
+    while (clock.elapsed() < 1500 && (win.parts.chatDockHost.chatAnim || !win.chatDock->isFloating())) {
       QTest::qWait(4);
       if (shell() != seen.last()) seen << shell();
     }
@@ -42,16 +42,16 @@ class MainWindowGuiTest : public QObject {
     const QVector<QPair<Qt::DockWidgetArea, const char*>> areas{
         {Qt::BottomDockWidgetArea, "bottom"}, {Qt::TopDockWidgetArea, "top"},
         {Qt::LeftDockWidgetArea, "left"}, {Qt::RightDockWidgetArea, "right"}};
-    win.parts.dockChrome.chatPlaced = true;   // each side below stands in for the user's own pick: no opening fit
+    win.parts.chatDockHost.chatPlaced = true;   // each side below stands in for the user's own pick: no opening fit
     for (const auto& [m, modeName] : modes) {
       stencil::support::setMotionMode(m);
       for (const auto& [area, areaName] : areas) {
         win.addDockWidget(area, win.chatDock, Qt::Vertical);
         win.chatDock->setFloating(false);
         win.acts.chat->setChecked(true);
-        win.parts.dockChrome.setChatShown(true, false);
+        win.parts.chatDockHost.setChatShown(true, false);
         QTRY_VERIFY(win.chatDock->isVisible() && !win.chatDock->isFloating());
-        awaitAnim(win.parts.dockChrome.chatAnim);
+        awaitAnim(win.parts.chatDockHost.chatAnim);
         awaitFlights(&win);
         settleLayout(&win, 40);
         const QVector<int> seen = floatFrames(win, area);
@@ -109,9 +109,9 @@ class MainWindowGuiTest : public QObject {
     win.acts.chat->setChecked(true);
     QTRY_VERIFY(win.chatDock->isVisible() && !win.chatDock->isFloating());
     emit static_cast<stencil::gui::ChatDock*>(win.chatDock)->floatToggleRequested();
-    QVERIFY2(win.chatDock->isFloating() && !win.parts.dockChrome.chatAnim, "no motion floats it in the same turn");
+    QVERIFY2(win.chatDock->isFloating() && !win.parts.chatDockHost.chatAnim, "no motion floats it in the same turn");
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.chatDockFloat.gui.moc"

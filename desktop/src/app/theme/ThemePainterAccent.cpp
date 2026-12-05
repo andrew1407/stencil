@@ -61,12 +61,12 @@ namespace stencil::gui {
   // Move the ✓ in an OPEN popover to the accent settings now hold (browser toolbar.js onAccentMoved twin). Touches only the row icons.
   void ThemePainter::remarkAccentPopover() {
     // The popover being exec'd may sit under the overlay layer, so it is not looked up by parent.
-    QDialog* pop = w.pop.active.data();
+    QDialog* pop = hooks.popover->openDialog();
     if (!pop || pop->objectName() != QLatin1String("accentPopover")) return;
     for (QPushButton* r : pop->findChildren<QPushButton*>()) {
       const QString rowKey = r->property("accentKey").toString();
       if (rowKey.isEmpty()) continue;
-      const bool now = rowKey == w.settings.accentColor;   // a custom #… accent marks nothing
+      const bool now = rowKey == hooks.settings->accentColor;   // a custom #… accent marks nothing
       if (r->property("currentAccent").toBool() == now) continue;
       r->setIcon(accentSwatchIcon(QColor(accentPrimary(rowKey)), now));
       r->setProperty("currentAccent", now);
@@ -77,10 +77,10 @@ namespace stencil::gui {
   }
 
   void ThemePainter::previewAccent(const QString& key) {
-    if (!accentPreviewActive) { accentPreviewSaved = w.settings.accentColor; accentPreviewActive = true; }
-    if (key == w.settings.accentColor) return;
-    w.settings.accentColor = key;
-    w.applyTheme();   // floods the palette out of the logo, exactly as a real change does
+    if (!accentPreviewActive) { accentPreviewSaved = hooks.settings->accentColor; accentPreviewActive = true; }
+    if (key == hooks.settings->accentColor) return;
+    hooks.settings->accentColor = key;
+    hooks.applyTheme(false);   // floods the palette out of the logo, exactly as a real change does
   }
 
   void ThemePainter::cycleAccentPreset() {
@@ -88,24 +88,24 @@ namespace stencil::gui {
     if (presets.empty()) return;
     int idx = -1;
     for (size_t i = 0; i < presets.size(); ++i)
-      if (presets[i].key == w.settings.accentColor) { idx = static_cast<int>(i); break; }
+      if (presets[i].key == hooks.settings->accentColor) { idx = static_cast<int>(i); break; }
     // A custom colour resets to the default, the skin's under one (browser ui/logo/accent.js).
     commitAccent(idx < 0 ? support::skinDefaults().accent : presets[(idx + 1) % presets.size()].key);
   }
 
   void ThemePainter::commitAccent(const QString& key) {
     accentPreviewActive = false;   // a pick commits; no close or leave may revert it
-    auto next = w.settings;
+    auto next = *hooks.settings;
     next.accentColor = key;
-    w.applySettings(next, true);   // the click-cycle's apply + persist path; re-marks the ✓ via applyTheme
+    hooks.applySettings(next, true);   // the click-cycle's apply + persist path; re-marks the ✓ via applyTheme
   }
 
   void ThemePainter::endAccentPreview() {
     if (!accentPreviewActive) return;
     accentPreviewActive = false;
-    if (w.settings.accentColor == accentPreviewSaved) return;
-    w.settings.accentColor = accentPreviewSaved;
-    w.applyTheme();   // …and floods back to the committed accent on leave
+    if (hooks.settings->accentColor == accentPreviewSaved) return;
+    hooks.settings->accentColor = accentPreviewSaved;
+    hooks.applyTheme(false);   // …and floods back to the committed accent on leave
   }
 
   namespace {
@@ -158,7 +158,7 @@ namespace stencil::gui {
     col->setSpacing(1);
     // Rows are built once and RE-MARKED in place whenever the accent moves: picking must not rebuild or move the popover.
     for (const AccentPreset& a : accentPresets()) {
-      const bool current = a.key == w.settings.accentColor;   // a custom #… accent marks nothing
+      const bool current = a.key == hooks.settings->accentColor;   // a custom #… accent marks nothing
       auto* row = new QPushButton(&dlg);
       row->setObjectName(QStringLiteral("accentRow-") + a.key);
       row->setFlat(true);
@@ -175,12 +175,12 @@ namespace stencil::gui {
       QObject::connect(row, &QPushButton::clicked, &dlg, [this, key = a.key] {
         commitAccent(key);
         // A pick CLOSES the popover (hovering already previews live). Browser twin: the logo menu.
-        w.dismissPopover();
+        hooks.popover->dismiss();
       });
       col->addWidget(row);
     }
     relightAccentRows(&dlg, nullptr);
-    w.execMaybePopover(dlg);
+    hooks.execMaybePopover(dlg, nullptr);
     endAccentPreview();   // closed while a row was still hovered → back to the committed accent
   }
 

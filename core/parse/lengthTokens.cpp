@@ -4,13 +4,10 @@
 #include "text.hpp"
 
 #include <array>
-#include <cctype>
 
 namespace stencil::core {
 
   namespace {
-    constexpr double CM_PER_INCH = 2.54;  // mirrors CM_PER_INCH in browser/js/utils.js
-
     // value * mul / div, not one scale factor: mm is a DIVISION by 10, and x * 0.1 is not
     // the same double as x / 10 for every x.
     struct UnitSpec {

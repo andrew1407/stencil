@@ -5,18 +5,18 @@ import assert from 'node:assert';
 import { themeSwap, originOf, originOfId } from '../../js/ui/motion.js';
 import { withDoc, rootStub } from '../helpers/motionRig.js';
 
-// The fullscreen layer leaves cloned duplicate ids behind and getElementById returns
-// document order, so the swap origin must resolve to the element actually on screen.
-test('originOfId skips a hidden duplicate and takes the on-screen one', () => {
+// In fullscreen the live toolbar stands in the strip: the one control by that id is the origin while it shows.
+test('originOfId takes the control by its id while it is on screen, and none while it is hidden', () => {
   const mk = (w, h, left, top) => ({
     getBoundingClientRect: () => ({ width: w, height: h, left, top }),
   });
   const prior = globalThis.document;
-  globalThis.document = {
-    querySelectorAll: () => [mk(0, 0, 0, 0), mk(38, 38, 356, 304)],
-  };
+  let el = mk(38, 38, 356, 304);
+  globalThis.document = { querySelector: (sel) => (sel === '#theme-toggle' ? el : null) };
   try {
     assert.deepEqual(originOfId('theme-toggle'), { x: 375, y: 323 });
+    el = mk(0, 0, 0, 0);
+    assert.equal(originOfId('theme-toggle'), null);
   } finally { globalThis.document = prior; }
 });
 

@@ -25,14 +25,13 @@ const docEl = {
   },
 };
 const store = installMemoryStorage()._map;
-// The favicon path touches document, so the stub must run without throwing; and the fullscreen layer's
-// never-removed toolbar clone means getElementById can hand back the parked copy — the icon reaches both.
-const themeButtons = [{ innerHTML: '' }, { innerHTML: '' }];
+// The favicon path touches document, so the stub must run without throwing.
+const themeButton = { innerHTML: '' };
 globalThis.document = {
   documentElement: docEl,
-  getElementById: (id) => (id === 'theme-toggle' ? themeButtons[0] : null),
-  querySelectorAll: (sel) => (sel === '[id="theme-toggle"]' ? themeButtons : []),
-  querySelector: () => null,
+  getElementById: (id) => (id === 'theme-toggle' ? themeButton : null),
+  querySelectorAll: () => [],
+  querySelector: (sel) => (sel === '#theme-toggle' ? themeButton : null),
   createElement: () => ({}),
   head: { appendChild() {} },
 };
@@ -65,14 +64,13 @@ test('setTheme: anything but "dark" resolves to light', () => {
   assert.equal(docEl.getAttribute('data-theme'), 'light');
 });
 
-test('the toggle icon reaches every copy of the button, not getElementById\'s first hit', () => {
+test('the toggle icon shows the way back: the sun in dark, the moon in light', () => {
   reset();
-  themeButtons.forEach((b) => { b.innerHTML = ''; });
+  themeButton.innerHTML = '';
   new AccentController(makeApp()).setTheme('dark');
-  // Dark shows the way BACK to light, so the icon is the sun.
-  for (const btn of themeButtons) assert.match(btn.innerHTML, /ic-sun/, 'a stale clone took the icon');
+  assert.match(themeButton.innerHTML, /ic-sun/);
   new AccentController(makeApp()).setTheme('light');
-  for (const btn of themeButtons) assert.match(btn.innerHTML, /ic-moon/);
+  assert.match(themeButton.innerHTML, /ic-moon/);
 });
 
 test('setAccent: applies a valid preset, persists it, and broadcasts to peers', () => {
@@ -184,35 +182,37 @@ test('applyAccent / setCustomAccent toggle the data-accent-light flag both ways'
   assert.equal(docEl.hasAttribute('data-accent-light'), false);
 });
 
-test('dragCustomAccent: a picker drag paints only its latest colour, once per beat, quietly; the release commits', async () => {
+test('dragCustomAccent: a picker drag paints only its latest colour, once per beat, quietly; the release commits', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   styleProps.clear();
   const app = makeApp();
   const ctrl = new AccentController(app);
   for (const hex of ['#101010', '#202020', '#303030']) assert.equal(ctrl.dragCustomAccent(hex), hex);
   assert.equal(styleProps.get('--accent'), undefined, 'nothing painted per pointer move');
-  await new Promise((r) => setTimeout(r, 90));
+  t.mock.timers.tick(90);
   assert.equal(styleProps.get('--accent'), '#303030', 'the latest colour, once');
   assert.equal(ctrl.dragCustomAccent('nope'), null);
   ctrl.dragCustomAccent('#404040');
   assert.equal(ctrl.setCustomAccent('#404040'), '#404040', 'the release commits at once');
-  await new Promise((r) => setTimeout(r, 90));
+  t.mock.timers.tick(90);
   assert.equal(styleProps.get('--accent'), '#404040', 'and no stale drag paint lands after it');
 });
 
-test('a drag the picker closed on without a change gives the page back the accent the app holds', async () => {
+test('a drag the picker closed on without a change gives the page back the accent the app holds', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   styleProps.clear();
   attrs.set('data-accent', 'blue');
   const app = makeApp();
   const ctrl = new AccentController(app);
   ctrl.dragCustomAccent('#505050');
-  await new Promise((r) => setTimeout(r, 90));
+  t.mock.timers.tick(90);
   assert.equal(styleProps.get('--accent'), '#505050', 'the drag painted');
   ctrl.endCustomAccentDrag();
   assert.equal(styleProps.get('--accent'), undefined, 'the preset the app holds shows again');
   app.customAccent = '#00aa00';
   ctrl.dragCustomAccent('#606060');
   ctrl.endCustomAccentDrag();
-  await new Promise((r) => setTimeout(r, 90));
+  t.mock.timers.tick(90);
   assert.equal(styleProps.get('--accent'), '#00aa00', 'a custom accent is repainted, and no pending drag lands after it');
   ctrl.setCustomAccent('#101010');
   ctrl.endCustomAccentDrag();

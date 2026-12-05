@@ -24,7 +24,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(chat && dock);
     chat->setChecked(true);
     QTRY_VERIFY(dock->isVisible() && !dock->isFloating());
-    awaitAnim(win.parts.dockChrome.chatAnim);
+    awaitAnim(win.parts.chatDockHost.chatAnim);
     const int settled = dock->width();
     QVERIFY2(settled > 80, "the dock never reached its full width");
     // Ask for the opposite side and watch the extent actually move mid-flight.
@@ -41,13 +41,13 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(sawCollapse, "the dock jumped to the new side without sliding out");
     QTRY_COMPARE(win.dockWidgetArea(dock), Qt::RightDockWidgetArea);
     QTRY_VERIFY2(dock->width() > settled / 2, "it never grew back at the new edge");
-    awaitAnim(win.parts.dockChrome.chatAnim);
+    awaitAnim(win.parts.chatDockHost.chatAnim);
 
     // …and coming back from FLOAT slides in at the side you picked, rather than
     // appearing at full width (the floating branch used to skip the animation).
     dock->setFloating(true);
     QTRY_VERIFY(dock->isFloating());
-    awaitAnim(win.parts.dockChrome.chatAnim);
+    awaitAnim(win.parts.chatDockHost.chatAnim);
     emit static_cast<stencil::gui::ChatDock*>(dock)->dockRequested(Qt::LeftDockWidgetArea);
     bool sawNarrow = false;
     for (int i = 0; i < 20 && !sawNarrow; ++i) {
@@ -76,16 +76,16 @@ class MainWindowGuiTest : public QObject {
 
     win.acts.chat->setChecked(true);
     QTRY_VERIFY(win.chatDock->isVisible() && !win.chatDock->isFloating());
-    awaitAnim(win.parts.dockChrome.chatAnim);
+    awaitAnim(win.parts.chatDockHost.chatAnim);
     const int panelBefore = win.selPanel->width();
     QVERIFY2(panelBefore > 120, "the points panel never reached its natural width");
 
     emit static_cast<stencil::gui::ChatDock*>(win.chatDock)->dockRequested(Qt::RightDockWidgetArea);
     int maxSeen = 0, minSeen = win.width();
-    QVERIFY2(win.parts.dockChrome.chatAnim, "the placement change did not animate");
+    QVERIFY2(win.parts.chatDockHost.chatAnim, "the placement change did not animate");
     QElapsedTimer flightClock;
     flightClock.start();
-    while (win.parts.dockChrome.chatAnim && flightClock.elapsed() < 1500) {   // the flight's own length
+    while (win.parts.chatDockHost.chatAnim && flightClock.elapsed() < 1500) {   // the flight's own length
       QTest::qWait(15);
       if (win.selPanel->isHidden()) continue;
       const int w = win.selPanel->width();
@@ -93,7 +93,7 @@ class MainWindowGuiTest : public QObject {
       minSeen = std::min(minSeen, w);
     }
     QTRY_COMPARE(win.dockWidgetArea(win.chatDock), Qt::RightDockWidgetArea);
-    awaitAnim(win.parts.dockChrome.chatAnim);
+    awaitAnim(win.parts.chatDockHost.chatAnim);
     const QRect chat(win.chatDock->mapTo(&win, QPoint(0, 0)), win.chatDock->size());
     const QRect panel(win.selPanel->mapTo(&win, QPoint(0, 0)), win.selPanel->size());
     const QRect shell(win.editor->mapTo(&win, QPoint(0, 0)), win.editor->size());
@@ -115,14 +115,14 @@ class MainWindowGuiTest : public QObject {
     // Close the chat: the panel keeps its width...
     win.acts.chat->setChecked(false);
     QTRY_VERIFY(!win.chatDock->isVisible());
-    awaitAnim(win.parts.dockChrome.chatAnim);
+    awaitAnim(win.parts.chatDockHost.chatAnim);
     QVERIFY2(win.selPanel->width() >= panelBefore - 8,
              qPrintable(QString("panel stayed narrow after chat closed: %1 (was %2)")
                             .arg(win.selPanel->width()).arg(panelBefore)));
     // ...and reopening the chat leaves it alone too.
     win.acts.chat->setChecked(true);
     QTRY_VERIFY(win.chatDock->isVisible());
-    awaitAnim(win.parts.dockChrome.chatAnim);
+    awaitAnim(win.parts.chatDockHost.chatAnim);
     QVERIFY2(win.selPanel->width() <= panelBefore + 8,
              qPrintable(QString("panel reopened very wide: %1 (was %2)")
                             .arg(win.selPanel->width()).arg(panelBefore)));
@@ -140,7 +140,7 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY(win.chatDock->isVisible() && !win.chatDock->isFloating());
     emit static_cast<stencil::gui::ChatDock*>(win.chatDock)->dockRequested(Qt::TopDockWidgetArea);
     QTRY_COMPARE(win.dockWidgetArea(win.chatDock), Qt::TopDockWidgetArea);
-    awaitAnim(win.parts.dockChrome.chatAnim);
+    awaitAnim(win.parts.chatDockHost.chatAnim);
     const QRect chat(win.chatDock->mapTo(&win, QPoint(0, 0)), win.chatDock->size());
     QCOMPARE(chat.left(), 0);
     QCOMPARE(chat.width(), win.width());
@@ -172,7 +172,7 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY(win.chatDock->isVisible() && !win.chatDock->isFloating());
     emit static_cast<stencil::gui::ChatDock*>(win.chatDock)->dockRequested(Qt::RightDockWidgetArea);
     QTRY_COMPARE(win.dockWidgetArea(win.chatDock), Qt::RightDockWidgetArea);
-    awaitAnim(win.parts.dockChrome.chatAnim);
+    awaitAnim(win.parts.chatDockHost.chatAnim);
     win.acts.panel->setChecked(true);
     QTRY_VERIFY(!win.selPanel->isHidden());
     QTRY_COMPARE_WITH_TIMEOUT(win.selPanel->height(), win.editor->centralWidget()->height(), 1000);
@@ -200,5 +200,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.chatDockPlace.gui.moc"

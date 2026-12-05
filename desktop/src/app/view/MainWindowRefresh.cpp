@@ -24,6 +24,15 @@
 namespace stencil::gui {
 
   namespace {
+    // A binding's sequence, parsed again only when the binding moved: refreshActions runs on every canvas change.
+    QKeySequence parsedOnce(const QString& spec) {
+      static std::pair<QString, QKeySequence> last;
+      if (spec != last.first || last.second.isEmpty()) last = {spec, QKeySequence(platformizeSeq(qtKeySeq(spec)))};
+      return last.second;
+    }
+  }  // namespace
+
+  namespace {
     // The bin: hidden while linked to a real server; through a pairing a host removes its own, a guest sees it
     // greyed, saying the host removes it (browser control/state.js imageGates).
     void gateClearProject(QAction* bin, const QString& link, const PairController* pairing, bool hasImage) {
@@ -61,7 +70,7 @@ namespace stencil::gui {
     acts.startDraw->setEnabled(canvas->hasImage() && !drawing && !ro);
     acts.stopDraw->setEnabled(drawing && !ro);
     // One key toggles drawing; it rides only the live action, as two enabled owners would fire neither.
-    const QKeySequence drawKey(platformizeSeq(qtKeySeq(keys.value("startDraw", keys.defaults.value("startDraw")))));
+    const QKeySequence drawKey = parsedOnce(keys.value("startDraw", keys.defaults.value("startDraw")));
     acts.startDraw->setShortcut(drawing ? QKeySequence() : drawKey);
     acts.stopDraw->setShortcut(drawing ? drawKey : QKeySequence());
     // One Draw button for both: handing it the other action carries icon, tooltip, state and
@@ -145,8 +154,8 @@ namespace stencil::gui {
       revealControls(w, show, /*dust=*/show);   // arrivals ride the sand; leaving is instant
     };
     if (tools.openImageBtn) swapShown(tools.openImageBtn, !hasImg);
-    for (QToolButton* b : findChildren<QToolButton*>())
-      if (b->property(NEEDS_IMAGE_PROPERTY).toBool()) swapShown(b, parts.toolbarBuilder.sectionButtonVisible(b->defaultAction(), b));
+    for (const QPointer<QToolButton>& b : parts.toolbarBuilder.needsImageButtons())
+      if (b) swapShown(b, parts.toolbarBuilder.sectionButtonVisible(b->defaultAction(), b));
     if (tools.compareCombo) tools.compareCombo->setEnabled(hasImg);
     if (acts.cycleCompare) acts.cycleCompare->setEnabled(hasImg);
     if (ctxMenu.compareGroup) ctxMenu.compareGroup->setEnabled(hasImg);

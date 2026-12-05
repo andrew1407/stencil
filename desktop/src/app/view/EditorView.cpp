@@ -21,20 +21,20 @@ namespace stencil::gui {
 
   // The press step every surface takes (core/state/zoomPan.hpp; browser holdZoom.js, hotkeyActions.js).
   void EditorView::zoomIn() {
-    const double s = w.canvas->getScale();
-    w.setZoom(s + core::zoomStepAt(s, core::ZOOM_PRESS_STEP));
+    const double s = hooks.canvas()->getScale();
+    hooks.setZoom(s + core::zoomStepAt(s, core::ZOOM_PRESS_STEP), true, true);
   }
 
   void EditorView::zoomOut() {
-    const double s = w.canvas->getScale();
-    w.setZoom(s - core::zoomStepAt(s, core::ZOOM_PRESS_STEP));
+    const double s = hooks.canvas()->getScale();
+    hooks.setZoom(s - core::zoomStepAt(s, core::ZOOM_PRESS_STEP), true, true);
   }
 
   // Invisible until an actual pan/zoom, never from hovering.
   void EditorView::revealCanvasScrollbars(bool show) {
     // A zoom resizes canvas without resizing scroll, so relayout() directly; static_cast because
     // the subclass has no Q_OBJECT (OverlayScrollArea.hpp).
-    if (w.scroll) static_cast<OverlayScrollArea*>(w.scroll)->relayout();
+    if (hooks.scroll()) static_cast<OverlayScrollArea*>(hooks.scroll())->relayout();
     if (!show) return;
     // A pan tick fires this twice per frame (both scrollbars); skip until the timer has burnt some
     // fuse.
@@ -51,7 +51,7 @@ namespace stencil::gui {
   }
 
   QScrollBar* EditorView::canvasScrollBar(Qt::Orientation o) const {
-    return static_cast<OverlayScrollArea*>(w.scroll)->overlayBar(o);
+    return static_cast<OverlayScrollArea*>(hooks.scroll())->overlayBar(o);
   }
 
   // Unless the pointer sits on a bar; eventFilter's Leave branch calls this once it lifts.
@@ -64,23 +64,23 @@ namespace stencil::gui {
   void EditorView::setToolbarsVisible(bool on) {
     releaseBarsVeil(w.findChildren<QToolBar*>());
     for (QToolBar* tb : w.findChildren<QToolBar*>()) { tb->setMaximumHeight(QWIDGETSIZE_MAX); tb->setVisible(on); }
-    w.positionOverlayArrows();
+    hooks.positionOverlayArrows();
   }
 
   void EditorView::setToolbarsShown(bool show, bool animate) {
-    w.toolbarsShown = show;
+    *hooks.toolbarsShown = show;
     refreshStatusHintVisibility();
     // The header row always stays, as the browser's header keeps the pill/title.
     QList<QToolBar*> bars;
     for (QToolBar* b : w.findChildren<QToolBar*>())
-      if (b != w.tools.headerToolbar) bars.append(b);
+      if (b != hooks.tools->headerToolbar) bars.append(b);
     if (bars.isEmpty()) return;
-    w.spinControlsPill(animate);   // the pill's chevron turns with the rows
+    hooks.spinControlsPill(animate);   // the pill's chevron turns with the rows
     if (!animate) {
       if (barsAnim) { barsAnim->stop(); barsAnim->deleteLater(); barsAnim = nullptr; }
       releaseBarsVeil(bars);   // a flight still in the air must not leave the rows invisible
       for (QToolBar* b : bars) { b->setMinimumHeight(0); b->setMaximumHeight(QWIDGETSIZE_MAX); b->setVisible(show); }
-      w.positionOverlayArrows();
+      hooks.positionOverlayArrows();
       return;
     }
     animateBarsHeight(bars, show);
@@ -100,10 +100,10 @@ namespace stencil::gui {
     if (show) {
       release();
       for (QToolBar* b : bars) b->show();
-      if (QLayout* l = w.editor->layout()) l->activate();
+      if (QLayout* l = hooks.editor()->layout()) l->activate();
       for (QToolBar* b : bars)
         if (WrapRow* row = wrapRowIn(b)) row->remeasure();
-      if (QLayout* l = w.editor->layout()) l->activate();
+      if (QLayout* l = hooks.editor()->layout()) l->activate();
     }
     int full = 0;
     for (QToolBar* b : bars) full = std::max(full, b->sizeHint().height());
@@ -115,16 +115,16 @@ namespace stencil::gui {
     const PanelFoldClocks& fold = panelFoldClocks();
     if (show) {
       for (QToolBar* b : bars) { b->setFixedHeight(full); b->show(); }
-      if (QLayout* l = w.editor->layout()) l->activate();
+      if (QLayout* l = hooks.editor()->layout()) l->activate();
     }
     // Sliding: the rows' picture pours from the pill while their height slides, on one clock.
     const int pourMs = show ? fold.pourInMs : fold.pourOutMs;
-    const bool poured = w.parts.dockChrome.pourBars(bars, show, pourMs);
+    const bool poured = hooks.dockChrome->pourBars(bars, show, pourMs);
     const int slideMs = poured ? pourMs : show ? fold.slideInMs : fold.slideOutMs;
     if (!poured) dustFx = barsSurfaceFlight(bars, /*gather=*/show, show ? fold.dustInMs : fold.dustOutMs);
     // Fullscreen (MainWindow::setPanelShown): open at once under their cover; dusted, gone at once, the motes being them.
-    if (w.fs.active && (poured || dustFx)) from = to = show ? full : poured ? from : 0;
-    if (w.fs.active && dustFx && !show) { for (QToolBar* b : bars) b->setFixedHeight(0); dustFx->raise(); }   // 0 to 0 applies nothing
+    if (hooks.fullscreen->state.active && (poured || dustFx)) from = to = show ? full : poured ? from : 0;
+    if (hooks.fullscreen->state.active && dustFx && !show) { for (QToolBar* b : bars) b->setFixedHeight(0); dustFx->raise(); }   // 0 to 0 applies nothing
     else if (show) for (QToolBar* b : bars) b->setFixedHeight(0);
     const support::genie::SpaceClock space = support::genie::spaceClock(show || !poured, slideMs);
     barsAnim = startExtentSlide(
@@ -132,22 +132,22 @@ namespace stencil::gui {
         pinAndRaiseDust(
             [bars, this](int v) {
               for (QToolBar* b : bars) b->setFixedHeight(v);  // pin min==max on every row
-              w.positionOverlayArrows();
+              hooks.positionOverlayArrows();
             },
             dustFx),
         [this, bars, show, release] {
           release();
           if (!show) for (QToolBar* b : bars) b->hide();
-          w.parts.dockChrome.releaseBarsVeils();
+          hooks.dockChrome->releaseBarsVeils();
           barsAnim = nullptr;
-          w.positionOverlayArrows();
+          hooks.positionOverlayArrows();
         },
         poured ? support::genie::flightEase(show) : QEasingCurve(QEasingCurve::OutCubic), space.delayMs);
   }
 
   void EditorView::scrollTo(int x, int y) {
-    auto* hb = w.scroll->horizontalScrollBar();
-    auto* vb = w.scroll->verticalScrollBar();
+    auto* hb = hooks.scroll()->horizontalScrollBar();
+    auto* vb = hooks.scroll()->verticalScrollBar();
     hb->setValue(std::clamp(x, hb->minimum(), hb->maximum()));
     vb->setValue(std::clamp(y, vb->minimum(), vb->maximum()));
   }
@@ -163,7 +163,7 @@ namespace stencil::gui {
     QRect picture;
     for (QToolBar* b : bars) {
       if (!b->isVisible() || b->width() < 8 || b->height() < 8) continue;
-      picture |= QRect(b->mapTo(w.editor, QPoint(0, 0)), b->size());
+      picture |= QRect(b->mapTo(hooks.editor(), QPoint(0, 0)), b->size());
     }
     if (picture.width() < 8 || picture.height() < 8) return nullptr;
     const qreal dpr = w.devicePixelRatioF();
@@ -172,11 +172,11 @@ namespace stencil::gui {
     snap.fill(Qt::transparent);
     for (QToolBar* b : bars) {
       if (!b->isVisible() || b->width() < 8 || b->height() < 8) continue;
-      b->render(&snap, b->mapTo(w.editor, QPoint(0, 0)) - picture.topLeft(), QRegion(),
+      b->render(&snap, b->mapTo(hooks.editor(), QPoint(0, 0)) - picture.topLeft(), QRegion(),
                 QWidget::DrawWindowBackground | QWidget::DrawChildren);
     }
     QPointer<gui::DisintegrateOverlay> fx = gui::DisintegrateOverlay::overSurface(
-        snap, picture, w.editor, dockAwayPoint(picture, Qt::TopDockWidgetArea, w.parts.dockChrome.chatStandsAt(Qt::TopDockWidgetArea) ? 0.0 : 1.2), gather, ms,
+        snap, picture, hooks.editor(), dockAwayPoint(picture, Qt::TopDockWidgetArea, hooks.chatDockHost->chatStandsAt(Qt::TopDockWidgetArea) ? 0.0 : 1.2), gather, ms,
         w.palette().color(QPalette::WindowText));
     if (!fx) return fx;
     // Held for the whole flight and handed over at its end, as the chat's is: a row revealed
@@ -205,24 +205,24 @@ namespace stencil::gui {
   // The "?" is the COLLAPSED state's readout: shown only with the rows hidden AND an image open or incognito on;
   // the size line goes with the tool rows, the "?" takes over. Two readouts, one at a time.
   void EditorView::refreshStatusHintVisibility() {
-    if (w.tools.imageSizeInfo) w.tools.imageSizeInfo->setVisible(w.toolbarsShown);
+    if (hooks.tools->imageSizeInfo) hooks.tools->imageSizeInfo->setVisible(*hooks.toolbarsShown);
     // The badge rides that line, and comes and goes in the selected motion (dust, a slid slot, or at once).
-    if (w.tools.incognitoTag) {
-      w.reserveImageInfoHeight();
-      revealControls(w.tools.incognitoTag, w.toolbarsShown && w.projectHost.incognito);
+    if (hooks.tools->incognitoTag) {
+      hooks.reserveImageInfoHeight();
+      revealControls(hooks.tools->incognitoTag, *hooks.toolbarsShown && hooks.projectHost->incognito);
     }
-    if (!w.tools.statusHintAction) return;
-    const bool live = (w.canvas && w.canvas->hasImage()) || w.projectHost.incognito;
-    w.parts.toolbarBuilder.slideStatusHint(live && !w.toolbarsShown);   // its slot slides, the name gliding aside
+    if (!hooks.tools->statusHintAction) return;
+    const bool live = (hooks.canvas() && hooks.canvas()->hasImage()) || hooks.projectHost->incognito;
+    hooks.toolbarBuilder->slideStatusHint(live && !*hooks.toolbarsShown);   // its slot slides, the name gliding aside
   }
 
   // Drawing with lines or points hidden puts down something that does not show: both come back,
   // through their own toggles (browser core/draw/mode.js startDrawingMode).
   void EditorView::showLinesForDrawing() {
-    if (w.acts.showLines->isChecked() && w.acts.showPoints->isChecked()) return;
-    w.acts.showLines->setChecked(true);
-    w.acts.showPoints->setChecked(true);
-    if (w.notify) w.notify->info(QStringLiteral("Lines and points shown again to draw"));
+    if (hooks.acts->showLines->isChecked() && hooks.acts->showPoints->isChecked()) return;
+    hooks.acts->showLines->setChecked(true);
+    hooks.acts->showPoints->setChecked(true);
+    if (hooks.notify()) hooks.notify()->info(QStringLiteral("Lines and points shown again to draw"));
   }
 
 }  // namespace stencil::gui

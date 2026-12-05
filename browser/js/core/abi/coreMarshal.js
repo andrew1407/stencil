@@ -18,18 +18,40 @@ export const heapAllocAll = (core, sizes) => {
   return ptrs;
 };
 
-// Each op, guarded: a heap failure calls `onExhausted` (the core retires its wasm ops) and still throws.
-export const guardHeapOps = (ops, onExhausted) => Object.fromEntries(Object.entries(ops).map(([name, fn]) => [name,
+// A heap that cannot grow, or a module that aborted or trapped (its stack and heap are then suspect).
+export const isCoreFault = (err) => err instanceof CoreHeapError
+  || (typeof WebAssembly !== 'undefined' && err instanceof WebAssembly.RuntimeError);
+
+// Each op, guarded: a core fault calls `onFault` (the core retires its wasm ops) and still throws.
+export const guardHeapOps = (ops, onFault) => Object.fromEntries(Object.entries(ops).map(([name, fn]) => [name,
   (...args) => {
-    try { return fn(...args); } catch (err) { if (err instanceof CoreHeapError) onExhausted(err); throw err; }
+    try { return fn(...args); } catch (err) { if (isCoreFault(err)) onFault(err); throw err; }
   }]));
 
-// The wasm op `getFn()` names, else `jsRef`; a call the heap cannot serve is answered by `jsRef` too.
+// The wasm op `getFn()` names, else `jsRef`; a call the core faults on is answered by `jsRef` too.
 export const withJsFallback = (getFn, jsRef) => (...args) => {
   const fn = getFn();
   if (!fn) return jsRef(...args);
-  try { return fn(...args); } catch (err) { if (!(err instanceof CoreHeapError)) throw err; return jsRef(...args); }
+  try { return fn(...args); } catch (err) { if (!isCoreFault(err)) throw err; return jsRef(...args); }
 };
+
+// NUL-terminated UTF-8 copies of `strs` on the HEAP, never cwrap's ~64KB stack, freed after
+// `fn(...ptrs)`. HEAPU8 is re-read per copy, since ALLOW_MEMORY_GROWTH can detach the old view.
+const utf8 = new TextEncoder();
+const withHeapBytes = (core, bytes, fn) => {
+  const ptrs = heapAllocAll(core, bytes.map((b) => b.length + 1));
+  try {
+    bytes.forEach((b, i) => {
+      core.HEAPU8.set(b, ptrs[i]);
+      core.HEAPU8[ptrs[i] + b.length] = 0;
+    });
+    return fn(...ptrs);
+  } finally {
+    ptrs.forEach((p) => core._free(p));
+  }
+};
+export const withHeapStrings = (core, strs, fn) =>
+  withHeapBytes(core, strs.map((s) => utf8.encode(String(s ?? ''))), fn);
 
 export const createMarshal = (core) => {
   const F64 = 8, I64 = 8, I32 = 4;
@@ -62,19 +84,10 @@ export const createMarshal = (core) => {
     return { ptr, n, view };
   };
 
-  // A NUL-terminated UTF-8 copy on the HEAP (no ~64KB stack limit). HEAPU8 is re-read after
-  // _malloc since ALLOW_MEMORY_GROWTH can detach the old view.
-  const utf8 = new TextEncoder();
+  // One heap string, its byte length passed beside the pointer.
   const withCString = (str, fn) => {
     const bytes = utf8.encode(str ?? '');
-    const ptr = heapAlloc(core, bytes.length + 1);
-    try {
-      core.HEAPU8.set(bytes, ptr);
-      core.HEAPU8[ptr + bytes.length] = 0;
-      return fn(ptr, bytes.length);
-    } finally {
-      core._free(ptr);
-    }
+    return withHeapBytes(core, [bytes], (ptr) => fn(ptr, bytes.length));
   };
 
   // ONE image-sized scratch buffer, grown on demand: a _malloc/_free per filter call churned

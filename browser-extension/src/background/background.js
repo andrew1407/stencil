@@ -2,7 +2,7 @@
 // and CSS background-image via the probe, ctxTarget.js) and routes messages/clicks to
 // the modules beside it.
 import { applyAccentActionIcon, watchAccentActionIcon } from '../lib/control/actionIcon.js';
-import { buildMenus } from './menus.js';
+import { buildMenus, ensureMenus } from './menus.js';
 import { injectProbeIntoOpenTabs, setUpScripts, watchScriptSettings } from './registrars.js';
 import { resolveClickHandler } from './ctxActions.js';
 import { pageApiHandlers } from './handlers/pageApi.js';
@@ -10,12 +10,13 @@ import { dropZoneHandlers } from './handlers/dropZones.js';
 import { ctxProbeHandlers } from './handlers/ctxProbe.js';
 import { editorModeHandlers } from './handlers/editorMode.js';
 import { storeWriteHandlers } from './handlers/storeWrites.js';
+import { lockContentAreas, pageStoreHandlers, watchPageStore } from './handlers/pageStore.js';
 import { lockSessionKeyArea } from '../llm/sessionKey.js';
+import { senderAdmitted } from './senderTrust.js';
 import './tabState.js';   // per-tab probe state + the pins snapshot, kept fresh from storage
 
-// Build immediately on worker startup (covers reloads where onInstalled/onStartup
-// don't fire); idempotent because buildMenus clears the menu first.
-buildMenus();
+// A worker start (onInstalled/onStartup miss some) builds the menu only if it is gone.
+ensureMenus();
 watchScriptSettings();
 
 const bootstrap = () => {
@@ -31,6 +32,8 @@ chrome.runtime.onStartup.addListener(bootstrap);
 // bridge also injects into open tabs.
 setUpScripts({ inject: ['bridge'] });
 lockSessionKeyArea();      // the anthropic session key stays out of every content script's reach
+lockContentAreas();        // …and so do local and sync, which content scripts reach through the worker
+watchPageStore();
 applyAccentActionIcon();   // tint the toolbar icon's outline to the saved accent
 watchAccentActionIcon();   // …and re-tint it whenever the accent changes
 
@@ -38,11 +41,12 @@ watchAccentActionIcon();   // …and re-tint it whenever the accent changes
 // request/response ones are wrapped in `answers()` and return true, which this propagates.
 const messageHandlers = {
   ...pageApiHandlers, ...dropZoneHandlers, ...ctxProbeHandlers, ...editorModeHandlers, ...storeWriteHandlers,
+  ...pageStoreHandlers,
 };
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  const handler = msg && messageHandlers[msg.type];
-  if (handler) return handler(msg, sender, sendResponse);   // the return value gates the port
+  const handler = msg && Object.hasOwn(messageHandlers, msg.type) ? messageHandlers[msg.type] : null;
+  if (handler && senderAdmitted(msg.type, sender)) return handler(msg, sender, sendResponse);   // the return value gates the port
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => resolveClickHandler(info)(info, tab, tab?.id));

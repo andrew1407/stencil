@@ -9,14 +9,14 @@ import (
 	"strings"
 
 	"stencil/server/internal/protocol"
-	"stencil/server/internal/store"
+	"stencil/server/internal/service"
 	"stencil/server/internal/validate"
 )
 
 // listPage reads the keyset paging params; with no ?limit= the page is Deps.ProjectsPageSize (0 = all).
-func (a *API) listPage(req *http.Request) (store.ProjectPage, error) {
+func (a *API) listPage(req *http.Request) (service.ProjectPage, error) {
 	q := req.URL.Query()
-	page := store.ProjectPage{Limit: a.deps.ProjectsPageSize}
+	page := service.ProjectPage{Limit: a.deps.ProjectsPageSize}
 	limit, err := validate.ListLimit(q.Get("limit"))
 	if err != nil {
 		return page, err
@@ -24,7 +24,7 @@ func (a *API) listPage(req *http.Request) (store.ProjectPage, error) {
 	if limit > 0 {
 		page.Limit = limit
 	}
-	after, err := store.ParseProjectCursor(q.Get("after"))
+	after, err := service.ParseProjectCursor(q.Get("after"))
 	if err != nil {
 		return page, errors.New("after is not a cursor from a previous page")
 	}
@@ -42,7 +42,7 @@ func (a *API) handleListProjects(rw http.ResponseWriter, req *http.Request) {
 	}
 	ctx, cancel := a.opCtx(req)
 	defer cancel()
-	projects, err := a.deps.Projects.ListProjects(ctx, page)
+	projects, err := a.projects.List(ctx, page)
 	if err != nil {
 		writeInternalError(rw, msgListProjects)
 		return
@@ -51,7 +51,7 @@ func (a *API) handleListProjects(rw http.ResponseWriter, req *http.Request) {
 	// A full page may have more behind it; a short one is the end of the list.
 	if page.Limit > 0 && len(projects) == page.Limit {
 		last := projects[len(projects)-1]
-		resp.NextCursor = store.ProjectCursor{UpdatedAt: last.UpdatedAt, ID: last.ID}.String()
+		resp.NextCursor = service.ProjectCursor{UpdatedAt: last.UpdatedAt, ID: last.ID}.String()
 	}
 	body, err := json.Marshal(resp)
 	if err != nil {

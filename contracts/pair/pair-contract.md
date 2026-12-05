@@ -187,19 +187,20 @@ The responder answers the server routes below over the host's shared set, with t
 | `POST /auth/token` | 200 `{token, expiresAt: 0}` — a link-scoped token (`token.prefix` + random); a link keeps its newest `token.maxPerLink`, an older one answering 401 |
 | any other route without `authorization: Bearer <that token>` | 401 `unauthorized` |
 | `GET /projects` | 200 `{projects}` — every shared record, `updatedAt` descending, no `nextCursor` |
-| `POST /projects` | 201 the record, version 0 — a new host project, shared; 400 `badRequest` for a field of the wrong type or a record too large (below), and `invalid JSON body` for a body that is not a JSON object or nests past `caps.maxJsonDepth` (§4) |
+| `POST /projects` | 201 the record, version 0 — a new host project, shared, a guest's empty editor's included (a server refuses a project with no picture; a peer keeps one); 400 `badRequest` for a field of the wrong type or a record too large (below), and `invalid JSON body` for a body that is not a JSON object or nests past `caps.maxJsonDepth` (§4) |
 | `GET /projects/{id}` | 200 `{project, layout}` with `etag: "v<version>"`; a matching `if-none-match` is a bodiless 304 |
 | `PUT /projects/{id}` | 200 the record at version + 1; a `version` that is not the current one is 409 `conflict`; 400 `badRequest` as a create |
 | `DELETE /projects/{id}` | 403 `forbidden` — a guest never deletes a host's project |
 | `GET /projects/{id}/files/{kind}` | 200 the bytes with their `content-type`; none stored is 404 |
-| `POST /projects/{id}/files/{kind}` | 201 `{path, w, h, originalHash?}`; the version moves by one. An `ext` (default `png`; a leading `.` and capitals folded) outside `^[0-9a-z]{1,8}$` is 400 `badRequest`, as the server's filestore refuses it. A guest's `original` for a project whose picture is already stored is 403 `forbidden` (§6a), however close together two uploads arrive |
+| `POST /projects/{id}/files/{kind}` | 201 `{path, w, h, originalHash?}`, `path` `projects/<id>/<kind>.<ext>` as the server's filestore names it; the version moves by one. An `ext` (default `png`; a leading `.` and capitals folded) outside `^[0-9a-z]{1,8}$` is 400 `badRequest`, as the server's filestore refuses it. A guest's `original` for a project whose picture is already stored is 403 `forbidden` (§6a), however close together two uploads arrive |
 | `DELETE /projects/{id}/files/{kind}` | 204 for `video`, `chat`, `variant1`–`variant8`, with no version bump and no event, as the server's — a guest's removal of a file the host held is told to the host's user alone; 400 for `original`/`result`; a guest's `video` is 403 `forbidden` (§6a) |
 | `GET /llm/info` | 200 `{enabled: false}` |
 | `POST /llm/chat` | 503 `llmDisabled` — a peer never proxies a server's assistant |
 | `POST /pair/chat` | 202 `{}` — a message to the host's shared chat (§6c); 409 `chatOff` while it is not shared; 400 `badRequest` `invalid JSON body` for a body that is not a JSON object or nests past `caps.maxJsonDepth`, and `badRequest` for a `text` that is not a string, or that, less its leading and trailing ASCII white space (space, tab, CR, LF), is over `caps.maxChatChars`, or empty with no picture, or for `images` that break §6c's picture rules; 429 `rateLimited` while `caps.maxChatPending` messages already wait, or `caps.maxChatPendingPerGuest` of this guest's |
 | `GET /pair/chat/images/{id}` | 200 the picture's bytes with its `type` as `content-type` and `x-content-type-options: nosniff`; 404 `notFound` for an id the host does not hold, or while it does not share |
 | anything else, or an id not in the shared set — one never shared, or unshared — on every project and file route (a `DELETE` of `original`/`result` aside, 400 as above) | 404 `notFound` |
-| a path whose segment does not percent-decode — a `%` not followed by two hex digits (`%+F`, `%-1`, `%G0`, a trailing `%`), or one decoding to `/`, `.` or `..` | 404 `notFound`, before the token is asked for |
+| a path with a `%` not followed by two hex digits (`%+F`, `%-1`, `%G0`, a trailing `%`) | 400 `badRequest`, before the token is asked for, as the server's HTTP stack refuses such a request line |
+| a path whose segment does not percent-decode to UTF-8, or decodes to `/`, `.` or `..` | 404 `notFound`, before the token is asked for |
 
 A guest's write is charged to the guests' caps; the host's own editor's is not. Projects guests
 create and the host still shares number at most `caps.maxGuestProjects` — an unshare gives its
@@ -218,7 +219,7 @@ A file kind outside the server's allow-list is 400 `badRequest`. `original` sets
 A create or a PUT is checked before it changes anything, the host's own included. Each field has the
 type the server decodes — `name`, `source`, `resource`, `color`, `description`, `blankColor` strings,
 `keywords` an array of strings, `hasImage` a boolean, `imageW` and `imageH` integers 0–`caps.maxRecordSide`,
-`expiresAt` a whole number of milliseconds JavaScript holds exactly (at most 2^53−1 either side of zero); a `null` field is an absent one — and the record, as the compact JSON an
+`expiresAt` a whole number of milliseconds JavaScript holds exactly (0 to 2^53−1, as the server takes it); a `null` field is an absent one — and the record, as the compact JSON an
 `event` carries, is at most `caps.maxRecordBytes`, so it always rides one event. Anything else is 400
 `badRequest`: no charge, no event, the version unmoved.
 

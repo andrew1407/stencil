@@ -28,6 +28,9 @@ let channel = null;
 const output = () => (channel ??= vscode.window.createOutputChannel(OUTPUT_NAME));
 const report = (line) => { output().appendLine(line); };
 
+// A string opens as written; a Uri opens decoded and re-encoded, where `#`, `&` and `+` lose their escapes.
+const openVerbatim = (link) => vscode.env.openExternal(link);
+
 const activeDocument = () => vscode.window.activeTextEditor?.document ?? null;
 
 const target = () => {
@@ -90,7 +93,7 @@ const handOff = async (incognito, scriptMode) => {
   if (scriptMode && payload.script !== undefined) payload.scriptMode = scriptMode;
   const launch = buildLaunchUrl(url, payload);
   if (isTooBig(launch)) return vscode.window.showErrorMessage(TOO_BIG);
-  return vscode.env.openExternal(vscode.Uri.parse(launch));
+  return openVerbatim(launch);
 };
 
 // Two buttons, one hand-off: a menu click passes the resource, so neither takes an argument.
@@ -108,7 +111,7 @@ const desktopHandOff = async (mode, incognito = false) => {
   if (payload === TOO_BIG_IMAGE) return vscode.window.showErrorMessage(IMAGE_TOO_BIG);
   const link = desktopLaunch(payload, { mode, incognito });
   if (isTooBigForDesktop(link)) return vscode.window.showErrorMessage(TOO_BIG);
-  return vscode.env.openExternal(vscode.Uri.parse(link));
+  return openVerbatim(link);
 };
 
 const openInDesktop = () => desktopHandOff('open');

@@ -7,6 +7,7 @@ namespace stencil::gui {
 
   bool CanvasWidget::loadImage(const QString& path, const QImage& decoded) {
     if (decoded.isNull()) return false;
+    if (gesture.dragging()) cancelGesture();
     ++pictureGen;
     originalImage = decoded;
     imagePath = path;
@@ -36,6 +37,7 @@ namespace stencil::gui {
 
   void CanvasWidget::rotateImage(bool clockwise) {
     if (originalImage.isNull()) return;
+    if (gesture.dragging()) cancelGesture();
     CanvasScene::rotateImage(clockwise);
     keepLineSelection();
     continueLineIdx = continueInsertIdx = -1;
@@ -48,6 +50,7 @@ namespace stencil::gui {
 
   void CanvasWidget::flipImage() {
     if (originalImage.isNull()) return;
+    if (gesture.dragging()) cancelGesture();
     CanvasScene::flipImage();
     keepLineSelection();
     continueLineIdx = continueInsertIdx = -1;
@@ -58,6 +61,7 @@ namespace stencil::gui {
 
   void CanvasWidget::applyCrop(const core::CropRect& rect, bool recalc) {
     if (originalImage.isNull()) return;
+    if (gesture.dragging()) cancelGesture();
     const size_t before = lines.size();
     CanvasScene::applyCrop(rect, recalc);
     if (lines.size() != before) { selectedLineIdx = -1; selectedLines.clear(); }
@@ -73,6 +77,7 @@ namespace stencil::gui {
   void CanvasWidget::restore(const QString& path, const core::Lines& lines,
                              double scale, const core::CropRect& cropRect,
                              int rotationQuarters, const QImage& decoded, bool mirrored) {
+    if (gesture.dragging()) cancelGesture();
     resetStrokeFx();
     this->scale = scale > 0 ? scale : 1.0;
     CanvasScene::restore(path, lines, cropRect, rotationQuarters, decoded, mirrored);

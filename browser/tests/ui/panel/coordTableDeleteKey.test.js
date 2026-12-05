@@ -155,54 +155,6 @@ test('deleting the bottom (first) row falls back to the new bottom row', () => {
   assert.deepEqual(rows.map((r) => r.focused), [false, true, false], 'point 0 now, the new bottom row');
 });
 
-test('a copy of the rows (the fullscreen list) is wired once and deletes from the line the table shows', () => {
-  createdRows = [];
-  const app = makeApp();
-  const table = new CoordTable(app);
-  table.update(POINTS, 2);
-  const copy = createStubElement('tbody');
-  table.wireCopy(copy);
-  table.wireCopy(copy);
-  table.update(POINTS, 2);
-  assert.equal(copy.listeners.keydown.length, 1, 'one listener per type however often it is wired');
-  assert.equal(app.coordinatesBody.listeners.keydown.length, 1, 'the live body keeps its own, once');
-  const row = createdRows[1];
-  copy.listeners.keydown[0]({ ...keyEvent('Delete').ev, target: row });
-  assert.deepEqual(left(app), [POINTS[0], POINTS[2]]);
-});
-
-// The copy is re-cloned a frame after the live rows change (fullscreen/clones.js), and the live rows are hidden in
-// fullscreen: a keyboard delete there focuses, in the next copy, the row that took the deleted one's place.
-test('a keyboard delete in the fullscreen copy focuses the row that took its place in the next copy', () => {
-  createdRows = [];
-  const app = makeApp();
-  const table = new CoordTable(app);
-  app.coordTable = table;
-  table.update(POINTS, 2);
-  const live = createdRows.slice();
-  const copyOf = (n) => {   // newest first, as the live rows it clones
-    const rows = Array.from({ length: n }, (_, p) => createStubElement('tr', { dataset: { ptIdx: String(n - 1 - p) } }));
-    for (const r of rows) r.closest = () => r;
-    const body = createStubElement('tbody', { querySelector: (sel) => rows.find((r) => sel === `tr[data-pt-idx="${r.dataset.ptIdx}"]`) ?? null });
-    return { rows, body };
-  };
-  const first = copyOf(3);
-  table.wireCopy(first.body);
-  first.body.listeners.keydown[0]({ ...keyEvent('Delete').ev, target: first.rows[1] });
-  assert.deepEqual(left(app), [POINTS[0], POINTS[2]]);
-  assert.ok(live.every((r) => !r.focused), 'the hidden live table takes no focus');
-  const next = copyOf(2);
-  table.wireCopy(next.body);
-  assert.deepEqual(next.rows.map((r) => !!r.focused), [false, true]);
-  next.body.listeners.keydown[0]({ ...keyEvent('Delete').ev, target: next.rows[1] });
-  const last = copyOf(1);
-  table.wireCopy(last.body);
-  assert.ok(last.rows[0].focused, 'the bottom row deleted: the new bottom one');
-  const later = copyOf(1);
-  table.wireCopy(later.body);
-  assert.ok(!later.rows[0].focused, 'once: a copy re-cloned for anything else takes no focus');
-});
-
 // The cell editor owns its Escape, as the lines list's editors do (lines/nameEdit.js, numEdit.js): let through,
 // the in-window fullscreen's document listener (fullscreen/layer.js) left fullscreen with the edit.
 test('Escape in a cell editor does not reach the document', (t) => {

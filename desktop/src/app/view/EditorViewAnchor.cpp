@@ -1,60 +1,90 @@
 #include "MainWindow.hpp"
 #include "EditorView.hpp"
 #include "CanvasWidget.hpp"
+#include "zoomCore.hpp"
+#include "../../support/motionPrefs.hpp"
+#include "../../support/uiTimings.hpp"
 
 #include <QScrollArea>
+#include <QScrollBar>
+#include <QVariantAnimation>
 #include <algorithm>
 #include <cmath>
 
-// The zoom a rotate or flip keeps: the scale and the picture point centred in the viewport.
-// Browser twin: ZoomPan.viewAnchor / restoreAnchor (js/core/zoom/pan.js).
+// The zoom a rotate or flip keeps: the scale and the picture point centred in the viewport, and the user's eased
+// fit to window. Browser twins: ZoomPan.viewAnchor / restoreAnchor (js/core/zoom/pan.js), zoom/animation.js zoomToFit.
 
 namespace stencil::gui {
 
   // Unclamped: setZoom clamps it to the shared zoom range.
   double EditorView::fitScale() const {
-    const QSize vp = w.scroll->viewport()->size();
-    const double sx = double(vp.width()) / w.canvas->imageWidth();
-    const double sy = double(vp.height()) / w.canvas->imageHeight();
+    const QSize vp = hooks.scroll()->viewport()->size();
+    const double sx = double(vp.width()) / hooks.canvas()->imageWidth();
+    const double sy = double(vp.height()) / hooks.canvas()->imageHeight();
     return std::min(sx, sy) * 0.95;
   }
 
   double EditorView::savedZoom() const {
-    const double scale = w.canvas->getScale();
+    const double scale = hooks.canvas()->getScale();
     return fitShown > 0 && scale == fitShown ? 0.0 : scale;
   }
 
   // A first picture reflows the toolbar after its load fits it: a picture still at that fit takes the new room;
   // a zoom the user chose is left alone (browser zoom/pan.js followFit).
   void EditorView::followFit() {
-    if (!w.canvas->hasImage() || fitShown < 0 || w.canvas->getScale() != fitShown) return;
+    if (!hooks.canvas()->hasImage() || fitShown < 0 || hooks.canvas()->getScale() != fitShown) return;
     const double fit = fitScale();
     if (std::abs(fit - fitShown) < 1e-6) return;
-    w.setZoom(fit, true, /*reveal=*/false);
-    fitShown = w.canvas->getScale();
+    hooks.setZoom(fit, true, /*reveal=*/false);
+    fitShown = hooks.canvas()->getScale();
   }
 
   EditorView::ViewAnchor EditorView::viewAnchor() const {
     ViewAnchor a;
-    if (!w.canvas->hasImage()) return a;
-    a.scale = w.canvas->getScale();
+    if (!hooks.canvas()->hasImage()) return a;
+    a.scale = hooks.canvas()->getScale();
     a.fit = std::abs(a.scale - fitScale()) < 1e-6;
-    const QSize vp = w.scroll->viewport()->size();
-    a.x = (vp.width() / 2.0 - w.canvas->x()) / a.scale;
-    a.y = (vp.height() / 2.0 - w.canvas->y()) / a.scale;
+    const QSize vp = hooks.scroll()->viewport()->size();
+    a.x = (vp.width() / 2.0 - hooks.canvas()->x()) / a.scale;
+    a.y = (vp.height() / 2.0 - hooks.canvas()->y()) / a.scale;
     return a;
   }
 
   void EditorView::restoreAnchor(const ViewAnchor& a) {
-    if (!w.canvas->hasImage()) return;
+    if (!hooks.canvas()->hasImage()) return;
     if (a.fit || a.scale <= 0) {
-      w.fitToWindow();
+      hooks.fitToWindow();
       return;
     }
-    w.setZoom(a.scale);
-    const QSize vp = w.scroll->viewport()->size();
-    const double s = w.canvas->getScale();
+    hooks.setZoom(a.scale, true, true);
+    const QSize vp = hooks.scroll()->viewport()->size();
+    const double s = hooks.canvas()->getScale();
     scrollTo(qRound(a.x * s - vp.width() / 2.0), qRound(a.y * s - vp.height() / 2.0));
+  }
+
+  void EditorView::zoomToFit() {
+    if (fitAnim) fitAnim->stop();
+    if (!hooks.canvas() || !hooks.canvas()->hasImage() || !hooks.scroll()) return;
+    const double from = hooks.canvas()->getScale();
+    const double target = core::clampScale(fitScale());
+    if (support::motionReduced() || std::abs(from - target) < 1e-4) { hooks.fitToWindow(); return; }
+    const int x0 = hooks.scroll()->horizontalScrollBar()->value(), y0 = hooks.scroll()->verticalScrollBar()->value();
+    auto* anim = new QVariantAnimation(&w);
+    fitAnim = anim;
+    // ms, ease-out-quad: motion.json ui FIT_ZOOM_MS, as browser zoom/animation.js plays it.
+    anim->setDuration(support::motionMs(support::motionUiMs("FIT_ZOOM_MS", 280)));
+    anim->setEasingCurve(QEasingCurve::OutQuad);
+    anim->setStartValue(0.0);
+    anim->setEndValue(1.0);
+    QObject::connect(anim, &QVariantAnimation::valueChanged, &w, [this, from, target, x0, y0](const QVariant& t) {
+      const double e = t.toDouble();
+      hooks.canvas()->setScale(from + (target - from) * e);
+      scrollTo(qRound(x0 * (1 - e)), qRound(y0 * (1 - e)));
+    });
+    QObject::connect(anim, &QVariantAnimation::finished, &w, [this] {
+      hooks.fitToWindow();   // lands exactly, resyncs the combo and records the fit
+    });
+    anim->start(QAbstractAnimation::DeleteWhenStopped);
   }
 
 }  // namespace stencil::gui

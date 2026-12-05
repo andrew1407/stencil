@@ -14,7 +14,7 @@ extern "C" {
   void stencil_moveCropClamped(double, double, double, double, double, double,
                                double, double, double*);
   void stencil_scaleCropCentered(double, double, double, double, double, double,
-                                 double, double, double*);
+                                 double, double, double, double*);
   void stencil_swapCropOrientation(double, double, double, double, double, double,
                                    double, double*);
   double stencil_cropResizeScale(double, double);
@@ -62,20 +62,22 @@ TEST_SUITE("wasmApi") {
   TEST_CASE("stencil_scaleCropCentered scales about the centre, caps and floors") {
     double out[4] = {0, 0, 0, 0};
     // Grow 1.5x about centre (100,100) in a 200x200 image: 80 -> 120, centre held.
-    stencil_scaleCropCentered(60, 60, 80, 80, 1.5, 1.0, 200, 200, out);
+    stencil_scaleCropCentered(60, 60, 80, 80, 1.5, 1.0, 200, 200, 16, out);
     CHECK(out[2] == doctest::Approx(120.0));
     CHECK(out[3] == doctest::Approx(120.0));
     CHECK(out[0] + out[2] / 2.0 == doctest::Approx(100.0));  // centre x unchanged
     CHECK(out[1] + out[3] / 2.0 == doctest::Approx(100.0));
     // Over-grow: capped by the nearer edge to fill the image, repositioned in-bounds.
-    stencil_scaleCropCentered(60, 60, 80, 80, 100.0, 1.0, 200, 200, out);
+    stencil_scaleCropCentered(60, 60, 80, 80, 100.0, 1.0, 200, 200, 16, out);
     CHECK(out[2] == doctest::Approx(200.0));
     CHECK(out[0] == doctest::Approx(0.0));
     CHECK(out[1] == doctest::Approx(0.0));
-    // Shrink hard: floored at the wrapper's baked-in default minSize (16).
-    stencil_scaleCropCentered(60, 60, 80, 80, 0.0001, 1.0, 200, 200, out);
+    // Shrink hard: floored at the caller's minSize.
+    stencil_scaleCropCentered(60, 60, 80, 80, 0.0001, 1.0, 200, 200, 16, out);
     CHECK(out[2] == doctest::Approx(16.0));
     CHECK(out[3] == doctest::Approx(16.0));
+    stencil_scaleCropCentered(60, 60, 80, 80, 0.0001, 1.0, 200, 200, 40, out);
+    CHECK(out[2] == doctest::Approx(40.0));
   }
 
   TEST_CASE("stencil_swapCropOrientation carries the framing across, out[0..3]") {

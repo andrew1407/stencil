@@ -1,0 +1,1310 @@
+{
+  "$doc": "REST exchanges every server client builds and decodes, walked against the Go server and each client. Schema: _schema.md.",
+  "token": "tok-session",
+  "admin": "tok-admin",
+  "session": {
+    "id": "s_1",
+    "expiresAt": 4102444800000
+  },
+  "seed": [
+    {
+      "record": {
+        "id": "p_seed1_a",
+        "name": "Harbour",
+        "createdAt": 1000,
+        "updatedAt": 3000,
+        "hasImage": true,
+        "imageW": 4,
+        "imageH": 3,
+        "source": "https://example.com/harbour.png",
+        "resource": "https://example.com/harbour",
+        "color": "#ff8800",
+        "keywords": [
+          "boat",
+          "sea"
+        ],
+        "description": "Evening light",
+        "hasResult": true,
+        "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+        "version": 3
+      },
+      "layout": {
+        "lines": []
+      },
+      "files": {
+        "original": {
+          "ext": "png",
+          "bodyHex": "010203"
+        },
+        "result": {
+          "ext": "png",
+          "bodyHex": "0405"
+        },
+        "chat": {
+          "ext": "json",
+          "bodyHex": "7b2276657273696f6e223a317d"
+        }
+      }
+    },
+    {
+      "record": {
+        "id": "p_seed2_b",
+        "name": "Sheet",
+        "createdAt": 1500,
+        "updatedAt": 2000,
+        "hasImage": false,
+        "imageW": 0,
+        "imageH": 0,
+        "blankColor": "#ffffff",
+        "blank": true,
+        "version": 1
+      },
+      "layout": null,
+      "files": {}
+    }
+  ],
+  "cases": [
+    {
+      "name": "token-mint",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/auth/token",
+            "auth": "admin",
+            "json": {}
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "token": "tok-session",
+              "expiresAt": 4102444800000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "token-mint-invite",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/auth/token",
+            "auth": "admin",
+            "json": {
+              "label": "invite"
+            }
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "token": "tok-minted",
+              "expiresAt": 4102444800000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "token-refused",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/auth/token",
+            "auth": "wrong",
+            "json": {}
+          },
+          "response": {
+            "status": 401,
+            "json": {
+              "code": "unauthorized",
+              "message": "admin token required to issue tokens"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "session",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/auth/session"
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "sessionId": "s_1",
+              "expiresAt": 4102444800000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "session-refused",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/auth/session",
+            "auth": "wrong"
+          },
+          "response": {
+            "status": 401,
+            "json": {
+              "code": "unauthorized",
+              "message": "missing or invalid token"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "list",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects"
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "projects": [
+                {
+                  "id": "p_seed1_a",
+                  "name": "Harbour",
+                  "createdAt": 1000,
+                  "updatedAt": 3000,
+                  "hasImage": true,
+                  "imageW": 4,
+                  "imageH": 3,
+                  "source": "https://example.com/harbour.png",
+                  "resource": "https://example.com/harbour",
+                  "color": "#ff8800",
+                  "keywords": [
+                    "boat",
+                    "sea"
+                  ],
+                  "description": "Evening light",
+                  "hasResult": true,
+                  "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+                  "version": 3
+                },
+                {
+                  "id": "p_seed2_b",
+                  "name": "Sheet",
+                  "createdAt": 1500,
+                  "updatedAt": 2000,
+                  "hasImage": false,
+                  "imageW": 0,
+                  "imageH": 0,
+                  "blankColor": "#ffffff",
+                  "blank": true,
+                  "version": 1
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "list-paged",
+      "server": {
+        "pageSize": 1
+      },
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects"
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "projects": [
+                {
+                  "id": "p_seed1_a",
+                  "name": "Harbour",
+                  "createdAt": 1000,
+                  "updatedAt": 3000,
+                  "hasImage": true,
+                  "imageW": 4,
+                  "imageH": 3,
+                  "source": "https://example.com/harbour.png",
+                  "resource": "https://example.com/harbour",
+                  "color": "#ff8800",
+                  "keywords": [
+                    "boat",
+                    "sea"
+                  ],
+                  "description": "Evening light",
+                  "hasResult": true,
+                  "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+                  "version": 3
+                }
+              ],
+              "nextCursor": "3000.p_seed1_a"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects",
+            "query": {
+              "after": "3000.p_seed1_a"
+            }
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "projects": [
+                {
+                  "id": "p_seed2_b",
+                  "name": "Sheet",
+                  "createdAt": 1500,
+                  "updatedAt": 2000,
+                  "hasImage": false,
+                  "imageW": 0,
+                  "imageH": 0,
+                  "blankColor": "#ffffff",
+                  "blank": true,
+                  "version": 1
+                }
+              ],
+              "nextCursor": "2000.p_seed2_b"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects",
+            "query": {
+              "after": "2000.p_seed2_b"
+            }
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "projects": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "list-limit",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects",
+            "query": {
+              "limit": "1"
+            }
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "projects": [
+                {
+                  "id": "p_seed1_a",
+                  "name": "Harbour",
+                  "createdAt": 1000,
+                  "updatedAt": 3000,
+                  "hasImage": true,
+                  "imageW": 4,
+                  "imageH": 3,
+                  "source": "https://example.com/harbour.png",
+                  "resource": "https://example.com/harbour",
+                  "color": "#ff8800",
+                  "keywords": [
+                    "boat",
+                    "sea"
+                  ],
+                  "description": "Evening light",
+                  "hasResult": true,
+                  "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+                  "version": 3
+                }
+              ],
+              "nextCursor": "3000.p_seed1_a"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects",
+            "query": {
+              "limit": "1",
+              "after": "3000.p_seed1_a"
+            }
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "projects": [
+                {
+                  "id": "p_seed2_b",
+                  "name": "Sheet",
+                  "createdAt": 1500,
+                  "updatedAt": 2000,
+                  "hasImage": false,
+                  "imageW": 0,
+                  "imageH": 0,
+                  "blankColor": "#ffffff",
+                  "blank": true,
+                  "version": 1
+                }
+              ],
+              "nextCursor": "2000.p_seed2_b"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects",
+            "query": {
+              "limit": "1",
+              "after": "2000.p_seed2_b"
+            }
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "projects": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "get",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p_seed1_a"
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "etag": "\"v3\""
+            },
+            "json": {
+              "project": {
+                "id": "p_seed1_a",
+                "name": "Harbour",
+                "createdAt": 1000,
+                "updatedAt": 3000,
+                "hasImage": true,
+                "imageW": 4,
+                "imageH": 3,
+                "source": "https://example.com/harbour.png",
+                "resource": "https://example.com/harbour",
+                "color": "#ff8800",
+                "keywords": [
+                  "boat",
+                  "sea"
+                ],
+                "description": "Evening light",
+                "hasResult": true,
+                "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+                "version": 3
+              },
+              "layout": {
+                "lines": []
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "get-blank",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p_seed2_b"
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "etag": "\"v1\""
+            },
+            "json": {
+              "project": {
+                "id": "p_seed2_b",
+                "name": "Sheet",
+                "createdAt": 1500,
+                "updatedAt": 2000,
+                "hasImage": false,
+                "imageW": 0,
+                "imageH": 0,
+                "blankColor": "#ffffff",
+                "blank": true,
+                "version": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "get-not-modified",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p_seed1_a",
+            "headers": {
+              "if-none-match": "\"v3\""
+            }
+          },
+          "response": {
+            "status": 304,
+            "headers": {
+              "etag": "\"v3\""
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "get-missing",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p_gone9_z"
+          },
+          "response": {
+            "status": 404,
+            "json": {
+              "code": "notFound",
+              "message": "project not found"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "create",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "Quay",
+              "source": "https://example.com/quay.png",
+              "resource": "https://example.com/quay",
+              "hasImage": true,
+              "imageW": 4,
+              "imageH": 3
+            }
+          },
+          "response": {
+            "status": 201,
+            "json": {
+              "id": "p_new1_a",
+              "name": "Quay",
+              "createdAt": 5000,
+              "updatedAt": 5000,
+              "hasImage": true,
+              "imageW": 4,
+              "imageH": 3,
+              "source": "https://example.com/quay.png",
+              "resource": "https://example.com/quay",
+              "version": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "create-from-page",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "Quay",
+              "source": "https://example.com/quay.png",
+              "resource": "https://example.com/quay",
+              "hasImage": true
+            }
+          },
+          "response": {
+            "status": 201,
+            "json": {
+              "id": "p_new1_a",
+              "name": "Quay",
+              "createdAt": 5000,
+              "updatedAt": 5000,
+              "hasImage": true,
+              "imageW": 0,
+              "imageH": 0,
+              "source": "https://example.com/quay.png",
+              "resource": "https://example.com/quay",
+              "version": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "create-from-file",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "Quay",
+              "source": "https://example.com/quay.png",
+              "hasImage": true
+            }
+          },
+          "response": {
+            "status": 201,
+            "json": {
+              "id": "p_new1_a",
+              "name": "Quay",
+              "createdAt": 5000,
+              "updatedAt": 5000,
+              "hasImage": true,
+              "imageW": 0,
+              "imageH": 0,
+              "source": "https://example.com/quay.png",
+              "version": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "update-layout",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p_seed1_a",
+            "json": {
+              "layout": {
+                "lines": []
+              },
+              "version": 3
+            }
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "id": "p_seed1_a",
+              "name": "Harbour",
+              "createdAt": 1000,
+              "updatedAt": 3000,
+              "hasImage": true,
+              "imageW": 4,
+              "imageH": 3,
+              "source": "https://example.com/harbour.png",
+              "resource": "https://example.com/harbour",
+              "color": "#ff8800",
+              "keywords": [
+                "boat",
+                "sea"
+              ],
+              "description": "Evening light",
+              "hasResult": true,
+              "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+              "version": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "update",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p_seed1_a",
+            "json": {
+              "name": "Renamed",
+              "layout": {
+                "lines": []
+              },
+              "version": 3
+            }
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "id": "p_seed1_a",
+              "name": "Renamed",
+              "createdAt": 1000,
+              "updatedAt": 3000,
+              "hasImage": true,
+              "imageW": 4,
+              "imageH": 3,
+              "source": "https://example.com/harbour.png",
+              "resource": "https://example.com/harbour",
+              "color": "#ff8800",
+              "keywords": [
+                "boat",
+                "sea"
+              ],
+              "description": "Evening light",
+              "hasResult": true,
+              "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+              "version": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "update-conflict",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p_seed1_a",
+            "json": {
+              "name": "Late",
+              "version": 2
+            }
+          },
+          "response": {
+            "status": 409,
+            "json": {
+              "code": "conflict",
+              "message": "stale version; reload and retry"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "update-missing",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p_gone9_z",
+            "json": {
+              "name": "Late",
+              "version": 0
+            }
+          },
+          "response": {
+            "status": 404,
+            "json": {
+              "code": "notFound",
+              "message": "project not found"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "update-name",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p_seed1_a",
+            "json": {
+              "name": "Renamed",
+              "version": 3
+            }
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "id": "p_seed1_a",
+              "name": "Renamed",
+              "createdAt": 1000,
+              "updatedAt": 3000,
+              "hasImage": true,
+              "imageW": 4,
+              "imageH": 3,
+              "source": "https://example.com/harbour.png",
+              "resource": "https://example.com/harbour",
+              "color": "#ff8800",
+              "keywords": [
+                "boat",
+                "sea"
+              ],
+              "description": "Evening light",
+              "hasResult": true,
+              "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+              "version": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "update-color",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p_seed1_a",
+            "json": {
+              "color": "#00aaff",
+              "version": 3
+            }
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "id": "p_seed1_a",
+              "name": "Harbour",
+              "createdAt": 1000,
+              "updatedAt": 3000,
+              "hasImage": true,
+              "imageW": 4,
+              "imageH": 3,
+              "source": "https://example.com/harbour.png",
+              "resource": "https://example.com/harbour",
+              "color": "#00aaff",
+              "keywords": [
+                "boat",
+                "sea"
+              ],
+              "description": "Evening light",
+              "hasResult": true,
+              "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+              "version": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "update-color-clear",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p_seed1_a",
+            "json": {
+              "color": "",
+              "version": 3
+            }
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "id": "p_seed1_a",
+              "name": "Harbour",
+              "createdAt": 1000,
+              "updatedAt": 3000,
+              "hasImage": true,
+              "imageW": 4,
+              "imageH": 3,
+              "source": "https://example.com/harbour.png",
+              "resource": "https://example.com/harbour",
+              "keywords": [
+                "boat",
+                "sea"
+              ],
+              "description": "Evening light",
+              "hasResult": true,
+              "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+              "version": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "update-description",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p_seed1_a",
+            "json": {
+              "description": "Morning fog",
+              "version": 3
+            }
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "id": "p_seed1_a",
+              "name": "Harbour",
+              "createdAt": 1000,
+              "updatedAt": 3000,
+              "hasImage": true,
+              "imageW": 4,
+              "imageH": 3,
+              "source": "https://example.com/harbour.png",
+              "resource": "https://example.com/harbour",
+              "color": "#ff8800",
+              "keywords": [
+                "boat",
+                "sea"
+              ],
+              "description": "Morning fog",
+              "hasResult": true,
+              "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+              "version": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "update-keywords",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p_seed1_a",
+            "json": {
+              "keywords": [
+                "dock",
+                "gull"
+              ],
+              "version": 3
+            }
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "id": "p_seed1_a",
+              "name": "Harbour",
+              "createdAt": 1000,
+              "updatedAt": 3000,
+              "hasImage": true,
+              "imageW": 4,
+              "imageH": 3,
+              "source": "https://example.com/harbour.png",
+              "resource": "https://example.com/harbour",
+              "color": "#ff8800",
+              "keywords": [
+                "dock",
+                "gull"
+              ],
+              "description": "Evening light",
+              "hasResult": true,
+              "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+              "version": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "update-expiry",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p_seed1_a",
+            "json": {
+              "expiresAt": 4102444800000,
+              "version": 3
+            }
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "id": "p_seed1_a",
+              "name": "Harbour",
+              "createdAt": 1000,
+              "updatedAt": 3000,
+              "hasImage": true,
+              "imageW": 4,
+              "imageH": 3,
+              "source": "https://example.com/harbour.png",
+              "resource": "https://example.com/harbour",
+              "color": "#ff8800",
+              "keywords": [
+                "boat",
+                "sea"
+              ],
+              "description": "Evening light",
+              "hasResult": true,
+              "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+              "version": 4,
+              "expiresAt": 4102444800000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "update-blank-color",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p_seed2_b",
+            "json": {
+              "blankColor": "#000000",
+              "version": 1
+            }
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "id": "p_seed2_b",
+              "name": "Sheet",
+              "createdAt": 1500,
+              "updatedAt": 2000,
+              "hasImage": false,
+              "imageW": 0,
+              "imageH": 0,
+              "blankColor": "#000000",
+              "blank": true,
+              "version": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "delete",
+      "steps": [
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p_seed1_a"
+          },
+          "response": {
+            "status": 204
+          }
+        }
+      ]
+    },
+    {
+      "name": "delete-missing",
+      "steps": [
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p_gone9_z"
+          },
+          "response": {
+            "status": 404,
+            "json": {
+              "code": "notFound",
+              "message": "project not found"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-get",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p_seed1_a/files/original"
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "content-type": "image/png"
+            },
+            "bodyHex": "010203"
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-get-result",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p_seed1_a/files/result"
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "content-type": "image/png"
+            },
+            "bodyHex": "0405"
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-get-missing",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p_seed2_b/files/original"
+          },
+          "response": {
+            "status": 404,
+            "json": {
+              "code": "notFound",
+              "message": "no original file"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-put-original",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p_seed2_b/files/original",
+            "query": {
+              "ext": "png",
+              "w": "4",
+              "h": "3"
+            },
+            "bodyHex": "010203"
+          },
+          "response": {
+            "status": 201,
+            "json": {
+              "path": "projects/p_seed2_b/original.png",
+              "w": 4,
+              "h": 3,
+              "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-put-result",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p_seed1_a/files/result",
+            "query": {
+              "ext": "png",
+              "w": "4",
+              "h": "3"
+            },
+            "bodyHex": "0607"
+          },
+          "response": {
+            "status": 201,
+            "json": {
+              "path": "projects/p_seed1_a/result.png",
+              "w": 4,
+              "h": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-put-chat",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects/p_seed1_a/files/chat",
+            "query": {
+              "ext": "json",
+              "w": "0",
+              "h": "0"
+            },
+            "bodyHex": "7b7d"
+          },
+          "response": {
+            "status": 201,
+            "json": {
+              "path": "projects/p_seed1_a/chat.json",
+              "w": 0,
+              "h": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-get-chat",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p_seed1_a/files/chat"
+          },
+          "response": {
+            "status": 200,
+            "headers": {
+              "content-type": "application/json"
+            },
+            "bodyHex": "7b2276657273696f6e223a317d"
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-delete",
+      "steps": [
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p_seed1_a/files/chat"
+          },
+          "response": {
+            "status": 204
+          }
+        }
+      ]
+    },
+    {
+      "name": "file-delete-refused",
+      "steps": [
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/projects/p_seed1_a/files/original"
+          },
+          "response": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "original is removed with the project"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "llm-info",
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/llm/info"
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "enabled": true,
+              "model": "claude-test"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "llm-chat",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/llm/chat",
+            "json": {
+              "messages": [
+                {
+                  "role": "user",
+                  "text": "hi"
+                }
+              ]
+            }
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "model": "claude-test",
+              "text": "echo: hi",
+              "stopReason": "end_turn"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "llm-chat-foreign-prompt",
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/llm/chat",
+            "json": {
+              "system": "Be brief.",
+              "messages": [
+                {
+                  "role": "user",
+                  "text": "hi"
+                }
+              ]
+            }
+          },
+          "response": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "unrecognized system prompt"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "llm-off",
+      "server": {
+        "llm": false
+      },
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/llm/info"
+          },
+          "response": {
+            "status": 200,
+            "json": {
+              "enabled": false,
+              "model": ""
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/llm/chat",
+            "json": {
+              "messages": [
+                {
+                  "role": "user",
+                  "text": "hi"
+                }
+              ]
+            }
+          },
+          "response": {
+            "status": 503,
+            "json": {
+              "code": "llmDisabled",
+              "message": "LLM proxy is not configured on this server"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 // Browser-app AI assistant e2e, the panel's placement: dock, float, drag and resize with the layout
 // reset on reload, the paced double-click that opens the compact popover, and the fullscreen
-// toolbar's cloned chat toggle.
+// toolbar's chat toggle, hosted in the strip.
 import { test, expect } from '@playwright/test';
 import { gotoApp, APP_URL } from '../../../helpers/boot.js';
 import { openChatPanel, pointClearOfPanel } from '../../../helpers/chat.js';
@@ -83,8 +83,8 @@ test.describe('AI assistant chat panel', () => {
     await page2.close();
   });
 
-  // Fullscreen shows a CLONE of the toolbar (layer.js): the clone is a snapshot, so it
-  // cannot follow the panel's open state, and the original #chat-btn it forwards to measures 0×0.
+  // Fullscreen hosts the live toolbar in its strip (fullscreen/hosted.js), so the strip's chat
+  // button is the real #chat-btn and follows the panel's open state.
   test('a paced double-click on the chat icon opens the compact popover', async ({ page }) => {
     await gotoApp(page);
     const panel = page.locator('#chat-panel');
@@ -108,7 +108,7 @@ test.describe('AI assistant chat panel', () => {
 
 
   // pinning a compact popover to the top-left corner instead of the icon.
-  test('fullscreen: the cloned chat toggle tracks the panel, and the panel is not stranded', async ({ page }) => {
+  test('fullscreen: the hosted chat toggle tracks the panel, and the panel is not stranded', async ({ page }) => {
     await gotoApp(page);
     // #fullscreen-toggle is disabled until there is something to view fullscreen.
     await page.evaluate(async () => {
@@ -131,7 +131,7 @@ test.describe('AI assistant chat panel', () => {
     if (parked) await page.mouse.move(parked.x, parked.y);
     await page.keyboard.press('Alt+f');
     await expect(page.locator('body')).toHaveClass(/fullscreen-mode/);
-    // Reveal the fullscreen toolbar so the clone exists and is measurable.
+    // Reveal the fullscreen toolbar so the hosted toolbar is measurable.
     await page.locator('#fs-top-trigger').hover();
     const fsBtn = page.locator('#fs-controls-panel #chat-btn');
     await expect(fsBtn).toBeVisible();
@@ -142,7 +142,7 @@ test.describe('AI assistant chat panel', () => {
     const box = await panel.boundingBox();
     expect(box.width).toBeGreaterThan(0);
 
-    // The clone reflects the OPEN panel, and keeps tracking it across a toggle —
+    // The strip's button reflects the OPEN panel, and keeps tracking it across a toggle —
     // this is the "closed it but the icon still reads active" bug.
     await expect(fsBtn).toHaveClass(/active/);
     await fsBtn.click();
@@ -152,8 +152,8 @@ test.describe('AI assistant chat panel', () => {
     await expect(panel).toHaveClass(/chat-open/);
     await expect(fsBtn).toHaveClass(/active/);
 
-    // The strip IS the toolbar, so its own fullscreen toggle leaves (Escape does too); the clone
-    // shares the real one's id, so scope to the clone here.
+    // The strip IS the toolbar, so its own fullscreen toggle leaves (Escape does too); on exit
+    // the toolbar returns to #controls-body still reading the panel as open.
     await page.locator('#fs-controls-panel #fullscreen-toggle').click();
     await expect(page.locator('body')).not.toHaveClass(/fullscreen-mode/);
     await expect(page.locator('#controls-body #chat-btn')).toHaveClass(/active/);

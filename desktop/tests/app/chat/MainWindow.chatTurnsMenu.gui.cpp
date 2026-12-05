@@ -88,7 +88,7 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY(!dock->isVisible());
     win.acts.chat->setChecked(true);
     QTRY_VERIFY(dock->isVisible());
-    awaitAnim(win.parts.dockChrome.chatAnim);   // the open slide, on its own end
+    awaitAnim(win.parts.chatDockHost.chatAnim);   // the open slide, on its own end
 
     // (c) the card is DELETED while its own menu is up — nothing may touch it
     // after exec() returns.
@@ -204,5 +204,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.chatTurnsMenu.gui.moc"

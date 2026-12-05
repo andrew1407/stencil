@@ -15,7 +15,7 @@ import { subscribe, EVENTS } from '../../../eventBus/appBus.js';
 import { DOUBLE_CLICK_MS, DRAG_SLOP_PX, rowOpenIntent, createOpenGesture, canRefreshList } from '../../../core/project/openGesture.js';
 import { createRemoteListing, showsRemoteSkeletons } from '../../../core/remote/listing.js';
 import { createProjectRowMenu } from './projectRowMenu.js';
-import { createThumbZoom } from './projectThumbZoom.js';
+import { createThumbZoom } from '../../popup/magnifier.js';
 import { projectsModalInner } from '../markup.js';
 import { createRemoteRow } from '../row/remoteRow.js';
 import { attachRowActions, attachIncognitoActions } from '../row/actions.js';

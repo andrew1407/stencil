@@ -2,7 +2,12 @@
 // The ops that act on the SESSION rather than the pixels: turn attachments, project
 // save/rename/remove, and the §10 editor settings. Same facade paths as the toolbar.
 import { resolveServer } from './values.js';
-import { isPairAddress } from '../../net/urlRules.js';
+import { isPairAddress } from '../../core/connection/urlRules.js';
+
+// A whole word of the user's text, less the brackets and sentence punctuation around it: a
+// prefix of a typed URL (`https://example.co` of `https://example.com`) is never one.
+const typedUrl = (text, url) => String(text).split(/[\s<>"'`]+/)
+  .some((w) => w === url || w.replace(/^[([{]+/, '').replace(/[)\]}.,;:!?]+$/, '') === url);
 
 export const SETTINGS_RUN = Object.freeze({
   // ── §2.1 multi-image ops: switch to a turn attachment / persist the result.
@@ -62,7 +67,7 @@ export const SETTINGS_RUN = Object.freeze({
     // The model may only ECHO the user: the exact URL must appear in the user's own messages this
     // conversation, so a plan can never introduce a host.
     const typed = typeof userText === 'function' ? userText() : '';
-    if (!typed.includes(a.url)) {
+    if (!typedUrl(typed, a.url)) {
       throw new Error(`openUrl blocked: "${a.url}" is not a URL you gave in this conversation`);
     }
     if (a.incognito) {

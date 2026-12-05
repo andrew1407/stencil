@@ -5,7 +5,7 @@ const std = @import("std");
 const args = @import("../args.zig");
 const confine = @import("../safety/confine.zig");
 const server = @import("../server/client.zig");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 const projects = @import("projects.zig");
 
 /// How much of each file a listing asks for: past every magic `formatOf` reads.

@@ -3,7 +3,7 @@ import type { TabRelay, TabOffer } from './rtc/tabs.js';
 import type { PairFollow } from './follow.js';
 import type { PairLinks } from './links.js';
 import type { PairChatEntry } from './chat.js';
-import type { ChatEntryIn } from './host/guests.js';
+import type { SharedChatHandle } from './host/guests.js';
 
 export interface PairState {
   role: '' | 'host' | 'guest'; status: string; address: string; peerName: string;
@@ -57,12 +57,8 @@ export declare class PairController {
   /** As host, shares (or stops sharing) its assistant chat; off for every new pairing. */
   readonly chatShare: boolean;
   setChatShare(on: boolean): void;
-  shareChat(entries: ChatEntryIn[] | null): void;
-  chatEntry(e: ChatEntryIn): void;
-  /** As host, holds a picture for an entry about to be sent and names its id ('' while not sharing). */
-  chatImage(type: string, bytes: Uint8Array): string;
-  /** Whether the host's assistant answered its last check, sent to guests while it shares (§6c). */
-  chatStatus(ready: boolean): void;
+  /** §6c, as host: the shared chat, null while it does not host. */
+  readonly chat: SharedChatHandle | null;
   /** As guest, a message to the host's shared chat. */
   postChat(text: string, images?: Array<{ type: string; data: string }>): Promise<unknown>;
   /** As guest, one of the host's shared-chat pictures; rejects with `status` 404 once the host no longer holds it. */

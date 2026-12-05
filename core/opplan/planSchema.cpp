@@ -14,13 +14,6 @@ namespace stencil::core::opplan {
   namespace {
     const Value* at(const Value* v, std::string_view key) { return v ? v->get(key) : nullptr; }
 
-    bool listHas(const Value* list, std::string_view s) {
-      if (!list || !list->isArray()) return false;
-      for (const Value& x : list->items)
-        if (x.isString() && x.text == s) return true;
-      return false;
-    }
-
     // `map[surface] ?? map[profile]`.
     const Value* forSurface(const Value* map, const std::string& surface, const std::string& profile) {
       const Value* v = at(map, surface);
@@ -76,9 +69,9 @@ namespace stencil::core::opplan {
     };
     for (const Value& e : ops->items) {
       const Value* name = e.get("name");
-      if (!name || !name->isString() || !listHas(e.get("profiles"), profile)) continue;
+      if (!name || !name->isString() || !json::arrayHasString(e.get("profiles"), profile)) continue;
       const Value* only = e.get("surfaces");
-      if (only && !listHas(only, surface)) continue;
+      if (only && !json::arrayHasString(only, surface)) continue;
       bool ok = true;
       if (capabilities) {
         if (const Value* req = e.get("requires"))
@@ -112,7 +105,7 @@ namespace stencil::core::opplan {
     if (const Value* list = at(at(forbid, "perSurface"), surface))
       for (const Value& x : list->items)
         if (x.isString()) forbidden.push_back(x.text);
-    hardFail = listHas(at(forbid, "hardFail"), surface);
+    hardFail = json::arrayHasString(at(forbid, "hardFail"), surface);
     if (const Value* rules = at(registry.get("surfaceRules"), surface); rules && rules->isArray())
       for (const Value& r : rules->items) {
         const Value* op = r.get("op");

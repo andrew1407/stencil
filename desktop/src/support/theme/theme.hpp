@@ -4,8 +4,10 @@
 #include <QColor>
 #include <QHash>
 #include <QPalette>
+#include <QPointer>
 #include <QString>
 #include <QStringList>
+#include <functional>
 #include <utility>
 #include <vector>
 
@@ -79,8 +81,6 @@ namespace stencil::gui {
 
   // QSS geometry the code also measures against — interpolated, so the two cannot drift.
   inline constexpr int MENU_ITEM_RIGHT_PAD_PX = 26;   // QMenu::item right padding
-  // vice/windows.css .ctx-item: 14px padding past the 12px arrow slot and its 8px gap.
-  inline constexpr int VICE_MENU_ITEM_RIGHT_PAD_PX = 34;
   inline constexpr int DOCK_SEPARATOR_PX = 9;       // QMainWindow::separator width
   inline constexpr int CHAT_PAGE_GAP_PX = 10;       // the window's own separator: page between chat and editor
   inline constexpr int FACE_PAD_X_PX = 6;           // QToolButton#drawFaceBtn side padding
@@ -115,6 +115,20 @@ namespace stencil::gui {
 
   // Qt 6.5+ QStyleHints::colorScheme(); mirrors matchMedia('(prefers-color-scheme:dark)').
   bool systemPrefersDark();
+
+  // Told when a late desktop probe (Linux: the portal, then gsettings, asked off the GUI thread's
+  // clock) changes systemPrefersDark()'s answer. A listener leaves with its `ctx`.
+  class SchemeListeners {
+   public:
+    void listen(QObject* ctx, std::function<void()> fn);
+    void notify();
+    int size() const { return static_cast<int>(all.size()); }
+
+   private:
+    void evict();
+    std::vector<std::pair<QPointer<QObject>, std::function<void()>>> all;
+  };
+  SchemeListeners& systemSchemeLearned();
 
   // "dark"->true, "light"->false, anything else -> the OS preference (browser theme toggle).
   bool resolveDark(const QString& mode);

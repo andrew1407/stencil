@@ -23,8 +23,9 @@ from .core import Core, get_core
 
 # CSS pixels per cm at 96 dpi — the basis the crop parser and the browser share.
 PX_PER_CM = 96.0 / 2.54
-# MAX_POINTS_PER_LINE points plus thickness and pointSize (types.hpp).
-_RESOLVE_CAP = 2 * 200 + 2
+# The first buffer's size in doubles; the core answers -2 when an op needs more, and it grows.
+_RESOLVE_START = 64
+_RESOLVE_LIMIT = 1 << 20
 
 
 class ScriptError(ValueError):
@@ -45,7 +46,7 @@ class Script:
     self.__handle = handle
     self.__core = core
     # One buffer for every resolve: one call per crop/line/rect op adds up.
-    self.__resolve_buf = (ctypes.c_double * _RESOLVE_CAP)()
+    self.__resolve_buf = (ctypes.c_double * _RESOLVE_START)()
     lib = core._lib
     self.diagnostics: Diagnostics = _read_diagnostics(lib, handle)
     # Parallel to ``diagnostics``: the ``(line, col, length)`` of the ``@use stencil`` call a
@@ -110,12 +111,16 @@ class Script:
 
     A crop earlier in the block already moved the frame, so pass what you hold now.
     """
-    buf = self.__resolve_buf
     with self.__held() as lib:
-      n = lib.stencil_cli_scriptOpResolve(
-        self.__handle, index, float(image_w), float(image_h), PX_PER_CM, PX_PER_CM,
-        buf, _RESOLVE_CAP,
-      )
+      while True:
+        buf = self.__resolve_buf
+        n = lib.stencil_cli_scriptOpResolve(
+          self.__handle, index, float(image_w), float(image_h), PX_PER_CM, PX_PER_CM,
+          buf, len(buf),
+        )
+        if n != -2 or len(buf) >= _RESOLVE_LIMIT: break
+        self.__resolve_buf = (ctypes.c_double * (len(buf) * 2))()
+      if n == -2: raise ScriptError("op %d resolves to more than %d values" % (index, len(buf)))
       if n < 0: raise ScriptError("op %d resolves to nothing" % index)
       return [buf[i] for i in range(n)]
 

@@ -55,7 +55,8 @@ namespace stencil::gui {
     const QPolygonF& poly = polyBuf;
 
     const QColor stroke = paintColor(line.color);
-    const Palette& pal = pinnedPalette ? *pinnedPalette : paintPalette(dark, accentKey, selGlow, hoverRing);
+    const Palette& pal = framePalette ? *framePalette
+                        : pinnedPalette ? *pinnedPalette : paintPalette(dark, accentKey, selGlow, hoverRing);
 
     // core::pointColorOr resolves an unset point colour to the stroke colour, so a line without one
     // paints as it always did; an unparseable colour falls back there too, never to black.

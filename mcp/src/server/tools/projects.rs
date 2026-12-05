@@ -3,12 +3,11 @@
 //! stores), read through the CLI's `--list-projects` / `--project-info` / `--project-files`.
 
 use rmcp::model::CallToolResult;
-use rmcp::ErrorData as McpError;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::{err_result, ok_result};
+use super::{ok_result, Refuse, Step};
 use crate::args::{self, ProjectsParams};
 use crate::config::{ServerEntry, Servers};
 use crate::pipeline;
@@ -79,40 +78,25 @@ pub struct ProjectsPayload {
 const DEFAULT_LIMIT: u32 = 50;
 const MAX_LIMIT: u32 = 500;
 
-pub async fn run(servers: &Servers, params: ProjectsParams) -> Result<CallToolResult, McpError> {
-    let entry = match request(servers, &params) {
-        Ok(entry) => entry,
-        Err(message) => return Ok(err_result(message)),
-    };
+pub async fn run(servers: &Servers, params: ProjectsParams) -> Step<CallToolResult> {
+    let entry = request(servers, &params).refuse()?;
     let argv = match (params.id.as_deref(), params.files) {
         (Some(id), true) => args::build_project_files_argv(&entry.origin, id),
         (id, _) => args::build_projects_argv(&entry.origin, id),
     };
-    let argv = match argv {
-        Ok(argv) => argv,
-        Err(error) => return Ok(err_result(error.to_string())),
-    };
+    let argv = argv.refuse()?;
     let tokens = Servers::child_tokens([entry]);
-    let document = match pipeline::run_projects(&argv, tokens.as_deref()).await {
-        Ok(document) => document,
-        Err(message) => return Ok(err_result(message)),
-    };
+    let document = pipeline::run_projects(&argv, tokens.as_deref()).await.refuse()?;
     let (projects, next_cursor) = match params.id {
         Some(_) => (vec![document], None),
-        None => match page(document, &params) {
-            Ok(page) => page,
-            Err(message) => return Ok(err_result(message)),
-        },
+        None => page(document, &params).refuse()?,
     };
     let projects: Result<Vec<ProjectMeta>, _> =
         projects.into_iter().map(serde_json::from_value).collect();
-    let projects = match projects {
-        Ok(projects) => projects,
-        Err(e) => {
-            let origin = &entry.origin;
-            return Ok(err_result(format!("{origin} sent a project this tool cannot read: {e}")));
-        }
-    };
+    let origin = &entry.origin;
+    let projects = projects
+        .map_err(|e| format!("{origin} sent a project this tool cannot read: {e}"))
+        .refuse()?;
 
     let mut summary = format!("{} project(s) on {}", projects.len(), entry.origin);
     for p in &projects {
@@ -125,7 +109,7 @@ pub async fn run(servers: &Servers, params: ProjectsParams) -> Result<CallToolRe
     if let Some(cursor) = &next_cursor {
         summary.push_str(&format!("\nmore: pass after=\"{cursor}\""));
     }
-    ok_result(summary, ProjectsPayload { server: entry.origin.clone(), projects, next_cursor })
+    Ok(ok_result(summary, ProjectsPayload { server: entry.origin.clone(), projects, next_cursor })?)
 }
 
 /// The allowlisted entry a call names — the only one when it names none — or why not.

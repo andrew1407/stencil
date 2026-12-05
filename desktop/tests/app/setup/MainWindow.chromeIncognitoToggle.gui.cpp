@@ -26,7 +26,7 @@ class MainWindowGuiTest : public QObject {
       // canvas rather than a hidden widget whose geometry means nothing.
       win.acts.chat->setChecked(true);
       QTRY_VERIFY(win.chatDock->isVisible());
-      awaitAnim(win.parts.dockChrome.chatAnim);
+      awaitAnim(win.parts.chatDockHost.chatAnim);
 
       // Every widget the tag could possibly push around, in window coordinates.
       const auto snapshot = [&win] {
@@ -194,5 +194,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.chromeIncognitoToggle.gui.moc"

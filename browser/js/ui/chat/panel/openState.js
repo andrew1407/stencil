@@ -2,7 +2,6 @@
 // toolbar icon, the compact popover, and every gesture that dismisses it.
 import { PHONE_MEDIA } from '../../../utils.js';
 import { wireModalOpenGestures } from '../../tip/popover.js';
-import { onScreenTwin } from '../../fullscreen/twin.js';
 import { subscribe, EVENTS } from '../../../eventBus/appBus.js';
 import { modalShells } from '../../modal/registry.js';
 import { edgeAbove, toolbarAway } from '../../modal/imageAnchor.js';
@@ -61,32 +60,23 @@ export function wireOpenState(deps) {
 // Closing plays the reverse dust flight: keep .chat-open until it finishes, since
 // display:none cannot animate. One clock for every dock.
   const CLOSE_MS = CHAT_SURFACE_OUT_MS;
-// Fullscreen shows a clone of the toolbar (ui/fullscreen/layer.js) with the same id, so
-// the active state is mirrored onto it via a scoped querySelectorAll.
-  const syncFsCloneActive = (on) => {
-    for (const el of fsCloneBtns()) el.classList.toggle('active', on);
-  };
 // No unread dot (the toast already announces a landed turn); a quiet pulse marks work in flight.
   const markChatBusy = (on) => {
     openBtn?.classList.toggle('chat-working', on);
-    for (const el of fsCloneBtns()) el.classList.toggle('chat-working', on);
   };
-  const fsCloneBtns = () => document.querySelectorAll('#fs-controls-panel #chat-btn');
-// The icon to pin the compact popover to: in fullscreen the original measures 0×0.
-  const anchorBtn = () => onScreenTwin(openBtn);
 // One entrance's origin in place of the icon: the client rect an icon dropped on the page was released on.
   let entranceFrom = null;
 // A float panel flies out of the toolbar icon and back (modalFromIcon/modalToIcon). Fed
 // from floatRect: the panel is display:none while closed.
   const setFloatOriginVars = () => {
     if (!host.classList.contains('chat-dock-float')) return;
-    const a = entranceFrom ?? anchorBtn()?.getBoundingClientRect?.();
+    const a = entranceFrom ?? openBtn?.getBoundingClientRect?.();
     const onScreen = !!a && a.width > 0 && a.height > 0 && a.bottom > 0 && a.top < window.innerHeight;
     const f = chatDock.rect();
     applyGenieVars(host, { left: f.x, top: f.y, width: f.w, height: f.h }, onScreen ? a : null);
   };
 // The panel forms from motes out of where it comes from (a float: its icon, or past a toolbar that is away; docked: past its edge).
-  const entranceAnchor = () => { const b = anchorBtn(); return toolbarAway(b) ? edgeAbove(b) : entranceFrom ?? b; };
+  const entranceAnchor = () => (toolbarAway(openBtn) ? edgeAbove(openBtn) : entranceFrom ?? openBtn);
   const dustPoint = () => {
     if (host.classList.contains('chat-dock-float')) {
       const p = rectCenter(entranceAnchor());
@@ -113,7 +103,7 @@ export function wireOpenState(deps) {
     const unseen = host.classList.contains('chat-fs-autohide') && !host.classList.contains('fs-panel-visible');
     if (!on && host.classList.contains('chat-open') && unseen) {
       host.classList.remove('chat-open', 'chat-closing'); host.removeAttribute('data-drop-owner');
-      restoreFromCompact(); openBtn?.classList.remove('active'); syncFsCloneActive(false); announceLayout();
+      restoreFromCompact(); openBtn?.classList.remove('active'); announceLayout();
       return;
     }
     if (!on && host.classList.contains('chat-open')) {
@@ -134,7 +124,6 @@ export function wireOpenState(deps) {
       // Unpoured, the dust is measured while the panel is still on screen.
       if (!poured) { playDust(false); host.classList.add('chat-closing'); closeTimer = setTimeout(finish, motionMs(CLOSE_MS)); }
       openBtn?.classList.remove('active');
-      syncFsCloneActive(false);
       return;
     }
     if (on) { chatDock.fitOpening(); setFloatOriginVars(); }
@@ -147,14 +136,13 @@ export function wireOpenState(deps) {
     host.toggleAttribute('data-drop-owner', on);
 // Same `active` class as fullscreen/incognito, so it inherits their styling.
     openBtn?.classList.toggle('active', on);
-    syncFsCloneActive(on);
     if (on) {
       refreshStatus();
       input.focus();
     }
   };
   const showCompact = () => {
-    const anchor = anchorBtn()?.getBoundingClientRect?.();
+    const anchor = openBtn?.getBoundingClientRect?.();
 // The popover shape displaces the layout; chatDock restores it when the popover goes.
     if (anchor) chatDock.enterCompact(compactChatRect(anchor, window.innerWidth, window.innerHeight));
     setOpen(true);
@@ -187,11 +175,8 @@ export function wireOpenState(deps) {
     host.addEventListener('mouseleave', () => gestures.boxLeave());
   }
   wireChatFsLock({ host, btn: host.querySelector('#chat-fs-lock-btn'), mode: chatDock.mode, relayout: announceLayout });
-// Entering or leaving fullscreen swaps which toolbar is on screen.
-  subscribe(EVENTS.fullscreenChanged, () => {
-    restoreFromCompact();
-    syncFsCloneActive(panelIsOpen());
-  });
+// Entering or leaving fullscreen moves the toolbar the compact shape was pinned under.
+  subscribe(EVENTS.fullscreenChanged, () => restoreFromCompact());
 // The compact shape follows the mini-window contract of every toolbar popover
 // (wireModalShell): outside press closes and is swallowed, Escape closes, an Alt glide closes.
   const compactShowing = () => chatDock.isCompact() && panelIsOpen();

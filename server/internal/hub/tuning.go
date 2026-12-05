@@ -5,6 +5,7 @@ import (
 
 	"stencil/server/internal/eventbus"
 	"stencil/server/internal/store"
+	"stencil/server/internal/transport"
 )
 
 // Tuning sizes a hub's deadlines and feed buffer. A zero field keeps the default.
@@ -13,19 +14,23 @@ type Tuning struct {
 	HelloTimeout  time.Duration // how long a fresh connection may take to send its hello
 	NoticeTimeout time.Duration // one goodbye write (shutdown, token expiry), so a wedged peer cannot stall
 	FeedBuffer    int           // events queued per connection before one drops (BUS_SUB_BUFFER)
+	ReverifyEvery time.Duration // how often live sessions are re-verified against the store
+	ReverifyBatch int           // sessions re-verified per tick, one lookup at a time
 }
 
 var defaultTuning = Tuning{
 	OpTimeout:     store.DefaultOpTimeout,
-	HelloTimeout:  10 * time.Second,
-	NoticeTimeout: time.Second,
+	HelloTimeout:  transport.DefaultHelloTimeout,
+	NoticeTimeout: transport.DefaultNoticeTimeout,
 	FeedBuffer:    eventbus.DefaultSubBuffer,
+	ReverifyEvery: 30 * time.Second,
+	ReverifyBatch: 64,
 }
 
 // The connection caps a hub built without WithMaxConnsPerIP / WithMaxConns keeps.
 const (
-	defaultMaxConnsPerIP = 64
-	defaultMaxConns      = 10000
+	defaultMaxConnsPerIP = transport.DefaultMaxConnsPerIP
+	defaultMaxConns      = transport.DefaultMaxConns
 )
 
 // WithMaxConnsPerIP caps the live connections one client IP may hold; 0 = unlimited.
@@ -52,6 +57,12 @@ func WithTuning(t Tuning) Option {
 		}
 		if t.FeedBuffer > 0 {
 			h.tune.FeedBuffer = t.FeedBuffer
+		}
+		if t.ReverifyEvery > 0 {
+			h.tune.ReverifyEvery = t.ReverifyEvery
+		}
+		if t.ReverifyBatch > 0 {
+			h.tune.ReverifyBatch = t.ReverifyBatch
 		}
 	}
 }

@@ -43,6 +43,14 @@ public static class OpRegistryAsset
     public static bool Matches(PlanCheck check) =>
         check.RegistryBytes == Bytes.Length && string.Equals(check.RegistryFnv1a64, Fnv1a64, StringComparison.Ordinal);
 
+    // An envelope with no pair was lowered by a CLI that cannot say which registry it judged with.
+    public static bool Matches(ScriptPlan plan) =>
+        plan.RegistryBytes == Bytes.Length && string.Equals(plan.RegistryFnv1a64, Fnv1a64, StringComparison.Ordinal);
+
+    public static string Describe(ScriptPlan plan) =>
+        $"the CLI's --script-plan names an opRegistry.json of {plan.RegistryBytes?.ToString() ?? "no"} bytes (FNV-1a {plan.RegistryFnv1a64 ?? "none"}), "
+        + $"the bot one of {Bytes.Length} bytes (FNV-1a {Fnv1a64})";
+
     public static string Describe(PlanCheck check) =>
         $"the CLI embeds an opRegistry.json of {check.RegistryBytes} bytes (FNV-1a {check.RegistryFnv1a64}), "
         + $"the bot one of {Bytes.Length} bytes (FNV-1a {Fnv1a64})";

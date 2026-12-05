@@ -4,7 +4,7 @@ import { revealControls } from '../../motion/control/revealControls.js';
 import { incognitoBeam } from '../../canvas/incognitoBeam.js';
 import { activeIsBlank } from '../../../core/image/blankImage.js';
 import { syncProjectUrl } from './projectUrl.js';
-import { isPairAddress } from '../../../net/urlRules.js';
+import { isPairAddress } from '../../../core/connection/urlRules.js';
 import { hostBadgeLabel } from '../../pair/guest/target.js';
 
 // The project-colour picker's colour on trial: painted only while the project and its stored

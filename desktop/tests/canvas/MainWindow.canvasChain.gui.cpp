@@ -45,10 +45,10 @@ class MainWindowGuiTest : public QObject {
 
     win.acts.chat->setChecked(true);        // …with the chat open over the layout
     QTRY_VERIFY(win.chatDock->isVisible());
-    awaitAnim(win.parts.dockChrome.chatAnim);              // …on the slide's own end
+    awaitAnim(win.parts.chatDockHost.chatAnim);              // …on the slide's own end
     readoutMoves("chat open");
     win.acts.chat->setChecked(false);
-    awaitAnim(win.parts.dockChrome.chatAnim);
+    awaitAnim(win.parts.chatDockHost.chatAnim);
 
     // COMPARE: the canvas is read-only there, but the readout is information, not editing —
     // it must keep following the cursor.
@@ -217,5 +217,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.canvasChain.gui.moc"

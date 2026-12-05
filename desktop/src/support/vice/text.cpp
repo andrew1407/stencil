@@ -2,7 +2,7 @@
 
 #include "inks.hpp"
 #include "skinPrefs.hpp"
-#include "../retrowave/ground.hpp"
+#include "../skin/widgetKind.hpp"
 
 #include <QAbstractButton>
 #include <QFontMetricsF>
@@ -38,8 +38,8 @@ namespace stencil::support {
     }
     bool inToolbar(const QWidget* w) { return hasAncestor(w, [](const QWidget* p) { return qobject_cast<const QToolBar*>(p); }); }
     bool inTip(const QWidget* w) {
-      return rwNamed(w, {"stencilAppTooltip"}) || w->inherits("QTipLabel") ||
-             hasAncestor(w, [](const QWidget* p) { return rwNamed(p, {"stencilAppTooltip"}); });
+      return isNamed(w, {"stencilAppTooltip"}) || w->inherits("QTipLabel") ||
+             hasAncestor(w, [](const QWidget* p) { return isNamed(p, {"stencilAppTooltip"}); });
     }
     bool inConsole(const QWidget* w) {
       return w->objectName().startsWith(QLatin1String("console")) ||
@@ -50,38 +50,38 @@ namespace stencil::support {
     }
     bool inWindow(const QWidget* w) {
       return hasAncestor(w, [](const QWidget* p) {
-        return qobject_cast<const QDialog*>(p) || rwNamed(p, {"modalShell", "llmChatDock", "chatBody"});
+        return qobject_cast<const QDialog*>(p) || isNamed(p, {"modalShell", "llmChatDock", "chatBody"});
       });
     }
     // A list that drops out of a selector or a search field is a menu (windows.css [role="listbox"]).
     bool isPopupList(const QWidget* view) {
-      return rwNamed(view, {"searchComboList"}) || hasAncestor(view, [](const QWidget* p) { return p->inherits("QComboBoxPrivateContainer"); });
+      return isNamed(view, {"searchComboList"}) || hasAncestor(view, [](const QWidget* p) { return p->inherits("QComboBoxPrivateContainer"); });
     }
 
     ViceShadow ofViewport(const QWidget* host) {
       if (qobject_cast<const QHeaderView*>(host)) return ViceShadow::DROP;   // ground.css .coordinates-table th
       if (isPopupList(host)) return ViceShadow::MENU;
-      if (rwNamed(host, {"pointsTable", "linesList", "projectsList"})) return ViceShadow::DROP;
+      if (isNamed(host, {"pointsTable", "linesList", "projectsList"})) return ViceShadow::DROP;
       return ViceShadow::NONE;
     }
 
     ViceShadow ofLabel(const QWidget* w, bool dark) {
-      if (rwNamed(w, {"sectionLabel", "modalSection"})) return ViceShadow::OUTLINE;
-      if (rwNamed(w, {"modalTitle", "chatHeaderTitle"})) return ViceShadow::HEAD;
+      if (isNamed(w, {"sectionLabel", "modalSection"})) return ViceShadow::OUTLINE;
+      if (isNamed(w, {"modalTitle", "chatHeaderTitle"})) return ViceShadow::HEAD;
       // ground.css: on the day face's sea the two ground lines take a faint light rim instead.
-      if (rwNamed(w, {"coordStatus", "imageSizeInfo"})) return dark ? ViceShadow::OUTLINE : ViceShadow::DAY_RIM;
-      if (rwNamed(w, {"dropHintLabel"})) return dark ? ViceShadow::DROP : ViceShadow::DAY_RIM;
-      if (rwNamed(w, {"statusHint"})) return ViceShadow::DROP;
+      if (isNamed(w, {"coordStatus", "imageSizeInfo"})) return dark ? ViceShadow::OUTLINE : ViceShadow::DAY_RIM;
+      if (isNamed(w, {"dropHintLabel"})) return dark ? ViceShadow::DROP : ViceShadow::DAY_RIM;
+      if (isNamed(w, {"statusHint"})) return ViceShadow::DROP;
       if (inToolbar(w)) return ViceShadow::OUTLINE;   // ground.css .controls label
       if (inChatCard(w) || inWindow(w)) return ViceShadow::DROP;
       return ViceShadow::NONE;
     }
 
     ViceShadow ofButton(const QAbstractButton* b) {
-      if (rwNamed(b, {"modalClosePill"})) return b->underMouse() && b->isEnabled() ? ViceShadow::MENU : ViceShadow::NONE;
+      if (isNamed(b, {"modalClosePill"})) return b->underMouse() && b->isEnabled() ? ViceShadow::MENU : ViceShadow::NONE;
       if (b->property("kwChipX").toBool()) return ViceShadow::NONE;
-      if (hasAncestor(b, [](const QWidget* p) { return rwNamed(p, {"accentPopover"}); })) return ViceShadow::MENU;
-      const bool caption = (qobject_cast<const QCheckBox*>(b) || qobject_cast<const QRadioButton*>(b)) && !rwNamed(b, {"formulaPill"});
+      if (hasAncestor(b, [](const QWidget* p) { return isNamed(p, {"accentPopover"}); })) return ViceShadow::MENU;
+      const bool caption = (qobject_cast<const QCheckBox*>(b) || qobject_cast<const QRadioButton*>(b)) && !isNamed(b, {"formulaPill"});
       if (caption) return inToolbar(b) ? ViceShadow::OUTLINE : ViceShadow::DROP;   // a <label>: no tile, never dimmed
       return b->isEnabled() ? ViceShadow::DROP : ViceShadow::NONE;               // tiles.css: a dead tile drops nothing
     }
@@ -91,11 +91,11 @@ namespace stencil::support {
       if (qobject_cast<const QMenu*>(w)) return ViceShadow::MENU;
       if (const auto* b = qobject_cast<const QAbstractButton*>(w)) return ofButton(b);
       if (const auto* c = qobject_cast<const QComboBox*>(w)) {
-        if (rwNamed(c, {"zoomCombo"})) return ViceShadow::OUTLINE;
+        if (isNamed(c, {"zoomCombo"})) return ViceShadow::OUTLINE;
         return c->isEditable() || !c->isEnabled() ? ViceShadow::NONE : ViceShadow::DROP;
       }
       if (qobject_cast<const QTabBar*>(w)) return w->isEnabled() ? ViceShadow::DROP : ViceShadow::NONE;
-      if (qobject_cast<const QLineEdit*>(w)) return rwNamed(w, {"projectNameField"}) ? ViceShadow::OUTLINE : ViceShadow::NONE;
+      if (qobject_cast<const QLineEdit*>(w)) return isNamed(w, {"projectNameField"}) ? ViceShadow::OUTLINE : ViceShadow::NONE;
       if (qobject_cast<const QLabel*>(w)) return ofLabel(w, skinDark());
       return ViceShadow::NONE;
     }

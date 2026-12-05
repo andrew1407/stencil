@@ -3,7 +3,7 @@
 //! document it was, and the caller exits 2 (CONTRACT.md §7, §8).
 const std = @import("std");
 const confine = @import("confine.zig");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 
 pub const MAX_BYTES: usize = 8 << 20;
 

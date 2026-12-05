@@ -92,7 +92,7 @@ impl PlainHttpTransport {
             .and_then(|_| stream.write_all(body.unwrap_or_default().as_bytes()))
             .map_err(|e| LlmError::Io(format!("could not send the request: {e}")))?;
 
-        let (status, text) = read_response(&mut stream, deadline, MAX_BODY_BYTES)?;
+        let (status, text) = read_response(&mut stream, deadline, *MAX_BODY_BYTES)?;
         match (200..300).contains(&status) {
             true => Ok(text),
             false => Err(LlmError::Status {

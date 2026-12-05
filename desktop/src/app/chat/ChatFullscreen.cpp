@@ -9,6 +9,7 @@
 #include "../../support/theme/faceSwap.hpp"   // repolish
 #include "../../support/motionPrefs.hpp"
 #include "../../support/skinPrefs.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 
 #include <QAction>
 #include <QCursor>
@@ -158,7 +159,7 @@ namespace stencil::gui {
                        : skin == support::Skin::AQUA ? support::skinGlass().onGel : accent;
     const QIcon art = !on && skin == support::Skin::DEFAULT ? openLock(ink, chatdock::HEADER_ICON, lock->devicePixelRatioF())
                                                             : themedIcon(QStringLiteral("lock"), ink, chatdock::HEADER_ICON);
-    lock->setIcon(support::isAqua() && support::skinDark() ? chatdock::liftedIcon(art, chatdock::HEADER_ICON, 1.9) : art);
+    lock->setIcon(support::skinTraits().hasLiftedDarkGlyphs && support::skinDark() ? chatdock::liftedIcon(art, chatdock::HEADER_ICON, 1.9) : art);
     lock->setStyleSheet(on && chip.isValid() ? support::chatPlacementActiveSheet(chip) : QString());
     setTipBase(lock, QString::fromUtf8(pinned ? PINNED_TIP : FREE_TIP));
     setTipReason(lock, floats ? QString::fromUtf8(FLOAT_TIP) : QString());

@@ -6,7 +6,12 @@ import { assertEditable } from '../core/app/viewerLock.js';
 // A layout argument may be an OBJECT or a raw JSON string — parse the latter so callers can
 // hand over clipboard text directly. A non-object (or bad JSON) throws rather than no-op.
 const toLayoutObject = (data) => {
-  if (typeof data !== 'string') return data;
+  if (typeof data !== 'string') {
+    if (data == null || typeof data !== 'object' || data instanceof ArrayBuffer || ArrayBuffer.isView(data)) {
+      throw new TypeError('stencil: a layout is an object or its JSON text');
+    }
+    return data;
+  }
   let parsed;
   try { parsed = JSON.parse(data); } catch { throw new TypeError('stencil: layout JSON could not be parsed'); }
   if (parsed == null || typeof parsed !== 'object') throw new TypeError('stencil: layout JSON must describe an object');
@@ -34,7 +39,7 @@ export const createExportActions = ({ app }) => {
     set layout(data) { assertEditable(app); app.export.applyPastedLayout(toLayoutObject(data)); },
     applyLayout(data, opts = {}) {
       assertEditable(app);
-      app.export.installLayout(toLayoutObject(data), opts);
+      if (!app.export.installLayout(toLayoutObject(data), opts)) throw new Error('stencil: the layout was not drawn — load a picture first');
       return stencil;
     },
     setLines(lines, opts = {}) {

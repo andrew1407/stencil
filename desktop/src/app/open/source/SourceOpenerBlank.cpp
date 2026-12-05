@@ -20,30 +20,30 @@ namespace stencil::gui {
     leaveHostProject();
     keepWhatIsOpen();
     // Drop the project binding and adopt the incognito mode directly, signals blocked so the toggle slot doesn't fire.
-    w.projectHost.activeProjectId.clear();
-    if (w.projectHost.incognito != incognito) {
-      w.projectHost.incognito = incognito;
-      w.overlays.incognito->setActive(incognito);
-      w.acts.incognito->blockSignals(true);
-      w.acts.incognito->setChecked(incognito);
-      w.acts.incognito->blockSignals(false);
-      w.projectTitle->updateProjectTitle();
+    hooks.projectHost->activeProjectId.clear();
+    if (hooks.projectHost->incognito != incognito) {
+      hooks.projectHost->incognito = incognito;
+      hooks.overlays->incognito->setActive(incognito);
+      hooks.acts->incognito->blockSignals(true);
+      hooks.acts->incognito->setChecked(incognito);
+      hooks.acts->incognito->blockSignals(false);
+      hooks.projectTitle()->updateProjectTitle();
     }
   }
 
   void SourceOpener::keepWhatIsOpen() {
-    if (w.projectHost.incognito) return;
-    if (!w.projectHost.activeProjectId.isEmpty()) w.projectHost.saveToActiveProject();
-    else w.saveSessionNow();
+    if (hooks.projectHost->incognito) return;
+    if (!hooks.projectHost->activeProjectId.isEmpty()) hooks.projectHost->saveToActiveProject();
+    else hooks.saveSessionNow();
   }
 
   void SourceOpener::openImageHere(const QString& path, bool incognito) {
     freshEditorIn(incognito);
     loadLocalImageReset(path, [this](bool ok) {
       if (!ok) return;
-      w.fitToWindow();   // before the arrival measures it, as a blank's is
-      w.playImageArrival();
-      w.projectHost.adoptCanvasAsLocalProject();
+      hooks.fitToWindow();   // before the arrival measures it, as a blank's is
+      hooks.playImageArrival();
+      hooks.projectHost->adoptCanvasAsLocalProject();
     });
   }
 
@@ -51,7 +51,7 @@ namespace stencil::gui {
   void SourceOpener::openImageInNewWindow(const QString& path, bool incognito) {
     // The new window's async launch cannot report a failure back, so validate up front and report on THIS window.
     if (!QImageReader(path).canRead()) {
-      w.notify->error("Failed to load image");
+      hooks.notify()->error("Failed to load image");
       return;
     }
     auto* win = new MainWindow(nullptr, /*restoreLast=*/false);
@@ -66,7 +66,7 @@ namespace stencil::gui {
   // The Replace question over the Open dialog still up: out of the canvas when that dialog stands on the
   // editor, out of the press when it was raised over another window (Projects' Blank image).
   QString SourceOpener::replaceQuestion(const QString& question) const {
-    if (!w.canvas->hasImage() || w.remote.session->getLink().address.isEmpty()) return question;
+    if (!hooks.canvas()->hasImage() || hooks.remote->session->getLink().address.isEmpty()) return question;
     return question + QLatin1Char(' ') + MainWindow::tr("Everyone sharing this project will see the new image.");
   }
 
@@ -83,11 +83,11 @@ namespace stencil::gui {
   // No confirmation: a modal is something an op-plan cannot answer.
   void SourceOpener::createBlankImage(const QColor& color, int width, int height, const QString& address) {
     // A blank's colour IS the page: a leftover filter would repaint the fill, so start clean.
-    if (w.settings.imageFilter != QLatin1String("none")) w.applyImageFilter("none", /*asUndoStep=*/false);
-    const core::PageSize page = naturalPageCm(w.pageSizeValue(),
-                                              w.settings.customPageWidth,
-                                              w.settings.customPageHeight);
-    w.canvas->setPageCm(page.width, page.height);
+    if (hooks.settings->imageFilter != QLatin1String("none")) hooks.applyImageFilter("none", /*asUndoStep=*/false);
+    const core::PageSize page = naturalPageCm(hooks.pageSizeValue(),
+                                              hooks.settings->customPageWidth,
+                                              hooks.settings->customPageHeight);
+    hooks.canvas()->setPageCm(page.width, page.height);
     // loadFromImage crops to the page aspect, so shape the fill that way here: the toast
     // then states the size the blank keeps, and no pixel is filled to be cropped off.
     const core::CropRect fit = core::centeredCrop(
@@ -97,21 +97,21 @@ namespace stencil::gui {
     QImage img(fw, fh, QImage::Format_RGB32);
     img.fill(color);
     if (address.isEmpty() && loadOverCurrent(img, color.name())) {
-      w.notify->success(QString("Blank %1×%2 image created").arg(fw).arg(fh));
+      hooks.notify()->success(QString("Blank %1×%2 image created").arg(fw).arg(fh));
       return;
     }
-    w.projectHost.docSource.pendingServerTarget = address;
-    w.projectHost.activeProjectId.clear();  // a new blank is a fresh editor, not the old project
-    w.canvas->loadFromImage(img);
-    w.projectHost.docSource.setBytes({}, {});  // synthetic blank → re-encode from pixels on bundle
-    w.projectHost.docSource.currentSource.clear();  // a generated blank image has no provenance
-    w.projectHost.docSource.currentResource.clear();
-    w.projectHost.docSource.blankColor = color.name();  // mark this session as a (recolourable) blank of this fill
-    w.canvas->setBlankPage(true); // compare views keep a blank's fill + tint
-    w.refreshActions();
-    w.fitToWindow();   // BEFORE the dust measures it (browser settle.js), or a wide page's cloud fills the viewport
-    w.playImageArrival();   // a blank is an image appearing, so it assembles like any other
-    w.notify->success(QString("Blank %1×%2 image created").arg(fw).arg(fh));
-    w.projectHost.adoptCanvasAsLocalProject();  // persist so it appears in Projects (browser parity)
+    hooks.projectHost->docSource.pendingServerTarget = address;
+    hooks.projectHost->activeProjectId.clear();  // a new blank is a fresh editor, not the old project
+    hooks.canvas()->loadFromImage(img);
+    hooks.projectHost->docSource.setBytes({}, {});  // synthetic blank → re-encode from pixels on bundle
+    hooks.projectHost->docSource.currentSource.clear();  // a generated blank image has no provenance
+    hooks.projectHost->docSource.currentResource.clear();
+    hooks.projectHost->docSource.blankColor = color.name();  // mark this session as a (recolourable) blank of this fill
+    hooks.canvas()->setBlankPage(true); // compare views keep a blank's fill + tint
+    hooks.refreshActions();
+    hooks.fitToWindow();   // BEFORE the dust measures it (browser settle.js), or a wide page's cloud fills the viewport
+    hooks.playImageArrival();   // a blank is an image appearing, so it assembles like any other
+    hooks.notify()->success(QString("Blank %1×%2 image created").arg(fw).arg(fh));
+    hooks.projectHost->adoptCanvasAsLocalProject();  // persist so it appears in Projects (browser parity)
   }
 }  // namespace stencil::gui

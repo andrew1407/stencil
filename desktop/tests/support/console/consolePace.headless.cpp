@@ -1,7 +1,7 @@
 // The console text speed and what it paces (support/console): the range out of motion.json, the
 // clamp, the reveal windows scaled off the speed, the typewriter stepping over a fake clock, the
 // prompt line's history and Tab rules, and the setting's round trip. Browser twins:
-// tests/ui/console/reveal.test.js, tests/ui/console/input.test.js, tests/ui/visuals/motionPrefs.test.js.
+// tests/ui/console/view.test.js, tests/ui/visuals/motionPrefs.test.js.
 #include "fileStore.hpp"
 #include "../../../src/support/console/PromptLine.hpp"
 #include "../../../src/support/console/consoleGrammar.hpp"

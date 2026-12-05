@@ -42,12 +42,12 @@ namespace stencil::core {
     points.clear();
     totalPoints = 0;
     // A negative base step is "no current snapshot": an empty history keeps canRedo()
-    // false (a phantom snapshot would make step -1 < size - 1).
-    if (baseStep >= 0) {
+    // false (a phantom snapshot would make step -1 < size - 1). Any other step is 0, the one kept.
+    historyStep = baseStep >= 0 ? 0 : -1;
+    if (historyStep == 0) {
       history.push_back(s);
       points.push_back(totalPoints = pointsOf(s));
     }
-    historyStep = baseStep;
     floor = floorOf(s);
   }
 

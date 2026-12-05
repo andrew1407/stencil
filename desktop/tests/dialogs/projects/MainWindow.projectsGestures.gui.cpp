@@ -71,10 +71,11 @@ class MainWindowGuiTest : public QObject {
         if (!list) { bailOut(); return; }
         // OUR project's row specifically — the store may hold hundreds, and a
         // stale one could fail to load and mask the result.
-        QListWidgetItem* item = held::rowFor(list, id);
-        if (!item) { bailOut(); return; }
-        list->scrollToItem(item);
+        if (!held::rowFor(list, id)) { bailOut(); return; }
+        list->scrollToItem(held::rowFor(list, id));
         settleLayout(list, 30);
+        QListWidgetItem* item = held::rowFor(list, id);   // re-found: a re-list while settling replaces the rows
+        if (!item) { bailOut(); return; }
         // Aim right of the icon/kebab strips, at the row's text.
         const QRect r = list->visualItemRect(item);
         const QPoint hit(r.left() + r.width() / 2, r.center().y());
@@ -96,10 +97,10 @@ class MainWindowGuiTest : public QObject {
         } else {
           QTest::mouseClick(list->viewport(), Qt::LeftButton, mods, hit);
         }
-        // Outlast the deferred open so "no dialog" is really observed, but stop early
-        // once the gesture HAS opened something.
+        // Every gesture here opens something (a confirmation or the project) once its deferred open has run:
+        // waited for, however loaded the machine, so a slow open is never taken for none.
         settle([opener] { return QApplication::activeModalWidget() != opener; },
-               QApplication::doubleClickInterval() + 250);
+               QApplication::doubleClickInterval() + 10000);
         bailOut();  // gesture did not open anything → don't hang the test
       });
       win.projectHost.flows.openProjects();
@@ -116,7 +117,7 @@ class MainWindowGuiTest : public QObject {
       delete t;
       QVERIFY2(w.seen, "single click did not ask for confirmation");
       QTRY_COMPARE(mainWindowCount(), baseWindows);  // same window
-      QTRY_VERIFY(win.canvas->hasImage());   // the picture decodes off the GUI thread
+      QTRY_VERIFY_WITH_TIMEOUT(win.canvas->hasImage(), 20000);   // the picture decodes off the GUI thread
     }
 
     // ── 2. single click, confirmation DECLINED → nothing opens ──
@@ -143,7 +144,7 @@ class MainWindowGuiTest : public QObject {
       t->stop();
       delete t;
       QVERIFY2(!w.seen, "double click still raised a confirmation dialog");
-      QTRY_VERIFY(win.canvas->hasImage());
+      QTRY_VERIFY_WITH_TIMEOUT(win.canvas->hasImage(), 20000);
       QCOMPARE(mainWindowCount(), baseWindows);
     }
 
@@ -155,7 +156,7 @@ class MainWindowGuiTest : public QObject {
       t->stop();
       delete t;
       QVERIFY2(w.seen, "Ctrl/⌘ + single click did not ask for confirmation");
-      QTRY_COMPARE(mainWindowCount(), baseWindows + 1);
+      QTRY_COMPARE_WITH_TIMEOUT(mainWindowCount(), baseWindows + 1, 20000);   // a new window builds slowly under load
     }
 
     // ── 5. ⌘ + double click → NO confirmation, another NEW window ──
@@ -166,7 +167,7 @@ class MainWindowGuiTest : public QObject {
       t->stop();
       delete t;
       QVERIFY2(!w.seen, "Ctrl/⌘ + double click still raised a confirmation dialog");
-      QTRY_COMPARE(mainWindowCount(), baseWindows + 2);
+      QTRY_COMPARE_WITH_TIMEOUT(mainWindowCount(), baseWindows + 2, 20000);
     }
 
     // Tidy up the windows this test opened.
@@ -178,5 +179,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.projectsGestures.gui.moc"

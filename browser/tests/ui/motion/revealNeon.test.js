@@ -1,6 +1,7 @@
 // Neon's show and hide (js/ui/motion/control/revealNeon.js, revealControls.js, the project name's buttons): a show
 // traces the rim in two arms with hot tips and lands in a flash; a hide flickers and retracts; nothing is left at
-// either end; and under Neon a group's reveal plays it where Sliding would slide the group.
+// either end; and under Neon a group's reveal plays it where Sliding would slide the group. A check (checkNeon.js,
+// ui/control/swap.js) traces the box's rim and shoots its tick in as a laser line; an untick burns out.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,6 +10,7 @@ import { paintRecorder } from '../../helpers/recordingCtx.js';
 
 installMemoryStorage();
 const { paintRevealNeon, neonReveal } = await import('../../../js/ui/motion/control/revealNeon.js');
+const { paintCheckNeon } = await import('../../../js/ui/motion/control/checkNeon.js');
 
 const recorder = () => paintRecorder();
 const look = { radius: 10, colors: [[124, 58, 237], [60, 90, 240]] };
@@ -43,4 +45,19 @@ test('under Neon a group reveal and the name buttons\' hover play it', () => {
   const name = readFileSync(new URL('../../../js/ui/bindings/controls/projectNameField.js', import.meta.url), 'utf8');
   assert.match(name, /neonReveal\(b, true/);
   assert.match(name, /neonReveal\(b, false/);
+});
+
+// A checkbox's light, on a 16px box.
+const CHECK_BOX = { x: 12, y: 12, w: 16, h: 16 };
+const strokes = (on, t) => { const ctx = recorder(); paintCheckNeon(ctx, CHECK_BOX, on, t, look); return ctx.calls.filter((c) => c === 'stroke').length; };
+
+test('a tick traces the rim first, then the tick joins it, and both burn out by the end', () => {
+  assert.equal(strokes(true, 0.2), 8, 'the rim\'s two halves, four layers each');
+  assert.equal(strokes(true, 0.6), 12, '…and the tick being shot in');
+  assert.equal(strokes(true, 1), 0, 'nothing left over the real tick');
+});
+
+test('an untick burns the tick out while the rim retracts', () => {
+  assert.equal(strokes(false, 0.05), 12, 'the whole lit box to start');
+  assert.equal(strokes(false, 1), 0, 'gone by the end');
 });

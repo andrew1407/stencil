@@ -16,7 +16,6 @@ export class InputController {
 // A dwell CLOSED the shape while the button is still down; the release must still swallow its click.
   #holdClosedShape = false;
   #holdTickTimer = null;
-  #holdAutoEnabled = false;
 // A hold stroke extending a line BACKWARD from its first point (points prepended).
   #holdPrepend = false;
   #touch = null;
@@ -127,7 +126,6 @@ export class InputController {
   #holdStart(clientX, clientY) {
     const app = this.app;
     const { x, y } = canvasCoords(app, clientX, clientY);
-    this.#holdAutoEnabled = true;
     const target = holdTargetAt(app.lines, shownMarks(app), x, y);
     this.#holdPrepend = false;
     if (target.kind === 'point') {
@@ -192,7 +190,6 @@ export class InputController {
     const app = this.app;
     this.#holdClearPreview();
     if (app.isDrawing) stopDrawingMode(app);
-    this.#holdAutoEnabled = false;
     this.#holdPrepend = false;
     this.#suppressTrailingClick();
   }
@@ -202,7 +199,6 @@ export class InputController {
   #holdReleaseAfterClose() {
     this.#holdClosedShape = false;
     this.#holdClearPreview();
-    this.#holdAutoEnabled = false;
     this.#holdPrepend = false;
     this.#suppressTrailingClick();
   }

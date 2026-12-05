@@ -16,18 +16,18 @@ class MainWindowGuiTest : public QObject {
     if (!QTest::qWaitForWindowExposed(&win)) return false;
     win.acts.chat->setChecked(true);
     if (!QTest::qWaitFor([&win] { return win.chatDock->isVisible(); }, 2000)) return false;
-    win.parts.dockChrome.dockChatTo(area);
+    win.parts.chatDockHost.dockChatTo(area);
     QTest::qWait(400);
     const QPoint mid = win.mapToGlobal(QPoint(win.width() / 2, win.height() / 2));
     QCursor::setPos(mid);
     if (QCursor::pos() != mid) return false;
-    win.parts.view.toggleFullscreenKind(/*inWindow=*/true);
+    win.parts.fullscreen.toggleFullscreenKind(/*inWindow=*/true);
     QTest::qWait(300);
-    return win.fs.active;
+    return win.parts.fullscreen.state.active;
   }
   static void pointAt(MainWindow& win, QPoint at) {
     QCursor::setPos(win.mapToGlobal(at));
-    win.parts.view.fsHoverTick();
+    win.parts.fullscreen.fsHoverTick();
     QTest::qWait(450);
   }
   static QToolButton* lockOf(MainWindow& win) { return win.chatDock->findChild<QToolButton*>(QStringLiteral("chatFsLock")); }
@@ -69,16 +69,16 @@ class MainWindowGuiTest : public QObject {
     if (!enter(win, Qt::RightDockWidgetArea)) QSKIP("the pointer cannot be warped here");
     const QRect chat(win.chatDock->mapTo(&win, QPoint(0, 0)), win.chatDock->size());
     pointAt(win, chat.center());
-    QVERIFY2(!win.fs.panelShown, "the pointer on the chat alone reveals nothing");
+    QVERIFY2(!win.parts.fullscreen.state.panelShown, "the pointer on the chat alone reveals nothing");
     const int canvasRight = win.scroll->mapTo(&win, QPoint(0, 0)).x() + win.scroll->width();
     pointAt(win, QPoint(canvasRight - 4, win.height() / 2));
-    QVERIFY2(win.fs.panelShown, "the 10px band at the canvas's edge, beside the chat, reveals the panel");
+    QVERIFY2(win.parts.fullscreen.state.panelShown, "the 10px band at the canvas's edge, beside the chat, reveals the panel");
     QTest::qWait(600);
     const QRect chatNow(win.chatDock->mapTo(&win, QPoint(0, 0)), win.chatDock->size());
     pointAt(win, chatNow.center());
-    QVERIFY2(win.fs.panelShown, "the pointer on the chat beside it holds the panel up");
+    QVERIFY2(win.parts.fullscreen.state.panelShown, "the pointer on the chat beside it holds the panel up");
     pointAt(win, QPoint(40, win.height() / 2));
-    QVERIFY2(!win.fs.panelShown, "off both, it goes");
+    QVERIFY2(!win.parts.fullscreen.state.panelShown, "off both, it goes");
   }
 
   void anUnpinnedChatComesInFromItsEdgeAndStaysOpen() {
@@ -87,10 +87,10 @@ class MainWindowGuiTest : public QObject {
     lockOf(win)->click();
     QVERIFY(!lockOf(win)->property("pinned").toBool());
     pointAt(win, QPoint(win.width() / 2, win.height() / 2));
-    QTRY_VERIFY2(win.fs.chat->isAway() && !win.chatDock->isVisible(), "unpinned, the chat leaves the canvas");
+    QTRY_VERIFY2(win.parts.fullscreen.state.chat->isAway() && !win.chatDock->isVisible(), "unpinned, the chat leaves the canvas");
     QVERIFY2(win.acts.chat->isChecked(), "away, it is still open");
     pointAt(win, QPoint(3, win.height() / 2));
-    QTRY_VERIFY2(win.chatDock->isVisible() && !win.fs.chat->isAway(), "the left edge's band brings it in");
+    QTRY_VERIFY2(win.chatDock->isVisible() && !win.parts.fullscreen.state.chat->isAway(), "the left edge's band brings it in");
     lockOf(win)->click();
     QVERIFY2(win.chatDock->isVisible(), "pinned again, it stays");
   }
@@ -102,10 +102,10 @@ class MainWindowGuiTest : public QObject {
     if (!enter(win, Qt::RightDockWidgetArea)) QSKIP("the pointer cannot be warped here");
     lockOf(win)->click();
     pointAt(win, QPoint(40, win.height() / 2));
-    QTRY_VERIFY(win.fs.chat->isAway() && !win.chatDock->isVisible());
+    QTRY_VERIFY(win.parts.fullscreen.state.chat->isAway() && !win.chatDock->isVisible());
     QCursor::setPos(win.mapToGlobal(QPoint(win.width() - 3, win.height() / 2)));
-    win.parts.view.fsHoverTick();
-    QVERIFY2(win.chatDock->isVisible() && win.selPanel->isVisible() && win.fs.panelShown,
+    win.parts.fullscreen.fsHoverTick();
+    QVERIFY2(win.chatDock->isVisible() && win.selPanel->isVisible() && win.parts.fullscreen.state.panelShown,
              "the right edge brings the chat and the panel in one pass");
     QTest::qWait(300);
     pointAt(win, QPoint(40, win.height() / 2));
@@ -118,12 +118,12 @@ class MainWindowGuiTest : public QObject {
     if (!enter(win, Qt::TopDockWidgetArea)) QSKIP("the pointer cannot be warped here");
     lockOf(win)->click();
     pointAt(win, QPoint(win.width() / 2, win.height() - 40));
-    QTRY_VERIFY(win.fs.chat->isAway());
+    QTRY_VERIFY(win.parts.fullscreen.state.chat->isAway());
     QCursor::setPos(win.mapToGlobal(QPoint(win.width() / 2, 3)));
-    win.parts.view.fsHoverTick();
-    QVERIFY2(win.chatDock->isVisible() && win.fs.barsShown, "the top edge brings the chat and the rows together");
+    win.parts.fullscreen.fsHoverTick();
+    QVERIFY2(win.chatDock->isVisible() && win.parts.fullscreen.state.barsShown, "the top edge brings the chat and the rows together");
     const int chatFoot = win.chatDock->mapTo(&win, QPoint(0, win.chatDock->height())).y();
-    QToolBar* row = win.fs.bars.isEmpty() ? nullptr : win.fs.bars.first();
+    QToolBar* row = win.parts.fullscreen.state.bars.isEmpty() ? nullptr : win.parts.fullscreen.state.bars.first();
     QVERIFY(row && row->isVisible());
     QVERIFY2(row->mapTo(&win, QPoint(0, 0)).y() >= chatFoot, "the rows stand below the chat");
   }
@@ -136,15 +136,15 @@ class MainWindowGuiTest : public QObject {
     if (!enter(win, Qt::TopDockWidgetArea)) QSKIP("the pointer cannot be warped here");
     lockOf(win)->click();
     pointAt(win, QPoint(win.width() / 2, win.height() - 40));
-    win.parts.view.toggleFullscreenKind(true);   // out
+    win.parts.fullscreen.toggleFullscreenKind(true);   // out
     QTest::qWait(900);
     QCursor::setPos(win.mapToGlobal(QPoint(win.width() / 2, win.height() - 40)));
-    win.parts.view.toggleFullscreenKind(true);   // and in again, unpinned
+    win.parts.fullscreen.toggleFullscreenKind(true);   // and in again, unpinned
     const QRect landed(win.scroll->mapTo(&win, QPoint(0, 0)), win.scroll->size());
     QTest::qWait(1200);
     const QRect settled(win.scroll->mapTo(&win, QPoint(0, 0)), win.scroll->size());
     QCOMPARE(landed, settled);
-    QVERIFY(win.fs.chat->isAway());
+    QVERIFY(win.parts.fullscreen.state.chat->isAway());
   }
 
   // Visuals ▸ Reveal panels at the edges, off: no edge brings anything in, the lock is gone, and an unpinned chat
@@ -154,15 +154,15 @@ class MainWindowGuiTest : public QObject {
     if (!enter(win, Qt::RightDockWidgetArea)) QSKIP("the pointer cannot be warped here");
     lockOf(win)->click();
     pointAt(win, QPoint(40, win.height() / 2));
-    QTRY_VERIFY(win.fs.chat->isAway());
+    QTRY_VERIFY(win.parts.fullscreen.state.chat->isAway());
     stencil::gui::Settings s = win.settings;
     s.fsEdgeReveal = false;
     win.applySettings(s, false);
-    QTRY_VERIFY2(!win.fs.chat->isAway() && win.chatDock->isVisible(), "the chat comes back, and stays");
+    QTRY_VERIFY2(!win.parts.fullscreen.state.chat->isAway() && win.chatDock->isVisible(), "the chat comes back, and stays");
     QVERIFY2(lockOf(win)->isHidden(), "no lock while the edges reveal nothing");
     pointAt(win, QPoint(win.width() / 2, 3));
     pointAt(win, QPoint(win.width() - 3, win.height() / 2));
-    QVERIFY2(!win.fs.barsShown && !win.fs.panelShown, "neither edge brings anything in");
+    QVERIFY2(!win.parts.fullscreen.state.barsShown && !win.parts.fullscreen.state.panelShown, "neither edge brings anything in");
     s.fsEdgeReveal = true;
     win.applySettings(s, false);
     QVERIFY(!lockOf(win)->isHidden());
@@ -170,5 +170,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.fullscreenChat.gui.moc"

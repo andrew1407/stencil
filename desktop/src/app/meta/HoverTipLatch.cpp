@@ -1,4 +1,3 @@
-#include "MainWindow.hpp"
 #include "HoverTip.hpp"
 #include "CanvasWidget.hpp"
 #include "pointerOver.hpp"
@@ -19,16 +18,17 @@ namespace stencil::gui {
     // App-wide, so a key event is seen once per widget it propagates through: `held` counts one press.
     class LatchWatch : public QObject {
      public:
-      // `canvas` is the window's own pointer, read as it stands: it is set after the parts are built.
-      LatchWatch(MainWindow& w, HoverTip& tip, CanvasWidget* const& canvas)
-          : QObject(&w), w(w), tip(tip), canvas(canvas) {
+      // `canvasOf` reads the window's canvas as it stands: it is set after the parts are built.
+      LatchWatch(QWidget* window, HoverTip& tip, std::function<CanvasWidget*()> canvasOf)
+          : QObject(window), window(window), tip(tip), canvasOf(std::move(canvasOf)) {
         clock.start();
         qApp->installEventFilter(this);
         // A Leave alone missed a pointer gone off the picture, so a pin also checks where it really is (ms).
         offWatch->setInterval(100);
         connect(offWatch, &QTimer::timeout, this, [this] {
+          CanvasWidget* canvas = this->canvasOf();
           if (!this->tip.latch.isOn()) offWatch->stop();
-          else if (!this->canvas || !this->canvas->isVisible() || !pointerOnCanvas(this->canvas)) letGo();
+          else if (!canvas || !canvas->isVisible() || !pointerOnCanvas(canvas)) letGo();
         });
       }
 
@@ -55,13 +55,13 @@ namespace stencil::gui {
             break;
           case QEvent::ContextMenu: letGo(); break;
           case QEvent::WindowDeactivate:
-            if (watched == &w) away();
+            if (watched == window) away();
             break;
           case QEvent::ApplicationStateChange:
             if (static_cast<QApplicationStateChangeEvent*>(event)->applicationState() != Qt::ApplicationActive) away();
             break;
           case QEvent::Leave:
-            if (canvas && watched == canvas && !pointerOnCanvas(canvas)) letGo();
+            if (CanvasWidget* canvas = canvasOf(); canvas && watched == canvas && !pointerOnCanvas(canvas)) letGo();
             break;
           default: break;
         }
@@ -80,6 +80,7 @@ namespace stencil::gui {
         if (held == key) return;
         held = key;
         if (tip.latch.press(key, clock.elapsed()) != CoordLatch::Press::ON) return;
+        CanvasWidget* canvas = canvasOf();
         if (!(canvas && canvas->hasImage() && pointerOnCanvas(canvas))) { tip.latch.drop(); return; }
         tip.revealPendingNow();
         offWatch->start();
@@ -98,9 +99,9 @@ namespace stencil::gui {
         if (tip.latch.drop()) tip.hideHoverTooltip();
       }
 
-      MainWindow& w;
+      QWidget* window;
       HoverTip& tip;
-      CanvasWidget* const& canvas;
+      std::function<CanvasWidget*()> canvasOf;
       QElapsedTimer clock;
       QTimer* offWatch = new QTimer(this);
       int held = 0;   // the latch key down now; 0 = none
@@ -108,13 +109,14 @@ namespace stencil::gui {
   }  // namespace
 
   bool HoverTip::latchHolds(double imageX, double imageY) {
-    const QSize pic = w.canvas->getImage().size();
+    const QSize pic = hooks.canvas()->getImage().size();
     if (latch.isOn() && (imageX < 0 || imageY < 0 || imageX > pic.width() || imageY > pic.height())) latch.drop();
     return latch.isOn();
   }
 
-  HoverTip::HoverTip(MainWindow& w)
-      : latch(support::uiTimings().doubleTapMs), w(w), latchWatch(new LatchWatch(w, *this, w.canvas)) {}
+  HoverTip::HoverTip(Hooks hooks)
+      : latch(support::uiTimings().doubleTapMs), hooks(std::move(hooks)),
+        latchWatch(new LatchWatch(this->hooks.window, *this, this->hooks.canvas)) {}
 
   // Unhooked here, deleted by the window: a delete mid-teardown sends the window a ChildRemoved its other
   // parts' filters would meet already destroyed.

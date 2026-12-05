@@ -44,6 +44,14 @@ func TestLayoutIsCappedAndExpiryNonNegative(t *testing.T) {
 	if err := UpdateProject(protocol.UpdateProjectRequest{ExpiresAt: &zero, Version: 1}); err != nil {
 		t.Errorf("expiresAt 0 (keep forever) was refused: %v", err)
 	}
+	safe, past := int64(MaxExpiryMs), int64(MaxExpiryMs+1)
+	if CreateProject(protocol.CreateProjectRequest{ExpiresAt: past}) == nil ||
+		UpdateProject(protocol.UpdateProjectRequest{ExpiresAt: &past, Version: 1}) == nil {
+		t.Error("an expiresAt past 2^53 - 1, which no JS client holds exactly, was accepted")
+	}
+	if err := UpdateProject(protocol.UpdateProjectRequest{ExpiresAt: &safe, Version: 1}); err != nil {
+		t.Errorf("expiresAt 2^53 - 1 was refused: %v", err)
+	}
 }
 
 // The cap is sized to the shared limit (common/config/constants.json LIMITS.layoutPointsMax), so a

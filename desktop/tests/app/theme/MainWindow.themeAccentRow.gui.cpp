@@ -25,7 +25,7 @@ class MainWindowGuiTest : public QObject {
     for (const auto& a : presets) if (a.key != original) { other = a.key; break; }
     bool opened = false, markedBefore = false, markedAfter = false, oneMark = true;
     QTimer::singleShot(120, &win, [&] {
-      QDialog* pop = win.pop.active.data();
+      QDialog* pop = win.parts.popover.state.active.data();
       opened = pop && pop->objectName() == QLatin1String("accentPopover") && pop->isVisible();
       if (pop) {
         auto* was = pop->findChild<QPushButton*>(QStringLiteral("accentRow-") + original);
@@ -72,13 +72,13 @@ class MainWindowGuiTest : public QObject {
     const QPoint cursorWas = QCursor::pos();
     bool opened = false, covered = false, stayed = false, armed = true;
     QTimer::singleShot(700, &win, [&] {   // past the popover's open flight
-      QWidget* box = win.pop.overlay.data();
-      opened = box && box->isVisible() && win.pop.active &&
-               win.pop.active->objectName() == QLatin1String("accentPopover");
+      QWidget* box = win.parts.popover.state.overlay.data();
+      opened = box && box->isVisible() && win.parts.popover.state.active &&
+               win.parts.popover.state.active->objectName() == QLatin1String("accentPopover");
       if (opened) {
         const QRect boxGlobal(box->mapToGlobal(QPoint(0, 0)), box->size());
         QPoint on;   // a point on the box AND on a popover icon it covers
-        for (auto it = win.pop.buttons.cbegin(); it != win.pop.buttons.cend(); ++it) {
+        for (auto it = win.parts.popover.state.buttons.cbegin(); it != win.parts.popover.state.buttons.cend(); ++it) {
           auto* b = static_cast<QToolButton*>(it.key());
           if (b == logo || !b->isVisible() || !it.value()->isEnabled()) continue;
           const QRect hit = QRect(b->mapToGlobal(QPoint(0, 0)), b->size()).intersected(boxGlobal);
@@ -91,16 +91,16 @@ class MainWindowGuiTest : public QObject {
           win.tools.altHeldForTest = true;   // the glide poll's stand-in for a held Alt
           QCursor::setPos(on);
           QTest::qWait(300);            // several glide ticks (80ms)
-          stayed = win.pop.active &&
-                   win.pop.active->objectName() == QLatin1String("accentPopover");
-          armed = !win.pop.peekNextAction.isNull();
+          stayed = win.parts.popover.state.active &&
+                   win.parts.popover.state.active->objectName() == QLatin1String("accentPopover");
+          armed = !win.parts.popover.state.peekNextAction.isNull();
           win.tools.altHeldForTest = false;
           // Never leave a peek queued: it would open (and block) after this unwinds.
-          win.pop.peekNextAction.clear();
-          win.pop.peekNextButton.clear();
+          win.parts.popover.state.peekNextAction.clear();
+          win.parts.popover.state.peekNextButton.clear();
         }
       }
-      if (win.pop.active) win.pop.active->reject();
+      if (win.parts.popover.state.active) win.parts.popover.state.active->reject();
     });
     const QPoint c = logo->rect().center();
     QContextMenuEvent ctx(QContextMenuEvent::Mouse, c, logo->mapToGlobal(c));
@@ -130,7 +130,7 @@ class MainWindowGuiTest : public QObject {
     bool opened = false, foundRow = false;
     int restX = 0, hoverX = 0, floodedX = 0, backX = 0;
     QTimer::singleShot(120, &win, [&] {
-      QDialog* pop = win.pop.active.data();
+      QDialog* pop = win.parts.popover.state.active.data();
       opened = pop && pop->objectName() == QLatin1String("accentPopover") && pop->isVisible();
       if (pop) {
         auto* row = pop->findChild<QPushButton*>(QStringLiteral("accentRow-") + presets.front().key);
@@ -171,5 +171,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.themeAccentRow.gui.moc"

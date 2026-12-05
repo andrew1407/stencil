@@ -4,7 +4,7 @@
 import { readCopySource, readRemoteSource } from '../copy/source.js';
 import { buildLayoutPayload } from '../../layout.js';
 import { serializeProjectFile } from '../file.js';
-import { requireConnection } from '../../../net/remoteSync.js';
+import { requireConnection } from '../../remote/link.js';
 import { isDataUrl, blobOfDataUrl } from '../store/thumbBlobs.js';
 
 const connOf = (c, remote) => requireConnection(c.getConnections(), remote.serverUrl);

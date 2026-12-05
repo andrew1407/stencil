@@ -14,7 +14,8 @@ const LOCAL_ORIGINS = ['localhost', '127.0.0.1', '0.0.0.0', '::1', 'host.docker.
 
 export function defaultCtx() {
   const repoRoot = process.env.CLAUDE_PROJECT_DIR || process.cwd();
-  return { repoRoot, homeDir: os.homedir(), allowedOrigins: LOCAL_ORIGINS, exists: fs.existsSync };
+  const env = process.env.TMPDIR ? { TMPDIR: process.env.TMPDIR } : {};
+  return { repoRoot, homeDir: os.homedir(), allowedOrigins: LOCAL_ORIGINS, exists: fs.existsSync, env };
 }
 
 export function decide(payload, given = defaultCtx()) {

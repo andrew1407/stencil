@@ -7,7 +7,7 @@ import { createVoiceInput, voiceErrorText } from './input.js';
 import { loadVoiceSettings, recognitionLang, VOICE_SETTINGS_EVENT } from './settings.js';
 import { loadLlmSettings } from '../settings.js';
 import { sharedChatController, runLoggedChatTurn, closedTurnToast, spokenEcho } from '../chat/session.js';
-import { notify as appNotify } from '../../utils.js';
+import { notify as appNotify } from '../../utils/dom.js';
 import { publish, subscribe, EVENTS } from '../../eventBus/appBus.js';
 
 export const VOICE_STATE_EVENT = EVENTS.voiceStateChanged;

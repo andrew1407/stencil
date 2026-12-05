@@ -1,6 +1,6 @@
 // Putting a new image in front of the user: opening one in this editor (optionally creating
 // it on a server), resetting to a blank editor, and replacing the active project's image.
-import { requireConnection } from '../../net/remoteSync.js';
+import { requireConnection } from '../remote/link.js';
 import { loadImageFromFile } from '../image/loadFlow.js';
 import { reportIncognitoSession } from './incognitoFlow.js';
 import { assertHostWritable } from '../app/viewerLock.js';

@@ -27,7 +27,6 @@ namespace stencil::gui {
     // A keystroke ends the rain early.
     void cutShort();
 
-    void setClockSource(std::function<qint64()> now) { this->now = std::move(now); }
     // The timers' bodies, for a test to drive.
     void tick();
     void rainStep();

@@ -6,13 +6,11 @@
 #include "defaultVisuals.hpp"
 #include "themeTokens.hpp"
 #include "theme.hpp"
+#include "../sheets/artCache.hpp"
 
-#include <QDir>
-#include <QFile>
 #include <QHash>
 #include <QImage>
 #include <QPainter>
-#include <QStandardPaths>
 #include <initializer_list>
 #include <iterator>
 
@@ -37,19 +35,11 @@ namespace stencil::support {
       return webcoreConfig().tokens[dark ? 1 : 0].value(QString::fromLatin1(css));
     }
 
-    QString cachePath(const QString& file) {
-      const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-      QDir().mkpath(dir);
-      return dir + '/' + file;
-    }
     // A QSS sub-control takes only an image: the stepped arrow, 7x4 down or up or 4x7 right
-    // (browser ctx/arrow.js chevron at 12px), cached at 1x and @2x.
+    // (browser ctx/arrow.js chevron at 12px), at 1x and @2x.
     QString arrowImagePath(const QColor& colour, char dir) {
-      const QString base = cachePath("wc-arrow-" + QLatin1Char(dir) + colour.name(QColor::HexArgb).mid(1));
-      const QString path = base + ".png";
-      if (QFile::exists(path)) return path;
-      const bool right = dir == 'r';
-      for (const int scale : {1, 2}) {
+      return cachedArt("wc-arrow-" + QLatin1Char(dir) + colour.name(QColor::HexArgb).mid(1), [&colour, dir](int scale) {
+        const bool right = dir == 'r';
         QImage img((right ? 4 : 7) * scale, (right ? 7 : 4) * scale, QImage::Format_ARGB32_Premultiplied);
         img.fill(Qt::transparent);
         QPainter p(&img);
@@ -59,17 +49,13 @@ namespace stencil::support {
           else p.fillRect(step * scale, i * scale, (7 - 2 * step) * scale, scale, colour);
         }
         p.end();
-        img.save(scale == 1 ? path : base + "@2x.png", "PNG");
-      }
-      return path;
+        return img;
+      });
     }
     // A glyph of iconsWebcore.json as a PNG for QSS url(); empty leaves the style's own mark.
     QString pixelGlyphPath(const QString& name, bool dark) {
       if (!hasPixelIcon(name)) return {};
-      const QString base = cachePath("wc-glyph-" + name + (dark ? "-d" : "-l"));
-      for (const int scale : {1, 2})
-        pixelIconImage(name, dark, scale).save(scale == 1 ? base + ".png" : base + "@2x.png", "PNG");
-      return base + ".png";
+      return cachedArt("wc-glyph-" + name + (dark ? "-d" : "-l"), [&name, dark](int scale) { return pixelIconImage(name, dark, scale); });
     }
     // One band of a CSS inset box-shadow on a 5x5 nine-slice: `tl` = +k +k (top rows, left
     // columns), else -k -k. Listed in the CSS order and painted last-first, as the browser layers them.
@@ -77,46 +63,43 @@ namespace stencil::support {
     QString bevelImagePath(const QString& name, std::initializer_list<Band> bands, bool openTop = false) {
       QString key = name;
       for (const Band& b : bands) key += b.colour.name().mid(1);
-      const QString path = cachePath("wc-bevel-" + key + ".png");
-      if (QFile::exists(path)) return path;
-      QImage img(5, 5, QImage::Format_ARGB32_Premultiplied);
-      img.fill(Qt::transparent);
-      QPainter p(&img);
-      for (auto it = std::rbegin(bands); it != std::rend(bands); ++it) {
-        const int k = it->k;
-        if (it->tl) { if (!openTop) p.fillRect(0, 0, 5, k, it->colour); p.fillRect(0, 0, k, 5, it->colour); }
-        else { p.fillRect(0, 5 - k, 5, k, it->colour); p.fillRect(5 - k, 0, k, 5, it->colour); }
-      }
-      p.end();
-      img.save(path, "PNG");
-      return path;
+      return cachedArt("wc-bevel-" + key, [bands, openTop](int) {
+        QImage img(5, 5, QImage::Format_ARGB32_Premultiplied);
+        img.fill(Qt::transparent);
+        QPainter p(&img);
+        for (auto it = std::rbegin(bands); it != std::rend(bands); ++it) {
+          const int k = it->k;
+          if (it->tl) { if (!openTop) p.fillRect(0, 0, 5, k, it->colour); p.fillRect(0, 0, k, 5, it->colour); }
+          else { p.fillRect(0, 5 - k, 5, k, it->colour); p.fillRect(5 - k, 0, k, 5, it->colour); }
+        }
+        p.end();
+        return img;
+      }, /*withRetina=*/false);
     }
     QString etchImagePath(const QColor& sh, const QColor& hi) {
-      const QString path = cachePath("wc-etch-" + sh.name().mid(1) + hi.name().mid(1) + ".png");
-      if (QFile::exists(path)) return path;
-      QImage img(1, 3, QImage::Format_ARGB32_Premultiplied);
-      img.fill(Qt::transparent);
-      img.setPixelColor(0, 0, sh);
-      img.setPixelColor(0, 1, hi);
-      img.save(path, "PNG");
-      return path;
+      return cachedArt("wc-etch-" + sh.name().mid(1) + hi.name().mid(1), [&sh, &hi](int) {
+        QImage img(1, 3, QImage::Format_ARGB32_Premultiplied);
+        img.fill(Qt::transparent);
+        img.setPixelColor(0, 0, sh);
+        img.setPixelColor(0, 1, hi);
+        return img;
+      }, /*withRetina=*/false);
     }
     // A hovered tab's bevel around its inset ring: a 9x7 nine-slice cut 4 4 2 4.
     QString tabRingPath(const QColor& hi, const QColor& dk, const QColor& ring) {
-      const QString path = cachePath("wc-tabring-" + hi.name().mid(1) + dk.name().mid(1) + ring.name().mid(1) + ".png");
-      if (QFile::exists(path)) return path;
-      QImage img(9, 7, QImage::Format_ARGB32_Premultiplied);
-      img.fill(Qt::transparent);
-      QPainter p(&img);
-      p.fillRect(0, 0, 2, 7, hi);
-      p.fillRect(7, 0, 2, 7, dk);
-      p.fillRect(0, 0, 8, 1, hi);
-      p.fillRect(0, 1, 7, 1, hi);
-      p.fillRect(2, 2, 5, 5, ring);
-      p.end();
-      img.setPixelColor(4, 4, Qt::transparent);
-      img.save(path, "PNG");
-      return path;
+      return cachedArt("wc-tabring-" + hi.name().mid(1) + dk.name().mid(1) + ring.name().mid(1), [&hi, &dk, &ring](int) {
+        QImage img(9, 7, QImage::Format_ARGB32_Premultiplied);
+        img.fill(Qt::transparent);
+        QPainter p(&img);
+        p.fillRect(0, 0, 2, 7, hi);
+        p.fillRect(7, 0, 2, 7, dk);
+        p.fillRect(0, 0, 8, 1, hi);
+        p.fillRect(0, 1, 7, 1, hi);
+        p.fillRect(2, 2, 5, 5, ring);
+        p.end();
+        img.setPixelColor(4, 4, Qt::transparent);
+        return img;
+      }, /*withRetina=*/false);
     }
   }  // namespace
 
@@ -203,6 +186,30 @@ namespace stencil::support {
     p.danger = QColor(dark ? "#ff6060" : "#800000");
     p.warning = QColor(dark ? "#d0d040" : "#808000");
     return p;
+  }
+
+  std::optional<QString> webcoreChatSheet(SkinLookStrategy::ChatSheet which, const Palette& pal) {
+    using ChatSheet = SkinLookStrategy::ChatSheet;
+    switch (which) {
+      // Square white wells (--wc-well), the user's on --wc-light, no tail; an error is framed and worded in --danger.
+      case ChatSheet::CARDS:
+      case ChatSheet::CARDS_SWAPPED: {
+        const QString well = QStringLiteral("border:1px solid;border-color:%1 %2 %2 %1;border-radius:0;")
+                                 .arg(pal.borderMain.name(), skinBevel().hilight.name());
+        return QStringLiteral(
+                   "#chatCardUser{background:%2;%1}"
+                   "#chatCardAssistant, #chatCardMuted, #chatResult{background:%3;%1}"
+                   "#chatCardMuted QLabel, #chatResult QLabel{color:%4;background:transparent;}"
+                   "#chatCardError{background:%3;border:1px solid %5;border-radius:0;}"
+                   "#chatCardError QLabel{color:%5;background:transparent;}")
+            .arg(well, pal.bgCoordHover.name(), pal.inputBg.name(), pal.textMuted.name(), pal.danger.name());
+      }
+      case ChatSheet::DOCK:   // the overlay's own (qss/webcore/chat.qss)
+      case ChatSheet::SUGGEST_CHIP:
+      case ChatSheet::ROW_MENU_BUTTON:
+      case ChatSheet::PLACEMENT_ACTIVE: return QString();   // raised, or pressed in by qss/webcore/chat.qss
+      default: return std::nullopt;
+    }
   }
 
 }  // namespace stencil::support

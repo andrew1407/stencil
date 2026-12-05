@@ -15,11 +15,6 @@ class MainWindowGuiTest : public QObject {
     s.themeMode = mode;
     win.applySettings(s, /*persist=*/true);
   }
-  static bool shown(MainWindow& win) {
-    win.resize(1000, 760);
-    win.show();
-    return QTest::qWaitForWindowExposed(&win);
-  }
 
  private slots:
   void initTestCase() { prepareGuiTestCase(); }
@@ -38,7 +33,7 @@ class MainWindowGuiTest : public QObject {
                             win.mapToGlobal(QPoint(-60, -60))};
     for (const QPoint& at : spots) {
       const bool dark = win.painted.dark;
-      const QByteArray stored = storedSettings();
+      const QByteArray stored = settingsBytes();
       liftIcon(button);
       QTest::qWait(stencil::gui::ThemeLens::GROW_MS);
       QVERIFY(lensOf(win));
@@ -46,7 +41,7 @@ class MainWindowGuiTest : public QObject {
       QTest::qWait(stencil::gui::ThemeLens::GROW_MS);   // past the open's whole time: the close outlasts it
       QVERIFY2(lensOf(win) && win.painted.dark == dark, "the circle is still shrinking, the theme held");
       QTRY_VERIFY2_WITH_TIMEOUT(!lensOf(win), "…then the lens is gone", 3000);
-      QVERIFY2(win.painted.dark == dark && storedSettings() == stored && wipesOn(win) == 0,
+      QVERIFY2(win.painted.dark == dark && settingsBytes() == stored && wipesOn(win) == 0,
                "and the theme stays, nothing stored, nothing wiped");
     }
     QCOMPARE(win.settings.themeMode, mode);
@@ -58,9 +53,9 @@ class MainWindowGuiTest : public QObject {
     QToolButton* button = themeSwitch(win);
     QVERIFY(button);
     const bool dark = win.painted.dark;
-    const QByteArray stored = storedSettings();
+    const QByteArray stored = settingsBytes();
     dragIcon(button, iconCentre(button) + QPoint(-200, 240), iconCentre(button));
-    QVERIFY2(!lensOf(win) && win.painted.dark == dark && storedSettings() == stored,
+    QVERIFY2(!lensOf(win) && win.painted.dark == dark && settingsBytes() == stored,
              "released back on the switch, the drag cancels and the release clicks nothing");
   }
 
@@ -79,5 +74,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.themeLensDrop.gui.moc"

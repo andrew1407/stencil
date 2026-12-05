@@ -3,15 +3,12 @@
 // windows.css): its fill, its tube's colour, and its outer and inset light, each reach times --rw-glow-k. Pure.
 #include "glow.hpp"
 #include "tokens.hpp"
+#include "../skin/widgetKind.hpp"
 
 #include <QColor>
 #include <QVector>
 
 namespace stencil::support {
-
-  // A tile is a button or a selector, a field a text box, a frame one of the app's big tubes (the toolbar, the
-  // canvas, the panels, the status lines) and a window a dialog, a menu, a tip or a notice.
-  enum class RwKind { NONE, TILE, FIELD, FRAME, WINDOW };
 
   struct RwState {
     bool hover = false, active = false, focus = false, primary = false, danger = false, disabled = false;
@@ -31,6 +28,6 @@ namespace stencil::support {
   // The glow's reach multiplier: the face's base, grown (never shrunk) by a surge past 1 (tokens.css .rw-flicker).
   inline double rwGlowK(const RetrowaveTokens& t, double on) { return t.glowBase * (on > 1 ? on : 1); }
 
-  RwFace rwFace(RwKind kind, const RwState& state, const RetrowaveTokens& t);
+  RwFace rwFace(WidgetKind kind, const RwState& state, const RetrowaveTokens& t);
 
 }  // namespace stencil::support

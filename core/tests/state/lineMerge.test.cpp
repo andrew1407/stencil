@@ -71,3 +71,27 @@ TEST_CASE("mergeLines keeps two lines that differ only by pointColor, and '' is 
   CHECK(mergeLines({blue}, {green}).size() == 2);
   CHECK(mergeLines({unset}, {Line(unset)}).size() == 1);
 }
+
+TEST_CASE("mergeKeep keeps a line exactly when its lineDedupeKey is new") {
+  Line base = at(1, 2, "#f00");
+  base.points.push_back({-0.0, std::nan("")});
+  Line zero = base;
+  zero.points[1] = {0.0, -std::nan("")};
+  Line moved = base;
+  moved.points[0].x = std::nextafter(1.0, 2.0);
+  Line barA = at(0, 0, "a|b");
+  barA.pointColor = "c";
+  Line barB = at(0, 0, "a");
+  barB.pointColor = "b|c";
+  Line locked = base;
+  locked.locked = true;
+  const Lines pool = {base, zero, moved, barA, barB, locked, at(0, 0, "a|b|c")};
+  for (const Line& server : pool) {
+    const std::vector<bool> keep = mergeKeep({server}, pool);
+    for (std::size_t i = 0; i < pool.size(); ++i) {
+      bool fresh = lineDedupeKey(pool[i]) != lineDedupeKey(server);
+      for (std::size_t j = 0; j < i && fresh; ++j) fresh = lineDedupeKey(pool[j]) != lineDedupeKey(pool[i]);
+      CHECK(keep[i] == fresh);
+    }
+  }
+}

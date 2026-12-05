@@ -26,12 +26,7 @@ using stencil::gui::setFaceBaseSheet;
 using stencil::gui::swapFace;
 
 #include "../../support/check.hpp"
-
-static void pumpFor(int ms) {
-  QElapsedTimer t;
-  t.start();
-  while (t.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-}
+#include "../pump.hpp"
 
 // Wait for a condition rather than a clock: an offscreen animation driver ticks at
 // whatever rate the harness gives it, and none of these assertions are about its speed.

@@ -2,7 +2,7 @@
 // transforms, the colours and the saves. A handler returns the lines to print (or nothing) and
 // throws the error to show; the interpreter prints both.
 import { guardedFetch } from '../../net/fetchGuard.js';
-import { readCapped } from '../../net/cappedBody.js';
+import { readJsonCapped } from '../../net/cappedBody.js';
 import { normalizePageSize } from '../../core/settings/units.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 import { parseCropSpec, splitWords } from './grammar.js';
@@ -73,7 +73,7 @@ export const editHandlers = ({ app, stencil }) => ({
     if (!arg.trimStart().startsWith('{')) {
       const resp = await guardedFetch(arg);
       if (!resp.ok) throw new Error(`could not fetch ${arg} (HTTP ${resp.status})`);
-      json = await readCapped(resp);
+      try { json = await readJsonCapped(resp); } catch (e) { throw new Error(`${arg} is not a layout: ${e.message}`); }
     }
     stencil.applyLayout(json);
     return 'layout drawn';

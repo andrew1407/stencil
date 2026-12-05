@@ -1,4 +1,5 @@
 using Stencil.TelegramBot.Application.Editing;
+using Stencil.TelegramBot.Domain.Configuration;
 using Stencil.TelegramBot.Infrastructure.Configuration;
 
 namespace Stencil.TelegramBot.Tests.Configuration;
@@ -19,7 +20,7 @@ public sealed class BotOptionsLimitsTests
         Assert.Equal(TimeSpan.FromSeconds(6), options.SyncPollInterval);
         Assert.Equal(TimeSpan.FromSeconds(1), options.AlbumSettle);
         Assert.True(options.AllowPrivateServers);
-        Assert.Equal(64L * 1024 * 1024, options.MaxServerResponseBytes);
+        Assert.Equal(NetworkCaps.FetchBodyMaxBytes, options.MaxServerResponseBytes);
         Assert.Equal(200, options.ProjectListLimit);
         Assert.Equal(TimeSpan.FromMinutes(5), options.RefusalReplyWindow);
     }

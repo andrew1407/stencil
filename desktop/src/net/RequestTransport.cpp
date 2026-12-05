@@ -11,7 +11,7 @@ namespace stencil::net {
     // A reply past the fetch cap is aborted mid-body, as fetchGuard's own; it fails like any other.
     void capReply(QNetworkReply* reply) {
       QObject::connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 got, qint64 total) {
-        if (got > fetchGuard::MAX_FETCH_BYTES || total > fetchGuard::MAX_FETCH_BYTES) reply->abort();
+        if (got > fetchGuard::maxFetchBytes() || total > fetchGuard::maxFetchBytes()) reply->abort();
       });
     }
 

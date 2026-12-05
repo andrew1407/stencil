@@ -4,6 +4,7 @@ using System.Text;
 using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Domain.Abstractions;
 using Stencil.TelegramBot.Domain.Exceptions;
+using Stencil.TelegramBot.Domain.Llm.Wire;
 using Stencil.TelegramBot.Infrastructure.Configuration;
 using Stencil.TelegramBot.Infrastructure.Net;
 using Stencil.TelegramBot.Infrastructure.Server;
@@ -67,7 +68,7 @@ public sealed class StencilServerClientFactoryTests
 
         Assert.Equal(HttpStatusCode.Found, response.StatusCode);
         Assert.Equal(0, target.Connections);
-        Assert.Equal(options.MaxServerResponseBytes, http.MaxResponseContentBufferSize);
+        Assert.Equal(ProvidersAsset.ReplyMaxBytes, http.MaxResponseContentBufferSize);
     }
 
     [Fact]

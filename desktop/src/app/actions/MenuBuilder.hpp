@@ -1,14 +1,36 @@
 #pragma once
 #include <functional>
+#include <utility>
+
+class QAction;
+class QString;
 
 namespace stencil::gui {
 
   class MainWindow;
+  class ProjectHost;
+  class UnitsController;
+  struct ContextMenuParts;
+  struct Settings;
+  struct WindowActions;
+  struct WindowParts;
 
   // Builds the menu bar from the window's actions: File, Edit, Data, View, Project, Help.
   class MenuBuilder {
    public:
-    explicit MenuBuilder(MainWindow& w) : w(w) {}
+    struct Hooks {
+      WindowActions* acts = nullptr;
+      ContextMenuParts* ctxMenu = nullptr;
+      WindowParts* parts = nullptr;
+      ProjectHost* projectHost = nullptr;
+      Settings* settings = nullptr;
+      UnitsController* units = nullptr;
+      std::function<void(const Settings&, bool persist)> applySettings;
+      std::function<void()> persistSettings;
+      std::function<void()> scheduleAutosave;
+      std::function<void(QAction*, const QString&)> setActionTip;
+    };
+    MenuBuilder(MainWindow& w, Hooks hooks) : w(w), hooks(std::move(hooks)) {}
 
     void buildMenus();
     // File ▸ Autosave, View ▸ Use System Menu Bar and Project ▸ Open In Targets…: the desktop-only
@@ -24,6 +46,7 @@ namespace stencil::gui {
    private:
     void offerRelaunch();
     MainWindow& w;
+    Hooks hooks;
     bool relaunchOffered = false;   // one question at a time, however often the row changes
     // The placement last asked for, and where the bar is: a relaunch-only platform keeps it until then.
     // Both start at Settings' default, which buildMenus places before the stored settings load.

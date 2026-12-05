@@ -1,5 +1,5 @@
 /* Per-row "⋯" overflow menu (secondary actions) — floats above the modal. */
-.project-more.is-loading .ic, .project-switch.is-loading .ic { animation: spin 0.8s linear infinite; }
+.project-more.is-loading .ic { animation: spin 0.8s linear infinite; }
 /* The chat row menu is aliased onto this block so the two never drift, stacking level too: the
    popup tier (100003) above the chat panel (90000) and its jump pills. */
 .project-menu, .chat-row-menu {

@@ -1,7 +1,7 @@
 // Port of core/script/args.cpp — the per-directive argument grammars, minus crop
 // (crop.js) and `@use` (lineStyle.js).
 import { makeDiag, tokenOfStmt } from './diagnostics.js';
-import { SOURCE_KINDS, classifySource } from './types.js';
+import { SOURCE_KINDS, asciiLower, classifySource } from './types.js';
 import { cursorOf, isColorToken, joinWords, parseIntClamped, readPointList } from './values.js';
 
 // Where a whole-statement complaint points: the first argument, or the directive itself.
@@ -16,7 +16,7 @@ export const argsFilter = (st, op, diags) => {
       '@filter needs a mode (bw, sepia, invert, contour, none) or a colour'));
     return false;
   }
-  const low = word.toLowerCase();
+  const low = asciiLower(word);
   if (low === 'bw' || low === 'sepia' || low === 'invert' || low === 'contour' || low === 'none') {
     op.strs = [low, ''];
     return true;
@@ -50,7 +50,7 @@ export const argsLayout = (st, op, diags) => {
   let mode = 'combine';
   for (const t of st.args) {
     if (t.kind === 'punct') continue;
-    const low = t.text.toLowerCase();
+    const low = asciiLower(t.text);
     if (low === 'combine' || low === 'replace') { mode = low; continue; }
     words.push(t);
   }
@@ -69,7 +69,7 @@ export const argsLayout = (st, op, diags) => {
 const FIT_WORDS = ['crop', 'fitPortrait', 'fitLandscape', 'placePortrait', 'placeLandscape'];
 const ANCHOR_WORDS = ['center', 'bottomLeft', 'bottomRight', 'topLeft', 'topRight',
   'bottomCenter', 'topCenter', 'leftCenter', 'rightCenter'];
-const canonicalWord = (words, w) => words.find((c) => c.toLowerCase() === w.toLowerCase()) ?? '';
+const canonicalWord = (words, w) => words.find((c) => asciiLower(c) === asciiLower(w)) ?? '';
 
 export const argsFit = (st, op, diags) => {
   const words = st.args.filter((t) => t.kind !== 'punct');

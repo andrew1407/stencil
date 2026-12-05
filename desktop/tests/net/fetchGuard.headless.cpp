@@ -1,11 +1,11 @@
 // Headless check for the untrusted-fetch SSRF guard (net/fetchGuard) — the desktop port of
-// cli/src/net.zig, so these cases mirror its own tests: every internal class refused for an IP literal
-// AND for the alternate numeric encodings a resolver accepts, loopback flipping with `strict`,
-// IPv4-mapped IPv6 classified by its embedded IPv4, a public host allowed, and the request the guard
-// hands out carrying the house timeout and following no redirect. Pure QtNetwork — nothing is fetched.
+// cli/src/net.zig: the host spellings the shared corpus lacks, URLs, a name that does not resolve
+// refused, and the request the guard hands out carrying the house timeout and following no
+// redirect. The corpus itself is walked by hostsFixtures.headless.cpp. Nothing is fetched.
 #include "fetchGuard.hpp"
 
 #include <QCoreApplication>
+#include <QEventLoop>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -29,67 +29,20 @@ namespace {
     const char* why;
   };
 
-  // The blocked set, by class. Loopback is the only row that differs between the modes.
+  // Spellings fixtures/net/hosts.json lacks; hostsFixtures.headless.cpp walks the rest.
   const HostCase HOSTS[] = {
-      {"0.0.0.0", true, true, "0.0.0.0/8 this-network"},
-      {"0.1.2.3", true, true, "…and the rest of 0/8"},
-      {"10.0.0.5", true, true, "10/8 private"},
-      {"100.64.0.1", true, true, "100.64/10 CGNAT"},
-      {"100.127.255.255", true, true, "…to the top of the CGNAT block"},
-      {"169.254.169.254", true, true, "169.254/16 cloud metadata"},
-      {"172.16.4.4", true, true, "172.16/12 private"},
-      {"172.31.255.255", true, true, "…to the top of 172.16/12"},
-      {"192.168.1.1", true, true, "192.168/16 private"},
-      {"192.0.0.1", true, true, "192.0.0/24 IETF protocol assignments"},
-      {"192.0.2.7", true, true, "TEST-NET-1"},
-      {"198.18.0.1", true, true, "198.18/15 benchmarking"},
-      {"198.19.255.1", true, true, "…and its second half"},
-      {"198.51.100.4", true, true, "TEST-NET-2"},
-      {"203.0.113.9", true, true, "TEST-NET-3"},
-      {"224.0.0.1", true, true, "224/4 multicast"},
-      {"240.0.0.1", true, true, "240/4 reserved"},
-      {"255.255.255.255", true, true, "the broadcast address"},
-      {"::", true, true, "the IPv6 unspecified address"},
-      {"fe80::1", true, true, "fe80::/10 link-local"},
-      {"febf::1", true, true, "…to the top of fe80::/10"},
-      {"fec0::1", true, true, "fec0::/10 site-local"},
-      {"fc00::1", true, true, "fc00::/7 unique-local"},
-      {"fd12:3456::1", true, true, "…and its fd00::/8 half"},
-      {"::ffff:169.254.169.254", true, true, "IPv4-mapped metadata"},
-      {"::ffff:10.0.0.1", true, true, "IPv4-mapped private"},
-      // Loopback: a local dev/fixture server the USER named is legitimate; a URL taken
-      // from scanned or shared content must not reach it (net.zig's two-tier design).
-      {"127.0.0.1", false, true, "loopback"},
-      {"127.9.9.9", false, true, "…anywhere in 127/8"},
-      {"::1", false, true, "IPv6 loopback"},
-      {"::ffff:127.0.0.1", false, true, "IPv4-mapped loopback"},
-      {"localhost", false, true, "the literal name"},
-      {"LOCALHOST", false, true, "…case-insensitively"},
-      // Public hosts stay reachable in both modes.
-      {"example.com", false, false, "a public name"},
+      {"febf::1", true, true, "the top of fe80::/10"},
+      {"LOCALHOST", false, true, "the loopback name, case-insensitively"},
       {"cdn.example.org", false, false, "a public sub-domain"},
-      {"8.8.8.8", false, false, "a public IPv4"},
-      {"93.184.216.34", false, false, "…and another"},
-      {"2606:2800:220:1:248:1893:25c8:1946", false, false, "a public IPv6"},
       {"12345.example.com", false, false, "a name that merely starts numeric"},
   };
 
-  // Alternate numeric encodings of the SAME internal addresses — what a resolver would
-  // accept but a dotted-quad-only parser misses.
   const HostCase ENCODINGS[] = {
-      {"2852039166", true, true, "169.254.169.254 as bare decimal"},
-      {"0xA9FEA9FE", true, true, "…as hex"},
-      {"0xa9fea9fe", true, true, "…as lower-case hex"},
-      {"0251.0376.0251.0376", true, true, "…as octal quads"},
-      {"169.254.43518", true, true, "…short-dotted (3 parts)"},
+      {"0xa9fea9fe", true, true, "169.254.169.254 as lower-case hex"},
       {"169.16689662", true, true, "…short-dotted (2 parts)"},
       {"167772161", true, true, "10.0.0.1 as decimal"},
       {"0x0A000001", true, true, "…as hex"},
-      {"10.0", true, true, "10.0.0.0 short-dotted"},
       {"0300.0250.0.1", true, true, "192.168.0.1 with octal parts"},
-      {"2130706433", false, true, "127.0.0.1 as decimal — loopback, so mode-dependent"},
-      {"0x7f000001", false, true, "…as hex"},
-      {"134744072", false, false, "8.8.8.8 as decimal is public"},
       {"999999999999", false, false, "a value past u32 is not an IPv4 form"},
       {"1.2.3.4.5", false, false, "five parts is not an IPv4 form"},
       {"10.0.0.256", false, false, "an out-of-range octet is not an IPv4 form"},
@@ -170,7 +123,11 @@ int main(int argc, char** argv) {
   check(req.attribute(QNetworkRequest::RedirectPolicyAttribute).toInt() ==
             int(QNetworkRequest::ManualRedirectPolicy),
         "…and redirects are refused: a public first hop cannot 30x-bounce inward");
-  check(guard::MAX_FETCH_BYTES == 64 * 1024 * 1024, "the body cap matches the CLI's 64 MiB");
+  table.seek(0);
+  const QJsonObject net = QJsonDocument::fromJson(table.readAll()).object().value("NETWORK").toObject();
+  check(net.value("fetchBodyMaxBytes").toInteger() > 0 &&
+            guard::maxFetchBytes() == net.value("fetchBodyMaxBytes").toInteger(),
+        "the body cap is constants.json NETWORK.fetchBodyMaxBytes, every surface's");
 
   // The DNS leg, exercised on the one name every machine resolves internally.
   std::printf("resolution:\n");
@@ -178,8 +135,16 @@ int main(int argc, char** argv) {
         "a name resolving to loopback is refused when strict");
   check(!guard::resolvesToBlocked("localhost", false),
         "…and allowed when not");
-  check(!guard::resolvesToBlocked("stencil.invalid", true),
-        "a lookup failure is not a block — the fetch surfaces its own error");
+  check(guard::resolvesToBlocked("stencil.invalid", false),
+        "a name that resolves to nothing is refused, not left to the fetch");
+  bool settled = false;
+  QString why;
+  guard::checkAsync(&app, QUrl("http://stencil.invalid/a.png"), false, [&](const QString& reason) {
+    settled = true;
+    why = reason;
+  });
+  for (int spins = 0; !settled && spins < 2000; ++spins) QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents, 10);
+  check(settled && why.contains(QLatin1String("does not resolve")), "…and so is a URL naming it, before any request");
 
   checkHostsCorpus();
 

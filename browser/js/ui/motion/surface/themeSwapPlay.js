@@ -110,14 +110,9 @@ export function themeSwap(apply, origin = null, { fromTop = false, mode: landing
   t.ready?.then?.(() => (light ? light.play(motionMs(NEON_SWAP_MS)) : spawnSwapDust(last, paint)), () => {});
 }
 
-// Prefer the element actually ON SCREEN: the fullscreen layer clones the toolbar, ids and all.
+// The control's origin while it is on screen; null otherwise.
 export function originOfId(id) {
-  if (typeof document?.querySelectorAll !== 'function') return null;
-  for (const el of document.querySelectorAll(`[id="${id}"]`)) {
-    const o = originOf(el);
-    if (o) return o;
-  }
-  return null;
+  return originOf(globalThis.document?.querySelector?.(`#${id}`) ?? null);
 }
 
 // Clipped by an ancestor's `overflow: hidden`? checkVisibility cannot see that.

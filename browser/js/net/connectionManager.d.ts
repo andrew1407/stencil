@@ -1,6 +1,6 @@
 // The set of servers one editor session is connected to: connect/disconnect/reconnect
 // over ServerConnection, plus the expired-credential set the Servers UI shows as rows
-// offering Reconnect. URL + status rules live in ./urlRules.js.
+// offering Reconnect. URL + status rules live in ../core/connection/urlRules.js.
 import type { ServerConnection, TaggedRemoteProject } from './serverConnection.js';
 import type { SavedServer } from './connectionStore.js';
 
@@ -49,6 +49,10 @@ export declare class ConnectionManager {
   /** A USABLE connection exists here — an expired one does not count. */
   has(url: string): boolean;
   get(url: string): ServerConnection | ReconnectingRow | null;
+  /** A connection requests can go to — never an expired session or a reconnect's stand-in. */
+  live(url: string): ServerConnection | null;
+  /** The live connection's status, 'expired', 'connecting' mid-reconnect, or null when unknown. */
+  state(url: string): string | null;
   connect(spec: ConnectSpec | ConnectSpec[]): Promise<this>;
   disconnect(url?: string | null): this;
   disconnectAll(): this;

@@ -1,6 +1,7 @@
 // MainWindow GUI e2e — Opening the context menu: the submenu hover/dust probe and the Shift+F10 route.
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindowMenu.gui.hpp"
+#include "motionPrefs.hpp"
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
@@ -8,10 +9,12 @@ class MainWindowGuiTest : public QObject {
  private slots:
   void initTestCase() { prepareGuiTestCase(); }
 
-  // A context submenu hover-opens and SubmenuCloseGuard closes it on a hover-away; on a real display it
-  // also dusts on every open. isDustMotionOk() refuses offscreen, so that half reports SKIPPED.
+  // A context submenu hover-opens and SubmenuCloseGuard closes it on a hover-away, and it dusts on every
+  // open and close (the dust let offscreen through motionPrefs dustOnOffscreen).
   void ctxSubmenuDustReplayProbe() {
     const auto motion = withMotion();
+    stencil::support::dustOnOffscreen() = true;   // the flights are this case's subject, offscreen too
+    const auto dustBack = qScopeGuard([] { stencil::support::dustOnOffscreen() = false; });
     MainWindow win(nullptr, false);
     win.resize(1200, 800);
     win.show();
@@ -87,9 +90,7 @@ class MainWindowGuiTest : public QObject {
     // Correctness first, and it holds on every platform: our guard really does close a
     // hovered-away submenu (Qt itself leaves it up).
     QVERIFY2(closed, "the submenu never closed");
-    if (!stencil::support::isDustMotionOk())
-      QSKIP("dust is gated off on the offscreen platform (isDustMotionOk) — "
-            "run this binary on a real display to exercise the flights");
+    QVERIFY(stencil::support::isDustMotionOk());
     QVERIFY2(dustOnFirstOpen, "no dust on the first open");
     QVERIFY2(dustOnClose, "no dust while our own guard closed the submenu");
     QVERIFY2(dustOnSecondOpen, "no dust replayed on the second open of the same submenu");
@@ -167,5 +168,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.menusOpening.gui.moc"

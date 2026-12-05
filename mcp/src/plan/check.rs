@@ -62,14 +62,5 @@ async fn check<R: CliRunner>(runner: &R, text: &str) -> Result<CheckDoc, String>
 
 /// The CLI embeds its own `opRegistry.json`; a different one judges by different rules.
 fn skew(doc: &CheckDoc) -> Option<String> {
-    let (bytes, fnv) = registry::fingerprint();
-    if doc.registry_bytes == bytes && doc.registry_fnv1a64 == fnv {
-        return None;
-    }
-    Some(format!(
-        "the stencil CLI was built from a different opRegistry.json ({} bytes, fnv1a64 {}) than \
-         this server ({bytes} bytes, fnv1a64 {fnv}) — rebuild both from one checkout; plans are \
-         refused until then",
-        doc.registry_bytes, doc.registry_fnv1a64
-    ))
+    registry::skew(doc.registry_bytes, &doc.registry_fnv1a64)
 }

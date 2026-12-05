@@ -1,11 +1,12 @@
 // "Open in…" deep links: `stencil://open?…` for the desktop app (server rows send a
 // reference, never a token) and `t.me/<bot>?start=` for the Telegram bot. Ports of
 // browser/js/core/launch/deepLink.js + openInModal.js's size guards; tests/lib/menu/openIn.test.js pins them.
+import constants from '../../config/constants.json' with { type: 'json' };
 import { isLoopbackHost, normalizeUrl } from '../connection/connections.js';
 
 // Inline hand-offs ride the OS launch argv, which tolerates far less than an in-page URL.
-export const INLINE_WARN_CHARS = 200_000;
-export const INLINE_MAX_CHARS = 1_000_000;
+export const INLINE_WARN_CHARS = constants.LAUNCH.inlineWarnChars;
+export const INLINE_MAX_CHARS = constants.LAUNCH.inlineMaxChars;
 
 // server+id wins over src on the receiving side; empty fields are omitted.
 export const buildStencilSchemeUrl = ({ scheme = 'stencil', server, id, version, src, layout, frame, incognito,

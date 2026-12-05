@@ -196,3 +196,19 @@ TEST_CASE("the points kept follow truncation, eviction and reset") {
   CHECK(h.size() == 2);
   CHECK(h.step() == 1);
 }
+
+TEST_CASE("reset clamps an out-of-range base step to the one snapshot it keeps") {
+  const Lines one = {lineWithX(7)};
+  HistoryStack high;
+  high.reset(one, 3);
+  CHECK(high.step() == 0);
+  CHECK_FALSE(high.canRedo());
+  const auto back = high.undo();
+  REQUIRE(back.has_value());
+  CHECK(back->empty());
+  HistoryStack low;
+  low.reset(one, -5);
+  CHECK(low.step() == -1);
+  CHECK_FALSE(low.canUndo());
+  CHECK_FALSE(low.redo().has_value());
+}

@@ -97,3 +97,20 @@ test('an untouched prompt still opens with its default selected', (t) => {
   t.mock.timers.tick(30);
   assert.deepEqual(calls, ['focus', 'select']);
 });
+
+test('choose injects its picker and resolves the picked value on Confirm, null on Cancel', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { body, doc, confirm } = setup();
+  const modal = new StencilConfirmModal();
+  modal.wire();
+  const picked = modal.choose('Which server?', { options: [{ value: 'a', label: 'A' }, { value: 'b' }] });
+  const sel = fieldOf(body);
+  assert.equal(sel.tagName, 'SELECT', 'the picker row is injected');
+  assert.deepEqual(sel.children.map((o) => o.textContent), ['A', 'b']);
+  sel.value = 'b';
+  confirm.dispatch('click');
+  assert.equal(await picked, 'b');
+  const cancelled = modal.choose('Again?', { options: [{ value: 'a' }] });
+  doc.getElementById('confirm-modal-cancel').dispatch('click');
+  assert.equal(await cancelled, null);
+});

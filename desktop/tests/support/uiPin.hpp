@@ -16,6 +16,7 @@
 #include <functional>
 
 #include "check.hpp"
+#include "pump.hpp"
 
 #if defined(Q_OS_MACOS)
 inline const char* PLATFORM = "macos";
@@ -29,12 +30,6 @@ inline QString pinsDir() { return QStringLiteral(STENCIL_UI_PINS_DIR); }
 inline QString shotsDir() { return pinsDir() + "/" + QLatin1String(PLATFORM); }
 
 inline bool updating() { return qEnvironmentVariable("STENCIL_UPDATE_UI_PINS") == QLatin1String("1"); }
-
-inline void pumpFor(int ms) {
-  QElapsedTimer t;
-  t.start();
-  while (t.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-}
 
 // Poll `ready` instead of sleeping a fixed span (the QTRY* idea, usable outside QtTest).
 inline bool waitUntil(const std::function<bool()>& ready, int timeoutMs = 4000) {

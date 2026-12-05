@@ -35,7 +35,6 @@ test "parse: accepts a minimal valid project and decodes its image" {
     defer p.deinit();
     try testing.expectEqualStrings("red", p.name);
     try testing.expectEqualStrings("png", p.image_ext);
-    try testing.expectEqual(@as(i64, 1), p.image_w);
     try testing.expect(p.image_bytes.len > 8); // a real PNG header + data
     try testing.expect(std.mem.indexOf(u8, p.layout_json, "\"imageFilter\":\"bw\"") != null);
 }
@@ -45,6 +44,8 @@ test "parse: rejects a missing format sentinel and a too-new version" {
     try testing.expectError(Error.NotStencilProject, parse(a, "{\"version\":1}"));
     const newer = "{\"format\":\"stencil-project\",\"version\":999,\"image\":{\"dataUrl\":\"" ++ RED_1x1 ++ "\"}}";
     try testing.expectError(Error.UnsupportedVersion, parse(a, newer));
+    try testing.expectError(Error.UnsupportedVersion, parse(a, "{\"format\":\"stencil-project\",\"version\":1e300}"));
+    try testing.expectError(Error.UnsupportedVersion, parse(a, "{\"format\":\"stencil-project\",\"version\":1.5}"));
     try testing.expectError(Error.NoImage, parse(a, "{\"format\":\"stencil-project\",\"version\":1}"));
 }
 
@@ -69,7 +70,6 @@ test "build → parse round-trips image + layout + metadata" {
     try testing.expectEqualStrings("#7c3aed", p.color);
     try testing.expectEqualStrings("a caption", p.description);
     try testing.expectEqualSlices(u8, &img, p.image_bytes);
-    try testing.expectEqual(@as(i64, 4), p.image_w);
     try testing.expect(std.mem.indexOf(u8, p.layout_json, "\"imageWidth\":4") != null);
 }
 

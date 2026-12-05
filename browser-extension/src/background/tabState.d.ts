@@ -40,3 +40,9 @@ export declare const pinsCache: PinEntry[];
 export declare const pinsLoaded: boolean;
 /** Settles once that first read lands. */
 export declare const pinsReady: Promise<void>;
+/** What one probe resolved, as the click handlers read it back. */
+export interface ProbeRecord { target: TargetRecord | null; video: VideoRecord | null; poster: string }
+/** Record one probe in the maps and mirror it into storage.session. */
+export declare function recordProbe(tabId: number, rec: Partial<ProbeRecord>): void;
+/** The tab's last probe: the maps, else what a sleeping worker left in storage.session. */
+export declare function probeFor(tabId: number | null | undefined): Promise<ProbeRecord>;

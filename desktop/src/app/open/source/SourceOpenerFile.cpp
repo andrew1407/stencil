@@ -28,7 +28,7 @@ namespace stencil::gui {
   void SourceOpener::openProjectUrl(const QString& url, bool incognito) {
     net::fetchGuard::get(&w, QUrl(url), /*strict=*/true, [this, incognito](const QByteArray& body, const QString& err) {
       if (err.isEmpty()) openProjectData(QString(), body, {}, incognito);
-      else w.notify->error(QStringLiteral("Could not fetch the project file: ") + err);
+      else hooks.notify()->error(QStringLiteral("Could not fetch the project file: ") + err);
     });
   }
 
@@ -42,7 +42,7 @@ namespace stencil::gui {
       QString err;
     };
     const auto parsed = std::make_shared<Parsed>();
-    w.decodeForCanvas(
+    hooks.decodeForCanvas(
         [path, fetched, parsed] {
           QString why;
           parsed->bytes = fetched;
@@ -58,54 +58,54 @@ namespace stencil::gui {
         },
         [this, path, parsed, done, incognito](const QImage& img) {
           if (img.isNull()) {
-            w.notify->error(parsed->err);
+            hooks.notify()->error(parsed->err);
             if (done) done(false);
             return;
           }
           const QByteArray& bytes = parsed->bytes;
           const fileStore::ProjectFileData& pf = parsed->pf;
-          w.projectHost.activeProjectId.clear();   // an opened project file is a fresh editor (Save to Project keeps it)
-          w.loadImageWithLayout(img, pf.layout, pf.imageBytes, pf.imageExt);
-          w.projectHost.docSource.currentSource = pf.source;
-          w.projectHost.docSource.currentResource = pf.resource;
+          hooks.projectHost->activeProjectId.clear();   // an opened project file is a fresh editor (Save to Project keeps it)
+          hooks.loadImageWithLayout(img, pf.layout, pf.imageBytes, pf.imageExt);
+          hooks.projectHost->docSource.currentSource = pf.source;
+          hooks.projectHost->docSource.currentResource = pf.resource;
           // Only a file that carried a theme changes the user's; a custom-hex accent is ignored (desktop
           // uses presets).
           if (pf.hasTheme) {
             bool changed = false;
             if (pf.themeMode == "light" || pf.themeMode == "dark") {
-              w.settings.themeMode = pf.themeMode;
+              hooks.settings->themeMode = pf.themeMode;
               changed = true;
             }
             if (!pf.themeAccent.isEmpty()) {
               for (const auto& preset : accentPresets()) {
                 if (pf.themeAccent == preset.key) {
-                  w.settings.accentColor = pf.themeAccent;
+                  hooks.settings->accentColor = pf.themeAccent;
                   changed = true;
                   break;
                 }
               }
             }
             if (changed) {
-              w.applyTheme();
-              w.persistSettings();
+              hooks.applyTheme(false);
+              hooks.persistSettings();
             }
           }
           if (!incognito) {
-            w.projectHost.createLocalProject(pf.name, /*announce=*/false, /*fromFile=*/true);
-            if (!path.isEmpty()) w.stencilSync->link(path, bytes);
+            hooks.projectHost->createLocalProject(pf.name, /*announce=*/false, /*fromFile=*/true);
+            if (!path.isEmpty()) hooks.stencilSync()->link(path, bytes);
           }
           // Chat persistence (§12.3): adopt the file's saved chat when the opt-in is on.
-          if (w.settings.saveChatsWithProject) {
-            w.chatSession->restoreChatFromDoc(pf.chat);
+          if (hooks.settings->saveChatsWithProject) {
+            hooks.chatSession()->restoreChatFromDoc(pf.chat);
             if (!pf.chat.isEmpty()) {
-              if (Project* pr = w.projectHost.findProject(w.projectHost.activeProjectId.toStdString())) {
-                pr->chat = w.chatSession->buildActiveChatDoc();
+              if (Project* pr = hooks.projectHost->findProject(hooks.projectHost->activeProjectId.toStdString())) {
+                pr->chat = hooks.chatSession()->buildActiveChatDoc();
                 SharedState::instance().saveProjects(&w);
               }
             }
           }
-          w.fitToWindow();
-          w.playImageArrival();   // a .stencil open is a fresh image landing (browser: ghostIn)
+          hooks.fitToWindow();
+          hooks.playImageArrival();   // a .stencil open is a fresh image landing (browser: ghostIn)
           if (done) done(true);
         },
         [done] { if (done) done(false); });

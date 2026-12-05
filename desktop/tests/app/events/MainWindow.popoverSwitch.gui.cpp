@@ -11,7 +11,7 @@ class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
   static QToolButton* buttonFor(MainWindow& win, QAction* act) {
-    for (auto it = win.pop.buttons.cbegin(); it != win.pop.buttons.cend(); ++it)
+    for (auto it = win.parts.popover.state.buttons.cbegin(); it != win.parts.popover.state.buttons.cend(); ++it)
       if (it.value() == act && static_cast<QWidget*>(it.key())->isVisible())
         return static_cast<QToolButton*>(it.key());
     return nullptr;
@@ -22,9 +22,9 @@ class MainWindowGuiTest : public QObject {
     QString opened, popover;
     QPointer<QDialog> mini;   // closing, it is still the active modal for a moment: never the answer
     QTimer::singleShot(700, &win, [&] {
-      mini = win.pop.active.data();
+      mini = win.parts.popover.state.active.data();
       if (mini) popover = mini->windowTitle();
-      win.parts.popoverGestures.handlePopoverPress(to, centreOf(to), Qt::LeftButton);
+      win.parts.popover.handlePopoverPress(to, centreOf(to), Qt::LeftButton);
       QMouseEvent release(QEvent::MouseButtonRelease, QPointF(to->rect().center()), QPointF(centreOf(to)),
                           Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
       QApplication::sendEvent(to, &release);
@@ -32,7 +32,7 @@ class MainWindowGuiTest : public QObject {
     QTimer poll;
     QObject::connect(&poll, &QTimer::timeout, &win, [&] {
       auto* modal = qobject_cast<QDialog*>(QApplication::activeModalWidget());
-      if (!modal || modal == mini.data() || modal == win.pop.active.data() || !popover.size()) return;
+      if (!modal || modal == mini.data() || modal == win.parts.popover.state.active.data() || !popover.size()) return;
       opened = modal->windowTitle();
       modal->reject();
     });
@@ -40,7 +40,7 @@ class MainWindowGuiTest : public QObject {
     emit from->customContextMenuRequested(from->rect().center());   // blocks while the mini window is up
     QTest::qWait(2000);
     poll.stop();
-    if (win.pop.active) win.pop.active->done(QDialog::Rejected);
+    if (win.parts.popover.state.active) win.parts.popover.state.active->done(QDialog::Rejected);
     return popover.isEmpty() ? QStringLiteral("<no mini window>") : opened;
   }
 
@@ -60,5 +60,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.popoverSwitch.gui.moc"

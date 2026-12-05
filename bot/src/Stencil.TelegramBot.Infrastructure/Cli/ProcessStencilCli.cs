@@ -48,7 +48,14 @@ public sealed class ProcessStencilCli : IStencilCli
                 "The image engine didn't produce a result. Please try again.",
                 "the stencil CLI reported success but printed no 'wrote' line:\n" + output.Stderr.Trim());
         }
-        return wrote with { Path = Path.Combine(dir, wrote.Path) };
+        string written = Path.Combine(dir, wrote.Path);
+        if (!IsInside(dir, written))
+        {
+            throw StencilCliException.Deployment(
+                "The image engine didn't produce a result. Please try again.",
+                $"the stencil CLI named an output outside {dir}; refused: {written}");
+        }
+        return wrote with { Path = written };
     }
 
     // A throwaway render under the data directory: the CLI has no read-only metadata mode.
@@ -91,11 +98,42 @@ public sealed class ProcessStencilCli : IStencilCli
         {
             throw new StencilCliException(CliOutcomeParser.ExtractErrors(output.Stderr));
         }
-        ScrapeResult scraped = CliOutcomeParser.ParseScraped(output.Stderr);
-        return new ScrapeResult(
-            Path.Combine(parent, scraped.Directory),
-            [.. scraped.Files.Select(f => f with { Path = Path.Combine(parent, f.Path) })]);
+        return Confine(request.OutputDir, parent, CliOutcomeParser.ParseScraped(output.Stderr));
     }
+
+    // A scraped page can make the CLI print a forged `wrote` line, so a file is kept only when it resolves
+    // inside the run's own output directory; the directory falls back to that one likewise.
+    public static ScrapeResult Confine(string outputDir, string parent, ScrapeResult scraped)
+    {
+        string directory = Path.Combine(parent, scraped.Directory);
+        return new ScrapeResult(
+            IsInside(outputDir, directory) || samePath(outputDir, directory) ? directory : outputDir,
+            [.. scraped.Files.Select(f => f with { Path = Path.Combine(parent, f.Path) }).Where(f => IsInside(outputDir, f.Path))]);
+    }
+
+    // True when path, `..` resolved, lies strictly below root and no component between them is a link.
+    public static bool IsInside(string root, string path)
+    {
+        string top = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        string full = Path.GetFullPath(path);
+        if (!full.StartsWith(top + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        {
+            return false;
+        }
+        for (string? at = full; at is not null && at.Length > top.Length; at = Path.GetDirectoryName(at))
+        {
+            FileSystemInfo node = Directory.Exists(at) ? new DirectoryInfo(at) : new FileInfo(at);
+            if (node.Exists && node.LinkTarget is not null)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static bool samePath(string a, string b) => string.Equals(
+        Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)),
+        Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)), StringComparison.Ordinal);
 
     // Plan mode fetches, decodes and writes nothing, so it carries no --confine-output; the child still runs
     // in the script's own folder with the leaf, keeping the workspace path out of the envelope.

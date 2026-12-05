@@ -5,6 +5,9 @@ import { popupIn, popupOut } from '../../motion/control/popup.js';
 import { rectCenter } from '../../motion/control/tips.js';
 import { closeOnScrollAway } from '../../tip/popover.js';
 import { menuItemButton, createRowSubmenu, wireActionItem } from './rowSubmenu.js';
+import { escapeLayer } from '../../popup/escape.js';
+import { flipAt, underAnchor, placePopup } from '../../popup/place.js';
+import { dismissOn } from '../../popup/dismiss.js';
 
 export const createProjectRowMenu = () => {
   let openMenu = null;
@@ -12,6 +15,7 @@ export const createProjectRowMenu = () => {
   let openByButton = false;
   let menuPoint = null;
   let subs = [];
+  let undismiss = () => {};
   const closeMenu = () => {
     if (!openMenu) return;
     for (const s of subs) s.hide();
@@ -20,15 +24,13 @@ export const createProjectRowMenu = () => {
     popupOut(openMenu, menuPoint, SURFACE_MENU_OUT_MS);
     openMenu.remove();
     openMenu = openAnchor = null;
-    document.removeEventListener('mousedown', onMenuDocDown, true);
-    document.removeEventListener('keydown', onMenuKey, true);
+    undismiss();
+    escape.off();
     scrollWatch(false);
   };
-  const onMenuDocDown = e => {
-    if (!openMenu || openMenu.contains(e.target) || subs.some((s) => s.contains(e.target))) return;
-    if (!openAnchor?.contains?.(e.target)) closeMenu();   // its own control's click toggles it shut
-  };
-  const onMenuKey = e => { if (e.key === 'Escape') { e.stopPropagation(); closeMenu(); } };
+  // Its own control's click toggles it shut, so a press there is inside too.
+  const inside = (t) => !openMenu || openMenu.contains(t) || subs.some((s) => s.contains(t)) || !!openAnchor?.contains?.(t);
+  const escape = escapeLayer(() => closeMenu());
   // The list scrolling under it would strand it at its point; its own rows, its flyouts and the rest of the page scroll.
   const scrollWatch = closeOnScrollAway(() => openAnchor, (t) => !!openMenu?.contains(t) || subs.some((s) => s.contains(t)), () => closeMenu());
   // Opens under `anchor` (the "⋯" button), or at `point` ({x,y}) for a right-click; `from` is
@@ -55,31 +57,17 @@ export const createProjectRowMenu = () => {
       menu.appendChild(b);
     }
     document.body.appendChild(menu);
-    const mw = menu.offsetWidth;
-    const mh = menu.offsetHeight;
-    let x;
-    let y;
-    if (point) {
-      x = point.x + mw > window.innerWidth - 8 ? point.x - mw : point.x;
-      y = point.y + mh > window.innerHeight - 8 ? point.y - mh : point.y;
-    } else {
-      const r = anchor.getBoundingClientRect();
-      x = r.right - mw;
-      y = r.bottom + 6;
-      if (y + mh > window.innerHeight - 8) y = r.top - mh - 6;
-    }
-    menu.style.left = `${Math.max(8, x)}px`;
-    menu.style.top = `${Math.max(8, y)}px`;
+    placePopup(menu, (size, view) => (point ? flipAt(point, size, view) : underAnchor(anchor.getBoundingClientRect(), size, view)));
     openMenu = menu;
     openAnchor = anchor;
     openByButton = byButton;
     // The cursor for a right-click, the "⋯" button's centre otherwise.
     menuPoint = from || point || rectCenter(anchor);
     popupIn(menu, menuPoint, SURFACE_MENU_IN_MS);
+    undismiss = dismissOn({ close: () => closeMenu(), inside, press: 'mousedown' });
     setTimeout(() => {
       if (openMenu !== menu) return;   // closed before this turn: nothing to take back
-      document.addEventListener('mousedown', onMenuDocDown, true);
-      document.addEventListener('keydown', onMenuKey, true);
+      escape.on();
       scrollWatch(true);
     }, 0);
   };

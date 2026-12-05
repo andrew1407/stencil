@@ -2,12 +2,12 @@
 // connection, picture and project field goes through window.stencil, and only what the facade
 // has no verb for (the theme mode, a server confirm, an incognito name) reaches the app itself.
 // Consumed once at boot, after the `#stencil=` hand-off; it never rejects.
-import { notify } from '../utils.js';
+import { notify } from '../utils/dom.js';
 import { guardedFetch } from '../net/fetchGuard.js';
 import { readJsonCapped, readCapped } from '../net/cappedBody.js';
 import { MAX_PROJECT_FILE_CHARS } from '../core/project/file.js';
 import { parseDuration } from '../core/parse/durationParser.js';
-import { normalizeUrl } from '../net/urlRules.js';
+import { normalizeUrl } from '../core/connection/urlRules.js';
 import { ensureLaunchConnection, applyServerLaunch } from '../core/launch/controller.js';
 import { withoutLaunchSecrets } from '../core/launch/query.js';
 import { reportIncognitoSession } from '../core/launch/incognitoFlow.js';

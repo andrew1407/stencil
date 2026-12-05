@@ -32,8 +32,27 @@ public static partial class OpPlanParser
         public PlanException(string message) : base(message) { }
     }
 
-    public static async Task<OpPlanParseResult> ParseAsync(IStencilCli cli, string? raw, CancellationToken ct = default) =>
-        Map((await cli.PlanCheckAsync(raw ?? "", ct).ConfigureAwait(false)).Result);
+    // A CLI built from another opRegistry.json judged the reply against ops the prompt never described,
+    // so its verdict is refused, as mcp refuses it.
+    public static async Task<OpPlanParseResult> ParseAsync(IStencilCli cli, string? raw, CancellationToken ct = default)
+    {
+        PlanCheck check = await cli.PlanCheckAsync(raw ?? "", ct).ConfigureAwait(false);
+        if (!OpRegistryAsset.Matches(check))
+        {
+            throw StencilCliException.Deployment(REGISTRY_SKEW_MESSAGE, "op registry skew: " + OpRegistryAsset.Describe(check));
+        }
+        return Map(check.Result);
+    }
+
+    public const string REGISTRY_SKEW_MESSAGE = "The image engine on this bot is out of step with it, so the AI's plan wasn't run.";
+
+    public const string SCRIPT_REGISTRY_SKEW_MESSAGE = "The image engine on this bot is out of step with it, so the script wasn't run.";
+
+    // A script lowered and judged under another opRegistry.json is refused whole, as a model reply is.
+    public static ScriptPlan CheckScriptRegistry(ScriptPlan plan) =>
+        OpRegistryAsset.Matches(plan)
+            ? plan
+            : throw StencilCliException.Deployment(SCRIPT_REGISTRY_SKEW_MESSAGE, "op registry skew: " + OpRegistryAsset.Describe(plan));
 
     // A `--script-plan` chunk carries no reply by design, so core's reply-omitted note is not news.
     public static OpPlanParseResult MapScriptChunk(string result) => Map(result, replyExpected: false);

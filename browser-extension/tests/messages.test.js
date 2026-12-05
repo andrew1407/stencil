@@ -28,7 +28,7 @@ const MIRRORS = [
   ['content/ctxTarget.js', ['WAKE', 'CTX'], []],
   ['offscreen/clipboard.js', ['OFFSCREEN_COPY'], []],
   ['content/pageApiBridge.js',
-    ['PAGE_SET_FILTERS', 'PAGE_REQUEST_SYNC'],
+    ['PAGE_SET_FILTERS', 'PAGE_REQUEST_SYNC', 'STORE_READ', 'STORE_CHANGED'],
     ['PAGE_API', 'PAGE_FILTERS', 'PAGE_PINS', 'PAGE_EDITED', 'PAGE_HL_COLOR']],
   ['content/pageApiMedia.js',
     ['PAGE_OPEN', 'PAGE_CROP', 'PAGE_PIN', 'PAGE_REQUEST_SYNC', 'PAGE_DISABLE', 'PAGE_SET_FILTERS'],
@@ -38,7 +38,7 @@ const MIRRORS = [
      'SOURCE_TABS', 'SCAN_TAB', 'PAGE_OPEN', 'PAGE_CROP'],
     ['EXT_API', 'EXT_API_RES']],
   ['content/editorBridge.js', ['REGISTRY', 'EDITOR_SWITCH', 'EDITOR_STATE', 'EDITOR_IMPORT',
-    'EDITOR_SWITCH_PROJECT', 'EDITOR_CROP'], ['EXT_REQ', 'EXT_RES', 'EXT_API', 'EXT_API_RES']],
+    'EDITOR_SWITCH_PROJECT', 'EDITOR_CROP', 'STORE_READ', 'STORE_CHANGED'], ['EXT_REQ', 'EXT_RES', 'EXT_API', 'EXT_API_RES']],
 ];
 
 for (const [file, msgKeys, srcKeys] of MIRRORS) {
@@ -61,13 +61,14 @@ for (const [file, msgKeys, srcKeys] of MIRRORS) {
   });
 }
 
-// Two injected functions carry a channel as a bare literal — they send one message each — but the
+// The page kit's scripts carry a channel as a bare literal — they send one message each — but the
 // literal still has to be the table's.
 test('the injected one-shot senders use the table\'s literal', () => {
-  assert.ok(read('lib/highlight/highlight.js').includes(`const HL_HOVER = '${MSG.HL_HOVER}'`));
-  assert.ok(read('lib/drop/zones.js').includes(`type: '${MSG.PAGE_DROP}'`));
-  assert.ok(read('lib/drop/overlay.js').includes(`type: '${MSG.OPEN_TAB}'`));
-  assert.ok(read('lib/drop/overlay.js').includes(`d.source !== '${SRC.MODAL}'`));
+  assert.ok(read('content/pageKit/highlight.js').includes(`const HL_HOVER = '${MSG.HL_HOVER}'`));
+  assert.ok(read('content/pageKit/dropZones.js').includes(`type: '${MSG.PAGE_DROP}'`));
+  assert.ok(read('content/pageKit/modal.js').includes(`type: '${MSG.OPEN_TAB}'`));
+  assert.ok(read('content/pageKit/modal.js').includes(`d.source !== '${SRC.MODAL}'`));
+  assert.ok(read('content/pageKit/modal.js').includes(`m.type !== '${MSG.STORE_CHANGED}'`));
 });
 
 // NEGATIVE: a module that CAN import must not hand-roll a channel — that is precisely

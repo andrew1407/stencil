@@ -10,6 +10,8 @@ import { hideExportPreview, clearAltPreviewHover } from '../export/preview.js';
 import { assistantEnabled, assistantItemHtml } from '../ctx/assistantItem.js';
 import { wireCtxAssistant } from '../ctx/assistant.js';
 import { wireCtxScript } from '../ctx/script.js';
+import { escapeLayer } from '../popup/escape.js';
+import { clampAt, placePopup } from '../popup/place.js';
 // The menu's entrance out of the click point and its exit back into it: the dust, or Sliding's pour.
 const enterMenu = (menu, point) => {
   if (!motionReduced() && !surfaceIn(menu, point, { ms: SURFACE_MENU_IN_MS })) menuIn(menu, pointBox(point));
@@ -83,7 +85,9 @@ export class StencilContextMenu extends StencilElement {
     let openCanvasTop = null;
 
     let onMenuClose = () => {};
+    const escape = escapeLayer(() => closeMenu());
     const closeMenu = () => {
+      escape.off();
       onMenuClose();
       leaveMenu(menu, openPoint);
       menu.classList.remove('ctx-open');
@@ -95,7 +99,7 @@ export class StencilContextMenu extends StencilElement {
       clearAltPreviewHover();
     };
 
-    const syncState = () => ctxSyncState(app);
+    const syncState = () => ctxSyncState(app, menu);
 
     const menuIsOpen = () => menu.classList.contains('ctx-open');
 
@@ -110,15 +114,8 @@ export class StencilContextMenu extends StencilElement {
     // Clamped once per open: re-placing the root under a stationary cursor fires mouseleave
     // on the hovered item and closes its flyout (the chat's own observer grows it in place).
     const placeMenu = (x, y) => {
-      const mw = menu.offsetWidth;
-      const mh = menu.offsetHeight;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const left = Math.max(4, Math.min(x, vw - mw - 6));
-      const top = Math.max(4, Math.min(y, vh - mh - 6));
-      menu.style.left = left + 'px';
-      menu.style.top = top + 'px';
-      menu.style.transformOrigin = menuPopOrigin(x, y, { left, top, width: mw, height: mh });
+      const box = placePopup(menu, (size, view) => clampAt({ x, y }, size, view));
+      menu.style.transformOrigin = menuPopOrigin(x, y, box);
     };
 
     const openAt = (x, y) => {
@@ -134,6 +131,7 @@ export class StencilContextMenu extends StencilElement {
       syncScript();
       menu.style.left = '-9999px'; menu.style.top = '-9999px';
       menu.classList.add('ctx-open');
+      escape.on();
       placeMenu(x, y);
       // Opacity only: a live transform would make the menu the containing block for its
       // position:fixed flyouts.
@@ -157,18 +155,13 @@ export class StencilContextMenu extends StencilElement {
     });
 
     // Everything inside the menu keeps it open, the assistant chat included.
+    // Closed, a closer only settles an exit still in flight: the rest of the teardown has nothing to undo.
+    const idle = () => { if (menuIsOpen()) return false; leaveMenu(menu, openPoint); return true; };
     document.addEventListener('mousedown', e => {
-      if (!menu.contains(e.target)) closeMenu();
+      if (!menu.contains(e.target) && !idle()) closeMenu();
     });
-    // Capture phase, while open: Escape reaches no other handler. A chat row menu on top
-    // goes first (its own capture closer swallows the key).
-    document.addEventListener('keydown', e => {
-      if (e.code !== 'Escape' || !menuIsOpen()) return;
-      if (chatRowMenuOpen()) return;
-      e.stopPropagation();
-      closeMenu();
-    }, true);
     document.addEventListener('scroll', e => {
+      if (idle()) return;
       // Scrolling the transcript (or the menu itself) is not a page scroll.
       if (e.target && e.target.nodeType && menu.contains(e.target)) return;
       // Nor is the viewport re-scrolling because a plan just replaced the image.

@@ -13,145 +13,145 @@ namespace stencil::gui {
 
   void ActionsBuilder::mapHotkeyActions() {
     // Only ids present in hotkeysConfig.json are rebindable.
-    w.keys.actions["rotateImageLeft"] = w.acts.rotateLeft;
-    w.keys.actions["rotateImageRight"] = w.acts.rotateRight;
-    w.keys.actions["flipImageHorizontal"] = w.acts.flipImage;
-    w.keys.actions["cycleFilter"] = w.acts.cycleFilter;
-    w.keys.actions["cycleFilterPrev"] = w.acts.cycleFilterPrev;
-    w.keys.actions["startDraw"] = w.acts.startDraw;
-    w.keys.actions["clearAllLines"] = w.acts.clearAll;
-    w.keys.actions["deleteLine"] = w.acts.deleteLine;
-    w.keys.actions["deletePoint"] = w.acts.deletePoint;
-    w.keys.actions["togglePoints"] = w.acts.showPoints;
-    w.keys.actions["toggleLines"] = w.acts.showLines;
-    w.keys.actions["togglePointsList"] = w.acts.panel;
-    w.keys.actions["toggleControls"] = w.acts.toolbars;
-    w.keys.actions["fullscreen"] = w.acts.fullscreen;
-    w.keys.actions["fullscreenWindow"] = w.acts.fullscreenWindow;
-    w.keys.actions["openVisuals"] = w.acts.settings;
-    w.keys.actions["openHotkeys"] = w.acts.shortcuts;
-    w.keys.actions["openAssistantSettings"] = w.acts.assistantSettings;
-    w.keys.actions["contextMenu"] = w.acts.contextMenu;
-    w.keys.actions["resetZoom"] = w.acts.fit;
-    w.keys.actions["zoomIn"] = w.acts.zoomIn;
-    w.keys.actions["zoomOut"] = w.acts.zoomOut;
-    w.keys.actions["undo"] = w.acts.undo;
-    w.keys.actions["redo"] = w.acts.redo;
-    w.keys.actions["copyImage"] = w.acts.copyImage;
-    w.keys.actions["copyImageOriginal"] = w.acts.copyImageOriginal;
-    w.keys.actions["copyImageTint"] = w.acts.copyImageTint;
-    w.keys.actions["copyLayout"] = w.acts.copyLayout;
-    w.keys.actions["paste"] = w.acts.pasteImage;
+    hooks.keys->actions["rotateImageLeft"] = hooks.acts->rotateLeft;
+    hooks.keys->actions["rotateImageRight"] = hooks.acts->rotateRight;
+    hooks.keys->actions["flipImageHorizontal"] = hooks.acts->flipImage;
+    hooks.keys->actions["cycleFilter"] = hooks.acts->cycleFilter;
+    hooks.keys->actions["cycleFilterPrev"] = hooks.acts->cycleFilterPrev;
+    hooks.keys->actions["startDraw"] = hooks.acts->startDraw;
+    hooks.keys->actions["clearAllLines"] = hooks.acts->clearAll;
+    hooks.keys->actions["deleteLine"] = hooks.acts->deleteLine;
+    hooks.keys->actions["deletePoint"] = hooks.acts->deletePoint;
+    hooks.keys->actions["togglePoints"] = hooks.acts->showPoints;
+    hooks.keys->actions["toggleLines"] = hooks.acts->showLines;
+    hooks.keys->actions["togglePointsList"] = hooks.acts->panel;
+    hooks.keys->actions["toggleControls"] = hooks.acts->toolbars;
+    hooks.keys->actions["fullscreen"] = hooks.acts->fullscreen;
+    hooks.keys->actions["fullscreenWindow"] = hooks.acts->fullscreenWindow;
+    hooks.keys->actions["openVisuals"] = hooks.acts->settings;
+    hooks.keys->actions["openHotkeys"] = hooks.acts->shortcuts;
+    hooks.keys->actions["openAssistantSettings"] = hooks.acts->assistantSettings;
+    hooks.keys->actions["contextMenu"] = hooks.acts->contextMenu;
+    hooks.keys->actions["resetZoom"] = hooks.acts->fit;
+    hooks.keys->actions["zoomIn"] = hooks.acts->zoomIn;
+    hooks.keys->actions["zoomOut"] = hooks.acts->zoomOut;
+    hooks.keys->actions["undo"] = hooks.acts->undo;
+    hooks.keys->actions["redo"] = hooks.acts->redo;
+    hooks.keys->actions["copyImage"] = hooks.acts->copyImage;
+    hooks.keys->actions["copyImageOriginal"] = hooks.acts->copyImageOriginal;
+    hooks.keys->actions["copyImageTint"] = hooks.acts->copyImageTint;
+    hooks.keys->actions["copyLayout"] = hooks.acts->copyLayout;
+    hooks.keys->actions["paste"] = hooks.acts->pasteImage;
     // Defaults from the shared hotkeysConfig.json, so a rebind re-applies live and the Shortcuts dialog lists them.
-    w.keys.actions["cropImage"] = w.acts.crop;
-    w.keys.actions["saveImage"] = w.acts.saveImage;
-    w.keys.actions["saveImageOriginal"] = w.acts.saveImageOriginal;
-    w.keys.actions["saveImageTint"] = w.acts.saveImageTint;
-    w.keys.actions["shareImage"] = w.acts.shareImage;
-    w.keys.actions["downloadJson"] = w.acts.downloadJson;
-    w.keys.actions["uploadJson"] = w.acts.uploadJson;
-    w.keys.actions["saveProject"] = w.acts.saveProjectFile;
-    w.keys.actions["openProject"] = w.acts.openProjectFile;
-    w.keys.actions["openServers"] = w.acts.connect;
-    w.keys.actions["openLinks"] = w.acts.links;
-    w.keys.actions["openDescription"] = w.acts.description;
-    w.keys.actions["openKeywords"] = w.acts.keywords;
-    w.keys.actions["toggleIncognito"] = w.acts.incognito;
-    w.keys.actions["loadImage"] = w.acts.open;
-    w.keys.actions["openAnotherImage"] = w.acts.openAnother;
-    w.keys.actions["openProjects"] = w.acts.projects;
-    w.keys.actions["openConsole"] = w.acts.console;
-    w.keys.actions["clearProject"] = w.acts.clearProject;
-    w.keys.actions["closeProject"] = w.acts.closeProject;
-    w.keys.actions["renameProject"] = w.acts.renameProject;
-    w.keys.actions["toggleTheme"] = w.acts.theme;
-    w.keys.actions["openHelp"] = w.acts.info;
-    w.keys.actions["toggleLiveSync"] = w.acts.stencilLiveSync;
-    w.keys.actions["deleteProject"] = w.acts.deleteProjectFile;
+    hooks.keys->actions["cropImage"] = hooks.acts->crop;
+    hooks.keys->actions["saveImage"] = hooks.acts->saveImage;
+    hooks.keys->actions["saveImageOriginal"] = hooks.acts->saveImageOriginal;
+    hooks.keys->actions["saveImageTint"] = hooks.acts->saveImageTint;
+    hooks.keys->actions["shareImage"] = hooks.acts->shareImage;
+    hooks.keys->actions["downloadJson"] = hooks.acts->downloadJson;
+    hooks.keys->actions["uploadJson"] = hooks.acts->uploadJson;
+    hooks.keys->actions["saveProject"] = hooks.acts->saveProjectFile;
+    hooks.keys->actions["openProject"] = hooks.acts->openProjectFile;
+    hooks.keys->actions["openServers"] = hooks.acts->connect;
+    hooks.keys->actions["openLinks"] = hooks.acts->links;
+    hooks.keys->actions["openDescription"] = hooks.acts->description;
+    hooks.keys->actions["openKeywords"] = hooks.acts->keywords;
+    hooks.keys->actions["toggleIncognito"] = hooks.acts->incognito;
+    hooks.keys->actions["loadImage"] = hooks.acts->open;
+    hooks.keys->actions["openAnotherImage"] = hooks.acts->openAnother;
+    hooks.keys->actions["openProjects"] = hooks.acts->projects;
+    hooks.keys->actions["openConsole"] = hooks.acts->console;
+    hooks.keys->actions["clearProject"] = hooks.acts->clearProject;
+    hooks.keys->actions["closeProject"] = hooks.acts->closeProject;
+    hooks.keys->actions["renameProject"] = hooks.acts->renameProject;
+    hooks.keys->actions["toggleTheme"] = hooks.acts->theme;
+    hooks.keys->actions["openHelp"] = hooks.acts->info;
+    hooks.keys->actions["toggleLiveSync"] = hooks.acts->stencilLiveSync;
+    hooks.keys->actions["deleteProject"] = hooks.acts->deleteProjectFile;
   }
 
   void ActionsBuilder::setActionTooltips() {
     // The browser's words, verbatim (toolbar.js data-title); menu LABELS stay untouched.
-    w.setActionTip(w.acts.open, "Open an image — local file, URL, or new blank");
-    w.setActionTip(w.acts.openAnother, "Open another image — local file, URL, or new blank");
-    w.setActionTip(w.acts.saveImage, "Download image · Right-click for download options");
-    w.setActionTip(w.acts.copyImage, "Copy image to clipboard · Right-click for copy options");
-    w.setActionTip(w.acts.saveImageSplit, "Download the split compare view");
-    w.setActionTip(w.acts.copyImageSplit, "Copy the split compare view");
-    w.setActionTip(w.acts.saveImageCurrentRow, "Download image · Right-click for download options");
-    w.setActionTip(w.acts.copyImageCurrentRow, "Copy image to clipboard · Right-click for copy options");
-    w.setActionTip(w.acts.saveImageOriginal, "Download the original image — no tint, no lines/points");
-    w.setActionTip(w.acts.saveImageTint, "Download the filtered image — no lines/points");
-    w.setActionTip(w.acts.copyImageOriginal, "Copy the original image — no tint, no lines/points");
-    w.setActionTip(w.acts.copyImageTint, "Copy the filtered image — no lines/points");
-    w.setActionTip(w.acts.shareImage, "Share image");
-    w.setActionTip(w.acts.openIn, "Open in another app");
-    w.setActionTip(w.acts.copyProject, "Make a copy — image only, image and layout, or the whole project");
-    w.setActionTip(w.acts.projects, "Projects");
+    hooks.setActionTip(hooks.acts->open, "Open an image — local file, URL, or new blank");
+    hooks.setActionTip(hooks.acts->openAnother, "Open another image — local file, URL, or new blank");
+    hooks.setActionTip(hooks.acts->saveImage, "Download image · Right-click for download options");
+    hooks.setActionTip(hooks.acts->copyImage, "Copy image to clipboard · Right-click for copy options");
+    hooks.setActionTip(hooks.acts->saveImageSplit, "Download the split compare view");
+    hooks.setActionTip(hooks.acts->copyImageSplit, "Copy the split compare view");
+    hooks.setActionTip(hooks.acts->saveImageCurrentRow, "Download image · Right-click for download options");
+    hooks.setActionTip(hooks.acts->copyImageCurrentRow, "Copy image to clipboard · Right-click for copy options");
+    hooks.setActionTip(hooks.acts->saveImageOriginal, "Download the original image — no tint, no lines/points");
+    hooks.setActionTip(hooks.acts->saveImageTint, "Download the filtered image — no lines/points");
+    hooks.setActionTip(hooks.acts->copyImageOriginal, "Copy the original image — no tint, no lines/points");
+    hooks.setActionTip(hooks.acts->copyImageTint, "Copy the filtered image — no lines/points");
+    hooks.setActionTip(hooks.acts->shareImage, "Share image");
+    hooks.setActionTip(hooks.acts->openIn, "Open in another app");
+    hooks.setActionTip(hooks.acts->copyProject, "Make a copy — image only, image and layout, or the whole project");
+    hooks.setActionTip(hooks.acts->projects, "Projects");
     // The browser's twin adds "(Shift+click: without theme)"; Save has no such modifier here.
-    w.setActionTip(w.acts.saveProjectFile, "Download Project (.stencil) — image + layout + settings in one file");
-    w.setActionTip(w.acts.openProjectFile, "Open Project (.stencil)");
-    w.setActionTip(w.acts.connect, "Servers — connect to share & co-edit projects");
-    w.setActionTip(w.acts.links, "Source & resource links for the current image");
-    w.setActionTip(w.acts.description, "Project description");
-    w.setActionTip(w.acts.keywords, "Project keywords");
-    w.setActionTip(w.acts.chat, "AI assistant — chat to edit the image");
-    w.setActionTip(w.acts.crop, "Crop image");
-    w.setActionTip(w.acts.rotateLeft, "Rotate image left");
-    w.setActionTip(w.acts.rotateRight, "Rotate image right");
-    w.setActionTip(w.acts.flipImage, "Flip image horizontally");
-    w.setActionTip(w.acts.fit, "Fit to window");
-    w.setActionTip(w.acts.zoomIn, "Zoom in");
-    w.setActionTip(w.acts.zoomOut, "Zoom out");
-    w.setActionTip(w.acts.downloadJson, "Download Layout JSON");
-    w.setActionTip(w.acts.uploadJson, "Upload Layout JSON");
-    w.setActionTip(w.acts.console, "Console — type /commands over this project (/help lists them)");
-    w.setActionTip(w.acts.script, "Stencil script (.stc) — write and run a script over this project");
-    w.setActionTip(w.acts.copyLayout, "Copy full Layout JSON (lines + all applied edits)");
-    w.setActionTip(w.acts.theme, "Toggle dark / light theme");
-    w.setActionTip(w.acts.info, "Controls & shortcuts help");
+    hooks.setActionTip(hooks.acts->saveProjectFile, "Download Project (.stencil) — image + layout + settings in one file");
+    hooks.setActionTip(hooks.acts->openProjectFile, "Open Project (.stencil)");
+    hooks.setActionTip(hooks.acts->connect, "Servers — connect to share & co-edit projects");
+    hooks.setActionTip(hooks.acts->links, "Source & resource links for the current image");
+    hooks.setActionTip(hooks.acts->description, "Project description");
+    hooks.setActionTip(hooks.acts->keywords, "Project keywords");
+    hooks.setActionTip(hooks.acts->chat, "AI assistant — chat to edit the image");
+    hooks.setActionTip(hooks.acts->crop, "Crop image");
+    hooks.setActionTip(hooks.acts->rotateLeft, "Rotate image left");
+    hooks.setActionTip(hooks.acts->rotateRight, "Rotate image right");
+    hooks.setActionTip(hooks.acts->flipImage, "Flip image horizontally");
+    hooks.setActionTip(hooks.acts->fit, "Fit to window");
+    hooks.setActionTip(hooks.acts->zoomIn, "Zoom in");
+    hooks.setActionTip(hooks.acts->zoomOut, "Zoom out");
+    hooks.setActionTip(hooks.acts->downloadJson, "Download Layout JSON");
+    hooks.setActionTip(hooks.acts->uploadJson, "Upload Layout JSON");
+    hooks.setActionTip(hooks.acts->console, "Console — type /commands over this project (/help lists them)");
+    hooks.setActionTip(hooks.acts->script, "Stencil script (.stc) — write and run a script over this project");
+    hooks.setActionTip(hooks.acts->copyLayout, "Copy full Layout JSON (lines + all applied edits)");
+    hooks.setActionTip(hooks.acts->theme, "Toggle dark / light theme");
+    hooks.setActionTip(hooks.acts->info, "Controls & shortcuts help");
     // The "— reason" line (toolbar.js data-disabled-reason) joins the tooltip while disabled.
     const auto why = [](QAction* a, const char* reason) { setTipReason(a, reason); };
-    why(w.acts.saveImage, "Load an image to download it");
-    why(w.acts.saveImageCurrentRow, "Load an image to download it");
-    why(w.acts.copyImage, "Load an image to copy it");
-    why(w.acts.copyImageCurrentRow, "Load an image to copy it");
-    why(w.acts.saveProjectFile, "Open an image first");
-    why(w.acts.deleteProjectFile, "Open or save a .stencil file first");
-    why(w.acts.stencilLiveSync, "Open or save a .stencil file first");
-    why(w.acts.description, "Save the project first to add a description");
-    why(w.acts.keywords, "Save the project first to add keywords");
-    why(w.acts.links, "Save the project first to add links");
-    why(w.acts.crop, "Load an image to crop");
-    why(w.acts.rotateLeft, "Load an image to rotate");
-    why(w.acts.rotateRight, "Load an image to rotate");
-    why(w.acts.flipImage, "Load an image to flip");
-    why(w.acts.undo, "Nothing to undo");
-    why(w.acts.redo, "Nothing to redo");
-    why(w.acts.startDraw, "Load an image to start drawing");
-    why(w.acts.clearAll, "No lines to clear");
-    why(w.acts.zoomIn, "Load an image to zoom");
-    why(w.acts.zoomOut, "Load an image to zoom");
-    why(w.acts.fit, "Load an image to zoom");
-    why(w.acts.downloadJson, "Draw at least one line to export");
-    why(w.acts.copyLayout, "Draw at least one line to copy");
-    why(w.acts.uploadJson, "Load an image first");
-    why(w.acts.clearProject, "Open an image first — nothing to remove");
+    why(hooks.acts->saveImage, "Load an image to download it");
+    why(hooks.acts->saveImageCurrentRow, "Load an image to download it");
+    why(hooks.acts->copyImage, "Load an image to copy it");
+    why(hooks.acts->copyImageCurrentRow, "Load an image to copy it");
+    why(hooks.acts->saveProjectFile, "Open an image first");
+    why(hooks.acts->deleteProjectFile, "Open or save a .stencil file first");
+    why(hooks.acts->stencilLiveSync, "Open or save a .stencil file first");
+    why(hooks.acts->description, "Save the project first to add a description");
+    why(hooks.acts->keywords, "Save the project first to add keywords");
+    why(hooks.acts->links, "Save the project first to add links");
+    why(hooks.acts->crop, "Load an image to crop");
+    why(hooks.acts->rotateLeft, "Load an image to rotate");
+    why(hooks.acts->rotateRight, "Load an image to rotate");
+    why(hooks.acts->flipImage, "Load an image to flip");
+    why(hooks.acts->undo, "Nothing to undo");
+    why(hooks.acts->redo, "Nothing to redo");
+    why(hooks.acts->startDraw, "Load an image to start drawing");
+    why(hooks.acts->clearAll, "No lines to clear");
+    why(hooks.acts->zoomIn, "Load an image to zoom");
+    why(hooks.acts->zoomOut, "Load an image to zoom");
+    why(hooks.acts->fit, "Load an image to zoom");
+    why(hooks.acts->downloadJson, "Draw at least one line to export");
+    why(hooks.acts->copyLayout, "Draw at least one line to copy");
+    why(hooks.acts->uploadJson, "Load an image first");
+    why(hooks.acts->clearProject, "Open an image first — nothing to remove");
 
-    QObject::connect(w.acts.info, &QAction::triggered, &w, [this] { w.parts.dialogs.openInfo(); });
-    QObject::connect(w.acts.incognito, &QAction::toggled, &w, [this](bool on) {
-      w.projectHost.incognito = on;
-      w.overlays.incognito->setActive(on);
-      w.notify->info(on ? "Incognito mode — this editor won't be saved"
+    QObject::connect(hooks.acts->info, &QAction::triggered, &w, [this] { hooks.parts->dialogs.openInfo(); });
+    QObject::connect(hooks.acts->incognito, &QAction::toggled, &w, [this](bool on) {
+      hooks.projectHost->incognito = on;
+      hooks.overlays->incognito->setActive(on);
+      hooks.notify()->info(on ? "Incognito mode — this editor won't be saved"
                        : "Incognito off");
-      w.projectTitle->updateProjectTitle();
+      hooks.projectTitle()->updateProjectTitle();
     });
-    QObject::connect(w.acts.tooltip, &QAction::toggled, &w, [this](bool on) {
-      w.settings.tooltipEnabled = on;
-      if (!on) w.overlays.tooltip->dismiss();
-      w.persistSettings();
+    QObject::connect(hooks.acts->tooltip, &QAction::toggled, &w, [this](bool on) {
+      hooks.settings->tooltipEnabled = on;
+      if (!on) hooks.overlays->tooltip->dismiss();
+      hooks.persistSettings();
     });
-    QObject::connect(w.acts.quit, &QAction::triggered, &w, [] { SiblingWindows::closeAll(); });   // every window, not this one
+    QObject::connect(hooks.acts->quit, &QAction::triggered, &w, [] { SiblingWindows::closeAll(); });   // every window, not this one
   }
 
   // Every action records its own origin when it fires; clearing it for a button-less action stops a dialog flying out of the last icon used.
@@ -164,10 +164,8 @@ namespace stencil::gui {
     if (!a || a->property("revealBound").toBool()) return;
     a->setProperty("revealBound", true);
     QObject::connect(a, &QAction::triggered, &w, [this, a] {
-      w.pop.dialogAnchor = w.buttonForAction(a);   // resolved at trigger time; buttons come later
-      support::noteActionAnchor(w.pop.dialogAnchor);   // a confirm raised by its shortcut grows from it
-      w.pop.dialogAnchorRect = (w.pop.menuRowAction == a) ? w.pop.menuRowRect : QRect();
-      w.pop.dialogCloseRect = nullptr;   // the handler about to run names its own, or there is none
+      hooks.parts->popover.noteActionOrigin(a, hooks.buttonForAction(a));
+      support::noteActionAnchor(hooks.parts->popover.getDialogAnchor());   // a confirm raised by its shortcut grows from it
     });
   }
 }  // namespace stencil::gui

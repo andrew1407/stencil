@@ -16,12 +16,7 @@
 using stencil::gui::Notifications;
 
 #include "../../support/check.hpp"
-
-static void pumpFor(int ms) {
-  QElapsedTimer t;
-  t.start();
-  while (t.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-}
+#include "../pump.hpp"
 
 // Toasts still standing (the ones playing their exit carry the leaving flag).
 static QList<QLabel*> standing(QWidget& host) {

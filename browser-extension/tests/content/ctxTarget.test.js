@@ -8,8 +8,8 @@ import { MSG } from '../../src/lib/messages.js';
 import { CTX_PROBE_FILES } from '../../src/background/registrars.js';
 import { el, at, probe, PROBE_FILES, SOURCES } from '../helpers/ctxProbeEnv.js';
 
-test('the orphan claim and the resolver load before the probe, the same way from the manifest and into open tabs', () => {
-  assert.deepEqual(PROBE_FILES, ['src/content/orphan.js', 'src/content/ctxResolve.js', 'src/content/ctxTarget.js']);
+test('the orphan claim, the page kit and the resolver load before the probe, the same way from the manifest and into open tabs', () => {
+  assert.deepEqual(PROBE_FILES, ['src/content/orphan.js', 'src/content/pageKit/kit.js', 'src/content/ctxResolve.js', 'src/content/ctxTarget.js']);
   assert.deepEqual(CTX_PROBE_FILES, PROBE_FILES);
 });
 
@@ -30,6 +30,19 @@ test('resting on an element resolves early, and repeats of the same find are ded
   for (let i = 0; i < 10; i++) { fire('pointerover', { target: tile(), clientX: i, clientY: 0 }); rest(); }
   assert.equal(ctxSent().length, 1, 'one message for ten identical tiles');
   assert.deepEqual(JSON.parse(JSON.stringify(ctxSent()[0].data)), { url: 'https://shop.example/hero.png' });
+});
+
+test('a rest on the element the last rest resolved reads no style; a right press still resolves', () => {
+  const tile = el('div', { bg: 'url("/same.png")' });
+  const { fire, rest, cost, ctxSent } = probe();
+  fire('pointerover', { target: tile, clientX: 1, clientY: 1 }); rest();
+  const after = cost.styles;
+  assert.ok(after > 0);
+  for (let i = 0; i < 5; i++) { fire('pointerover', { target: tile, clientX: 2, clientY: 2 }); rest(); }
+  assert.equal(cost.styles, after);
+  fire('mousedown', { button: 2, target: tile, clientX: 2, clientY: 2 });
+  assert.ok(cost.styles > after);
+  assert.equal(ctxSent().length, 1);
 });
 
 test('a pointer in motion resolves nothing: each crossing only re-arms one timer', () => {
@@ -69,6 +82,14 @@ test('contextmenu always reports, even when the dwell already sent the same find
   fire('contextmenu', { target: tile, clientX: 3, clientY: 4 });
   assert.equal(ctxSent().length, 2);
   assert.deepEqual(JSON.parse(JSON.stringify(ctxSent()[1].point)), { x: 3, y: 4 });
+});
+
+test('inside an open shadow root the probe resolves the node under the pointer, not its host', () => {
+  const host = el('div');
+  const inner = el('div', { bg: 'url("/in-shadow.png")' });
+  const { fire, ctxSent } = probe();
+  fire('contextmenu', { target: host, composedPath: () => [inner, host], clientX: 1, clientY: 1 });
+  assert.equal(ctxSent().at(-1).data.url, 'https://shop.example/in-shadow.png');
 });
 
 // Players strip <video poster> once playback starts; the capture listener stamps it first.

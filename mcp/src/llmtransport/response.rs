@@ -175,10 +175,13 @@ fn too_large(stream: &Reader) -> LlmError {
 /// deadline; returns the byte count (0 = EOF).
 fn fill(stream: &mut Reader, buf: &mut Vec<u8>) -> Result<usize, LlmError> {
     let left = remaining(stream.deadline)?;
-    stream
-        .stream
-        .set_read_timeout(Some(left))
-        .map_err(|e| LlmError::Io(format!("could not set socket timeouts: {e}")))?;
+    // macOS refuses SO_RCVTIMEO (EINVAL) once the peer has closed; the read then drains what is left.
+    match stream.stream.set_read_timeout(Some(left)) {
+        Err(e) if e.kind() != std::io::ErrorKind::InvalidInput => {
+            return Err(LlmError::Io(format!("could not set socket timeouts: {e}")));
+        }
+        _ => {}
+    }
     let mut block = [0u8; 4096];
     let n = stream
         .stream

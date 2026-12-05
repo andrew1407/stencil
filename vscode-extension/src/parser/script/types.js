@@ -46,7 +46,7 @@ export const isEditDirective = (d) =>
 // A `@source` spec, classified for whichever adapter opens it.
 export const classifySource = (spec) => {
   if (!spec) return 'project';
-  const low = spec.toLowerCase();
+  const low = asciiLower(spec);
   if (low.startsWith('http://') || low.startsWith('https://')) return 'url';
   if (spec.includes('*') || spec.includes('?') || spec.includes('[')) return 'glob';
   if (spec.endsWith('/')) return 'dir';
@@ -112,14 +112,17 @@ export const columnIndex = (line) => {
   return { bytes, unitOf: (col) => (col <= 1 ? 0 : col - 1 >= bytes ? line.length : at[col - 1]) };
 };
 
+// A-Z only, as the core's toLowerAscii: toLowerCase() also folds U+212A KELVIN SIGN to 'k'.
+export const asciiLower = (s) => s.replace(/[A-Z]+/g, (m) => m.toLowerCase());
+
 export const unquoteWord = (s) =>
   s.length >= 2 && s.startsWith('"') && s.endsWith('"') ? s.slice(1, -1) : s;
 
 export const isUnitWord = (w) => {
-  const u = String(w).toLowerCase();
+  const u = asciiLower(String(w));
   return u === 'px' || u === 'cm' || u === 'mm' || u === 'in' || u === '%';
 };
 
 // `@use stencil <name>`: the template call the lowerer expands, not a unit or a line style.
 export const isStencilUse = (st) =>
-  st.args.length > 0 && unquoteWord(st.args[0].text).toLowerCase() === 'stencil';
+  st.args.length > 0 && asciiLower(unquoteWord(st.args[0].text)) === 'stencil';

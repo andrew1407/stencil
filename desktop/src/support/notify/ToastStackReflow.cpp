@@ -37,6 +37,8 @@ namespace stencil::gui {
   void ToastStack::dismiss(QLabel* toast) {
     if (!toast || toast->property(LEAVING_PROPERTY).toBool()) return;
     toast->setProperty(LEAVING_PROPERTY, true);
+    // An entrance still running would fight the leave over the same opacity and geometry.
+    for (QPropertyAnimation* a : toast->findChildren<QPropertyAnimation*>()) a->stop();
     entering.remove(toast);   // no longer entering — reflow() must not chase it anymore
     if (QPointer<QWidget> ghost = pouring.take(toast)) {
       ghost->hide();

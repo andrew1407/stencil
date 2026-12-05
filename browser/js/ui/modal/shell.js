@@ -1,5 +1,4 @@
 import { popoverPosition, wireModalOpenGestures } from '../tip/popover.js';
-import { onScreenTwin } from '../fullscreen/twin.js';
 import { peekEngaged, wirePeekBox } from '../tip/altPeek.js';
 import { wireModalDrag, showBox } from './drag.js';
 import { wireModalResize } from './resize.js';
@@ -121,9 +120,7 @@ export const wireModalShell = (overlay, openBtn, closeBtn, { onOpen, onClose, es
     gestures?.notifyClosed();
   };
   // Side by side, a popover gesture on a window that is up re-shapes it into the popover.
-  // In fullscreen the icon's copy in the strip anchors it: the live toolbar measures 0×0 (fullscreen/twin.js).
-  const openPopover = (icon) => {
-    const anchorEl = onScreenTwin(icon);
+  const openPopover = (anchorEl) => {
     if (overlay.classList.contains('modal-open')) {
       if (!multiWindow() || api.isPopover()) return;
       close();

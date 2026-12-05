@@ -3,6 +3,7 @@ import { showMenu, hideMenu } from '../../control/dropdownMenu.js';
 import { wireAltPeek } from '../../tip/altPeek.js';
 import { isTypingInFocus } from '../../../utils.js';
 import { zoomPercentBounds } from '../../../core/zoom/pan.js';
+import { gateOff } from '../../control/state.js';
 export function wireZoomControls(app) {
   const zoomInput = document.getElementById('zoom-input');
   // `commit` (change/Enter/preset-pick) reverts an out-of-range value; live typing just skips
@@ -25,10 +26,11 @@ export function wireZoomControls(app) {
   // one-click preset selection (the native datalist on number inputs is unreliable). ──
   const ZOOM_PRESETS = [10, 25, 50, 75, 100, 125, 150, 200, 300, 400, 500, 800, 1600, 3200];
   const zoomMenu = document.getElementById('zoom-menu');
+  const zoomOff = () => gateOff(app, 'zoom-input', zoomInput.disabled);
   // Ported to the shared dropdown machinery (js/ui/control/dropdownMenu.js): same portal,
   // placement and particle-dust open/close every other popup uses. Markup unchanged.
   const openZoomMenu = () => {
-    if (!zoomMenu || zoomInput.disabled || !zoomMenu.hidden) return;
+    if (!zoomMenu || zoomOff() || !zoomMenu.hidden) return;
     const cur = Math.round(app.scale * 100);
     zoomMenu.innerHTML = ZOOM_PRESETS.map(p =>
       `<div class="zoom-menu-item${p === cur ? ' active' : ''}" data-val="${p}" role="option">${p}%</div>`).join('');
@@ -40,7 +42,7 @@ export function wireZoomControls(app) {
     hideMenu(zoomMenu);
   };
   const peek = zoomMenu && wireAltPeek(zoomInput, zoomMenu, {
-    open: openZoomMenu, close: closeZoomMenu, enabled: () => !zoomInput.disabled,
+    open: openZoomMenu, close: closeZoomMenu, enabled: () => !zoomOff(),
     isTyping: isTypingInFocus,
   });
   zoomInput.addEventListener('focus', openZoomMenu);

@@ -20,8 +20,8 @@ type maintenance struct {
 	timeout  time.Duration // bounds each session-row DELETE (OP_TIMEOUT_SECONDS); 0 = unbounded
 }
 
-// dropEach drops each swept project over a bounded pool: thousands of ids should
-// not run one-at-a-time, nor spawn one goroutine each.
+// dropEach drops each swept project over a bounded pool: thousands of ids should not run one-at-a-time,
+// nor spawn one goroutine each. A cancelled ctx stops the feed; the reconcile pass takes the rest's bytes.
 func (m maintenance) dropEach(ctx context.Context, ids []string) {
 	work := make(chan string)
 	var wg sync.WaitGroup
@@ -35,6 +35,9 @@ func (m maintenance) dropEach(ctx context.Context, ids []string) {
 		}()
 	}
 	for _, id := range ids {
+		if ctx.Err() != nil {
+			break
+		}
 		work <- id
 	}
 	close(work)
@@ -53,7 +56,7 @@ func (m maintenance) pass(ctx context.Context) {
 		}
 		m.dropEach(ctx, ids)
 		projects += len(ids)
-		if len(ids) < m.batch {
+		if len(ids) < m.batch || ctx.Err() != nil {
 			break
 		}
 	}

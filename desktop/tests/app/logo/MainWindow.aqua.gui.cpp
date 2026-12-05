@@ -2,7 +2,7 @@
 // session skin, slides and wears Blue for the session without touching the store, gives the
 // user's accent back unless they picked one, paints its gel in any accent picked, gives an empty
 // editor its wallpaper and word, swaps with webcore, and the hold opens it only blue, sliding, light.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 #include "LogoStage.hpp"
 #include "skinPrefs.hpp"
 #include "theme.hpp"
@@ -23,30 +23,6 @@ class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
  private:
-  static LogoStage* stageOf(MainWindow& win) { return win.findChild<LogoStage*>("logoStage"); }
-  static bool shown(MainWindow& win) {
-    win.resize(1000, 760);
-    win.show();
-    return QTest::qWaitForWindowExposed(&win);
-  }
-  static void holdLogo(MainWindow& win) {
-    auto* hold = stageOf(win)->findChild<QTimer*>("logoHold");
-    const QPoint c = win.tools.logoBtn->rect().center();
-    QMouseEvent press(QEvent::MouseButtonPress, QPointF(c), win.tools.logoBtn->mapToGlobal(c),
-                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-    QApplication::sendEvent(win.tools.logoBtn, &press);
-    QVERIFY(hold->isActive());
-    hold->setInterval(1);
-    QTest::qWait(60);
-  }
-  static QByteArray settingsBytes() {
-    QFile f(stencil::gui::fileStore::settingsPath());
-    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-  }
-  static void type(MainWindow& win, const QString& word) {
-    QWidget* to = QApplication::focusWidget() ? QApplication::focusWidget() : &win;
-    QTest::keyClicks(to, word);
-  }
   static void seed(MainWindow& win, const QString& theme, const QString& accent = QStringLiteral("blue")) {
     win.settings.themeMode = theme;
     win.settings.motionMode = QStringLiteral("slide");
@@ -55,12 +31,7 @@ class MainWindowGuiTest : public QObject {
   }
   static void forgetAquaProjects() {
     const QString name = support::aquaConfig().projectName.trimmed().toLower();
-    std::vector<stencil::gui::Project> kept;
-    for (const stencil::gui::Project& p : stencil::gui::fileStore::loadProjects()) {
-      if (QString::fromStdString(p.meta.name).trimmed().toLower() != name) kept.push_back(p);
-      else QFile::remove(p.imagePath);
-    }
-    stencil::gui::fileStore::saveProjects(kept);
+    forgetProjectsNamed(name);
   }
 
  private slots:
@@ -143,7 +114,7 @@ class MainWindowGuiTest : public QObject {
     QTimer poll;
     poll.setInterval(30);
     QObject::connect(&poll, &QTimer::timeout, &win, [&] {
-      QDialog* pop = win.pop.active.data();
+      QDialog* pop = win.parts.popover.state.active.data();
       if (!pop || pop->objectName() != QLatin1String("accentPopover") || !pop->isVisible()) return;
       opened = true;
       auto* row = pop->findChild<QPushButton*>(QStringLiteral("accentRow-violet"));
@@ -152,7 +123,7 @@ class MainWindowGuiTest : public QObject {
       pop->reject();
     });
     poll.start();
-    QTimer::singleShot(3000, &win, [&win] { if (win.pop.active) win.pop.active->reject(); });
+    QTimer::singleShot(3000, &win, [&win] { if (win.parts.popover.state.active) win.parts.popover.state.active->reject(); });
     if (QWidget* fw = QApplication::focusWidget()) fw->clearFocus();
     emit win.tools.logoBtn->customContextMenuRequested(win.tools.logoBtn->rect().center());
     QTRY_VERIFY2_WITH_TIMEOUT(opened, "the accent popover opens under aqua", 4000);
@@ -186,12 +157,12 @@ class MainWindowGuiTest : public QObject {
     CanvasWidget* canvas = openLoaded(win);
     QVERIFY(canvas);
     seed(win, QStringLiteral("dark"));
-    holdLogo(win);
+    holdLogo(win, win.tools.logoBtn);
     QVERIFY2(!support::isAqua(), "graphite needs the word");
     stageOf(win)->dismiss();
     QTest::qWait(60);
     seed(win, QStringLiteral("light"));
-    holdLogo(win);
+    holdLogo(win, win.tools.logoBtn);
     QVERIFY2(support::isAqua(), "blue, sliding, light: the skin");
     QVERIFY(!stageOf(win)->isOpen());
     win.parts.theme.toggleAqua();
@@ -220,5 +191,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.aqua.gui.moc"

@@ -1,12 +1,8 @@
 #include "paint.hpp"
 
-#include <QDir>
-#include <QFile>
-#include <QFileInfo>
+#include "../sheets/artCache.hpp"
+
 #include <QPainter>
-#include <QSaveFile>
-#include <QSet>
-#include <QStandardPaths>
 
 #include <algorithm>
 
@@ -15,35 +11,9 @@ namespace stencil::support {
   namespace {
     constexpr int BAR_W = 200, BAR_H = 40;          // the stretched bar's own pixels
     constexpr double TILE_RADIUS = 9;               // tiles.css: a tile's corner (px)
-    constexpr int BARS_KEPT = 24;
     // tokens.css --vc-frame-size: a window rim's wedge depth (px) per side, its deep and its shallow end.
     constexpr double RIM_TOP = 20, RIM_TOP_LOW = 7, RIM_BOTTOM = 30, RIM_BOTTOM_LOW = 7;
     constexpr double RIM_LEFT = 20, RIM_LEFT_LOW = 7, RIM_RIGHT = 13, RIM_RIGHT_LOW = 8;
-
-    QString cachePath(const QString& name) {
-      return QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + '/' + name + QStringLiteral(".png");
-    }
-
-    // The paths this process wrote: a file is written once a run, so one an older build left is never read.
-    QSet<QString>& written() {
-      static QSet<QString> paths;
-      return paths;
-    }
-
-    // Through a QSaveFile: a sheet loading the picture meanwhile reads the old file whole or the new one.
-    void writeOnce(const QString& path, const QImage& img) {
-      QDir().mkpath(QFileInfo(path).absolutePath());
-      QSaveFile file(path);
-      if (file.open(QIODevice::WriteOnly) && img.save(&file, "PNG") && file.commit()) written().insert(path);
-    }
-
-    // A custom accent names a ringed bar of its own: the newest BARS_KEPT stay, more than the running instances wear.
-    void dropOldBars() {
-      const QDir dir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation));
-      const QStringList bars = dir.entryList({QStringLiteral("vice-bar-*.png")}, QDir::Files, QDir::Time);
-      for (int i = BARS_KEPT; i < bars.size(); ++i)
-        if (!written().contains(dir.filePath(bars[i]))) QFile::remove(dir.filePath(bars[i]));
-    }
 
     QImage veiled(const QColor& veil) {
       QImage img = viceCamoTile().copy();
@@ -84,17 +54,13 @@ namespace stencil::support {
   }
 
   QString viceCardImagePath(bool deep) {
-    const QString path = cachePath(deep ? QStringLiteral("vice-card-deep") : QStringLiteral("vice-card"));
-    if (!written().contains(path)) writeOnce(path, viceCardTile(deep));
-    return path;
+    return cachedArt(deep ? QStringLiteral("vice-card-deep") : QStringLiteral("vice-card"),
+                     [deep](int) { return viceCardTile(deep); }, /*withRetina=*/false);
   }
 
   QString viceBarImagePath(const QColor& fill, const QColor& ring) {
-    const QString path = cachePath(QStringLiteral("vice-bar-%1%2").arg(fill.name(QColor::HexArgb).mid(1), ring.isValid() ? '-' + ring.name().mid(1) : QString()));
-    if (written().contains(path)) return path;
-    writeOnce(path, barImage(fill, ring));
-    dropOldBars();
-    return path;
+    const QString key = QStringLiteral("vice-bar-%1%2").arg(fill.name(QColor::HexArgb).mid(1), ring.isValid() ? '-' + ring.name().mid(1) : QString());
+    return cachedArt(key, [&fill, &ring](int) { return barImage(fill, ring); }, /*withRetina=*/false);
   }
 
   QPainterPath viceCardPath(const QRectF& b, bool dropsRight) {
@@ -162,6 +128,23 @@ namespace stencil::support {
       p.drawRoundedRect(body.adjusted(2, 2, -2, -2), TILE_RADIUS - 2, TILE_RADIUS - 2);
     }
     p.restore();
+  }
+
+  void paintViceCheckBox(QPainter& p, const QRectF& box, bool on) {
+    const support::ViceTokens& vc = viceTokensNow();
+    const QRectF rim = box.adjusted(0.5, 0.5, -1.5, -1.5);
+    p.setPen(QPen(vc.black, 1));
+    p.setBrush(Qt::NoBrush);
+    p.drawRoundedRect(rim.translated(1, 1), 3, 3);   // contextMenu.css .ctx-check radius
+    p.setPen(QPen(vc.pink, 1));
+    p.setBrush(on ? QBrush(vc.pink) : QBrush(Qt::NoBrush));
+    p.drawRoundedRect(rim, 3, 3);
+    if (!on) return;
+    const QRectF t(rim.center().x() - 6, rim.center().y() - 6, 12, 12);   // the tick's 12px at the 16 grid
+    const auto at = [&t](qreal x, qreal y) { return QPointF(t.left() + x * 12 / 16, t.top() + y * 12 / 16); };
+    p.setPen(QPen(QColor(0x1a, 0x1a, 0x1a), 2.4 * 12 / 16, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.setBrush(Qt::NoBrush);
+    p.drawPolyline(QPolygonF{at(3.5, 8.5), at(6.4, 11.4), at(12.5, 4.5)});
   }
 
 }  // namespace stencil::support

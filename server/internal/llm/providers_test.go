@@ -6,6 +6,8 @@ package llm
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -14,7 +16,7 @@ import (
 
 func providerClient(provider, key string, d Doer) *Client {
 	return &Client{provider: provider, base: "http://up.example.test", key: key,
-		model: "server-default", maxTokens: 8192, http: d}
+		model: "server-default", maxTokens: 8192, wires: testWires, http: d}
 }
 
 var turnWithImage = protocol.LlmChatRequest{
@@ -28,10 +30,10 @@ var turnWithImage = protocol.LlmChatRequest{
 // ── dispatch ──
 
 func TestNewDefaultsToAnthropicAndReportsProvider(t *testing.T) {
-	if got := New("", "http://x", "k", "m", 10, 0).Provider(); got != ProviderAnthropic {
+	if got := New("", "http://x", "k", "m", 10, 0, testWires).Provider(); got != ProviderAnthropic {
 		t.Fatalf("empty provider should default to anthropic, got %q", got)
 	}
-	if got := New(ProviderOllama, "http://x", "", "m", 10, 0).Provider(); got != ProviderOllama {
+	if got := New(ProviderOllama, "http://x", "", "m", 10, 0, testWires).Provider(); got != ProviderOllama {
 		t.Fatalf("provider not retained: %q", got)
 	}
 }
@@ -45,15 +47,22 @@ func TestKnownProviderAndDefaults(t *testing.T) {
 	if KnownProvider("gemini") {
 		t.Fatal("unknown providers must be rejected so the proxy stays disabled")
 	}
-	// The §5 defaults table, mirrored from the clients.
-	if got := DefaultBaseURL(ProviderOllama); got != "http://localhost:11434" {
+	// The §5 defaults table, read from providers.json.
+	if got := testWires.BaseURL(ProviderOllama); got != "http://localhost:11434" {
 		t.Fatalf("ollama default: %q", got)
 	}
-	if got := DefaultBaseURL(ProviderOpenAI); got != "http://localhost:1234/v1" {
+	if got := testWires.BaseURL(ProviderOpenAI); got != "http://localhost:1234/v1" {
 		t.Fatalf("openai-compat default: %q", got)
 	}
-	if got := DefaultBaseURL(""); got != "https://api.anthropic.com" {
+	if got := testWires.BaseURL(""); got != "https://api.anthropic.com" {
 		t.Fatalf("anthropic default: %q", got)
+	}
+	if _, err := ParseWires([]byte(`{"providers":{"ollama":{}}}`)); err == nil {
+		t.Fatal("a table without the proxied endpoints must be refused")
+	}
+	noCap := strings.Replace(string(mustRead(t)), `"reply"`, `"replyGone"`, 1)
+	if _, err := ParseWires([]byte(noCap)); err == nil || !strings.Contains(err.Error(), "reply.maxBytes") {
+		t.Fatalf("a table without reply.maxBytes must be refused, got %v", err)
 	}
 	// Only Anthropic requires a key — local servers need none.
 	if !NeedsKey("") || !NeedsKey(ProviderAnthropic) {
@@ -94,7 +103,7 @@ func TestResolveKeyKeepsTheAnthropicKeyAwayFromOtherProviders(t *testing.T) {
 
 func TestEveryProviderRejectsOversizedResponses(t *testing.T) {
 	// The heap guard is in the shared reader, so it must hold for all mappings.
-	huge := strings.Repeat("x", maxResponseBytes+1)
+	huge := strings.Repeat("x", testWires.Reply.MaxBytes+1)
 	for _, p := range []string{ProviderOllama, ProviderOpenAI} {
 		mock := &mockDoer{status: 200, resp: huge}
 		if _, err := providerClient(p, "", mock).Chat(context.Background(), turnWithImage); err == nil ||
@@ -114,4 +123,13 @@ func TestNonAnthropicProvidersNeverSendAnthropicHeaders(t *testing.T) {
 			t.Fatalf("%s must not send Anthropic headers: %v", p, mock.req.Header)
 		}
 	}
+}
+
+// mustRead is the generated providers.json copy testWires parses.
+func mustRead(t *testing.T) []byte {
+	raw, err := os.ReadFile(filepath.Join("..", "config", "assets", "providers.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
 }

@@ -36,25 +36,25 @@ const join = async (host, address, { access = 'edit', name = 'Ann' } = {}) => {
 test('nothing until the host shares; then the transcript from the start, each entry after, and the stop', async () => {
   const { host, address } = await hostWith();
   const { guest, heard } = await join(host, address);
-  host.chatEntry({ id: 1, role: 'user', text: 'not yet' });
+  host.chat.entry({ id: 1, role: 'user', text: 'not yet' });
   await new Promise((r) => setTimeout(r, 30));
   assert.deepEqual(heard, [], 'an entry while not shared is dropped');
-  host.shareChat([{ id: 1, role: 'user', text: 'hello', by: 'Host' }, { id: 2, role: 'assistant', text: '…', pending: true }]);
+  host.chat.share([{ id: 1, role: 'user', text: 'hello', by: 'Host' }, { id: 2, role: 'assistant', text: '…', pending: true }]);
   await until(() => heard.length === 4);
   assert.deepEqual(heard[0], { on: true });
   assert.deepEqual(heard[1].entry, { id: 1, role: 'user', text: 'hello', by: 'Host', pending: false, images: [] });
   assert.equal(heard[2].entry.pending, true);
   assert.deepEqual(heard[3], { ready: false }, 'then whether the host\'s assistant answers');
-  host.chatEntry({ id: 2, role: 'assistant', text: 'Done.' });
+  host.chat.entry({ id: 2, role: 'assistant', text: 'Done.' });
   await until(() => heard.length === 5);
   assert.deepEqual(heard[4].entry, { id: 2, role: 'assistant', text: 'Done.', by: '', pending: false, images: [] }, 'an assistant entry names no sender');
-  host.chatStatus(true);
+  host.chat.status(true);
   await until(() => heard.length === 6);
   assert.deepEqual(heard[5], { ready: true }, 'a change of the host\'s assistant is sent as it happens');
-  host.shareChat(null);
+  host.chat.share(null);
   await until(() => heard.length === 7);
   assert.deepEqual(heard[6], { on: false });
-  host.chatStatus(false);
+  host.chat.status(false);
   await new Promise((r) => setTimeout(r, 30));
   assert.equal(heard.length, 7, 'and nothing of it while the host does not share');
   guest.leave(); host.leave();
@@ -63,7 +63,7 @@ test('nothing until the host shares; then the transcript from the start, each en
 test('a guest joining while the host shares is sent all of it, capped at maxChatEntries', async () => {
   const { host, address } = await hostWith();
   const many = Array.from({ length: PAIR.caps.maxChatEntries + 5 }, (_, i) => ({ id: i + 1, role: 'user', text: `m${i + 1}`, by: 'Host' }));
-  host.shareChat(many);
+  host.chat.share(many);
   const { guest, heard } = await join(host, address);
   await until(() => heard.length === PAIR.caps.maxChatEntries + 2);
   assert.deepEqual(heard[0], { on: true });
@@ -79,7 +79,7 @@ test('a guest\'s message reaches the host by its name — a viewer\'s too; not s
   host.onChatPost((p) => posts.push(p));
   const ann = await join(host, address, { access: 'view', name: 'Ann' });
   await assert.rejects(ann.guest.postChat('hi'), (e) => e.status === 409);
-  host.shareChat([]);
+  host.chat.share([]);
   await ann.guest.postChat('  what is this?  ');
   await until(() => posts.length === 1);
   assert.equal(posts[0].text, 'what is this?');
@@ -109,10 +109,10 @@ test('a message from an earlier sharing answered late frees no place in the next
   const { guest } = await join(host, address);
   const posts = [];
   host.onChatPost((p) => posts.push(p));
-  host.shareChat([]);
+  host.chat.share([]);
   await guest.postChat('first');
-  host.shareChat(null);
-  host.shareChat([]);
+  host.chat.share(null);
+  host.chat.share([]);
   for (let i = 0; i < PAIR.caps.maxChatPendingPerGuest; i++) await guest.postChat(`m${i}`);
   posts[0].done();   // the first sharing's message, answered only now
   await assert.rejects(guest.postChat('one too many'), (e) => e.status === 429);

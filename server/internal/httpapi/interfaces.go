@@ -2,28 +2,15 @@ package httpapi
 
 import (
 	"context"
-	"io"
-	"os"
 
 	"stencil/server/internal/auth"
-	"stencil/server/internal/filestore"
 	"stencil/server/internal/protocol"
-	"stencil/server/internal/store"
+	"stencil/server/internal/service"
 )
 
-// ProjectStore is the project persistence the API needs. Only GET /projects/{id} reads the layout
-// (GetProject); every other route reads metadata or existence, and every write returns metadata.
-type ProjectStore interface {
-	ListProjects(ctx context.Context, page store.ProjectPage) ([]protocol.ProjectRecord, error)
-	GetProject(ctx context.Context, id string) (protocol.ProjectRecord, error)
-	GetProjectMeta(ctx context.Context, id string) (protocol.ProjectRecord, error)
-	ProjectExists(ctx context.Context, id string) (bool, error)
-	OwnerProjectIDs(ctx context.Context, id string) ([]string, error)
-	CreateProject(ctx context.Context, ownerSession string, req protocol.CreateProjectRequest) (protocol.ProjectRecord, error)
-	UpdateProject(ctx context.Context, id string, patch store.ProjectPatch, expectedVersion int64) (protocol.ProjectRecord, error)
-	SetFile(ctx context.Context, id string, f store.StoredFile) (protocol.ProjectRecord, error)
-	DeleteProject(ctx context.Context, id string) error
-}
+// ProjectStore is the project persistence the API composes its services over: only the service reads
+// or writes through it, so a handler never meets the store's own types.
+type ProjectStore = service.ProjectStore
 
 // SessionStore issues and resolves sessions.
 type SessionStore interface {
@@ -33,15 +20,12 @@ type SessionStore interface {
 	DeleteAllSessions(ctx context.Context) (int, error)
 }
 
-// FileStore is the byte storage the API needs. Nothing here holds a whole file in memory: reads go
-// through FindByKind + OpenByRelPath, and PutStreamAs / StageStreamAs write the request body as it arrives.
+// FileStore is the byte storage the API composes its services over. Nothing here holds a whole file in
+// memory: reads go through FindByKind + OpenByRelPath, and PutStreamAs / StageStreamAs write the request
+// body as it arrives.
 type FileStore interface {
-	PutStreamAs(id, kind, ext string, r io.Reader, c filestore.Charge) (string, error)
-	StageStreamAs(id, kind, ext string, r io.Reader, c filestore.Charge) (filestore.Staged, error)
-	FindByKind(id, kind string) (string, error)
-	OpenByRelPath(rel string) (*os.File, error)
-	RemoveKind(id, kind string) error
-	Remove(id string) error
+	service.UploadFiles
+	service.ProjectFiles
 }
 
 // LLM proxies chat turns to the configured provider (llm-contract.md §6.3). nil means the proxy is

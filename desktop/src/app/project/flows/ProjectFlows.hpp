@@ -41,7 +41,7 @@ namespace stencil::gui {
     void openKeywords();
     void newProjectFromCanvas();
     void createProject(const QString& name);
-    // Browser twin: remoteSync.js createRemoteProject.
+    // Browser twin: core/remote/link.js createRemoteProject.
     void createServerProject(const QString& serverUrl, const QString& name,
                              std::function<void()> onLinked = {});
     void clearCurrentProject();

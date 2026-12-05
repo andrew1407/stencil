@@ -93,3 +93,15 @@ test('openUrl load failure explains what the editor CAN fetch instead of the bar
     (err) => err.message.includes(URL_OK) && err.message.includes('Failed to fetch')
       && err.message.includes("extension's assistant"));
 });
+
+test('openUrl matches a whole typed URL, never a prefix of one', async () => {
+  const run = async (url, typed) => {
+    const { stub, calls } = makeStub();
+    await executeOpPlan(parseOpPlan(plan({ actions: [{ op: 'openUrl', url }] })), stub, { userText: () => typed });
+    return calls;
+  };
+  await assert.rejects(() => run('https://example.co', 'open https://example.com/a.png'), /not a URL you gave/);
+  await assert.rejects(() => run('https://a.example/x', 'see https://a.example/x.png'), /not a URL you gave/);
+  assert.deepStrictEqual(await run('https://a.example/x.png', 'open (https://a.example/x.png).'), [['load', 'https://a.example/x.png']]);
+  assert.deepStrictEqual(await run('https://a.example/x.png', '"https://a.example/x.png"'), [['load', 'https://a.example/x.png']]);
+});

@@ -2,7 +2,7 @@
 // Below the anchor, flipped above when above has more room, clamped to the viewport. Port of
 // browser/js/ui/tip/popover.js popoverPosition and createModalOpenGesture (portParity.test.js).
 
-import constants from './constants.json' with { type: 'json' };
+import constants from '../../config/constants.json' with { type: 'json' };
 
 const { POPOVER } = constants;
 export const DOUBLE_CLICK_MS = POPOVER.doubleClickMs;

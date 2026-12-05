@@ -4,7 +4,7 @@
 import { notify } from '../../utils.js';
 import { icon } from '../icons.js';
 import { copyText } from '../clipboard/text.js';
-import { isExpiredSession, isPairAddress } from '../../net/urlRules.js';
+import { isExpiredSession, isPairAddress } from '../../core/connection/urlRules.js';
 
 export function connectRow(url, cm, { app, mgr, selected, drag, updateBatchBar, render, confirmDisconnect }) {
   const row = document.createElement('div');

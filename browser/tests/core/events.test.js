@@ -63,7 +63,8 @@ test('a booted app answers switchToSource by resuming the project that holds the
   t.after(dom.restore);
   const { DrawingApp } = await import('../../js/core/drawingApp.js');
   const { viewPorts } = await import('../../js/ui/app/viewPorts.js');
-  const app = new DrawingApp(viewPorts);
+  const { netPorts } = await import('../../js/net/ports.js');
+  const app = new DrawingApp(viewPorts, netPorts);
   const asked = [];
   const switched = [];
   app.storage.store.findByImage = (source, name) => { asked.push([source, name]); return [{ id: 'p1', name: 'Plan' }]; };

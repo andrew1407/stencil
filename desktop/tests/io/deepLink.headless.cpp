@@ -88,6 +88,9 @@ int main(int argc, char** argv) {
         QUrl("stencil://open?src=data%3Aimage%2Fpng%3Bbase64%2CAAA"));
     check(dataUrl.src == "data:image/png;base64,AAA", "data: src is kept");
   }
+  check(deepLink::launchLimit(QStringLiteral("inlineWarnChars")) > 0 &&
+            deepLink::launchLimit(QStringLiteral("inlineWarnChars")) < deepLink::launchLimit(QStringLiteral("inlineMaxChars")),
+        "the inline hand-off caps are constants.json LAUNCH, warn below refuse");
   {
     // The inline layout is parsed as JSON downstream, so it takes the same 32 MiB cap
     // as the browser hand-off payload — one char over and the field is dropped.

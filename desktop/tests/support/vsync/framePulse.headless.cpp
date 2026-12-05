@@ -1,11 +1,13 @@
 // Headless check of the display-synced frame clock (src/support/vsync/): steps joined to the pulse run in
 // the same beat, EARLY before LATE; a finished or orphaned step leaves it and it idles empty; the ticker
-// starts, stops and restarts like a QTimer; and Qt's animations advance on it once the driver is installed.
+// starts, stops and restarts like a QTimer; Qt's animations advance on it once the driver is installed; and a
+// stepped clock moves one frame a beat.
 #include "../../../src/support/vsync/AnimationDriver.hpp"
 #include "../../../src/support/vsync/FramePulse.hpp"
 
 #include <QApplication>
 #include <QElapsedTimer>
+#include <QThread>
 #include <QVariantAnimation>
 #include <memory>
 #include <vector>
@@ -93,6 +95,31 @@ int main(int argc, char** argv) {
   check(steps >= 3, "the animation advanced over several beats");
   pumpUntil([&] { return pulse.size() == 0; });
   check(pulse.size() == 0, "the driver leaves the pulse once no animation runs");
+
+  // ── Stepped (a suite's clock): one frame per beat however late the beats come, and the animations ride it.
+  FramePulse::setStepped(true);
+  const qint64 from = FramePulse::now();
+  QObject stepper;
+  int beats = 0;
+  qint64 atBeat = -1;
+  pulse.join(&stepper, [&] {
+    if (++beats == 2) QThread::msleep(120);   // a stall worth seven frames
+    atBeat = FramePulse::now();
+    return beats < 4;
+  });
+  pumpUntil([&] { return pulse.size() == 0; });
+  check(beats == 4 && atBeat - from == 4 * FramePulse::frameMs(), "a stepped beat is one frame, a stall none extra");
+  QVariantAnimation stepped;
+  stepped.setDuration(10 * FramePulse::frameMs());
+  stepped.setStartValue(0.0);
+  stepped.setEndValue(1.0);
+  int stepFrames = 0;
+  QObject::connect(&stepped, &QVariantAnimation::valueChanged, [&] { ++stepFrames; });
+  stepped.start();
+  pumpUntil([&] { return stepped.state() == QAbstractAnimation::Stopped; }, 5000);
+  check(stepFrames >= 10, "a stepped animation plays a value every frame of its duration");
+  FramePulse::setStepped(false);
+  check(FramePulse::now() >= atBeat, "back on the wall clock, time never runs backwards");
 
   return failures ? 1 : 0;
 }

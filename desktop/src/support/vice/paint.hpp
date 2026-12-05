@@ -36,5 +36,8 @@ namespace stencil::support {
   // tiles.css: a rounded deep-blue tile in a black rim on its 2px drop; under the pointer the slanted green bar,
   // chosen the bar in a pink ring; dead the dimmed plate; a primary green, a danger the danger red.
   void paintViceTile(QPainter& p, const QRectF& r, const ViceTileState& s, const ViceTokens& t);
+  // windows.css .ctx-check: a pink 1px rim on a 1px black drop; ticked, filled pink with the dark accent tick
+  // (theme.css --accent-tick on a light accent, as --vc-pink always is).
+  void paintViceCheckBox(QPainter& p, const QRectF& box, bool on);
 
 }  // namespace stencil::support

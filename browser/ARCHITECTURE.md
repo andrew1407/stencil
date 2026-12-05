@@ -40,8 +40,15 @@ left. `tests/layerBoundary.test.js` lints it as ratchets: each frozen allowance 
 that still cross and how often, a new site or a grown count fails, and a count that shrank must
 be lowered — `CORE_DOM_ALLOWANCE` (core files that still touch `document`/`window`),
 `UI_IMPORT_ALLOWANCE` (core files that still import a `ui/` paint helper; `llm/` and `net/` import
-none), `FACADE_ALLOWANCE` (`window.stencil` read outside `console/`) and `UI_ID_ALLOWANCE` (`ui/`
-modules that still look a node up by global id). The core reaches the view through the change
+none), `FACADE_ALLOWANCE` (`window.stencil` read outside `console/`), `UI_ID_ALLOWANCE` (`ui/`
+modules that still look a node up by global id), and
+`FETCH_ALLOWANCE` / `BODY_ALLOWANCE` (a bare `fetch`/`WebSocket`, or a reply body read past
+`cappedBody.js`). `console/` and `utils/` import no `ui/` at all: the facade drives the view
+through the capabilities `index.js` hands `createStencil(app, consolePorts)`
+(`ui/app/consolePorts.js`); `core/` imports no `net/` at all, and its launch, copy, pull and upload
+flows reach the network through the `net` capability `index.js` hands `new DrawingApp(viewPorts, netPorts)`
+(`net/ports.js`). Below `ui/`, a layer imports `utils/*.js`, never the `utils.js`
+aggregator. The core reaches the view through the change
 feed a ui area subscribes to (`core/app/changes.js`) and the app's view seam (`VIEW_SEAM` in
 `core/drawingApp.js`), and beyond `UI_IMPORT_ALLOWANCE` in no other way.
 
@@ -53,19 +60,20 @@ feed a ui area subscribes to (`core/app/changes.js`) and the app's view seam (`V
 | `css/` | `theme.css`, then `layout/`, `components/`, `animations/`, then `skin/` (what every session skin shares) and last `webcore/`, `aqua/`, `retrowave/` and `vice/`, the skins | one file per section; tokens come from `common/config/themeTokens.json`, `common/config/webcore.json` and `common/config/aqua.json`; retrowave's neon and vice's pink are lit from `--accent` |
 | `js/config/` | the operator's `openInConfig` and its example; the tables only the browser reads | `openInConfig.json` is operator config, fetched beside its module and never committed; a table moves to `common/config/` once a second surface reads it |
 | `../common/` | the shared tables (`config/`), corpora (`fixtures/`), the logo (`icons/`) | served next to `browser/`; imported by relative path, never a root URL, so a subpath deploy works |
-| `js/utils.js` + `js/utils/` | DOM, geometry, color, hotkey helpers | one import point; pure |
-| `js/core/` | `DrawingApp` and its collaborators, one folder per feature (`abi/` the wasm singleton, `app/` the editing base, change feed and seam) | **no DOM access** beyond the frozen `CORE_DOM_ALLOWANCE` in `tests/layerBoundary.test.js` — it runs under `node --test` |
+| `js/utils.js` + `js/utils/` | DOM, geometry, color, hotkey helpers, the shared resize listener and per-frame coalescer (`frameSync.js`) | one import point; imports no `ui/` |
+| `js/core/` | `DrawingApp` and its collaborators, one folder per feature (`abi/` the wasm singleton, `app/` the editing base, change feed and seam, `connection/` the pure URL and status rules the connection layer and the launch links share) | **no DOM access** beyond the frozen `CORE_DOM_ALLOWANCE` in `tests/layerBoundary.test.js` — it runs under `node --test` |
 | `js/core/script/` (+ `script.js`, `scriptHandles.js`) | the `.stc` engine: lex → parse → templates → lower, plus `dump` | one file per `core/script/*.cpp`; pure — it resolves ops but calls no facade |
 | `js/eventBus/` | `appBus.js`, the app-wide event channel | channel names come from `config/events.json` |
-| `js/net/` | the fetch guard, abortable fetch, the capped body read, the connection store + manager, remote sync | a URL the user or a page names goes through `guardedFetch` (`fetchGuard.js`: http(s)/data:/blob: only, the 30 s `NETWORK.fetchTimeoutMs` deadline); the launch `src` image and a dragged image URL are CORS fetches under the same deadline. `ServerConnection` wraps `globalThis.fetch` itself (`redirect: 'manual'`, the same deadline), and so does the LLM client (`llm/http.js`: `redirect: 'error'`, a turn ended by its Stop signal, a probe by the `providers.json` probe timeout). Every server, provider or fetched-image body is read through `cappedBody.js` (64 MiB; a provider reply 8 MiB) |
+| `js/net/` | the fetch guard, abortable fetch, the capped body read, the connection store + manager, the upload reply and the saved-credential delete (`remoteSync.js`), a named or dragged media URL into a File (`mediaFetch.js`) | a URL the user or a page names goes through `guardedFetch` (`fetchGuard.js`: http(s)/data:/blob: only, the 30 s `NETWORK.fetchTimeoutMs` deadline); the launch `src` image and a dragged image URL are CORS fetches under the same deadline. `ServerConnection` wraps `globalThis.fetch` itself (`redirect: 'manual'`, the same deadline), and so does the LLM client (`llm/http.js`: `redirect: 'error'`, a turn ended by its Stop signal, a probe by the `providers.json` probe timeout). Every server, provider or fetched-image body is read through `cappedBody.js` (64 MiB; a provider reply 8 MiB) |
 | `js/net/pair/` | direct pairing (`contracts/pair/pair-contract.md`): the frames and links, the guest's tunnel, the host's store and responder (`host/`), the WebRTC body, codes and tab relay (`rtc/`), the session, the §6c chat entries (`chat.js`) and the app's `PairController` | a peer's bytes are capped and validated by `frames.js` before anything acts; the guest is an unchanged `ServerConnection` over the tunnel's `fetchImpl` / `WebSocketImpl`; a pairing's address (`isPairAddress`) is never saved, linked, invited or offered to the assistant |
 | `js/llm/` | provider client, op-plan parser/executor, chat controller, the session key, and the pairing's shared chat over the app's transcript (`chat/pairChat.js`, contract §6c) | every plan is validated against `config/llm/opRegistry.json` before anything runs |
-| `js/console/` | the `window.stencil` facade, one module per concern | frozen; it calls what the toolbar calls |
+| `js/console/` | the `window.stencil` facade, one module per concern | frozen; it calls what the toolbar calls, and reaches the view only through the `ui` capabilities `createStencil` is handed |
 | `js/console/shell/` | the console interpreter over the facade: the line grammar, the command table (`config/console/commands.json`), the handlers, the help and status lines, and the CLI-mode gate | a handler calls the facade first and reaches an app collaborator only for what the facade has no verb for (the project store, the transfers, the sync flag); the one reader of the table is `table.js`; the gate is the one module the desktop's `app/console/ConsoleHost` mirrors |
 | `js/core/format/` | the console logo banner rows (`logoBanner.js`, ports `core/format/logoBanner.cpp`) | wasm-backed with the JS fallback, like every core twin |
 | `js/ui/console/` | the console window: markup, the typewriter reveal, the view, the prompt input and the `aside` modal | opens beside whatever is up and is closed by nothing but its own close; every line is `textContent`, never `innerHTML` |
 | `js/ui/cli/` | CLI mode: the stage over the page, the banner, the accent recolour (`recolour.js`), the status line and its peeks, the CLI-only commands and the skins (`skin/`, over `config/console/skins.json` and `fx.json`; `skin/restyle.js` re-dresses every run in the accent as the Zig console's restyle does) | a view over the live editor through the same interpreter; its stylesheet carries no `transition` or `animation`; a skin dresses the stage and writes no store |
 | `js/ui/toolbarLook/` | Visuals ▸ Top menu look ▸ Edit…: the window (`modal.js`), the board's markup and clicks (`board.js`), its pointer drags (`boardDrag.js`) and the live gap a drag opens (`boardSlot.js`), over the layout model in `js/core/settings/toolbarLayout.js` and the canon `common/config/toolbarLayout.json`; `ui/toolbar/arrange.js` moves the live toolbar's nodes to the saved layout | edits a copy, saved only on Save; the live toolbar moves its real nodes (ids stay wired) and an untouched one is left as written; a drag is by pointer, so a finger drags too |
+| `js/ui/popup/` | what every open list or menu shares: the one Escape owner (`escape.js`), a toolbar icon's dropdown list (`triggerMenu.js`) and a listbox's keyboard (`listKeys.js`) | the popup opened last takes Escape alone, so the window or fullscreen under it stays; a list is walked with Arrow/Home/End and picked with Enter while focus stays on its trigger (`aria-activedescendant`) |
 | `js/ui/` | string-returning components composed by `layout()`, one folder per region; `bindings/` wires controls, the pointer and touch input (`bindings/pointer/`) and the viewport to the app, `control/` holds the control areas | a region answers its parent by event and the app by the bus; it may import `net/` and `llm/` (left of it in the layer order) for the connection and assistant controls it renders |
 | `js/worker/` | the cross-tab projects sync worker and the image worker | a worker filter is bit-identical to the main-thread one |
 | `js/wasm/` | the generated `stencilCore.js` glue and its `stencilCore.wasm` | gitignored; built by `npm run build-wasm` / CI |
@@ -149,12 +157,12 @@ classDiagram
 | `LayoutPayload` | The export subset of `LAYOUT_FIELDS` (`common/config/layoutFields.json`) plus `lines`; `cropRect` crosses as `{x,y,w,h}` | Built by `buildLayoutPayload` (`core/layout.js`); the browser definition is canonical | `ProjectFileDoc.layout`, the server's project `layout` |
 | `ProjectFileDoc` | The `.stencil` document (`core/project/file.js`); `format` is the sentinel, `version` the schema | Built by `buildProjectFile`, hardened by `parseProjectFile`; the browser definition is canonical | `LayoutPayload` |
 | `ProjectMeta` | One registry row: name, expiry, optional server link (`core/project/store/projectsStore.js`) | The `localStorage` registry behind `ProjectsStore`; expiry ports `core/state/ProjectsStore.cpp` | `RemoteLink` |
-| `RemoteLink` | The editor's link to a server project; `version` is the save-back guard (`core/remote/syncController.js`) | `DrawingApp.remoteLink` for a server-linked session | `ProjectMeta`, `ServerConnection` |
+| `RemoteLink` | The editor's link to a server project; `version` is the save-back guard (`core/remote/syncController.js`; created, saved back and reloaded by `core/remote/link.js`) | `DrawingApp.remoteLink` for a server-linked session | `ProjectMeta`, `ServerConnection` |
 | `ServerConnection` | One connected server: session token, REST surface, `/ws` feed (`net/serverConnection.js`); its `RemoteProjectRecord` is the server's `protocol.Project` | Created by `ConnectionManager.connect`, closed on disconnect | `ConnectionManager`, `RemoteLink` |
 | `ConnectionManager` | The servers one session is connected to plus the expired-credential set; `snapshot()`, merged over the saved set by `mergeSaved` (a saved server not reached stays, one the user disconnected goes), is what `net/connectionStore.js` persists | Created lazily by the facade, one per app | `ServerConnection` |
 | `PairSession` | One pairing (`net/pair/session.js`): as host the `PairHostStore` of shared records, its responder and the host's own loopback guest; as guest the tunnel; its connection lives in the `ConnectionManager` under `https://<linkId>.pair.invalid` | Made by `PairController` per pairing, ended by `leave()` or the link's close | `PairLink`, `ServerConnection`, `RemoteLink` |
 | `PairLink` | A reliable, ordered, message-preserving pipe carrying one frame per message (`net/pair/link.js`): loopback or WebRTC data channel (`rtc/link.js`) | Owned by the endpoint over it; closed with a close code | `PairSession` |
-| `Stencil` | The frozen `window.stencil` facade (`console/stencilApi.js`): settings, `Line` / `Point` / `Project` handles, `chat`, `llm` | `createStencil(app)` once at boot | Wraps `DrawingApp`; the executor's only target |
+| `Stencil` | The frozen `window.stencil` facade (`console/stencilApi.js`): settings, `Line` / `Point` / `Project` handles, `chat`, `llm` | `createStencil(app, consolePorts)` once at boot | Wraps `DrawingApp`; the executor's only target |
 | `ConsoleInterpreter` | One typed console line to its handler (`console/shell/interpreter.js`): echo, parse, the secret words in CLI mode, the table lookup, the run, the history and the Tab completions | One per console window and one per CLI stage, for as long as it is up | `Stencil`, the `commands.json` table, the host that prints |
 | `OpPlan` | A validated model reply (`llm/plan/parser.js`) | Returned by `parseOpPlan` for one turn | `PlanAction`, `PlanVariant`, `PlanAsk` |
 | `ScriptBuffer` | The one `.stc` the page is editing (`ui/script/buffer.js`): the text plus every view of it | Module state for the session; never persisted | `wireScriptEditor` (`ui/script/editor.js`) |
@@ -166,7 +174,7 @@ classDiagram
 
 | Pattern | Where | Notes |
 |---|---|---|
-| Facade over core | `createStencil(app)` in `console/stencilApi.js`, installed as `window.stencil` | Frozen; every entry point reaches the core through it |
+| Facade over core | `createStencil(app, consolePorts)` in `console/stencilApi.js`, installed as `window.stencil` | Frozen; every entry point reaches the core through it |
 | Mediator | `DrawingApp` (`core/drawingApp.js`) | Each collaborator (`Renderer`, `Storage`, `HistoryStack`, …) reaches others only through the app; it extends its DOM-free editing base (`core/app/editing.js`), and `core/app/delegates.js` installs `VIEW_SEAM` |
 | Memento | `HistoryStack.push` / `undo` / `redo` behind `saveHistory()` and `restoreHistoryStep()` | Every undoable edit is one memento, applied and reverted by one code path; a crop or turn step is re-derived from the original by `ImageModel.restoreView` |
 | Strategy | The provider `wire` in `llm/client.js` (`config/llm/providers.json`); `FilterMode` in `core.applyFilterRGBA`; the filter painters in `core/image/filterCanvas.js` over a cached base (`core/draw/baseLayer.js`); the `NotificationSink`s in `ui/shell/notifySinks.js` | Selected by table lookup |
@@ -180,7 +188,7 @@ classDiagram
 | Interpreter | `FormulaEngine` (`core/parse/formulaEngine.js`), recursive descent over `core/parse/formulaContext.js` | Ports `core/parse/formulaParser.cpp`; never `eval` |
 | Interpreter + runner | `core/script/` lowers a `.stc` to an op stream; `console/scriptRunner.js` executes it | The parser never touches the editor and the runner never re-parses; op-plan caps guard model output, not the user's script |
 | Command table | `commandOf` / `completions` (`console/shell/table.js`) over `config/console/commands.json`, dispatching into `createHandlers` | A row and its handler are proved to match both ways; a `cliMode` row answers only inside CLI mode |
-| Gesture machines | `createIconDrag` (`ui/drag/iconDrag.js`), `createDragPick` (`ui/control/dropdownMenu.js`), `createDragMenu` (`ui/projects/list/dragMenu.js`), `wireColorDrag` (`ui/drag/colorDrag.js`), `wireAltPeek` (`ui/tip/altPeek.js`) | A pure machine under thin DOM wiring; a drag acts only on release, and a release back on its source or Escape changes nothing; the ghost's rim shines in the accent while it follows the pointer (`css/animations/icon/drag.css`); the fullscreen strip's cloned toolbar is wired again (`wireCloneDrags`) and stays up until the drop (`afterIconDrag`) |
+| Gesture machines | `createIconDrag` (`ui/drag/iconDrag.js`), `createDragPick` (`ui/control/dropdownMenu.js`), `createDragMenu` (`ui/projects/list/dragMenu.js`), `wireColorDrag` (`ui/drag/colorDrag.js`), `wireAltPeek` (`ui/tip/altPeek.js`) | A pure machine under thin DOM wiring; a drag acts only on release, and a release back on its source or Escape changes nothing; the ghost's rim shines in the accent while it follows the pointer (`css/animations/icon/drag.css`); the fullscreen strip, which holds the live toolbar, stays up until the drop (`afterIconDrag`) |
 
 ## Design
 
@@ -200,7 +208,9 @@ classDiagram
   `ProjectsStore.upsert`, and a server-linked session schedules `scheduleRemoteSync()`.
 - **The controls follow.** An edit signals `changed(app, …channels)` and `FLUSH` runs, in sweep
   order, each area of `ui/control/state.js` that follows one of them; `updateButtons()` runs
-  every area. A pointer move, hover or zoom signals nothing.
+  every area. An area writes a control's `disabled` into the gate view-model (`setGate`), which
+  paints it; a hotkey or a list asks `gateOff`, never the control's DOM. A pointer move, hover or
+  zoom signals nothing.
 - **The line panels.** The Lines tab (`ui/panel/lines/`) is the `list` area, rendered only while
   visible; a row edits its line through `applyLineChange` (`core/line/selection.js`), one history
   step each — its name (`renameLine`) and its eye (`setLineHidden`) too. A hidden line keeps its
@@ -433,7 +443,7 @@ debounced saves and the IndexedDB and server writes they start.
 | Co-edit layout push (`RemoteSyncController`) | main thread; the serial `#writes` promise queue | `RemoteLink.version` and the server project | 350 ms trailing debounce capped at 1.5 s; one server write at a time; a 409 merges and retries up to `MAX_TRIES` (6); a reply is dropped once the editor left the project it started on (`detach()` on a switch, and `sameLink` after every await) | never converged: reload from the server; a push landing mid-reload is deferred and runs first when the reload settles |
 | Result upload (`ResultUploader`) | the same `#writes` queue | the `result` file and the link version | `COEDIT.resultIdleMs` idle, `resultMinGapMs` gap; the link adopts only the bump its own write produced | flushed on a switch or unload; cancelled when the project is deleted |
 | Peer project-event pull (`reloadRemoteActive`) | main thread, outside `#writes` | the editor's lines and the link version | adopted only for a newer version than the link, not mid-stroke, and outside the 150 ms echo window of our own save (an event inside it is asked once more after it); one reload at a time; an event behind a pending push waits for it, so the push's 409 merge keeps the unpushed local line | an event mid-reload or behind a push collapses into one follow-up pass, skipped when the push merged past it and the picture is unchanged |
-| Live events feed (`ServerConnection`, `net/redial.js`) | main-thread timers | the connection's status and session token | overlapping `connect()` calls for one URL join one handshake (`ConnectionManager`); an unexpected close re-runs the handshake after 1 s, doubling to 30 s, one retry scheduled at a time | a refused credential stops the retries (`expired`), a disconnect cancels them, and a handshake still running when it lands opens no socket; the reopened feed says `feed-resumed`, and the editor re-reads its linked project as if a peer's event had arrived |
+| Live events feed (`ServerConnection`, `net/redial.js`) | main-thread timers | the connection's status and session token | a handshake proves a token with `GET /auth/session` (one project on a server without it); a session refused mid-use moves to the expired set, and `ConnectionManager.live()` (what `requireConnection` hands out) never returns it or a reconnect's stand-in; overlapping `connect()` calls for one URL join one handshake (`ConnectionManager`); an unexpected close re-runs the handshake after 1 s, doubling to 30 s, one retry scheduled at a time | a refused credential stops the retries (`expired`), a disconnect cancels them, and a handshake still running when it lands opens no socket; the reopened feed says `feed-resumed`, and the editor re-reads its linked project as if a peer's event had arrived |
 | Server writers outside the queue | `project/meta/projectMetaOps.js` (field sets), `image/settle.js` (original replace), `llm/chat/persistence.js` (the `chat` file) | the server project | a field set re-reads the version on 409, 4 attempts; the original replace then saves through the queue; the chat file is versionless and best-effort | a failure is a notice; the link moves only while it still names that project |
 | Chat turn (the one `ChatController` per app) | main thread | history, attachments, the transcript log | the controller refuses a second `send` while one runs; the panel, the context menu, `stencil.prompt` and voice check `chatTurnInFlight()` first | a refused turn logs nothing and says the assistant is answering; Stop aborts the running one |
 | `HeldSessionKey` (`llm/sessionKey.js`) | this tab's sessionStorage | the Anthropic key and its `expiresAt` | read at each request, its TTL checked at use | an expired record is dropped on read; it goes with the tab |
@@ -497,8 +507,8 @@ debounced saves and the IndexedDB and server writes they start.
    nothing but the page it covered. While it is on, the facade refuses what the terminal
    covers — windows, the chat, fullscreen, the look and motion settings — from the one gate.
 13. **What opens, closes what it took.** A popup's `window` listeners and frame tracker go with
-   its close, and a re-open while open re-wires rather than stacks them (`showMenu`); a mirror a
-   copy hangs on a live control is unbound before the next copy binds (the fullscreen strip); a
+   its close, and a re-open while open re-wires rather than stacks them (`showMenu`); the live
+   tool rows and points list the fullscreen strips borrow go home when the mode ends (`hostIn`); a
    capture's `<video>` is emptied when it settles; a worker `ImageBitmap` is closed once neither
    the frame nor the filter cache holds it, except one `now()` handed to a resting job, which the
    GC reclaims.
@@ -526,7 +536,7 @@ The structural lints assert the design as ratchets: the import direction and the
 name, the retired pass-through calls on the app, every `.d.ts` against its module, and each config table against
 its consumer. An edit runs only its control areas, each flush matching a full sweep. The CSS pin holds every declaration `index.html`
 loads, the markup pin the body ids of `layout()`; the fixture walkers run the shared corpora
-through the real modules. The pairing suites (`tests/net/pair/`) walk `common/fixtures/pair/`, run
+through the real modules; `tests/net/serverCorpus.test.js` holds `ServerConnection` and its feed to the server wire corpus `common/fixtures/server/`. The pairing suites (`tests/net/pair/`) walk `common/fixtures/pair/`, run
 two editors' real `RemoteSyncController`s through a loopback pairing, and drive the WebRTC body over
 in-process fakes (`tests/helpers/fakeRtc.js`), counting timers, listeners and
 peer connections back to baseline after `leave()`. Raw peers prove the host's guards (a request

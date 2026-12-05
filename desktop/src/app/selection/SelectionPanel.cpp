@@ -2,6 +2,7 @@
 #include "windowSheets.hpp"
 #include "selectionPanelParts.hpp"
 #include "iconMotionTypes.hpp"
+#include "../../support/skin/widgetKind.hpp"
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -20,7 +21,7 @@ namespace stencil::gui {
       : QDockWidget("Selection", parent) {
     // Pinned: the browser panel cannot be torn off; only the toggle hides it.
     setFeatures(QDockWidget::NoDockWidgetFeatures);
-
+    setProperty(support::ROLE_PROPERTY, QString::fromLatin1(support::POINTS_PANEL_ROLE));
     // Browser twin: #toggle-coord-panel, placed in the panel header.
     auto* titleBar = new QWidget(this);
     // Named + WA_StyledBackground so theme.cpp can paint the panel surface; a bare QWidget lets

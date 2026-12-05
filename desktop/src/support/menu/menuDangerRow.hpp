@@ -3,6 +3,7 @@
 // .is-danger): Qt has no per-action colour once QStyleSheetStyle owns QMenu::item, so it is the
 // menu's DEFAULT item, styled via `QMenu::item:default`. A row menu hovers in the accent.
 #include "skinPrefs.hpp"
+#include "../skin/SkinLookStrategy.hpp"
 
 #include <QAction>
 #include <QColor>
@@ -19,7 +20,7 @@ namespace stencil::support {
     if (!action) return;
     menu.setDefaultAction(action);
     // Aqua: the row's word in the menu's ink, the gel bar under the pointer (browser css/aqua/menus.css).
-    if (isAqua()) {
+    if (skinTraits().hasPlainDangerRow) {
       menu.setStyleSheet(menu.styleSheet() + QStringLiteral("\nQMenu::item:default{font-weight:normal;}"));
       return;
     }
@@ -38,7 +39,7 @@ namespace stencil::support {
     menu.setProperty("accentRows", true);
     for (QAction* a : menu.actions()) {
       if (QMenu* sub = a->menu()) markAccentRows(*sub, ink, danger, px);
-      if (a->icon().isNull() || isWebcore()) continue;   // the skin's glyphs keep their own halo
+      if (a->icon().isNull() || skinTraits().hasHaloedGlyphs) continue;   // the skin's glyphs keep their own halo
       QIcon icon = a->icon();
       const QSize size(px, px);
       for (const qreal dpr : {1.0, 2.0}) {

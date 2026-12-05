@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Security;
 using Stencil.TelegramBot.Domain.Abstractions;
+using Stencil.TelegramBot.Domain.Llm.Wire;
 using Stencil.TelegramBot.Domain.Sessions;
 using Stencil.TelegramBot.Infrastructure.Configuration;
 using Stencil.TelegramBot.Infrastructure.Net;
@@ -17,6 +18,8 @@ public sealed class StencilServerClientFactory : IStencilServerClientFactory
     private readonly Lazy<SocketsHttpHandler> _verifying;
     private readonly Lazy<SocketsHttpHandler> _insecure;
     private readonly Lazy<SocketsHttpHandler> _operator = new(() => GuardedConnect.Handler(null, _refusal));
+    private readonly Lazy<HttpClient> _verifyingClient;
+    private readonly Lazy<HttpClient> _insecureClient;
     private readonly BotOptions _options;
 
     // isBlockedAddress judges every address a server client dials, so a /connect-vetted host can
@@ -26,18 +29,16 @@ public sealed class StencilServerClientFactory : IStencilServerClientFactory
         _options = options;
         _verifying = new(() => GuardedConnect.Handler(isBlockedAddress, _refusal));
         _insecure = new(() => trustAnyCertificate(GuardedConnect.Handler(isBlockedAddress, _refusal)));
+        _verifyingClient = new(() => serverClient(_verifying.Value));
+        _insecureClient = new(() => serverClient(_insecure.Value));
     }
 
-    // The client carries the configured timeout so a slow server can't block a handler
-    // indefinitely.
+    // One HttpClient per TLS choice, shared by every server client built from it; it carries the
+    // configured timeout so a slow server can't block a handler indefinitely.
     public IStencilServerClient Create(string url, string? token = null, bool verifyTls = true, string? credential = null,
         CredentialKind credentialKind = CredentialKind.NONE)
     {
-        SocketsHttpHandler handler = (verifyTls ? _verifying : _insecure).Value;
-        HttpClient http = new(handler, disposeHandler: false)
-        {
-            Timeout = _options.ServerHttpTimeout,
-        };
+        HttpClient http = (verifyTls ? _verifyingClient : _insecureClient).Value;
         return new HttpStencilServerClient(http, NormalizeUrl(url), token, credential, credentialKind)
         {
             MaxResponseBytes = _options.MaxServerResponseBytes,
@@ -48,12 +49,12 @@ public sealed class StencilServerClientFactory : IStencilServerClientFactory
     public string NormalizeUrl(string url) => UrlNormalizer.Normalize(url);
 
     // For the LLM client, whose endpoint is the operator's own (often a loopback model), so it skips
-    // the address guard but still never follows a redirect.
+    // the address guard but still never follows a redirect; a reply caps at providers.json reply.maxBytes.
     public HttpClient CreateHttpClient(TimeSpan timeout) =>
         new(_operator.Value, disposeHandler: false)
         {
             Timeout = timeout,
-            MaxResponseContentBufferSize = _options.MaxServerResponseBytes,
+            MaxResponseContentBufferSize = ProvidersAsset.ReplyMaxBytes,
         };
 
     // For a stencil-server LLM endpoint the user connected: the server clients' guarded handler.
@@ -61,8 +62,11 @@ public sealed class StencilServerClientFactory : IStencilServerClientFactory
         new(_verifying.Value, disposeHandler: false)
         {
             Timeout = timeout,
-            MaxResponseContentBufferSize = _options.MaxServerResponseBytes,
+            MaxResponseContentBufferSize = ProvidersAsset.ReplyMaxBytes,
         };
+
+    private HttpClient serverClient(SocketsHttpHandler handler) =>
+        new(handler, disposeHandler: false) { Timeout = _options.ServerHttpTimeout };
 
     private static SocketsHttpHandler trustAnyCertificate(SocketsHttpHandler handler)
     {

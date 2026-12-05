@@ -10,9 +10,9 @@ import (
 // A peer that stops reading cannot pin its writer: with no deadline of the caller's, a frame's write
 // gives up after tcpWriteTimeout (a net.Pipe has no buffer, so an unread write blocks at once).
 func TestTCPWriteGivesUpOnAPeerThatStopsReading(t *testing.T) {
-	prev := tcpWriteTimeout
-	tcpWriteTimeout = 100 * time.Millisecond
-	t.Cleanup(func() { tcpWriteTimeout = prev })
+	prev := tcpWriteTimeout.get()
+	tcpWriteTimeout.set(100 * time.Millisecond)
+	t.Cleanup(func() { tcpWriteTimeout.set(prev) })
 	a, b := net.Pipe()
 	t.Cleanup(func() { a.Close(); b.Close() })
 
@@ -36,15 +36,21 @@ func TestTCPWriteSendsOneDelimitedFrame(t *testing.T) {
 
 // Configure sets the timeouts later connections use; a zero field leaves one alone.
 func TestConfigureAppliesNonZeroTimeouts(t *testing.T) {
-	prev := [4]time.Duration{wsPingInterval, wsPongTimeout, tcpIdleTimeout, tcpWriteTimeout}
+	vars := [4]*durVar{wsPingInterval, wsPongTimeout, tcpIdleTimeout, tcpWriteTimeout}
+	var prev [4]time.Duration
+	for i, v := range vars {
+		prev[i] = v.get()
+	}
 	t.Cleanup(func() {
-		wsPingInterval, wsPongTimeout, tcpIdleTimeout, tcpWriteTimeout = prev[0], prev[1], prev[2], prev[3]
+		for i, v := range vars {
+			v.set(prev[i])
+		}
 	})
 	Configure(Timeouts{WSPing: 7 * time.Second, TCPWrite: 9 * time.Second})
-	if wsPingInterval != 7*time.Second || tcpWriteTimeout != 9*time.Second {
-		t.Fatalf("set fields: ping %v write %v", wsPingInterval, tcpWriteTimeout)
+	if wsPingInterval.get() != 7*time.Second || tcpWriteTimeout.get() != 9*time.Second {
+		t.Fatalf("set fields: ping %v write %v", wsPingInterval.get(), tcpWriteTimeout.get())
 	}
-	if wsPongTimeout != prev[1] || tcpIdleTimeout != prev[2] {
+	if wsPongTimeout.get() != prev[1] || tcpIdleTimeout.get() != prev[2] {
 		t.Fatal("a zero field moved its timeout")
 	}
 }

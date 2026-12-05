@@ -72,7 +72,7 @@ test('the shared chat takes a string, and no more than caps.maxChatPending wait 
   host.addLink(a, { access: 'view', secret: SECRET });
   const guest = new PairGuest(b, { name: 'Ann', secret: SECRET });
   await guest.open();
-  host.shareChat([]);
+  host.chat.share([]);
   const call = async (path, init = {}) => guest.fetchImpl(guest.address + path, init);
   const token = (await (await call('/auth/token', { method: 'POST' })).json()).token;
   const post = (body) => call('/pair/chat', { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
@@ -82,6 +82,7 @@ test('the shared chat takes a string, and no more than caps.maxChatPending wait 
   assert.equal(over.status, 429);
   assert.equal((await over.json()).code, 'rateLimited');
   assert.equal(posts.length, PAIR.caps.maxChatPending, 'the refused one is not queued');
+  assert.equal((await post({ text: 5 })).status, 429, 'a busy host never reads the body');
   posts[0].done();
   posts[0].done();   // counted once
   assert.equal((await post({ text: 'room again' })).status, 202);

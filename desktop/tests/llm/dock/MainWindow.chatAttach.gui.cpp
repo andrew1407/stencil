@@ -54,7 +54,7 @@ class MainWindowGuiTest : public QObject {
     win.resize(1100, 760);
     win.show();
     QVERIFY(QTest::qWaitForWindowExposed(&win));
-    win.parts.dockChrome.setChatShown(true, false);
+    win.parts.chatDockHost.setChatShown(true, false);
     auto* dock = win.chatDock;
     QVERIFY(dock);
     const QString broken = brokenPng();
@@ -73,7 +73,26 @@ class MainWindowGuiTest : public QObject {
     QCOMPARE(dock->attachedImages().size(), 1);   // and nothing was queued for it
   }
 
+  // A picture past LIMITS.imageMaxSide is refused on its header, as every decode is.
+  void aDroppedPictureOverTheDecodeCapIsReported() {
+    MainWindow win(nullptr, false);
+    win.resize(1100, 760);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    win.parts.chatDockHost.setChatShown(true, false);
+    auto* dock = win.chatDock;
+    QVERIFY(dock);
+    QImage wide(20000, 1, QImage::Format_RGB32);
+    wide.fill(Qt::red);
+    const QString path = QDir::temp().filePath(QStringLiteral("stencil_e2e_wide.png"));
+    QVERIFY(wide.save(path, "PNG"));
+    QVERIFY2(dropOnComposer(dock, path), "the composer refused a file whose header reads");
+    QTRY_COMPARE_WITH_TIMEOUT(toastLevels(win, QStringLiteral("Attachment failed — stencil_e2e_wide.png")),
+                              QList<int>{2}, 5000);
+    QVERIFY(dock->attachedImages().isEmpty());
+  }
+
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.chatAttach.gui.moc"

@@ -30,8 +30,8 @@ graph TD
 
 ## Layers
 
-`lib/` → `config/` → `llm/` → `background/` → `content/` → `popup/`, `options/`, `crop/`.
-`lib/` is the dependency-free bottom. `tests/layerBoundary.test.js` lints every relative
+`config/` → `lib/` → `llm/` → `background/` → `content/` → `popup/`, `options/`, `crop/`.
+`config/` holds tables only, and `lib/` is the bottom of the code. `tests/layerBoundary.test.js` lints every relative
 import in `src/`.
 
 ## Where things go
@@ -42,8 +42,8 @@ import in `src/`.
 | `src/config/` | copies of `common/config/{,llm/}` tables | byte-pinned to the originals by `tests/dataParity.test.js` |
 | `src/lib/` | the shared bottom, one folder per feature: the fetch guard (`connection/urlGuard.js`), `stencil.js` (the editor launch), the scanner, pins, connections, menus, drop zones, the ported browser modules, the UI kits | pure where possible and node-tested; a ported file stays byte-identical to its original (`tests/portParity.test.js`) |
 | `src/llm/` | settings, client, the session key, the registry-driven validator, executors, the chat controller | plans validate before any executor runs; the Anthropic key lives in `chrome.storage.session` only |
-| `src/background/` | the service worker: `background.js` is wiring only; `registrars.js` holds the content-script registration and the settings keys that re-run it; `handlers/` holds one module per message group | every function handed to `chrome.scripting.executeScript` stays self-contained (`tests/injectedFuncs.test.js`) |
-| `src/content/` | `orphan.js` (loaded first in every ISOLATED registration), `ctxResolve.js` + `ctxTarget.js` (the one always-on content script), the `pageApi` files (`window.stencil`), `editorApiMain` + `editorBridge` (editor origin only, `stencil.extension`) | content scripts cannot import modules: a multi-file one is one ordered registration (`CTX_PROBE_FILES`, `PAGE_API_MAIN_FILES`) sharing one namespace object |
+| `src/background/` | the service worker: `background.js` is wiring only; `registrars.js` holds the content-script registration and the settings keys that re-run it; `handlers/` holds one module per message group | every function handed to `chrome.scripting.executeScript` closes over nothing but the page kit (`tests/injectedFuncs.test.js`) |
+| `src/content/` | `orphan.js` (loaded first in every ISOLATED registration), `ctxResolve.js` + `ctxTarget.js` (the one always-on content script), the `pageApi` files (`window.stencil`), `editorApiMain` + `editorBridge` (editor origin only, `stencil.extension`), `pageKit/` (the page kit and the injected page scripts: scanner, modal, drop zones, highlight) | content scripts cannot import modules: a multi-file one is one ordered registration (`CTX_PROBE_FILES`, `PAGE_API_MAIN_FILES`) or one `files` injection (`lib/pageKit/inject.js`) sharing one namespace object; none touches `chrome.storage` |
 | `src/popup/` | the panel controller (`popup.js`, wiring only), the editor mode, the assistant | the same controller runs the popup, the side panel and the DevTools panel |
 | `src/sidepanel/`, `src/devtools/` | the docked and the DevTools surfaces | reuse `popup.js` and the popup CSS; DevTools targets `inspectedWindow.tabId` |
 | `src/crop/` | the quick-crop tool | the only web-accessible resource |
@@ -97,7 +97,7 @@ classDiagram
 | `EditorState` (`lib/messages.js`) | what one editor tab reports: project, image, incognito, its project list | answered by `content/editorBridge.js` per request | `StencilMessage` (`EDITOR_STATE`, `EDITOR_LIST`) |
 | `EditorHandoffPayload` (`lib/stencil.js`) | the `#stencil=` fragment body; the editor's launch controller is canonical | built by `buildHandoff`/`buildHandoffPayload` per launch, capped at `MAX_PAYLOAD` | `PopupImage`, `CropState`, `TargetRecord`, `OpenLaunch` (`llm/openActions.js`) |
 | `CropState` (`crop/handoff.js`) | the quick-crop page's whole mutable state | one per `crop.html` document, seeded from `chrome.storage.session` | `EditorHandoffPayload` |
-| `TargetRecord` (`background/tabState.js`) | what the `ctxTarget.js` probe last resolved under the cursor in one tab | `lastTargetByTab` in the worker, overwritten per probe | the context-menu click handlers (`background/ctxActions.js`) |
+| `TargetRecord` (`background/tabState.js`) | what the `ctxTarget.js` probe last resolved under the cursor in one tab | `lastTargetByTab` in the worker, mirrored into `storage.session`, overwritten per probe | the context-menu click handlers (`background/ctxActions.js`) |
 | `StencilMessage` (`lib/messages.js`) | a `chrome.runtime` message tagged by its `MSG` channel | transient; one handler per `type` in `background/handlers/` | `EditorState`, every popup and content module |
 | `OpPlan` (`llm/plan/plan.js`) | a validated model reply; `common/config/llm/opRegistry.json` is canonical | per model round inside `ChatController.send` | `ChatMessage`, `ScanEntry` (index-bound), `ExecContext` (`llm/plan/executors.js`) |
 | `ChatMessage` (`llm/client.js`) | one replayed turn with base64 `ChatImage`s | `ChatController.history`, in memory only, trimmed to `HISTORY_LIMIT` | `OpPlan`, `LlmSettings` |
@@ -116,7 +116,7 @@ classDiagram
 | Chain of Responsibility | `urlGuard` → `fetchAsDataUrl` → `lib/image/rasterize.js`; `background/frameCapture.js` routes, tried in order | Each step runs only if the one before passed or failed over to it. |
 | Adapter | `llm/openActions.js` `translateOpenActions`; `popup/pin/sharedPins.js` `sharedToImage`; `lib/menu/editorTabs.js` `editorRow` | Each maps an outside shape onto one the panel already handles. |
 | MAIN ⇄ ISOLATED bridge | `pageApiMain` ↔ `pageApiBridge`; `editorApiMain` ↔ `editorBridge` (`SRC.EXT_API`/`EXT_API_RES`, `SRC.EXT_REQ`/`EXT_RES`) | Id-correlated `postMessage` envelopes, same window only; the ISOLATED half owns `chrome.*`. |
-| Injected function | `scanPageForImages`, `mountDropZones`, `mountStencilModal`, the probe in `registrars.js` | Handed to `chrome.scripting.executeScript({ func })`; each closes over nothing and carries its own mirror of `MSG`. |
+| Injected function | `scanPageForImages`, `mountDropZones`, `mountStencilModal`, `toggleStencilHighlight` over `content/pageKit/`; the probe in `registrars.js` | `executeWithKit` loads the kit and the entry as files into the ISOLATED world, then runs the `func`, which closes over nothing but the kit; the page scripts carry their own mirror of `MSG`. |
 | Table-driven validator | `llm/plan/schema.js` `createSchema` + `llm/plan/validate.js` `OP_REGISTRY` / `EXT_VALIDATORS` | The op registry is the schema; per-op code adds only listing-bound rules. |
 | Double-click reset | `installDblReset` (`lib/control/dblReset.js`) | A control returns to its default through `change` |
 | Gesture machines | `wireAltPeek` (`lib/tip/altPeek.js`), `wireDragPick` (`lib/control/dropdownMenu.js`) over ported pure machines | A pure machine under thin DOM wiring; only the release acts |
@@ -178,11 +178,19 @@ classDiagram
   Fire-and-forget channels return nothing; the editor-mode group is request/response, where
   `answers` guarantees `{ ok:true, … } | { ok:false, error }`. A two-hop channel keeps one
   name on both legs. The groups: probe, page API, drop zones, editor mode, store writes.
-- **The editor-origin trust boundary.** `privileged` (`background/editorRelay.js`) admits the
-  extension's own pages and, while `editorPageApi` is on, any page on the configured editor
+- **A content script's storage.** No content script or page script reads `chrome.storage`: the
+  LLM keys and server tokens live in `storage.local`. A content script asks the worker
+  (`MSG.STORE_READ`, `background/handlers/pageStore.js`), which answers only the keys in
+  `CONTENT_KEYS`; the page API's filter write is `MSG.PAGE_SET_FILTERS`, bounded there; and each
+  change to a content-visible key reaches every tab as `MSG.STORE_CHANGED`, secrets cut out. The
+  worker asks Chrome to restrict `local` and `sync` to trusted contexts where it allows that.
+- **The editor-origin trust boundary.** Every worker-bound `MSG` passes one gate first,
+  `SENDER_CLASS` (`background/senderTrust.js`): an extension-page type is refused from a content
+  script, and a type it does not list is refused from anyone. `privileged` (`background/editorRelay.js`)
+  then judges each editor-class type per call: it admits the extension's own pages and, while `editorPageApi` is on, any page on the configured editor
   origin: every page served from that origin can list editor and source tabs, scan another tab
-  and import into an editor. It is on only once the user has saved an editor URL of their own;
-  the fallback `http://localhost:8080/` never earns that trust.
+  and import into an editor, whose fetch is then `imagesOnly`. It is on only once the user has saved an
+  editor URL of their own; the fallback `http://localhost:8080/` never earns that trust.
 - **A cross-context write.** `chrome.storage` has no atomic read-modify-write. A pin or ledger
   write from the popup, side panel, DevTools panel, options or crop page goes to the worker as
   `MSG.STORE_WRITE` (`routeStoreWrites`), which only the extension's own pages may send; the
@@ -196,13 +204,15 @@ Every context is one JavaScript event loop, and they share nothing but `chrome.s
 messages. The MV3 service worker starts on an event and is terminated when idle, losing its
 module state: `background/tabState.js`'s per-tab maps and pins cache, `menus.js`'s
 `desktopSchemeSet` and `registrars.js`'s `registrationQueue`. Each start re-asserts what it
-needs — the menus are rebuilt, the bridge registration re-runs, the pins cache is re-read, the
-session-key area is locked — and the per-tab maps refill on the next probe. Each panel document
+needs — the menus are rebuilt only when `storage.session` holds no built marker, a content-script
+registration is touched only when it differs from what is registered, the pins cache is re-read,
+the session-key area is locked — and each probe is mirrored into `storage.session`, where a click
+that wakes a fresh worker reads it back. Each panel document
 (popup, side panel, DevTools panel), the options page and the crop page live only while open.
 
 | Owner | Runs on | Shares | Guard | On overflow or teardown |
 |---|---|---|---|---|
-| `registrationQueue` (`background/registrars.js`) | the worker | content-script registrations | one pass at a time, the settings read inside the pass | a rejected pass does not stop the next; dies with the worker, the next start re-registers |
+| `registrationQueue` (`background/registrars.js`) | the worker | content-script registrations | one pass at a time, the settings read inside the pass | a rejected pass does not stop the next; dies with the worker, the next start updates only a registration that differs |
 | `PINS_KEY` writers (`lib/prefs/pins.js`) | the worker (context menu, page API); panels and options through `MSG.STORE_WRITE` | `chrome.storage.local` `stencil-pinned` | the worker's `writeChain`, read inside each turn | a rejected write does not stop the chain; with no answering worker a document writes on its own chain |
 | `LEDGER_KEY` writers (`lib/prefs/ledger.js`) | the worker (hand-offs, drops, `pruneLedger` on `MSG.REGISTRY`); panels and the crop page through `MSG.STORE_WRITE` | `chrome.storage.local` `stencil-opened` | the worker's `writeChain`, read inside each turn | as for pins; capped at 500 entries, oldest dropped |
 | `pinsCache` (`background/tabState.js`) | the worker | the pins list, read synchronously by the CTX handler | `storage.onChanged` replaces it; a cold worker's first relabel waits for the start-up read up to `PIN_CACHE_WAIT_MS` (the probe's 150 ms dwell) | dies with the worker; re-read at start |
@@ -218,7 +228,7 @@ session-key area is locked — and the per-tab maps refill on the next probe. Ea
 
 1. **Two classes of fetch.** A page-derived URL (a scanned image, a page-API target, a drop,
    a context click) is fetched only through `lib/connection/urlGuard.js`, which refuses
-   non-`http(s)` and the address classes of `common/config/net/blockedRanges.json` (also
+   non-`http(s)`, a percent-escaped host and the address classes of `common/config/net/blockedRanges.json` (also
    embedded in IPv6 literals); `data:`/`blob:` pass. `guardedFetch` follows no redirect and
    `readCapped` (`cappedBody.js`) caps every body. `allowSameHostAs` (a scanned page's own
    origin: scheme, host and port) and `allowLoopback` (a URL the user typed) are the two narrow
@@ -248,6 +258,7 @@ session-key area is locked — and the per-tab maps refill on the next probe. Ea
    editor URL (`lib/menu/editorTabs.js` `isEditorTab`), which also scopes the content script.
    What the page-API bridge tells a page is that page's own: its site's pins and opened-ledger
    entries, never another site's, and a filter write it accepts is the popup's shape, bounded.
+   The text search is the popup's alone: never pushed to a page, never written by one.
 5. **Imports into an editor go through the editor's own flows** (`loadImageFromFile`,
    `replaceProjectImage`, `projectTransfer.switchToProject`); the extension never touches its
    project registry; "New project" is the fallback whenever the editor's state is unknown.
@@ -273,11 +284,17 @@ session-key area is locked — and the per-tab maps refill on the next probe. Ea
     as a port; `lib/motion.js`, a re-export barrel, carries none.
 13. **An injected overlay unhooks itself whatever removes it.** The modal, the drop zones and
     the drop chooser each listen on their own host for `stencil-teardown`; a later mount and
-    `unmountDropZones` dispatch it before removing the node, so no page listener, fallback timer
-    or unanswered chooser outlives the overlay it belonged to.
+    `unmountDropZones` dispatch it before removing the node, and the modal and the chooser watch
+    their parent for the page removing it, so no page listener, fallback timer or unanswered
+    chooser outlives the overlay it belonged to. The page highlight's teardown is the
+    `stencil-hl-teardown` DOM event, which the panel's and the page API's highlights both hear.
+    The drop zones act only on a trusted drag, never on one the page dispatched.
 14. **Decoded media is released.** Every `ImageBitmap` is closed in a `finally`, every object URL
     is revoked once read, and a `<video>` made to read one frame is emptied (`src` removed, then
     `load()`) once it answers. The panel's hover memo holds at most `PREVIEW_MEMO_LIMIT` sources.
+15. **Page-side code holds no secret.** `src/content/` and every injected function reach storage
+    through the worker only (`tests/content/pageKit.test.js`, `tests/injectedFuncs.test.js`), and
+    `CONTENT_KEYS` names no LLM setting or connection key.
 
 ## Tests
 
@@ -285,10 +302,12 @@ session-key area is locked — and the per-tab maps refill on the next probe. Ea
 for `chrome.*` and the document, and every REST and LLM function takes an injected `fetch`.
 Cross-surface drift is pinned, not re-tested: the ported modules, the `src/config/` copies and the MAIN-world inline helpers stay byte-equal
 to their originals. The fixture walkers run the shared corpora under `common/fixtures/`, measured
-divergences in `fixtureOverrides.json`. Source text
+divergences in `fixtureOverrides.json`; `tests/lib/connection/serverCorpus.test.js` holds the REST client and the feed to the server wire corpus `common/fixtures/server/`. Source text
 asserts the import direction, every `.d.ts`, self-contained injected functions, every `MSG`
 mirror, the manifest's CSP and its one web-accessible resource. The CSS pin holds every
 declaration per document; the guard's negative suites cover blocked addresses and a refused
-redirect. The content scripts run in a `vm` over a stub page; the feed and poll run on a fake
+redirect. The content scripts run in a `vm` over a stub page, the page kit loads onto the test's global
+as `executeWithKit` loads it, and the panel and options modules load in a rig document
+(`helpers/popupRig.js`) whose storage changes drive them; the feed and poll run on a fake
 clock. Concurrent storage writers race over the stub's deferred `set`, and gated promises drive
 the cross-context store writes, the scan turns, the cold-worker relabel and a stopped chat turn.

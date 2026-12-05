@@ -1,5 +1,6 @@
 // The editor hand-off payload every surface sends, and the two launchers that open it.
-import { mountStencilModal } from '../drop/overlay.js';
+import { mountStencilModal, MODAL_FILES } from '../drop/overlay.js';
+import { executeWithKit } from '../pageKit/inject.js';
 import { loadShellTheme } from '../prefs/shellTheme.js';
 import { recordOpened } from '../prefs/ledger.js';
 import { sourceOf } from '../image/model.js';
@@ -93,10 +94,10 @@ export const launchEditorModal = async ({ tabId, ...payload }) => {
   }
   const title = payload.incognito ? 'Stencil editor (incognito)' : 'Stencil editor';
   try {
-    await chrome.scripting.executeScript({
+    await executeWithKit({
       // The shell can't read our CSS variables inside someone else's page, so the theme
       // travels as data (lib/prefs/shellTheme.js).
-      target: { tabId }, world: 'ISOLATED', func: mountStencilModal, args: [url, title, 8000, await loadShellTheme()]
+      files: MODAL_FILES, target: { tabId }, world: 'ISOLATED', func: mountStencilModal, args: [url, title, 8000, await loadShellTheme()]
     });
     await noteOpened(payload);
   } catch {

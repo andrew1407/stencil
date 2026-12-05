@@ -7,7 +7,7 @@ const TINT_PREVIEW_MS = 80;
 const unlessViewer = (app, prop, field, fn) => (e) => { if (viewerRefuses(app)) e.target[prop] = app[field]; else fn(e); };
 
 export const wireCtxStyleActions = (app, { menu, closeMenu }) => {
-  document.getElementById('ctx-point-size').addEventListener('input', e => {
+  menu.querySelector('#ctx-point-size').addEventListener('input', e => {
     const v = parseInt(e.target.value, 10);
     if (!isNaN(v) && v === clampPointSize(v)) {
       app.pointSize = v;
@@ -16,7 +16,7 @@ export const wireCtxStyleActions = (app, { menu, closeMenu }) => {
       app.renderer.redraw();
     }
   });
-  document.getElementById('ctx-point-size').addEventListener('change', e => {
+  menu.querySelector('#ctx-point-size').addEventListener('change', e => {
     const v = clampPointSize(parseInt(e.target.value, 10) || app.pointSize);
     e.target.value = v; app.pointSize = v;
     const inp = document.getElementById('point-size');
@@ -24,7 +24,7 @@ export const wireCtxStyleActions = (app, { menu, closeMenu }) => {
     app.renderer.redraw(); app.storage.saveSoon();
   });
 
-  document.getElementById('ctx-thickness').addEventListener('input', e => {
+  menu.querySelector('#ctx-thickness').addEventListener('input', e => {
     const v = parseInt(e.target.value, 10);
     if (!isNaN(v) && v === clampThickness(v)) {
       app.thickness = v;
@@ -33,7 +33,7 @@ export const wireCtxStyleActions = (app, { menu, closeMenu }) => {
       app.renderer.redraw();
     }
   });
-  document.getElementById('ctx-thickness').addEventListener('change', e => {
+  menu.querySelector('#ctx-thickness').addEventListener('change', e => {
     const v = clampThickness(parseInt(e.target.value, 10) || app.thickness);
     e.target.value = v; app.thickness = v;
     const inp = document.getElementById('line-thickness');
@@ -56,7 +56,7 @@ export const wireCtxStyleActions = (app, { menu, closeMenu }) => {
 
   // A tint drag previews (its repaint debounced) and commits on release, as one undo step.
   let ctxTintTimer = null;
-  const ctxTint = document.getElementById('ctx-tint-color');
+  const ctxTint = menu.querySelector('#ctx-tint-color');
   ctxTint.addEventListener('input', unlessViewer(app, 'value', 'filterColor', e => {
     app.filterColor = e.target.value;
     const mainPicker = document.getElementById('filter-color');
@@ -74,32 +74,32 @@ export const wireCtxStyleActions = (app, { menu, closeMenu }) => {
     if (typeof app.toggleFullscreen === 'function') app.toggleFullscreen(row.dataset.fsKind);
   });
 
-  document.getElementById('ctx-fit-window').addEventListener('click', () => {
+  menu.querySelector('#ctx-fit-window').addEventListener('click', () => {
     closeMenu();
     if (app && app.zoomPan && typeof app.zoomPan.zoomToFit === 'function') app.zoomPan.zoomToFit();
   });
 
-  document.getElementById('ctx-tt-enabled').addEventListener('change', e => {
+  menu.querySelector('#ctx-tt-enabled').addEventListener('change', e => {
     app.tooltipEnabled = e.target.checked;
     if (!app.tooltipEnabled) app.tooltip.hide();
     app.storage.saveSoon();
   });
-  document.getElementById('ctx-tt-page').addEventListener('change', e => {
+  menu.querySelector('#ctx-tt-page').addEventListener('change', e => {
     app.tooltipShowPage = e.target.checked;
     app.storage.saveSoon();
   });
-  document.getElementById('ctx-tt-screen').addEventListener('change', e => {
+  menu.querySelector('#ctx-tt-screen').addEventListener('change', e => {
     app.tooltipShowScreen = e.target.checked;
     app.storage.saveSoon();
   });
-  document.getElementById('ctx-tt-coords').addEventListener('change', e => {
+  menu.querySelector('#ctx-tt-coords').addEventListener('change', e => {
     app.tooltipShowCoords = e.target.checked;
     app.storage.saveSoon();
   });
 
   // Transformation submenu: formulas — the shared sync (controller.js), so the
   // toolbar pill's .on class stays in step too.
-  document.getElementById('ctx-allow-formulas').addEventListener('change', unlessViewer(app, 'checked', 'allowFormulas', e => {
+  menu.querySelector('#ctx-allow-formulas').addEventListener('change', unlessViewer(app, 'checked', 'allowFormulas', e => {
     app.allowFormulas = e.target.checked;
     app.settings.syncFormulaUI(e.target.checked);
     if (!e.target.checked) { app.formulaX = ''; app.formulaY = ''; app.settings.showFormulaError(false); }

@@ -6,6 +6,7 @@ const runImpl = @import("../../src/scrape/run.zig").runImpl;
 const run_mock = @import("run_mock.zig");
 const Rig = run_mock.Rig;
 const mkPng = run_mock.mkPng;
+const fetchPool = @import("../../src/net/fetchPool.zig");
 const testing = std.testing;
 
 test "run: category+format filter, wrote grammar, dir, summary" {
@@ -138,7 +139,7 @@ test "run: --confine-output keeps the destination dir inside the cwd; default al
     try testing.expect(mock.files.get("/tmp/stencil_scrape/cat.png") != null);
 }
 
-test "run: a dimension filter measures a gallery in chunks and fetches only the window's winners twice" {
+test "run: a dimension filter measures until the window is full and keeps the winners' bodies" {
     var rig: Rig = undefined;
     const a, const io, const mock = rig.open();
     defer rig.close();
@@ -160,7 +161,26 @@ test "run: a dimension filter measures a gallery in chunks and fetches only the 
 
     try testing.expectEqual(@as(usize, 2), mock.files.count());
     try testing.expect(mock.files.get("out/p0.png") != null and mock.files.get("out/p3.png") != null);
-    // The page, each candidate once to measure it, then the two winners for their bodies.
-    try testing.expectEqual(@as(usize, 1 + 30 + 2), mock.fetched.load(.monotonic));
+    // The page, then one pool's width: p0, p3 and p6 pass in it, so nothing past it is fetched.
+    try testing.expectEqual(@as(usize, 1 + fetchPool.max_workers), mock.fetched.load(.monotonic));
     try testing.expectEqualStrings("wrote out/p0.png (200x20 px · source example.com)\n", mock.line(1));
+}
+
+test "run: a dimension filter's later group keeps its own winners, and an unmeasured one is fetched to write" {
+    var rig: Rig = undefined;
+    const a, const io, const mock = rig.open();
+    defer rig.close();
+    try mock.serve("http://example.com/", "<img src=\"w0.png\"><img src=\"gone.png\"><img src=\"n.png\"><img src=\"w1.png\">");
+    try mock.serve("http://example.com/w0.png", mkPng(a, 200, 20));
+    try mock.serve("http://example.com/n.png", mkPng(a, 20, 20));
+    try mock.serve("http://example.com/w1.png", mkPng(a, 210, 20));
+    var opts = args.Options{};
+    opts.source_site = "http://example.com/";
+    opts.output = "out";
+    opts.source_min_width = 100;
+    opts.source_count = 2;
+    opts.group = 1;
+    try runImpl(testing.allocator, io, opts, mock.deps());
+    try testing.expectEqual(@as(usize, 1), mock.files.count());
+    try testing.expectEqualStrings("wrote out/w1.png (210x20 px · source example.com)\n", mock.line(1));
 }

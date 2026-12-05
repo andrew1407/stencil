@@ -1,6 +1,6 @@
 //! The pair address (contracts/pair/pair-contract.md §7): `https://<linkId>.pair.invalid`, which no
 //! resolver answers. `isPairAddress` keeps it out of saved servers, share links, the assistant and
-//! the fetch guard's judgement. Browser twin: browser/js/net/urlRules.js; corpus addresses.json.
+//! the fetch guard's judgement. Browser twin: browser/js/core/connection/urlRules.js; corpus addresses.json.
 const std = @import("std");
 const config = @import("config.zig");
 

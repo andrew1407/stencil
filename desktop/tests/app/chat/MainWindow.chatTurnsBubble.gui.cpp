@@ -23,7 +23,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(dock);
     win.acts.chat->setChecked(true);   // the menu only pops on a VISIBLE surface
     QTRY_VERIFY(dock->isVisible());
-    awaitAnim(win.parts.dockChrome.chatAnim);   // the open slide, on its own end
+    awaitAnim(win.parts.chatDockHost.chatAnim);   // the open slide, on its own end
     QImage att(24, 24, QImage::Format_RGB32);
     att.fill(Qt::green);
     dock->addAttachmentImage(att, "cat.png");
@@ -136,7 +136,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(dock);
     win.acts.chat->setChecked(true);   // the menu only pops on a VISIBLE surface
     QTRY_VERIFY(dock->isVisible());
-    awaitAnim(win.parts.dockChrome.chatAnim);   // the open slide, on its own end
+    awaitAnim(win.parts.chatDockHost.chatAnim);   // the open slide, on its own end
     dock->appendNote(QStringLiteral("escape me"));
     QFrame* noteCard = nullptr;
     for (QFrame* f : dock->findChildren<QFrame*>("chatCardMuted")) noteCard = f;
@@ -165,5 +165,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.chatTurnsBubble.gui.moc"

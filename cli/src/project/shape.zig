@@ -19,8 +19,6 @@ pub const Project = struct {
     blank_color: []const u8 = "",
     image_bytes: []u8 = &.{}, // decoded ENCODED image bytes (still PNG/JPEG/…), ready for image.decode
     image_ext: []const u8 = "png",
-    image_w: i64 = 0,
-    image_h: i64 = 0,
     layout_json: []const u8 = "{}", // the `layout` sub-object, re-stringified
     chat_json: ?[]const u8 = null, // the optional top-level `chat` block (llm-contract §12.1), re-stringified
 

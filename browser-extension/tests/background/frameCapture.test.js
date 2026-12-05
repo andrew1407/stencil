@@ -4,18 +4,25 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { captureVideoFrameInTab, captureVideoFrameViaFetch } from '../../src/background/frameCapture.js';
+import { PAGE_KIT_FILE } from '../../src/lib/pageKit/inject.js';
 
 let injected;
+let kitLoads;
 let fetched;
 let answer;
 const saved = { chrome: globalThis.chrome, fetch: globalThis.fetch };
 
 beforeEach(() => {
   injected = [];
+  kitLoads = [];
   fetched = [];
   answer = () => [{ result: null }];
   globalThis.chrome = {
-    scripting: { executeScript: async (opts) => { injected.push(opts); return answer(opts); } },
+    scripting: { executeScript: async (opts) => {
+      if (opts.files) { kitLoads.push(opts); return []; }
+      injected.push(opts);
+      return answer(opts);
+    } },
   };
   globalThis.fetch = async (url, init) => {
     fetched.push({ url: String(url), redirect: init?.redirect });
@@ -28,6 +35,7 @@ test('the in-page read targets the clicked frame and passes the probe point and 
   answer = () => [{ result: { frame: 'data:image/jpeg;base64,AA' } }];
   assert.deepEqual(await captureVideoFrameInTab(4, 7, { x: 10, y: 20 }), { frame: 'data:image/jpeg;base64,AA' });
   assert.deepEqual(injected[0].target, { tabId: 4, frameIds: [7] });
+  assert.deepEqual(kitLoads[0], { target: { tabId: 4, frameIds: [7] }, files: [PAGE_KIT_FILE] }, 'the kit goes in first');
   assert.deepEqual(injected[0].args, [10, 20, 1920]);
   await captureVideoFrameInTab(4, null, null);
   assert.deepEqual(injected[1].target, { tabId: 4 }, 'no frame id: the top frame');
@@ -49,6 +57,7 @@ test('the re-fetch refuses a page-derived src aimed inside the network: nothing 
   }
   assert.deepEqual(fetched, []);
   assert.deepEqual(injected, []);
+  assert.deepEqual(kitLoads, []);
 });
 
 test('the re-fetch of a public src reads it without following redirects and seeks the recorded time in the page', async () => {

@@ -31,10 +31,17 @@ pub static DEFAULT_TIMEOUT: LazyLock<Duration> = LazyLock::new(|| {
     Duration::from_secs(secs)
 });
 
-/// Response guards so a misbehaving endpoint can't balloon memory. The body cap matches the
-/// collaboration server's `maxResponseBytes` (`server/internal/llm/anthropic.go`, 8 MiB).
+/// Response guards so a misbehaving endpoint can't balloon memory. The body cap is providers.json
+/// `reply.maxBytes`, every surface's and the collaboration server's upstream read.
 const MAX_HEADER_BYTES: usize = 64 * 1024;
-const MAX_BODY_BYTES: usize = 8 * 1024 * 1024;
+pub(crate) static MAX_BODY_BYTES: LazyLock<usize> = LazyLock::new(|| {
+    let asset: serde_json::Value =
+        serde_json::from_str(include_str!("../../../common/config/llm/providers.json"))
+            .expect("canonical common/config/llm/providers.json is not valid JSON");
+    asset["reply"]["maxBytes"]
+        .as_u64()
+        .expect("providers.json: reply.maxBytes must be a number") as usize
+});
 
 /// Everything a transport `post_json` can fail with. Hand-written (no `thiserror`), like
 /// `args::EditError`; `Display` is the exact user-facing message.

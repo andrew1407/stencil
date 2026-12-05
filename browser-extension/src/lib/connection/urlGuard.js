@@ -14,6 +14,14 @@ const isMetadataHost = (host) => {
   return !!bytes && inClass(bytes, 'cloudMetadata');
 };
 
+// A host spelled with a percent-escape, outside IPv6 brackets: the URL parser decodes it, and every
+// guard refuses it rather than judge a reading of it (fixtures/net/hosts.json `escaped`).
+const hasEscapedHost = (url) => {
+  const authority = /^[a-z][a-z0-9+.-]*:[\\/]*([^/?#\\]*)/i.exec(url)?.[1] ?? '';
+  const host = authority.slice(authority.lastIndexOf('@') + 1);
+  return !host.startsWith('[') && host.includes('%');
+};
+
 // http(s) only (data:/blob: pass); a localhost name or an address the table's `fetch` policy blocks
 // is refused. `allowLoopback`: USER-typed URLs only. `allowSameHostAs`: TRUSTED page URL — its own
 // origin (scheme, host and port) only, never the metadata IP: a LAN page on :80 lends nothing to :8080.
@@ -22,6 +30,7 @@ export const isAllowedImageUrl = (url, { allowLoopback = false, allowSameHostAs 
   try { u = new URL(String(url)); } catch { return false; }
   if (u.protocol === 'data:' || u.protocol === 'blob:') return true;
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+  if (hasEscapedHost(String(url))) return false;
   // One trailing dot is the same host to the resolver (`localhost.` is loopback).
   const host = u.hostname.toLowerCase().replace(/\.$/, '');
   if (allowSameHostAs && !isMetadataHost(host)) {

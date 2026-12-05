@@ -19,6 +19,11 @@ const MANIFEST = [
   // The numeric field's evaluator, pure and DOM-free, so the copy is the whole file.
   ['numericExpr', '../../browser/js/ui/control/numericExpr.js', '../src/lib/control/numericExpr.js'],
   ['dropdownMenu', '../../browser/js/ui/control/dropdownMenu.js', '../src/lib/control/dropdownMenu.js'],
+  // A popup's one Escape owner and a listbox's keyboard walk: pure DOM wiring, so each copy is the whole file.
+  ['popupEscape', '../../browser/js/ui/popup/escape.js', '../src/lib/popup/escape.js'],
+  ['popupListKeys', '../../browser/js/ui/popup/listKeys.js', '../src/lib/popup/listKeys.js'],
+  ['popupEscapeDts', '../../browser/js/ui/popup/escape.d.ts', '../src/lib/popup/escape.d.ts'],
+  ['popupListKeysDts', '../../browser/js/ui/popup/listKeys.d.ts', '../src/lib/popup/listKeys.d.ts'],
   ['controlTooltip', '../../browser/js/ui/tip/controlTooltip.js', '../src/lib/tip/controlTooltip.js'],
   // The hold a control drag puts on every tooltip, which the control tip asks: pure module state.
   ['tipHold', '../../browser/js/ui/tip/tipHold.js', '../src/lib/tip/tipHold.js'],

@@ -7,6 +7,7 @@ const uri = @import("../../../params/uri.zig");
 const uriExpand = @import("../../../params/uriExpand.zig");
 const pipeline = @import("../../../pipeline.zig");
 const server_urls = @import("../../../server/urls.zig");
+const urls = @import("../../../scrape/urls.zig");
 const logo = @import("../../../app/logo.zig");
 const msg = @import("../../../app/messages.zig");
 const handlers = @import("../../handlers.zig");
@@ -72,16 +73,8 @@ fn openPicture(session: *Session, io: std.Io, a: std.mem.Allocator, q: uri.Launc
     }
 }
 
-/// `scheme://host[:port]` of an http(s) URL, the whole string when it has no "://".
-fn originOf(url: []const u8) []const u8 {
-    const t = llm_cfg.trimUrl(url);
-    const after = (std.mem.indexOf(u8, t, "://") orelse return t) + 3;
-    const end = std.mem.indexOfAnyPos(u8, t, after, "/?#") orelse t.len;
-    return t[0..end];
-}
-
 fn sameOrigin(a: []const u8, b: []const u8) bool {
-    return std.ascii.eqlIgnoreCase(originOf(a), originOf(b));
+    return std.ascii.eqlIgnoreCase(urls.originOf(llm_cfg.trimUrl(a)), urls.originOf(llm_cfg.trimUrl(b)));
 }
 
 /// A secret belongs to the endpoint it was given for (launch-uri.md §2): a link that moves the

@@ -51,6 +51,8 @@ fn recordJson(gpa: std.mem.Allocator, status: u16, r: record.Record) !Response {
 pub fn respond(gpa: std.mem.Allocator, store: *Store, guest: Guest, req: Request) !Response {
     var buf: [request.max_path_bytes]u8 = undefined;
     var segs: [request.max_segments][]const u8 = undefined;
+    // net/http answers a path's `%` that is no escape 400, before any route.
+    if (request.malformedEscape(req.path)) return fail(gpa, 400, "badRequest", "a % in the path is not followed by two hex digits");
     const parts = request.segments(&buf, req.path, &segs) orelse return notFound(gpa);
     const m = req.method;
     if (std.mem.eql(u8, m, "POST") and parts.len == 2 and std.mem.eql(u8, parts[0], "auth") and std.mem.eql(u8, parts[1], "token"))
@@ -96,6 +98,9 @@ fn chatOff(gpa: std.mem.Allocator) !Response {
 fn chatRoute(gpa: std.mem.Allocator, guest: Guest, req: Request) !Response {
     const c = guest.chat orelse return chatOff(gpa);
     if (!c.on) return chatOff(gpa);
+    // Busy is answered before a byte of the body is parsed or decoded (up to 64 MiB of base64).
+    if (c.waiting() >= c.caps.maxChatPending or c.waitingFrom(guest.link) >= c.caps.maxChatPendingPerGuest)
+        return fail(gpa, 429, "rateLimited", "the host is still answering earlier messages");
     var body = bodyObject(gpa, req.body, c.caps.maxJsonDepth) orelse return fail(gpa, 400, "badRequest", "invalid JSON body");
     defer body.deinit();
     const said = body.value.object.get("text") orelse return fail(gpa, 400, "badRequest", "a message's text is a string");
@@ -111,8 +116,6 @@ fn chatRoute(gpa: std.mem.Allocator, guest: Guest, req: Request) !Response {
     defer if (held) |h| pictures.freeAll(c.gpa, h);
     if (chars > c.caps.maxChatChars or (chars == 0 and images.len == 0) or (chars == 0 and text.len != 0))
         return fail(gpa, 400, "badRequest", "a message is 1 to caps.maxChatChars characters, or a picture");
-    if (c.waiting() >= c.caps.maxChatPending or c.waitingFrom(guest.link) >= c.caps.maxChatPendingPerGuest)
-        return fail(gpa, 429, "rateLimited", "the host is still answering earlier messages");
     held = null;
     try c.post(guest.link, guest.name, text, images);
     return .{ .status = 202, .content_type = "application/json", .body = try gpa.dupe(u8, "{}") };

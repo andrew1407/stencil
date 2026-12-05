@@ -31,7 +31,7 @@ test('dispose removes every listener the zones added and disconnects the chat ob
   const el = (id) => doc.getElementById(id);
   const nodes = [...IDS.map(el), chat, doc];
   const panels = createFsPanels({ fsControlsPanel: el('fs-controls-panel'), fsPointsPanel: el('fs-points-panel'),
-    showPoints: () => {}, dust: () => false });
+    dust: () => false });
   const before = nodes.map(count);
   const { dispose } = wireFsZones({ el, panels, chat, dust: () => false });
   assert.ok(nodes.some((n, i) => count(n) > before[i]), 'the zones listen');
@@ -49,7 +49,7 @@ test('a re-wire after dispose adds one set of listeners, never two', (t) => {
   t.after(() => doc.restore());
   const el = (id) => doc.getElementById(id);
   const panels = createFsPanels({ fsControlsPanel: el('fs-controls-panel'), fsPointsPanel: el('fs-points-panel'),
-    showPoints: () => {}, dust: () => false });
+    dust: () => false });
   const band = el('fs-top-trigger');
   wireFsZones({ el, panels, chat: null }).dispose();
   const once = wireFsZones({ el, panels, chat: null });
@@ -71,7 +71,7 @@ test('settle clears a panel exit timer still pending, so no timer outlives the m
   t.after(() => { for (const id of pending) clear(id); globalThis.setTimeout = set; globalThis.clearTimeout = clear; });
   const strip = doc.getElementById('fs-controls-panel');
   const panels = createFsPanels({ fsControlsPanel: strip, fsPointsPanel: doc.getElementById('fs-points-panel'),
-    showPoints: () => {}, dust: () => true });
+    dust: () => true });
   panels.showControlsPanel();
   panels.hideControlsPanel();
   t.mock.timers.tick(400);   // the grace: the out-flight's own timer starts

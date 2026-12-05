@@ -63,7 +63,7 @@ test('fit falls back to the window inset when the viewport has no width yet', ()
 // The coordinates panel's width is PERSISTED, so a width dragged in a large window comes back
 // into a small one and must be clamped, or the layout grows wider than the viewport.
 test('clampPanelWidth: never leaves the canvas less than its minimum', async () => {
-  const { clampPanelWidth, MIN_CANVAS_WIDTH } = await import('../../../js/utils.js');
+  const { clampPanelWidth, MIN_CANVAS_WIDTH } = await import('../../../js/ui/bindings/panelResizer.js');
   // Room for it → the stored preference is honoured exactly.
   assert.equal(clampPanelWidth(640, 1990), 640);
   assert.equal(clampPanelWidth(400, 1990), 400);
@@ -91,7 +91,7 @@ test('the untouched panel width is one token, and every fallback reads it', () =
 });
 
 test('the panel width is re-clamped when the window changes, keeping the preference', async () => {
-  const { wirePanelResizer, clampPanelWidth } = await import('../../../js/utils.js');
+  const { wirePanelResizer, clampPanelWidth } = await import('../../../js/ui/bindings/panelResizer.js');
   const win = { innerWidth: 1400, listeners: {}, addEventListener(t, fn) { (this.listeners[t] ||= []).push(fn); } };
   const doc = installStubDom({}, { window: win });
   try {
@@ -99,10 +99,10 @@ test('the panel width is re-clamped when the window changes, keeping the prefere
     const panel = createStubElement('aside', { getBoundingClientRect: () => ({ width: width.now }) });
     const resizer = createStubElement('div');
     wirePanelResizer(resizer, panel, { maxFactor: 0.7, track: true });
-    resizer.dispatch('mousedown', { clientX: 1000, preventDefault() {} });
-    doc.dispatch('mousemove', { clientX: 805 });
+    resizer.dispatch('pointerdown', { clientX: 1000, preventDefault() {} });
+    doc.dispatch('pointermove', { clientX: 805 });
     width.now = 600;
-    doc.dispatch('mouseup', {});
+    doc.dispatch('pointerup', {});
     const shown = () => doc.documentElement.style.getPropertyValue('--coord-panel-width');
     const resizeTo = (w) => { win.innerWidth = w; (win.listeners.resize || []).forEach((fn) => fn()); };
     resizeTo(700);

@@ -1,12 +1,11 @@
 //! `stencil_edit`: one transform of one image/video to one file, then delivery.
 
 use rmcp::model::CallToolResult;
-use rmcp::ErrorData as McpError;
 use schemars::JsonSchema;
 use serde::Serialize;
 
 use super::preview::{PreviewNote, Previews};
-use super::{err_result, ok_result};
+use super::{ok_result, Refuse, Step};
 use crate::args::{self, EditParams, LayoutArg};
 use crate::config::{Config, Servers};
 use crate::confine::Roots;
@@ -34,19 +33,11 @@ pub async fn run(
     config: &Config,
     roots: &Roots,
     mut params: EditParams,
-) -> Result<CallToolResult, McpError> {
-    if let Err(message) = prepare(config, roots, &mut params) {
-        return Ok(err_result(message));
-    }
-    let result = match pipeline::run_edit(&params).await {
-        Ok(result) => result,
-        Err(error) => return Ok(err_result(error.to_string())),
-    };
-
-    let surfaces = match params.resolve_surfaces(&config.default_surfaces) {
-        Ok(surfaces) => surfaces,
-        Err(message) => return Ok(err_result(message)),
-    };
+) -> Step<CallToolResult> {
+    // Surfaces first: a bad one must refuse before the file is written or a server touched.
+    let surfaces = params.resolve_surfaces(&config.default_surfaces).refuse()?;
+    prepare(config, roots, &mut params).refuse()?;
+    let result = pipeline::run_edit(&params).await.refuse()?;
 
     let notes = deliver::deliver(&surfaces, &result, config).await;
     let previews = preview(&params, &result).await;

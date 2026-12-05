@@ -37,7 +37,7 @@ class MainWindowGuiTest : public QObject {
     const QPoint c = logo->rect().center();
     // A toolbar icon that is not the logo, and NOT one the open popover's box covers: a press on a
     // covered icon is a press ON the window (onOpenBox). The SETTINGS cluster's ℹ sits clear of it.
-    QToolButton* other = visibleButtonFor(win.pop.buttons, win.acts.info);
+    QToolButton* other = visibleButtonFor(win.parts.popover.state.buttons, win.acts.info);
     QVERIFY2(other, "no visible Help button to press outside on");
 
     // The logo itself is NOT outside: a left click on it with a STICKY popover up keeps the list open
@@ -47,7 +47,7 @@ class MainWindowGuiTest : public QObject {
       const auto& presets = stencil::gui::accentPresets();
       bool opened = false, stayedOpen = false, cycleArmed = false, cycled = false, stillOpen = false, ticked = false;
       QTimer::singleShot(120, &win, [&] {
-        QDialog* pop = win.pop.active.data();
+        QDialog* pop = win.parts.popover.state.active.data();
         opened = pop && pop->objectName() == QLatin1String("accentPopover") && pop->isVisible();
         const QPoint local = logo->rect().center();
         const QPoint at = logo->mapToGlobal(local);
@@ -55,18 +55,18 @@ class MainWindowGuiTest : public QObject {
         QApplication::sendEvent(logo, &press);
         QMouseEvent rel(QEvent::MouseButtonRelease, local, at, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
         QApplication::sendEvent(logo, &rel);
-        stayedOpen = win.pop.active && !win.pop.active->isHidden();
+        stayedOpen = win.parts.popover.state.active && !win.parts.popover.state.active->isHidden();
         cycleArmed = win.tools.logoClickTimer->isActive();
         settle([&] { return win.settings.accentColor != accentBefore; }, 320);
         cycled = win.settings.accentColor != accentBefore &&
                  std::any_of(presets.begin(), presets.end(),
                              [&](const auto& a) { return a.key == win.settings.accentColor; });
-        stillOpen = win.pop.active && !win.pop.active->isHidden();
+        stillOpen = win.parts.popover.state.active && !win.parts.popover.state.active->isHidden();
         if (pop) {
           auto* r = pop->findChild<QPushButton*>(QStringLiteral("accentRow-") + win.settings.accentColor);
           ticked = r && r->property("currentAccent").toBool();
         }
-        if (win.pop.active && !win.pop.active->isHidden()) win.pop.active->reject();
+        if (win.parts.popover.state.active && !win.parts.popover.state.active->isHidden()) win.parts.popover.state.active->reject();
       });
       QContextMenuEvent ctx(QContextMenuEvent::Mouse, c, logo->mapToGlobal(c));
       QApplication::sendEvent(logo, &ctx);      // blocks in exec until the timer acts
@@ -76,7 +76,7 @@ class MainWindowGuiTest : public QObject {
       QVERIFY2(cycled, "the deferred click must cycle the accent under the open popover");
       QVERIFY2(stillOpen, "the popover must survive the accent change");
       QVERIFY2(ticked, "the popover's tick must follow the cycled accent");
-      QVERIFY(!win.pop.active);
+      QVERIFY(!win.parts.popover.state.active);
       auto restore = win.settings;
       restore.accentColor = accentBefore;
       win.applySettings(restore, true);
@@ -86,7 +86,7 @@ class MainWindowGuiTest : public QObject {
     // opened (a confirm, a colour picker), leaves it alone — and Escape still closes it.
     bool insideKept = false, nestedKept = false, escapeClosed = false;
     QTimer::singleShot(120, &win, [&] {
-      QDialog* pop = win.pop.active.data();
+      QDialog* pop = win.parts.popover.state.active.data();
       if (pop) {
         const auto pressAt = [](QWidget* w) {
           const QPoint local = w->rect().center();
@@ -95,7 +95,7 @@ class MainWindowGuiTest : public QObject {
           QApplication::sendEvent(w, &press);
         };
         pressAt(pop);
-        insideKept = win.pop.active && !win.pop.active->isHidden();
+        insideKept = win.parts.popover.state.active && !win.parts.popover.state.active->isHidden();
         // A nested dialog on top of the popover: its presses belong to another window.
         auto nested = std::make_unique<QDialog>(pop);
         nested->setObjectName(QStringLiteral("nestedOverPopover"));
@@ -103,24 +103,24 @@ class MainWindowGuiTest : public QObject {
         nested->show();
         QTest::qWait(30);
         pressAt(nested.get());
-        nestedKept = win.pop.active && !win.pop.active->isHidden() &&
-                     win.pop.active.data() == pop;
+        nestedKept = win.parts.popover.state.active && !win.parts.popover.state.active->isHidden() &&
+                     win.parts.popover.state.active.data() == pop;
         nested->close();
         QTest::qWait(30);
         QTest::keyClick(pop, Qt::Key_Escape);
-        escapeClosed = !win.pop.active || win.pop.active->isHidden();
+        escapeClosed = !win.parts.popover.state.active || win.parts.popover.state.active->isHidden();
       }
-      if (win.pop.active && !win.pop.active->isHidden()) win.pop.active->reject();
+      if (win.parts.popover.state.active && !win.parts.popover.state.active->isHidden()) win.parts.popover.state.active->reject();
     });
     QContextMenuEvent ctx(QContextMenuEvent::Mouse, c, logo->mapToGlobal(c));
     QApplication::sendEvent(logo, &ctx);
     QVERIFY2(insideKept, "a press INSIDE the popover must not dismiss it");
     QVERIFY2(nestedKept, "a press in a NESTED dialog must not dismiss the popover under it");
     QVERIFY2(escapeClosed, "Escape must still close the popover");
-    QVERIFY(!win.pop.active);
+    QVERIFY(!win.parts.popover.state.active);
   }
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.themeAccentKeep.gui.moc"

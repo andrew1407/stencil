@@ -89,13 +89,17 @@ class MainWindowGuiTest : public QObject {
       return rows.join('\n');
     };
 
-    // Hover an image-space spot and report what the tooltip says (empty = hidden). The reveal waits out
-    // the toolbar tooltip's own 200 ms delay (scheduleHoverShow), so this outwaits it.
+    // Hover an image-space spot and report what the tooltip says (empty = hidden), read once the reveal's
+    // 200 ms debounce (scheduleHoverShow) has run out, however late its timer fires.
     const auto hoverText = [&](double ix, double iy) {
       const QPoint p(qRound(ix * s), qRound(iy * s));
       QMouseEvent move(QEvent::MouseMove, QPointF(p), canvas->mapToGlobal(p), Qt::NoButton,
                        Qt::NoButton, Qt::NoModifier);
       QApplication::sendEvent(canvas, &move);
+      (void)QTest::qWaitFor([&win] {
+        const QTimer* wait = win.parts.hoverTip.hoverTooltipTimer;
+        return !wait || !wait->isActive();
+      }, 10000);
       settle([&win] { return win.overlays.tooltip->isVisible(); }, 240);
       return win.overlays.tooltip->isVisible() ? body() : QString();
     };
@@ -156,5 +160,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.tooltipsCursor.gui.moc"

@@ -1,4 +1,4 @@
-// Import-direction lint for browser-extension/src (.claude/rules/architecture.md): lib/ → config/ →
+// Import-direction lint for browser-extension/src (.claude/rules/architecture.md): config/ → lib/ →
 // llm/ → background/ → content/ → popup, options, crop, devtools. A layer may import from
 // everything to its left and nothing to its right; today's crossings are a frozen allowance.
 import { test } from 'node:test';
@@ -9,19 +9,13 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '../src');
-const LAYERS = [['lib'], ['config'], ['llm'], ['background'], ['content'],
+const LAYERS = [['config'], ['lib'], ['llm'], ['background'], ['content'],
   ['popup', 'options', 'crop', 'devtools']];
 const RANK = new Map(LAYERS.flatMap((names, i) => names.map((n) => [n, i])));
 const TOP = new Set(LAYERS[LAYERS.length - 1]);
 
 // Shrink this list; never add to it. Each entry is "file → target" as reported below.
-const ALLOWANCE = new Map([
-  ['lib/dust/flight.js → config/motion.json',
-    'lib reads a config table; the rule puts config/ right of lib/ (browser has it leftmost). The'
-    + ' cloud family funnels it through this one file, so dustGrain/dustCloud take TUNE from here'],
-  ['lib/image/videoFrames.js → llm/chatController.js',
-    'MAX_IMAGE_EDGE lives in llm/controller.js; it belongs in a lib/ constants module'],
-]);
+const ALLOWANCE = new Map([]);
 
 const IMPORT = /^\s*(?:import|export)\b[^'"]*?\bfrom\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]\s*\)/gm;
 

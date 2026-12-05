@@ -16,10 +16,10 @@ func startReconcile(ctx context.Context, wg *sync.WaitGroup, fs *filestore.Store
 		log.Printf("filestore reconcile disabled (FILESTORE_RECONCILE_MINUTES=0)")
 		return
 	}
-	owns := func(ctx context.Context, id string) (bool, error) {
+	owns := func(ctx context.Context, ids []string) (map[string]bool, error) {
 		ctx, cancel := context.WithTimeout(ctx, opTimeout)
 		defer cancel()
-		return rows.ProjectExists(ctx, id)
+		return rows.ExistingProjects(ctx, ids)
 	}
 	every(ctx, wg, interval, func(ctx context.Context) {
 		got, err := fs.Reconcile(ctx, owns, tmpMaxAge)

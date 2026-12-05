@@ -1,23 +1,15 @@
 #include "lexer.hpp"
 
-#include "hexNibble.hpp"
-#include "values.hpp"
 #include "text.hpp"
+#include "values.hpp"
 
 #include <algorithm>
 
 namespace stencil::core::script {
 
   namespace {
-    // ASCII only: std::isspace follows a locale the host may set, and could split UTF-8.
-    bool isSpaceByte(char c) {
-      return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
-    }
-
-    bool isDigitByte(char c) { return c >= '0' && c <= '9'; }
-
     bool isWordByte(char c) {
-      return !isSpaceByte(c) && c != ',' && c != ';' && c != '#' && c != ':' && c != '(' &&
+      return !isAsciiSpace(c) && c != ',' && c != ';' && c != '#' && c != ':' && c != '(' &&
              c != ')' && c != '=' && c != '"';
     }
 
@@ -30,11 +22,11 @@ namespace stencil::core::script {
     // \d+(\.\d+)? at `i`: its end, or `i` when there is none.
     std::size_t decimalEnd(std::string_view s, std::size_t i) {
       const auto digitsFrom = [s](std::size_t k) {
-        while (k < s.size() && isDigitByte(s[k])) ++k;
+        while (k < s.size() && isAsciiDigit(s[k])) ++k;
         return k;
       };
       const std::size_t whole = digitsFrom(i);
-      if (whole == i || whole + 1 >= s.size() || s[whole] != '.' || !isDigitByte(s[whole + 1]))
+      if (whole == i || whole + 1 >= s.size() || s[whole] != '.' || !isAsciiDigit(s[whole + 1]))
         return whole;
       return digitsFrom(whole + 1);
     }
@@ -52,7 +44,7 @@ namespace stencil::core::script {
     }
 
     bool isParamWord(std::string_view s) {
-      return s.size() >= 2 && s[0] == '@' && std::all_of(s.begin() + 1, s.end(), isDigitByte);
+      return s.size() >= 2 && s[0] == '@' && std::all_of(s.begin() + 1, s.end(), isAsciiDigit);
     }
 
     // "C:\a.png" and "C:/a.png": a drive letter's ':' belongs to the path, not the block.
@@ -98,7 +90,8 @@ namespace stencil::core::script {
     int line = 1, col = 1;
     std::size_t i = 0;
     bool capped = false;
-    auto push = [&](TokenKind k, std::string_view t, int atLine, int atCol) {
+    // `span` is the source bytes the token covers, where an escaped string's text is shorter.
+    auto push = [&](TokenKind k, std::string_view t, int atLine, int atCol, int span = -1) {
       if (static_cast<int>(out.tokens.size()) >= MAX_TOKENS) {
         if (capped) return;
         capped = true;
@@ -107,7 +100,8 @@ namespace stencil::core::script {
                                        std::to_string(MAX_TOKENS) + ")"});
         return;
       }
-      out.tokens.push_back(Token{atLine, atCol, static_cast<int>(t.size()), k, std::string(t)});
+      const int len = span >= 0 ? span : static_cast<int>(t.size());
+      out.tokens.push_back(Token{atLine, atCol, len, k, std::string(t)});
     };
 
     while (i < src.size()) {
@@ -126,7 +120,7 @@ namespace stencil::core::script {
         }
         continue;
       }
-      if (isSpaceByte(c)) { ++i; ++col; continue; }
+      if (isAsciiSpace(c)) { ++i; ++col; continue; }
 
       const int startLine = line, startCol = col;
 
@@ -149,7 +143,7 @@ namespace stencil::core::script {
                                      startCol, static_cast<int>(j - i),
                                      "unterminated string — add a closing quote"});
         val.push_back('"');
-        push(TokenKind::STRING, val, startLine, startCol);
+        push(TokenKind::STRING, val, startLine, startCol, static_cast<int>(j - i));
         col += static_cast<int>(j - i);
         i = j;
         continue;
@@ -176,7 +170,7 @@ namespace stencil::core::script {
         }
         // So does a port's ':', once the word already carries a scheme — the block's own
         // ':' is never followed by a digit, and "aspect=3:2" carries no scheme.
-        if (src[j] == ':' && hasScheme && j + 1 < src.size() && isDigitByte(src[j + 1])) {
+        if (src[j] == ':' && hasScheme && j + 1 < src.size() && isAsciiDigit(src[j + 1])) {
           ++j;
           continue;
         }

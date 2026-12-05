@@ -15,15 +15,15 @@ namespace stencil::gui {
 
   namespace {
     // A data: uri carries its own bytes, so there is no url to resolve: the browser→desktop
-    // hand-off and the bitmap a web drag renders both arrive this way.
-    bool decodeDataUri(const QString& src, QImage& out) {
+    // hand-off and the bitmap a web drag renders both arrive this way. Held to the decode cap.
+    QImage decodeDataUri(const QString& src, bool* tooLarge) {
       const int comma = src.indexOf(QLatin1Char(','));
-      if (comma < 0) return false;
+      if (comma < 0) return {};
       const QByteArray payload = src.mid(comma + 1).toUtf8();
-      return out.loadFromData(
-          src.left(comma).contains(QLatin1String(";base64"), Qt::CaseInsensitive)
-              ? QByteArray::fromBase64(payload)
-              : QByteArray::fromPercentEncoding(payload));
+      return decodeCapped(src.left(comma).contains(QLatin1String(";base64"), Qt::CaseInsensitive)
+                              ? QByteArray::fromBase64(payload)
+                              : QByteArray::fromPercentEncoding(payload),
+                          tooLarge);
     }
   }  // namespace
 
@@ -67,11 +67,10 @@ namespace stencil::gui {
     if (src.startsWith(QLatin1String("data:"), Qt::CaseInsensitive)) {
       localPath.clear();
       url.clear();
-      decodeThen([src] {
-        QImage img;
-        return decodeDataUri(src, img) ? img : QImage();
-      }, [this](const QImage& img) {
+      auto tooLarge = std::make_shared<bool>(false);   // set on the pool
+      decodeThen([src, tooLarge] { return decodeDataUri(src, tooLarge.get()); }, [this, tooLarge](const QImage& img) {
         // A malformed payload fails like any other candidate, so the walk carries on past it.
+        if (*tooLarge) return fail(imageTooLargeMessage());
         if (img.isNull()) return fail(QStringLiteral("Could not decode the inline image"));
         done = true;
         emit loaded(img, QString());
@@ -159,44 +158,26 @@ namespace stencil::gui {
       return;
     }
 
-    // Remote URL — the guard, DNS included, judges the host once before EITHER branch reaches it.
-    const QUrl u = url;
+    // QUrl has decoded an escaped host already; the text as typed is refused, as on every surface.
+    if (guard::hasEscapedHost(src)) return fail(QStringLiteral("Could not fetch --src: a percent-encoded host"));
+    fetchRemote(url, video);
+  }
+
+  // Every remote source is downloaded through the guard, DNS included, redirects refused and the
+  // body capped: a picture decodes from the bytes, and a clip plays from them, never from its URL.
+  void MediaLoader::fetchRemote(const QUrl& u, bool video) {
     const quint64 serial = loadSerial;
-    guard::checkAsync(this, u, strictFetch, [this, u, serial, video](const QString& why) {
+    guard::get(this, u, strictFetch, [this, u, video, serial](const QByteArray& bytes, const QString& err) {
       if (done || serial != loadSerial) return;   // a newer load owns the loader now
-      if (!why.isEmpty()) return fail(QStringLiteral("Could not fetch --src: %1").arg(why));
-      if (video) return startVideo(u);  // QMediaPlayer streams a direct media URL itself
-      fetchRemoteImage(u);
-    });
-  }
-
-  void MediaLoader::startRemoteVideo(const QUrl& u, const QString& fetchError) {
-    const quint64 serial = loadSerial;
-    guard::checkAsync(this, u, strictFetch, [this, u, serial, fetchError](const QString& why) {
-      if (done || serial != loadSerial) return;
-      if (!why.isEmpty()) return fail(QStringLiteral("Could not fetch --src: %1").arg(why));
-      startVideo(u);
-      if (!player && !fetchError.isEmpty()) fail(QStringLiteral("Could not fetch --src: %1").arg(fetchError));
-    });
-  }
-
-  // Unknown remote: download and decode it as an image; bytes that fail with no still-image
-  // signature may yet be a video, so the URL is streamed — through the guard again.
-  void MediaLoader::fetchRemoteImage(const QUrl& u) {
-    const quint64 serial = loadSerial;
-    guard::get(this, u, strictFetch, [this, u, serial](const QByteArray& bytes, const QString& err) {
-      if (done || serial != loadSerial) return;
-      auto notImage = [this, u, err] {
+      if (!err.isEmpty() || bytes.isEmpty())
+        return fail(QStringLiteral("Could not fetch --src: %1").arg(err.isEmpty() ? QStringLiteral("an empty body") : err));
+      if (video) return startVideo(u, bytes);
+      auto notImage = [this, u, bytes] {
         // A candidate still waiting makes the video probe a stall: the answer has already
         // settled this one (the browser refuses an unaccepted content type and moves on).
-        if (hasMoreCandidates()) {
-          fail(QStringLiteral("Could not fetch --src: %1")
-                   .arg(err.isEmpty() ? QStringLiteral("that URL is not an image") : err));
-          return;
-        }
-        startRemoteVideo(u, err);  // not an image (or no bytes): a media stream may still work
+        if (hasMoreCandidates()) return fail(QStringLiteral("Could not fetch --src: that URL is not an image"));
+        startVideo(u, bytes);   // not an image: the same bytes may yet be a clip
       };
-      if (!err.isEmpty() || bytes.isEmpty()) return notImage();
       const bool still = isStillImage(bytes.left(SIGNATURE_BYTES));
       auto tooLarge = std::make_shared<bool>(false);
       decodeThen([bytes, tooLarge] { return decodeCapped(bytes, tooLarge.get()); },

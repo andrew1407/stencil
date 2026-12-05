@@ -94,6 +94,7 @@ export const installChromeStub = ({
           if (typeof cb === 'function') { cb(out); return; }
           return Promise.resolve(out);
         },
+        set: async (obj) => { Object.assign(syncStore, obj); },
       },
       onChanged: { addListener: (fn) => changedListeners.push(fn) },
     },

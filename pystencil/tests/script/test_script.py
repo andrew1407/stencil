@@ -50,6 +50,13 @@ class ScriptHandleTests(NativeCase):
     with parse_script("@source a.png:\n    @crop 10%\n") as program:
       self.assertEqual(program.resolve(1, 100, 200), [10.0, 20.0, 80.0, 160.0])
 
+  def test_a_long_line_resolves_whole_past_the_first_buffer(self):
+    points = " ".join("(%d, %d)" % (i, i) for i in range(150))
+    with parse_script("@source a.png:\n    @line %s\n" % points) as program:
+      values = program.resolve(1, 100, 100)
+    self.assertGreater(len(values), 300)
+    self.assertEqual(values[:4], [0.0, 0.0, 1.0, 1.0])
+
   def test_a_closed_handle_refuses_to_resolve(self):
     program = parse_script("@source a.png:\n    @crop 10%\n")
     program.close()

@@ -19,12 +19,7 @@ using stencil::gui::NotifyChannel;
 using stencil::gui::NotifyLevel;
 
 #include "../../support/check.hpp"
-
-static void pumpFor(int ms) {
-  QElapsedTimer t;
-  t.start();
-  while (t.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-}
+#include "../pump.hpp"
 
 static QStringList toastTexts(QWidget& host) {
   QStringList out;

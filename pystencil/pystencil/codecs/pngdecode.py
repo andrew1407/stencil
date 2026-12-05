@@ -98,8 +98,14 @@ def decode_png(data: bytes) -> tuple[int, int, bytearray]:
   del out[0::stride + 1]
   unfilter(out, width, height, channels, ftypes)
 
+  return width, height, _to_rgba(out, width, height, color_type, palette, trns)
+
+
+def _to_rgba(out: bytearray, width: int, height: int, color_type: int, palette: bytes,
+             trns: bytes) -> bytearray:
+  """Unfiltered 8-bit samples of ``color_type`` expanded to RGBA8."""
   if color_type == 6:
-    return width, height, out
+    return out
   rgba = bytearray(b"\xff" * (width * height * 4))  # alpha defaults to opaque
   if color_type == 2:
     for c in (0, 1, 2):
@@ -122,4 +128,4 @@ def decode_png(data: bytes) -> tuple[int, int, bytearray]:
       rgba[c::4] = out.translate(_plane_table(palette, c, 3, 0))
     rgba[3::4] = out.translate(_plane_table(trns, 0, 1, 255))
 
-  return width, height, rgba
+  return rgba

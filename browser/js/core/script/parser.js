@@ -1,6 +1,6 @@
 // Port of core/script/parser.cpp — tokens to statements, grouped into raw blocks.
 import { didYouMean, makeDiag, tokenOfStmt } from './diagnostics.js';
-import { DIRECTIVES, MAX_BLOCKS, MAX_TEMPLATES, unquoteWord } from './types.js';
+import { DIRECTIVES, MAX_BLOCKS, asciiLower, MAX_TEMPLATES, unquoteWord } from './types.js';
 import { gluedWords, parseIntClamped } from './values.js';
 
 const isNewline = (t) => t.kind === 'punct' && (t.text === '\n' || t.text === ';');
@@ -41,7 +41,7 @@ export const parseScript = (tokens) => {
       continue;
     }
 
-    st.directive = head.text.slice(1).toLowerCase();
+    st.directive = asciiLower(head.text.slice(1));
     st.len = head.len;
     i += 1;
 

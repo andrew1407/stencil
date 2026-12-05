@@ -1,7 +1,7 @@
 // A guest's local projects that stand for its host's (contract §7): held in memory for the
 // pairing's life only, since a pair address is never saved. The list merges each with its host
 // row, a reopen switches to it instead of copying, and its edits keep reaching the host.
-import { isPairAddress } from '../urlRules.js';
+import { isPairAddress } from '../../core/connection/urlRules.js';
 import { dropHostProject } from './guestEnd.js';
 
 // What a guest is told where only the host may replace or remove (desktop app/pair/PairTarget.hpp HOST_OWNS).

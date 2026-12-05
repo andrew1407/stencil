@@ -7,7 +7,7 @@ const logo = @import("app/logo.zig");
 const llm = @import("llm.zig");
 const args = @import("args.zig");
 const AppEnv = @import("console/handlers/apps/env.zig").AppEnv;
-const line_edit = @import("line_edit/line_edit.zig");
+const line_edit = @import("console/line_edit/line_edit.zig");
 const session_mod = @import("console/session.zig");
 const ui = @import("console/ui.zig");
 const screen = @import("console/screen.zig");
@@ -76,6 +76,7 @@ test {
     _ = @import("console/render/spinner.zig");
     _ = @import("console/render/derivedView.zig");
     _ = @import("console/llmPrompt.zig");
+    _ = line_edit;
     _ = hooks;
     _ = loop;
     _ = dispatch_mod;

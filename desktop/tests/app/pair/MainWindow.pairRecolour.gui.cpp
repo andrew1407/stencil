@@ -1,7 +1,7 @@
 // MainWindow GUI e2e — a guest's recolour of a shut shared blank (contracts/pair §6a): the host redraws
 // it on the pool at the size of the picture it holds, and a size only a guest named draws nothing.
 // Loopback only.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowPair.gui.hpp"
 #include "../../../src/app/pair/PairController.hpp"
 #include "PairHostStore.hpp"
 
@@ -12,13 +12,6 @@ namespace pair = stencil::net::pair;
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
-
-  static bool waitFor(const std::function<bool()>& ready, int ms = 5000) {
-    QElapsedTimer t;
-    t.start();
-    while (!ready() && t.elapsed() < ms) QTest::qWait(20);
-    return ready();
-  }
 
   static QString recolour(pair::PairHostStore* store, const QString& id, const char* colour) {
     QJsonObject project, out;
@@ -64,5 +57,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairRecolour.gui.moc"

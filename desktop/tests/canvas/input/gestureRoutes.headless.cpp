@@ -128,6 +128,28 @@ int main(int argc, char** argv) {
   check(qAbs(c.getCompareSplit() - dragged) < 1e-9, "…and the release lets it go");
   c.setCompareMode(QStringLiteral("none"));
 
+  const auto A = lineOf({{50, 50}, {150, 50}, {150, 150}}), B = lineOf({{200, 100}, {280, 100}});
+  c.setLines({A});
+  c.commitLines({A, B});
+  send(c, press, {240, 100}, L, L, Qt::AltModifier);
+  send(c, move, {240, 120}, N, L, Qt::AltModifier);
+  c.undo();
+  send(c, move, {240, 140}, N, L, Qt::AltModifier);
+  send(c, up, {240, 140}, L, N, Qt::AltModifier);
+  check(c.getLines().size() == 1 && at(c.getLines()[0].points[0], 50, 50),
+        "an undo mid-drag ends the drag: its line is gone, nothing moves or commits");
+  c.redo();
+  check(c.getLines().size() == 2 && at(c.getLines()[1].points[0], 200, 100),
+        "…and the redo brings the line back where it stood before the drag");
+
+  send(c, press, {50, 50}, L, L, Qt::AltModifier);
+  send(c, move, {55, 60}, N, L, Qt::AltModifier);
+  c.setLines({lineOf({{20, 20}, {90, 20}})});
+  send(c, move, {70, 80}, N, L, Qt::AltModifier);
+  send(c, up, {70, 80}, L, N, Qt::AltModifier);
+  check(at(c.getLines()[0].points[0], 20, 20), "lines replaced mid-drag are not dragged by the old gesture");
+  c.clearAll();
+
   int hovers = 0;
   QObject::connect(&c, &CanvasWidget::hovered, [&](double, double) { ++hovers; });
   send(c, move, {10, 10}, N, N, Qt::NoModifier);

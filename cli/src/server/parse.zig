@@ -2,6 +2,7 @@
 //! pages, and the error body behind a rejected request. Every returned string is owned.
 const std = @import("std");
 const Error = @import("errors.zig").Error;
+const constants = @import("../json/constants.zig");
 
 /// Parse a { "token": "..." } response, returning an owned copy of the token.
 pub fn parseToken(gpa: std.mem.Allocator, body: []const u8) ![]u8 {
@@ -149,7 +150,7 @@ fn nextCursor(page: std.json.Value) ?[]const u8 {
 /// `GET /projects` walked page by page into one `{"projects":[…]}` body. A cursor handed back twice,
 /// or a walk past max_pages, is an error rather than a loop.
 pub const ProjectPages = struct {
-    pub const max_pages = 1000;
+    pub const max_pages = constants.int("NETWORK", "listPagesMax");
     gpa: std.mem.Allocator,
     out: std.Io.Writer.Allocating,
     seen: std.StringHashMapUnmanaged(void) = .empty, // owned cursors already followed

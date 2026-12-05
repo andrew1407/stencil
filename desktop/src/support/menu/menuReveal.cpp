@@ -18,9 +18,9 @@ namespace stencil::support {
     // A COMBO's motes leave from the caret at its right edge (browser dropdownMenu.js
     // dustPoint parity); everything else keeps its centre.
     // A menu's reveal is installed as it is built and picks dust, the Sliding pour or nothing as it
-    // opens, so a mode chosen later still moves it. Never on the compositor-less offscreen platform.
+    // opens, so a mode chosen later still moves it. Not on the compositor-less offscreen platform unless a test asks.
     bool menuMotionPossible() {
-      return QGuiApplication::platformName() != QLatin1String("offscreen") && !showMotionReduced();
+      return (dustOnOffscreen() || QGuiApplication::platformName() != QLatin1String("offscreen")) && !showMotionReduced();
     }
 
     // A press on the trigger closes the menu and is swallowed there, so its click cannot reopen it.

@@ -1,7 +1,7 @@
 // File-tool rules for the guard: Read/Edit/Write/NotebookEdit on a path, and Grep/Glob over a
 // path or glob — a secret denies, a write outside the repo asks.
 
-import { isOutsideRepo, isSecretPath, isTmp, resolveAbs } from './paths.mjs';
+import { isAgentMemory, isOutsideRepo, isSecretPath, isTmp, resolveAbs } from './paths.mjs';
 import { allow, ask, deny } from './verdict.mjs';
 
 const expandBraces = (s) => {
@@ -23,7 +23,7 @@ export function fileDecision(toolName, input, ctx) {
   const abs = resolveAbs(fp, ctx);
   if (isSecretPath(abs)) return deny('accesses a secret/credential file');
   if (toolName !== 'Read') {
-    if (isOutsideRepo(fp, ctx) && !isTmp(abs)) return ask('writes to a path outside the repository');
+    if (isOutsideRepo(fp, ctx) && !isTmp(abs) && !isAgentMemory(abs, ctx)) return ask('writes to a path outside the repository');
   }
   return allow();
 }

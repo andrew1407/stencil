@@ -35,7 +35,11 @@ installDom({
   createElement: (tag) => (tag === 'canvas' ? scratchCanvas() : createStubElement(tag)),
 });
 
-export const { createStencil } = await import('../../js/console/stencilApi.js');
+const { createStencil: createFacade } = await import('../../js/console/stencilApi.js');
+const { consolePorts } = await import('../../js/ui/app/consolePorts.js');
+const { netPorts } = await import('../../js/net/ports.js');
+// The facade as index.js builds it: over the real view capabilities.
+export const createStencil = (app) => createFacade(app, consolePorts);
 export const { hotkeys } = await import('../../js/core/settings/hotkeys.js');
 export const { validateLayout } = await import('../../js/core/layout.js');
 
@@ -46,6 +50,7 @@ export const makeApp = (over = {}) => {
   const rec = (name) => (...args) => { calls.push([name, ...args]); };
   const app = {
     calls,
+    net: netPorts,
     activeProjectId: null,
     lines: [],
     currentLine: null,
@@ -115,7 +120,7 @@ export const makeApp = (over = {}) => {
     clearAllLines: rec('clearAllLines'), saveImage: rec('saveImage'),
     copyLayoutToClipboard: rec('copyLayoutToClipboard'), copyImageToClipboard: rec('copyImageToClipboard'),
     downloadJSON: rec('downloadJSON'), applyPastedLayout: rec('applyPastedLayout'),
-    installLayout: rec('installLayout'),
+    installLayout: (...a) => { calls.push(['installLayout', ...a]); return true; },
     updateIncognitoUI: rec('updateIncognitoUI'),
     renameProject: rec('renameProject'), renewProject: rec('renewProject'),
     setProjectExpiration(id, opts) {

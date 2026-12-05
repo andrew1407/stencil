@@ -13,9 +13,9 @@ namespace stencil::gui {
   // Link edits persist to the active project and the in-memory provenance; a URL load routes through loadImageByUrl().
   void SourceOpener::openLinks() {
     // Seed from the active project's stored provenance, else the live current* provenance.
-    QString src = w.projectHost.docSource.currentSource, res = w.projectHost.docSource.currentResource;
-    if (!w.projectHost.activeProjectId.isEmpty()) {
-      Project* pr = w.projectHost.findProject(w.projectHost.activeProjectId.toStdString());
+    QString src = hooks.projectHost->docSource.currentSource, res = hooks.projectHost->docSource.currentResource;
+    if (!hooks.projectHost->activeProjectId.isEmpty()) {
+      Project* pr = hooks.projectHost->findProject(hooks.projectHost->activeProjectId.toStdString());
       if (pr) {
         src = QString::fromStdString(pr->meta.source);
         res = QString::fromStdString(pr->meta.resource);
@@ -24,21 +24,21 @@ namespace stencil::gui {
 
     // The Name seed the browser's linksModal shows: the bound project's name, else the image's base name.
 
-    LinksDialog dlg(src, res, w.canvas->hasImage(), w.settings.pageSize,
-                    w.settings.units, &w);
-    w.execMaybePopover(dlg);
+    LinksDialog dlg(src, res, hooks.canvas()->hasImage(), hooks.settings->pageSize,
+                    hooks.settings->units, &w);
+    hooks.execMaybePopover(dlg, nullptr);
 
     if (dlg.getLoadRequested()) {
       // Quick pre-load edits, consumed once by onLaunchImageLoaded.
       if (dlg.cropToPage())
-        w.projectHost.docSource.pendingCrop = {QuickCropOpts::Mode::PAGE, dlg.getCropAlbum(), dlg.getCropPageSize(), {}};
+        hooks.projectHost->docSource.pendingCrop = {QuickCropOpts::Mode::PAGE, dlg.getCropAlbum(), dlg.getCropPageSize(), {}};
       else
-        w.projectHost.docSource.pendingCrop = QuickCropOpts::none();
+        hooks.projectHost->docSource.pendingCrop = QuickCropOpts::none();
       // Adopt the pixels the preview already decoded (no second download/seek).
       const QImage previewed = dlg.previewedImage();
       if (!previewed.isNull()) {
-        w.projectHost.docSource.pendingProvSource = dlg.urlSource();
-        w.projectHost.docSource.pendingProvResource = dlg.urlResource();
+        hooks.projectHost->docSource.pendingProvSource = dlg.urlSource();
+        hooks.projectHost->docSource.pendingProvResource = dlg.urlResource();
         onLaunchImageLoaded(previewed, QString());
       } else {
         loadImageByUrl(dlg.urlSource(), dlg.urlResource(), dlg.urlFrame());
@@ -47,32 +47,32 @@ namespace stencil::gui {
     }
 
     // No image → add-by-URL mode just closed; nothing to save.
-    if (!w.canvas->hasImage()) return;
+    if (!hooks.canvas()->hasImage()) return;
 
     // Browser parity: no Cancel/Save — apply whatever changed.
     if (dlg.source() == src && dlg.resource() == res) return;   // links untouched
-    w.projectHost.docSource.currentSource = dlg.source();
-    w.projectHost.docSource.currentResource = dlg.resource();
-    if (!w.projectHost.activeProjectId.isEmpty()) {
-      Project* pr = w.projectHost.findProject(w.projectHost.activeProjectId.toStdString());
+    hooks.projectHost->docSource.currentSource = dlg.source();
+    hooks.projectHost->docSource.currentResource = dlg.resource();
+    if (!hooks.projectHost->activeProjectId.isEmpty()) {
+      Project* pr = hooks.projectHost->findProject(hooks.projectHost->activeProjectId.toStdString());
       if (pr) {
-        pr->meta.source = w.projectHost.docSource.currentSource.toStdString();
-        pr->meta.resource = w.projectHost.docSource.currentResource.toStdString();
+        pr->meta.source = hooks.projectHost->docSource.currentSource.toStdString();
+        pr->meta.resource = hooks.projectHost->docSource.currentResource.toStdString();
         pr->meta.updatedAt = nowMs();
         SharedState::instance().saveProjects(&w);
-        w.notify->success("Links saved");
+        hooks.notify()->success("Links saved");
         return;
       }
     }
-    w.notify->info("Links updated — save to a project to keep them");
+    hooks.notify()->info("Links updated — save to a project to keep them");
   }
 
   // Remembers the URL + resource as provenance for the next project save.
   void SourceOpener::loadImageByUrl(const QString& source, const QString& resource,
                                   int frame) {
     if (source.isEmpty()) return;
-    w.projectHost.docSource.pendingProvSource = source;
-    w.projectHost.docSource.pendingProvResource = resource;
+    hooks.projectHost->docSource.pendingProvSource = source;
+    hooks.projectHost->docSource.pendingProvResource = resource;
     openImageSource(source, frame);
   }
 }  // namespace stencil::gui

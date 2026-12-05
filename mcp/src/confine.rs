@@ -56,6 +56,19 @@ impl Roots {
     /// The most specific root holding `path`, and `path` made absolute — or why not. A
     /// symbolic link on the way that leads out of that root refuses it as well.
     pub fn place(&self, field: &str, path: &str) -> Result<(PathBuf, PathBuf), String> {
+        self.place_for(field, path, "write")
+    }
+
+    /// A local input admitted only from inside the roots (a URL rides unchanged), for a read whose
+    /// bytes leave the machine: `stencil_prompt` sends its input to the LLM endpoint.
+    pub fn admit_read(&self, field: &str, path: &str) -> Result<String, String> {
+        if is_url(path) {
+            return Ok(path.to_string());
+        }
+        self.place_for(field, path, "read").map(|(_, full)| full.to_string_lossy().into_owned())
+    }
+
+    fn place_for(&self, field: &str, path: &str, verb: &str) -> Result<(PathBuf, PathBuf), String> {
         let full = absolute_from(self.primary(), Path::new(path));
         let root = self.dirs.iter().filter(|r| full.starts_with(r));
         match root.max_by_key(|r| r.components().count()) {
@@ -65,7 +78,7 @@ impl Roots {
             )),
             Some(root) => Ok((root.clone(), full)),
             None => Err(format!(
-                "`{field}` '{path}' is outside the allowed roots ({}) — write inside one of them",
+                "`{field}` '{path}' is outside the allowed roots ({}) — {verb} inside one of them",
                 self.listing()
             )),
         }

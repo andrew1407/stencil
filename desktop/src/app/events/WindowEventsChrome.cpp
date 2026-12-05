@@ -67,14 +67,14 @@ namespace stencil::gui {
     // Fullscreen's edge reveal: the window's QWindow hears every move, tracked widget or not, and
     // a dialog up over it hears them instead (the rows fold away under it, browser fullscreen/layer.js).
     const QEvent::Type t = event->type();
-    if (w.fs.active && !w.fs.tickQueued && (t == QEvent::MouseMove || t == QEvent::HoverMove || t == QEvent::Enter)) {
+    if (w.parts.fullscreen.state.active && !w.parts.fullscreen.state.tickQueued && (t == QEvent::MouseMove || t == QEvent::HoverMove || t == QEvent::Enter)) {
       auto* widget = qobject_cast<QWidget*>(obj);
       if (obj == w.windowHandle()
           || (widget && (widget->window() == &w || widget->window() == QApplication::activeModalWidget()))) {
-        w.fs.tickQueued = true;
+        w.parts.fullscreen.state.tickQueued = true;
         QTimer::singleShot(0, &w, [this] {
-          w.fs.tickQueued = false;
-          w.parts.view.fsHoverTick();
+          w.parts.fullscreen.state.tickQueued = false;
+          w.parts.fullscreen.fsHoverTick();
         });
       }
     }
@@ -124,18 +124,8 @@ namespace stencil::gui {
         }
       }
     }
-    // Escape, app-wide (KeyPress AND ShortcutOverride): closes a popover first, then leaves fullscreen (fs.active — isFullScreen() is unreliable on macOS).
-    if (w.pop.active &&
-        (event->type() == QEvent::KeyPress || event->type() == QEvent::ShortcutOverride) &&
-        static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape) {
-      auto* widget = qobject_cast<QWidget*>(obj);
-      if (widget && (widget->window() == &w || widget == w.pop.active.data() ||
-                w.pop.active->isAncestorOf(widget))) {
-        w.pop.peekAction.clear();   // Escape is deliberate: it ends a peek for good
-        w.dismissPopover();
-        return true;
-      }
-    }
+    // Escape, app-wide (KeyPress AND ShortcutOverride): closes a popover first, then leaves fullscreen (the mode's own flag — isFullScreen() is unreliable on macOS).
+    if (const auto r = w.parts.popover.filterEscape(obj, event)) return r;
     if ((event->type() == QEvent::KeyPress || event->type() == QEvent::ShortcutOverride) &&
         static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape && w.chatCompactShowing()) {
       if (event->type() == QEvent::KeyPress && w.acts.chat) w.acts.chat->setChecked(false);
@@ -143,10 +133,10 @@ namespace stencil::gui {
     }
     // An open window owns Escape first (browser parity): only a press aimed at this window leaves fullscreen.
     if ((event->type() == QEvent::KeyPress || event->type() == QEvent::ShortcutOverride) &&
-        static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape && w.fs.active) {
+        static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape && w.parts.fullscreen.state.active) {
       auto* widget = qobject_cast<QWidget*>(obj);
       if (QApplication::activeModalWidget() || !widget || widget->window() != &w) return {};
-      w.parts.view.toggleFullscreen();
+      w.parts.fullscreen.toggleFullscreen();
       return true;
     }
     return {};   // nothing here answered — the chain goes on

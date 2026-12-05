@@ -11,7 +11,6 @@ class QPainter;
 
 namespace stencil::support {
 
-  inline constexpr int VC_MARK_RISE_MS = 180;     // ground.css: transform 0.18s ease-out
   inline constexpr double VC_MARK_TILT = -6;      // deg
   inline constexpr double VC_MARK_GROW = 1.1;
 

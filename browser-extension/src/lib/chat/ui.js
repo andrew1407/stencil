@@ -1,5 +1,5 @@
 // Assistant transcript widgets: the message rows, the pending chips and the thumbnail magnifier, DOM-injected
-// so `node --test` drives them with a stub. Browser twin: browser/js/ui/chat/composer/chatThumbPreview.js for the
+// so `node --test` drives them with a stub. Browser twin: browser/js/ui/popup/magnifier.js for the
 // magnifier, ui/chat/row/ for the rows.
 import { leaveThenRemove, motionMode, rectCenter, surfaceOut, tipFallbackOut, tipIn, TIP_DUST_OUT_MS, TIP_SHRINK_MS } from '../motion.js';
 import { setTip } from '../tip/tip.js';
@@ -36,7 +36,7 @@ export const makeDismissible = (el, { doc, autoMs = 0, timer = setTimeout, onDis
 };
 
 // Hover preview for a 28–56px thumbnail, appended to the BODY because the popup's
-// regions scroll and would clip it. Mirror of the browser's chat/composer/chatThumbPreview.js.
+// regions scroll and would clip it. Mirror of the browser's popup/magnifier.js.
 let openPreview = null;
 let placeOpen = null;   // re-places the open preview where its thumbnail stands
 let homeOpen = null;    // the open preview's thumbnail centre, null until it is placed

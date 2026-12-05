@@ -3,6 +3,7 @@
 // its menu is up), the drag-out zones cover the whole window under the dialog, and only the targets
 // a held row may use take its drop. Browser twins: css/components/projects/*.css, list/dragMenu.js.
 #include "projectsHeld.gui.hpp"
+#include "../../steppedFrames.gui.hpp"
 #include "../../../src/dialogs/projects/list/ProjectDragZones.hpp"
 
 #include "../../../src/dialogs/projects/list/ProjectDragMenu.hpp"
@@ -101,7 +102,8 @@ class MainWindowGuiTest : public QObject {
       moreTakes = takesRowDrop(w.more);
       chipFace = faceOf(w.more);
       holdAt(w.more->mapToGlobal(w.more->rect().center()));
-      QMenu* menu = shownMenuWith(w.dlg, QStringLiteral("Rename"));
+      QMenu* menu = nullptr;   // opened by the hold's own timer, however late it fires
+      (void)QTest::qWaitFor([&] { return (menu = shownMenuWith(w.dlg, QStringLiteral("Rename"))) != nullptr; }, 10000);
       chipOpen = faceOf(w.more);
       if (menu) {
         rowMenu = menu->property("accentRows").toBool();
@@ -142,6 +144,7 @@ class MainWindowGuiTest : public QObject {
     const MotionMode had = stencil::support::storedMotionMode();
     const auto putBack = qScopeGuard([had] { stencil::support::setMotionMode(had); });
     const int inMs = stencil::gui::ProjectDragMenu::moreInMs();
+    const SteppedFrames frames;   // the veil's clock never outruns the wall: "mid" is mid-gather under load too
     struct Look { qreal first = -1, mid = -1, landed = -1; bool shown = false, gone = false, cloud = false, leftAtOnce = false; };
     const auto run = [&](MotionMode mode, bool reduced) {
       const auto motion = motionPinned(!reduced);
@@ -165,16 +168,16 @@ class MainWindowGuiTest : public QObject {
         look.first = veilOf(w.more);
         QTest::qWait(inMs / 3);
         look.mid = veilOf(w.more);
-        QTest::qWait(inMs + 200);
+        const auto whole = [&w] { return w.more->isVisible() && w.more->graphicsEffect() == nullptr; };
+        (void)QTest::qWaitFor(whole, inMs + 10000);   // the gather's end, however loaded the machine
         look.landed = veilOf(w.more);
-        look.shown = w.more->isVisible() && w.more->graphicsEffect() == nullptr;
+        look.shown = whole();
         const int before = cloudsIn(w.dlg);
         holdAt(w.dlg->mapToGlobal(QPoint(w.dlg->width() / 2, w.dlg->height() - 20)));
         w.list->onDragEnd();
         look.cloud = cloudsIn(w.dlg) > before;
         look.leftAtOnce = !w.more->isVisible();
-        QTest::qWait(600);
-        look.gone = !w.more->isVisible();
+        look.gone = QTest::qWaitFor([&w] { return !w.more->isVisible(); }, 10000);
         w.dlg->reject();
       });
       win.projectHost.flows.openProjects();
@@ -194,5 +197,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.projectsDragLook.gui.moc"

@@ -11,9 +11,6 @@ import { paintWebcoreImage } from './image.js';
 // the skin points --accent at its own navy.
 const paintAccent = (doc, hex) => doc.documentElement.style.setProperty('--wc-focus', hex);
 
-// The preset the word sets, as aqua sets Blue (config/webcore.json `look`).
-export const WEBCORE_ACCENT = WEBCORE.look.accent;
-
 let skinDark = false;
 
 export const webcoreSkin = createSkinSession({

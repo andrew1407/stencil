@@ -11,13 +11,13 @@ class MainWindowGuiTest : public QObject {
  private:
   // Fullscreen with the tool rows revealed under a pointer warped into the top band.
   static bool revealRows(MainWindow& win) {
-    win.parts.view.toggleFullscreen();
+    win.parts.fullscreen.toggleFullscreen();
     QTest::qWait(120);
     const QPoint top = win.mapToGlobal(QPoint(win.width() / 2, stencil::gui::FullscreenController::REVEAL_TOP + 4));
     QCursor::setPos(top);
     if (QCursor::pos() != top) return false;
-    win.parts.view.fsHoverTick();
-    return QTest::qWaitFor([&win] { return win.fs.barsShown && !win.parts.view.barsAnim; }, 2000);
+    win.parts.fullscreen.fsHoverTick();
+    return QTest::qWaitFor([&win] { return win.parts.fullscreen.state.barsShown && !win.parts.view.barsAnim; }, 2000);
   }
 
  private slots:
@@ -34,14 +34,14 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(stencil::support::anyIconDragActive());
     const QPoint low = win.mapToGlobal(QPoint(win.width() / 2, win.height() - 60));
     QCursor::setPos(low);
-    win.parts.view.fsHoverTick();
+    win.parts.fullscreen.fsHoverTick();
     QTest::qWait(300);
-    QVERIFY2(win.fs.barsShown && icon->isVisible(), "a live drag keeps the rows that hold its icon");
+    QVERIFY2(win.parts.fullscreen.state.barsShown && icon->isVisible(), "a live drag keeps the rows that hold its icon");
     stencil::guitest::ModalSeen seen;
     stencil::guitest::catchModal(seen);
     stencil::guitest::dropIcon(icon, low);
     QTRY_VERIFY2(seen.seen, "the icon dropped away from the rows opens its dialog");
-    QTRY_VERIFY2(!win.fs.barsShown, "after the drop the rows fold away from the pointer");
+    QTRY_VERIFY2(!win.parts.fullscreen.state.barsShown, "after the drop the rows fold away from the pointer");
   }
 
   // The chat icon dragged in fullscreen, the chat open beside the rows: tips held off over every top-level window
@@ -91,5 +91,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.toolbarDragsFullscreen.gui.moc"

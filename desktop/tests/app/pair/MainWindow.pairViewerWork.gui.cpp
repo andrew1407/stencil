@@ -4,7 +4,7 @@
 // request; an editor's unsent edit is dropped, not refused, when it is made a viewer, its canvas the
 // host's again; a drag cut short puts its line back; and a skin's scene leaves the host's project
 // rather than landing on it. Loopback only.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowPair.gui.hpp"
 #include "ProjectsDialog.hpp"
 
 #include "../remote/coEditGui.hpp"
@@ -21,13 +21,6 @@ namespace pair = stencil::net::pair;
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
-  static bool waitFor(const std::function<bool()>& ready, int ms = 5000) {
-    QElapsedTimer t;
-    t.start();
-    while (!ready() && t.elapsed() < ms) QTest::qWait(20);
-    return ready();
-  }
-
   // `host` shares its open local project (a white picture); `guest` joins it as an editor and follows.
   static bool pairUp(MainWindow& host, MainWindow& guest) {
     PairFollow::writeOn(true);
@@ -35,16 +28,9 @@ class MainWindowGuiTest : public QObject {
     guest.show();
     host.loadImageWithLayout(QImage::fromData(stencil::guitest::pngOf(Qt::white)), stencil::guitest::layoutOf({}));
     host.projectHost.createLocalProject(QStringLiteral("viewer work %1").arg(QDateTime::currentMSecsSinceEpoch()), false);
-    bool hosted = false, joined = false;
-    host.pairing->host({}, [&hosted](bool ok, QString) { hosted = ok; });
-    if (!waitFor([&hosted] { return hosted; })) return false;
-    const auto [hostEnd, guestEnd] = pair::loopbackPair(nullptr);
-    pair::PairHost::LinkOptions opts;
-    opts.access = [] { return QStringLiteral("edit"); };
-    opts.secret = QStringLiteral("viewer-work-secret");
-    host.pairing->addGuestLink(hostEnd, opts);
-    guest.pairing->join(guestEnd, opts.secret, [&joined](bool ok, QString) { joined = ok; });
-    return waitFor([&] { return joined && guest.canvas->hasImage(); }) &&
+    if (!linkPair(*host.pairing, *guest.pairing, QStringLiteral("edit"), QStringLiteral("viewer-work-secret")))
+      return false;
+    return waitFor([&] { return guest.canvas->hasImage(); }) &&
            waitFor([&] { return guest.remote.session->getLink().address == guest.pairing->state().address; });
   }
 
@@ -190,5 +176,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairViewerWork.gui.moc"

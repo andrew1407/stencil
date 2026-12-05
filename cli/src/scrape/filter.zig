@@ -4,7 +4,7 @@ const std = @import("std");
 const builtin = @import("builtin");
 const mediaTypes = @import("../media/types.zig");
 const text = @import("text.zig");
-const sniff = @import("sniff.zig");
+const sniff = @import("../imageHeader/sniff.zig");
 const Sniff = sniff.Sniff;
 const indexOfPosCI = text.indexOfPosCI;
 

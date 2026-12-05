@@ -2,7 +2,7 @@
 //! maps, and a PNG header `sniff` can measure.
 const std = @import("std");
 const Deps = @import("../../src/scrape/deps.zig").Deps;
-const png_sig = @import("../../src/scrape/sniff.zig").png_sig;
+const png_sig = @import("../../src/imageHeader/sniff.zig").png_sig;
 
 /// A 24-byte PNG header (signature + IHDR) carrying `w`×`h` (both < 256) so `sniff` measures it.
 pub fn mkPng(a: std.mem.Allocator, w: u8, h: u8) []const u8 {

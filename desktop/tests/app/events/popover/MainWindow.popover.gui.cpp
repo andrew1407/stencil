@@ -26,7 +26,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(QTest::qWaitForWindowExposed(&win));
 
     QToolButton* icon = nullptr;
-    for (auto it = win.pop.buttons.cbegin(); it != win.pop.buttons.cend(); ++it) {
+    for (auto it = win.parts.popover.state.buttons.cbegin(); it != win.parts.popover.state.buttons.cend(); ++it) {
       auto* b = static_cast<QToolButton*>(it.key());
       // QHash hands these over in seed order, and the Assistant row TOGGLES THE DOCK — it is
       // wired for the gesture but opens no dialog, so picking it first made this case flake.
@@ -38,8 +38,8 @@ class MainWindowGuiTest : public QObject {
     bool sawPopover = false, wasWindow = true;
     QRect before, after;
     QTimer::singleShot(250, &win, [&] {
-      QDialog* dlg = win.pop.active;
-      QWidget* overlay = win.pop.overlay;
+      QDialog* dlg = win.parts.popover.state.active;
+      QWidget* overlay = win.parts.popover.state.overlay;
       if (!dlg || !overlay) { win.dismissPopover(); return; }
       sawPopover = true;
       wasWindow = dlg->isWindow();
@@ -70,7 +70,7 @@ class MainWindowGuiTest : public QObject {
     QContextMenuEvent ctx(QContextMenuEvent::Mouse, icon->rect().center(),
                           icon->mapToGlobal(icon->rect().center()));
     QApplication::sendEvent(icon, &ctx);
-    settle([&] { return sawPopover && !win.pop.active; }, 4000);
+    settle([&] { return sawPopover && !win.parts.popover.state.active; }, 4000);
 
     QVERIFY2(sawPopover, "right-click on a dialog icon must open the compact popover");
     QVERIFY2(!wasWindow, "the popover is a child of the overlay, never its own window");
@@ -95,7 +95,7 @@ class MainWindowGuiTest : public QObject {
     act->setEnabled(true);
 
     QToolButton* icon = nullptr;
-    for (auto it = win.pop.buttons.cbegin(); it != win.pop.buttons.cend(); ++it) {
+    for (auto it = win.parts.popover.state.buttons.cbegin(); it != win.parts.popover.state.buttons.cend(); ++it) {
       if (it.value() != act) continue;
       auto* b = static_cast<QToolButton*>(it.key());
       if (b->isVisible() && it.value()->isEnabled()) { icon = b; break; }
@@ -108,8 +108,8 @@ class MainWindowGuiTest : public QObject {
     QString clipped;
     QPoint dlgPos;
     QTimer::singleShot(400, &win, [&] {
-      QDialog* dlg = win.pop.active;
-      QWidget* overlay = win.pop.overlay;
+      QDialog* dlg = win.parts.popover.state.active;
+      QWidget* overlay = win.parts.popover.state.overlay;
       if (!dlg || !overlay) { win.dismissPopover(); return; }
       sawPopover = true;
       dlgRect = dlg->rect();
@@ -131,7 +131,7 @@ class MainWindowGuiTest : public QObject {
     QContextMenuEvent ctx(QContextMenuEvent::Mouse, icon->rect().center(),
                           icon->mapToGlobal(icon->rect().center()));
     QApplication::sendEvent(icon, &ctx);
-    settle([&] { return sawPopover && !win.pop.active; }, 6000);
+    settle([&] { return sawPopover && !win.parts.popover.state.active; }, 6000);
 
     QVERIFY2(sawPopover, "a right-click on the icon must open the compact popover");
     QCOMPARE(dlgPos, QPoint(0, 0));
@@ -153,7 +153,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(QTest::qWaitForWindowExposed(&win));
 
     QToolButton* icon = nullptr;
-    for (auto it = win.pop.buttons.cbegin(); it != win.pop.buttons.cend(); ++it) {
+    for (auto it = win.parts.popover.state.buttons.cbegin(); it != win.parts.popover.state.buttons.cend(); ++it) {
       if (it.value() != win.acts.open) continue;
       auto* b = static_cast<QToolButton*>(it.key());
       if (b->isVisible() && it.value()->isEnabled()) { icon = b; break; }
@@ -163,8 +163,8 @@ class MainWindowGuiTest : public QObject {
     bool sawPopover = false;
     int before = 0, after = 0, cap = 0, overlayAfter = 0, away = 0, back = 0, steps = 0;
     QTimer::singleShot(400, &win, [&] {
-      auto* dlg = qobject_cast<stencil::gui::OpenImageDialog*>(win.pop.active.data());
-      QWidget* overlay = win.pop.overlay;
+      auto* dlg = qobject_cast<stencil::gui::OpenImageDialog*>(win.parts.popover.state.active.data());
+      QWidget* overlay = win.parts.popover.state.overlay;
       if (!dlg || !overlay) { win.dismissPopover(); return; }
       sawPopover = true;
       before = dlg->height();
@@ -203,7 +203,7 @@ class MainWindowGuiTest : public QObject {
     QContextMenuEvent ctx(QContextMenuEvent::Mouse, icon->rect().center(),
                           icon->mapToGlobal(icon->rect().center()));
     QApplication::sendEvent(icon, &ctx);
-    settle([&] { return sawPopover && !win.pop.active; }, 8000);
+    settle([&] { return sawPopover && !win.parts.popover.state.active; }, 8000);
 
     QVERIFY2(sawPopover, "right-click on Open Image must open the compact popover");
     QVERIFY2(after > before,
@@ -218,5 +218,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.popover.gui.moc"

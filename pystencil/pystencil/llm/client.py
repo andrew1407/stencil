@@ -9,7 +9,7 @@ import urllib.error
 from typing import Any
 
 from .._ffi.types import NoneType
-from ..server import _http_open, _json_request, _LLM_TIMEOUT
+from ..server import _http_open, _json_request, _LLM_REPLY_BYTES, _LLM_TIMEOUT
 from .config import CHAT_PATHS, WIRE_OF, LlmConfig
 from .errors import LlmError
 from .prompt import LLM_SYSTEM_PROMPT
@@ -58,7 +58,7 @@ class LlmClient:
   def _open(self, req: urllib.request.Request) -> Any:
     """The one network seam: non-2xx or a bad payload is :class:`LlmError`, a ``URLError``
     propagates as ``OSError``. Redirects are refused: urllib would replay the key to the 30x."""
-    _status, payload = _http_open(req, self._wire_error, timeout=_LLM_TIMEOUT)
+    _status, payload = _http_open(req, self._wire_error, timeout=_LLM_TIMEOUT, max_bytes=_LLM_REPLY_BYTES)
     if not payload: raise LlmError("empty response from the LLM provider")
     try:
       return json.loads(payload.decode("utf-8"))

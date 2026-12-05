@@ -1,7 +1,7 @@
 // MainWindow GUI e2e — what a running logo show wears: its cloud, light and mark re-resolved live
 // when the skin or the motion mode moves, and the cloud hugging the mark evenly in every style.
 // Shared ground is in MainWindow.gui.hpp; the hold and the lock are in MainWindow.logoStage.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 #include "LogoStage.hpp"
 
 #include <cmath>
@@ -13,7 +13,6 @@ class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
  private:
-  static LogoStage* stageOf(MainWindow& win) { return win.findChild<LogoStage*>("logoStage"); }
   static bool shown(MainWindow& win) {
     win.resize(900, 700);
     win.show();
@@ -171,5 +170,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.logoStageLook.gui.moc"

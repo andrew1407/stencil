@@ -91,7 +91,8 @@ namespace stencil::gui {
 
   ProjectFlows::LaunchFit ProjectFlows::launchUrlFit(const QString& url, bool serverProject) {
     if (serverProject) return LaunchFit::OK;
-    return url.size() > 1000000 ? LaunchFit::REFUSE : url.size() > 200000 ? LaunchFit::LARGE : LaunchFit::OK;
+    return url.size() > deepLink::launchLimit(QStringLiteral("inlineMaxChars")) ? LaunchFit::REFUSE
+        : url.size() > deepLink::launchLimit(QStringLiteral("inlineWarnChars")) ? LaunchFit::LARGE : LaunchFit::OK;
   }
 
   QString ProjectFlows::browserLaunchUrl(bool incognito, QString* err) const {

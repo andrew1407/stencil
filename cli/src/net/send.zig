@@ -3,16 +3,17 @@
 //! task and is CANCELLED once its budget is gone — Io interrupts the blocked syscall, so a
 //! silent host costs one deadline instead of a worker wedged forever.
 const std = @import("std");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 const fetchPool = @import("fetchPool.zig");
 const pin = @import("pin.zig");
 const shown = @import("shown.zig");
+const constants = @import("../json/constants.zig");
 
 pub const Error = error{ HttpFailed, BlockedHost, TimedOut };
 
-/// Hard cap on the bytes read from a single fetch: bounds memory against a host streaming an endless
-/// body, which matters for scrape's many untrusted URLs. Page-allocated, so a small response pays less.
-pub const MAX_FETCH_BYTES = 64 << 20; // 64 MiB
+/// Hard cap on the bytes read from a single fetch (constants.json NETWORK.fetchBodyMaxBytes): bounds
+/// memory against a host streaming an endless body, which matters for scrape's many untrusted URLs.
+pub const MAX_FETCH_BYTES = constants.int("NETWORK", "fetchBodyMaxBytes");
 
 /// ms one exchange may take end to end — connect, TLS, request, body. Generous for a big
 /// image over a slow link, short enough that a stalling host never owns the prompt thread.
@@ -32,6 +33,8 @@ pub const RequestOptions = struct {
     /// ms, 0 = wait forever. The LLM path passes its own, longer budget
     /// (llm.request_timeout_ms = providers.json timeouts.perSurface.cli.chatSeconds).
     timeout_ms: u32 = DEFAULT_TIMEOUT_MS,
+    /// The most bytes the body may hold; a provider's reply passes providers.json reply.maxBytes.
+    max_bytes: usize = MAX_FETCH_BYTES,
 };
 
 pub const Response = struct {
@@ -55,13 +58,13 @@ pub fn once(
 ) Result {
     var client: std.http.Client = .{ .allocator = gpa, .io = io };
     defer client.deinit();
-    if (pins.len != 0) pin.dial(&client, url, pins) catch |e| return failed(url, e, muted);
+    if (pins.len != 0) pin.dial(&client, url, pins) catch |e| return failed(url, e, muted, opts.max_bytes);
 
     // Bounded scratch: a fixed writer returns error.WriteFailed once the body exceeds the cap, aborting
     // the stream instead of growing memory. Page-allocated, so a small response commits its own pages.
-    const scratch = fetchPool.bodyScratch(MAX_FETCH_BYTES) orelse return Error.HttpFailed;
+    const scratch = fetchPool.bodyScratch(opts.max_bytes) orelse return Error.HttpFailed;
     defer fetchPool.releaseScratch();
-    var body: std.Io.Writer = .fixed(scratch);
+    var body: std.Io.Writer = .fixed(scratch[0..opts.max_bytes]);
 
     const result = client.fetch(.{
         .location = .{ .url = url },
@@ -72,7 +75,7 @@ pub fn once(
         // Refuse redirects: a public first hop must not 30x-bounce to an internal
         // host, which would slip past the pre-fetch host check in net.zig.
         .redirect_behavior = .not_allowed,
-    }) catch |e| return failed(url, e, muted);
+    }) catch |e| return failed(url, e, muted, opts.max_bytes);
 
     return .{
         .status = @backingInt(result.status),
@@ -80,11 +83,11 @@ pub fn once(
     };
 }
 
-fn failed(url: []const u8, e: anyerror, muted: ?*const std.atomic.Value(bool)) Error {
+fn failed(url: []const u8, e: anyerror, muted: ?*const std.atomic.Value(bool), cap: usize) Error {
     if (muted != null and muted.?.load(.acquire)) return Error.HttpFailed;
     var sb: shown.Buf = undefined;
     if (e == error.WriteFailed) {
-        report.err("response from {s} exceeds the {d}-byte fetch cap\n", .{ shown.of(&sb, url), MAX_FETCH_BYTES });
+        report.err("response from {s} exceeds the {d}-byte fetch cap\n", .{ shown.of(&sb, url), cap });
     } else {
         report.err("HTTP request failed for {s}: {s}\n", .{ shown.of(&sb, url), @errorName(e) });
     }

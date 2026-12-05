@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"time"
 
+	"stencil/server/internal/llm"
 	"stencil/server/internal/store"
 )
 
@@ -59,6 +60,7 @@ type Config struct {
 	LLMBaseURL     string        // upstream base URL (per-provider default when unset)
 	LLMMaxTokens   int           // server-side cap; request maxTokens is clamped to it
 	LLMTimeout     time.Duration // outbound request timeout for LLM calls
+	LLMWires       llm.Wires     // providers.json's endpoints: default base URLs, chat paths, API version
 	LLMRatePerMin  int           // per-session /llm/chat turns per minute (0 = unlimited)
 	LLMMaxInFlight int           // concurrent /llm/chat calls server-wide (0 = unlimited)
 }
@@ -71,7 +73,6 @@ const (
 	defaultTokenTTL     = 7 * 24 * time.Hour
 	defaultMaxBodyBytes = 32 << 20  // 32 MiB
 	defaultSweep        = time.Hour // expired-project sweep cadence
-	defaultLLMTimeout   = 120 * time.Second
 	// Both caps are ON by default — every accepted turn spends the operator's upstream; 0 opts out. 30/min is
 	// far above human chat pace and still bounds a runaway client.
 	defaultLLMRatePerMin  = 30
@@ -187,7 +188,7 @@ func Load() (Config, error) {
 		cfg.AuthOpen = b
 	}
 	// Never run with silently open token issuance: an unset ADMIN_TOKEN gets a random
-	// per-boot token instead (main.go prints it once so dev stays one-step).
+	// per-boot token instead (main.go writes it to an owner-only file so dev stays one-step).
 	if cfg.AdminToken == "" {
 		if cfg.AdminToken, err = generateAdminToken(); err != nil {
 			return Config{}, err

@@ -1,11 +1,11 @@
 // The logged-turn frame (js/llm/chat/session.js): the error cards, Stop's AbortController, the
-// hook order, the never-left-spinning guard and queueAttachments. From chatSession.test.js.
+// hook order, the never-left-spinning guard and queueAttachments; and the §10 name helpers.
 import { test } from 'node:test';
 import assert from 'node:assert';
 
 import {
   chatLog, resetChatLog, chatTurnInFlight,
-  runLoggedChatTurn, unreachableText, queueAttachments, ATTACHMENT_CAP_NOTICE,
+  runLoggedChatTurn, unreachableText, queueAttachments, ATTACHMENT_CAP_NOTICE, uniqueProjectName, resolveProjectByName,
 } from '../../../js/llm/chat/session.js';
 import { LlmError } from '../../../js/llm/client.js';
 
@@ -175,4 +175,29 @@ test('queueAttachments counts the files past the cap and reports them once, apar
   const quiet = [];
   await queueAttachments({ attachments: [], addAttachment: async () => {} }, [files[1]], () => quiet.push('err'), () => quiet.push('cap'));
   assert.deepEqual(quiet, []);
+});
+
+// The §10 project-name helpers of js/llm/chat/session.js: unique naming and name resolution.
+// ── §10 name helpers (pure) ─────────────────────────────────────────────────
+test('uniqueProjectName suffixes until the name is free', () => {
+  // No store (or one without nameExists) → the wanted name, unchanged.
+  assert.strictEqual(uniqueProjectName({}, 'cat'), 'cat');
+  assert.strictEqual(uniqueProjectName({ storage: { store: {} } }, 'cat'), 'cat');
+  const app = (taken) => ({ storage: { store: { nameExists: (n) => taken.includes(n) } } });
+  assert.strictEqual(uniqueProjectName(app([]), 'cat'), 'cat');
+  // A batch of saves wanting the same base counts up instead of losing the save.
+  assert.strictEqual(uniqueProjectName(app(['cat']), 'cat'), 'cat 2');
+  assert.strictEqual(uniqueProjectName(app(['cat', 'cat 2']), 'cat'), 'cat 3');
+});
+
+test('resolveProjectByName: exact beats prefix, ambiguity and misses are notes', () => {
+  const app = (names) => ({ storage: { store: { list: () => names.map((name, i) => ({ id: i, name })) } } });
+  // Exact match wins even when it is also a prefix of another name.
+  assert.deepStrictEqual(resolveProjectByName(app(['cat', 'cathedral']), 'cat').meta, { id: 0, name: 'cat' });
+  // A unique case-insensitive prefix resolves…
+  assert.deepStrictEqual(resolveProjectByName(app(['Cathedral', 'dog']), 'cat').meta, { id: 0, name: 'Cathedral' });
+  // …but an ambiguous one asks for the full name instead of guessing.
+  assert.strictEqual(resolveProjectByName(app(['cathedral', 'cattle']), 'cat').note,
+    '"cat" matches 2 projects — use the full name');
+  assert.strictEqual(resolveProjectByName(app(['dog']), 'cat').note, 'no saved project named "cat"');
 });

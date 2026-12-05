@@ -81,7 +81,8 @@ test('the project picker paints the name on trial and stores and pushes one colo
 
 // A double-click resets instead of opening: the open waits out the double-click window
 // (dblReset.js wireColorButton, desktop wireColorChip).
-test('a double-click on either colour button resets it, and no picker opens', async () => {
+test('a double-click on either colour button resets it, and no picker opens', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const commits = [];
   const meta = { name: 'p', color: '#db2777' };
   const app = {
@@ -94,7 +95,7 @@ test('a double-click on either colour button resets it, and no picker opens', as
   wireProjectColorButton(app);
   btn.dispatch('click', { detail: 1, stopPropagation() {} });
   btn.dispatch('click', { detail: 2, stopPropagation() {} });
-  await new Promise((r) => setTimeout(r, 600));
+  t.mock.timers.tick(600);
   assert.deepEqual(commits, [['p1', '']], 'the name colour is cleared');
   assert.equal(opened, 0);
   assert.equal(doc.getElementById('project-color-menu'), null, 'and no menu is left up');

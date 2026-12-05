@@ -9,7 +9,8 @@ export type ProjectNameResolution =
   | { meta: ProjectMeta; note?: undefined }
   | { note: string; meta?: undefined };
 
-/** `wanted`, or `wanted 2`, `wanted 3`, … — the first name no saved project uses. */
+/** `wanted`, else the first `wanted N` (N from 2) that `taken` refuses. */
+export declare const freeProjectName: (wanted: string, taken: (name: string) => boolean) => string;
 export declare const uniqueProjectName: (app: DrawingApp, wanted: string) => string;
 /** Exact name among the SAVED local projects, else a unique case-insensitive prefix. */
 export declare const resolveProjectByName: (app: DrawingApp, name: string) => ProjectNameResolution;

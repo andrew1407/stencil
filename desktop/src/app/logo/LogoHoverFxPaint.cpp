@@ -6,7 +6,6 @@
 #include "../../support/retrowave/glow.hpp"
 #include "../../support/retrowave/tokens.hpp"
 #include "../../support/vice/inks.hpp"
-#include "../../support/vice/mark.hpp"
 
 #include <QPainter>
 #include <QRadialGradient>
@@ -98,13 +97,13 @@ namespace stencil::gui {
     const QPointF c = QRectF(rect()).center();   // == the button's icon centre
     const QColor accent = this->accent();
     const QSizeF mark(logo->iconSize());        // logical px; pixmap carries the dpr
-    if (support::isVice()) { support::paintViceMark(p, pm, c, mark, rise, support::viceTokensNow().pink); return; }
+    if (support::skinLook().paintMarkHover(p, pm, c, mark, rise)) return;
     // The main mark loops under every motion mode; only the webcore skin stills it to a grow and a glow.
     const bool still = stillHover();
     const qreal beat = anim && !still ? this->beat : 0.0;
     const qreal lift = 2.0 * beat;               // translateY(-2px) at the peak
     // Still, the mark grows by its skin's share (aqua magnifies like a Dock icon, browser css/aqua/chrome.css).
-    const bool neon = support::isRetrowave() && rise > 0.001;   // eased in and out, not held to the hover
+    const bool neon = support::skinTraits().hasLitMark && rise > 0.001;   // eased in and out, not held to the hover
     const qreal grow = neon ? 1.0 + (support::skinTraits().logoHoverScale - 1.0) * rise : support::skinTraits().logoHoverScale;
     const qreal scale = (anim || neon) && still ? grow : 1.0 + 0.12 * beat;
     const QPointF mc(c.x(), c.y() - lift);       // the levitating mark's centre
@@ -192,7 +191,7 @@ namespace stencil::gui {
     }
     riseAnim->setStartValue(rise);
     riseAnim->setEndValue(to);
-    riseAnim->setDuration(std::max(1, int((support::isVice() ? support::VC_MARK_RISE_MS : RISE_MS) * std::abs(to - rise))));
+    riseAnim->setDuration(std::max(1, int((support::skinTraits().markRiseMs ? support::skinTraits().markRiseMs : RISE_MS) * std::abs(to - rise))));
     riseAnim->start();
   }
 

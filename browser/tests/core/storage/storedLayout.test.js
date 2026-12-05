@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { applyImagelessPayload, applyStoredFormulas, refuseOversizedImage } from '../../../js/core/storage/storedLayout.js';
+import { applyImagelessPayload, applyStoredDrawing, applyStoredFormulas, applyStoredPage, refuseOversizedImage } from '../../../js/core/storage/storedLayout.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 
 // A stored layout with no picture (settings only, or lines waiting for a re-upload) empties the
@@ -55,4 +55,14 @@ test('a stored picture past the decoded-pixel cap reopens image-less, its lines 
   assert.strictEqual(app.pendingLines, layout.lines);
   assert.ok(calls.some((c) => Array.isArray(c) && c[0] === 'banner' && c[1] === true));
   assert.match(calls.at(-1)[1], /too large/, 'the status says why the picture stayed closed');
+});
+
+test('a unit or filter colour of peer-chosen length is refused; a short one is adopted', () => {
+  const app = { unit: 'cm', filterColor: '#7c3aed', applyUnitToUI: () => {} };
+  applyStoredPage(app, { unit: 'x'.repeat(70000) });
+  applyStoredDrawing(app, { filterColor: '#'.repeat(70000) });
+  assert.deepStrictEqual([app.unit, app.filterColor], ['cm', '#7c3aed']);
+  applyStoredPage(app, { unit: 'in' });
+  applyStoredDrawing(app, { filterColor: '#112233' });
+  assert.deepStrictEqual([app.unit, app.filterColor], ['in', '#112233']);
 });

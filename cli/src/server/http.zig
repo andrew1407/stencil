@@ -5,7 +5,7 @@ const net = @import("../net.zig");
 const sanitize = @import("../safety/sanitize.zig");
 const errors = @import("errors.zig");
 const parse = @import("parse.zig");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 const pair = @import("../pair/pair.zig");
 
 const Error = errors.Error;
@@ -98,7 +98,7 @@ pub fn watchedRequest(
 }
 
 /// A body for a 2xx; any other status parked as the last rejection and named as an error.
-fn judged(gpa: std.mem.Allocator, code: u32, body: []u8) TransportError![]u8 {
+pub fn judged(gpa: std.mem.Allocator, code: u32, body: []u8) TransportError![]u8 {
     if (code < 200 or code >= 300) {
         defer gpa.free(body);
         recordReject(gpa, code, body);

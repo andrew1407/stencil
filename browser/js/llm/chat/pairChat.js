@@ -7,7 +7,7 @@ import { loadLlmSettings, serverBearerToken, withSessionKey } from '../settings.
 import { probeProvider } from '../client.js';
 import { onOwnProbe, setSharedAssistant, sharedAssistant } from './hostAssistant.js';
 import PAIR from '../../../../common/config/pair.json' with { type: 'json' };
-import { notify } from '../../utils.js';
+import { notify } from '../../utils/dom.js';
 import { publish } from '../../eventBus/appBus.js';
 import { CHAT_ATTACHMENTS_EVENT } from './controller.js';
 import { GONE_PICTURE, guestPictures, hostPictures, outgoingPictures, rowPictures } from './pairPictures.js';
@@ -21,22 +21,25 @@ export const viewerOwnNote = (host) => `You joined ${host || 'the host'} as a vi
 const wire = (r, hostName, images) => ({ id: r.id, role: r.role === 'user' ? 'user' : 'assistant',
   text: r.error ? 'The host\'s assistant could not answer.' : String(r.text ?? ''),
   by: r.role === 'user' ? (r.by || hostName) : '', pending: !!r.pending, images });
+// `images` is the very refs array hostPictures hands back while a row's pictures stand.
+const sameEntry = (a, b) => !!a && a.role === b.role && a.text === b.text && a.by === b.by
+  && a.pending === b.pending && a.images === b.images;
 
 // As host: its rows out while it shares, guests' messages answered one at a time (llm/chat/pairTurns.js).
 const hostSide = (app, ctl, probe, opts) => {
   let sharing = false;
   // §6c chatStatus: a check as sharing starts, then each of the panel's own probes.
-  const tell = (p) => { if (sharing) ctl.chatStatus?.(!!p?.ok); };
+  const tell = (p) => { if (sharing) ctl.chat?.status(!!p?.ok); };
   const check = () => probe().then(tell, () => tell(null));
-  let sent = new Map();   // row id → the wire entry last sent, as JSON
+  let sent = new Map();   // row id → the wire entry last sent
   let firstShared = 0, trimming = false;   // the first row id added while it shares
-  const pics = hostPictures((type, bytes) => ctl.chatImage?.(type, bytes) || '');
+  const pics = hostPictures((type, bytes) => ctl.chat?.image(type, bytes) || '');
   const turns = guestTurns(app, ctl, () => sharing, opts);
   const entryOf = (r) => wire(r, ctl.displayName?.() || '', pics.of(r));
   const reshare = () => {
     const entries = chatLog().map(entryOf);
-    sent = new Map(entries.map((e) => [e.id, JSON.stringify(e)]));
-    ctl.shareChat(entries);
+    sent = new Map(entries.map((e) => [e.id, e]));
+    ctl.chat?.share(entries);
   };
   const sync = (s) => {
     const on = s.role === 'host' && s.status === 'hosting' && !!s.chatShare;
@@ -44,11 +47,11 @@ const hostSide = (app, ctl, probe, opts) => {
     if (on === sharing) return;
     sharing = on;
     // §6c: nothing of the shared chat is saved with the project; a project opened meanwhile brings its own chat back.
-    if (!on) { sent = new Map(); turns.drop(); ctl.shareChat(null); pics.clear(); app.chatPersistence?.hold(false); return; }
+    if (!on) { sent = new Map(); turns.drop(); ctl.chat?.share(null); pics.clear(); app.chatPersistence?.hold(false); return; }
     app.chatPersistence?.hold(true);
     firstShared = (chatLog().at(-1)?.id ?? 0) + 1;
     // Whether it has an assistant set up goes before the transcript carries it, so a guest shows no false red.
-    ctl.chatStatus?.(loadLlmSettings().provider !== 'none');
+    ctl.chat?.status(loadLlmSettings().provider !== 'none');
     reshare();
     check();
   };
@@ -68,8 +71,7 @@ const hostSide = (app, ctl, probe, opts) => {
     if ([...sent.keys()].some((id) => !rows.some((r) => r.id === id))) return reshare();
     for (const r of rows) {
       const e = entryOf(r);
-      const k = JSON.stringify(e);
-      if (sent.get(e.id) !== k) { sent.set(e.id, k); ctl.chatEntry(e); }
+      if (!sameEntry(sent.get(e.id), e)) { sent.set(e.id, e); ctl.chat?.entry(e); }
     }
   });
   const offPost = ctl.onChatPost((post) => { if (sharing) turns.take(post); else post.done?.(); });

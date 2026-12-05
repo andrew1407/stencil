@@ -2,10 +2,29 @@
 
 #include <QHostAddress>
 #include <QHostInfo>
+#include <QCoreApplication>
+#include <QPointer>
+#include <QTimer>
 #include <QUrl>
-
+#include <utility>
 
 namespace stencil::net {
+
+  namespace {
+    // A fan-out's one completion: when the last of `remaining` answers lands, or — a client dropped mid-call
+    // takes its answer with it — once the last answer is gone, a turn later (never inside the client's delete).
+    struct Settle {
+      Settle(int remaining, std::function<void()> fire) : remaining(remaining), fire(std::move(fire)) {}
+      ~Settle() {
+        if (fire) QTimer::singleShot(0, QCoreApplication::instance(), std::move(fire));
+      }
+      void hit() {
+        if (--remaining == 0 && fire) std::exchange(fire, {})();
+      }
+      int remaining;
+      std::function<void()> fire;
+    };
+  }  // namespace
 
   ConnectionManager::ConnectionManager(QObject* parent) : QObject(parent) {}
 
@@ -30,7 +49,7 @@ namespace stencil::net {
       done(false, QStringLiteral("a pairing's address is joined from the pairing, never dialled"));
       return;
     }
-    if (ServerClient::isRefusedTarget(base)) {
+    if (ServerClient::isRefusedTarget(stripped) || ServerClient::isRefusedTarget(base)) {
       done(false, QStringLiteral("refusing a link-local, metadata or reserved server address"));
       return;
     }
@@ -148,12 +167,9 @@ namespace stencil::net {
       emit changed();
       return;
     }
-    auto remaining = std::make_shared<int>(servers.size());
-    for (auto* c : servers) {
-      c->reconnectAsync([this, remaining](bool) {
-        if (--*remaining == 0) emit changed();
-      });
-    }
+    auto settle = std::make_shared<Settle>(int(servers.size()),
+                                           [self = QPointer<ConnectionManager>(this)] { if (self) emit self->changed(); });
+    for (auto* c : servers) c->reconnectAsync([settle](bool) { settle->hit(); });
   }
 
   QStringList ConnectionManager::urls() const {
@@ -189,14 +205,14 @@ namespace stencil::net {
       done({});
       return;
     }
-    auto remaining = std::make_shared<int>(clients.size());
     auto out = std::make_shared<QVector<ServerProject>>();
+    auto settle = std::make_shared<Settle>(int(clients.size()), [out, done] { done(*out); });
     for (auto* c : clients) {
-      c->listProjectsAsync([remaining, out, done](bool ok, QVector<ServerProject> ps) {
+      c->listProjectsAsync([settle, out](bool ok, QVector<ServerProject> ps) {
         if (ok)
           for (const auto& p : ps)
             if (p.hasImage) out->push_back(p);
-        if (--*remaining == 0) done(*out);
+        settle->hit();
       });
     }
   }

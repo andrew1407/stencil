@@ -48,16 +48,14 @@ namespace stencil::gui {
   // Closing is immediate on every path, no confirmation; autosave preserves the work.
   void MainWindow::closeEvent(QCloseEvent* event) {
     // Inside a nested loop or mid-plan the close is re-posted once the loops have unwound and the
-    // lapsed awaits have answered, both queued ahead of it (see PopoverHost::loops and ::awaits).
+    // lapsed awaits have answered, both queued ahead of it (PopoverController::unwindForClose).
     QWidget* modal = QApplication::activeModalWidget();
     bool ownModal = false;   // isAncestorOf stops at a window edge, and a dialog is its own window
     for (QWidget* p = modal ? modal->parentWidget() : nullptr; p && !ownModal; p = p->parentWidget())
       ownModal = p == this;
-    if (!pop.loops.isEmpty() || !pop.awaits.isEmpty() || ownModal) {
+    if (parts.popover.holdsClose() || ownModal) {
       event->ignore();
-      for (const QPointer<QEventLoop>& loop : pop.loops)
-        if (loop) loop->quit();
-      for (PlanAwait* await : QList<PlanAwait*>(pop.awaits)) await->lapse();
+      parts.popover.unwindForClose();
       if (auto* dlg = ownModal ? qobject_cast<QDialog*>(modal) : nullptr) dlg->reject();
       QTimer::singleShot(0, this, [self = QPointer<MainWindow>(this)] { if (self) self->close(); });
       return;
@@ -122,11 +120,11 @@ namespace stencil::gui {
     support::setDrawingStyle(support::drawingStyleFromKey(s.drawingAnimations));
     const bool collapse = support::multiWindow() && !s.multiWindow, spread = !support::multiWindow() && s.multiWindow;
     support::setMultiWindow(s.multiWindow);
-    if (collapse) parts.popoverGestures.collapseToOneWindow();
-    if (spread) parts.popoverGestures.setWindowsSideBySide(true);
+    if (collapse) parts.popover.collapseToOneWindow();
+    if (spread) parts.popover.setWindowsSideBySide(true);
     if (motionMoved) support::clearMotionOverride();
-    if (fs.chat) fs.chat->sync();   // the edges turned off: no lock, and an unpinned chat comes back to stay
-    if (fs.active) parts.view.fsHoverTick();
+    if (parts.fullscreen.state.chat) parts.fullscreen.state.chat->sync();   // the edges turned off: no lock, and an unpinned chat comes back to stay
+    if (parts.fullscreen.state.active) parts.fullscreen.fsHoverTick();
     if (notify) {
       const NotifyChannel channel = notifyChannelFromKey(s.notifyChannel);
       notify->setChannel(channel);
@@ -204,7 +202,7 @@ namespace stencil::gui {
     canvas->setImageFilter(s.imageFilter, tools.filterColorValue);
     if (chatDock && llmChanged) chatSession->refreshLlmStatus();  // re-describe + re-probe the AI provider
     parts.menuBuilder.placeMenuBar(persist);   // before the theme pass, whose macOS retint reads it
-    applyTheme();
+    applyTheme(/*keyed=*/true);
     if (persist) persistSettings();
   }
 

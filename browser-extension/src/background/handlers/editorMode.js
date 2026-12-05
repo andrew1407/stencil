@@ -1,13 +1,14 @@
 // What only chrome.* can answer for the panel and `stencil.extension`: which editor tabs
 // are open and what each holds, which other tabs are scannable, one tab's images, and an
 // import INTO an open editor. Every handler here answers (request/response).
-import { getSettings, editorOriginPattern, fetchAsDataUrl, filenameFromUrl, focusTab } from '../../lib/stencil.js';
+import { getSettings, editorOriginPattern, fetchAsDataUrl, filenameFromUrl, focusTab, buildHandoff } from '../../lib/stencil.js';
 import { isEditorTab, editorRow, sourceTabChoices, importModeFor } from '../../lib/menu/editorTabs.js';
-import { scanPageForImages, mergeScanFrames, MAX_IMAGES, BLOCKED_SCHEMES } from '../../lib/image/scan.js';
+import { scanPageForImages, mergeScanFrames, MAX_IMAGES, BLOCKED_SCHEMES, SCAN_FILES } from '../../lib/image/scan.js';
+import { executeWithKit } from '../../lib/pageKit/inject.js';
 import { sourceOf, editableSrc } from '../../lib/image/model.js';
 import { recordOpened } from '../../lib/prefs/ledger.js';
 import { MSG } from '../../lib/messages.js';
-import { answers, privileged, getTab, askEditorTab, probeEditorTabs, targetTabId, editorTabFor } from '../editorRelay.js';
+import { answers, privileged, fromExtensionPage, getTab, askEditorTab, probeEditorTabs, targetTabId, editorTabFor } from '../editorRelay.js';
 
 // 'ask' is resolved HERE (query the target's state) and never reaches the editor page.
 const IMPORT_MODES = ['new', 'replace', 'replace-keep', 'ask'];
@@ -48,8 +49,8 @@ export const editorModeHandlers = {
     if (!url || BLOCKED_SCHEMES.some((s) => url.startsWith(s))) return { ok: false, error: 'this page can’t be scanned' };
     const limit = Number(msg.limit) > 0 ? Math.min(Math.trunc(Number(msg.limit)), MAX_IMAGES) : MAX_IMAGES;
     try {
-      const results = await chrome.scripting.executeScript({
-        target: { tabId: msg.tabId, allFrames: true }, func: scanPageForImages, args: [limit]
+      const results = await executeWithKit({
+        files: SCAN_FILES, target: { tabId: msg.tabId, allFrames: true }, func: scanPageForImages, args: [limit]
       });
       // The scanned tab's URL rides back as `resource`: the caller isn't on that tab to look it up.
       return { ok: true, tabId: msg.tabId, url, images: mergeScanFrames(results, limit) };
@@ -59,7 +60,7 @@ export const editorModeHandlers = {
   })),
   // Import an image INTO an already-open editor tab, no navigation. Bytes are resolved here
   // (host permissions bypass page CORS) and handed to the tab's bridge.
-  [MSG.EDITOR_IMPORT]: answers(async (msg, sender) => {
+  [MSG.EDITOR_IMPORT]: answers(privileged(async (msg, sender) => {
     const { tab, error } = await editorTabFor(msg, sender);
     if (error) return { ok: false, error };
     // A missing mode means 'ask' — the one value that can never overwrite work unasked.
@@ -77,7 +78,10 @@ export const editorModeHandlers = {
     const image = (msg.image && typeof msg.image === 'object') ? msg.image : {};
     const src = editableSrc(image) || sourceOf(image);
     // Guard context is the content-script sender's own tab URL, never page-supplied data.
-    const dataUrl = await fetchAsDataUrl(src || '', { pageUrl: sender.tab?.url || msg.resource || '' });
+    // A page reads the imported bytes back, so only the extension's own pages may import a non-image.
+    const dataUrl = await fetchAsDataUrl(src || '', {
+      pageUrl: sender.tab?.url || msg.resource || '', imagesOnly: !fromExtensionPage(sender),
+    });
     const { page, editorUrl } = await getSettings();
     const payload = buildHandoff(
       { ...image, name: image.name || filenameFromUrl(src) },
@@ -92,19 +96,19 @@ export const editorModeHandlers = {
         .catch(() => { /* storage unavailable — badges just won't show */ });
     }
     return { ok: true, tabId: tab.id, mode, projectId: reply.projectId || '', projectName: reply.projectName || '' };
-  }),
+  })),
   // Switch an editor tab to one of ITS OWN projects by id; the reply is passed straight through.
-  [MSG.EDITOR_SWITCH_PROJECT]: answers(async (msg, sender) => {
+  [MSG.EDITOR_SWITCH_PROJECT]: answers(privileged(async (msg, sender) => {
     const { tab, error } = await editorTabFor(msg, sender);
     if (error) return { ok: false, error };
     return askEditorTab(tab.id, { type: MSG.EDITOR_SWITCH_PROJECT, projectId: String(msg.projectId || '') });
-  }),
+  })),
   // Only the tab's own bridge answering proves it IS an editor (an origin match alone doesn't).
-  [MSG.EDITOR_STATE]: answers(async (msg, sender) => {
+  [MSG.EDITOR_STATE]: answers(privileged(async (msg, sender) => {
     const { tab, error } = await editorTabFor(msg, sender);
     if (error) return { ok: false, error };
     return askEditorTab(tab.id, { type: MSG.EDITOR_STATE, thumbnail: msg.thumbnail !== false, thumbMax: msg.thumbMax });
-  }),
+  })),
   // Not restricted to editor tabs: the source-tab picker offers "go look at that page" too.
   [MSG.EDITOR_FOCUS_TAB]: answers(privileged(async (msg) => {
     if (typeof msg.tabId !== 'number') return { ok: false, error: 'no tab' };

@@ -4,7 +4,7 @@ import { serializeSession, buildLayoutPayload } from '../../layout.js';
 import { layoutLineLengthCm } from '../../settings/units.js';
 import { addPeriod, DEFAULT_PERIOD } from '../store/projectsStore.js';
 import { makeThumbnail } from '../../image/thumbnail.js';
-import { isPairAddress } from '../../../net/urlRules.js';
+import { isPairAddress } from '../../connection/urlRules.js';
 
 export const buildLayoutState = (app) => {
   const viewport = document.getElementById('canvas-viewport');

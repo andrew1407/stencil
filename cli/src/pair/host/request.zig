@@ -124,6 +124,14 @@ pub fn segments(buf: []u8, path: []const u8, out: *[max_segments][]const u8) ?[]
     return out[0..n];
 }
 
+/// Whether a `%` in `path` is not followed by two hex digits, as net/http refuses a request line.
+pub fn malformedEscape(path: []const u8) bool {
+    for (path, 0..) |c, i| {
+        if (c == '%' and (i + 3 > path.len or !std.ascii.isHex(path[i + 1]) or !std.ascii.isHex(path[i + 2]))) return true;
+    }
+    return false;
+}
+
 /// `%XX` decoded; a query (`form`) also reads `+` as a space and keeps a malformed escape.
 fn percentDecode(out: []u8, s: []const u8, form: bool) ?[]const u8 {
     var n: usize = 0;
@@ -185,6 +193,8 @@ test "segments decode once and refuse a decoded slash or dot" {
     try std.testing.expect(segments(&buf, "/projects/..%2Fp1", &out) == null);
     try std.testing.expect(segments(&buf, "/projects/%zz", &out) == null);
     for ([_][]const u8{ "/projects/%+F", "/projects/%-1", "/projects/%G0", "/projects/p%", "/projects/p%4" }) |bad| try std.testing.expect(segments(&buf, bad, &out) == null);
+    for ([_][]const u8{ "/projects/%+F", "/projects/%-1", "/projects/%G0", "/projects/p%", "/projects/p%4" }) |bad| try std.testing.expect(malformedEscape(bad));
+    try std.testing.expect(!malformedEscape("/projects/p%31") and !malformedEscape("/projects/..%2Fp1"));
     var qb: [64]u8 = undefined;
     try std.testing.expectEqualStrings("png", (try queryGet(&qb, "w=1&ext=png&ext=jpg", "ext")).?);
     try std.testing.expect(try queryGet(&qb, "w=1", "h") == null);

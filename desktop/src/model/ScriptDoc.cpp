@@ -156,12 +156,6 @@ namespace stencil::model {
     return words.contains(word.toString().toLower());
   }
 
-  bool ScriptDoc::hasErrors() const {
-    for (const ScriptDiagnostic& d : diagnostics)
-      if (d.isError) return true;
-    return false;
-  }
-
   QVector<double> ScriptDoc::resolve(const ScriptOp& op, QSize imageSize) {
     const cs::Op core = fromOp(op);
     double buf[2 * (cs::MAX_POINTS_PER_LINE + 1)];

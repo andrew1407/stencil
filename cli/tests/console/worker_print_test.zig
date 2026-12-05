@@ -3,7 +3,7 @@
 //! in the order said — the Screen and its sink are only ever touched by the thread that owns them.
 const std = @import("std");
 const logo = @import("../../src/app/logo.zig");
-const report = @import("../../src/app/report.zig");
+const report = @import("../../src/report/report.zig");
 const job = @import("../../src/net/job.zig");
 const jobCall = @import("../../src/net/jobCall.zig");
 const screen = @import("../../src/console/screen.zig");

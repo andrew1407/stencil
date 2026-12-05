@@ -43,6 +43,16 @@ test('vscode.env.shell picks the family; an unknown one is POSIX', async () => {
   });
 });
 
+test('a reused terminal keeps the quoting of the shell it was opened with', async () => {
+  await withLib('/bin/zsh', ({ calls, terminal, vscode }) => {
+    terminal.runInTerminal(vscode, { cli: 'stencil', args: ['a b'], cwd: '' });
+    vscode.env.shell = 'C:\\WINDOWS\\System32\\cmd.exe';
+    terminal.runInTerminal(vscode, { cli: 'stencil', args: ['a b'], cwd: '' });
+    assert.equal(calls.terminals.length, 1);
+    assert.deepEqual(calls.terminals[0].sent, ["stencil 'a b'", "stencil 'a b'"]);
+  });
+});
+
 test('a path with a space stays one argument in every shell', async () => {
   await withLib('/bin/sh', ({ terminal }) => {
     const path = 'C:\\a b\\x.stc';

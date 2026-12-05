@@ -4,7 +4,7 @@
 const std = @import("std");
 const opplan = @import("../core/opplan.zig");
 const input = @import("../safety/input.zig");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 
 /// This envelope's version, bumped only when a consumer must change.
 pub const VERSION = 1;
@@ -103,4 +103,23 @@ test "plan check: the verdict follows the surface and its capabilities" {
     var chat = try checked("just chatting", "cli", null);
     defer chat.doc.deinit();
     try testing.expectEqual(opplan.Status.chat_only, chat.status);
+}
+
+test "plan check: --script-plan's registry is the fingerprint this envelope carries" {
+    const scriptCore = @import("../script/core.zig");
+    const scriptPlan = @import("../script/plan.zig");
+    var r = try checked("", "mcp", null);
+    defer r.doc.deinit();
+    var threaded = std.Io.Threaded.init(testing.allocator, .{});
+    defer threaded.deinit();
+    var s = try scriptCore.Script.parse("@source a.png:\n  @crp 10%\n");
+    defer s.deinit();
+    var out: std.Io.Writer.Allocating = .init(testing.allocator);
+    defer out.deinit();
+    try scriptPlan.writeEnvelope(testing.allocator, threaded.io(), &out.writer, s, .{}, "a.stc");
+    var plan = try std.json.parseFromSlice(std.json.Value, testing.allocator, out.written(), .{});
+    defer plan.deinit();
+    const registry = plan.value.object.get("registry").?.object;
+    try testing.expectEqual(r.doc.value.object.get("registryBytes").?.integer, registry.get("bytes").?.integer);
+    try testing.expectEqualStrings(r.doc.value.object.get("registryFnv1a64").?.string, registry.get("fnv1a64").?.string);
 }

@@ -13,10 +13,8 @@ export declare const dropdownPosition: (args: {
   gap?: number; margin?: number;
 }) => { left: number; top: number };
 export declare const placeMenu: (menu: HTMLElement | null, trigger: HTMLElement | null) => void;
-/** What a trigger is placed against: `fn(trigger)`, a copy shown while it is hidden; identity by default. */
-export declare const setMenuAnchor: (fn: ((el: HTMLElement) => HTMLElement) | null) => void;
 /** `dismiss`: the owner's close, called when a page scroll carries the trigger off (else the list follows it). */
-export declare const showMenu: (menu: HTMLElement | null, control: HTMLElement, opts?: { dismiss?: (() => void) | null }) => void;
+export declare const showMenu: (menu: HTMLElement | null, trigger: HTMLElement, opts?: { dismiss?: (() => void) | null }) => void;
 export declare const hideMenu: (menu: HTMLElement | null) => void;
 
 export interface DragPickMachine {

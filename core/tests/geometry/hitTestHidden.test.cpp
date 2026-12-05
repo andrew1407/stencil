@@ -6,7 +6,7 @@ using namespace stencil::core;
 
 // A hidden line offers no mark: every finder over the lines as drawn must answer what it answered
 // over the old blank stand-in (each hidden line swapped for a mark-less one, indices kept).
-// Mirrors browser/tests/core/hitTestHidden.test.js.
+// Mirrors browser/tests/core/hiddenLines.test.js.
 
 namespace {
   Lines blanked(const Lines& lines) {

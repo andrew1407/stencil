@@ -26,6 +26,11 @@ namespace stencil::net::pair {
     // A guests' cap passed: the server's own answer when its storage quota is spent.
     PairResponse full() { return err(507, QStringLiteral("internal"), QStringLiteral("the host's pairing storage is full")); }
     PairResponse badJson() { return err(400, QStringLiteral("badRequest"), QStringLiteral("invalid JSON body")); }
+    // The server's own refusals: a create names no picture (service.ErrImageRequired), and a path's `%`
+    // is no escape, which net/http answers 400 before any route.
+    PairResponse badEscape() {
+      return err(400, QStringLiteral("badRequest"), QStringLiteral("a % in the path is not followed by two hex digits"));
+    }
     PairResponse badFields() {
       return err(400, QStringLiteral("badRequest"), QStringLiteral("a field has the wrong type, or the record is over caps.maxRecordBytes"));
     }
@@ -37,6 +42,11 @@ namespace stencil::net::pair {
         if (t == etag || t == QLatin1String("*")) return true;
       }
       return false;
+    }
+
+    bool malformedEscape(const QString& path) {
+      static const QRegularExpression re(QStringLiteral("%(?![0-9a-fA-F]{2})"));
+      return re.match(path).hasMatch();
     }
 
     // One segment percent-decoded as decodeURIComponent decodes it: a stray `%` or bad UTF-8 fails.
@@ -127,6 +137,7 @@ namespace stencil::net::pair {
 
   PairResponse respond(PairHostStore& store, QStringList& tokens, const PairRequest& req, bool guest, bool viewer, const PairChatHook* chat,
                        const PairRemoved& removed) {
+    if (malformedEscape(req.path)) return badEscape();
     QStringList parts;
     if (!segments(req.path, parts)) return notFound();
     const QString& m = req.method;

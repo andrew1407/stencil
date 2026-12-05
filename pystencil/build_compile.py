@@ -9,12 +9,20 @@ the compiler flags.
 from __future__ import annotations
 
 import contextlib
+import json
 import os
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
+
+
+def c_defines(constants: Path) -> list:
+  """stb's ``STBI_MAX_DIMENSIONS``: common/config/constants.json ``LIMITS.imageMaxSide``, as
+  cli/build.zig defines it for the same decoder unit."""
+  side = int(json.loads(constants.read_text(encoding="utf-8"))["LIMITS"]["imageMaxSide"])
+  return ["-DSTBI_MAX_DIMENSIONS=%d" % side]
 
 
 def compiler() -> str:
@@ -73,7 +81,8 @@ def _run(cmd: list, cwd: Path, verbose: bool, deadline: float, timeout: float) -
 
 
 def compile_core(dest: Path, verbose: bool, core_dir: Path, sources: list, include_dirs: list,
-                 timeout: float, c_sources: tuple = (), c_include_dirs: tuple = ()) -> None:
+                 timeout: float, c_sources: tuple = (), c_include_dirs: tuple = (),
+                 c_flags: tuple = ()) -> None:
   """Write the shared library to ``dest``: every C unit compiled on its own, then one link.
 
   The C++ ``-std`` would refuse a C unit in the same run, so each goes through ``-x c`` to
@@ -86,6 +95,7 @@ def compile_core(dest: Path, verbose: bool, core_dir: Path, sources: list, inclu
       obj = str(Path(objdir) / (Path(src).stem + ".o"))
       cmd = [compiler(), "-x", "c", "-std=c11", "-O2", "-fPIC"]
       cmd.extend("-I" + str(inc) for inc in c_include_dirs)
+      cmd.extend(c_flags)
       cmd.extend(["-c", str(src), "-o", obj])
       _run(cmd, core_dir, verbose, deadline, timeout)
       objects.append(obj)

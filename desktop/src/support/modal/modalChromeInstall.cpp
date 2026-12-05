@@ -3,6 +3,7 @@
 #include "iconSet.hpp"
 #include "ShimmerOverlay.hpp"
 #include "../skinPrefs.hpp"
+#include "../skin/SkinLookStrategy.hpp"
 
 #include <QColor>
 #include <QDialog>
@@ -97,8 +98,7 @@ namespace stencil::gui {
     auto* header = new QHBoxLayout(headerW);
     const ModalPads pads = modalPads(dlg);
     header->setContentsMargins(pads.x, pads.header, pads.x, pads.header);
-    if (support::isWebcore()) header->setContentsMargins(8, 3, 4, 3);
-    if (support::isAqua()) header->setContentsMargins(10, 6, 10, 6);   // browser aqua: 6px strip, dot at 10px
+    if (const auto skin = support::skinLook().modalHeaderMargins()) header->setContentsMargins(*skin);
     header->setSpacing(8);
     if (!iconName.isEmpty()) {
       c.glyph = new QLabel(dlg);
@@ -116,7 +116,7 @@ namespace stencil::gui {
     c.close->setCursor(Qt::PointingHandCursor);   // the hand over Close, as over any button
     c.close->setProperty(SHIMMER_RADIUS_PROPERTY, 13);   // its QSS radius, so the sweep stays inside
     c.close->setIcon(labelIcon("x", dlg->palette().color(QPalette::WindowText), 14));
-    if (support::isWebcore()) {
+    if (support::skinTraits().hasGlyphClose) {
       c.close->setText(QString());
       c.close->setIcon(QIcon(themedIcon("x", dlg->palette().color(QPalette::WindowText), 14).pixmap(QSize(14, 14))));
       c.close->setIconSize(QSize(14, 14));
@@ -126,7 +126,7 @@ namespace stencil::gui {
     c.close->setAutoDefault(false);
     c.close->setDefault(false);
     QObject::connect(c.close, &QPushButton::clicked, dlg, &QDialog::reject);
-    if (support::isAqua()) {   // the aqua skin's red dot leads the title strip, bare (qss/aqua/windows.qss)
+    if (support::skinTraits().hasCloseLight) {   // the aqua skin's red dot leads the title strip, bare (qss/aqua/windows.qss)
       c.close->setText(QString());
       c.close->setIcon(QIcon());
       header->insertWidget(0, c.close);
@@ -210,8 +210,8 @@ namespace stencil::gui {
     const QColor txt = dlg->palette().color(QPalette::WindowText);
     if (chrome.glyph) chrome.glyph->setPixmap(themedIcon(chrome.iconName, txt, 18).pixmap(18, 18));
     if (!chrome.close) return;
-    if (support::isAqua()) return;   // the red dot stays bare
-    if (support::isWebcore()) chrome.close->setIcon(QIcon(themedIcon("x", txt, 14).pixmap(QSize(14, 14))));
+    if (support::skinTraits().hasCloseLight) return;   // the red dot stays bare
+    if (support::skinTraits().hasGlyphClose) chrome.close->setIcon(QIcon(themedIcon("x", txt, 14).pixmap(QSize(14, 14))));
     else chrome.close->setIcon(labelIcon("x", txt, 14));
   }
 

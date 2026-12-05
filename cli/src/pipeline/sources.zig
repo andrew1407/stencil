@@ -7,7 +7,7 @@ const image = @import("../media/image.zig");
 const video = @import("../media/video.zig");
 const net = @import("../net.zig");
 const args = @import("../args.zig");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 const page_mod = @import("../media/page.zig");
 
 const MAX_FILE = 256 << 20; // 256 MiB read cap for inputs

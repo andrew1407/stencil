@@ -4,6 +4,7 @@
 #include "inks.hpp"
 #include "../aqua/still.hpp"
 #include "../retrowave/tokens.hpp"
+#include "../skin/SkinTraits.hpp"
 #include "../skin/skinSheet.hpp"
 
 #include <QHash>
@@ -40,7 +41,7 @@ namespace stencil::support {
         {"%VC_CARD_IMG%", viceCardImagePath(false)}, {"%VC_WINDOW_IMG%", viceCardImagePath(true)},
         {"%VC_ROW_BAR%", viceBarImagePath(t.green)}, {"%VC_ROW_DANGER%", viceBarImagePath(t.danger)},
         {"%VC_ROW_CHOSEN%", viceBarImagePath(t.green, t.pink)},
-        {"%MENU_PAD_R%", QString::number(stencil::gui::VICE_MENU_ITEM_RIGHT_PAD_PX)}};
+        {"%MENU_PAD_R%", QString::number(VICE_TRAITS.menuRightPadPx)}};
     return stencil::gui::fillStylesheetTokens(overlayTemplate(), values);
   }
 

@@ -52,7 +52,7 @@ namespace stencil::net::pair {
       if (had && guest && removed) removed(id, kind);
       return empty(204);
     }
-    // A guest gives a project its first picture (a create may already claim `hasImage`); replacing a
+    // A guest gives a project its first picture (its create claims `hasImage`); replacing a
     // stored one is the host's alone (§6a).
     PairFile stored;
     if (guest && kind == QLatin1String("original") && store.getFile(id, kind, stored).isEmpty())

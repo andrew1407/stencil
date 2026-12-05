@@ -6,20 +6,18 @@ import { notify } from '../../utils.js';
 import { runScriptHere } from '../../console/scriptRunner.js';
 import { wireScriptEditor } from '../script/editor.js';
 
-const $ = (id) => document.getElementById(id);
-
 const EDITOR_IDS = Object.freeze({
   run: 'ctx-script-run', copy: 'ctx-script-copy', download: 'ctx-script-download',
   clear: 'ctx-script-clear', uploadBtn: 'ctx-script-upload-btn', upload: 'ctx-script-upload',
 });
 
 export const wireCtxScriptEditor = (app, host, openScriptWindow) => {
-  const item = $('ctx-script');
-  const flyout = $('ctx-script-sub');
-  const editor = $('ctx-script-editor');
-  const pre = $('ctx-script-highlight');
-  const strip = $('ctx-script-diag');
-  const runBtn = $('ctx-script-run');
+  const item = host.menu.querySelector('#ctx-script');
+  const flyout = host.menu.querySelector('#ctx-script-sub');
+  const editor = host.menu.querySelector('#ctx-script-editor');
+  const pre = host.menu.querySelector('#ctx-script-highlight');
+  const strip = host.menu.querySelector('#ctx-script-diag');
+  const runBtn = host.menu.querySelector('#ctx-script-run');
   if (!item || !flyout || !editor || !pre || !strip || !runBtn) return;
 
   let running = false;

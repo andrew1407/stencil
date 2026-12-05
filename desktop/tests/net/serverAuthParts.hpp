@@ -33,14 +33,10 @@ using stencil::net::ServerClient;
 
 #include "../support/check.hpp"
 #include "../support/connectNow.hpp"
+#include "../support/pump.hpp"
 
 namespace serverauth {
 
-inline void pumpFor(int ms) {
-  QElapsedTimer t;
-  t.start();
-  while (t.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-}
 inline void pumpUntil(const std::function<bool()>& pred, int timeoutMs = 3000) {
   QElapsedTimer t;
   t.start();

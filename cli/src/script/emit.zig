@@ -4,7 +4,7 @@
 //! targets are emitted AS WRITTEN; the generated file resolves them where it runs.
 const std = @import("std");
 
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 const scriptCore = @import("core.zig");
 
 const common = @import("emit/common.zig");

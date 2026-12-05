@@ -1,5 +1,4 @@
-#include "ConsoleHost.hpp"
-#include "MainWindow.hpp"
+#include "ConsoleHostParts.hpp"
 #include "SharedState.hpp"
 #include "popupGuards.hpp"
 #include "ConsoleWindow.hpp"
@@ -13,7 +12,7 @@
 #include "hoverResync.hpp"
 #include "../../support/console/consolePace.hpp"
 #include "../../support/skinPrefs.hpp"
-#include "../../support/vice/inks.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 
 #include <QApplication>
 #include <QDialog>
@@ -33,46 +32,45 @@ namespace stencil::gui {
     };
     h.completions = [](const QString& prefix) { return support::consoleCompletions(prefix, false); };
     h.speed = [this] { return speed(); };
-    // vice windows.css: the boot screen's one pale violet for every line, the caret and the prompt; its blue ground.
     h.accent = [this] {   // retrowave's echo and section lines in its paler neon (windows.css --rw-d)
-      if (support::isVice()) return QColor(support::VC_C64_INK);
-      const Palette p = themePalette(w.parts.theme.paintingDark(), w.settings.accentColor);
+      if (const QColor own = support::skinLook().consoleLook().accent; own.isValid()) return own;
+      const Palette p = themePalette(hooks.paintingDark(), hooks.settings->accentColor);
       if (p.neon.isValid()) return p.textKey;
-      const QColor a = accentPrimary(w.settings.accentColor);
+      const QColor a = accentPrimary(hooks.settings->accentColor);
       return a.isValid() ? a : QColor(DEFAULT_ACCENT_HEX);
     };
-    h.danger = [this] { return themePalette(w.parts.theme.paintingDark(), w.settings.accentColor).danger; };
+    h.danger = [this] { return themePalette(hooks.paintingDark(), hooks.settings->accentColor).danger; };
     h.gold = [] { return cliGold(); };
-    // The field's ink is the theme's text, the shell's light grey on its black field under webcore.
+    // The field's ink is the theme's text, unless the skin's screen has its own.
     h.ink = [this] {
-      if (support::isVice()) return QColor(support::VC_C64_INK);
-      return support::isWebcore() ? QColor(0xc0, 0xc0, 0xc0) : themePalette(w.parts.theme.paintingDark(), w.settings.accentColor).textMain;
+      if (const QColor own = support::skinLook().consoleLook().ink; own.isValid()) return own;
+      return themePalette(hooks.paintingDark(), hooks.settings->accentColor).textMain;
     };
     // Retrowave's screen is all phosphor (windows.css .console-out): a muted line burns in ink too.
     h.muted = [this] {
-      if (support::isVice()) return QColor(support::VC_C64_INK);
-      const Palette p = themePalette(w.parts.theme.paintingDark(), w.settings.accentColor);
-      return support::isWebcore() ? QColor(0x80, 0x80, 0x80) : p.neon.isValid() ? p.textMain : p.textMuted;
+      if (const QColor own = support::skinLook().consoleLook().muted; own.isValid()) return own;
+      const Palette p = themePalette(hooks.paintingDark(), hooks.settings->accentColor);
+      return p.neon.isValid() ? p.textMain : p.textMuted;
     };
     h.screen = [this] {
-      if (support::isVice()) return QColor(support::VC_C64_SCREEN);
-      return support::isWebcore() ? QColor(Qt::black) : themePalette(w.parts.theme.paintingDark(), w.settings.accentColor).bgPage;
+      if (const QColor own = support::skinLook().consoleLook().screen; own.isValid()) return own;
+      return themePalette(hooks.paintingDark(), hooks.settings->accentColor).bgPage;
     };
-    window = new ConsoleWindow(&w, std::move(h));
-    QObject::connect(window.data(), &ConsoleWindow::closing, &w, [this] {
+    window = new ConsoleWindow(hooks.window, std::move(h));
+    QObject::connect(window.data(), &ConsoleWindow::closing, hooks.window, [this] {
       if (!window->isWindow()) return;   // the popover flies itself home (execMaybePopover)
-      support::dismissWindow(*window, w.buttonForAction(w.acts.console));
-      support::resyncHover(&w);
+      support::dismissWindow(*window, hooks.buttonForAction(hooks.acts->console));
+      support::resyncHover(hooks.window);
     });
   }
 
   void ConsoleHost::openConsole() {
     if (cliModeOn()) {   // the stage is the console while it is up
-      w.pop.anchor.clear();
+      hooks.popover->clearAnchor();
       return;
     }
     if (!window) buildWindow();
-    if (w.pop.anchor) return openConsolePopover();
+    if (hooks.popover->anchorArmed()) return openConsolePopover();
     if (window->isVisible()) {   // the icon toggles, as the browser's consoleToggle does
       closeConsole();
       return;
@@ -80,11 +78,11 @@ namespace stencil::gui {
     // Its first open lands over the window's centre; later ones where it was left.
     if (!window->property("placed").toBool()) {
       window->setProperty("placed", true);
-      window->move(w.geometry().center() - window->rect().center());
+      window->move(hooks.window->geometry().center() - window->rect().center());
     }
     support::veilForReveal(*window);
     window->show();
-    support::revealWindow(*window, w.buttonForAction(w.acts.console));
+    support::revealWindow(*window, hooks.buttonForAction(hooks.acts->console));
     window->focusPrompt();
     // A non-modal window is outside the hover resync filter: re-arm its cursor shapes once mapped.
     QTimer::singleShot(0, window.data(), [win = window] { if (win) support::resyncHover(win); });
@@ -100,14 +98,14 @@ namespace stencil::gui {
     auto* grip = window->findChild<QSizeGrip*>();
     if (grip) grip->hide();   // it would resize the editor window the popover sits in
     QTimer::singleShot(0, window.data(), [win = window] { if (win) win->focusPrompt(); });
-    w.execMaybePopover(*window, w.acts.console);
+    hooks.popover->exec(*window, hooks.acts->console);
     if (!window) return;
-    window->setParent(&w, flags);
+    window->setParent(hooks.window, flags);
     window->setMinimumSize(minSize);
     window->setMaximumSize(maxSize);
     window->setGeometry(full);
     if (grip) grip->show();
-    if (window->builtForWebcore() != support::isWebcore()) rebuildWindowForSkin();
+    if (window->builtForWebcore() != support::skinLook().consoleLook().framed) rebuildWindowForSkin();
   }
 
   void ConsoleHost::closeConsole() {
@@ -120,28 +118,25 @@ namespace stencil::gui {
   void ConsoleHost::clearWay() {
     if (QWidget* menu = QApplication::activePopupWidget()) menu->close();
     QWidget* modal = QApplication::activeModalWidget();
-    if (w.pop.active) w.dismissPopover();
+    if (hooks.popover->isOpen()) hooks.popover->dismiss();
     else if (auto* dlg = qobject_cast<QDialog*>(modal)) dlg->reject();
     else if (modal) modal->close();
-    if (w.fs.active) w.parts.view.toggleFullscreen();
+    if (hooks.fullscreen()) hooks.leaveFullscreen();
   }
 
   void ConsoleHost::closeEverything() {
     clearWay();
-    for (const QPointer<QDialog>& d : w.pop.windows)
-      if (d && d->isVisible()) d->reject();
-    if (w.acts.chat && w.acts.chat->isChecked()) w.acts.chat->setChecked(false);
+    hooks.popover->rejectWindows();
+    if (hooks.acts->chat && hooks.acts->chat->isChecked()) hooks.acts->chat->setChecked(false);
     closeOpenPopupMenus();
     closeConsole();
-    if (auto* show = w.findChild<LogoStage*>(QStringLiteral("logoStage"))) show->dismiss();
+    if (auto* show = hooks.window->findChild<LogoStage*>(QStringLiteral("logoStage"))) show->dismiss();
   }
 
   bool ConsoleHost::windowBare() const {
     if (QApplication::activeModalWidget() || QApplication::activePopupWidget()) return false;
-    if (w.pop.active || w.fs.active || consoleOpen()) return false;
-    for (const QPointer<QDialog>& d : w.pop.windows)
-      if (d && d->isVisible()) return false;
-    return true;
+    if (hooks.popover->isOpen() || hooks.fullscreen() || consoleOpen()) return false;
+    return !hooks.popover->anyWindowUp();
   }
 
   double ConsoleHost::speed() const { return support::consoleSpeed(); }
@@ -162,8 +157,8 @@ namespace stencil::gui {
       return {};
     }
     support::setConsoleSpeed(want);
-    w.settings.consoleSpeed = want;
-    SharedState::instance().saveSettings(w.settings, &w);
+    hooks.settings->consoleSpeed = want;
+    SharedState::instance().saveSettings(*hooks.settings, hooks.window);
     return {line(want, false)};
   }
 

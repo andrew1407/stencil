@@ -1,8 +1,7 @@
 // `/fit [fit [anchor]]`: how the image sits on its page, set through the toolbar's two combos
 // (EditorView::applyPageFit) as a pick there would. Browser twin: the console's fit handler
 // over js/core/parse/pageFit.js.
-#include "ConsoleHost.hpp"
-#include "MainWindow.hpp"
+#include "ConsoleHostParts.hpp"
 #include "consoleCommands.hpp"
 #include "consoleGrammar.hpp"
 #include "pageFitCore.hpp"
@@ -30,8 +29,8 @@ namespace stencil::gui {
   }  // namespace
 
   QStringList ConsoleHost::fit(const QStringList& words, QString* err) {
-    const QString fit = model::canonicalPageFit(w.settings.pageFit);
-    const QString anchor = model::canonicalPageAnchor(w.settings.pageAnchor);
+    const QString fit = model::canonicalPageFit(hooks.settings->pageFit);
+    const QString anchor = model::canonicalPageAnchor(hooks.settings->pageAnchor);
     if (words.isEmpty())
       return {QStringLiteral("page fit: ") + withAnchor(fit, anchor),
               marked(QStringLiteral("fits: "), model::pageFitKeys(), fit),
@@ -46,8 +45,8 @@ namespace stencil::gui {
       *err = QStringLiteral("no anchor '%1' — '/fit' lists them").arg(words[1]);
       return {};
     }
-    w.parts.view.applyPageFit(wantFit, wantAnchor);
-    return {QStringLiteral("page fit set to ") + withAnchor(w.settings.pageFit, w.settings.pageAnchor)};
+    hooks.applyPageFit(wantFit, wantAnchor);
+    return {QStringLiteral("page fit set to ") + withAnchor(hooks.settings->pageFit, hooks.settings->pageAnchor)};
   }
 
   void registerFitCommand(QHash<QString, ConsoleHandler>& t) {

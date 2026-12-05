@@ -1,0 +1,154 @@
+{
+  "$doc": "The /ws and TCP events feed: the hellos a client sends, the events it decodes and the notices it must not take for events. Schema: _schema.md.",
+  "token": "tok-session",
+  "hellos": [
+    {
+      "name": "token-only",
+      "frame": {
+        "type": "hello",
+        "token": "tok-session"
+      }
+    },
+    {
+      "name": "with-client-id",
+      "frame": {
+        "type": "hello",
+        "token": "tok-session",
+        "clientId": "c_walker"
+      }
+    },
+    {
+      "name": "empty-project",
+      "frame": {
+        "type": "hello",
+        "token": "tok-session",
+        "projectId": "",
+        "clientId": "c_walker"
+      }
+    }
+  ],
+  "notices": [
+    {
+      "name": "bad-token",
+      "hello": {
+        "type": "hello",
+        "token": "tok-wrong"
+      },
+      "frame": {
+        "type": "error",
+        "code": "unauthorized",
+        "message": "invalid token"
+      }
+    },
+    {
+      "name": "project-hello",
+      "hello": {
+        "type": "hello",
+        "token": "tok-session",
+        "projectId": "p_seed1_a"
+      },
+      "frame": {
+        "type": "error",
+        "code": "badRequest",
+        "message": "project sessions are not served; omit projectId for the events feed"
+      }
+    },
+    {
+      "name": "shutdown",
+      "frame": {
+        "type": "error",
+        "code": "shuttingDown",
+        "message": "server is shutting down; reconnect for the events feed"
+      }
+    }
+  ],
+  "events": [
+    {
+      "name": "created",
+      "from": "create",
+      "frame": {
+        "type": "project-event",
+        "event": "created",
+        "project": {
+          "id": "p_new1_a",
+          "name": "Quay",
+          "createdAt": 5000,
+          "updatedAt": 5000,
+          "hasImage": true,
+          "imageW": 4,
+          "imageH": 3,
+          "source": "https://example.com/quay.png",
+          "resource": "https://example.com/quay",
+          "version": 0
+        }
+      }
+    },
+    {
+      "name": "updated",
+      "from": "update",
+      "frame": {
+        "type": "project-event",
+        "event": "updated",
+        "project": {
+          "id": "p_seed1_a",
+          "name": "Renamed",
+          "createdAt": 1000,
+          "updatedAt": 3000,
+          "hasImage": true,
+          "imageW": 4,
+          "imageH": 3,
+          "source": "https://example.com/harbour.png",
+          "resource": "https://example.com/harbour",
+          "color": "#ff8800",
+          "keywords": [
+            "boat",
+            "sea"
+          ],
+          "description": "Evening light",
+          "hasResult": true,
+          "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+          "version": 4
+        }
+      }
+    },
+    {
+      "name": "updated-by-file",
+      "from": "file-put-original",
+      "frame": {
+        "type": "project-event",
+        "event": "updated",
+        "project": {
+          "id": "p_seed2_b",
+          "name": "Sheet",
+          "createdAt": 1500,
+          "updatedAt": 2000,
+          "hasImage": true,
+          "imageW": 4,
+          "imageH": 3,
+          "blankColor": "#ffffff",
+          "blank": true,
+          "version": 2,
+          "originalHash": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81"
+        }
+      }
+    },
+    {
+      "name": "deleted",
+      "from": "delete",
+      "frame": {
+        "type": "project-event",
+        "event": "deleted",
+        "project": {
+          "id": "p_seed1_a",
+          "name": "",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "hasImage": false,
+          "imageW": 0,
+          "imageH": 0,
+          "version": 0
+        }
+      }
+    }
+  ]
+}

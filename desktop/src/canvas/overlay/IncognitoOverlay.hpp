@@ -32,7 +32,6 @@ namespace stencil::gui {
     // Dashes DRAW ON clockwise from the top-left and retract last-edge-first.
     void setActive(bool on);
 
-    EdgeLengths getEdges() const { return edges; }
     double getProgress() const { return (edges[0] + edges[1] + edges[2] + edges[3]) / 4.0; }
     // Each edge eases from `from` to its target over EDGE_MS, STAGGER_MS behind the one before.
     static EdgeLengths edgeLengths(double ms, bool drawing, const EdgeLengths& from);

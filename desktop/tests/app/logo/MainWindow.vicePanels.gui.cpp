@@ -119,7 +119,7 @@ class MainWindowGuiTest : public QObject {
     auto* panel = win.findChild<stencil::gui::SelectionPanel*>();
     auto* body = win.findChild<QFrame*>("selPanelCard");
     QVERIFY(panel && body && body->isVisible());
-    const QPainterPath card = support::viceCardPath(QRectF(support::rwFrameBox(panel)), /*dropsRight=*/false);
+    const QPainterPath card = support::viceCardPath(QRectF(support::frameBoxOf(panel)), /*dropsRight=*/false);
     const QRect inside = body->contentsRect().marginsRemoved(body->layout()->contentsMargins());
     for (const QPoint corner : {inside.topLeft(), inside.topRight(), inside.bottomLeft(), inside.bottomRight()})
       QVERIFY2(card.contains(QPointF(body->mapTo(panel, corner))), "each corner of the content inside the slant");
@@ -226,5 +226,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.vicePanels.gui.moc"

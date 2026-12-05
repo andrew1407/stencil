@@ -18,14 +18,14 @@ class MainWindowGuiTest : public QObject {
     const QPoint c = logo->rect().center();
     // A toolbar icon that is not the logo, and NOT one the open popover's box covers: a press on a
     // covered icon is a press ON the window (onOpenBox). The SETTINGS cluster's ℹ sits clear of it.
-    QToolButton* other = visibleButtonFor(win.pop.buttons, win.acts.info);
+    QToolButton* other = visibleButtonFor(win.parts.popover.state.buttons, win.acts.info);
     QVERIFY2(other, "no visible Help button to press outside on");
 
     // Losing the KEYBOARD closes a sticky popover too: it lives in this window, so an app-focus loss is
     // what ends it — unless a NESTED dialog the popover itself opened took that focus.
     bool deactClosedSticky = false, deactKeptWithNested = false;
     QTimer::singleShot(120, &win, [&] {
-      QDialog* pop = win.pop.active.data();
+      QDialog* pop = win.parts.popover.state.active.data();
       if (pop) {
         auto nested = std::make_unique<QDialog>(pop);
         nested->resize(120, 80);
@@ -33,22 +33,22 @@ class MainWindowGuiTest : public QObject {
         QTest::qWait(30);
         QEvent deact1(QEvent::WindowDeactivate);
         QApplication::sendEvent(&win, &deact1);   // …handing focus to OUR nested window
-        deactKeptWithNested = win.pop.active && !win.pop.active->isHidden();
+        deactKeptWithNested = win.parts.popover.state.active && !win.parts.popover.state.active->isHidden();
         nested->close();
         nested.reset();
         QTest::qWait(30);
         QEvent deact2(QEvent::WindowDeactivate);
         QApplication::sendEvent(&win, &deact2);   // …now the app really lost focus
-        deactClosedSticky = !win.pop.active || win.pop.active->isHidden();
+        deactClosedSticky = !win.parts.popover.state.active || win.parts.popover.state.active->isHidden();
       }
-      if (win.pop.active && !win.pop.active->isHidden()) win.pop.active->reject();
+      if (win.parts.popover.state.active && !win.parts.popover.state.active->isHidden()) win.parts.popover.state.active->reject();
     });
     QContextMenuEvent ctx2(QContextMenuEvent::Mouse, c, logo->mapToGlobal(c));
     QApplication::sendEvent(logo, &ctx2);
     QVERIFY2(deactKeptWithNested,
              "a nested window's activation must not close the popover under it");
     QVERIFY2(deactClosedSticky, "losing focus must close even a STICKY popover");
-    QVERIFY(!win.pop.active);
+    QVERIFY(!win.parts.popover.state.active);
 
     // One open, one close, both animated, nothing re-shown: the popover is a CHILD widget of the main
     // window, so its grow/shrink are ordinary in-window animations. This case needs motion on.
@@ -95,7 +95,7 @@ class MainWindowGuiTest : public QObject {
     QTimer follow;
     QObject::connect(&follow, &QTimer::timeout, &win, [&] {
       auto* d = qobject_cast<QDialog*>(QApplication::activeModalWidget());
-      if (d && d != win.pop.active.data() && d->objectName() != QLatin1String("accentPopover")) d->reject();
+      if (d && d != win.parts.popover.state.active.data() && d->objectName() != QLatin1String("accentPopover")) d->reject();
     });
     follow.start(40);
     for (QWidget* target : {static_cast<QWidget*>(win.canvas), static_cast<QWidget*>(other)}) {
@@ -111,8 +111,8 @@ class MainWindowGuiTest : public QObject {
         trace.pressedAt = trace.clock.elapsed();
         // THE property: no window of its own. That is what made three animated closes
         // invisible, and what the in-window overlay fixes.
-        if (win.pop.active) wasTopLevel = win.pop.active->isWindow();
-        hadOverlay = win.pop.overlay && win.pop.overlay->isVisible();
+        if (win.parts.popover.state.active) wasTopLevel = win.parts.popover.state.active->isWindow();
+        hadOverlay = win.parts.popover.state.overlay && win.parts.popover.state.overlay->isVisible();
         trace.dismissed = true;
         QMouseEvent pr(QEvent::MouseButtonPress, local, at, Qt::LeftButton, Qt::LeftButton,
                        Qt::NoModifier);
@@ -156,11 +156,11 @@ class MainWindowGuiTest : public QObject {
                qPrintable(QString("%1: no dust played on open").arg(what)));
       QVERIFY2(trace.dustClosing > 0,
                qPrintable(QString("%1: no dust played on close").arg(what)));
-      QVERIFY(!win.pop.active);
+      QVERIFY(!win.parts.popover.state.active);
     }
   }
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.themeAccentFocus.gui.moc"

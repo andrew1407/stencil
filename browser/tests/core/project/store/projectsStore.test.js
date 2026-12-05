@@ -29,6 +29,14 @@ test('defaultName increments past existing Untitled indices', () => {
   assert.strictEqual(s.defaultName(), 'Untitled 4');
 });
 
+test('defaultName caps the index where numbers stay exact, as the core does', () => {
+  const s = new ProjectsStore(makeShim());
+  s.upsert(meta('a', { name: 'Untitled 9007199254740990' }), { image: null, layout: {} });
+  s.upsert(meta('b', { name: 'Untitled 9007199254740991' }), { image: null, layout: {} });
+  s.upsert(meta('c', { name: 'Untitled 9223372036854775807' }), { image: null, layout: {} });
+  assert.strictEqual(s.defaultName(), 'Untitled 9007199254740991');
+});
+
 test('nameExists: case-insensitive, trims, excludes a given id', () => {
   const s = new ProjectsStore(makeShim());
   s.upsert(meta('a', { name: 'Floor Plan' }), { image: null, layout: {} });

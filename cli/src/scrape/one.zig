@@ -3,9 +3,10 @@
 const std = @import("std");
 const net = @import("../net.zig");
 const image = @import("../media/image.zig");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
+const sanitize = @import("../safety/sanitize.zig");
 const windowing = @import("window.zig");
-const sniffer = @import("sniff.zig");
+const sniffer = @import("../imageHeader/sniff.zig");
 const page = @import("html.zig");
 const filter = @import("filter.zig");
 const dimensionPass = filter.dimensionPass;
@@ -63,7 +64,8 @@ pub fn scrapeOne(gpa: std.mem.Allocator, io: std.Io, o: ConsoleOpts) !Loaded {
         if (dim_active) {
             const bytes = net.fetch(gpa, io, m.url, subStrict(m.url, page_host)) catch |e| {
                 if (e == error.Cancelled) return e; // a Ctrl-C ends the scrape, not one candidate
-                report.err("could not fetch {s} ({s})\n", .{ m.url, @errorName(e) });
+                var ub: sanitize.UrlBuf = undefined;
+                report.err("could not fetch {s} ({s})\n", .{ sanitize.shownUrl(&ub, m.url), @errorName(e) });
                 continue;
             };
             cached = bytes;
@@ -73,13 +75,15 @@ pub fn scrapeOne(gpa: std.mem.Allocator, io: std.Io, o: ConsoleOpts) !Loaded {
 
         if (matches == o.index) {
             if (cached == null) cached = net.fetch(gpa, io, m.url, subStrict(m.url, page_host)) catch |e| {
-                if (e != error.Cancelled) report.err("could not fetch {s} ({s})\n", .{ m.url, @errorName(e) });
+                var ub: sanitize.UrlBuf = undefined;
+                if (e != error.Cancelled) report.err("could not fetch {s} ({s})\n", .{ sanitize.shownUrl(&ub, m.url), @errorName(e) });
                 return e;
             };
             const bytes = cached.?;
             if (dims == null) dims = sniff(bytes);
             var img = image.decode(gpa, bytes) catch |e| {
-                report.err("could not decode an image from '{s}' ({s})\n", .{ m.url, @errorName(e) });
+                var ub: sanitize.UrlBuf = undefined;
+                report.err("could not decode an image from '{s}' ({s})\n", .{ sanitize.shownUrl(&ub, m.url), @errorName(e) });
                 return e;
             };
             errdefer img.deinit(gpa);
@@ -90,6 +94,7 @@ pub fn scrapeOne(gpa: std.mem.Allocator, io: std.Io, o: ConsoleOpts) !Loaded {
         }
         matches += 1;
     }
-    report.err("no scrape match at index {d} for {s}\n", .{ o.index, o.url });
+    var lb: [2048]u8 = undefined;
+    report.err("no scrape match at index {d} for {s}\n", .{ o.index, sanitize.shownLine(&lb, o.url) });
     return error.NoMediaMatched;
 }

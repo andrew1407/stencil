@@ -1,7 +1,6 @@
 // themeSwap (js/ui/motion.js): the palette write happens once on every path, the wake is
 // spawned in the OLD palette, and the circle rides CSS custom properties.
 import test from 'node:test';
-import assert from 'node:assert';
 import {
   themeSwap, originOf, THEME_SWAP_MS, THEME_SWAP_CLASS, SWAP_DUST_LIFE_MS, SWAP_EDGE_POINTS,
   DUST_ALPHA_LEVELS,
@@ -9,6 +8,8 @@ import {
 import { FILL_CHUNK } from '../../../js/ui/dust/cloud.js';
 import { ANIMATIONS_CSS } from '../../helpers/css.js';
 import { el, withDoc, rootStub } from '../../helpers/motionRig.js';
+import assert from 'node:assert/strict';
+import { setMotionPrefs, motionMode } from '../../../js/ui/motion/motionPrefs.js';
 
 test('themeSwap spawns the wake once the transition is ready, in the OLD palette', async () => {
   const root = rootStub();
@@ -172,4 +173,34 @@ test('animations.css: the swap wipe is declarative, and the fallback transitions
   const fallback = css.slice(css.indexOf('html.theme-swapping'));
   assert.ok(/background-color 0\.45s/.test(fallback) && /color 0\.45s/.test(fallback)
     && /border-color 0\.45s/.test(fallback), 'every colour consumer eases, not just the body');
+});
+
+// A skin's flood plays the motion it lands on, not the one it leaves (user report: webcore → retrowave/vice
+// played no neon; retrowave → webcore played neon).
+const swapUnder = (now, landing) => {
+  const was = motionMode();
+  setMotionPrefs({ mode: now });
+  const root = rootStub();
+  const neon = new Set();
+  root.classList.toggle = (c, on) => (on ? neon.add(c) : neon.delete(c));
+  let transitions = 0, applied = 0;
+  const doc = {
+    documentElement: root, head: null, createElement: () => ({ style: {} }),
+    startViewTransition: (cb) => { transitions++; cb(); return { ready: new Promise(() => {}), finished: new Promise(() => {}) }; },
+  };
+  const priorWin = globalThis.window;
+  globalThis.window = { innerWidth: 300, innerHeight: 200 };
+  try {
+    withDoc(doc, () => themeSwap(() => { applied++; }, null, landing === undefined ? {} : { mode: landing }));
+  } finally { globalThis.window = priorWin; setMotionPrefs({ mode: was }); }
+  return { transitions, applied };
+};
+
+test('leaving a still skin for a neon one floods: the landing motion decides, not the one left', () => {
+  assert.deepEqual(swapUnder('none', 'neon'), { transitions: 1, applied: 1 });
+  assert.deepEqual(swapUnder('none', undefined), { transitions: 0, applied: 1 }, 'without a landing mode, None stands still');
+});
+
+test('leaving a neon skin for a still one plays nothing', () => {
+  assert.deepEqual(swapUnder('neon', 'none'), { transitions: 0, applied: 1 });
 });

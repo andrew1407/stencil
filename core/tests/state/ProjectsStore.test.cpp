@@ -142,6 +142,12 @@ TEST_CASE("defaultName is one past the highest Untitled index") {
   reg.push_back(mk("d", "Untitled 99999999999", 4));
   s.load(reg);
   CHECK(s.defaultName() == "Untitled 100000000000");
+  // The index is capped where JS numbers stay exact: one past it is ignored, LLONG_MAX never overflows.
+  reg.push_back(mk("e", "Untitled 9007199254740990", 5));
+  reg.push_back(mk("f", "Untitled 9007199254740991", 6));
+  reg.push_back(mk("g", "Untitled 9223372036854775807", 7));
+  s.load(reg);
+  CHECK(s.defaultName() == "Untitled 9007199254740991");
 }
 
 TEST_CASE("nameExists: case-insensitive, trims, excludes a given id") {

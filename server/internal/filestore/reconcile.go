@@ -18,9 +18,15 @@ type Reconciled struct {
 	Temps   int // upload temp and staged files past their age
 }
 
+// Owners reports which of ids have a project row; one call answers a whole batch.
+type Owners func(ctx context.Context, ids []string) (map[string]bool, error)
+
+// reconcileBatch is how many directories one Owners call judges.
+var reconcileBatch = 500
+
 // Reconcile removes what a crash or a failed removal left behind: upload temp files older than tmpMaxAge,
-// and every project directory whose id owns reports has no row. A directory whose check fails is kept.
-func (s *Store) Reconcile(ctx context.Context, owns func(ctx context.Context, id string) (bool, error), tmpMaxAge time.Duration) (Reconciled, error) {
+// and every project directory owns reports has no row. A batch whose check fails is kept whole.
+func (s *Store) Reconcile(ctx context.Context, owns Owners, tmpMaxAge time.Duration) (Reconciled, error) {
 	var got Reconciled
 	entries, err := os.ReadDir(filepath.Join(s.root, "projects"))
 	if errors.Is(err, os.ErrNotExist) {
@@ -30,33 +36,45 @@ func (s *Store) Reconcile(ctx context.Context, owns func(ctx context.Context, id
 		return got, err
 	}
 	cutoff := time.Now().Add(-tmpMaxAge)
-	for _, e := range entries {
+	var batch []string
+	for i, e := range entries {
 		if err := ctx.Err(); err != nil {
 			return got, err
 		}
 		id := e.Name()
-		if !e.IsDir() || !validate.ProjectID(id) {
-			continue // not ours to judge: the store only ever writes id-shaped directories
-		}
-		dir, err := s.projectDir(id)
-		if err != nil {
-			continue
-		}
-		got.Temps += s.dropStaleTemps(dir, cutoff)
-		owned, err := owns(ctx, id)
-		if err != nil {
-			log.Printf("filestore: reconcile %s: %v", id, err)
-			continue
-		}
-		if !owned {
-			if err := s.Remove(id); err != nil {
-				log.Printf("filestore: reconcile %s: %v", id, err)
-				continue
+		if e.IsDir() && validate.ProjectID(id) { // the store only ever writes id-shaped directories
+			if dir, err := s.projectDir(id); err == nil {
+				got.Temps += s.dropStaleTemps(dir, cutoff)
+				batch = append(batch, id)
 			}
-			got.Orphans++
+		}
+		if len(batch) > 0 && (len(batch) == reconcileBatch || i == len(entries)-1) {
+			got.Orphans += s.dropUnowned(ctx, owns, batch)
+			batch = batch[:0]
 		}
 	}
 	return got, nil
+}
+
+// dropUnowned removes every directory of ids no row owns, answering how many went.
+func (s *Store) dropUnowned(ctx context.Context, owns Owners, ids []string) int {
+	owned, err := owns(ctx, ids)
+	if err != nil {
+		log.Printf("filestore: reconcile %d dir(s) from %s: %v", len(ids), ids[0], err)
+		return 0
+	}
+	n := 0
+	for _, id := range ids {
+		if owned[id] {
+			continue
+		}
+		if err := s.Remove(id); err != nil {
+			log.Printf("filestore: reconcile %s: %v", id, err)
+			continue
+		}
+		n++
+	}
+	return n
 }
 
 // dropStaleTemps removes dir's upload temp and staged files last written before cutoff; a live upload's

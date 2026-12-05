@@ -3,7 +3,7 @@
 // browser/tests/wasm/wasm-parity-state.test.js drives both through one script.
 
 import { encodeLines, decodeLines } from '../line/linesCodec.js';
-import { heapAlloc, heapAllocAll } from './coreMarshal.js';
+import { heapAlloc, heapAllocAll, withHeapStrings } from './coreMarshal.js';
 import { buildProjectRules, projectRuleExports } from '../project/meta/projectRules.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 
@@ -88,8 +88,8 @@ const historyClass = (mod) => {
   const c = {
     create: mod.cwrap('stencil_history_create', NUM, []),
     destroy: mod.cwrap('stencil_history_destroy', null, [NUM]),
-    reset: mod.cwrap('stencil_history_resetMemento', null, [NUM, NUM, NUM, NUM, NUM, NUM, NUM, NUM, STR, STR, STR]),
-    push: mod.cwrap('stencil_history_pushMemento', null, [NUM, NUM, NUM, NUM, NUM, NUM, STR, STR, STR]),
+    reset: mod.cwrap('stencil_history_resetMemento', null, [NUM, NUM, NUM, NUM, NUM, NUM, NUM, NUM, NUM, NUM, NUM]),
+    push: mod.cwrap('stencil_history_pushMemento', null, [NUM, NUM, NUM, NUM, NUM, NUM, NUM, NUM, NUM]),
     canUndo: mod.cwrap('stencil_history_canUndo', NUM, [NUM]),
     canRedo: mod.cwrap('stencil_history_canRedo', NUM, [NUM]),
     step: mod.cwrap('stencil_history_step', NUM, [NUM]),
@@ -115,9 +115,8 @@ const historyClass = (mod) => {
         const view = r ? [r.x, r.y, r.width, r.height] : [0, 0, 0, 0];
         new Float64Array(mod.HEAPF64.buffer, viewPtr, 6).set([...view, snapshot.rotationQuarters ?? 0, snapshot.mirrored ? 1 : 0]);
       }
-      return use(numsPtr, nums.length, textPtr, text.length, viewPtr,
-        isMemento ? (snapshot.filter ?? '') : '', isMemento ? (snapshot.filterColor ?? '') : '',
-        isMemento ? (snapshot.pageFit ?? '') : '');
+      const strs = isMemento ? [snapshot.filter, snapshot.filterColor, snapshot.pageFit] : ['', '', ''];
+      return withHeapStrings(mod, strs, (...ptrs) => use(numsPtr, nums.length, textPtr, text.length, viewPtr, ...ptrs));
     } finally {
       mod._free(numsPtr);
       mod._free(textPtr);
@@ -199,8 +198,8 @@ export const stateExports = [
   'stencil_holdDraw_holdDelay', 'stencil_holdDraw_setHoldDelay', 'stencil_holdDraw_cancel',
   'stencil_holdDraw_pointerDown', 'stencil_holdDraw_pointerMove', 'stencil_holdDraw_tick',
   'stencil_holdDraw_pointerUp',
-  'stencil_history_create', 'stencil_history_destroy', 'stencil_history_reset',
-  'stencil_history_push', 'stencil_history_canUndo', 'stencil_history_canRedo',
+  'stencil_history_create', 'stencil_history_destroy',
+  'stencil_history_canUndo', 'stencil_history_canRedo',
   'stencil_history_step', 'stencil_history_size', 'stencil_history_undo',
   'stencil_history_redo', 'stencil_history_readResult', 'stencil_history_resetMemento',
   'stencil_history_pushMemento', 'stencil_history_readView', 'stencil_history_readFilter',

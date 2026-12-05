@@ -9,12 +9,13 @@ import urllib.parse
 from typing import Any
 
 from .._ffi.types import NoneType
+from .._net import NETWORK
 from .diff import _FIELD_WRITE_RETRIES, _poll_loop, diff_projects
 from .http import ServerError
 
 
-# The CLI's max_pages: a server that keeps handing out cursors is cut off, not followed forever.
-_MAX_LIST_PAGES = 1000
+# A server that keeps handing out cursors is cut off, not followed forever (NETWORK.listPagesMax).
+_MAX_LIST_PAGES = NETWORK["listPagesMax"]
 
 
 class _ProjectApi:

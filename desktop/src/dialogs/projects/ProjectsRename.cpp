@@ -27,7 +27,6 @@ namespace stencil::gui {
     if (press.clickTimer) press.clickTimer->stop();   // a rename is not an open
     const QString id = it->data(Qt::UserRole).toString();
     const QString current = it->data(Qt::UserRole + 3).toString();
-
     // The same uniqueness/length rules the browser's inline editor applies.
     auto store = loadedNameStore(projects);
 
@@ -84,6 +83,7 @@ namespace stencil::gui {
     // …centred on the name line, but never across the row's own edges.
     const int top = std::clamp(nr.center().y() - h / 2, vr.top() + 3, vr.bottom() - h - 3);
     renameBox->setGeometry(left, top, width, h);
+    renameBox->setProperty(RENAME_ROW_KEY, QStringList{"|" + id, QString::number(top - vr.top())});   // a rebuild keeps it on its row
     // The ✓/✗ FORM from dust once the editor is up (browser markIn parity): hidden
     // before show, then revealed — their slots open under the gathering motes.
     okBtn->hide();

@@ -156,8 +156,7 @@ stencil_headless_test(stencil_chipclocks_headless
 # light's colour per skin, its halo, and a play's overlay gone once it ends.
 stencil_headless_test(stencil_chipneon_headless
   SOURCES tests/dialogs/meta/keywords/chipNeon.headless.cpp
-    src/dialogs/meta/keywords/chipNeon.cpp src/dialogs/meta/keywords/chipNeonGlow.cpp src/support/retrowave/tokens.cpp src/support/retrowave/glow.cpp
-  LIBS Qt6::Widgets)
+  LIBS stencil_gui_objs Qt6::Widgets)
 
 # The keywords FIELD (dialogs/KeywordChips), with its browser twin's parse and addTo cases.
 stencil_headless_test(stencil_keywordchips_headless

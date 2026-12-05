@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"stencil/server/internal/eventbus"
+	"stencil/server/internal/transport"
 )
 
 // LiveOptions sizes the live connections and the sockets under them.
@@ -19,21 +20,21 @@ type LiveOptions struct {
 	BusDropWarn   time.Duration // BUS_DROP_WARN_INTERVAL_SECONDS: the shortest gap between two drop warnings
 	WSPing        time.Duration // WS_PING_SECONDS: keepalive ping cadence
 	WSPongTimeout time.Duration // WS_PONG_TIMEOUT_SECONDS: an unanswered ping reaps the peer after this
-	TCPIdle       time.Duration // TCP_IDLE_TIMEOUT_SECONDS: a TCP peer silent this long is reaped
+	TCPIdle       time.Duration // TCP_IDLE_TIMEOUT_SECONDS: a TCP read window; an authenticated feed outlives it
 	TCPWrite      time.Duration // TCP_WRITE_TIMEOUT_SECONDS: one frame's write deadline
 }
 
 const (
-	defaultMaxConnsPerIP = 64 // every shipped client holds one feed, so this is many clients behind one NAT
-	defaultMaxConns      = 10000
-	defaultHelloTimeout  = 10 * time.Second
-	defaultNoticeTimeout = time.Second
+	defaultMaxConnsPerIP = transport.DefaultMaxConnsPerIP
+	defaultMaxConns      = transport.DefaultMaxConns
+	defaultHelloTimeout  = transport.DefaultHelloTimeout
+	defaultNoticeTimeout = transport.DefaultNoticeTimeout
 	defaultBusSubBuffer  = eventbus.DefaultSubBuffer
 	defaultBusDropWarn   = 30 * time.Second
-	defaultWSPing        = 30 * time.Second
-	defaultWSPongTimeout = 10 * time.Second
-	defaultTCPIdle       = 5 * time.Minute
-	defaultTCPWrite      = 30 * time.Second // a peer that takes a whole frame no faster is wedged
+	defaultWSPing        = transport.DefaultWSPing
+	defaultWSPongTimeout = transport.DefaultWSPongTimeout
+	defaultTCPIdle       = transport.DefaultTCPIdle
+	defaultTCPWrite      = transport.DefaultTCPWrite
 )
 
 func loadLive(get getter, cfg *Config) error {

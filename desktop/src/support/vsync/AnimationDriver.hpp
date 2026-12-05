@@ -22,6 +22,7 @@ namespace stencil::support {
     }
 
     void start() override {
+      startedAt = FramePulse::now();
       QAnimationDriver::start();
       if (joined) return;
       joined = true;
@@ -31,7 +32,10 @@ namespace stencil::support {
       });
     }
 
+    qint64 elapsed() const override { return FramePulse::now() - startedAt; }
+
    private:
+    qint64 startedAt = 0;   // FramePulse::now() at this run's start
     bool joined = false;   // a step is on the pulse; a stop and start between beats reuses it
   };
 

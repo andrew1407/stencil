@@ -12,8 +12,8 @@ import (
 // Keepalive cadence for accepted connections: a peer that stops answering pings within wsPongTimeout is
 // torn down, so a dead peer is detected within interval+timeout (~40s). Vars so tests can shorten them.
 var (
-	wsPingInterval = 30 * time.Second
-	wsPongTimeout  = 10 * time.Second
+	wsPingInterval = newDurVar(DefaultWSPing)
+	wsPongTimeout  = newDurVar(DefaultWSPongTimeout)
 )
 
 // wsConn adapts a coder/websocket connection to Conn.
@@ -40,7 +40,7 @@ func AcceptWS(rw http.ResponseWriter, req *http.Request) (Conn, error) {
 // keepalive pings the peer on a timer; the pong is read by whatever Read the hub has pending. A missed
 // pong hard-closes the conn, which unblocks that Read so the half-open peer is reaped.
 func (x *wsConn) keepalive() {
-	interval, timeout := wsPingInterval, wsPongTimeout // read once: test seams
+	interval, timeout := wsPingInterval.get(), wsPongTimeout.get() // read once: test seams
 	t := time.NewTicker(interval)
 	defer t.Stop()
 	for {

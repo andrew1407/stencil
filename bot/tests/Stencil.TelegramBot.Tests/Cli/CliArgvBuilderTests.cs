@@ -4,7 +4,7 @@ using Stencil.TelegramBot.Infrastructure.Cli;
 
 namespace Stencil.TelegramBot.Tests.Cli;
 
-/// <summary>Parameter → argv mapping and validation for <see cref="CliArgvBuilder"/>, a port of <c>mcp/tests/args_test.rs</c> including the collaboration-server flags per <c>cli/CONTRACT.md</c> §1.</summary>
+/// <summary>Parameter → argv mapping and validation for <see cref="CliArgvBuilder"/>, a port of <c>mcp/tests/suite/args_test.rs</c> including the collaboration-server flags per <c>cli/CONTRACT.md</c> §1.</summary>
 public sealed class CliArgvBuilderTests
 {
     [Fact]

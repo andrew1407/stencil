@@ -21,6 +21,15 @@ test('C++, Go, Rust, Zig, C#: function bodies, not blocks, classes or initialize
   assert.deepEqual(summary('a.cs', `class K {\n  public int Sum(int a) {\n${body(2)}\n  }\n}\n`), [['Sum', 4]]);
 });
 
+test('Python: outermost defs and methods by indentation; nested defs, continuations and strings stay inside', () => {
+  const py = (n, pad = '    ') => Array.from({ length: n }, (_, i) => `${pad}x${i}()`).join('\n');
+  const src = `import os\n\n@wrap\ndef a(p,\n  q):\n    def inner():\n        pass\n${py(2)}\n    # trailing\n\n`
+    + `class K:\n    async def m(self):\n        s = """\nlow\n"""\n        t = [1,\n2]\n        u = 1 + \\\n3\n\n    def n(self): return 1\n`
+    + `x = "def fake():"\nif x:\n    def b():\n${py(3, '        ')}\n`;
+  assert.deepEqual(summary('a.py', src), [['a', 6], ['m', 8], ['n', 1], ['b', 4]]);
+  assert.deepEqual(overCap('p.py', `def f():\n${py(85)}\n`).map((o) => [o.key, o.lines]), [['p.py#f', 86]]);
+});
+
 test('braces in comments and strings never open a body', () => {
   assert.deepEqual(summary('a.js', `function f() {\n  const s = '}{';\n  // }\n  return s;\n}\n`), [['f', 5]]);
 });

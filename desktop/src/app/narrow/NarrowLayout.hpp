@@ -54,7 +54,6 @@ namespace stencil::gui {
     ~NarrowLayout() override;
 
     support::WidthStep step() const { return current; }
-    bool panelStacked() const { return stacked; }
     bool panelFolded() const { return folded; }
     bool chatModal() const;
     // setPanelShown's branch while the panel is stacked: false = not stacked, the side slide runs.

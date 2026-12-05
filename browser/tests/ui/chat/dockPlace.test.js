@@ -5,6 +5,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom } from '../../helpers/dom.js';
+import { readFileSync } from 'node:fs';
+import { dockZoneFor, DOCK_ZONE_BAND } from '../../../js/ui/chat/geometry.js';
 
 const doc = installDom();
 const { floatRectAt, DOCK_SIDES, FLOAT_DEFAULT } = await import('../../../js/ui/chat/geometry.js');
@@ -199,3 +201,18 @@ test('a float moved by a dropped icon re-forms out of the release point, never i
   dock.setDock('float');
   assert.deepEqual(at.at(-1), { x: 900, y: 500 });
 });
+
+// The dock-zone corpus (common/fixtures/chat/dockZones.json): a dragged window arms every band it overlaps, and of
+// two the one nearer the cursor. Desktop twin: desktop/tests/app/drag/dockZoneRule.headless.cpp.
+const corpus = JSON.parse(readFileSync(new URL('../../../../common/fixtures/chat/dockZones.json', import.meta.url), 'utf8'));
+
+test('the corpus band is the browser\'s hit band', () => {
+  assert.equal(corpus.band, DOCK_ZONE_BAND);
+  assert.ok(corpus.cases.length >= 10);
+});
+
+for (const c of corpus.cases) {
+  test(`dock zone: ${c.name}`, () => {
+    assert.equal(dockZoneFor(c.window, c.cursor.x, c.cursor.y, corpus.area.w, corpus.area.h, corpus.band), c.zone);
+  });
+}

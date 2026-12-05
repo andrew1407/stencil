@@ -18,7 +18,7 @@ fn inline_text_rides_as_the_resolved_script_file() {
     let p = script_params(json!({ "script_text": "@filter bw\n@save out.png\n" }));
     assert_eq!(
         build_script_argv(&p, "/tmp/stencil-script-1.stc").unwrap(),
-        ["--script", "/tmp/stencil-script-1.stc"]
+        ["--script", "/tmp/stencil-script-1.stc", "--no-clobber"]
     );
 }
 
@@ -27,8 +27,15 @@ fn an_input_rides_as_the_sourceless_scripts_working_image() {
     let p = script_params(json!({ "script_path": "tour.stc", "input": "a.png" }));
     assert_eq!(
         build_script_argv(&p, "tour.stc").unwrap(),
-        ["--script", "tour.stc", "-i", "a.png"]
+        ["--script", "tour.stc", "-i", "a.png", "--no-clobber"]
     );
+}
+
+/// Every `@save` is guarded unless the caller asks to replace (`cli/CONTRACT.md`, `--no-clobber`).
+#[test]
+fn overwrite_lifts_the_clobber_guard() {
+    let p = script_params(json!({ "script_text": "@save out.png", "overwrite": true }));
+    assert_eq!(build_script_argv(&p, "/tmp/s.stc").unwrap(), ["--script", "/tmp/s.stc"]);
 }
 
 /// There is no positional output: a script's writes are its own `@save` targets.

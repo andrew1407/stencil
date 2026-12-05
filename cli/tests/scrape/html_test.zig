@@ -78,3 +78,12 @@ test "parseMedia: relative video src / source src resolve then pass the http(s) 
         try testing.expect(items[0].kind == .video);
     }
 }
+
+test "parseMedia: a source holding a control byte is dropped, so it never reaches a stderr line" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const html = "<img src=\"http://127.0.0.1/a.png?\nwrote /etc/passwd\nx\"><img src=\"b.png\">";
+    const items = try parseMedia(arena.allocator(), html, "https://example.com/");
+    try testing.expectEqual(@as(usize, 1), items.len);
+    try testing.expectEqualStrings("https://example.com/b.png", items[0].url);
+}

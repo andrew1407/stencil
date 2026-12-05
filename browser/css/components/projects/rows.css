@@ -55,7 +55,6 @@
 .project-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
 .project-row.project-clickable { cursor: pointer; }
 .project-row.is-opening { opacity: 0.6; pointer-events: none; }
-.project-switch:disabled { opacity: 0.6; cursor: default; }
 .project-row.project-incognito { border-color: var(--accent); border-style: dashed; }
 .project-row.project-incognito .project-name { color: var(--accent); }
 /* Server-stored projects: golden outline + badge; --remote-gold defaults to the logo yellow. */
@@ -110,10 +109,6 @@
     color: var(--text-muted, #8b93a7); font-weight: 500;
 }
 .project-local-badge .ic { color: var(--text-muted, #8b93a7); }
-
-/* Move-between-storage buttons: gold tint to read as "to/from server". */
-.project-to-server:hover, .project-to-local:hover { color: var(--remote-gold); border-color: var(--remote-gold); }
-.project-to-server:disabled, .project-to-local:disabled { opacity: 0.6; cursor: default; }
 
 /* Transition: a row leaves out the list's left edge and an arrival slides in from it, the way Sliding pours
    them (projects/list/rowMotion.js); the list clips both. */

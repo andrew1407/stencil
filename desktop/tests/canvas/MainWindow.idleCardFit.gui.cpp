@@ -1,6 +1,6 @@
 // MainWindow GUI e2e — the empty canvas's "＋ Blank image" card in a short view (browser blankImage.css @container): whole,
 // then its words alone, then nothing at all — no clipped fragment and no picture rim left on the bare page, in every skin.
-#include "../MainWindow.gui.hpp"
+#include "../MainWindowSkin.gui.hpp"
 #include "skinPrefs.hpp"
 #include "theme.hpp"
 #include "../../src/canvas/overlay/IdleCard.hpp"
@@ -15,11 +15,6 @@ using stencil::gui::IdleCardStage;
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
-  static void dress(MainWindow& win, const char* word) {
-    if (!*word) return;
-    QTest::keyClicks(QApplication::focusWidget() ? QApplication::focusWidget() : &win, QString::fromLatin1(word));
-    QTest::qWait(400);
-  }
   // The card painted on a bare host of `size`; its rect back in `card`.
   static QImage paintAt(const QSize& size, QRectF& card) {
     QWidget host;
@@ -78,5 +73,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.idleCardFit.gui.moc"

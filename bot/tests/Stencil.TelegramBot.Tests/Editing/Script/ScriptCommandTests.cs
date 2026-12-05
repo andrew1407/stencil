@@ -66,6 +66,17 @@ public sealed class ScriptCommandTests : IDisposable
         Assert.Null(_cli.LastScriptCall);
     }
 
+    /// <summary>A <c>;</c> ends a statement, so a source block after one still counts.</summary>
+    [Fact]
+    public async Task Should_Run_A_Source_Block_That_Follows_A_Semicolon()
+    {
+        _cli.CannedScriptPlan = new ScriptPlan([], []);
+
+        await dispatch("/script @use %; @source https://example.com/a.png: @save");
+
+        Assert.NotNull(_cli.LastScriptCall);
+    }
+
     /// <summary>A script that opens its own image needs no working one.</summary>
     [Fact]
     public async Task Should_Run_A_Sourced_Script_Without_A_Working_Image()

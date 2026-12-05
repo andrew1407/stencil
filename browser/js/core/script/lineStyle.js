@@ -2,7 +2,7 @@
 // the `@use stencil` call the lowerer expands.
 import { whereOf } from './args.js';
 import { makeDiag } from './diagnostics.js';
-import { isUnitWord } from './types.js';
+import { asciiLower, isUnitWord } from './types.js';
 import {
   cursorOf, isColorToken, isMalformedNumber, isPunct, malformedNumberMessage, numberValue,
   readLengthRaw,
@@ -16,7 +16,7 @@ const applyGroup = (group, state, seen, diags) => {
   const c = cursorOf(group);
   while (c.i < c.args.length) {
     const t = c.args[c.i];
-    const low = t.text.toLowerCase();
+    const low = asciiLower(t.text);
 
     if (t.kind === 'number') {
       const raw = readLengthRaw(c);
@@ -81,7 +81,7 @@ export const argsUse = (st, state, diags) => {
     return false;
   }
 
-  const first = st.args[0].text.toLowerCase();
+  const first = asciiLower(st.args[0].text);
   if (first === 'stencil') return true;
   if (isUnitWord(first) && st.args.length === 1) {
     state.unit = first;

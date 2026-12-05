@@ -12,7 +12,7 @@ import os
 from .._ffi.types import NoneType
 from ..llm import MAX_HISTORY, chat_display_text
 from ..scriptpaths import is_url
-from ._snapshot import _BASE64_PREFIX, _EXT_MIME, _clean_keywords
+from ._snapshot import _BASE64_PREFIX, _clean_keywords, _project_mime
 
 def _valid_chat_doc(doc) -> (dict | NoneType):
   """A §12.1-clean copy of ``doc``, or None: version 1 with a ``messages`` list, each turn gated by
@@ -43,7 +43,7 @@ class _ProjectApi:
     else:
       image_bytes = orig.encode("png")
       ext = "png"
-    mime = _EXT_MIME.get(ext, "image/png")
+    mime = _project_mime(ext)
     doc: dict = {
       "format": "stencil-project",
       "version": 1,

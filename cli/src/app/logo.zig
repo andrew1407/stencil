@@ -209,6 +209,7 @@ pub fn severityColor() bool {
 
 test {
     _ = @import("lint.zig");
+    _ = @import("layerLint.zig");
     _ = severity;
     _ = deferred;
     _ = palette;

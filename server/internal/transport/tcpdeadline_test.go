@@ -72,27 +72,31 @@ func TestTCPReadHonoursAPerCallDeadline(t *testing.T) {
 // With no per-call deadline a Read still cannot block forever: a wedged peer is reaped once
 // tcpIdleTimeout elapses. The production value is generous, so the test shortens the var.
 func TestTCPReadTimesOutAnIdlePeer(t *testing.T) {
-	prev := tcpIdleTimeout
-	tcpIdleTimeout = 100 * time.Millisecond
-	t.Cleanup(func() { tcpIdleTimeout = prev })
+	prev := tcpIdleTimeout.get()
+	tcpIdleTimeout.set(100 * time.Millisecond)
+	t.Cleanup(func() { tcpIdleTimeout.set(prev) })
 
-	_, server := tcpPair(t)
+	client, server := tcpPair(t)
 	start := time.Now()
 	_, err := server.Read(context.Background())
-	if err == nil {
-		t.Fatal("expected an idle Read to time out")
+	if !errors.Is(err, ErrIdle) {
+		t.Fatalf("got %v, want ErrIdle", err)
 	}
 	if elapsed := time.Since(start); elapsed > 3*time.Second {
 		t.Errorf("idle read took %v, want ~100ms", elapsed)
+	}
+	write1(t, client, `{"type":"ping"}`)
+	if got := string(read1(t, server)); got != `{"type":"ping"}` {
+		t.Fatalf("after ErrIdle the connection read %q", got)
 	}
 }
 
 // A live peer is not reaped: traffic inside the idle window keeps the connection
 // up, because each Read re-arms the deadline.
 func TestTCPIdleTimeoutIsPerReadNotPerConnection(t *testing.T) {
-	prev := tcpIdleTimeout
-	tcpIdleTimeout = 300 * time.Millisecond
-	t.Cleanup(func() { tcpIdleTimeout = prev })
+	prev := tcpIdleTimeout.get()
+	tcpIdleTimeout.set(300 * time.Millisecond)
+	t.Cleanup(func() { tcpIdleTimeout.set(prev) })
 
 	client, server := tcpPair(t)
 	for i := 0; i < 3; i++ {

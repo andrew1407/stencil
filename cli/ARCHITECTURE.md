@@ -26,14 +26,17 @@ owns I/O, codecs (stb_image), video (ffmpeg), HTTP (`std.http`) and JSON.
 
 ## Layers
 
-`core.zig` + `script/core.zig` → `args.zig` (+ `params/`) → `net.zig` (+ `net/`, `pair/`) → ops
-(`pipeline/`, `script/`, `media/`, `inspect/`) → `llm/` → `console/` → `app/` → `main.zig`.
-**Only the presentation layer may write to a terminal.** `app/lint.zig` names it: the files
-`main.zig`, `args.zig`, `console.zig` and `project/cli.zig`, and everything under `app/`,
-`bench/`, `console/`, `line_edit/` and `params/`. Every other file reports through
-`app/report.zig`; the lint fails on one that calls a `logo` print or writes an ANSI escape, on
-an `error: `/`note: ` prefix spelled outside `app/logo/severity.zig`, and on a private alias
-or import nothing reads.
+`core.zig` (+ `core/`), `json/`, `report/` and `imageHeader/` → `args.zig` (+ `params/`) → `net.zig` (+ `net/`,
+`pair/`, `server/`, `safety/`) → ops (`pipeline/`, `script/`, `media/`, `inspect/`, `scrape/`,
+`clipboard/`) → `llm/` → `console/` (+ `project/`, the session's file bridge) →
+`app/` → `main.zig` and `bench/`. `app/layerLint.zig` holds every import to its own layer or one to
+its left, the presentation layer also reaching `app/`, beyond the frozen allowance it lists, which
+only shrinks. **Only the presentation layer may write to a terminal.** `app/lint.zig` names it: the
+files `main.zig`, `args.zig`, `console.zig`, `project/cli.zig` and the sink `report/report.zig`,
+and everything under `app/`, `bench/`, `console/` and `params/`. Every other file
+reports through `report/report.zig`; the lint fails on one that calls a `logo` print or writes an
+ANSI escape, on an `error: `/`note: ` prefix spelled outside `app/logo/severity.zig`, and on a
+private alias or import nothing reads.
 
 ## Where things go
 
@@ -41,15 +44,18 @@ or import nothing reads.
 |---|---|---|
 | `build.zig`, `build.zig.zon` | the build and the pinned stb dependency | the core file list matches `STENCIL_CORE_SOURCES` |
 | `build/pair.zig` | the `-Dpair` build: libdatachannel, its pinned libjuice, usrsctp and plog, and mbedTLS as static libraries | every source is a lazy, hash-pinned `build.zig.zon` dependency; data channels only; on wherever the console runs |
-| `src/main.zig`, `help.txt`, `app/` | the entry point, `--help`, the presentation ring, the report sink and the source lints | the console's strings and skins are named in `app/messages.zig` and `app/skin/`, pinned in `tests/pins/`; a one-shot line is spelled at its call through `app/report.zig` and pinned by `CONTRACT.md` and `common/fixtures/cli/` |
-| `src/args.zig` + `params/` | `Options` + `Mode` and the argv loop; `params/uri.zig` reads a launch URI (`contracts/launch/launch-uri.md`) over the words of `params/uriKeys.zig`, and `params/uriExpand.zig` turns one into the flags it stands for | the flag surface is `CONTRACT.md`; `tests/help_flags_test.zig` scans every parser file; the words are pinned to `common/config/launchQuery.json` and the parser to `common/fixtures/deepLink/launchQuery.json` |
+| `src/main.zig`, `help.txt`, `app/` | the entry point, `--help`, the presentation ring and the source lints | the console's strings and skins are named in `app/messages.zig` and `app/skin/`, pinned in `tests/pins/` |
+| `src/report/` | the report sink every layer below the console prints through | a one-shot line is spelled at its call and pinned by `CONTRACT.md` and `common/fixtures/cli/` |
+| `src/imageHeader/` | `sniff.zig`, the one image-header size sniff (PNG/GIF/BMP/JPEG/WebP) the scraper's filter, `--probe` and the pairing host's chat pictures read | pure bytes in, no I/O; walks `common/fixtures/imageHeader/` |
+| `src/json/` | the one guarded reader for JSON another program wrote, the integral-number writer, and `constants.zig`, the shared caps of `common/config/constants.json` read at compile time | a number is clamped to its type before any cast; nothing else keeps a member getter of its own |
+| `src/args.zig` + `params/` | `Options` + `Mode` and the argv loop; `params/uri.zig` reads a launch URI (`contracts/launch/launch-uri.md`) over the words of `params/uriKeys.zig`, its values read in `params/uri/` as `query.js` reads them (JS `Number()`, the WHATWG UTF-8 decode), and `params/uriExpand.zig` turns one into the flags it stands for | the flag surface is `CONTRACT.md`; `tests/help_flags_test.zig` scans every parser file; the words are pinned to `common/config/launchQuery.json` and the parser to `common/fixtures/deepLink/launchQuery.json` |
 | `src/pipeline.zig` + `pipeline/` | the one-shot orchestration | headless; reports through `report.zig` |
 | `src/script.zig` + `script/` | the `.stc` modes, including emit for another surface (`emit/`) | the core owns the language; this owns files, pixels and output |
 | `src/core.zig` + `core/`, `media/` | the core bridge over the hand-written ABI sheet `core/cApi.zig`, codecs, page policy, layout JSON, the ffmpeg frame grab and ffprobe read | `cApi.zig` is pinned to `core/cliApi.h` by name and arity (`tests/config/capi_drift_test.zig`); the decoder TU stays narrowed (`STBI_NO_*`, `STBI_MAX_DIMENSIONS`) with UBSan on; `media/decodeGuard.zig` bounds what stb may read; ffmpeg and ffprobe read only a local file (`media/remoteVideo.zig`) |
 | `src/net.zig` + `net/` | the **one fetch guard** over the embedded `common/config/net/blockedRanges.json`, the pinned server dial, the bounded fan-out, the watched call | every outbound URL passes `net.zig`; nothing keeps its own address list or waits on a host without a deadline |
-| `src/safety/` | output-path confinement, the one capped reader for a report mode's document, the one sanitizer for untrusted text, child spawning without `STENCIL_LLM_*` or server tokens — a helper under a deadline, an app launched and left to run | `..` always refused; absolute or symlinked escapes refused under `--confine-output`; every helper is killed at its deadline |
+| `src/safety/` | output-path confinement, the one capped reader for a report mode's document, the one sanitizer for untrusted text, child spawning without `STENCIL_LLM_*` or server tokens — a helper under a deadline and output caps, an app launched and left to run | `..` always refused; absolute or symlinked escapes refused under `--confine-output`; every helper is killed at its deadline; a URL or name a page, server or peer chose reaches a stderr line only through `sanitize.shownUrl` or `shownLine`, on one line |
 | `src/console.zig` + `console/` | the REPL: session, `commands` (+ `commands/verbs.zig`), `handlers/` (`handlers/apps/` opens the other apps), `remoteEvents/` (the server feed and the linked `.stencil` file), `render/`, `screen/` (the TUI) | grammar is parsed in `commands.zig` and executed in `handlers/`; a model's or server's text prints through `render/inert.zig`; an app is started through `safety/child.zig`'s detached launch |
-| `src/line_edit/` | the raw-mode line editor and the hidden secret read | TTY only; piped stdin takes the plain reader |
+| `src/console/line_edit/` | the raw-mode line editor and the hidden secret read, over `screen/` | TTY only; piped stdin takes the plain reader; nothing below the console imports it |
 | `src/clipboard.zig` + `clipboard/` | `/paste` + `/copy` over the per-OS shell helpers | |
 | `src/llm.zig` + `llm/` | the provider `Config`, the embedded `providers.json`, `wire/` (one mapping per provider), the transport, `plan/` and `--plan-check` | the validator is core's; nothing here re-checks a key; a key is never printed and is zeroed when dropped |
 | `src/scrape.zig` + `scrape/` | `--source-site` and `regex_shim.c` for `--source-name` | adapter-only, no `core/` involvement |
@@ -151,7 +157,8 @@ classDiagram
 - **A video frame.** A path whose extension `looksLikeVideo` accepts goes to ffmpeg (`--probe`:
   ffprobe first). A URL is first fetched by `net.fetch` under the image policy (the guard, no
   redirects, the 64 MiB cap) into an owner-only temp file deleted after the call, and the tool
-  runs with `-protocol_whitelist file` on that path, so it never dials a host.
+  runs with `-protocol_whitelist file` on that path, so it never dials a host, and `-format_whitelist` naming
+  the container demuxers alone, so a playlist or concat script posing as a clip reads no other file.
 - **A console turn.** The console is POSIX-only; a Windows build ships every one-shot mode.
   A transform pushes a copy of the current `EditState` and rebuilds the view
   (`derivedView.Base` caches rotate → crop → filter). Lines live in view coordinates and follow
@@ -225,7 +232,7 @@ classDiagram
   go when sharing stops or the pairing ends. `GET /pair/chat/images/{id}` answers one with its type
   and `nosniff`, else 404. `POST /pair/chat` takes `{text, images}`: each `{type, data}` is sized
   (`calcSizeForSlice`) before any byte is decoded, then held to its type's signature and to the size its
-  header declares (`scrape/sniff.zig`, within `caps.maxChatImageSide` and `caps.maxChatImagePixels`),
+  header declares (`imageHeader/sniff.zig`, within `caps.maxChatImageSide` and `caps.maxChatImagePixels`),
   as a guest holds each picture it reads and each upload it sends; the post
   owns the decoded bytes. A guest's message shows them on its entry and they are that turn's
   attachments (re-encoded PNG; one the console cannot decode is left out, said so); the host's own
@@ -273,8 +280,10 @@ classDiagram
 - **A `.stencil` project.** `project.loadInto` parses a `Project` into a `Session`, keeping the
   encoded source; `saveInto` bundles that source, the current layout and its metadata. The
   shape is `{format: "stencil-project", version: 1, name, image: {dataUrl, ext, w, h}, layout, chat?}`.
-- **A scrape.** The page is fetched, its media filtered by category, format and name and cut to
-  the window; `fetchPool.fetchAll` fetches them on a bounded pool in submission order.
+- **A scrape.** The page is fetched, its media filtered by category, format and name — a source
+  holding a control byte dropped — and cut to the window; `fetchPool.fetchAll` fetches them on a
+  bounded pool in submission order. A dimension filter measures a pool's width at a time until the
+  window is full (`scrape/collect.zig`), keeping only the window's bodies for the write.
 
 ## Concurrency
 
@@ -299,7 +308,7 @@ server rejection (`server/http.zig`, set and read on the caller), stb's allocato
 | `net/pin.zig` dial race | one Io task per judged address, at most `max_pins` (8) | the dial context | the first connection wins | the losers are cancelled and their connections closed |
 | `net/fetchPool.zig` pool | Io tasks in waves of `max_workers` (8) | a per-job arena and result row | submission-order `await` | a task the Io will not spawn runs on the caller; each job releases its thread's body scratch when it ends |
 | `media/imageRows.zig` bands | `std.Thread`s, at most 8, the caller taking the last band | disjoint output rows | `join` before returning | a band that will not spawn runs on the caller |
-| child processes (`safety/child.zig`) | another process, read on the calling thread | its stdout and stderr pipes | `media_timeout_ms` (60 s) for ffmpeg and ffprobe, `helper_timeout_ms` (10 s) for clipboard helpers | killed (SIGTERM, then reaped) at the deadline, with `error: <tool> did not finish within Ns — stopped`; output past `stdout_limit` ends the run |
+| child processes (`safety/child.zig`) | another process, read on the calling thread | its stdout and stderr pipes | `media_timeout_ms` (60 s) for ffmpeg and ffprobe, `helper_timeout_ms` (10 s) for clipboard helpers | killed (SIGTERM, then reaped) at the deadline, with `error: <tool> did not finish within Ns — stopped`; stdout past the cap each call names, or stderr past `stderr_cap`, ends the run |
 | launched apps (`safety/child.zig` `launch`) | another process, never waited on | nothing: its stdio is `/dev/null` | — | a spawn that fails is reported; a running app is the OS's |
 | `app/logo/deferred.zig` held prints | any thread that does not own the human channel | the held queue | a spinlock; no callback runs inside it | past 1 MiB a print is dropped; the owner lands the rest at its next flush |
 | `console/screen/terminal.zig` signal handlers | the interrupted thread, in signal context | the borrowed terminal state | only `write` and `raise`, which are async-signal-safe | TERM, HUP, INT and QUIT restore the terminal and re-raise under `SA_RESETHAND`; WINCH writes one byte to a non-blocking pipe |
@@ -312,8 +321,8 @@ server rejection (`server/http.zig`, set and read on the caller), stb's allocato
 
 1. **A module that outgrows one file becomes a package**: `x.zig` stays the surface its callers
    bind to (re-exporting the names they used) and `x/` holds the pieces — or, in a full parent
-   folder, the entry moves inside its own folder (`bench/bench.zig`). `app/`, `media/`,
-   `params/`, `safety/` and `server/` are folders with no surface file: each is a set of
+   folder, the entry moves inside its own folder (`bench/bench.zig`). `app/`, `json/`, `media/`,
+   `params/`, `report/`, `safety/` and `server/` are folders with no surface file: each is a set of
    independent modules its callers import one by one (`server/client.zig` is the server
    client's own surface), and `main.zig` registers them.
 2. **Every file is test-registered.** A package root names its files in a `test {}` block;
@@ -334,11 +343,11 @@ server rejection (`server/http.zig`, set and read on the caller), stb's allocato
    adapters' fixtures.
 5. **Security guards are singular**: one fetch guard (`net.zig`), one output confinement
    (`safety/confine.zig`), one prose sanitizer (`safety/sanitize.zig`), one child spawner
-   (`safety/child.zig`, a waited `run` or a detached `launch`). A video URL passes the fetch guard like any other before a child
+   (`safety/child.zig`, a waited `run` whose output cap every caller names, or a detached `launch`). A video URL passes the fetch guard like any other before a child
    sees its bytes. A collaboration server is dialled at the address judged; any other fetch
    judges a name's resolved addresses and lets `std.http.Client` resolve it again
    (`net/host.zig` `hostResolvesToBlocked`), so a host that rebinds between the two lookups
-   is not caught. A pair address is refused by both before any lookup: it is reached only through
+   is not caught; a name that resolves to nothing, and a percent-escaped host, are refused. A pair address is refused by both before any lookup: it is reached only through
    its pairing's tunnel.
 6. **Every allocation has one owner on every path.** A value a callee takes only on success
    (`pushState`, a list append) is freed by the caller when that call fails, and an `errdefer`
@@ -353,7 +362,7 @@ server rejection (`server/http.zig`, set and read on the caller), stb's allocato
 
 Unit tests sit inline in `src/` or under `tests/<area>/`; integration suites are banded by
 seam: every op, a full `pipeline.run`, a console session. The `*_fixtures_test.zig` suites walk the shared corpora
-under `common/fixtures/`, the anthropic wire through a capturing `SendFn`, so the headers sent
+under `common/fixtures/` (`tests/server/corpus_test.zig` the server wire corpus, through the client's transport seam), the anthropic wire through a capturing `SendFn`, so the headers sent
 and the reason printed are real. The op-plan rules are proved in core (`core/tests/opplan/`);
 the cli covers its typed mapping and messages, pinned over the whole corpus by
 `tests/pins/opplan_oracle.json`. `tests/pins/` holds every console screen's rendering and each

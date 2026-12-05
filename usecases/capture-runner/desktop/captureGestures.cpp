@@ -155,7 +155,7 @@ void MainWindowGuiTest::gestureShots(MainWindow& win, const ShotSet& shots) {
 
   if (shots.has("fullscreen-strip")) {
     dress();
-    win.parts.view.toggleFullscreen();
+    win.parts.fullscreen.toggleFullscreen();
     pumpFor(600);
     fit(win);
     pumpFor(200);
@@ -167,14 +167,14 @@ void MainWindowGuiTest::gestureShots(MainWindow& win, const ShotSet& shots) {
       const QPoint at = win.mapToGlobal(QPoint(win.width() / 2, int(win.height() * fy)));
       strip.point(at);
       QCursor::setPos(at);
-      win.parts.view.fsHoverTick();
+      win.parts.fullscreen.fsHoverTick();
       for (int i = 0; i < 8; ++i) {
         pumpFor(60);
         clearToasts(&win);
         strip.frame();
       }
       waitUntil([&] {
-        for (QToolBar* bar : win.fs.bars) if (bar->isVisible() != shown) return false;
+        for (QToolBar* bar : win.parts.fullscreen.state.bars) if (bar->isVisible() != shown) return false;
         return true;
       }, 3000);
       pumpFor(150);
@@ -186,7 +186,7 @@ void MainWindowGuiTest::gestureShots(MainWindow& win, const ShotSet& shots) {
     strip.frame(DWELL * 2);
     hover(0.6, false);
     strip.frame(DWELL);
-    win.parts.view.toggleFullscreen();
+    win.parts.fullscreen.toggleFullscreen();
     pumpFor(600);
     std::printf("  fullscreen-strip/ (frames)\n");
   }

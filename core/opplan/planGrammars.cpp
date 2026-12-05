@@ -21,13 +21,11 @@ namespace stencil::core::opplan {
         {"URL_SCHEME", "^[a-zA-Z][a-zA-Z0-9+.\\-]*://", Grammar::URL_SCHEME},
     }};
 
-    bool digit(char c) { return c >= '0' && c <= '9'; }
-    bool alpha(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
-    bool hexDigit(char c) { return digit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'); }
+    bool hexDigit(char c) { return hexNibble(c) >= 0; }
 
     std::size_t digitRun(std::string_view s, std::size_t i) {
       std::size_t n = 0;
-      while (i + n < s.size() && digit(s[i + n])) ++n;
+      while (i + n < s.size() && isAsciiDigit(s[i + n])) ++n;
       return n;
     }
 
@@ -71,7 +69,7 @@ namespace stencil::core::opplan {
     bool formula(std::string_view s, char axis) {
       if (s.empty()) return false;
       for (char c : s)
-        if (!digit(c) && c != axis && std::string_view("+-*/(). ").find(c) == std::string_view::npos)
+        if (!isAsciiDigit(c) && c != axis && std::string_view("+-*/(). ").find(c) == std::string_view::npos)
           return false;
       return true;
     }
@@ -93,9 +91,9 @@ namespace stencil::core::opplan {
 
     // [a-zA-Z][a-zA-Z0-9+.\-]*:// as a prefix.
     bool urlScheme(std::string_view s) {
-      if (s.empty() || !alpha(s[0])) return false;
+      if (s.empty() || !isAsciiAlpha(s[0])) return false;
       std::size_t i = 1;
-      while (i < s.size() && (alpha(s[i]) || digit(s[i]) || s[i] == '+' || s[i] == '.' || s[i] == '-')) ++i;
+      while (i < s.size() && (isAsciiAlpha(s[i]) || isAsciiDigit(s[i]) || s[i] == '+' || s[i] == '.' || s[i] == '-')) ++i;
       return s.substr(i, 3) == "://";
     }
   }  // namespace
@@ -119,9 +117,9 @@ namespace stencil::core::opplan {
       }
       case Grammar::PAGE_FORMAT:
         return (s.size() == 2 || s.size() == 3) && (s[0] == 'a' || s[0] == 'b' || s[0] == 'c') &&
-               (s.size() == 2 ? digit(s[1]) : s.substr(1) == "10");
+               (s.size() == 2 ? isAsciiDigit(s[1]) : s.substr(1) == "10");
       case Grammar::HEX: return s.size() == 7 && s[0] == '#' && allOf(s.substr(1), hexDigit);
-      case Grammar::CSS_NAME: return allOf(s, alpha);
+      case Grammar::CSS_NAME: return allOf(s, isAsciiAlpha);
       case Grammar::FORMULA_X: return formula(s, 'x');
       case Grammar::FORMULA_Y: return formula(s, 'y');
       case Grammar::HTTP_URL: return httpUrl(s);

@@ -8,6 +8,7 @@
 #include "../../support/modal/imageAnchor.hpp"
 #include "../../support/tip/altPeek.hpp"
 #include "../../support/skinPrefs.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 
 #include <QLabel>
 
@@ -19,12 +20,12 @@ namespace stencil::gui {
   // points (QSS px is whole); QSS has no letter-spacing, so the font carries the 0.8px.
   void styleSectionCaption(QLabel* label) {
     const QString title = label->property("sectionTitle").toString();
-    const bool aqua = support::isAqua(), vice = support::isVice();   // vice: heavy lower case at 12px (ground.css)
-    label->setText(aqua || vice ? title : title.toUpper());   // vice lowers its case in the sheet, at display
-    label->setStyleSheet(vice ? support::viceSectionLabelSheet(12 * 72.0 / label->logicalDpiY())
-                              : support::sectionLabelSheet((aqua ? 11 : 9.5) * 72.0 / label->logicalDpiY()));
+    const support::SkinLookStrategy::CaptionLook look = support::skinLook().captionLook();
+    label->setText(look.upper ? title.toUpper() : title);   // a heavy face lowers its case in the sheet, at display
+    const double pt = look.px * 72.0 / label->logicalDpiY();
+    label->setStyleSheet(look.heavy ? support::viceSectionLabelSheet(pt) : support::sectionLabelSheet(pt));
     QFont caps = label->font();
-    caps.setLetterSpacing(QFont::AbsoluteSpacing, aqua ? 0 : vice ? 0.24 : 0.8);
+    caps.setLetterSpacing(QFont::AbsoluteSpacing, look.spacing);
     label->setFont(caps);
   }
 
@@ -61,17 +62,13 @@ namespace stencil::gui {
     // One popover wiring (Alt-peek / dblclick / right-click), shared by the action loop and
     // leading widgets like Open Image.
     const auto wirePopover = [this](QToolButton* btn, QAction* a) {
-      if (!a || !w.pop.dialogActions.contains(a)) return;
-      w.pop.buttons.insert(btn, a);
+      if (!a || !hooks.parts->popover.getDialogActions().contains(a)) return;
+      hooks.parts->popover.addButton(btn, a);
       btn->setProperty(support::ALT_PEEK_TARGET_PROPERTY, true);
       btn->setContextMenuPolicy(Qt::CustomContextMenu);
       QObject::connect(btn, &QToolButton::customContextMenuRequested, &w, [this, a, btn] {
         if (!a->isEnabled()) return;   // a disabled icon opens nothing — mini window included
-        if (w.pop.clickTimer) w.pop.clickTimer->stop();
-        w.pop.peekAction.clear();   // a deliberate open is sticky — Alt release keeps it
-        w.parts.popoverGestures.stopLingerPoll();         // a lingering window's poll must not close THIS open
-        w.pop.anchor = btn;
-        a->trigger();
+        hooks.parts->popover.openSticky(btn, a);
       });
     };
     for (QWidget* widget : leading) {
@@ -105,10 +102,10 @@ namespace stencil::gui {
       btn->setCursor(a->isEnabled() ? Qt::PointingHandCursor : Qt::ForbiddenCursor);
       // The Open pair's icon half: modal/imageAnchor.hpp reads it by name, as the browser
       // reads #open-image-btn.
-      if (a == w.acts.openAnother) btn->setObjectName(QLatin1String(OPEN_ANOTHER_BTN_NAME));
-      if (a == w.acts.crop) w.tools.cropBtn = btn;
-      if (a == w.acts.startDraw) {
-        w.tools.startDrawBtn = btn;   // styled accent while a draw session is active
+      if (a == hooks.acts->openAnother) btn->setObjectName(QLatin1String(OPEN_ANOTHER_BTN_NAME));
+      if (a == hooks.acts->crop) hooks.tools->cropBtn = btn;
+      if (a == hooks.acts->startDraw) {
+        hooks.tools->startDrawBtn = btn;   // styled accent while a draw session is active
         // The browser's #draw-toggle: label beside the icon (iconText() is the short
         // "Start"/"Stop"). Width pinned later by refreshActions, once icons and padding exist.
         btn->setObjectName("drawFaceBtn");   // theme.cpp: the pair's larger word
@@ -142,9 +139,9 @@ namespace stencil::gui {
   // the Edit row's crop shows in the crop fit only.
   bool ToolbarBuilder::sectionButtonVisible(QAction* act, QToolButton* btn) const {
     if (act && !act->isVisible()) return false;
-    if (btn && btn == w.tools.cropBtn) return model::pageFitOf(w.settings.pageFit) == core::PageFit::CROP;
+    if (btn && btn == hooks.tools->cropBtn) return model::pageFitOf(hooks.settings->pageFit) == core::PageFit::CROP;
     if (btn && btn->property(NEEDS_IMAGE_PROPERTY).toBool())
-      return w.canvas && w.canvas->hasImage();
+      return hooks.canvas() && hooks.canvas()->hasImage();
     return true;
   }
 }  // namespace stencil::gui

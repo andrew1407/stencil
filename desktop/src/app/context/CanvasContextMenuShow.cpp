@@ -35,8 +35,8 @@ namespace stencil::gui {
 
   void CanvasContextMenu::showContextMenu(const QPoint& globalPos) {
     // No image, no menu — the single gate for all three ways in (contextMenu.js `if (!app.image) return`).
-    if (!w.canvas || !w.canvas->hasImage()) return;
-    w.ctxMenu.menuAt = globalPos;
+    if (!hooks.canvas() || !hooks.canvas()->hasImage()) return;
+    hooks.ctxMenu->menuAt = globalPos;
     syncContextActions();
 
     // Order mirrors contextMenu.js inner() (~5-108). StayOpenMenu keeps a hosted checkbox/radio click from closing it.
@@ -48,7 +48,7 @@ namespace stencil::gui {
     auto subMenuIn = [&](QMenu& parent, const char* icon, const QString& title) -> StayOpenMenu* {
       auto* m = new StayOpenMenu(title, &parent);
       QAction* a = parent.addMenu(m);
-      a->setIcon(themedIcon(QString::fromLatin1(icon), w.painted.iconColor, subIcon));
+      a->setIcon(themedIcon(QString::fromLatin1(icon), hooks.painted->iconColor, subIcon));
       // The same particle dust the top menu plays, on the same slower clock.
       support::revealSubmenu(*m, parent, *a, support::CONTEXT_MENU_DUST_MS);
       return m;
@@ -64,128 +64,128 @@ namespace stencil::gui {
     };
 
     // Browser order: Fit FIRST, then Image/Layout, then Fullscreen.
-    menu.addAction(w.acts.fit);
+    menu.addAction(hooks.acts->fit);
 
     // An unavailable action is OMITTED, not greyed — the menu is rebuilt per right-click, the desktop's version of
     // the browser's hide-not-disable (contextMenu.js syncState); the MENU BAR copies keep the greyed behaviour.
-    const bool hasImg = w.canvas->hasImage();
-    const bool hasLines = !w.canvas->allLines().empty();
+    const bool hasImg = hooks.canvas()->hasImage();
+    const bool hasLines = !hooks.canvas()->allLines().empty();
 
     // contextMenu.js:7-22. The "With Splitter" variants lead but stay invisible until a split compare view is active
     // (syncSplitCopyDownloadSlot already ran). Opener rows carry no hotkey hint (browser parity).
     QMenu* layout = subMenu("folder", "Image / Layout");
-    layout->addAction(w.ctxMenu.secImageAct);
+    layout->addAction(hooks.ctxMenu->secImageAct);
     // Constructed before the root `hotkeyChips` so its recursive wire() skips them; declared out here to outlive the `if (hasImg)` blocks.
     std::optional<support::MenuHotkeyChips> copyImgChips, dlImgChips;
     if (hasImg) {
       QMenu* copyImg = subMenuIn(*layout, "copy", QStringLiteral("Copy Image"));
-      w.parts.exportMenus.populateExportVariantMenu(copyImg, /*copy=*/true);
+      hooks.exportMenus->populateExportVariantMenu(copyImg, /*copy=*/true);
       copyImgChips.emplace(copyImg, /*compact=*/true);
     }
-    layout->addAction(w.acts.pasteImage);
+    layout->addAction(hooks.acts->pasteImage);
     if (hasImg) {
       QMenu* dlImg = subMenuIn(*layout, "download", "Download Image");
-      w.parts.exportMenus.populateExportVariantMenu(dlImg, /*copy=*/false);
+      hooks.exportMenus->populateExportVariantMenu(dlImg, /*copy=*/false);
       dlImgChips.emplace(dlImg, /*compact=*/true);
-      layout->addAction(w.acts.shareImage); // "Share Image"
+      layout->addAction(hooks.acts->shareImage); // "Share Image"
     }
     layout->addSeparator();
-    layout->addAction(w.ctxMenu.secLayoutJsonAct);
-    if (hasLines) layout->addAction(w.acts.copyLayout);
-    if (hasImg) layout->addAction(w.acts.pasteLayout);
-    if (hasLines) layout->addAction(w.acts.downloadJson);  // "Download Layout"
-    layout->addAction(w.acts.uploadJson);    // "Upload Layout"
+    layout->addAction(hooks.ctxMenu->secLayoutJsonAct);
+    if (hasLines) layout->addAction(hooks.acts->copyLayout);
+    if (hasImg) layout->addAction(hooks.acts->pasteLayout);
+    if (hasLines) layout->addAction(hooks.acts->downloadJson);  // "Download Layout"
+    layout->addAction(hooks.acts->uploadJson);    // "Upload Layout"
 
     // browser #ctx-copy-project-menu: "Make a copy ›" right after Image / Layout.
-    support::addCopyProjectMenu(menu, w.painted.iconColor, subIcon, support::CONTEXT_MENU_DUST_MS,
+    support::addCopyProjectMenu(menu, hooks.painted->iconColor, subIcon, support::CONTEXT_MENU_DUST_MS,
                                 [this](support::CopyScope s) {
                                   support::CopyScope scope = s;
                                   QTimer::singleShot(0, &w, [this, scope] {
                                     CopyRequest req;
                                     req.what = scope;
-                                    w.projectHost.copy.offer(req);
+                                    hooks.projectHost->copy.offer(req);
                                   });
                                 });
-    w.parts.view.addFullscreenKindRows(*subMenu(w.fs.active ? "minimize" : "maximize", QStringLiteral("Fullscreen")), subIcon);
-    addCloseProjectAndRule(menu, !w.projectHost.activeProjectId.isEmpty() || !w.remote.session->getLink().id.isEmpty(), w.acts.closeProject);
+    hooks.fullscreen->addFullscreenKindRows(*subMenu(hooks.fullscreen->state.active ? "minimize" : "maximize", QStringLiteral("Fullscreen")), subIcon);
+    addCloseProjectAndRule(menu, !hooks.projectHost->activeProjectId.isEmpty() || !hooks.remote->session->getLink().id.isEmpty(), hooks.acts->closeProject);
 
     // Assistant submenu, always — with no provider its status says so (adds NO separator). Live-input handling is
     // scoped to THIS child menu.
     {
-      w.chatSession->ensureChatMenuPanel();
-      w.chatSession->refreshLlmStatus();  // fresh provider dot/tooltip on the panel's gear
-      StayOpenMenu* assistant = subMenu("sparkle", QStringLiteral("Assistant") + hintTab(w.acts.chat));
-      assistant->addAction(w.chatSession->chatMenuAction);
-      assistant->setInteractiveArea(w.chatSession->chatMenuPanel, w.chatSession->chatMenuInput);
+      hooks.chatSession()->ensureChatMenuPanel();
+      hooks.chatSession()->refreshLlmStatus();  // fresh provider dot/tooltip on the panel's gear
+      StayOpenMenu* assistant = subMenu("sparkle", QStringLiteral("Assistant") + hintTab(hooks.acts->chat));
+      assistant->addAction(hooks.chatSession()->chatMenuAction);
+      assistant->setInteractiveArea(hooks.chatSession()->chatMenuPanel, hooks.chatSession()->chatMenuInput);
     }
     // browser: #ctx-script, right under the Assistant — a caret onto the same editor the
     // script window holds, scoped the same way. The window itself stays on Alt+Shift+S.
-    w.parts.scriptHost.ensureScriptMenuPanel();
-    StayOpenMenu* script = subMenu("script", QStringLiteral("Stencil Script") + hintTab(w.acts.script));
-    script->addAction(w.ctxMenu.scriptAction);
-    script->setInteractiveArea(w.ctxMenu.scriptPanel, w.ctxMenu.scriptEditor);
+    hooks.scriptHost->ensureScriptMenuPanel();
+    StayOpenMenu* script = subMenu("script", QStringLiteral("Stencil Script") + hintTab(hooks.acts->script));
+    script->addAction(hooks.ctxMenu->scriptAction);
+    script->setInteractiveArea(hooks.ctxMenu->scriptPanel, hooks.ctxMenu->scriptEditor);
 
     // contextMenu.js:28-31
-    menu.addAction(w.canvas->getIsDrawing() ? w.acts.stopDraw : w.acts.startDraw);
-    menu.addAction(w.ctxMenu.drawLineNow);
-    menu.addAction(w.ctxMenu.drawRectNow);
+    menu.addAction(hooks.canvas()->getIsDrawing() ? hooks.acts->stopDraw : hooks.acts->startDraw);
+    menu.addAction(hooks.ctxMenu->drawLineNow);
+    menu.addAction(hooks.ctxMenu->drawRectNow);
     menu.addSeparator();
 
     // contextMenu.js:33-36
-    menu.addAction(w.acts.showPoints);
-    menu.addAction(w.acts.showLines);
-    if (hasLines) menu.addAction(w.acts.clearAll);
+    menu.addAction(hooks.acts->showPoints);
+    menu.addAction(hooks.acts->showLines);
+    if (hasLines) menu.addAction(hooks.acts->clearAll);
     menu.addSeparator();
 
     // contextMenu.js:39-57
     QMenu* style = subMenu("palette", "Style");
-    style->addAction(w.ctxMenu.pointSizeAction);
-    style->addAction(w.ctxMenu.thicknessAction);
-    style->addAction(w.ctxMenu.secLineStyleAct);
-    style->addAction(w.ctxMenu.styleSolid);
-    style->addAction(w.ctxMenu.styleDashed);
-    style->addAction(w.ctxMenu.styleDotted);
+    style->addAction(hooks.ctxMenu->pointSizeAction);
+    style->addAction(hooks.ctxMenu->thicknessAction);
+    style->addAction(hooks.ctxMenu->secLineStyleAct);
+    style->addAction(hooks.ctxMenu->styleSolid);
+    style->addAction(hooks.ctxMenu->styleDashed);
+    style->addAction(hooks.ctxMenu->styleDotted);
 
     // contextMenu.js:59-74; the \t column mirrors the browser's Alt+B badge.
-    QMenu* filter = subMenu("image", QStringLiteral("Image Filter") + hintTab(w.acts.cycleFilter));
-    filter->addAction(w.ctxMenu.secFilterAct);
-    filter->addAction(w.ctxMenu.filterNone);
-    filter->addAction(w.ctxMenu.filterBW);
-    filter->addAction(w.ctxMenu.filterSepia);
-    filter->addAction(w.ctxMenu.filterInvert);
-    filter->addAction(w.ctxMenu.filterContour);
-    filter->addAction(w.ctxMenu.filterCustom);
+    QMenu* filter = subMenu("image", QStringLiteral("Image Filter") + hintTab(hooks.acts->cycleFilter));
+    filter->addAction(hooks.ctxMenu->secFilterAct);
+    filter->addAction(hooks.ctxMenu->filterNone);
+    filter->addAction(hooks.ctxMenu->filterBW);
+    filter->addAction(hooks.ctxMenu->filterSepia);
+    filter->addAction(hooks.ctxMenu->filterInvert);
+    filter->addAction(hooks.ctxMenu->filterContour);
+    filter->addAction(hooks.ctxMenu->filterCustom);
     filter->addSeparator();
-    filter->addAction(w.ctxMenu.tintColorAction);
+    filter->addAction(hooks.ctxMenu->tintColorAction);
 
     // contextMenu.js:76-100
     QMenu* transform = subMenu("function", "Transformation");
-    transform->addAction(w.ctxMenu.secCoordFormulasAct);
-    transform->addAction(w.ctxMenu.allowFormulasAct);
-    transform->addAction(w.ctxMenu.formulaXAct);
-    transform->addAction(w.ctxMenu.formulaYAct);
+    transform->addAction(hooks.ctxMenu->secCoordFormulasAct);
+    transform->addAction(hooks.ctxMenu->allowFormulasAct);
+    transform->addAction(hooks.ctxMenu->formulaXAct);
+    transform->addAction(hooks.ctxMenu->formulaYAct);
 
     // contextMenu.js:96-107; hosted QCheckBoxes so toggling keeps the menu open.
     QMenu* tt = subMenu("message", "Tooltip");
-    tt->addAction(w.ctxMenu.tooltipEnable);
+    tt->addAction(hooks.ctxMenu->tooltipEnable);
     tt->addSeparator();   // browser: a plain rule separates the toggle from the row group below
-    tt->addAction(w.ctxMenu.secShowInTooltipAct);
-    tt->addAction(w.ctxMenu.ttPage);
-    tt->addAction(w.ctxMenu.ttScreen);
-    tt->addAction(w.ctxMenu.ttCoords);
+    tt->addAction(hooks.ctxMenu->secShowInTooltipAct);
+    tt->addAction(hooks.ctxMenu->ttPage);
+    tt->addAction(hooks.ctxMenu->ttScreen);
+    tt->addAction(hooks.ctxMenu->ttCoords);
 
     // No Deselect row (browser parity; Esc still deselects).
 
     // Declared AFTER menu: destroyed before it, which makes restoring the shared actions' text safe (MenuHotkeys.hpp).
     support::MenuHotkeyChips hotkeyChips(&menu);  // bordered keycap chips (.ctx-hotkey)
     support::MenuShimmer shimmer(&menu);          // per-row hover sweep (browser parity: .ctx-item)
-    AppInkWhileOpen appInk(w.parts.theme, menu);
+    AppInkWhileOpen appInk(*hooks.theme, menu);
     support::revealMenu(menu, globalPos, support::CONTEXT_MENU_DUST_MS);  // grow-from-the-cursor pop
     support::tightenIconColumn(menu);
     // Coming back from the flyout's file dialog: land on the script row, flyout open, as if
     // the chain had never been dismissed. The keyboard path, so QMenu keeps its own state.
-    if (w.ctxMenu.reopenScriptPending) {
-      w.ctxMenu.reopenScriptPending = false;
+    if (hooks.ctxMenu->reopenScriptPending) {
+      hooks.ctxMenu->reopenScriptPending = false;
       QAction* row = script->menuAction();
       QTimer::singleShot(0, &menu, [&menu, row] {
         menu.setActiveAction(row);

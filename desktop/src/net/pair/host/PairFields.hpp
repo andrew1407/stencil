@@ -18,10 +18,10 @@ namespace stencil::net::pair {
       return v.isArray() && std::all_of(words.begin(), words.end(), [](const QJsonValue& w) { return w.isString(); });
     }
     if (k == QLatin1String("hasImage")) return v.isBool();
-    // A whole number JavaScript holds exactly (Number.isSafeInteger): ms since the epoch.
+    // Whole ms since the epoch, 0 to 2^53−1 (Number.isSafeInteger and not negative), as the server takes it.
     if (k == QLatin1String("expiresAt")) {
       const double n = v.toDouble();
-      return v.isDouble() && n == std::floor(n) && std::fabs(n) <= 9007199254740991.0;
+      return v.isDouble() && n == std::floor(n) && n >= 0 && n <= 9007199254740991.0;
     }
     if (k == QLatin1String("imageW") || k == QLatin1String("imageH")) {
       const double n = v.toDouble(-1);

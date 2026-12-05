@@ -133,7 +133,7 @@ and ends on the page with no `nextCursor`. Every page carries an `ETag`; sending
 `If-None-Match` answers `304` with no body while the page is unchanged, which is what a poller
 wants. List rows never carry `layout`, and neither do the bodies of `POST`/`PUT /projects…`
 nor any `project-event`: only `GET /projects/{id}` returns it. A `layout` may be at most 48 MiB
-(room for the shared 1M-point limit) and an `expiresAt` must not be negative, else `400`; a
+(room for the shared 1M-point limit) and an `expiresAt` must be within 0–2^53−1 (what a JSON double holds exactly), else `400`; a
 `DELETE /projects/{id}` that names no project is `404`. The original image is served
 only by `GET /projects/{id}/files/original`; no project body carries its bytes.
 
@@ -218,7 +218,8 @@ clients reconnect. A WS keepalive (30 s ping, 10 s pong timeout) reaps half-open
   hash (a caller cannot steer a 256-bit preimage, so the lookup needs no constant-time compare),
   and checked for expiry (`TOKEN_TTL_HOURS`, default a week). `POST
   /auth/token` is gated by the admin token: `ADMIN_TOKEN` when set, otherwise a random
-  per-boot token printed once at startup. **For anything beyond localhost/dev, set
+  per-boot token written owner-only (0600) to `.admin-token` in `FILESTORE_ROOT` — never to the
+  log. **For anything beyond localhost/dev, set
   `ADMIN_TOKEN`** to a stable secret and **set `CORS_ORIGINS`** to an explicit allowlist of
   your front-end origins (`*` must be asked for explicitly).
 - **A token travels as a header, never in a query string.** A WebSocket or TCP connection

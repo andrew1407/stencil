@@ -4,7 +4,7 @@
          accent (support/retrowave/tokens.cpp). QSS draws no light: each tube's glow is painted (retrowave/frames.cpp). */
       /* The editor's ground is the night sky under a faint neon grid (painted); round it, the page is night. */
       QMainWindow { background: %RW_NIGHT%; }
-      QMainWindow#stencilWindow, QWidget#centralBackdrop { background: %RW_NIGHT%; }
+      QMainWindow#stencilWindow { background: %RW_NIGHT%; }
       QMainWindow::separator, QMainWindow#stencilWindow::separator { background: transparent; }
       QMainWindow[fsEditor="true"], QMainWindow[fsEditor="true"]::separator { background: %RW_NIGHT%; }
       /* backdrop.css: the toolbar, the canvas, the panel and the status lines each framed in a tube (painted). */

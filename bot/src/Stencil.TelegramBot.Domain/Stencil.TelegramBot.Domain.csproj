@@ -7,6 +7,8 @@
     <EmbeddedResource Include="../../../common/config/colorNames.json" Link="Assets/colorNames.json" />
     <!-- Canonical PAGE_FIT modes and anchors, so a page-fit value is checked before it reaches the CLI. -->
     <EmbeddedResource Include="../../../common/config/constants.json" Link="Assets/constants.json" />
+    <!-- Canonical media types, so a .stencil file's embedded image is labelled as every surface labels it. -->
+    <EmbeddedResource Include="../../../common/config/mediaTypes.json" Link="Assets/mediaTypes.json" />
   </ItemGroup>
 
   <PropertyGroup>

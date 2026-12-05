@@ -4,6 +4,7 @@
 #include "../../MainWindow.gui.hpp"
 #include "ConsoleWindow.hpp"
 #include "skinPrefs.hpp"
+#include "../../../src/support/skin/skinAppliers.hpp"
 
 #include <QLineEdit>
 
@@ -25,10 +26,14 @@ class MainWindowGuiTest : public QObject {
 
  private slots:
   void initTestCase() { prepareGuiTestCase(); }
-  void cleanup() { support::setSkin(support::Skin::DEFAULT); }
+  void cleanup() {
+    support::setSkin(support::Skin::DEFAULT);
+    support::applyWebcoreLook(false);
+  }
 
   void aSkinsCaretIsAWholeCellFromTheLeftEdgeEvenWhenEmpty() {
     support::setSkin(support::Skin::WEBCORE);
+    support::applyWebcoreLook(true);   // the skin is its look as well as its word
     MainWindow win(nullptr, /*restoreLast=*/false);
     win.resize(1000, 760);
     win.show();
@@ -50,10 +55,11 @@ class MainWindowGuiTest : public QObject {
     prompt->setCursorPosition(0);
     QVERIFY2(inkColumns(prompt, ink, 3) >= 2, "at the start the cell reaches the field's left edge, uncut");
     support::setSkin(support::Skin::DEFAULT);
+    support::applyWebcoreLook(false);
     prompt->update();
     QCOMPARE(inkColumns(prompt, ink, cell + 4), 0);   // the original skin: the field's own bar, no cell
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.consoleCaret.gui.moc"

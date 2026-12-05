@@ -45,7 +45,7 @@ int main(int argc, char** argv) {
   QWidget editor;
   editor.resize(900, 760);
   auto* pop = new PairDialog(ph, {}, &editor);
-  pop->setWindowFlags(Qt::Widget);   // a plain child, as a popover's window is (MainWindowExecPopover.cpp)
+  pop->setWindowFlags(Qt::Widget);   // a plain child, as a popover's window is (PopoverControllerExec.cpp)
   pop->move(40, 40);
   editor.show();
   pop->show();

@@ -3,8 +3,9 @@
 // validates the connection BEFORE it resets or fetches anything.
 import { guardedFetch } from '../../net/fetchGuard.js';
 import { readBlobCapped } from '../../net/cappedBody.js';
-import { requireConnection } from '../../net/remoteSync.js';
+import { requireConnection } from '../../core/remote/link.js';
 import { videoFrameDataUrl } from '../../core/export/videoFrame.js';
+import { blobOfDataUrl } from '../../core/project/store/thumbBlobs.js';
 import { waitForImage as waitForImageOn, loadImageFromFile, replacesServerPicture, replaceQuestion } from '../../core/image/loadFlow.js';
 import { newEditor, createRemoteBlank } from '../../core/launch/openFlow.js';
 import { adoptIncognitoHere } from '../../core/launch/incognitoFlow.js';
@@ -65,7 +66,7 @@ export const createSessionApi = ({ app, connMgr }) => {
       if (type.startsWith('video/') || opts.frame != null || opts.usePoster) {
         // Grab a frame from the video (usePoster has no poster on a bare URL → ignored).
         const dataUrl = await videoFrameDataUrl(URL.createObjectURL(blob), Number(opts.frame) || 0);
-        const fb = await (await fetch(dataUrl)).blob();
+        const fb = blobOfDataUrl(dataUrl);
         file = new File([fb], baseName.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
       } else if (type.startsWith('image/')) {
         file = new File([blob], baseName, { type });

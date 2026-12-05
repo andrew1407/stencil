@@ -4,7 +4,7 @@ import { askAnswerText, sanitizeLabel } from '../../../llm/plan/opPlan.js';
 import { escapeHtml } from '../../base.js';
 import { icon } from '../../icons.js';
 import { notify } from '../../../utils.js';
-import { wireThumbPreview } from '../composer/chatThumbPreview.js';
+import { wireThumbPreview } from '../../popup/magnifier.js';
 
 // A picture a paired host no longer holds (contracts/pair §6c): its place, empty, saying so.
 const gonePicture = (className, said) => {

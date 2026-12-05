@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventFeed } from '../../js/net/eventFeed.js';
+import { Redial, redialDelay, REDIAL_BASE_MS, REDIAL_CAP_MS } from '../../js/net/redial.js';
 
 const sockets = () => {
   const all = [];
@@ -55,4 +56,45 @@ test('a message that is JSON but no object is ignored, and a project event after
   for (const data of ['null', '7', '"x"', '{"type":"project-event","id":1}']) all[0].fire('message', { data });
   assert.deepEqual(heard, [{ type: 'project-event', id: 1 }]);
   feed.close();
+});
+
+test('an event that carries its parsed `json` reaches the feed without a parse; a plain one is parsed', () => {
+  const { WS, all } = sockets();
+  const got = [];
+  const feed = new EventFeed(WS, { ...hooks({ lost: 0 }), event: (m) => got.push(m) });
+  feed.open();
+  const msg = { type: 'project-event', kind: 'updated' };
+  all[0].fire('message', { json: msg, get data() { throw new Error('re-serialised'); } });
+  all[0].fire('message', { data: JSON.stringify({ type: 'project-event', kind: 'created' }) });
+  assert.equal(got[0], msg);
+  assert.equal(got[1].kind, 'created');
+});
+
+// js/net/redial.js: the delay ladder doubles to its cap, a feed that held a whole cap restarts it,
+// and a cancel leaves nothing scheduled.
+test('redialDelay doubles from the base and stays at the cap', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 40].map(redialDelay), [1000, 2000, 4000, 8000, 16000, 30000, 30000, 30000]);
+  assert.equal(redialDelay(0), REDIAL_BASE_MS);
+  assert.equal(redialDelay(99), REDIAL_CAP_MS);
+});
+
+test('dropped schedules one run per drop; a feed up for a whole cap restarts the ladder', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  let runs = 0;
+  const r = new Redial(() => { runs++; });
+  assert.deepEqual([r.dropped(), r.dropped(), r.dropped()], [1000, 2000, 4000]);
+  assert.equal(r.pending, true);
+  t.mock.timers.tick(4000);
+  assert.equal(runs, 1, 'a later drop replaces the scheduled run');
+  r.opened();
+  t.mock.timers.tick(REDIAL_CAP_MS - 1);
+  assert.equal(r.dropped(), 8000, 'a short-lived feed keeps climbing');
+  r.opened();
+  t.mock.timers.tick(REDIAL_CAP_MS);
+  assert.equal(r.dropped(), 1000);
+  assert.equal(runs, 2, 'the 8 s run fired while the feed was up');
+  r.cancel();
+  assert.equal(r.pending, false);
+  t.mock.timers.tick(60_000);
+  assert.equal(runs, 2, 'a cancelled retry never runs');
 });

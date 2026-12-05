@@ -4,25 +4,10 @@
 import { dropResetTarget, resetControl } from '../control/reset/dblReset.js';
 import { canvasCoords } from '../../core/pointer/canvasCoords.js';
 
-const FS_CONTROLS = '#fs-controls-panel';
 const LINE_BARS = '#selection-panel, #fs-selection-panel';
 
-// The fullscreen panel's controls are clones keeping their ids; a reset lands on the original.
-export const originalOf = (el) => {
-  if (!el?.id || !el.closest?.(FS_CONTROLS)) return el;
-  return el.ownerDocument?.querySelector?.(`#controls-body #${el.id}`) ?? el;
-};
-
-/** Resets `el` (a clone resolves to its original) and keeps the clone showing what it holds. */
-export const resetDropped = (el) => {
-  const orig = originalOf(el);
-  const moved = resetControl(orig);
-  if (moved && orig !== el) {
-    el.value = orig.value;
-    if (orig.type === 'checkbox') el.checked = orig.checked;
-  }
-  return moved;
-};
+/** Resets `el` to its default; false when nothing moved. */
+export const resetDropped = (el) => resetControl(el);
 
 /** The control a drop on `target` resets, when it is enabled. */
 export const dropControlAt = (target) => {

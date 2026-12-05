@@ -3,115 +3,45 @@
 // the image to the editor, attach it for analysis, list/scan another tab, pin, re-scan,
 // open a URL, change the panel's own settings, clear the chat. The chat controller is
 // built from them at the bottom and kept on `state.controller`.
-import { fetchAsDataUrl, filenameFromUrl, openEditorTab, buildHandoff, resumeInOpenEditor } from '../../lib/stencil.js';
+import { fetchAsDataUrl, filenameFromUrl } from '../../lib/stencil.js';
 import { highlightSourceOnTab } from '../../lib/highlight/hoverHighlight.js';
 import { highlightColorValue } from '../../lib/highlight/color.js';
 import { sourceOf, editableSrc } from '../../lib/image/model.js';
 import { formatOfItem } from '../../lib/highlight/filters.js';
-import { decodeSize } from '../../lib/image/rasterize.js';
 import { createLlmClient } from '../../llm/client.js';
 import { withSessionKey } from '../../llm/settings.js';
-import { createChatController, translateOpenActions } from '../../llm/chatController.js';
+import { createChatController } from '../../llm/chatController.js';
 import { openPanelDialog } from '../editor/dialogShell.js';
 import { MSG } from '../../lib/messages.js';
 import { toLlmImage } from './shared.js';
+import { createOpening } from './opening.js';
 
-export const createCapabilities = ({ getItems, getTabId, getPageUrl, openHere, pinEntry,
-                                     unpinEntry, rescanPage, setTheme, setFilters, setAccent,
-                                     cachedSettings, state }) => {
+// `clearChat`'s in-panel confirm (dialogShell.js — the same yes/no shape as the
+// editor-mode close confirm; click-away, Escape and Cancel all mean no).
+const confirmClearChat = () => openPanelDialog({
+  build: (finish) => {
+    const title = document.createElement('div');
+    title.className = 'dialog-title';
+    title.textContent = 'Clear this conversation?';
+    const what = document.createElement('div');
+    what.className = 'dialog-note';
+    what.textContent = 'The assistant asked to clear the chat. The transcript and its history go away.';
+    const row = document.createElement('div');
+    row.className = 'dialog-actions';
+    const cancel = document.createElement('button');
+    cancel.textContent = 'Cancel';
+    cancel.addEventListener('click', () => finish(false));
+    const ok = document.createElement('button');
+    ok.className = 'primary';
+    ok.textContent = 'Clear';
+    ok.addEventListener('click', () => finish(true));
+    row.append(cancel, ok);
+    return [title, what, row];
+  },
+}).then((v) => v === true);
 
-  // `clearChat`'s in-panel confirm (dialogShell.js — the same yes/no shape as the
-  // editor-mode close confirm; click-away, Escape and Cancel all mean no).
-  const confirmClearChat = () => openPanelDialog({
-    build: (finish) => {
-      const title = document.createElement('div');
-      title.className = 'dialog-title';
-      title.textContent = 'Clear this conversation?';
-      const what = document.createElement('div');
-      what.className = 'dialog-note';
-      what.textContent = 'The assistant asked to clear the chat. The transcript and its history go away.';
-      const row = document.createElement('div');
-      row.className = 'dialog-actions';
-      const cancel = document.createElement('button');
-      cancel.textContent = 'Cancel';
-      cancel.addEventListener('click', () => finish(false));
-      const ok = document.createElement('button');
-      ok.className = 'primary';
-      ok.textContent = 'Clear';
-      ok.addEventListener('click', () => finish(true));
-      row.append(cancel, ok);
-      return [title, what, row];
-    },
-  }).then((v) => v === true);
-
-  // The target tab is the entry's own provenance (sourceTabId) when it has one — a scanTab'd
-  // entry lives on that other tab.
-  const focusImage = async (index, entry) => {
-    const src = sourceOf(entry) || (entry && entry.src) || '';
-    const tabId = (entry && entry.sourceTabId != null) ? entry.sourceTabId : getTabId();
-    if (!src || tabId == null) return false;
-    const color = await highlightColorValue(await cachedSettings());
-    return highlightSourceOnTab(tabId, src, color);
-  };
-
-  // In EDITOR mode the image imports INTO that tab (openHere, contract §8) — except a plan that
-  // also asked for a filter/layout: the import message can't carry annotations.
-  const openImage = async (action, entry) => {
-    const src = editableSrc(entry);
-    if (!src) throw new Error('this entry has no openable image source');
-    // §8 open.mode "resume" focuses the editor tab ALREADY holding this image; requested edits
-    // need a fresh hand-off, so they win over resume.
-    const resume = action.mode === 'resume' && !(action.actions && action.actions.length);
-    const extra = [];
-    if (action.mode === 'resume' && !resume) {
-      extra.push('The requested edits need a fresh editor hand-off — opened a copy instead of resuming');
-    }
-    if (resume && await resumeInOpenEditor({ source: sourceOf(entry), name: entry && entry.name })) {
-      return extra;
-    }
-    const { page } = await cachedSettings();
-    const dataUrl = await fetchAsDataUrl(src, { pageUrl: (entry && entry.resource) || getPageUrl() });
-    let width = entry.w || 0, height = entry.h || 0;
-    if (!(width > 0 && height > 0)) {
-      // Same two-step decode as the attach path (an SVG can't go through
-      // createImageBitmap) — unknown dims only mean the crop translation warns.
-      try {
-        ({ width, height } = await decodeSize({ dataUrl }));
-      } catch { /* dims stay unknown — crop translation will warn */ }
-    }
-    const { launch, warnings: translated } = translateOpenActions(action.actions, { width, height });
-    const warnings = extra.concat(translated);
-    if (!launch.layout) {
-      const landed = await openHere(entry, {
-        incognito: !!action.incognito,
-        crop: launch.crop || null,
-        page: launch.page ? launch.page.size : '',
-      });
-      if (landed) return warnings;
-    }
-    const payload = buildHandoff(entry, {
-      dataUrl, page, resource: (entry && entry.resource) || getPageUrl(),
-      incognito: !!action.incognito, open: resume ? 'resume' : undefined,
-    });
-    if (launch.page) payload.page = launch.page;
-    if (launch.crop) payload.crop = launch.crop;
-    if (launch.layout) payload.layout = launch.layout;
-    await openEditorTab(payload);
-    return warnings;
-  };
-
-  // SVG rasterises to PNG here — the contract accepts png/jpeg/webp/gif only.
-  const attachImage = async (index, entry) => {
-    const src = editableSrc(entry);
-    if (!src) {
-      throw new Error(entry && entry.kind === 'video'
-        ? 'this video has no captured frame yet — play it on the page, then rescan (or drop the video onto the chat to sample frames)'
-        : 'no fetchable image source');
-    }
-    const dataUrl = await fetchAsDataUrl(src, { pageUrl: (entry && entry.resource) || getPageUrl() });
-    return toLlmImage({ dataUrl, width: (entry && entry.w) || 0, height: (entry && entry.h) || 0 });
-  };
-
+// The other tabs a plan may reach (§8 getTabs, scanTab) and the listing it rescans.
+const createTabReach = ({ state, getItems, rescanPage }) => {
   // Gated at the SOURCE on the §8 opt-in, so a caller that forgets the check still gets nothing.
   const getTabs = async () => {
     if (!state.llmSettings || state.llmSettings.shareTabs !== true) return [];
@@ -140,6 +70,46 @@ export const createCapabilities = ({ getItems, getTabId, getPageUrl, openHere, p
     return { ok: true, count: items.length, title: state.workingScan.title };
   };
 
+  // §8 rescan refreshes the conversation's CURRENT listing: the swapped tab while a scanTab swap
+  // is live, else the popup's own scan.
+  const rescanListing = async () => {
+    if (state.workingScan) return scanTab({ tabId: state.workingScan.tabId, title: state.workingScan.title });
+    if (!rescanPage) return { ok: false, error: 're-scanning is not available on this surface' };
+    await rescanPage();
+    return { ok: true, count: (getItems() || []).length };
+  };
+
+  return { getTabs, scanTab, rescanListing };
+};
+
+export const createCapabilities = ({ getItems, getTabId, getPageUrl, openHere, pinEntry,
+                                     unpinEntry, rescanPage, setTheme, setFilters, setAccent,
+                                     cachedSettings, state }) => {
+  // The target tab is the entry's own provenance (sourceTabId) when it has one — a scanTab'd
+  // entry lives on that other tab.
+  const focusImage = async (index, entry) => {
+    const src = sourceOf(entry) || (entry && entry.src) || '';
+    const tabId = (entry && entry.sourceTabId != null) ? entry.sourceTabId : getTabId();
+    if (!src || tabId == null) return false;
+    const color = await highlightColorValue(await cachedSettings());
+    return highlightSourceOnTab(tabId, src, color);
+  };
+
+  const { openImage, openUrlImage } = createOpening({ getPageUrl, openHere, cachedSettings });
+  const { getTabs, scanTab, rescanListing } = createTabReach({ state, getItems, rescanPage });
+
+  // SVG rasterises to PNG here — the contract accepts png/jpeg/webp/gif only.
+  const attachImage = async (index, entry) => {
+    const src = editableSrc(entry);
+    if (!src) {
+      throw new Error(entry && entry.kind === 'video'
+        ? 'this video has no captured frame yet — play it on the page, then rescan (or drop the video onto the chat to sample frames)'
+        : 'no fetchable image source');
+    }
+    const dataUrl = await fetchAsDataUrl(src, { pageUrl: (entry && entry.resource) || getPageUrl() });
+    return toLlmImage({ dataUrl, width: (entry && entry.w) || 0, height: (entry && entry.h) || 0 });
+  };
+
   // `pin`: popup.js's own pin path when injected (persists + re-sorts the list).
   // Entries from a scanTab'd working set pin by their own site (rowResource).
   const pinImage = async (index, entry) => {
@@ -153,30 +123,6 @@ export const createCapabilities = ({ getItems, getTabId, getPageUrl, openHere, p
     if (!unpinEntry) throw new Error('unpinning is not available on this surface');
     if (!entry) throw new Error('no such listing entry');
     await unpinEntry(entry);
-  };
-
-  // §8 rescan refreshes the conversation's CURRENT listing: the swapped tab while a scanTab swap
-  // is live, else the popup's own scan.
-  const rescanListing = async () => {
-    if (state.workingScan) return scanTab({ tabId: state.workingScan.tabId, title: state.workingScan.title });
-    if (!rescanPage) return { ok: false, error: 're-scanning is not available on this surface' };
-    await rescanPage();
-    return { ok: true, count: (getItems() || []).length };
-  };
-
-  // Editor mode imports into the current editor tab unless incognito was asked for — that always
-  // needs a new incognito editor.
-  const openUrlImage = async (action) => {
-    const url = action.url;
-    const dataUrl = await fetchAsDataUrl(url, { pageUrl: getPageUrl() });
-    const entry = { kind: 'img', src: url, name: filenameFromUrl(url, 'image'), w: 0, h: 0 };
-    const { page } = await cachedSettings();
-    if (!action.incognito) {
-      const landed = await openHere(entry, { incognito: false, crop: null, page: '' });
-      if (landed) return;
-    }
-    const payload = buildHandoff(entry, { dataUrl, page, resource: getPageUrl(), incognito: !!action.incognito });
-    await openEditorTab(payload);
   };
 
   state.controller = createChatController({

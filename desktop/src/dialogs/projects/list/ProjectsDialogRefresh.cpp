@@ -3,6 +3,7 @@
 #include "ProjectsDialog.hpp"
 #include "projectsRowChrome.hpp"
 #include <algorithm>
+#include <utility>
 #include <QColor>
 #include <QIcon>
 #include <QPalette>
@@ -24,6 +25,33 @@ namespace stencil::gui {
       const QVariant id = it->data(Qt::UserRole);
       if (id.isNull()) return QString();
       return it->data(Qt::UserRole + 1).toString() + "|" + id.toString();
+    }
+    QListWidgetItem* itemByKey(QListWidget* list, const QString& key) {
+      for (int i = 0; !key.isEmpty() && i < list->count(); ++i)
+        if (rebuildKeyOf(list->item(i)) == key) return list->item(i);
+      return nullptr;
+    }
+    // What a rebuild keeps by identity: the current row (a row menu acts on it) and an open rename's row.
+    struct RebuildMarks {
+      int row = -1;
+      QString key, renameKey;
+      int renameOffset = 0;
+    };
+    RebuildMarks marksOf(QListWidget* list, const QWidget* renameBox) {
+      const QStringList rename = renameBox ? renameBox->property(RENAME_ROW_KEY).toStringList() : QStringList();
+      return {list->currentRow(), rebuildKeyOf(list->currentItem()), rename.value(0), rename.value(1).toInt()};
+    }
+    int rowAfterRebuild(QListWidget* list, const RebuildMarks& m) {
+      const int keyed = list->row(itemByKey(list, m.key));
+      return keyed >= 0 ? keyed : m.row >= 0 && m.row < list->count() ? m.row : 0;
+    }
+    // The rename box rides to its row's place now; false when that row is gone.
+    bool keepRename(QListWidget* list, QWidget* box, const RebuildMarks& m) {
+      QListWidgetItem* row = itemByKey(list, m.renameKey);
+      if (!box || !row || row->isHidden()) return false;
+      list->doItemsLayout();   // the rebuilt rows' places, which the view otherwise lays out a turn later
+      box->move(box->x(), list->visualItemRect(row).top() + m.renameOffset);
+      return true;
     }
     // "No projects yet"; `edge`, it comes in by the list's left edge `delay` ms on (browser renderList.js notice).
     void addEmptyRow(QListWidget* list, ListFilterFade* fade, QWidget* host, bool edge, int delay) {
@@ -56,7 +84,7 @@ namespace stencil::gui {
   }  // namespace
 
   void ProjectsDialog::refresh() {
-    const int prevRow = list->currentRow();
+    const RebuildMarks marks = marksOf(list, renameBox);
     // A row the rebuild ADDS arrives out of the filter's sand (browser enterLeave.js filterDust); the very
     // first build dusts nothing.
     QSet<QString> keysBefore;
@@ -66,13 +94,11 @@ namespace stencil::gui {
     }
     // EVER built, not "has rows now": a removal empties the view when its scatter ends, and reading
     // that as the opening build made the pinned row appear with no arrival.
-    const bool wasBuilt = built;
-    built = true;
+    const bool wasBuilt = std::exchange(built, true);
     if (filter && connections && connections->urls() != listing.knownServerUrls)
       rebuildFilterOptions();
     building = true;
     hideHoverPreview();
-    closeInlineRename();
     const auto doomed = takeDoomed(list);
     list->clear();
     const core::ProjectsStore store;
@@ -104,12 +130,14 @@ namespace stencil::gui {
     const int edgeDelay = carried > 0 && !support::isDustAllowed() ? edgeFlightMs() : 0;   // arrivals trail the leave
     if (list->count() == carried) {
       addEmptyRow(list, getFilterFade(), window(), wasBuilt && isVisible() && modeGhostMotion(), edgeDelay);
+      closeInlineRename();
       building = false;
       updateBatchBar();
       return;
     }
-    list->setCurrentRow(prevRow >= 0 && prevRow < list->count() ? prevRow : 0);
+    list->setCurrentRow(rowAfterRebuild(list, marks));
     applyFilter();
+    if (!keepRename(list, renameBox, marks)) closeInlineRename();
     building = false;
     updateBatchBar();
     // Rows this rebuild ADDED form out of sand on the ARRIVAL clock, last and one beat later, so a

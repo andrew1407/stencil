@@ -1,33 +1,83 @@
 #pragma once
+#include <functional>
 #include <limits>
+#include <utility>
 #include <QList>
 #include <QPointer>
 #include <QString>
 
 class QGraphicsOpacityEffect;
-class QMenu;
+class QLabel;
+class QMainWindow;
+class QScrollArea;
 class QScrollBar;
 class QTimer;
 class QToolBar;
-class QToolButton;
 class QVariantAnimation;
 
 namespace stencil::core {
   struct FormulaContext;
   struct PageMap;
+  struct PageSize;
+  struct Point;
   struct ProjectMeta;
+  struct UnitFormat;
 }
 
 namespace stencil::gui {
 
-  class MainWindow;
+  class CanvasWidget;
+  class ChatDockHost;
   class DisintegrateOverlay;
+  class DockChrome;
+  class FullscreenMode;
+  class MainWindow;
+  class Notifications;
+  class ProjectHost;
+  class RemoteSyncController;
+  class ToolbarBuilder;
+  class UnitsController;
+  struct Settings;
+  struct ToolbarControls;
+  struct WindowActions;
 
-  // How the editor is viewed: zoom steps, scrolling and the scrollbars' reveal, fullscreen and
-  // its zoom flight, the tool rows shown or folded, and the page units the view reads in.
+  // How the editor is viewed: zoom steps, scrolling and the scrollbars' reveal, the tool rows shown or
+  // folded, and the page units the view reads in.
   class EditorView {
    public:
-    explicit EditorView(MainWindow& w) : w(w) {}
+    struct Hooks {
+      WindowActions* acts = nullptr;
+      ProjectHost* projectHost = nullptr;
+      Settings* settings = nullptr;
+      ToolbarControls* tools = nullptr;
+      UnitsController* units = nullptr;
+      ChatDockHost* chatDockHost = nullptr;
+      DockChrome* dockChrome = nullptr;
+      FullscreenMode* fullscreen = nullptr;
+      ToolbarBuilder* toolbarBuilder = nullptr;
+      bool* toolbarsShown = nullptr;
+      std::function<bool()> tearingDown;
+      std::function<CanvasWidget*()> canvas;
+      std::function<QMainWindow*()> editor;
+      std::function<Notifications*()> notify;
+      std::function<QScrollArea*()> scroll;
+      std::function<QLabel*()> status;
+      std::function<RemoteSyncController*()> remoteSync;
+      std::function<core::PageSize()> currentPageDimensions;
+      std::function<void()> fitToWindow;
+      std::function<void()> onSelectionChanged;
+      std::function<core::Point(double imageX, double imageY)> pageCoords;
+      std::function<QString()> pageSizeValue;
+      std::function<void()> persistSettings;
+      std::function<void()> positionOverlayArrows;
+      std::function<void()> reserveImageInfoHeight;
+      std::function<void(double scale, bool syncCombo, bool reveal)> setZoom;
+      std::function<void(bool animate)> spinControlsPill;
+      std::function<core::UnitFormat()> unitFormat;
+      std::function<void()> updateStatusIdle;
+      std::function<QString(bool say)> viewerRefusal;
+    };
+    EditorView(MainWindow& w, Hooks hooks) : w(w), hooks(std::move(hooks)) {}
 
     void onHovered(double imageX, double imageY);
     void showLinesForDrawing();
@@ -48,20 +98,7 @@ namespace stencil::gui {
     void syncUnitControls();   // the unit switches, then syncPageFitControls
     void zoomIn();
     void zoomOut();
-    // On: off. Off: the screen kind.
-    void toggleFullscreen();
-    // Into `inWindow`'s kind, out when it is the live one, a switch from the other (browser layer.js choose).
-    void toggleFullscreenKind(bool inWindow);
-    void syncFullscreenTip();
-    void wireFullscreenButton();
-    void fullscreenButtonClick(bool inWindow);
-    void popupFullscreenMenu(QToolButton* btn, bool held);   // held: the press's release picks or closes
-    // The Full Screen and Fullscreen in Window rows; the live kind's row is its exit.
-    void addFullscreenKindRows(QMenu& menu, int iconPx);
-    // The system's own switch (the green button, ctrl-cmd-F, the Window menu), which skips toggleFullscreen.
-    void followSystemFullscreen(Qt::WindowStates was, Qt::WindowStates now);
     void setToolbarsVisible(bool on);
-    void fsHoverTick();
     void setToolbarsShown(bool show, bool animate);
     void animateBarsHeight(const QList<QToolBar*>& bars, bool show);
     void scrollTo(int x, int y);
@@ -83,23 +120,15 @@ namespace stencil::gui {
     void revealCanvasScrollbars(bool show = true);
     void scheduleScrollbarHide();
     QScrollBar* canvasScrollBar(Qt::Orientation o) const;
-    // FLIP out of / into the viewport box (js/ui/motion.js); the chosen zoom is preserved.
-    void beginFullscreenZoom();
-    void startFullscreenZoom();
 
     // QPointer: QWidget::setGraphicsEffect DELETES the previous effect, so a re-install dangles.
     QPointer<QGraphicsOpacityEffect> vScrollOpacity;
     QPointer<QGraphicsOpacityEffect> hScrollOpacity;
-    QPointer<QMenu> fsMenu;   // the fullscreen toggle's menu of both kinds, built on first use
     QTimer* scrollbarHideTimer = nullptr;
     bool scrollbarHovered = false;
     QVariantAnimation* barsAnim = nullptr;
 
     void validateAndApplyFormulas();
-    void syncFullscreenGlyph();
-    void flipFullscreen();   // the live kind, on or off
-    void markFullscreenBars(bool on);
-    void fitCanvasToWindow(bool fill);
     // The rows are veiled for the flight, as the panel and the chat are: the motes ARE the rows.
     QPointer<gui::DisintegrateOverlay> barsSurfaceFlight(const QList<QToolBar*>& bars,
                                                          bool gather, int ms);
@@ -112,6 +141,7 @@ namespace stencil::gui {
 
    private:
     MainWindow& w;
+    Hooks hooks;
   };
 
 }  // namespace stencil::gui

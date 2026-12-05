@@ -3,12 +3,18 @@
 //! Pinned by the shared sanitizer fixture corpus (tests/llm/sanitizer_fixtures_test.zig).
 const std = @import("std");
 const controls = @import("sanitize/controls.zig");
+const one_line = @import("sanitize/oneLine.zig");
 
 /// Untrusted text with every control byte and escape sequence out (see sanitize/controls.zig).
 pub const stripControls = controls.stripControls;
 pub const Keep = controls.Keep;
 /// Whether an escape sequence is a colour (SGR) and nothing else.
 pub const isSgr = controls.isSgr;
+/// Untrusted text on one line, and what a stderr line shows of an untrusted URL.
+pub const oneLine = one_line.oneLine;
+pub const UrlBuf = one_line.UrlBuf;
+pub const shownUrl = one_line.url;
+pub const shownLine = one_line.line;
 
 /// How much of a provider's own prose an error may quote (server upstream.go parity).
 pub const detail_limit = 200;
@@ -163,4 +169,5 @@ test "sanitizeDetail: bounded, control-free, and never echoing a key or URL" {
 
 test {
     _ = controls;
+    _ = one_line;
 }

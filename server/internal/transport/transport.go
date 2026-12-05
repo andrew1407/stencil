@@ -7,6 +7,8 @@ package transport
 
 import (
 	"context"
+	_ "embed"
+	"encoding/json"
 	"errors"
 	"time"
 )
@@ -15,12 +17,34 @@ import (
 // until its hello has authenticated, which bounds what a flood of anonymous sockets can pin.
 const MaxHelloBytes = 64 << 10
 
-// MaxMessageBytes caps a feed frame a dialing client reads; the server's own side never raises its limit
-// past MaxHelloBytes, since a feed connection discards what it reads.
-const MaxMessageBytes = 16 << 20
+// constantsAsset is a generated, gitignored copy of common/config/constants.json (constants_test.go pins it).
+//
+//go:generate go run ../tools/syncassets ../../../common/config/constants.json assets/constants.json
+//go:embed assets/constants.json
+var constantsAsset []byte
+
+// MaxMessageBytes caps a feed frame a dialing client reads (NETWORK.feedFrameMaxBytes, every client's cap);
+// the server's own side never raises its limit past MaxHelloBytes, since a feed connection discards it.
+var MaxMessageBytes = feedFrameMaxBytes()
+
+func feedFrameMaxBytes() int64 {
+	var asset struct {
+		Network struct {
+			FeedFrameMaxBytes int64 `json:"feedFrameMaxBytes"`
+		} `json:"NETWORK"`
+	}
+	if err := json.Unmarshal(constantsAsset, &asset); err != nil || asset.Network.FeedFrameMaxBytes <= 0 {
+		panic("transport: assets/constants.json has no NETWORK.feedFrameMaxBytes")
+	}
+	return asset.Network.FeedFrameMaxBytes
+}
 
 // ErrFrameTooLarge fails a Read whose frame exceeds the connection's read limit.
 var ErrFrameTooLarge = errors.New("transport: frame exceeds the read limit")
+
+// ErrIdle fails a TCP Read that had no deadline of its own and saw no frame within the idle window; the
+// connection stays usable, so a reader that expects silence reads again.
+var ErrIdle = errors.New("transport: no frame within the idle window")
 
 // Close codes (a small transport-neutral set; the WS adapter maps these to
 // RFC6455 status codes, the TCP adapter ignores them).
@@ -48,18 +72,18 @@ type Conn interface {
 type Timeouts struct {
 	WSPing        time.Duration // keepalive ping cadence on accepted WebSockets
 	WSPongTimeout time.Duration // an unanswered ping hard-closes the peer after this
-	TCPIdle       time.Duration // a TCP Read with no deadline of its own gives up after this
+	TCPIdle       time.Duration // a TCP Read with no deadline of its own fails with ErrIdle after this
 	TCPWrite      time.Duration // one TCP frame's write deadline
 }
 
 // Configure applies t to every connection accepted afterwards; call it once at boot, before a listener.
 func Configure(t Timeouts) {
 	for _, f := range []struct {
-		dst *time.Duration
+		dst *durVar
 		v   time.Duration
-	}{{&wsPingInterval, t.WSPing}, {&wsPongTimeout, t.WSPongTimeout}, {&tcpIdleTimeout, t.TCPIdle}, {&tcpWriteTimeout, t.TCPWrite}} {
+	}{{wsPingInterval, t.WSPing}, {wsPongTimeout, t.WSPongTimeout}, {tcpIdleTimeout, t.TCPIdle}, {tcpWriteTimeout, t.TCPWrite}} {
 		if f.v > 0 {
-			*f.dst = f.v
+			f.dst.set(f.v)
 		}
 	}
 }

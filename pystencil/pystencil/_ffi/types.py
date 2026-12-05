@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+__all__ = ["NoneType"]
+
 try:
   from types import NoneType
 except ImportError:

@@ -71,19 +71,19 @@ class MainWindowGuiTest : public QObject {
     MainWindow win(nullptr, /*restoreLast=*/false);
     showWindow(win);
     QToolButton* icon = nullptr;
-    for (auto it = win.pop.buttons.cbegin(); it != win.pop.buttons.cend(); ++it)
+    for (auto it = win.parts.popover.state.buttons.cbegin(); it != win.parts.popover.state.buttons.cend(); ++it)
       if (it.value() == win.acts.settings) icon = static_cast<QToolButton*>(it.key());
     QVERIFY(icon);
     QWidget* plain = win.tools.imageSizeInfo;
     CursorChanges changes;
     bool opened = false;
     QTimer::singleShot(40, &win, [&] {
-      opened = win.pop.active;
+      opened = win.parts.popover.state.active;
       QCursor::setPos(plain->mapToGlobal(plain->rect().center()));
       win.windowHandle()->installEventFilter(&changes);
-      if (win.pop.active) QTest::keyClick(win.pop.active, Qt::Key_Escape);
+      if (win.parts.popover.state.active) QTest::keyClick(win.parts.popover.state.active, Qt::Key_Escape);
     });
-    win.pop.anchor = icon;
+    win.parts.popover.state.anchor = icon;
     win.acts.settings->trigger();
     QVERIFY2(opened, "the icon's popover never opened");
     QTRY_VERIFY2(changes.seen >= 2, "the close never re-applied the cursor");
@@ -108,5 +108,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.hoverResync.gui.moc"

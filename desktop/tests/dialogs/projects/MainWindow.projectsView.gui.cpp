@@ -25,8 +25,10 @@ class MainWindowGuiTest : public QObject {
     win.setZoom(5.0);
     win.scroll->horizontalScrollBar()->setValue(30);
     win.scroll->verticalScrollBar()->setValue(20);
-    QTest::qWait(600);   // past the 400ms debounce
-
+    QTRY_VERIFY_WITH_TIMEOUT([&] {   // the 400ms debounce has saved the view
+      const Project* pr = win.projectHost.findProject(projectId.toStdString());
+      return pr && pr->zoomScale == 5.0 && pr->scrollLeft == 30 && pr->scrollTop == 20;
+    }(), 2000);
     {
       Project* pr = win.projectHost.findProject(projectId.toStdString());
       QVERIFY(pr);
@@ -55,8 +57,7 @@ class MainWindowGuiTest : public QObject {
 
     // A picture at its fit saves no zoom, so it reopens as the fit of whatever room it opens in (browser projectMeta.js).
     win.fitToWindow();
-    QTest::qWait(600);
-    QCOMPARE(win.projectHost.findProject(projectId.toStdString())->zoomScale, 0.0);
+    QTRY_COMPARE_WITH_TIMEOUT(win.projectHost.findProject(projectId.toStdString())->zoomScale, 0.0, 2000);
 
     // Tidy the dev state dir: drop the project this test created.
     dismissModal("OK");
@@ -149,5 +150,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.projectsView.gui.moc"

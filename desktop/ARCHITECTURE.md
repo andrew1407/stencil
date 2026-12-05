@@ -31,7 +31,9 @@ The core seam (`src/model/` plus the files the lint lists) → controllers → `
 it: nothing below `app/` includes an `app/` header, `dialogs/` never includes `canvas/`, a `core/` header enters the GUI only through
 `model/` beyond the frozen allowance in `layerBoundary.headless.cpp`, and no header passes `MainWindow.hpp` (or,
 outside `canvas/`, `CanvasWidget.hpp`) on — a header forward-declares them, and only the units that
-reach into them include them. The document state lives in `CanvasScene` (`core::Lines` +
+reach into them include them. `tests/layerRank.headless.cpp` holds the ranks themselves (no include
+reaches a higher layer beyond its frozen allowance), `MainWindow.hpp`'s friend list to a ratchet that only
+shrinks, and `primaryScreen()` to a fallback after the screen of the pointer or widget. The document state lives in `CanvasScene` (`core::Lines` +
 `core::EditorHistory`), which `CanvasWidget` is; the controllers are the `*Controller` classes,
 `StencilFileSync`, `ArrowPanner`, `RemoteSession` and the process-wide `SharedState` in `src/app/`.
 
@@ -40,9 +42,12 @@ reach into them include them. The document state lives in `CanvasScene` (`core::
 | Path | Holds | Rule |
 |---|---|---|
 | `src/app/` | `main.cpp`, the controllers, and `MainWindow` (hub and state groups in `MainWindow.hpp`, its parts in `WindowParts.hpp`), a folder per feature | composition only; a new job is a part or a TU in its feature folder, and a part never reaches into another |
-| `src/app/console/` | the console part: the handlers keyed by the grammar's rows (`consoleCommands*`), and `ConsoleHost`, the window's part that opens the console window and the CLI stage and holds the flows they call | a handler parses its argument and asks the host; a flow runs through the same appliers a click or a script op takes (`ChatPlanTarget`, the `.stc` runner, the actions); the table's rows and the handlers are proved to match both ways |
+| `src/app/console/` | the console part: the handlers keyed by the grammar's rows (`consoleCommands*`), and `ConsoleHost`, the window's owned part that opens the console window and the CLI stage and holds the flows they call, reaching the window through its `Hooks` (`MainWindowConsole.cpp`) | a handler parses its argument and asks the host; a flow runs through the same appliers a click or a script op takes (`ChatPlanTarget`, the `.stc` runner, the actions); the table's rows and the handlers are proved to match both ways |
+| `src/app/events/popover/` | `PopoverController`, the owned part behind the toolbar's compact popovers and dialog windows: the icon gestures and their event-filter stages, the Alt peek and its glide, the anchored exec, the side-by-side windows; `PopoverState` is its private state | reached only through its public API (`MainWindow::execMaybePopover` forwards to it); it holds the window as `Hooks` |
+| `src/app/view/fullscreen/` | `FullscreenMode`, the owned part behind fullscreen in its two kinds: the toggle, the edge-hover reveal, the zoom hand-off, the button's gestures and menu; its state is `FullscreenController` (`app/view/`) | the window reads the mode through `parts.fullscreen.state`; it holds the window as `Hooks` (`MainWindowFullscreen.cpp`) |
+| `src/app/chat/dock/` | `ChatDockHost`, the owned part behind the chat dock's placement and motion: its show and hide slide, Sliding's pour and Transition's edge picture, the float and the compact popover, moves between edges and the page gap they carry (`[chatGapless]`) | callers reach it as `parts.chatDockHost`; it holds the window as `Hooks` (`MainWindowChatDockHost.cpp`); its resize edge, the drop bands and the toast inset stay `DockChrome`'s window chrome |
 | `src/app/cli/` | CLI mode: `CliStage`, the stage over the whole window painted as a cell grid, its banner and clock-hand wipe (`CliBanner`), the skins over `skins.json` and `fx.json` (`CliSkins`, `CliSkinFx`; every run in the accent paints through `CliStage::paintRun`, the Zig restyle) and the picture peek (`CliPeek`) | includes `canvas/`, `model/` and `support/`, never `app/` beyond its own folder; the stage holds the window only as `Hooks`; `QPainter` only, no transition or flight |
-| `src/dialogs/console/` | `ConsoleWindow`, the non-modal console window on the modal shell with a typewriter scrollback and a prompt | the flows arrive as `Hooks`; it is never `exec()`'d, never one of `PopoverHost::windows`, and no backdrop sits under it |
+| `src/dialogs/console/` | `ConsoleWindow`, the non-modal console window on the modal shell with a typewriter scrollback and a prompt | the flows arrive as `Hooks`; it is never `exec()`'d, never one of `PopoverController`'s side-by-side windows, and no backdrop sits under it |
 | `src/support/console/` | the console text: the reply types (`consoleReply`), the speed and reveal pace (`consolePace`, over `motion.json` `consoleSpeed` and `console/fx.json`), the `TypewriterReveal` and the `PromptLine` both consoles type into, and the line grammar and command table over `common/config/console/commands.json` (`consoleGrammar`) | QtCore-only; the pace is a session value like `motionPrefs.hpp`; the table is read once from the qrc |
 | `src/canvas/` | `scene/` `CanvasScene`, the document and its paint path with no widget; `CanvasWidget`, the scene plus the pointer; `tooltip/`, the hover tip's browser table (`tipTable`) in the worn skin's look (`tipLook`) | pixel, geometry and page math come from `core/` through `model/canvasCore.hpp`; pointer tunings come from `constants.json` through `input/pointerTuning` and `scene/markMetrics`, ranges through `support/control/lineLimits`; an offscreen render uses a `CanvasScene`, never a hidden widget; the canvas never reads a file |
 | `src/model/` | Qt-shaped wrappers over core types the GUI needs whole (`ScriptDoc`, `imageTurn`, `lineUnion`, `markHits`, `lineName`, `OpPlanSchema`, `canvasCore.hpp`, `pageFitCore.hpp`) and `ScriptBuffer` | the core seam: `core/` headers enter through `model/`, beyond the frozen `CORE_INCLUDE_ALLOWANCE` in `tests/layerBoundary.headless.cpp`; nothing here is persisted |
@@ -85,7 +90,7 @@ classDiagram
     ConsoleHost o-- CliStage : stage, on the first entry
     ConsoleHost o-- ConsoleWindow : window, on the first open
     CliStage ..> CommandSpec : resolves its words through
-    WindowParts --> MainWindow : each part holds it by reference
+    WindowParts --> MainWindow : each part holds its Hooks, the dispatcher and assembler the window
     MainWindow *-- RemoteSession : remote.session
     RemoteSession *-- ConnectionManager : connections
     RemoteSession *-- RemoteLink : link
@@ -116,7 +121,7 @@ classDiagram
 |---|---|---|---|
 | `MainWindow` | The editor window and mediator: settings, the canvas, the docks and the parts | `main.cpp`, one per window | Everything, through signals, `Hooks` and its parts |
 | `ProjectHost` | The project a window holds — the store, the shared project list, the active id, the document source, incognito — and the flows that change it (`ProjectFlows`, `ProjectCopy`) | `MainWindow::projectHost`, window lifetime | The window only through `ProjectWindow`, the seam `MainWindow::projectSeam` binds; another window through `MainWindow::projects()` |
-| `WindowParts` | The parts the window is composed of, one job each: builders, dispatchers and feature parts | `MainWindow::parts`, window lifetime | Each holds the window by reference as its named friend |
+| `WindowParts` | The parts the window is composed of, one job each: builders, dispatchers and feature parts | `MainWindow::parts`, window lifetime | Every part but the two dispatchers through the `Hooks` its `MainWindow::*Seam()` builds (`PartSeams`): the owned parts (`HoverTip`, `ExportMenus`, `StyleControls`, `ChatAppliers`, `SettingsDialogs`, `ScriptHost`, `DocumentPersistence`, `PopoverController`, `ConsoleHost`, `FullscreenMode`, `ChatDockHost`, `CanvasContextMenu`, `DockChrome`, `SourceOpener`, `ThemePainter`, `EditorView`) and the builders (`ActionsBuilder`, `MenuBuilder`, `ToolbarBuilder`, seams in `app/actions/MainWindowBuilders.cpp`); `WindowAssembly` and `WindowEvents` hold the window by reference as its named friends |
 | `ChatSessionController` | One assistant conversation across dock and menu panel: the turn, history and attachments, the `planRunning` gate | `MainWindow::chatSession`, window lifetime | `ChatDock`, `ChatMenuPanel`, `LlmClient`; the window through `Hooks` |
 | `ProjectTitleController` | The project's name as the window wears it: title, name field, chips, rename in place | `MainWindow::projectTitle`, window lifetime | `ProjectNameBar`, `WindowActions`, `RemoteSession`; the window through `Hooks` |
 | `CanvasScene` | The document and its paint path, no widget: pixels, `core::Lines`, the `core::EditorHistory` of `EditorMemento`s, crop, rotation, look, filter, and a picture generation every replacement bumps | Base of `CanvasWidget`; alone, owned by a plan sandbox, a thumbnail batch or a co-edit result render | `LiveMarks`, `sceneChanged` |
@@ -146,7 +151,7 @@ classDiagram
 | `WindowRelay` | This window's place on the machine's relay (`contracts/pair/pair-contract.md` §8): a `QLocalServer` named in `stateDir()/pairWindows`, the roll call it answers and the offers made to it, and the invites it sends, each settled once | `PairWindows`, from `signaling().windows` (installed by `main.cpp` alone, so no suite lists the windows of another); closing takes its name back | `PairWindows`; `PairWindowsSection` (the Host page's Other Stencil windows) through its hooks |
 | `OpPlan` | A registry-validated assistant reply typed from `core/opplan`'s result; `contracts/llm/llm-contract.md` is canonical | Transient, `parseOpPlan` to the end of its run | `Action`, `Variant`, `AskCard`, `ExecResult` |
 | `Action` | One op of a plan, a tagged union on `OpKind` | Inside `OpPlan` | `PlanTarget` appliers |
-| `PlanAwait` | One plan or `.stc` op waiting on I/O; it settles once (answer, timeout or close) and resumes the run | A child of `MainWindow`, in `PopoverHost::awaits` while unsettled | `PlanTarget`'s `…Then` ops, the close guard |
+| `PlanAwait` | One plan or `.stc` op waiting on I/O; it settles once (answer, timeout or close) and resumes the run | A child of `MainWindow`, tracked by `PopoverController` while unsettled | `PlanTarget`'s `…Then` ops, the close guard |
 | `CommandSpec` | One row of `commands.json` the desktop carries: name, aliases, argument hint, help, section, whether it answers only in CLI mode (`support/console/consoleGrammar.hpp`) | Read once from the qrc; the handler table is keyed by its name | `ConsoleHost`'s flows through `consoleHandlers()` |
 | `CliStage` | CLI mode's stage: the Zig console over the whole window as a cell grid — banner, status line, scrollback, prompt — with the skin it wears and the wipe in flight (`app/cli/CliStage.hpp`) | `ConsoleHost::stage`, built on the first entry, a child of the window | The window through `Hooks`; `TypewriterReveal`, `PromptLine`, `CliSkinFx`, `CliPeek` |
 
@@ -157,13 +162,13 @@ classDiagram
 | Facade over core | `CanvasScene` over `core::EditorHistory`, crop and filter; `CanvasWidget` and `HoverTip` over `lineChain`, `holdDraw`, `hitTest`, `pageMetrics`; `PlanTarget` over the same appliers | Toolbar, hotkeys, plans and scripts mutate through one set of appliers |
 | Pure fabrication + hook | `CanvasScene`, whose `sceneChanged()` the widget overrides to repaint | Thumbnails, plan sandboxes and co-edit results render the same paint path without a widget; a `renderCopy` renders off the GUI thread |
 | State | `CanvasGesture` (`input/gesture.hpp`), `GestureRoutes` (`input/gestureRoutes`) | One gesture at a time; a move or release is looked up by gesture in one table, never a chain |
-| Mediator | `MainWindow` | Wires canvas, chat, selection panel, remote session and controllers; a controller reaches it only through its `Hooks`, a part through friendship |
-| Parts and dispatchers | `WindowParts`; the builders (`ToolbarBuilder`, `MenuBuilder`, …) and dispatchers (`WindowAssembly`, `WindowEvents`, `ChatPlanTarget`) | A part holds the window by reference as its one `friend` and is unaware of other parts; a flow spanning two goes through a window method; only builders and dispatchers reach a part through the window |
+| Mediator | `MainWindow` | Wires canvas, chat, selection panel, remote session and controllers; a controller and a part reach it only through their `Hooks`, the assembler and the event dispatcher through friendship |
+| Parts and dispatchers | `WindowParts`; the builders (`ToolbarBuilder`, `MenuBuilder`, `ActionsBuilder`) and dispatchers (`WindowAssembly`, `WindowEvents`), and `ChatPlanTarget` | A part reaches the window's privates only through its `Hooks`; one that still opens a window, makes a `ChatPlanTarget` or reads `MainWindow::tr` holds the window's public face as `MainWindow&` and includes `MainWindow.hpp`, the rest a `QMainWindow`; a part that drives another names it in its `Hooks` (a typed pointer, as `CanvasContextMenu` its `EditorView`), a flow spanning two goes through a window method; only the dispatchers are `friend`s, and a `ChatPlanTarget` made from a window takes its public `planTargetSeam()` |
 | Memento | `core::EditorHistory` in `CanvasScene`; `PlanTarget::stepHistory` | A stroke, crop, turn or committed filter pushes an `EditorMemento`; a preview or no-op pushes none; a restore rebuilds from the original only when crop or turn differ |
 | Strategy | `LlmClient`'s per-wire `chat*` keyed by `providers.json` `wire`; `CanvasScene::setImageFilter` modes; `MotionMode` → `ParticleStyle` and its menu glyph (`support/icon/motionIcons.cpp` rows, a `GlyphSet` the page-fit glyphs in `support/icon/pageFit/` reuse); `NotificationSink` by `Settings.notifyChannel` | Table lookup, no growing `if` chain; a sink that cannot deliver falls back to the toasts |
 | Observer | Qt signals (`CanvasWidget::changed`, `LiveFeed::projectUpdated`, `MediaLoader::loaded`, …) | Async completions run on the GUI thread, bound to an owning context — a pool job's `QFutureWatcher` is a child of its `ctx`, a reply dies with its `QNetworkAccessManager` — so a completion never outlives its owner; a `QPointer` guards only a callback that crosses to another object |
 | Repository | `fileStore`, `connectionStore`, `core::ProjectsStore` | Callers see typed structs, never JSON or paths |
-| Chain of Responsibility | `fetchGuard::checkAsync` → `request` → `get` | The one guard on every untrusted `http(s)` fetch: blocked hosts, resolution, no redirects, byte cap |
+| Chain of Responsibility | `fetchGuard::checkAsync` → `request` → `get` | The one guard on every untrusted `http(s)` fetch: blocked hosts, resolution (a name that resolves to nothing is refused), no redirects, byte cap |
 | Adapter | `LlmTransport` → `QtLlmTransport` or a test mock; `PlanTarget` → `ChatPlanTarget` (live editor) / `CanvasPlanTarget` (offscreen sandbox); `RequestTransport` → `QnamTransport` / a `PairTunnel`'s body; `PairLink` → the loopback pair, `RtcLink`; `PairSignaling` → the WebRTC factories `main.cpp` installs, or a suite's fake | One seam per boundary, so the tests run offline; a paired `ServerClient` cannot tell its tunnel from http |
 | Debounced write | `SessionController`, `RemoteSyncController`, `io/deferredWrite`, `StencilFileSync` | Gates (`incognito`, `remoteUnsynced`) are checked at fire time |
 | Guarded write loop | `ServerClient::runGuardedWriteAsync`, `RemoteSession::putVersionGuardedAsync` | Version echoed on PUT; a layout push takes 6 tries, each 409 re-reading and merging (`model::unionLines` over `core::mergeLines`); a meta PUT takes 4, re-reading the version without a merge |
@@ -235,7 +240,9 @@ classDiagram
   same binary once the app has quit and flushed. Windows has no system bar, so neither door shows there.
 - **A picture load.** Every picture decodes on the pool, and what follows runs in its completion;
   an overtaken load hears false and the old picture stays up. Bytes `MediaLoader` cannot decode
-  reach the video decoder only when their header names no still image.
+  reach the video decoder only when their header names no still image. A remote source, a clip
+  included, is downloaded through `fetchGuard::get` and the player reads its bytes from memory,
+  so the media backend never resolves or dials a URL; an inline `data:` picture takes the decode cap too.
 - **The selection panel.** Points table and lines list edit their line through the toolbar's
   appliers, one undo step each, and own their delete keys through `ShortcutOverride`. A removal,
   clear, new picture or new layout leaves no stale index in the selection; a turn, flip, undo or
@@ -263,9 +270,9 @@ classDiagram
   in Projects.
 - **Server connect and project fetch.** Each `ServerClient` speaks REST with a bearer token under
   `constants.json` `NETWORK.fetchTimeoutMs`, follows no redirect and reads no reply past
-  `MAX_FETCH_BYTES`; a base never keeps `user:pass@`. A saved server this window cannot reach keeps
+  `fetchGuard::maxFetchBytes()` (constants.json `NETWORK`); a base never keeps `user:pass@`. A saved server this window cannot reach keeps
   its row and token; only one the user disconnects is dropped. `listProjectsAsync` walks the `nextCursor` pages,
-  failing on a repeated cursor or past `MAX_LIST_PAGES`. `openServerProject` chains the record,
+  failing on a repeated cursor or past `maxListPages()`. `openServerProject` chains the record,
   the original, a pool decode and `RemoteLink::bind`. A peer's edit with an equal `originalHash`
   lands in place as one undo step (`CanvasScene::commitLayout`); only a changed original is a full
   reload. Writes go through `RemoteSession::putVersionGuardedAsync`; `RemoteSyncController`
@@ -374,14 +381,14 @@ classDiagram
   plain http carries a key only to a loopback host (`plainHttpRefusal`), and `QtLlmTransport`
   follows no redirect. With no `SessionKey` a turn sends nothing. A plan spans event-loop turns
   under `planRunning`: `RemoteSyncController` holds poll and reload off and a Send is refused. A
-  close mid-plan lapses every `PopoverHost::awaits` entry; the popover's modal exec registers in
-  `PopoverHost::loops`, and a close inside it ends it first, so the window is never deleted under a
+  close mid-plan lapses every await `PopoverController` tracks; the popover's modal exec registers
+  its nested loop there too, and a close inside it ends it first, so the window is never deleted under a
   suspended frame.
 - **The chat's placement.** The central widget is an inner `QMainWindow`, the editor shell
   (`MainWindow::editor`), whose `saveState` is `Settings::windowState`. `ChatDock` is the outer
-  window's only dock, so it runs the full window edge; `DockChrome::dockChatTo` places it. Until the
+  window's only dock, so it runs the full window edge; `ChatDockHost::dockChatTo` places it. Until the
   user places it in the session, each open docks it on top in a window narrower than tall and on the left
-  otherwise (`DockChrome::fitChatOpening`, browser `geometry.js` `openingDock`).
+  otherwise (`ChatDockHost::fitChatOpening`, browser `geometry.js` `openingDock`).
 - **The drop hint.** It shows only on an empty editor and only whole: past two lines at its width it folds
   away (`app/setup/DropHintFold`, browser `dropHintFit.js`): its slot, the gap above it included, closes to
   nothing over the fold and the canvas grows into it, down to the readout (`canvasFoot` holds both, unspaced).
@@ -401,8 +408,16 @@ classDiagram
   (`support/skin/SkinLookStrategy.hpp`; `support/webcore/look.cpp`, `support/aqua/look.cpp`,
   `support/retrowave/look.cpp`, `support/vice/look.cpp` install one at
   a time, the default answering for the theme's own): the palette, the base tokens it repaints, its
-  icons, its sheet and its `SkinTraits` — the yes-or-no table a hover slide, a keycap shake, a
-  squared corner or a shouted caption reads instead of asking which skin is on. The aqua gel, its
+  icons, its sheet, the chat surfaces' sheets (`chatSheet`), the console's screen (`consoleLook`), the tab row's
+  painter (`tabLook`), the canvas tooltip's box and light (`restyleTip`, `paintTipLight`), the chat's
+  splitter and bubbles, the hints pill, the inks it gives named surfaces (`ink`), a point row's wash, the scrollbar
+  thumb, the section caption, the chat body's and a modal header's insets, the hint's lamp, its keycaps, its hovered
+  mark and its check box, and its `SkinTraits` — the yes-or-no table a hover
+  slide, a keycap shake, a squared corner or a shouted caption reads instead of asking which skin is on (`tests/layerRank.headless.cpp`
+  allows no such call outside the skin folders). The
+  framed skins classify a widget alike (`support/skin/widgetKind.hpp`), the points panel by the role property
+  the app sets on it; a picture a sheet takes by path is drawn into the one versioned cache, `support/sheets/artCache`,
+  once a run, through a `QSaveFile`, each family pruned to its newest. The aqua gel, its
   header mark and its drop glow are the chosen accent through `support::gelTokens`
   (`common/config/aqua.json` `tint`). A skin's word stores its look as the user's own settings
   (webcore still and Gray, aqua Sliding and Blue, retrowave Neon, Neon-drawn, Violet and the dark face, vice Neon, Neon-drawn, Pink and the dark face), an off
@@ -442,7 +457,7 @@ classDiagram
   `ConsoleWindow` through `ConsoleHost::openConsole`: a `Qt::Tool` window on the modal shell,
   non-modal, revealed from its icon (`veilForReveal` before it maps, `revealWindow`,
   `dismissWindow` on close) and never under a `ModalBackdrop`, so it sits beside any other window
-  and the editor keeps working behind it. Its icon is one of `PopoverHost::dialogActions`: a
+  and the editor keeps working behind it. Its icon is one of the popover's dialog icons: a
   double-click, right-click or Alt peek runs the same window through `execMaybePopover` as the
   icon's popover, a full window up giving way first, and hands it back its window shape, chords
   and grip once the popover is down. A typed line goes to `runConsoleLine`: the table
@@ -489,7 +504,7 @@ classDiagram
   `stencil://` scheme are registered on macOS (`packaging/MacOSXBundleInfo.plist.in`) and Linux
   (`stencil-mime.xml`, `stencil.desktop`). `packaging/mkicon.cpp`, a Qt host tool, rasterises
   `common/icons/favicon.svg` into `.icns` / `.ico`.
-- **State group.** `WindowActions`, `ToolbarControls`, `PopoverHost`, `RemoteState`, …, held by
+- **State group.** `WindowActions`, `ToolbarControls`, `RemoteState`, …, held by
   value in `MainWindow` — plain structs with no back-reference, read by name.
 - **Off-thread decode.** `MainWindow::decodeForCanvas` over `support::runOnPool`, checked against
   `CanvasScene::pictureGeneration`; `MediaLoader::decodeThen` — no user picture decodes on the GUI
@@ -569,7 +584,7 @@ in-flight layout push and then for the co-edit result, each up to `RESULT_CLOSE_
 | `io/deferredWrite` | GUI-thread timers, pool writes | the pending-job table (GUI only), the files | `writeGate` serialises writes, a per-path generation skips one a newer write overtook; `countGate` + a wait condition track in-flight jobs | a burst coalesces to one write; `flush()` blocks until the pool is quiet; each write is a `QSaveFile` rename, an owner-only one narrowed before its first byte |
 | `dragPasteboardMac` promise reader | an `NSOperationQueue` thread and the GUI thread | the offered promise, the landed path, `generation` | one `std::mutex` | a bounded wait, then the drop goes on; a file landing after `abandon()` bumped the generation is deleted |
 | `canvasPaintCache`, `scenePaint` buffers | whichever thread paints | nothing | `thread_local` | per thread, freed at thread exit |
-| `net/LiveFeed` | GUI thread (socket slots) | nothing; emits `projectUpdated` and `liveChanged` | — | a line over 1 MiB, newline or not, drops the socket, whose read buffer is bounded the same; one reconnect after 3 s per drop, the poll as backstop |
+| `net/LiveFeed` | GUI thread (socket slots) | nothing; emits `projectUpdated` and `liveChanged` | — | a line over constants.json `NETWORK.feedFrameMaxBytes`, newline or not, drops the socket, whose read buffer is bounded the same; one reconnect after 3 s per drop, the poll as backstop |
 | `PairEndpoint` | GUI thread (link signals, its timers) | nothing; its lanes are its own (a `request` or `response` stream each one, everything else one) | a frame of each waiting lane leaves in turn; one waits while the link's `bufferedAmount` is over `rtc.bufferedHighBytes`, retried every 10 ms, and frames waiting with none leaving for `idleTimeoutMs` close the link `idle` | pings every `timing.pingIntervalMs`; `idle` after `timing.idleTimeoutMs` of silence; a cap violation sends `bye` and closes; its end stops both timers and drops the outbox |
 | `RtcLink`, `RtcHandshake` | libdatachannel's threads, then the GUI thread | nothing; each callback copies its bytes and posts a queued call to its own object | `resetCallbacks()` waits out a callback in flight before a close or a hand-over, so nothing posts after it; a post that lands after the object's end finds it closed (`done`) | gathering ends at `timing.gatherTimeoutMs`, an unopened channel fails at `timing.helloTimeoutMs`; the channel's own callbacks are replaced one by one, never reset, so a message that arrived first is still handed over |
 | `PairTunnel` requests | GUI thread | the pending table, one timer per stream | a response settles only a stream it awaits | `timing.requestTimeoutMs` cancels the stream and answers status 0; the link's end answers every pending request status 0 |
@@ -592,7 +607,9 @@ in-flight layout push and then for the co-edit result, each up to `RESULT_CLOSE_
    requests. The one other channel is `net/LiveFeed`: a read-only NDJSON event subscription over plain
    TCP on the REST port + 1, no WebSocket, carrying a project id and version that only trigger a
    REST re-read; the 2 s poll is its backstop, ten times slower while the feed is live (an event the bus
-   dropped is still caught), and the Projects dialog polls while open.
+   dropped is still caught), and the Projects dialog polls while open — a listing that brought nothing
+   new, or one landing under its menu or a window over it, rebuilds nothing; a rebuild keeps the current
+   row and an inline rename by row identity, and a row menu's actions act on the row it opened on.
 4. **Secrets.** Connection tokens and the openai-compat LLM key live in the 0600 `secrets.json`
    (`connectionStore`, `fileStore::saveSettings`), never in the settings JSON; the anthropic key
    in process memory only (`SessionKey`). Every
@@ -650,16 +667,19 @@ in-flight layout push and then for the co-edit result, each up to `RESULT_CLOSE_
 `cmake/StencilTests.cmake` defines `stencil_headless_test()`, which registers every suite offscreen
 with an isolated `STENCIL_STATE_DIR` per test, so nothing touches the developer's app state.
 Headless suites are one per concern, each reporting its own failures. The GUI suites are
-`MainWindow.<area>.gui.cpp`, one QtTest binary per area over `stencil_gui_objs`, driving the real
+`MainWindow.<area>.gui.cpp`, one QtTest binary per folder over `stencil_gui_objs`, each file's class
+registered with `STENCIL_GUI_SUITE` and run in its own process by ctest, driving the real
 `MainWindow` with `STENCIL_NO_ANIM=1`. A case that opens a picture waits for it to land, never
-sleeps; the suites pin the off-thread decode, the overtaken load and a close mid-decode. The drag
+sleeps; a case that measures a motion's steps runs it on stepped frames (`tests/steppedFrames.gui.hpp`:
+`FramePulse::setStepped`, one frame a beat, Qt's animations on `AnimationDriver`) and samples once a
+beat, so a loaded machine slows the motion rather than coarsening it; the suites pin the off-thread decode, the overtaken load and a close mid-decode. The drag
 suites drive press, moves and release as the pointer grab delivers them. The fixture walkers prove
 the shared `common/fixtures` corpora here (core's plan result byte-equal to
 `generated/normalized.json`); `opPlanOracle` pins `parseOpPlan`'s typed result over the corpus and
 adversarial inputs. The LLM suites use a mock `LlmTransport`, so all runs offline; the anthropic key
 is proved on a fake clock, over the wire fixtures, and through the real `QtLlmTransport` to a
 loopback `/v1/messages`, then found in no file under the state dir and no `QSettings`.
-`tests/support/mockRest.hpp` stands in for the server's REST routes, holding a request on demand
+`stencil_servercorpus_headless` holds `ServerClient` and `LiveFeed` to the server wire corpus `common/fixtures/server/` over a corpus `RequestTransport`. `tests/support/mockRest.hpp` stands in for the server's REST routes, holding a request on demand
 so a close or a project switch can race it. `layerBoundary.headless.cpp`
 is the import lint; `testFloor.headless.cpp` holds the floor of registered targets.
 The console suites prove the grammar and table, the handlers' parity with the rows, the reveal

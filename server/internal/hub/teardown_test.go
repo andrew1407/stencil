@@ -3,6 +3,7 @@ package hub
 import (
 	"context"
 	"encoding/json"
+	"runtime"
 	"sync/atomic"
 	"syscall"
 	"testing"
@@ -51,6 +52,7 @@ func (p *brokenPeer) RemoteAddr() string                  { return "127.0.0.1:1"
 // reader: nothing of the connection outlives it.
 func TestAFailedFeedWriteHangsUpTheConnection(t *testing.T) {
 	h := newTestHub(t)
+	base := runtime.NumGoroutine()
 	peer := newBrokenPeer(t)
 	done := make(chan error, 1)
 	go func() { done <- h.HandleConn(context.Background(), peer) }()
@@ -69,4 +71,5 @@ func TestAFailedFeedWriteHangsUpTheConnection(t *testing.T) {
 		t.Fatal("the handler returned without closing the connection")
 	}
 	waitFor(t, func() bool { return peer.reading.Load() == 0 && liveConnCount(h) == 0 })
+	waitFor(t, func() bool { return runtime.NumGoroutine() <= base }) // the reader and expiry timer are gone
 }

@@ -134,13 +134,13 @@ const MANIFEST = [
     },
   },
   {
-    // The gesture timings both copies of tip/popover.js read (portParity pins the declarations).
-    name: 'popover timings: lib/tip/constants.json ↔ config/constants.json POPOVER',
+    // The gesture timings tip/popover.js reads, and the fetch, paging and launch caps of the net and launch ports.
+    name: 'popover timings and net caps: config/constants.json ↔ config/constants.json POPOVER, NETWORK, LAUNCH',
     mode: 'full',
-    extension: () => canonical('../src/lib/tip/constants.json'),
+    extension: () => canonical('../src/config/constants.json'),
     canonical: () => {
-      const { POPOVER } = canonical('../../common/config/constants.json');
-      return { POPOVER };
+      const { POPOVER, NETWORK, LAUNCH } = canonical('../../common/config/constants.json');
+      return { POPOVER, NETWORK, LAUNCH };
     },
   },
 ];

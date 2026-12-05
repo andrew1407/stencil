@@ -2,11 +2,12 @@
 //! grown to 256 black entries, a BMP shorter than its header refused, and the largest block the
 //! decode may take — the twins of pystencil's codecs/png.py and codecs/bmp.py, output for output.
 const std = @import("std");
+const constants = @import("../json/constants.zig");
 
 const png_magic = "\x89PNG\r\n\x1a\n";
 const palette_bytes = 256 * 3;
 const palette_entries = 256;
-const max_side = 16384; // stb_read_impl.c's STBI_MAX_DIMENSIONS
+const max_side = constants.int("LIMITS", "imageMaxSide"); // stb's STBI_MAX_DIMENSIONS, from build.zig
 
 /// `bytes` as stb should see them, or null when they need nothing (see paddedPalette and
 /// bmpPrepared). `error.ImageTruncated`: a BMP whose pixel rows run past the end of the file.

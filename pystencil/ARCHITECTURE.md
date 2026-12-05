@@ -139,10 +139,12 @@ classDiagram
   library; without the stb headers PNG and BMP decode through the fallbacks. Importing the
   package refreshes `pystencil/_data/` from `common/config` through `build_data.sync`.
 - **An image op.** `Editor.result()` derives the view from the snapshot under the cursor —
-  rotate → crop → filter or contour → `rasterize_line` per `Line` — memoised on `revision`.
-  Buffers are Python-allocated; the core never allocates across the ABI.
+  rotate → crop → filter or contour → `rasterize_line` per `Line` — memoised on `revision`;
+  each caller gets its own copy, while an encode-only caller reads the memo itself through
+  `_view()`. Buffers are Python-allocated; the core never allocates across the ABI.
 - **An edit.** A mutator copies the current `_Snapshot`, changes one field and `_push`es it:
-  truncate the redo tail, append, evict past `LIMITS.historyMax` keeping index 0, bump
+  truncate the redo tail, append, evict past core's `history_caps()` (`LIMITS.historyMax` and
+  `historyPointsMax`) keeping index 0, bump
   `revision`. Crops compose into rotated-original space; `Layout.from_dict` holds lines to
   core's layout caps.
 - **A console turn.** `_Repl.run` reads a line and `_TABLE` picks the mixin method, which
@@ -168,8 +170,9 @@ classDiagram
 - **A server session.** `ConnectionManager.connect` builds a `ServerConnection`, minting or
   probing a token; `_request` re-mints once on 401/403. `save_remote_project` is a
   version-guarded `PUT /projects/{id}` (409 → `ServerError("conflict")`) then the result file.
-- **A fetch.** `_net._fetch(url, strict)` refuses a non-http(s) scheme, then any address in the
-  table's `fetch` policy or not global; loopback only when not `strict`. Any 30x raises and a
+- **A fetch.** `_net._fetch(url, strict)` refuses a non-http(s) scheme, a percent-escaped host,
+  a name that resolves to nothing, then any address in the table's `fetch` policy or not global;
+  loopback only when not `strict`. Its openers carry no environment proxy. Any 30x raises and a
   body past `MAX_FETCH_BYTES` is refused. A user-named URL runs `strict=False`, every harvested
   sub-resource strict. REST and LLM calls share `server/http.py`'s `_http_open` with the same
   redirect refusal and byte cap.
@@ -247,9 +250,10 @@ Opt-in benchmarks assert only ratios.
 
 The fixture walkers run the canonical corpora verbatim through `fixturebase.py`, with
 `tests/helpers/fixture_overrides.json` naming this surface's deviations, and the
-`--script-plan` envelope is held equal to the built CLI's. Pinned: the generated asset copies
+`--script-plan` envelope is held equal to the built CLI's; `tests/server/test_server_corpus.py` holds the REST client to the server wire corpus `common/fixtures/server/`. Pinned: the generated asset copies
 against `common/`, the source list and ctypes rows, the registry against core's resolution, the
-import direction, the typed op-plan result and the console text. The network is stubbed at the
+import direction, the typed op-plan result and the console text; an AST lint holds every module
+free of undefined names, unread imports and dead locals. The network is stubbed at the
 `_open` and `_http_open` seams; loopback servers prove a redirect never carries a credential and
 an over-cap body is refused, and `tests/helpers/anthropicmock.py` serves direct turns. Codec
 suites hold stb and the fallbacks to the same pixels and against bombs and oversized headers;

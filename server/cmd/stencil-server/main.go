@@ -62,6 +62,9 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	if err := writeAdminToken(cfg); err != nil {
+		return err
+	}
 	if warn := filestoreWarning(cfg.FilestoreRoot); warn != "" {
 		log.Print(warn)
 	}

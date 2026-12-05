@@ -1,12 +1,12 @@
 // The session half of the console's commands: servers and projects, the assistant, the theme,
 // the desktop hand-off and the console's own verbs. Each returns the lines to print.
-import { getSyncToServer, setSyncToServer } from '../../net/connectionStore.js';
+import { getSyncToServer, setSyncToServer } from '../../core/remote/syncPref.js';
 import { openInLaunchPayloadResolved } from '../../core/launch/payload.js';
 import { desktopLaunchUrl, inlineVerdict } from '../../core/launch/desktopLink.js';
 import { parseLaunchUrl } from '../../core/launch/query.js';
 import { applyLaunchQuery } from '../launchQuery.js';
 import { loadOpenInConfig } from '../../config/openInConfig.js';
-import { openExternalUrl } from '../../utils.js';
+import { openExternalUrl } from '../../utils/dom.js';
 import { accentHex } from '../../core/settings/accents.js';
 import MOTION from '../../../../common/config/motion.json' with { type: 'json' };
 

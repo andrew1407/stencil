@@ -11,6 +11,7 @@ run from the repo root, using Node builtins only: nothing to install, nothing ad
 | finish a split, move or rename of JS code | `node tools/moveCheck.mjs <gitRef> <path...>` | a function body that existed at `<gitRef>` exists nowhere now |
 | finish a comment-only sweep | `node tools/commentOnlyDiff.mjs <gitRef> <path...>` | anything other than comments or whitespace changed |
 | move, rename or delete any file | `node tools/docPaths.mjs --check` and `node tools/commentPaths.mjs --check` | a doc or a code comment names a path that no longer exists |
+| add or rename a heading in a surface's `ARCHITECTURE.md` | `node tools/repo/docSections.mjs --check` | its `##` sections are not the eight of `.claude/rules/docs.md`, in order |
 | edit a file another surface ships a copy of | `node tools/syncTwins.mjs` (then `--check`) | a copy differs from its original |
 | add, split or grow a source file, function or folder | `node tools/caps.mjs --check` | a file passes 230 lines, a function 80 (or its `tools/functionCaps.json` entry), a folder 12 source units, a file name ends in a kind word beyond `tools/kindNames.json`, or a directory's body comments a fifth of its lines |
 | add, remove or rename a `core/*.cpp` or a core folder | `node tools/repo/coreLists.mjs --write` (then `--check`) | `cli/build.zig` or `pystencil/build.py` names other core sources or include dirs than `core/CMakeLists.txt` |
@@ -113,6 +114,21 @@ resolves relative to its doc only. Build output (`zig-out/`, `build/`, `target/`
 example, a package's contents, a URL route), add it to the `ALLOW` table at the top of
 `docPaths.mjs`, keyed by the doc that says it.
 
+## `repo/docSections.mjs` — does every surface `ARCHITECTURE.md` keep its eight sections?
+
+```sh
+node tools/repo/docSections.mjs [--check]
+```
+
+**Checks:** every tracked `ARCHITECTURE.md` below the repo root (the root one is the system design):
+its `##` headings, fenced blocks skipped, must be exactly Layers, Where things go, Entities,
+Patterns, Design, Concurrency, Rules, Tests, in that order (`.claude/rules/docs.md`).
+
+**Output:** one line per fault, `<doc>  missing|extra|repeated "<section>"` or `out of order: …`,
+then the summary.
+
+**On failure:** move the content into its section; a new entity, pattern or flow never gets a heading of its own.
+
 ## `commentPaths.mjs` — does every path a code comment names still exist?
 
 ```sh
@@ -142,7 +158,7 @@ source, test and stylesheet file, build output, vendored and generated files asi
 | Rule | Counts |
 |---|---|
 | a file is at most 230 lines | lines as `wc -l` counts them |
-| a function is at most 80 lines, beyond the frozen `tools/functionCaps.json`, which only shrinks | each outermost function body, header line to closing brace, found by `repo/functions.mjs`'s brace walk over the masked source (JS, C++, C#, Go, Rust, Zig); keyed `file#name`, a repeated name `name~2`; test folders and `.d.ts` files are exempt |
+| a function is at most 80 lines, beyond the frozen `tools/functionCaps.json`, which only shrinks | each outermost function body, header line to closing brace, found by `repo/functions.mjs`'s brace walk over the masked source (JS, C++, C#, Go, Rust, Zig), and for Python each outermost `def` (a method included) to the last line before the next logical line indented no deeper; keyed `file#name`, a repeated name `name~2`; test folders and `.d.ts` files are exempt |
 | a folder holds at most 12 direct source units | a module and its `.d.ts`, a header with its `.cpp` and per-OS bodies (`xMac.mm`), count once; test folders and Go `_test.go` files are exempt |
 | no file is named for a kind, beyond the frozen `tools/kindNames.json`, which only shrinks | a file name whose stem (test and `.d` suffixes aside) ends in `Helpers`, `Shared`, `Common`, `Misc` or `Utils`; a `.d.ts` follows its module |
 | a directory's body comments stay under a fifth of its lines | comment-only lines after each file's leading doc banner, over every line of the directory's files; `.d.ts` shape files are exempt |

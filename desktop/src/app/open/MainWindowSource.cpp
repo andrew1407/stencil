@@ -61,8 +61,9 @@ namespace stencil::gui {
       acts.incognito->setChecked(true);  // drives incognito via its toggled slot
 
     if (opts.hasTheme) {
-      settings.themeMode = (opts.theme == "dark" || opts.theme == "system") ? opts.theme : "light";
-      applySettings(settings, /*persist=*/true);
+      Settings next = settings;   // a copy: applySettings compares it with the settings it replaces
+      next.themeMode = (opts.theme == "dark" || opts.theme == "system") ? opts.theme : "light";
+      applySettings(next, /*persist=*/true);
     }
     // A launch URI's connections come first, queued so each handshake runs on the event loop.
     for (const launchUri::Connect& c : opts.connect)

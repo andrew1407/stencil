@@ -7,7 +7,6 @@ import { readFileSync } from 'node:fs';
 import { installDom, createStubElement } from '../../helpers/dom.js';
 import { createFsPanels, panelDust, POINTS_DUST_IN_MS } from '../../../js/ui/fullscreen/panels.js';
 import { syncFsTriggers, FS_TRIGGER_PX, FS_TOP_TRIGGER_PX } from '../../../js/ui/fullscreen/triggers.js';
-import { populateFsPoints } from '../../../js/ui/fullscreen/clones.js';
 import { FOLD_DUST_OUT_MS, SURFACE_IN_MS } from '../../../js/ui/motion.js';
 
 const GRACE_MS = 400;
@@ -22,7 +21,7 @@ const setup = (t, { plays = true } = {}) => {
   const fsPointsPanel = doc.getElementById('fs-points-panel');
   const calls = [];
   const dust = (panel, dock, hiding, inMs) => { calls.push({ id: panel.id, dock, hiding, inMs }); return plays; };
-  const panels = createFsPanels({ fsControlsPanel, fsPointsPanel, showPoints: () => {}, dust });
+  const panels = createFsPanels({ fsControlsPanel, fsPointsPanel, dust });
   return { panels, fsControlsPanel, fsPointsPanel, calls };
 };
 const shown = (el) => el.classList.contains('fs-panel-visible');
@@ -104,43 +103,6 @@ test('reset settles both panels for the exit, so the next reveal forms again', (
   assert.equal(calls[2].hiding, false);
 });
 
-// The live coord panel, as a tree whose clones answer the id queries populateFsPoints makes.
-const coordTree = () => {
-  const withQueries = (el) => Object.assign(el, {
-    querySelectorAll: (sel) => (sel === '[id]' ? kids(el).filter((k) => k.id) : []),
-    querySelector: (sel) => kids(el).find((k) => sel === `#${k.id}`) ?? null,
-  });
-  const kids = (el) => el.children.flatMap((c) => [c, ...kids(c)]);
-  const root = withQueries(createStubElement('div', { id: 'coord-panel' }));
-  for (const id of ['coord-tab-points', 'coord-tab-lines', 'toggle-coord-panel', 'coordinates-table'])
-    root.appendChild(withQueries(createStubElement('button', { id })));
-  return root;
-};
-
-test('the cloned points panel drops its collapse chevron and relays a tab click to the original', (t) => {
-  const doc = installDom({ autoCreateById: true });
-  t.after(() => doc.restore());
-  let clones = 0;
-  doc.register('coord-panel', createStubElement('div', { cloneNode: () => { clones++; return coordTree(); } }));
-  const clicked = [];
-  for (const id of ['coord-tab-points', 'coord-tab-lines'])
-    doc.register(id, createStubElement('button', { click: () => clicked.push([id, clones]) }));
-  const host = createStubElement('div');
-  populateFsPoints(host);
-  const copy = host.children.at(-1);
-  const ids = copy.querySelectorAll('[id]').map((el) => el.id);
-  assert.equal(copy.id, 'fs-coord-panel-clone');
-  assert.ok(!ids.includes('fs-clone-toggle-coord-panel'), 'the hover panel hides on its own, so the chevron goes');
-  assert.ok(ids.includes('fs-clone-coordinates-table'), 'the rest of the copy stays, under prefixed ids');
-  // A tab in the copy has no handler of its own: the original switches, then the copy is rebuilt.
-  for (const tab of ['coord-tab-points', 'coord-tab-lines']) {
-    const before = clones;
-    host.children.at(-1).querySelector(`#fs-clone-${tab}`).dispatch('click');
-    assert.deepEqual(clicked.at(-1), [tab, before], `${tab}: the original is clicked first`);
-    assert.equal(clones, before + 1, `${tab}: then the copy is cloned again`);
-  }
-});
-
 test('the reveal band is 10px (30px at the top) while a panel is away and shrinks into its padding once revealed', (t) => {
   const { panels, fsControlsPanel, fsPointsPanel } = setup(t);
   const top = document.getElementById('fs-top-trigger');
@@ -190,7 +152,7 @@ test('a poured hide keeps the panel until its picture lands, with no dust timer 
   let landed = null;
   const dust = (panel, dock, hiding, inMs, onLanded) => { if (hiding) landed = onLanded; return 'poured'; };
   const fsPointsPanel = doc.getElementById('fs-points-panel');
-  const panels = createFsPanels({ fsControlsPanel: doc.getElementById('fs-controls-panel'), fsPointsPanel, showPoints: () => {}, dust });
+  const panels = createFsPanels({ fsControlsPanel: doc.getElementById('fs-controls-panel'), fsPointsPanel, dust });
   panels.showPointsPanel();
   panels.hidePointsPanel();
   t.mock.timers.tick(GRACE_MS + FOLD_DUST_OUT_MS * 3);

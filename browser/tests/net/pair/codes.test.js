@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import PAIR from '../../../../common/config/pair.json' with { type: 'json' };
-import { encodeCode, decodeCode, codeKind, newSecret, fromBase64Url } from '../../../js/net/pair/rtc/codes.js';
+import { encodeCode, decodeCode, newSecret, fromBase64Url } from '../../../js/net/pair/rtc/codes.js';
 import { sdpFingerprint, verificationCode, verificationOfSdp } from '../../../js/net/pair/rtc/verify.js';
 import { CODES } from '../../helpers/pairRig.js';
 
@@ -14,7 +14,7 @@ test('codes.json decode: every pinned code decodes to its payload', async () => 
 test('codes.json roundTrip: encode then decode is the identity', async () => {
   for (const c of CODES.roundTrip) {
     const code = await encodeCode(c.kind, c.payload);
-    assert.equal(codeKind(code), c.kind);
+    assert.ok(code.startsWith(c.kind === 'offer' ? PAIR.code.offerPrefix : PAIR.code.answerPrefix));
     assert.deepEqual(await decodeCode(c.kind, code), c.payload);
   }
 });
@@ -38,13 +38,6 @@ test('codes.json fingerprints and verify: the same code from either side', async
   const [a, b] = CODES.fingerprints;
   assert.equal(await verificationOfSdp(a.sdp, b.sdp), await verificationOfSdp(b.sdp, a.sdp));
   assert.equal(await verificationOfSdp(a.sdp, 'v=0'), '');
-});
-
-test('which kind a paste is reads its white space as the decoder does: ASCII only, anywhere', () => {
-  assert.equal(codeKind(' \t\r\nSTENCIL-OFFER-1:abc'), 'offer');
-  assert.equal(codeKind('STENCIL-\nANSWER-1:abc'), 'answer', 'a line break the decoder strips');
-  assert.equal(codeKind(' STENCIL-OFFER-1:abc'), '', 'a no-break space is no white space the decoder strips');
-  assert.equal(codeKind(' STENCIL-OFFER-1:abc'), '');
 });
 
 test('a paste past code.maxCodeChars is refused as it is read, however long', async () => {

@@ -18,6 +18,23 @@ namespace stencil::support {
       QImage iconImage(const QString& name, bool dark, int scale) const override { return aquaIconImage(name, dark, scale); }
       QString stylesheet(bool dark, const QString& accentKey) const override { return buildAquaStylesheet(dark, accentKey); }
       std::optional<LogoArt> logoArt(const QColor& accent, bool dark) const override { return LogoArt{aquaLogoArt(accent, dark), QColor()}; }
+      std::optional<QString> chatSheet(ChatSheet which, const stencil::gui::Palette& pal) const override {
+        return aquaChatSheet(which, pal);
+      }
+      TabLook tabLook() const override { return TabLook::GLASS; }
+      // aqua/notices.css: square, a darkened 1px rim, a short drop, 4px 8px of air.
+      void restyleTip(TipFrame& l, bool) const override {
+        const QColor& c = l.edge;   // color-mix(in srgb, edge 80%, #000)
+        l.edge = QColor::fromRgbF(float(c.redF() * 0.8), float(c.greenF() * 0.8), float(c.blueF() * 0.8), c.alphaF());
+        l.edgePx = 1;
+        l.radius = 0;
+        l.pad = QMargins(8, 4, 8, 4);
+        l.shadow = QColor(0, 0, 0, 77);
+        l.shadowY = 2;
+        l.shadowBlur = 6;
+      }
+      CaptionLook captionLook() const override { return {false, 11, 0, false}; }
+      std::optional<QMargins> modalHeaderMargins() const override { return QMargins(10, 6, 10, 6); }   // a 6px strip, the dot at 10px
     };
     const SkinLookStrategy& aquaLook() {
       static const AquaLookStrategy look;

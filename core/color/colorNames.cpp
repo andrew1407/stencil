@@ -1,6 +1,5 @@
 #include "colorNames.hpp"
 
-#include "hexNibble.hpp"
 #include "text.hpp"
 
 #include <algorithm>

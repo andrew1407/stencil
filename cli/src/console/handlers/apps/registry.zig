@@ -3,6 +3,7 @@
 //! now) under its state directory. Pure over bytes but for `load`, which reads the first dir found.
 const std = @import("std");
 const AppEnv = @import("env.zig").AppEnv;
+const str = @import("../../../json/value.zig").str;
 
 pub const LinkedRow = struct {
     id: []const u8,
@@ -61,11 +62,6 @@ pub fn parseLinked(arena: std.mem.Allocator, projects_json: []const u8, opened_j
 fn byOpenThenRecent(_: void, a: LinkedRow, b: LinkedRow) bool {
     if (a.open != b.open) return a.open;
     return a.updated_at > b.updated_at;
-}
-
-fn str(obj: std.json.ObjectMap, key: []const u8) ?[]const u8 {
-    const v = obj.get(key) orelse return null;
-    return if (v == .string) v.string else null;
 }
 
 /// The linked rows of the first state directory holding a registry; none when there is none.

@@ -2,6 +2,7 @@
 #include "../aqua/still.hpp"
 #include "../retrowave/tokens.hpp"
 #include "../skinPrefs.hpp"
+#include "../skin/SkinLookStrategy.hpp"
 #include "../vice/inks.hpp"
 
 // The editor window's per-widget sheet text; the widgets wearing each live under src/app/ and src/canvas/.
@@ -9,11 +10,7 @@
 namespace stencil::support {
 
   QString statusHintSheet() {
-    if (isRetrowave()) {   // backdrop.css .hints-btn: a lit pill, its "?" in the neon
-      const RetrowaveTokens& t = retrowaveTokensNow();
-      return QStringLiteral("QLabel#statusHint{color:%1;font-size:11px;font-weight:600;border:1px solid %2;border-radius:9px;"
-                            "background:transparent;}").arg(t.a.name(), rwAlpha(t.a, 0.6).name(QColor::HexArgb));
-    }
+    if (QString own = skinLook().statusHintSheet(); !own.isEmpty()) return own;
     return QString(
         "QLabel#statusHint{color:rgba(154,160,168,0.75);font-size:11px;font-weight:600;"
         "border:1px solid rgba(154,160,168,0.45);border-radius:9px;background:transparent;}");

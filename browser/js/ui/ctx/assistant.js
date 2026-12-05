@@ -17,13 +17,13 @@ export const wireCtxAssistant = (app, host) => {
   // Runs on every open and on LLM-settings changes. Shown whatever the provider: with none,
   // the chat's own status says what is missing.
   const syncAssistant = () => {
-    let item = document.getElementById('ctx-assist-menu');
+    let item = host.menu.querySelector('#ctx-assist-menu');
     if (!item) {
     // Built directly above the script window's entry, and wired like the static parents.
-      const anchor = document.getElementById('ctx-script') || document.getElementById('ctx-draw-toggle');
+      const anchor = host.menu.querySelector('#ctx-script') || host.menu.querySelector('#ctx-draw-toggle');
       if (anchor) anchor.insertAdjacentHTML('beforebegin', assistantItemHtml());
       else host.menu.insertAdjacentHTML('beforeend', assistantItemHtml());
-      item = document.getElementById('ctx-assist-menu');
+      item = host.menu.querySelector('#ctx-assist-menu');
       const sub = item?.querySelector(':scope > .ctx-sub');
       if (item && sub) host.wireSubmenu(item, sub);
     }
@@ -34,7 +34,7 @@ export const wireCtxAssistant = (app, host) => {
     const plain = isTouchLike();
     item.dataset.noSub = plain ? '1' : '0';
     item.classList.toggle('ctx-assist-plain', plain);
-    if (plain && document.getElementById('ctx-assist-sub')?.classList.contains('ctx-sub-visible')) {
+    if (plain && host.menu.querySelector('#ctx-assist-sub')?.classList.contains('ctx-sub-visible')) {
       host.closeAllSubs();
     }
   };

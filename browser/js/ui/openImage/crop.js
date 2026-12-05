@@ -1,14 +1,16 @@
-// The Open-Image dialog's crop overlay: the rect, its box and shade, the read-out, the
-// Album/Portrait face, and the drag. Split out of openImageModal.js, which owns the tabs
-// and the media instead. Shaped like the extension's createCropStage: the caller keeps the
-// state object and this draws it, so nothing here has to know which tab it belongs to.
-// Desktop twin: OpenImageDialog's CropPreview.
+// The crop overlay of the Open-Image dialog and the Crop window: the rect, its box and shade, the read-out, the
+// Album/Portrait face, and the pointer drag. Shaped like the extension's createCropStage: the caller keeps the
+// state object and this draws it. Desktop twin: OpenImageDialog's CropPreview.
 import { cropAspect, centeredCrop, resizeCropFromCorner, moveCropClamped, swapCropOrientation }
   from '../../core/parse/cropGeometry.js';
 import { RECT_TWEEN_MS, tweenRect } from '../motion/rectTween.js';
 import { motionMs } from '../motion/motionPrefs.js';
 import { icon } from '../icons.js';
 import { pinWidestFace } from '../motion/control/fx.js';
+import { trackPointer } from '../canvas/pointerTrack.js';
+
+// The orientation toggle's two faces; the wider one fixes its width.
+export const cropOrientFaces = () => ['Album', 'Portrait'].map((word) => icon('swap', { size: 14 }) + `<span>${word}</span>`);
 
 // All rect math in ORIGINAL-image pixels (the natural pixels of the imported still);
 // `scale` is the only screen-space number, and `iw`/`ih` the picture the rect belongs to.
@@ -22,9 +24,10 @@ export const hasCropRect = (state) => state.rect.width >= 1 && state.rect.height
 /**
  * @param {object} args - `state` (see freshCropState), `els` = {box, shade, dims, orient},
  *   `pageDims()` the page the aspect is locked to, `media()` the element the rect is drawn
- *   ON (for a video that is the player itself), `onDrag()` after every drag frame.
+ *   ON (for a video that is the player itself), `onDrag()` after every drag frame;
+ *   `renderDims()` replaces the plain read-out, `pinFaces: false` leaves the face's width to the caller.
  */
-export const createCropOverlay = ({ state, els, pageDims, media, onDrag }) => {
+export const createCropOverlay = ({ state, els, pageDims, media, onDrag, renderDims = null, pinFaces = true }) => {
   const { box, shade, dims, orient } = els;
 
   // The orientation flip's own rect flight; any plain render settles it (rectTween.js).
@@ -48,10 +51,7 @@ export const createCropOverlay = ({ state, els, pageDims, media, onDrag }) => {
   const renderOrientFace = () => {
     if (shownAlbum === state.album) return;
     shownAlbum = state.album;
-    pinWidestFace(orient, [
-      icon('swap', { size: 14 }) + '<span>Album</span>',
-      icon('swap', { size: 14 }) + '<span>Portrait</span>',
-    ]);
+    if (pinFaces) pinWidestFace(orient, cropOrientFaces());
     orient.innerHTML = icon('swap', { size: 14 }) + `<span>${state.album ? 'Album' : 'Portrait'}</span>`;
   };
 
@@ -60,7 +60,8 @@ export const createCropOverlay = ({ state, els, pageDims, media, onDrag }) => {
     box.style.display = 'block';
     shade.style.display = 'block';
     paint(state.rect);
-    dims.textContent = `${Math.round(state.rect.width)} × ${Math.round(state.rect.height)} px · ${state.album ? 'Album (landscape)' : 'Portrait'}`;
+    if (renderDims) renderDims();
+    else dims.textContent = `${Math.round(state.rect.width)} × ${Math.round(state.rect.height)} px · ${state.album ? 'Album (landscape)' : 'Portrait'}`;
     renderOrientFace();
   };
 
@@ -110,21 +111,22 @@ export const createCropOverlay = ({ state, els, pageDims, media, onDrag }) => {
     onDrag?.();
     render();
   };
-  const onUp = () => {
-    drag = null;
-    document.removeEventListener('mousemove', onMove);
-    document.removeEventListener('mouseup', onUp);
-  };
+  // One pointer at a time: mouse, pen or touch (touch-action off on the box, so a finger drags, not pans).
   const onDown = (e, kind, corner) => {
+    if (drag) return;
     e.preventDefault();
     e.stopPropagation();
     drag = { kind, corner, startImg: toImage(e.clientX, e.clientY), startRect: { ...state.rect } };
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
+    trackPointer((ev) => { if (ev.pointerId === e.pointerId) onMove(ev); }, () => { drag = null; });
   };
-  box.addEventListener('mousedown', (e) => onDown(e, 'move'));
+  if (box.style) box.style.touchAction = 'none';
+  box.addEventListener('pointerdown', (e) => onDown(e, 'move'));
   box.querySelectorAll('.crop-handle').forEach((h) =>
-    h.addEventListener('mousedown', (e) => onDown(e, 'resize', parseInt(h.dataset.corner, 10))));
+    h.addEventListener('pointerdown', (e) => onDown(e, 'resize', parseInt(h.dataset.corner, 10))));
+  // A live drag re-anchored at the pointer after the rect changed under it (a wheel scale), so it does not snap back.
+  const reanchor = (clientX, clientY) => {
+    if (drag) { drag.startRect = { ...state.rect }; drag.startImg = toImage(clientX, clientY); }
+  };
 
-  return { render, hide, recenter, fitToPage, computeScale, settle };
+  return { render, hide, recenter, fitToPage, computeScale, settle, reanchor, renderFace: renderOrientFace };
 };

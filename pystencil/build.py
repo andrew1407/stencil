@@ -27,6 +27,7 @@ _HERE = Path(__file__).resolve().parent
 _REPO_ROOT = _HERE.parent
 CORE_DIR = _REPO_ROOT / "core"
 CLI_DIR = _REPO_ROOT / "cli"
+CONSTANTS = _REPO_ROOT / "common" / "config" / "constants.json"  # LIMITS.imageMaxSide: stb's cap
 # shim.c and pin.json are tracked; the headers land in the gitignored cache/, verified.
 STB_DIR = _HERE / "stb"
 STB_CACHE = STB_DIR / "cache"
@@ -57,6 +58,7 @@ STENCIL_CORE_SOURCES = [
   "raster/downscale.cpp",
   "parse/formulaContext.cpp",
   "parse/formulaParser.cpp",
+  "parse/formulaProgram.cpp",
   "parse/DurationParser.cpp",
   "parse/lengthTokens.cpp",
   "parse/cropSpec.cpp",
@@ -165,7 +167,7 @@ def build_inputs() -> list:
   for inc in INCLUDE_DIRS:
     for pattern in ("*.hpp", "*.h", "*.inc"):
       paths.extend(sorted((CORE_DIR / inc).glob(pattern)))
-  paths.extend(CODEC_SOURCES + [STB_PIN])
+  paths.extend(CODEC_SOURCES + [STB_PIN, CONSTANTS])
   paths.extend(sorted(STB_CACHE.glob("*.h")))
   paths.append(Path(__file__).resolve())
   paths.append(_HERE / "build_compile.py")
@@ -215,7 +217,7 @@ def build(force: bool = False, verbose: bool = False) -> Path:
     try:
       _compile.compile_core(tmp, verbose, CORE_DIR, STENCIL_CORE_SOURCES + [ABI_SOURCE],
                             INCLUDE_DIRS, BUILD_TIMEOUT, CODEC_SOURCES if stb else [],
-                            [stb] if stb else [])
+                            [stb] if stb else [], _compile.c_defines(CONSTANTS))
       os.replace(tmp, out)
     finally:
       with contextlib.suppress(OSError):

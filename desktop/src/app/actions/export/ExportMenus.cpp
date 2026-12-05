@@ -1,13 +1,21 @@
 // The Save/Copy Image option popups off the toolbar's split buttons, and the Alt+hover preview on
 // each variant row (browser export/optionsMenu.js).
-#include "MainWindow.hpp"
 #include "ExportMenus.hpp"
+#include "WindowActions.hpp"
 #include "exportPreview.hpp"
 #include "menuReveal.hpp"
 #include "menuRowPolish.hpp"
 #include "uiTimings.hpp"
 
+#include <QCursor>
+#include <QGuiApplication>
+#include <QHash>
+#include <QKeyEvent>
+#include <QMenu>
+#include <QMouseEvent>
+#include <QTimer>
 #include <QToolButton>
+#include <memory>
 
 // The export-variant menus' Alt+hover previews and the toolbar buttons' export-options popups.
 
@@ -120,15 +128,15 @@ namespace stencil::gui {
       cache->insert(act, img);
       return img;
     };
-    QObject::connect(menu, &QMenu::hovered, &w, [menu, renderFor](QAction* act) {
+    QObject::connect(menu, &QMenu::hovered, hooks.window, [menu, renderFor](QAction* act) {
       if (QGuiApplication::keyboardModifiers().testFlag(Qt::AltModifier)) {
         const QImage img = renderFor(act);
         if (!img.isNull()) { support::showExportPreview(img, menu, menu->actionGeometry(act)); return; }
       }
       support::hideExportPreview();
     });
-    QObject::connect(menu, &QMenu::aboutToShow, &w, [cache] { cache->clear(); });
-    QObject::connect(menu, &QMenu::aboutToHide, &w, [cache] {
+    QObject::connect(menu, &QMenu::aboutToShow, hooks.window, [cache] { cache->clear(); });
+    QObject::connect(menu, &QMenu::aboutToHide, hooks.window, [cache] {
       cache->clear();
       support::hideExportPreview();
     });
@@ -138,25 +146,25 @@ namespace stencil::gui {
   // The toolbar buttons' export-options popups (browser export/optionsMenu.js), built once after buildToolbar().
   void ExportMenus::wireExportOptionsPopups() {
     auto buildMenu = [this](bool copy) {
-      auto* m = new QMenu(&w);
+      auto* m = new QMenu(hooks.window);
       populateExportVariantMenu(m, copy);
-      support::wireMenuRowPolish(m, &w, /*compact=*/true);
+      support::wireMenuRowPolish(m, hooks.window, /*compact=*/true);
       return m;
     };
-    w.acts.copyImageOptionsMenu = buildMenu(/*copy=*/true);
-    w.acts.saveImageOptionsMenu = buildMenu(/*copy=*/false);
+    hooks.acts->copyImageOptionsMenu = buildMenu(/*copy=*/true);
+    hooks.acts->saveImageOptionsMenu = buildMenu(/*copy=*/false);
 
     // NOT buttonForAction(): it finds only a VISIBLE button, and the Image cluster starts hidden. The QToolButton persists, so a defaultAction() match is permanent.
     auto wireButton = [this](QAction* act, QMenu* menu) {
       QToolButton* btn = nullptr;
-      for (QToolButton* b : w.findChildren<QToolButton*>())
+      for (QToolButton* b : hooks.window->findChildren<QToolButton*>())
         if (b->defaultAction() == act) { btn = b; break; }
       if (!btn) return;
       support::revealMenuFrom(*menu, btn);
       btn->installEventFilter(new ExportPopupFilter(btn, act, menu));
     };
-    wireButton(w.acts.copyImage, w.acts.copyImageOptionsMenu);
-    wireButton(w.acts.saveImage, w.acts.saveImageOptionsMenu);
+    wireButton(hooks.acts->copyImage, hooks.acts->copyImageOptionsMenu);
+    wireButton(hooks.acts->saveImage, hooks.acts->saveImageOptionsMenu);
   }
 }  // namespace stencil::gui
 

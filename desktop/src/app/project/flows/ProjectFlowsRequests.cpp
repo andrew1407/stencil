@@ -134,11 +134,10 @@ namespace stencil::gui {
   void ProjectFlows::wireProjectsBlank(ProjectsDialog& dlg, const std::function<bool()>& unsavedSession) {
     QObject::connect(&dlg, &ProjectsDialog::blankRequested, w.window, [this, &dlg, unsavedSession](const QRect& from) {
       QPointer<ProjectsDialog> live(&dlg);
-      w.pop.dialogAnchor.clear();
-      w.pop.dialogAnchorRect = from;
+      w.popover.setDialogOrigin(nullptr, from);
       const quint64 before = w.canvas->pictureGeneration();
       w.newBlankImage();
-      w.pop.dialogAnchorRect = QRect();
+      w.popover.setDialogOriginRect(QRect());
       if (!live) return;
       // Created: both windows go (browser parity); cancelled, the list is back as it was.
       if (w.canvas->pictureGeneration() != before) { live->reject(); return; }

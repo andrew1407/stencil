@@ -1,7 +1,7 @@
 // MainWindow GUI e2e — a sharing host's assistant status as its guest shows it (contracts/pair §6c): the
 // host turning its assistant off while it shares tells the guest at once, and turning it back on says
 // connected again. Loopback only.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowPair.gui.hpp"
 #include "../../../src/app/pair/PairController.hpp"
 
 using namespace stencil::gui;
@@ -10,29 +10,15 @@ namespace pair = stencil::net::pair;
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
-  static bool waitFor(const std::function<bool()>& ready, int ms = 5000) {
-    QElapsedTimer t;
-    t.start();
-    while (!ready() && t.elapsed() < ms) QTest::qWait(20);
-    return ready();
-  }
-
   // `host` shares a 200×150 blank; `guest` joins as a viewer and follows it.
   static bool pairUp(MainWindow& host, MainWindow& guest) {
     PairFollow::writeOn(true);
     host.show();
     guest.show();
     host.parts.sourceOpener.createBlankImage(QColor("#ffffff"), 200, 150);
-    bool hosted = false, joined = false;
-    host.pairing->host({}, [&hosted](bool ok, QString) { hosted = ok; });
-    if (!waitFor([&hosted] { return hosted; })) return false;
-    const auto [hostEnd, guestEnd] = pair::loopbackPair(nullptr);
-    pair::PairHost::LinkOptions opts;
-    opts.access = [] { return QStringLiteral("view"); };
-    opts.secret = QStringLiteral("status-secret");
-    host.pairing->addGuestLink(hostEnd, opts);
-    guest.pairing->join(guestEnd, opts.secret, [&joined](bool ok, QString) { joined = ok; });
-    return waitFor([&joined] { return joined; }) && waitFor([&guest] { return guest.canvas->hasImage(); });
+    if (!linkPair(*host.pairing, *guest.pairing, QStringLiteral("view"), QStringLiteral("status-secret")))
+      return false;
+    return waitFor([&guest] { return guest.canvas->hasImage(); });
   }
 
   static std::optional<bool> guestSees(MainWindow& guest) {
@@ -71,5 +57,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.chatShareStatus.gui.moc"

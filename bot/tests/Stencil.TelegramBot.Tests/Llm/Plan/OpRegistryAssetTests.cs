@@ -1,4 +1,5 @@
 using Stencil.TelegramBot.Application.Llm.Plan;
+using Stencil.TelegramBot.Domain.Exceptions;
 using Stencil.TelegramBot.Domain.Llm;
 using Stencil.TelegramBot.Tests.Doubles;
 
@@ -36,4 +37,17 @@ public sealed class OpRegistryAssetTests
     [Fact]
     public async Task Should_Report_No_Skew_Against_A_Cli_On_The_Same_Registry() =>
         Assert.Null(await OpPlanParser.RegistrySkewAsync(new MockStencilCli()));
+
+    /// <summary>A verdict from a CLI on another registry is refused per call, not only logged at startup.</summary>
+    [Fact]
+    public async Task Should_Refuse_A_Verdict_From_A_Cli_On_Another_Registry()
+    {
+        MockStencilCli cli = new() { SkewedRegistry = true };
+
+        StencilCliException ex = await Assert.ThrowsAsync<StencilCliException>(
+            () => OpPlanParser.ParseAsync(cli, """{"reply":"ok","actions":[]}"""));
+
+        Assert.Equal(OpPlanParser.REGISTRY_SKEW_MESSAGE, ex.Message);
+        Assert.Contains("op registry skew", ex.OperatorDetail);
+    }
 }

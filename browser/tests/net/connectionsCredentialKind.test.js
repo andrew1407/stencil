@@ -14,7 +14,7 @@ test('a proven admin credential mints straight away on the next connect', async 
   const mgr = new ConnectionManager({ fetchImpl: server.fetchImpl, WebSocketImpl: StubWS });
   // First connect with an admin token: probe (401) → mint → verify. Three calls, once.
   await mgr.connect({ url: 'http://a:1', token: 'admin-token' });
-  assert.deepStrictEqual(server.state.calls, ['GET /projects', 'POST /auth/token', 'GET /projects']);
+  assert.deepStrictEqual(server.state.calls, ['GET /auth/session', 'POST /auth/token', 'GET /auth/session']);
   assert.strictEqual(mgr.get('http://a:1').credentialKind, 'admin', 'the kind is learned');
   // …and it is what gets saved, beside the URL — no token semantics changed.
   assert.deepStrictEqual(mgr.snapshot(), [{ url: 'http://a:1', token: 'admin-token', kind: 'admin' }]);
@@ -22,7 +22,7 @@ test('a proven admin credential mints straight away on the next connect', async 
   server.state.calls.length = 0;
   const next = new ConnectionManager({ fetchImpl: server.fetchImpl, WebSocketImpl: StubWS });
   await next.connect({ url: 'http://a:1', token: 'admin-token', kind: 'admin' });
-  assert.deepStrictEqual(server.state.calls, ['POST /auth/token', 'GET /projects'],
+  assert.deepStrictEqual(server.state.calls, ['POST /auth/token', 'GET /auth/session'],
     'straight to minting — the refused probe is gone');
   assert.strictEqual(next.get('http://a:1').status, 'connected');
 });
@@ -32,7 +32,7 @@ test('a plain session token still probes first, and an admin one that dies expir
   const mgr = new ConnectionManager({ fetchImpl: server.fetchImpl, WebSocketImpl: StubWS });
   // A working session token is used as-is: one request, no mint.
   await mgr.connect({ url: 'http://a:1', token: 'issued-token' });
-  assert.deepStrictEqual(server.state.calls, ['GET /projects']);
+  assert.deepStrictEqual(server.state.calls, ['GET /auth/session']);
   assert.strictEqual(mgr.get('http://a:1').credentialKind, '', 'nothing to remember');
   assert.deepStrictEqual(mgr.snapshot(), [{ url: 'http://a:1', token: 'issued-token' }]);
   // An admin credential the server has STOPPED accepting lands in the expired state,
@@ -54,11 +54,11 @@ test('the kind survives reconnect-one and adoption, but a pasted token starts un
   server.state.calls.length = 0;
   // Reusing the stored credential keeps what we learned…
   await mgr.reconnectOne('http://a:1');
-  assert.deepStrictEqual(server.state.calls, ['POST /auth/token', 'GET /projects']);
+  assert.deepStrictEqual(server.state.calls, ['POST /auth/token', 'GET /auth/session']);
   // …while a token the user PASTES is of unknown kind and probes first.
   server.state.calls.length = 0;
   await mgr.reconnectOne('http://a:1', 'issued-token');
-  assert.deepStrictEqual(server.state.calls, ['GET /projects']);
+  assert.deepStrictEqual(server.state.calls, ['GET /auth/session']);
   assert.strictEqual(mgr.get('http://a:1').credentialKind, '');
   // Adoption carries it too, so a dead-but-known admin row keeps its shortcut.
   const m2 = new ConnectionManager({ fetchImpl: server.fetchImpl, WebSocketImpl: StubWS });

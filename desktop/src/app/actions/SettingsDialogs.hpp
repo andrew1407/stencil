@@ -2,18 +2,41 @@
 #include <QHash>
 #include <QRect>
 #include <QString>
+#include <functional>
 
+class QAction;
+class QDialog;
 class QWidget;
 
 namespace stencil::gui {
 
-  class MainWindow;
+  class ChatDock;
+  class ChatSessionController;
+  struct HotkeyTable;
+  class Notifications;
+  class PopoverController;
+  struct Settings;
+  struct WindowActions;
 
   // The settings windows the menus open: Settings, the assistant's own settings, keyboard
   // shortcuts, the Info window and the Open In targets.
   class SettingsDialogs {
    public:
-    explicit SettingsDialogs(MainWindow& w) : w(w) {}
+    struct Hooks {
+      QWidget* window = nullptr;   // every dialog's parent
+      WindowActions* acts = nullptr;
+      HotkeyTable* keys = nullptr;
+      PopoverController* popover = nullptr;
+      const Settings* settings = nullptr;
+      std::function<bool()> incognito;
+      std::function<ChatDock*()> chatDock;
+      std::function<ChatSessionController*()> chat;
+      std::function<Notifications*()> notify;
+      std::function<void(const Settings&)> applySettings;   // applied and persisted
+      std::function<int(QDialog&, QAction* opener)> execPopover;
+      std::function<void()> refreshActions;
+    };
+    explicit SettingsDialogs(Hooks hooks) : hooks(std::move(hooks)) {}
 
     void openSettings();
     void openAssistantSettings();   // a named pair, NOT an overload: taken by address in connect()s
@@ -24,7 +47,7 @@ namespace stencil::gui {
     void applyHotkeyOverrides(const QHash<QString, QString>& overrides);
 
    private:
-    MainWindow& w;
+    Hooks hooks;
   };
 
 }  // namespace stencil::gui

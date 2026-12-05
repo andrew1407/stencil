@@ -3,7 +3,6 @@
 #include "text.hpp"
 
 #include <algorithm>
-#include <cctype>  // std::isdigit in untitledIndex
 #include <charconv>
 #include <utility>  // std::move
 
@@ -23,25 +22,28 @@ namespace stencil::core {
       return out;
     }
 
-    // Parse "Untitled <n>" -> n, or -1 if the name does not match exactly.
+    // The largest index that still counts: one past it is 2^53 - 1, exact in a JS number too.
+    constexpr long long MAX_UNTITLED = 9007199254740990LL;
+
+    // Parse "Untitled <n>" -> n, or -1 if the name does not match exactly or n is past MAX_UNTITLED.
     long long untitledIndex(const std::string& name) {
       const std::string prefix = "Untitled ";
       if (name.size() <= prefix.size()) return -1;
       if (name.compare(0, prefix.size(), prefix) != 0) return -1;
       const std::string rest = name.substr(prefix.size());
       for (char c : rest) {
-        if (!std::isdigit(static_cast<unsigned char>(c))) return -1;
+        if (!isAsciiDigit(c)) return -1;
       }
       long long n = -1;  // past LLONG_MAX is result_out_of_range: no match
       const auto parsed = std::from_chars(rest.data(), rest.data() + rest.size(), n);
-      return parsed.ec == std::errc{} ? n : -1;
+      return parsed.ec == std::errc{} && n <= MAX_UNTITLED ? n : -1;
     }
 
     // Where one trailing "-copy" or "-copy(<digits>)" starts, npos when the name ends in neither.
     std::size_t copySuffixStart(std::string_view s) {
       if (!s.empty() && s.back() == ')') {
         std::size_t i = s.size() - 1;
-        while (i > 0 && std::isdigit(static_cast<unsigned char>(s[i - 1]))) --i;
+        while (i > 0 && isAsciiDigit(s[i - 1])) --i;
         if (i == s.size() - 1 || i == 0 || s[i - 1] != '(') return std::string_view::npos;
         s = s.substr(0, i - 1);
       }

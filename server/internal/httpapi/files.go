@@ -1,28 +1,23 @@
 package httpapi
 
 import (
-	"context"
 	_ "embed"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"path"
 	"strings"
-	"sync"
 	"time"
 
 	"stencil/server/internal/auth"
-	"stencil/server/internal/filestore"
 	"stencil/server/internal/protocol"
 	"stencil/server/internal/service"
-	"stencil/server/internal/store"
 	"stencil/server/internal/validate"
 )
 
 // handleGetFile streams a project file: original/result take their path from the project record, the
 // filestore-only kinds (§9) from the filestore's own kind lookup. ServeContent gives Range for free.
 func (a *API) handleGetFile(rw http.ResponseWriter, req *http.Request) {
-	id := req.PathValue("id")
 	kind := req.PathValue("kind")
 	if !protocol.IsFileKind(kind) {
 		writeBadRequest(rw, msgUnknownFileKind)
@@ -30,38 +25,25 @@ func (a *API) handleGetFile(rw http.ResponseWriter, req *http.Request) {
 	}
 	ctx, cancel := a.opCtx(req)
 	defer cancel()
-	got := a.lookupFile(ctx, id, kind)
-	if errors.Is(got.recErr, store.ErrNotFound) {
+	f, rel, err := a.files.Open(ctx, req.PathValue("id"), kind)
+	switch {
+	case errors.Is(err, service.ErrNotFound):
 		writeNotFound(rw, msgProjectNotFound)
 		return
-	}
-	if got.recErr != nil {
-		writeInternalError(rw, msgLoadProject)
-		return
-	}
-	rel := got.rel
-	switch kind {
-	case protocol.KindOriginal:
-		rel = got.rec.OriginalPath
-	case protocol.KindResult:
-		rel = got.rec.ResultPath
-	default:
-		if got.relErr != nil && !errors.Is(got.relErr, filestore.ErrNotFound) {
-			writeInternalError(rw, msgListFiles)
-			return
-		}
-	}
-	if rel == "" {
+	case errors.Is(err, service.ErrNoFileOfKind):
 		writeNotFound(rw, msgNoFileOfKind(kind))
 		return
-	}
-	f, err := a.deps.Files.OpenByRelPath(rel)
-	if errors.Is(err, filestore.ErrNotFound) {
+	case errors.Is(err, service.ErrFileMissing):
 		writeNotFound(rw, msgFileMissing)
 		return
-	}
-	if err != nil {
+	case errors.Is(err, service.ErrListFiles):
+		writeInternalError(rw, msgListFiles)
+		return
+	case errors.Is(err, service.ErrReadFile):
 		writeInternalError(rw, msgReadFile)
+		return
+	case err != nil:
+		writeInternalError(rw, msgLoadProject)
 		return
 	}
 	defer f.Close()
@@ -72,38 +54,6 @@ func (a *API) handleGetFile(rw http.ResponseWriter, req *http.Request) {
 	// The zero modtime suppresses Last-Modified/conditional handling, keeping
 	// the response shape otherwise unchanged (plus Accept-Ranges).
 	http.ServeContent(rw, req, "", time.Time{}, f)
-}
-
-// fileLookup holds the two reads a download needs. Each goroutine below writes
-// its own fields and wg.Wait orders them against the reader.
-type fileLookup struct {
-	rec    protocol.ProjectRecord
-	recErr error
-	rel    string
-	relErr error
-}
-
-// lookupFile reads the project's metadata and, for a filestore-only kind, the stored path concurrently. The
-// row is read for every kind: a missing project must answer 404, so recErr outranks relErr at the call site.
-func (a *API) lookupFile(ctx context.Context, id, kind string) fileLookup {
-	var (
-		out fileLookup
-		wg  sync.WaitGroup
-	)
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		out.rec, out.recErr = a.deps.Projects.GetProjectMeta(ctx, id)
-	}()
-	if protocol.IsFilestoreOnlyKind(kind) {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			out.rel, out.relErr = a.deps.Files.FindByKind(id, kind)
-		}()
-	}
-	wg.Wait()
-	return out
 }
 
 // handlePutFile stores raw image bytes; the extension and (for originals) the pixel dimensions arrive as
@@ -129,7 +79,7 @@ func (a *API) handlePutFile(rw http.ResponseWriter, req *http.Request) {
 	// The body streams straight to disk under the request's context; each store call takes its own op timeout.
 	resp, err := a.files.Store(req.Context(), put, http.MaxBytesReader(rw, req.Body, a.deps.MaxBodyBytes))
 	switch {
-	case errors.Is(err, store.ErrNotFound):
+	case errors.Is(err, service.ErrNotFound):
 		writeNotFound(rw, msgProjectNotFound)
 		return
 	case errors.Is(err, service.ErrRecordFile):
@@ -157,32 +107,30 @@ func (a *API) handleDeleteFile(rw http.ResponseWriter, req *http.Request) {
 	}
 	ctx, cancel := a.opCtx(req)
 	defer cancel()
-	if ok, err := a.deps.Projects.ProjectExists(ctx, id); err != nil {
-		writeInternalError(rw, msgLoadProject)
-		return
-	} else if !ok {
+	switch err := a.files.Delete(ctx, id, kind); {
+	case errors.Is(err, service.ErrNotFound):
 		writeNotFound(rw, msgProjectNotFound)
-		return
-	}
-	if err := a.files.Remove(ctx, id, kind); err != nil {
+	case errors.Is(err, service.ErrRemoveFile):
 		writeInternalError(rw, msgDeleteFile)
-		return
+	case err != nil:
+		writeInternalError(rw, msgLoadProject)
+	default:
+		rw.WriteHeader(http.StatusNoContent)
 	}
-	rw.WriteHeader(http.StatusNoContent)
 }
 
 // writeStoreFileErr maps one failed upload onto its response.
 func writeStoreFileErr(rw http.ResponseWriter, err error) {
-	var unsafe filestore.ErrUnsafePath
+	var unsafe service.ErrUnsafePath
 	var tooBig *http.MaxBytesError
 	switch {
 	case errors.As(err, &tooBig):
 		writeErr(rw, http.StatusRequestEntityTooLarge, protocol.CodeBadRequest, msgBodyTooLarge)
-	case errors.Is(err, filestore.ErrEmpty):
+	case errors.Is(err, service.ErrEmpty):
 		writeBadRequest(rw, msgEmptyBody)
 	case errors.As(err, &unsafe):
 		writeBadRequest(rw, msgRejectedPath)
-	case errors.Is(err, filestore.ErrQuotaExceeded):
+	case errors.Is(err, service.ErrQuotaExceeded):
 		// Any of the storage quotas: the server is full, not the request malformed.
 		writeErr(rw, http.StatusInsufficientStorage, protocol.CodeInternal, msgQuotaExceeded)
 	default:

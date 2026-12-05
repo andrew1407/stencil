@@ -16,6 +16,17 @@ namespace stencil::core {
     return c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '\f' || c == '\r';
   }
 
+  constexpr bool isAsciiDigit(char c) { return c >= '0' && c <= '9'; }
+  constexpr bool isAsciiAlpha(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
+
+  // 0-15 for a hex digit, -1 otherwise.
+  constexpr int hexNibble(char c) {
+    if (isAsciiDigit(c)) return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+  }
+
   constexpr char toLowerAsciiChar(char c) {
     return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
   }

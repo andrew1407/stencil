@@ -62,7 +62,7 @@ export class StencilConfirmModal extends StencilElement {
     };
     let resolveCurrent = null;
     // "choose" mode: Confirm resolves the picked value, Cancel/Close/Escape null.
-    let choiceSelect = null;
+    let pickerEl = null;
     let promptInput = null;
     // Live validation (desktop twin: modalChrome.hpp PromptSpec::validate): the reason the
     // trimmed text cannot be accepted, '' when it can; a reason disables Confirm and Enter.
@@ -98,7 +98,7 @@ export class StencilConfirmModal extends StencilElement {
       else { flight.settle(); flight.finishClose(); }
       document.removeEventListener('keydown', onKey, true);
       const r = resolveCurrent; resolveCurrent = null;
-      const selEl = choiceSelect; choiceSelect = null;
+      const selEl = pickerEl; pickerEl = null;
       const inp = promptInput; promptInput = null;
       clearPromptGate();
       const alt = altBtn; altBtn = null;
@@ -154,9 +154,9 @@ export class StencilConfirmModal extends StencilElement {
       if (resolveCurrent) {
         const prev = resolveCurrent;
         resolveCurrent = null;
-        prev(choiceSelect || promptInput || altBtn ? null : false);
+        prev(pickerEl || promptInput || altBtn ? null : false);
       }
-      if (choiceSelect) { choiceSelect.parentElement?.remove(); choiceSelect = null; }
+      if (pickerEl) { pickerEl.parentElement?.remove(); pickerEl = null; }
       if (promptInput) { promptInput.parentElement?.remove(); promptInput = null; }
       clearPromptGate();
       if (altBtn) { altBtn.remove(); altBtn = null; }
@@ -188,7 +188,7 @@ export class StencilConfirmModal extends StencilElement {
       beginDialog(message, opts, 'Choose');
       const sel = choiceSelect(opts.options);
       injectRow(body, sel);
-      choiceSelect = sel;
+      pickerEl = sel;
       setTimeout(() => sel.focus(), 30);
     });
 

@@ -102,11 +102,6 @@ namespace stencil::core::script {
       return out;
     }
 
-    bool isNestedStencilUse(const Stmt& st) {
-      return st.kind == Directive::USE && !st.args.empty() &&
-             toLowerAscii(unquoteWord(st.args[0].text)) == "stencil";
-    }
-
     std::size_t wordCount(const std::string& name) {
       std::size_t n = 1;
       for (char c : name)
@@ -185,7 +180,7 @@ namespace stencil::core::script {
                                      std::to_string(arity) + " argument(s)"));
         return false;
       }
-      if (isNestedStencilUse(filled)) {
+      if (isStencilUse(filled)) {
         if (!expandStencilUse(filled, templates, index, depth + 1, expansions, out, diags))
           return false;
         continue;
@@ -199,6 +194,11 @@ namespace stencil::core::script {
       out.push_back(std::move(filled));
     }
     return true;
+  }
+
+  bool isStencilUse(const Stmt& st) {
+    return st.kind == Directive::USE && !st.args.empty() &&
+           toLowerAscii(unquoteWord(st.args[0].text)) == "stencil";
   }
 
   void reportUnusedTemplates(const std::vector<TemplateDef>& templates,

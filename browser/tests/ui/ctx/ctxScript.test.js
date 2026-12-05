@@ -37,6 +37,7 @@ const rig = ({ touch = false, stencil = {} } = {}) => {
   doc.register('script-btn', createStubElement('button', { click: () => opened.push('window') }));
   const host = {
     subs: [], closes: 0, closedSubs: 0, placed: [], busy: 0, sending: [],
+    menu: { querySelector: (sel) => doc.getElementById(sel.slice(1)) },
     wireSubmenu: (i, s) => host.subs.push([i, s]),
     menuIsOpen: () => true,
     closeMenu: () => { host.closes += 1; },

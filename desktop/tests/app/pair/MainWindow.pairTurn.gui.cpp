@@ -1,7 +1,7 @@
 // MainWindow GUI e2e — the Pairing window's TURN relay on its Advanced tab (contracts/pair §8): an
 // address refused when entered, the password masked and never shown back, the login held for the
 // session and used by the next answer, Forget with its reason, and nothing of it on disk or in QSettings.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowPair.gui.hpp"
 #include "PairController.hpp"
 #include "PairDialog.hpp"
 #include "TurnLogin.hpp"
@@ -27,9 +27,6 @@ namespace {
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
-
-  template <typename T>
-  static T* find(QWidget* w, const char* name) { return w->findChild<T*>(QLatin1String(name)); }
 
   // Typed as a user types, then Return: the field's commit.
   static void enter(QLineEdit* f, const QString& text) {
@@ -150,5 +147,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairTurn.gui.moc"

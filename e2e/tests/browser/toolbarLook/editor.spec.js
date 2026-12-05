@@ -90,7 +90,7 @@ test.describe('Top menu look', () => {
     await expect(page.locator('#load-image-btn')).toBeHidden();
   });
 
-  test('a look saved in fullscreen re-copies the strip', async ({ page }) => {
+  test('a look saved in fullscreen restyles the hosted strip', async ({ page }) => {
     await page.evaluate(() => { window.stencil.fullscreen = 'windowed'; });
     await expect(page.locator('body')).toHaveClass(/fullscreen-mode/);
     await page.evaluate(async () => {

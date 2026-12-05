@@ -4,6 +4,7 @@
 const std = @import("std");
 
 const core = @import("../../core.zig");
+const numValue = @import("../../json/value.zig").number;
 
 const decode = @import("../decode.zig");
 const fit = @import("../fit.zig");
@@ -11,11 +12,6 @@ const fit = @import("../fit.zig");
 const Value = std.json.Value;
 const ObjectMap = std.json.ObjectMap;
 const Array = std.json.Array;
-
-fn numValue(v: f64) Value {
-    if (v == @floor(v) and @abs(v) < 1e15) return .{ .integer = @intFromFloat(v) };
-    return .{ .float = v };
-}
 
 fn opObject(a: std.mem.Allocator, name: []const u8) !ObjectMap {
     var m: ObjectMap = .empty;

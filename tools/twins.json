@@ -114,6 +114,18 @@
       "by": "go generate ./... (server/)"
     },
     {
+      "from": "common/config/constants.json",
+      "to": "server/internal/transport/assets/constants.json",
+      "test": "server/internal/transport/constants_test.go",
+      "by": "go generate ./... (server/)"
+    },
+    {
+      "from": "common/config/llm/providers.json",
+      "to": "server/internal/validate/assets/providers.json",
+      "test": "server/internal/validate/providers_test.go",
+      "by": "go generate ./... (server/)"
+    },
+    {
       "from": "common/config/llm/opRegistry.json",
       "to": "pystencil/pystencil/_data/opRegistry.json",
       "test": "pystencil/tests/test_canonical_drift.py",
@@ -130,6 +142,18 @@
       "to": "pystencil/pystencil/_data/launchQuery.json",
       "test": "pystencil/tests/test_canonical_drift.py",
       "by": "pystencil/build.py"
+    },
+    {
+      "from": "common/config/constants.json",
+      "to": "pystencil/pystencil/_data/constants.json",
+      "test": "pystencil/tests/test_canonical_drift.py",
+      "by": "pystencil/build.py"
+    },
+    {
+      "from": "common/config/mediaTypes.json",
+      "to": "pystencil/pystencil/_data/mediaTypes.json",
+      "test": "pystencil/tests/test_canonical_drift.py",
+      "by": "pystencil/build.py"
     }
   ],
   "picks": [
@@ -144,9 +168,11 @@
     },
     {
       "from": "common/config/constants.json",
-      "to": "browser-extension/src/lib/tip/constants.json",
+      "to": "browser-extension/src/config/constants.json",
       "keys": [
-        "POPOVER"
+        "POPOVER",
+        "NETWORK",
+        "LAUNCH"
       ],
       "test": "browser-extension/tests/dataParity.test.js"
     }
@@ -195,6 +221,26 @@
       "name": "dropdownMenu",
       "from": "browser/js/ui/control/dropdownMenu.js",
       "to": "browser-extension/src/lib/control/dropdownMenu.js"
+    },
+    {
+      "name": "popupEscape",
+      "from": "browser/js/ui/popup/escape.js",
+      "to": "browser-extension/src/lib/popup/escape.js"
+    },
+    {
+      "name": "popupListKeys",
+      "from": "browser/js/ui/popup/listKeys.js",
+      "to": "browser-extension/src/lib/popup/listKeys.js"
+    },
+    {
+      "name": "popupEscapeDts",
+      "from": "browser/js/ui/popup/escape.d.ts",
+      "to": "browser-extension/src/lib/popup/escape.d.ts"
+    },
+    {
+      "name": "popupListKeysDts",
+      "from": "browser/js/ui/popup/listKeys.d.ts",
+      "to": "browser-extension/src/lib/popup/listKeys.d.ts"
     },
     {
       "name": "controlTooltip",
@@ -792,7 +838,7 @@
     },
     {
       "name": "urlRules",
-      "from": "browser/js/net/urlRules.js",
+      "from": "browser/js/core/connection/urlRules.js",
       "to": "browser-extension/src/lib/connection/model.js",
       "names": [
         "isLoopbackHost",
@@ -891,15 +937,24 @@
     {
       "name": "pageImagesScan",
       "from": "browser-extension/src/lib/image/pageImages.js",
-      "to": "browser-extension/src/lib/image/scan.js",
+      "to": "browser-extension/src/content/pageKit/kit.js",
       "names": [
-        "cssImageUrls"
+        "cssImageUrls",
+        "srcsetUrls"
+      ]
+    },
+    {
+      "name": "filtersKit",
+      "from": "browser-extension/src/lib/highlight/filters.js",
+      "to": "browser-extension/src/content/pageKit/kit.js",
+      "names": [
+        "extractCssUrls"
       ]
     },
     {
       "name": "highlightRgb",
-      "from": "browser-extension/src/lib/highlight/highlight.js",
-      "to": "browser-extension/src/lib/highlight/hoverHighlight.js",
+      "from": "browser-extension/src/lib/highlight/color.js",
+      "to": "browser-extension/src/content/pageApiHighlight.js",
       "names": [
         "toRgb"
       ]

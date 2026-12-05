@@ -1,5 +1,5 @@
 import { publishIncognitoToServer } from '../../core/launch/incognitoFlow.js';
-import { isPairAddress, normalizeUrl, pairRefusal } from '../../net/urlRules.js';
+import { isPairAddress, normalizeUrl, pairRefusal } from '../../core/connection/urlRules.js';
 // ── window.stencil's server connections ──────────────────────────────────────
 // Thin passes to the session's ConnectionManager (net/connectionManager.js) and to the
 // app's own move/copy paths. The manager itself is built once, in stencilApi.js.

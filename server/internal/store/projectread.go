@@ -30,6 +30,24 @@ func (s *Store) ProjectExists(ctx context.Context, id string) (bool, error) {
 	return exists, nil
 }
 
+// ExistingProjects reports which of ids have a row, in one query.
+func (s *Store) ExistingProjects(ctx context.Context, ids []string) (map[string]bool, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id FROM projects WHERE id = ANY($1)`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("check %d project(s): %w", len(ids), err)
+	}
+	defer rows.Close()
+	out := make(map[string]bool, len(ids))
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("check %d project(s): %w", len(ids), err)
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
+}
+
 // OwnerProjectIDs lists every project sharing id's owner session, id included: none when id has no owner
 // (never had one, or its session was swept) or no row. It feeds STORAGE_QUOTA_PER_OWNER_BYTES.
 func (s *Store) OwnerProjectIDs(ctx context.Context, id string) ([]string, error) {

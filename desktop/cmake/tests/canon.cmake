@@ -63,6 +63,7 @@ stencil_headless_test(stencil_canonassets_headless
   SOURCES tests/support/theme/canonAssets.headless.cpp src/app/open/launchOptions.cpp src/app/open/launchUri.cpp src/app/open/launchUriGrammar.cpp src/app/open/launchUriJson.cpp ${STENCIL_FILESTORE_SOURCES}
     src/io/deferredWrite.cpp src/io/mediaTypes.cpp ${STENCIL_OPREGISTRY_SOURCES} ${STENCIL_OPSCHEMA_SOURCES}
     ${STENCIL_THEME_SOURCES} resources/app.qrc
+  DEFS "STENCIL_OPEN_IN_EXAMPLE=\"${CMAKE_CURRENT_SOURCE_DIR}/../browser/js/config/openInConfig.example.json\""
   LIBS stencil_core Qt6::Widgets Qt6::Svg)
 
 # The aqua skin against the browser's, value for value.

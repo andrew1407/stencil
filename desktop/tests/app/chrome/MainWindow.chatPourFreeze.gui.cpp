@@ -1,6 +1,6 @@
 // MainWindow GUI e2e — Sliding's docked-chat pour holds the chat's body still under its cover: no re-wrap and
 // no paint at each width of the slide, and every constraint handed back when the veil drops
-// (app/chrome/DockChromePour.cpp freezeChatBody). Shared ground is in MainWindow.gui.hpp.
+// (app/chat/dock/ChatDockHostPour.cpp freezeChatBody). Shared ground is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
 
 #include <QDockWidget>
@@ -23,7 +23,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(body);
     const int full = body->width();
     QVERIFY(full > 120);
-    auto& chrome = win.parts.dockChrome;
+    auto& chrome = win.parts.chatDockHost;
     chrome.freezeChatBody(/*horiz=*/true);
     QVERIFY(!body->updatesEnabled());
     if (QWidget* bar = win.chatDock->titleBarWidget()) QVERIFY(!bar->updatesEnabled());
@@ -41,5 +41,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.chatPourFreeze.gui.moc"

@@ -1,15 +1,18 @@
 // ── Resolving a project by NAME, for the §10 project ops ────────────────────
 // Project names are unique (projectsStore.nameExists), and a batch of saves routinely
 // wants the same base — suffix until it is free rather than losing the save to a clash.
-export const uniqueProjectName = (app, wanted) => {
-  const store = app?.storage?.store;
-  if (!store?.nameExists) return wanted;
-  if (!store.nameExists(wanted)) return wanted;
+// `wanted`, else `wanted 2`, `wanted 3`… — the first `taken(name)` refuses — as the desktop's uniqueLocalProjectName.
+export const freeProjectName = (wanted, taken) => {
+  if (!taken(wanted)) return wanted;
   for (let n = 2; n < 1000; n++) {
     const candidate = `${wanted} ${n}`;
-    if (!store.nameExists(candidate)) return candidate;
+    if (!taken(candidate)) return candidate;
   }
   return wanted;
+};
+export const uniqueProjectName = (app, wanted) => {
+  const store = app?.storage?.store;
+  return store?.nameExists ? freeProjectName(wanted, (n) => store.nameExists(n)) : wanted;
 };
 
 // §10 name resolution, shared by removeProject/openProject: exact match among the SAVED local

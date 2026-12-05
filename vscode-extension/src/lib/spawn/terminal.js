@@ -15,16 +15,24 @@ const commandLine = (cli, args = [], kind = DEFAULT_KIND) => {
   return [`${lead}${head}`, ...args.map((arg) => quoteArg(arg, kind))].join(' ');
 };
 
+// The shell family a terminal was opened with; changing the default shell later never reaches it.
+const openedWith = new WeakMap();
+
 // Looked up by name, so a window reload finds the terminal the last session made.
 const reuseTerminal = (vscode, cwd) => {
   const existing = vscode.window.terminals.find((t) => t.name === TERMINAL_NAME);
   if (existing) return existing;
-  return vscode.window.createTerminal({ name: TERMINAL_NAME, cwd });
+  const terminal = vscode.window.createTerminal({ name: TERMINAL_NAME, cwd });
+  openedWith.set(terminal, shellKind(vscode.env?.shell));
+  return terminal;
 };
 
+const kindOf = (vscode, terminal) => openedWith.get(terminal)
+  ?? shellKind(terminal.creationOptions?.shellPath || vscode.env?.shell);
+
 const runInTerminal = (vscode, { cli, args, cwd }) => {
-  const kind = shellKind(vscode.env?.shell);
   const terminal = reuseTerminal(vscode, cwd);
+  const kind = kindOf(vscode, terminal);
   terminal.show(true);
   if (cwd) terminal.sendText(`${shellFor(kind).cd} ${quoteArg(cwd, kind)}`);
   terminal.sendText(commandLine(cli, args, kind));

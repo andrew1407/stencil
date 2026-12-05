@@ -3,6 +3,7 @@ using Stencil.TelegramBot.Domain.Editing;
 using Stencil.TelegramBot.Domain.Layout;
 using Stencil.TelegramBot.Domain.Llm;
 using Stencil.TelegramBot.Domain.Serialization;
+using Stencil.TelegramBot.Application.Llm.Plan;
 
 namespace Stencil.TelegramBot.Tests.Doubles;
 
@@ -100,8 +101,17 @@ public sealed class MockStencilCli : IStencilCli
     {
         LastScriptCall = (scriptPath, input);
         ScriptTexts.Add(await File.ReadAllTextAsync(scriptPath, ct));
-        return ScriptFailure is null ? CannedScriptPlan : throw ScriptFailure;
+        if (ScriptFailure is not null)
+        {
+            throw ScriptFailure;
+        }
+        return StampRegistry && CannedScriptPlan.RegistryBytes is null
+            ? CannedScriptPlan with { RegistryBytes = OpRegistryAsset.Bytes.Length, RegistryFnv1a64 = OpRegistryAsset.Fnv1a64 }
+            : CannedScriptPlan;
     }
+
+    /// <summary>A canned plan that names no registry is stamped with the bot's own, as the live CLI's would be; off, it is returned bare.</summary>
+    public bool StampRegistry { get; set; } = true;
 
     /// <summary>How many times <see cref="PlanCheckAsync"/> ran (each is a whole CLI process).</summary>
     public int PlanCheckCalls => _planCheckCalls;
@@ -111,11 +121,19 @@ public sealed class MockStencilCli : IStencilCli
     /// <summary>When set, <see cref="PlanCheckAsync"/> throws it instead of judging the reply.</summary>
     public Exception? PlanCheckFailure { get; set; }
 
+    /// <summary>When set, every verdict reports a CLI built from another opRegistry.json.</summary>
+    public bool SkewedRegistry { get; set; }
+
     /// <summary>Core's recorded verdict on the reply — see <see cref="PlanCheckRecordings"/>.</summary>
-    public Task<PlanCheck> PlanCheckAsync(string reply, CancellationToken ct = default)
+    public async Task<PlanCheck> PlanCheckAsync(string reply, CancellationToken ct = default)
     {
         Interlocked.Increment(ref _planCheckCalls);
-        return PlanCheckFailure is null ? PlanCheckRecordings.CheckAsync(reply, ct) : throw PlanCheckFailure;
+        if (PlanCheckFailure is not null)
+        {
+            throw PlanCheckFailure;
+        }
+        PlanCheck check = await PlanCheckRecordings.CheckAsync(reply, ct);
+        return SkewedRegistry ? check with { RegistryFnv1a64 = "0000000000000000" } : check;
     }
 
     /// <summary>Every <see cref="MergeLinesAsync"/> call's (peer, local, seen), in order.</summary>

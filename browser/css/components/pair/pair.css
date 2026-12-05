@@ -5,17 +5,12 @@
    padding, never margin: a row sliding open or shut (ui/pair/motion.js) folds its padding with it. */
 .pair-status { position: relative; padding: 0 0 23px; }
 .pair-status::after { content: ''; position: absolute; left: 0; right: 0; bottom: 12px; border-top: 1px solid var(--border-main); }
-.pair-status.pair-status-last { padding-bottom: 0; }
-.pair-status.pair-status-last::after { display: none; }
 .pair-status-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-weight: 600; }
 .pair-status-end { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
-.pair-peers:empty { display: none; }
 /* A row whose every action is hidden takes no room (the status band's own button replaced it). */
 .pair-actions:not(:has(> :not([hidden]))) { display: none; }
 .pair-peer-code { font-family: ui-monospace, monospace; letter-spacing: 1px; }
 .pair-verify strong { font-family: ui-monospace, monospace; letter-spacing: 2px; font-size: 15px; }
-.pair-peers { list-style: none; margin: 6px 0 0; padding: 0; }
-.pair-peers li { padding: 2px 0; }
 /* The host's connected guests: Connections rows (connect/connections.css), past four they scroll. */
 .pair-guest-list { list-style: none; margin: 0; padding: 0; max-height: 216px; overflow: auto; }
 .pair-guest-list .connect-row { gap: 10px; margin-bottom: 6px; }
@@ -56,15 +51,13 @@
     .pair-invite .pair-actions .btn-icon-text > span, .pair-tab-acts .btn-icon-text > span,
     #pair-share-all > span { display: none; }
 }
-/* Each Host section after the first stands under a hairline, clear of the one above. */
 .pair-section-row {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     margin: 16px 0 8px; padding-top: 16px; border-top: 1px solid var(--border-main);
 }
 .pair-section-row .vs-section { margin: 0; }
-/* A row of the panel's actions: no settings-row hairlines between a field and its button. */
 .pair-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-#pair-host-actions, #bt-find-row { margin-top: 0; padding-top: 10px; }
+#pair-host-actions { margin-top: 0; padding-top: 10px; }
 .pair-panel > :last-child, .pair-answer-out > :last-child { margin-bottom: 0; }
 .pair-invites { display: flex; flex-direction: column; gap: 12px; }
 .pair-invite + .pair-invite { padding-top: 12px; border-top: 1px solid var(--border-main); }

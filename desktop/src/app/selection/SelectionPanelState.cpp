@@ -121,7 +121,7 @@ namespace stencil::gui {
   }
 
   QBrush SelectionPanel::emptyWash() const {
-    if (support::isWebcore()) return rowWash(false);
+    if (support::skinTraits().isEmptyRowWashed) return rowWash(false);
     return themeToken("--bg-coord-hover", palette().color(QPalette::Window).lightness() < 128);
   }
 
@@ -131,15 +131,15 @@ namespace stencil::gui {
     msg->setTextAlignment(Qt::AlignCenter);
     QFont f = msg->font();
     f.setItalic(true);
-    if (support::isVice()) {   // vice ground.css .empty-message: heavy pink lower case
+    if (support::skinTraits().hasHeavyEmptyMessage) {   // vice ground.css .empty-message
       f.setFamilies({QStringLiteral("Arial Black"), QStringLiteral("Arial")});
       f.setCapitalization(QFont::AllLowercase);
     }
     msg->setFont(f);
     // PlaceholderText is the role theme.cpp maps to --text-muted; Disabled/WindowText is invisible
     // in the dark theme.
-    msg->setForeground(support::isVice() ? QBrush(support::viceTokensNow().pink)
-                                         : QBrush(palette().color(QPalette::PlaceholderText)));
+    const QColor skin = support::skinLook().ink(support::SkinLookStrategy::Ink::EMPTY_WORDS, support::skinDark());
+    msg->setForeground(skin.isValid() ? QBrush(skin) : QBrush(palette().color(QPalette::PlaceholderText)));
     return msg;
   }
 

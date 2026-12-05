@@ -1,6 +1,6 @@
 // MainWindow GUI e2e — the canvas hover tip wears one frame in every skin (browser controls.css .tooltip and each skin's
 // .tooltip rule): between its rim and its table only the box's own ground, no second outline inside the first.
-#include "../MainWindow.gui.hpp"
+#include "../MainWindowSkin.gui.hpp"
 #include "CanvasTooltip.hpp"
 #include "skinPrefs.hpp"
 #include "../../src/support/skin/skinAppliers.hpp"
@@ -8,12 +8,6 @@
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
-
-  static void dress(MainWindow& win, const char* word) {
-    if (!*word) return;
-    QTest::keyClicks(QApplication::focusWidget() ? QApplication::focusWidget() : &win, QString::fromLatin1(word));
-    QTest::qWait(400);
-  }
 
  private slots:
   void initTestCase() { prepareGuiTestCase(); }
@@ -137,5 +131,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.tipFrame.gui.moc"

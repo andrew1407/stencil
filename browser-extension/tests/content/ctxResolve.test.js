@@ -29,6 +29,13 @@ test('a background-image ancestor is resolved absolute, from the nearest one up'
   assert.deepEqual(resolve(chain(inner, tile)).data, { url: 'https://shop.example/tiles/bg.jpg' });
 });
 
+test('the background walk climbs out of a shadow root to its host', () => {
+  const host = el('div', { bg: 'url("hosted.png")' });
+  const inner = el('span', { parentNode: { host } });
+  const { resolve } = probe();
+  assert.deepEqual(resolve(inner).data, { url: 'https://shop.example/hosted.png' });
+});
+
 test('an image buried under a click-catcher overlay is found at the cursor point', () => {
   const overlay = el('div');
   const buried = el('img', { src: '/under.png' });

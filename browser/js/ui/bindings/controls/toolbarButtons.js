@@ -9,7 +9,7 @@ import { wireToolbarDrags } from './toolbarDrags.js';
 import { emptiedControlRect } from '../../modal/imageAnchor.js';
 import { startDrawingMode, setDrawMode, stopDrawingMode } from '../../../core/draw/mode.js';
 import { canToggleIncognito } from '../../../core/launch/incognitoFlow.js';
-import { isPairAddress } from '../../../net/urlRules.js';
+import { isPairAddress } from '../../../core/connection/urlRules.js';
 export function wireToolbarButtons(app) {
   wireProjectNameField(app);
   wireProjectColorButton(app);

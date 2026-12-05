@@ -3,6 +3,7 @@
 // flight nothing veils them. Shared ground is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
 #include "../../MainWindowFlight.gui.hpp"
+#include "motionPrefs.hpp"
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
@@ -24,8 +25,8 @@ class MainWindowGuiTest : public QObject {
 
   // Both ways: veiled while the motes fly, handed back whole once they have landed.
   void theRowsAreTheirDustWhileTheyFold() {
-    if (QGuiApplication::platformName() == QLatin1String("offscreen"))
-      QSKIP("the fold's dust needs a real platform (motionPrefs isDustMotionOk)");
+    stencil::support::dustOnOffscreen() = true;   // the fold's dust is this case's subject, offscreen too
+    const auto dustBack = qScopeGuard([] { stencil::support::dustOnOffscreen() = false; });
     const auto motion = withMotion();
     MainWindow win(nullptr, /*restoreLast=*/false);
     win.resize(1200, 800);
@@ -65,5 +66,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.toolbarFold.gui.moc"

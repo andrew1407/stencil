@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 
 use crate::plan::fold::{self, Lower};
 
-pub use entries::{fingerprint, limit, REGISTRY_JSON, SURFACE};
+pub use entries::{fingerprint, limit, skew, REGISTRY_JSON, SURFACE};
 
 /// One op this surface executes: name + verbatim prompt bullet + flags (contract §13).
 #[derive(Debug, Clone, Copy)]

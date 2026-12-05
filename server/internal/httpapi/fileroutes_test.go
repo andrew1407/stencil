@@ -169,7 +169,7 @@ func TestChatFileLifecycle(t *testing.T) {
 	}
 }
 
-// A filestore-only download reads the project row and the stored path at once (files.go lookupFile); the
+// A filestore-only download reads the project row and the stored path at once (FileService.Open); the
 // row still decides a 404, whichever read finishes first.
 func TestFilestoreOnlyKindOnMissingProjectIsProjectNotFound(t *testing.T) {
 	api, _ := testAPI(t, "")

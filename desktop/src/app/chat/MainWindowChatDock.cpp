@@ -11,6 +11,8 @@
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include "ControlsPill.hpp"
 #include "ChatDock.hpp"
+#include "ChatSessionController.hpp"
+#include "Notifications.hpp"
 #include "tipContent.hpp"
 
 #include <QLayout>
@@ -20,8 +22,8 @@
 #include <algorithm>
 #include <cmath>
 
-// Docking and floating the chat and its compact popover, and the side panel: its show/hide slide,
-// the floating re-open chevron and the Controls pill that pairs with it.
+// The side panel's show/hide slide, the floating re-open chevron and the Controls pill that pairs with it;
+// the chat's compact popover is ChatDockHost's.
 
 namespace stencil::gui {
 
@@ -61,7 +63,7 @@ namespace stencil::gui {
     bool poured = false;   // Sliding: the picture pours from the chevron while the width slides
     if (show) {
       // Fullscreen: it comes in over the picture, which it wears until its motes or its picture land.
-      parts.dockChrome.fsBefore = fs.active && animate ? grab() : QPixmap();
+      parts.dockChrome.fsBefore = parts.fullscreen.state.active && animate ? grab() : QPixmap();
       selPanel->show();
       // Photographed at the OPEN width; the slide starts from 1px, not 0 - at exactly zero Qt treats
       // the split's anchor pane as vacated and drops the panel out of the layout tree.
@@ -78,15 +80,15 @@ namespace stencil::gui {
     }
     parts.dockChrome.fsBefore = QPixmap();
     if (!animate) { selPanel->setFixedWidth(to); finish(); return; }
-    if (fs.active && dustFx && !show) selPanel->hide();   // its motes are its leaving: the picture under it shows at once
+    if (parts.fullscreen.state.active && dustFx && !show) selPanel->hide();   // its motes are its leaving: the picture under it shows at once
     // Fullscreen, poured: the space opens at once under the ground-coloured cover and shuts as the picture
     // lands, so the canvas beside it is never re-laid per frame.
-    if (fs.active && (poured || dustFx)) { from = to = show ? full : from; selPanel->setFixedWidth(from); }
+    if (parts.fullscreen.state.active && (poured || dustFx)) { from = to = show ? full : from; selPanel->setFixedWidth(from); }
     // The canvas' right inset rides the width, so the canvas lands on the reopen chevron's band rather
     // than running past it and snapping back: shut, the inset stands in for the separator and the sliver.
     const bool right = editor->dockWidgetArea(selPanel) != Qt::LeftDockWidgetArea;
     const int shut = show ? from : to;
-    const int shutInset = fs.active ? CENTRAL_SIDE_MARGIN
+    const int shutInset = parts.fullscreen.state.active ? CENTRAL_SIDE_MARGIN
                                     : CANVAS_RIGHT_MARGIN_COLLAPSED - (right ? DOCK_SEPARATOR_PX + shut : 0);
     const auto insetAt = [shut, full, shutInset](int v) {
       const double open = std::clamp(double(v - shut) / std::max(1, full - shut), 0.0, 1.0);
@@ -107,36 +109,9 @@ namespace stencil::gui {
     parts.dockChrome.positionPanelGrip();
   }
 
-  // The chat icon's popover shape (browser chat/panel.js openCompact): the SAME dock, floated at its compact size next to the icon.
-  void MainWindow::openChatCompact(QWidget* anchor) {
-    if (!chatDock || tearingDown || !anchor) return;
-    parts.dockChrome.stopChatAnim();  // a popover open mid-slide wins outright (setChatShown rule)
-    // A chat already on screen in its FULL shape LEAVES through the animated path first, one window at a time.
-    // Already pinned where this gesture wants it: raise and focus, no flight.
-    if (chatCompactShowing() && chatDock->geometry() == parts.dockChrome.compactChatRect(anchor)) {
-      chatDock->raise();
-      chatDock->activateWindow();
-      chatDock->focusInput();
-      return;
-    }
-    // Anything else LEAVES first — a compact float that has to move included; teleporting it read as "the chat vanished".
-    if (chatDock->isVisible()) {
-      const int outMs = chatDock->isFloating() ? WINDOW_DISMISS_MS : int(chatCloseMs() * SIDE_CHAT_CLOSE_PACE);
-      parts.dockChrome.setChatCompactPopover(false);   // it is leaving; the next open re-establishes it
-      parts.dockChrome.setChatShown(false, /*animate=*/true);
-      QPointer<QWidget> pin(anchor);
-      QTimer::singleShot(support::motionReduced() ? 0 : support::motionMs(outMs), this, [this, pin] {
-        if (pin) parts.dockChrome.openChatCompactNow(pin);
-      });
-      return;
-    }
-    parts.dockChrome.openChatCompactNow(anchor);
-  }
+  void MainWindow::openChatCompact(QWidget* anchor) { parts.chatDockHost.openChatCompact(anchor); }
 
-  bool MainWindow::chatCompactShowing() const {
-    return parts.dockChrome.chatCompactPopover && chatDock && chatDock->isFloating() &&
-           chatDock->isVisible();
-  }
+  bool MainWindow::chatCompactShowing() const { return parts.chatDockHost.chatCompactShowing(); }
 
   // Browser parity: `#toggle-controls .ic` spins half a turn on the fold's curve.
   void MainWindow::spinControlsPill(bool animate) {
@@ -165,6 +140,12 @@ namespace stencil::gui {
       static_cast<ControlsPill*>(tools.controlsPill)->setChevron(tools.pillChevronDeg, ic, PILL_CHEVRON);
     }
     parts.dockChrome.updatePanelReopenButton();
+  }
+
+  ChatAppliers::Hooks MainWindow::chatAppliersSeam() {
+    return {this, &parts.popover, &remote, &settings, &projectHost, [this] { return canvas; },
+            [this] { return chatSession.get(); }, [this] { return notify.data(); },
+            [this] { return buildStencilBytes(); }, [this] { refreshActions(); }};
   }
 
 }  // namespace stencil::gui

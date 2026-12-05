@@ -75,7 +75,6 @@ namespace stencil::model {
     const QVector<ScriptDiagnostic>& getDiagnostics() const { return diagnostics; }
     const QVector<ScriptBlock>& getBlocks() const { return blocks; }
     const QVector<ScriptOp>& getOps() const { return ops; }
-    bool hasErrors() const;
 
     /* Length tokens -> pixels against the size the caller holds RIGHT NOW. CROP -> [x, y, w, h];
      * LINE/RECT -> [x0, y0, …, thickness, pointSize], a two-point rect expanded to four corners;

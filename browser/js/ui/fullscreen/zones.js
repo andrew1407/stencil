@@ -1,7 +1,7 @@
 // The fullscreen hover zones: each edge band reveals its group (the strip at the top, the list at the right, and an
 // unpinned chat docked at that edge with them), and the group stays while the pointer is on any of its members.
-// A pinned chat beside the strip or the list holds them up without revealing them. Desktop twin: EditorView::fsHoverTick.
-import { wirePanelResizer } from '../../utils.js';
+// A pinned chat beside the strip or the list holds them up without revealing them. Desktop twin: FullscreenMode::fsHoverTick.
+import { wirePanelResizer } from '../bindings/panelResizer.js';
 import { afterIconDrag } from '../drag/iconDrag.js';
 import { CHAT_SURFACE_IN_MS } from '../motion/control/chatFx.js';
 import { makeFsPanel, panelDust, unionBox } from './panels.js';

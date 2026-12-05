@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -47,12 +48,35 @@ func apiDeps(cfg config.Config, st *store.Store, fs *filestore.Store, b eventbus
 		log.Printf("WARNING: AUTH_OPEN=1 — token issuance is OPEN: anyone who can reach this server " +
 			"gets full workspace access (projects, chat transcripts, the LLM proxy). Use only on trusted networks.")
 	} else if cfg.AdminTokenGenerated {
-		// Printed exactly once, at boot: issuance is closed by default now, so a
-		// dev without ADMIN_TOKEN needs this to mint session tokens.
-		log.Printf("auth: ADMIN_TOKEN not set — generated for this run: %s", cfg.AdminToken)
+		log.Printf("auth: ADMIN_TOKEN not set — generated for this run and written to %s (mode 0600)", adminTokenPath(cfg))
 	}
 	configureLLM(cfg, &deps) // opt-in proxy, or a log line saying why not
 	return deps
+}
+
+// adminTokenPath is where a generated admin token is kept: inside the filestore root, which boot already
+// needs writable, and out of reach of the projects/ tree every route serves.
+func adminTokenPath(cfg config.Config) string {
+	return filepath.Join(cfg.FilestoreRoot, ".admin-token")
+}
+
+// writeAdminToken stores a generated admin token owner-only, so it never reaches a log.
+func writeAdminToken(cfg config.Config) error {
+	if !cfg.AdminTokenGenerated || cfg.AuthOpen {
+		return nil
+	}
+	f, err := os.OpenFile(adminTokenPath(cfg), os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	if err != nil {
+		return fmt.Errorf("write the generated admin token (set ADMIN_TOKEN instead): %w", err)
+	}
+	err = f.Chmod(0o600)
+	if err == nil {
+		_, err = f.WriteString(cfg.AdminToken + "\n")
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	return err
 }
 
 // configureLLM attaches the proxy to deps when a provider is fully configured,
@@ -62,7 +86,7 @@ func configureLLM(cfg config.Config, deps *httpapi.Deps) {
 	// (info: enabled=false; chat: 503 llmDisabled).
 	llmBase := cfg.LLMBaseURL
 	if llmBase == "" {
-		llmBase = llm.DefaultBaseURL(cfg.LLMProvider)
+		llmBase = cfg.LLMWires.BaseURL(cfg.LLMProvider)
 	}
 	llmKey := llm.ResolveKey(cfg.LLMProvider, cfg.LLMAPIKey, cfg.AnthropicKey)
 	if llmKey != "" {
@@ -89,7 +113,7 @@ func configureLLM(cfg config.Config, deps *httpapi.Deps) {
 		// Token issuance is always gated now (ADMIN_TOKEN set or boot-generated),
 		// so a configured provider can safely enable the proxy.
 		deps.LLM = llm.New(cfg.LLMProvider, llmBase, llmKey, cfg.LLMModel,
-			cfg.LLMMaxTokens, cfg.LLMTimeout)
+			cfg.LLMMaxTokens, cfg.LLMTimeout, cfg.LLMWires)
 		deps.LLMRatePerMin = cfg.LLMRatePerMin
 		deps.LLMMaxInFlight = cfg.LLMMaxInFlight
 	}

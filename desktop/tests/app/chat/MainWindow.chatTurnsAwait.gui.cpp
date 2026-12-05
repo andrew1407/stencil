@@ -67,10 +67,10 @@ class MainWindowGuiTest : public QObject {
                        "[{\"x\":2,\"y\":2},{\"x\":15,\"y\":10}]}]}")
             .arg(rest.url(), http.url())));
     QVERIFY2(win.chatSession->planRunning, "the plan is parked at its first await");
-    QVERIFY2(win.pop.loops.isEmpty(), "and no nested event loop holds it");
-    QCOMPARE(win.pop.awaits.size(), qsizetype(1));
+    QVERIFY2(win.parts.popover.state.loops.isEmpty(), "and no nested event loop holds it");
+    QCOMPARE(win.parts.popover.state.awaits.size(), qsizetype(1));
     QTRY_VERIFY_WITH_TIMEOUT(!win.chatSession->planRunning, 10000);
-    QVERIFY(win.pop.awaits.isEmpty());
+    QVERIFY(win.parts.popover.state.awaits.isEmpty());
     QVERIFY2(connectedAtFetch, "the picture was fetched only once the connection was up");
     QCOMPARE(win.canvas->effectiveOriginalImage().size(), QSize(20, 14));
     QVERIFY2(isGray(win.canvas->renderToImage(false)), "the filter landed on the fetched picture");
@@ -154,5 +154,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.chatTurnsAwait.gui.moc"

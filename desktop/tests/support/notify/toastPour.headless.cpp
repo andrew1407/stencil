@@ -11,6 +11,7 @@
 #include <QGraphicsOpacityEffect>
 #include <QLabel>
 #include <QPointer>
+#include <QPropertyAnimation>
 #include <QWidget>
 #include <cstdio>
 #include <functional>
@@ -54,6 +55,21 @@ int main(int argc, char** argv) {
   check(pumpUntil([&toast] { return !toast; }, 2000), "the toast goes");
   check(pumpUntil([&ghosts] { return ghosts() == 0; }, 2000), "and its exit's picture lands and goes");
   check(notify.toasts()->lastToast() == nullptr, "nothing is left standing");
+
+  // Under Transition a toast dismissed mid-entrance leaves with one fade and one slide, its entrance's stopped.
+  stencil::support::setMotionMode(stencil::support::MotionMode::TRANSITION);
+  notify.toasts()->show(QStringLiteral("sliding in"), stencil::gui::NotifyLevel::INFO, 40);
+  QPointer<QLabel> slid = notify.toasts()->lastToast();
+  check(pumpUntil([&slid] { return !slid || slid->property(stencil::gui::LEAVING_PROPERTY).toBool(); }, 1000) && slid,
+        "dismissed while it still slides in");
+  const auto running = [&slid](const char* prop) {
+    int n = 0;
+    for (QPropertyAnimation* a : slid->findChildren<QPropertyAnimation*>())
+      n += a->state() == QAbstractAnimation::Running && a->propertyName() == prop;
+    return n;
+  };
+  check(slid && running("opacity") == 1 && running("geometry") <= 1, "no entrance animation still drives what the leave does");
+  check(pumpUntil([&slid] { return !slid; }, 2000), "and it goes");
   std::printf("%s\n", failures ? "FAILED" : "OK");
   return failures ? 1 : 0;
 }

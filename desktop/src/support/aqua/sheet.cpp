@@ -1,6 +1,6 @@
 #include "sheet.hpp"
 
-#include "artCache.hpp"
+#include "../sheets/artCache.hpp"
 #include "gradient.hpp"
 #include "indicators.hpp"
 #include "table.hpp"
@@ -177,6 +177,34 @@ namespace stencil::support {
     palettes[face] = p;
     accents[face] = key;
     return p;
+  }
+
+  std::optional<QString> aquaChatSheet(SkinLookStrategy::ChatSheet which, const gui::Palette& pal) {
+    using ChatSheet = SkinLookStrategy::ChatSheet;
+    const SkinGlass& g = skinGlass();
+    switch (which) {
+      // The close is the window's red light (qss/aqua/windows.qss #modalClosePill): the title bar's own
+      // transparent-button rule would outrank the app sheet, so it rides here. pal.danger is --aq-red.
+      case ChatSheet::DOCK_LIGHTS:
+        return QStringLiteral(
+                   // The dock lights are 17 px glass beads beside the 13 px close light (browser
+                   // css/aqua/windows.css); the retry is a 23 px one (.chat-retry-cta).
+                   "#chatTitleBar QToolButton{min-width:17px;max-width:17px;min-height:17px;max-height:17px;"
+                   "padding:0;border:1px solid %2;border-radius:8px;background:%3;}"
+                   "QToolButton#chatRetry{min-width:23px;max-width:23px;min-height:23px;max-height:23px;"
+                   "padding:0;border:1px solid %2;border-radius:11px;background:%3;}"
+                   "#chatTitleBar QToolButton[chatClose=\"true\"]{min-width:13px;max-width:13px;min-height:13px;"
+                   "max-height:13px;margin:0 4px 0 2px;border:1px solid #00000060;border-radius:7px;background:%1;}")
+            .arg(aquaCloseLightQss(pal.danger), g.edge.name(), aquaQssGradient(g.glassStops));
+      case ChatSheet::SUGGEST_CHIP: return QString();   // glass, the overlay's button
+      case ChatSheet::ROW_MENU_BUTTON:   // a 21 px glass bead
+        return QStringLiteral("QToolButton{padding:0;border:1px solid %1;border-radius:10px;background:%2;}")
+            .arg(g.edge.name(), aquaQssGradient(g.glassStops));
+      case ChatSheet::PLACEMENT_ACTIVE:   // the current dock is a blue gel bead
+        return QStringLiteral("background:%1;border:1px solid %2;border-radius:8px;")
+            .arg(aquaQssGradient(g.gelStops), g.gelEdge.name());
+      default: return std::nullopt;
+    }
   }
 
 }  // namespace stencil::support

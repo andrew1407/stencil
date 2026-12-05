@@ -1,20 +1,67 @@
 #pragma once
 #include <QString>
+#include <functional>
+#include <utility>
 
 class QCheckBox;
+class QColor;
 class QHBoxLayout;
+class QMainWindow;
 class QPoint;
+class QScrollArea;
 class QWidgetAction;
 
 namespace stencil::gui {
 
-  class MainWindow;
+  class CanvasWidget;
+  class ChatSessionController;
+  class EditorView;
+  class ExportMenus;
+  class FullscreenMode;
+  class Notifications;
+  class ProjectHost;
+  class ScriptHost;
+  class StyleControls;
+  class ThemePainter;
+  class UnitsController;
+  struct ContextMenuParts;
+  struct PaintedTheme;
+  struct RemoteState;
+  struct Settings;
+  struct ToolbarControls;
+  struct WindowActions;
+  struct WindowOverlays;
 
   // Browser browser/js/ui/contextMenu/contextMenu.js: builds the canvas menu's rows into the window's
   // ContextMenuParts, syncs them to the editor state and raises the menu.
   class CanvasContextMenu {
    public:
-    explicit CanvasContextMenu(MainWindow& w) : w(w) {}
+    struct Hooks {
+      QMainWindow* window = nullptr;   // the menu's and its rows' parent
+      WindowActions* acts = nullptr;
+      ContextMenuParts* ctxMenu = nullptr;
+      WindowOverlays* overlays = nullptr;
+      PaintedTheme* painted = nullptr;
+      ProjectHost* projectHost = nullptr;
+      RemoteState* remote = nullptr;
+      Settings* settings = nullptr;
+      ToolbarControls* tools = nullptr;
+      UnitsController* units = nullptr;
+      ExportMenus* exportMenus = nullptr;
+      FullscreenMode* fullscreen = nullptr;
+      ScriptHost* scriptHost = nullptr;
+      StyleControls* styleControls = nullptr;
+      ThemePainter* theme = nullptr;
+      EditorView* view = nullptr;
+      std::function<CanvasWidget*()> canvas;
+      std::function<Notifications*()> notify;
+      std::function<QScrollArea*()> scroll;
+      std::function<ChatSessionController*()> chatSession;
+      std::function<void(const QString& mode, bool asUndoStep)> applyImageFilter;
+      std::function<void(const QColor& color, bool asUndoStep)> applyTintColor;
+      std::function<void()> persistSettings;
+    };
+    explicit CanvasContextMenu(Hooks hooks) : w(*hooks.window), hooks(std::move(hooks)) {}
 
     void showContextMenu(const QPoint& globalPos);
     void syncContextActions();
@@ -30,7 +77,8 @@ namespace stencil::gui {
     void showContextMenuFromKeyboard();
 
    private:
-    MainWindow& w;
+    QMainWindow& w;
+    Hooks hooks;
   };
 
 }  // namespace stencil::gui

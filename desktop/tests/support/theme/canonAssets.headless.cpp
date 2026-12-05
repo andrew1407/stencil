@@ -136,9 +136,9 @@ int main(int argc, char** argv) {
           "the video context line is byte-identical to the wording it replaced");
   }
 
-  // ── the "Open in…" template → the deep link the other surfaces build ──────
+  // ── the "Open in…" template (read off disk: the app never ships it) → the deep link the other surfaces build
   {
-    const QJsonObject cfg = readConfig(":/config/openInConfig.example.json");
+    const QJsonObject cfg = readConfig(STENCIL_OPEN_IN_EXAMPLE);
     const QString scheme = cfg.value("desktopScheme").toString();
     check(scheme == QLatin1String("stencil"), "the canon names the scheme the desktop answers to");
     const LaunchOptions o = parseStencilUrl(QUrl(scheme + "://open?server=h:1&id=p1"));

@@ -138,3 +138,19 @@ test "a guest's posted pictures wait with its message, decoded, and go with it" 
     try testing.expectEqualStrings(jpeg, p.images[0].bytes);
     try testing.expectEqual(@as(usize, 0), c.pictures.held.items.len);
 }
+
+test "a busy chat answers 429 before it parses or decodes the message it was sent" {
+    const a = testing.allocator;
+    var c = Chat{ .gpa = a, .io = testing.io, .caps = .{ .maxChatPending = 1 } };
+    defer c.deinit();
+    c.setOn(true);
+    try c.post(7, "Ann", "first", &.{});
+    var tokens: responder.Tokens = .{};
+    const bearer = try std.fmt.allocPrint(a, "Bearer {s}", .{tokens.mint(testing.io)});
+    defer a.free(bearer);
+    var s = storeMod.Store{ .gpa = a, .io = testing.io };
+    defer s.deinit();
+    const res = try responder.respond(a, &s, .{ .tokens = &tokens, .chat = &c, .link = 9 }, .{ .method = "POST", .path = "/pair/chat", .authorization = bearer, .body = "{not json" });
+    defer a.free(res.body);
+    try testing.expectEqual(@as(u16, 429), res.status);
+}

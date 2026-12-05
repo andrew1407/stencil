@@ -1,7 +1,7 @@
 // MainWindow GUI e2e — the Pairing window's Projects to share: folded above five projects, its
 // count, and the user's choice kept; Select all / Clear all ticking every row, its words following,
 // never folding the list; and the list's four-row cap keeping the window's height. Fake hooks only.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowPair.gui.hpp"
 #include "PairDialog.hpp"
 
 #include <QListWidget>
@@ -11,23 +11,8 @@ using namespace stencil::gui;
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
-  static QList<PairDialog::ShareRow> rows(int n) {
-    QList<PairDialog::ShareRow> out;
-    for (int i = 0; i < n; ++i) out << PairDialog::ShareRow{QStringLiteral("p%1").arg(i), QStringLiteral("project %1").arg(i), i == 0};
-    return out;
-  }
-
   static PairDialog::State stateOf(const char* status, const char* role = "") {
     return PairDialog::State{QLatin1String(role), QLatin1String(status), {}, {}, {}, true, false};
-  }
-
-  template <typename T>
-  static T* find(QWidget* w, const char* name) { return w->findChild<T*>(QLatin1String(name)); }
-
-  static void showUp(QDialog& dlg) {
-    dlg.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&dlg));
-    QTest::qWait(50);
   }
 
  private slots:
@@ -118,5 +103,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairShares.gui.moc"

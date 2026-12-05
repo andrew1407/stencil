@@ -3,7 +3,7 @@
 // heap cannot serve is answered by its JS twin, and an op or handle that fails midway frees what it took.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMarshal, heapAlloc, heapAllocAll, guardHeapOps, withJsFallback, CoreHeapError }
+import { createMarshal, heapAlloc, heapAllocAll, guardHeapOps, withJsFallback, withHeapStrings, CoreHeapError }
   from '../../../js/core/abi/coreMarshal.js';
 import { buildPageOps } from '../../../js/core/abi/corePageOps.js';
 import { buildStateOps } from '../../../js/core/abi/coreHandles.js';
@@ -78,6 +78,27 @@ test('a heap failure retires the guarded ops, and a bound call is answered by it
   assert.equal(withJsFallback(() => null, twin)(2), 'js:2');
   assert.equal(withJsFallback(() => ops.ok, twin)(3), 'wasm');
   assert.throws(() => withJsFallback(() => ops.bug, twin)(4), TypeError, 'a real bug still surfaces');
+});
+
+test('an aborted or trapped module retires the guarded ops, and its call falls back too', () => {
+  const retired = [];
+  const ops = guardHeapOps({ trap: () => { throw new WebAssembly.RuntimeError('unreachable'); } },
+    (err) => retired.push(err));
+  assert.throws(() => ops.trap(), WebAssembly.RuntimeError);
+  assert.equal(retired.length, 1);
+  assert.equal(withJsFallback(() => ops.trap, (x) => `js:${x}`)(5), 'js:5');
+});
+
+test('heap strings cross NUL-terminated whatever their length, and every copy is freed', () => {
+  const core = fakeCore(1 << 16);
+  const long = 'x'.repeat(40000);
+  const seen = withHeapStrings(core, [long, 'é', null], (a, b, c) => {
+    const at = (p, n) => Array.from(core.HEAPU8.subarray(p, p + n));
+    return [core.HEAPU8[a + long.length], at(b, 3), at(c, 1), core.live.size];
+  });
+  assert.deepEqual(seen, [0, [0xc3, 0xa9, 0], [0], 3]);
+  assert.equal(core.live.size, 0);
+  assert.throws(() => withHeapStrings(fakeCore(16), ['a', 'x'.repeat(64)], () => 1), CoreHeapError);
 });
 
 // Every cwrap'd export answers a fresh handle (create) or 0, recording the creates and destroys.

@@ -54,7 +54,7 @@ namespace stencil::gui {
     body->ensurePolished();
     const QFont font = body->font();
     const QVariant plain = owner ? owner->property(PLAIN_TIP_PROPERTY) : QVariant();
-    const QString rich = plain.isValid()                    ? enrichedToolTip(plain.toString(), &font)
+    const QString rich = plain.isValid()                    ? renderTip(plain.toString(), currentPalette(), ON_MAC, &font)
                          : text.trimmed().startsWith('<') ? text
                                                            : enrichedToolTip(text, &font);
     if (rich.isEmpty()) { hideTip(); return; }

@@ -4,7 +4,7 @@
 //! (use an arena). Corpus: common/fixtures/deepLink/launchQuery.json; the words: uriKeys.zig.
 const std = @import("std");
 const keys = @import("uriKeys.zig");
-const t = @import("uriText.zig");
+const t = @import("uri/text.zig");
 
 pub const Server = struct { url: []const u8, id: []const u8, version: f64 };
 pub const Project = t.Project;
@@ -172,7 +172,7 @@ pub fn parseParts(a: std.mem.Allocator, search: []const u8, hash: []const u8) !?
     }
     q.incognito = if (first(g, "incognito")) |v| try t.flag(a, v) else false;
     const script = first(g, "script") orelse "";
-    if (script.len > keys.scriptMaxChars(a)) try warnings.append(a, .{ .code = .bad_value, .key = "script" }) else q.script = script;
+    if (t.utf16Len(script) > keys.scriptMaxChars(a)) try warnings.append(a, .{ .code = .bad_value, .key = "script" }) else q.script = script;
     if (first(g, "theme")) |v| {
         const word = try t.lower(a, v);
         for (keys.theme_words) |tw| if (std.mem.eql(u8, tw[0], word)) {

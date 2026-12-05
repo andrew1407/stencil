@@ -38,7 +38,6 @@ namespace stencil::gui {
       this->rim = rim;
       update();
     }
-    QColor faceColor() const { return face; }
 
    protected:
     void paintEvent(QPaintEvent*) override {
@@ -85,7 +84,6 @@ namespace stencil::gui {
       slash = 1.0 - slash;
       anim->start(QAbstractAnimation::DeleteWhenStopped);
     }
-    bool lineHidden() const { return hidden; }
     void restyle() { setIcon(themedIcon("eye", ink(), 14)); }
 
    protected:

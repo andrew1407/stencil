@@ -1,7 +1,8 @@
 // What the Open-Image dialog's three buttons do: resolve the chosen source to a still-image
 // File, then open it here, in a new tab, or over the current project. Split out of openImageModal.
 import { notify } from '../../utils.js';
-import { fetchUrlToFile, toFrameIfVideo } from '../../core/image/sourceLoader.js';
+import { toFrameIfVideo } from '../../core/image/sourceLoader.js';
+import { fetchUrlToFile } from '../../net/mediaFetch.js';
 import { openImageHere, replaceProjectImage } from '../../core/launch/openFlow.js';
 import { placeNewImage } from '../pair/guest/target.js';
 

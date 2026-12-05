@@ -1,9 +1,10 @@
 // A response body read under a byte cap, declared or streamed: the one bounded read a server's
 // or a provider's reply goes through, as bytes or as JSON.
 // Byte-pinned to browser-extension/src/lib/connection/cappedBody.js.
+import constants from '../../../common/config/constants.json' with { type: 'json' };
 
-// 64 MiB, the cap the CLI (net.MAX_FETCH_BYTES), desktop, pystencil and the bot read up to.
-export const MAX_FETCH_BYTES = 64 * 1024 * 1024;
+// The one fetch body cap every surface reads up to (bytes).
+export const MAX_FETCH_BYTES = constants.NETWORK.fetchBodyMaxBytes;
 // An error body only ever yields its `message` (pystencil _MAX_ERROR_BYTES).
 export const MAX_ERROR_BYTES = 64 * 1024;
 

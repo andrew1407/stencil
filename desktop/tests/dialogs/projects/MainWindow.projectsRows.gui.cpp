@@ -1,6 +1,7 @@
 // MainWindow GUI e2e — A removed row blanking and holding its slot, and the batch bar gliding the rows up.
 // Shared ground is in projectsHeld.gui.hpp, over MainWindow.gui.hpp.
 #include "projectsHeld.gui.hpp"
+#include "../../steppedFrames.gui.hpp"
 #include "../../../src/support/theme/filterFade.hpp"
 
 class MainWindowGuiTest : public QObject {
@@ -80,6 +81,7 @@ class MainWindowGuiTest : public QObject {
     if (qApp->platformName() != QLatin1String("offscreen"))
       QSKIP("modal-dialog gestures need the offscreen platform");
     const auto motion = withMotion();   // the slide below IS the thing under test
+    const SteppedFrames frames;   // a step is one frame of the slide, however loaded the machine
     MainWindow win(nullptr, false);
     QVERIFY(held::showForProjects(win));
     QImage img(40, 30, QImage::Format_RGB32);
@@ -119,12 +121,17 @@ class MainWindowGuiTest : public QObject {
       dismissModal("OK");
       clearBtn->click();
       int last = from;
-      for (int i = 0; i < 70 && bar->isVisible(); ++i) {
-        QTest::qWait(16);
-        const int now = pinnedTop();
-        if (now < 0) continue;   // mid-rebuild
-        biggestStep = std::max(biggestStep, std::abs(now - last));
-        last = now;
+      {
+        const auto sample = [&] {
+          const int now = pinnedTop();
+          if (now < 0) return;   // mid-rebuild
+          biggestStep = std::max(biggestStep, std::abs(now - last));
+          last = now;
+        };
+        const auto sampler = SteppedFrames::eachFrame(sample);
+        (void)QTest::qWaitFor([bar] { return !bar->isVisible(); }, 20000);
+        settleLayout(dlg, 30);   // …and where the rows stand once the bar has gone
+        sample();
       }
       travelled = from - last;
       bailOut();
@@ -142,5 +149,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.projectsRows.gui.moc"

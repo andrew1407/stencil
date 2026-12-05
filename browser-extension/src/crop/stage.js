@@ -5,35 +5,81 @@ import { tweenRect } from '../lib/rectTween.js';
 
 const VIEWPORT_PAD = 10;   // keep in sync with .viewport padding in crop.css
 
-export const createCropStage = ({ state, aspect, onCrop }) => {
-  const viewport = document.getElementById('viewport');
-  const imgEl = document.getElementById('image');
+const stageNodes = () => {
   const overlay = document.getElementById('overlay');
-  const cropBox = document.getElementById('crop-box');
-  const previewCanvas = document.getElementById('preview');
-  const masks = {
-    top: overlay.querySelector('.mask-top'),
-    bottom: overlay.querySelector('.mask-bottom'),
-    left: overlay.querySelector('.mask-left'),
-    right: overlay.querySelector('.mask-right')
+  return {
+    viewport: document.getElementById('viewport'),
+    imgEl: document.getElementById('image'),
+    overlay,
+    cropBox: document.getElementById('crop-box'),
+    previewCanvas: document.getElementById('preview'),
+    masks: {
+      top: overlay.querySelector('.mask-top'),
+      bottom: overlay.querySelector('.mask-bottom'),
+      left: overlay.querySelector('.mask-left'),
+      right: overlay.querySelector('.mask-right')
+    },
   };
+};
 
-  const resetCrop = () => {
-    state.crop = roundRect(centeredCrop(state.imgW, state.imgH, aspect()), state.imgW, state.imgH);
-    layoutOverlay();
-    renderPreview();
+// The crop box and the four masks around it, for rect `c` at display scale `s`.
+const paintCrop = ({ cropBox, masks }, c, s, state) => {
+  const left = c.x * s;
+  const top = c.y * s;
+  const w = c.width * s;
+  const h = c.height * s;
+  const W = state.imgW * s;
+  const H = state.imgH * s;
+  Object.assign(cropBox.style, { left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px` });
+  Object.assign(masks.top.style, { left: 0, top: 0, width: `${W}px`, height: `${top}px` });
+  Object.assign(masks.bottom.style, { left: 0, top: `${top + h}px`, width: `${W}px`, height: `${H - top - h}px` });
+  Object.assign(masks.left.style, { left: 0, top: `${top}px`, width: `${left}px`, height: `${h}px` });
+  Object.assign(masks.right.style, { left: `${left + w}px`, top: `${top}px`, width: `${W - left - w}px`, height: `${h}px` });
+};
+
+const drawPreview = ({ previewCanvas, imgEl }, state) => {
+  const c = state.crop;
+  if (!c.width || !c.height) return;
+  const ratio = Math.min(320 / c.width, 320 / c.height, 1);
+  previewCanvas.width = Math.max(1, Math.round(c.width * ratio));
+  previewCanvas.height = Math.max(1, Math.round(c.height * ratio));
+  previewCanvas.getContext('2d').drawImage(imgEl, c.x, c.y, c.width, c.height, 0, 0, previewCanvas.width, previewCanvas.height);
+};
+
+// Dragging the box moves it, a corner resizes it at the locked aspect. `reanchor` restarts an
+// in-progress drag from the current rect, so the next move doesn't snap its size back.
+const wireDrag = ({ cropBox }, { state, aspect, toImageSpace, changed }) => {
+  let drag = null;
+  cropBox.addEventListener('pointerdown', (e) => {
+    const corner = e.target.dataset.corner;
+    drag = {
+      mode: corner != null ? 'resize' : 'move',
+      corner: corner != null ? Number(corner) : null,
+      start: toImageSpace(e.clientX, e.clientY),
+      startCrop: { ...state.crop }
+    };
+    e.target.setPointerCapture?.(e.pointerId);
+    e.preventDefault();
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const p = toImageSpace(e.clientX, e.clientY);
+    const moved = drag.mode === 'move'
+      ? moveCropClamped(drag.startCrop, p.x - drag.start.x, p.y - drag.start.y, state.imgW, state.imgH)
+      : resizeCropFromCorner(drag.startCrop, drag.corner, p.x, p.y, aspect(), state.imgW, state.imgH);
+    state.crop = roundRect(moved, state.imgW, state.imgH);
+    changed();
+  });
+
+  window.addEventListener('pointerup', () => { drag = null; });
+  return {
+    reanchor: (e) => { if (drag) { drag.startCrop = { ...state.crop }; drag.start = toImageSpace(e.clientX, e.clientY); } },
   };
+};
 
-  // The Album/Portrait press: the box eases from its old shape to the re-centred one instead
-  // of snapping (browser twin: openImageModal.js recenterCrop); any plain layout settles it.
-  let flight = null;
-  const settle = () => { if (flight) { flight(); flight = null; } };
-  const swapCrop = () => {
-    const from = { ...state.crop };
-    resetCrop();
-    if (from.width) flight = tweenRect(from, state.crop, (r) => layoutOverlay(r));
-  };
-
+// The view's zoom over the fitted scale: the +/−/fit buttons, and a cursor-anchored step.
+const createZoom = ({ viewport, imgEl }, state, layoutOverlay) => {
   const fitToWindow = () => {
     // clientWidth/Height include the padding, so subtract both gutters (plus a small fudge).
     const vw = viewport.clientWidth - VIEWPORT_PAD * 2 - 4;
@@ -73,6 +119,31 @@ export const createCropStage = ({ state, aspect, onCrop }) => {
   document.getElementById('zoom-in').addEventListener('click', () => setZoom(state.zoom * 1.25));
   document.getElementById('zoom-out').addEventListener('click', () => setZoom(state.zoom * 0.8));
   document.getElementById('zoom-fit').addEventListener('click', fitToWindow);
+  return { fitToWindow, setZoom };
+};
+
+export const createCropStage = ({ state, aspect, onCrop }) => {
+  const nodes = stageNodes();
+  const { viewport, imgEl, overlay, cropBox } = nodes;
+
+  const resetCrop = () => {
+    state.crop = roundRect(centeredCrop(state.imgW, state.imgH, aspect()), state.imgW, state.imgH);
+    layoutOverlay();
+    renderPreview();
+  };
+
+  // The Album/Portrait press: the box eases from its old shape to the re-centred one instead
+  // of snapping (browser twin: openImageModal.js recenterCrop); any plain layout settles it.
+  let flight = null;
+  const settle = () => { if (flight) { flight(); flight = null; } };
+  const swapCrop = () => {
+    const from = { ...state.crop };
+    resetCrop();
+    if (from.width) flight = tweenRect(from, state.crop, (r) => layoutOverlay(r));
+  };
+
+  const { fitToWindow, setZoom } = createZoom(nodes, state, () => layoutOverlay());
+  let dragger = null;
   viewport.addEventListener('wheel', (e) => {
     if (!state.imgW) return;
     e.preventDefault();
@@ -85,7 +156,7 @@ export const createCropStage = ({ state, aspect, onCrop }) => {
       const factor = Math.pow(1.0015, -e.deltaY);   // wheel up / pinch out → grow
       state.crop = roundRect(scaleCropCentered(state.crop, factor, aspect(), state.imgW, state.imgH), state.imgW, state.imgH);
       // Re-anchor an in-progress drag so the next pointer-move doesn't snap the size back.
-      if (drag) { drag.startCrop = { ...state.crop }; drag.start = toImageSpace(e.clientX, e.clientY); }
+      dragger.reanchor(e);
       layoutOverlay();
       renderPreview();
     } else {
@@ -102,63 +173,17 @@ export const createCropStage = ({ state, aspect, onCrop }) => {
   // `shown`: a mid-flight rect to draw in place of state.crop (the read-out keeps the real one).
   const layoutOverlay = (shown) => {
     if (!shown) settle();
-    const s = scale();
-    const c = shown || state.crop;
-    const left = c.x * s;
-    const top = c.y * s;
-    const w = c.width * s;
-    const h = c.height * s;
-    const W = state.imgW * s;
-    const H = state.imgH * s;
-    Object.assign(cropBox.style, { left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px` });
-    Object.assign(masks.top.style, { left: 0, top: 0, width: `${W}px`, height: `${top}px` });
-    Object.assign(masks.bottom.style, { left: 0, top: `${top + h}px`, width: `${W}px`, height: `${H - top - h}px` });
-    Object.assign(masks.left.style, { left: 0, top: `${top}px`, width: `${left}px`, height: `${h}px` });
-    Object.assign(masks.right.style, { left: `${left + w}px`, top: `${top}px`, width: `${W - left - w}px`, height: `${h}px` });
+    paintCrop(nodes, shown || state.crop, scale(), state);
     onCrop?.();
   };
-
-  const renderPreview = () => {
-    const c = state.crop;
-    if (!c.width || !c.height) return;
-    const ratio = Math.min(320 / c.width, 320 / c.height, 1);
-    previewCanvas.width = Math.max(1, Math.round(c.width * ratio));
-    previewCanvas.height = Math.max(1, Math.round(c.height * ratio));
-    previewCanvas.getContext('2d').drawImage(imgEl, c.x, c.y, c.width, c.height, 0, 0, previewCanvas.width, previewCanvas.height);
-  };
-
-  let drag = null;
+  const renderPreview = () => drawPreview(nodes, state);
 
   const toImageSpace = (clientX, clientY) => {
     const r = imgEl.getBoundingClientRect();
     const s = scale();
     return { x: (clientX - r.left) / s, y: (clientY - r.top) / s };
   };
-
-  cropBox.addEventListener('pointerdown', (e) => {
-    const corner = e.target.dataset.corner;
-    drag = {
-      mode: corner != null ? 'resize' : 'move',
-      corner: corner != null ? Number(corner) : null,
-      start: toImageSpace(e.clientX, e.clientY),
-      startCrop: { ...state.crop }
-    };
-    e.target.setPointerCapture?.(e.pointerId);
-    e.preventDefault();
-  });
-
-  window.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    const p = toImageSpace(e.clientX, e.clientY);
-    const moved = drag.mode === 'move'
-      ? moveCropClamped(drag.startCrop, p.x - drag.start.x, p.y - drag.start.y, state.imgW, state.imgH)
-      : resizeCropFromCorner(drag.startCrop, drag.corner, p.x, p.y, aspect(), state.imgW, state.imgH);
-    state.crop = roundRect(moved, state.imgW, state.imgH);
-    layoutOverlay();
-    renderPreview();
-  });
-
-  window.addEventListener('pointerup', () => { drag = null; });
+  dragger = wireDrag(nodes, { state, aspect, toImageSpace, changed: () => { layoutOverlay(); renderPreview(); } });
 
   return { imgEl, overlay, fitToWindow, resetCrop, swapCrop, layoutOverlay, renderPreview };
 };

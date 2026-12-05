@@ -7,7 +7,8 @@ using Stencil.TelegramBot.Domain.Sessions;
 namespace Stencil.TelegramBot.Infrastructure.Sessions;
 
 // One JSON value per user, with no expiry, in the Redis the Go server may share. It outlives a restart;
-// it does not make the bot multi-instance, since UserGate and the update lanes are per-process.
+// it does not make the bot multi-instance, since UserGate and the update lanes are per-process. A caller's
+// cancellation ends its wait; StackExchange.Redis still completes the command on its own timeout.
 public sealed class RedisSessionStore : ISessionStore
 {
     private readonly IConnectionMultiplexer _redis;
@@ -20,7 +21,7 @@ public sealed class RedisSessionStore : ISessionStore
     public async Task<UserSession> GetAsync(long userId, CancellationToken ct = default)
     {
         IDatabase db = _redis.GetDatabase();
-        RedisValue value = await db.StringGetAsync(keyFor(userId)).ConfigureAwait(false);
+        RedisValue value = await db.StringGetAsync(keyFor(userId)).WaitAsync(ct).ConfigureAwait(false);
         if (value.IsNullOrEmpty)
         {
             return new UserSession { UserId = userId };
@@ -42,13 +43,13 @@ public sealed class RedisSessionStore : ISessionStore
     {
         IDatabase db = _redis.GetDatabase();
         string json = StencilJson.Serialize(session);
-        await db.StringSetAsync(keyFor(session.UserId), json).ConfigureAwait(false);
+        await db.StringSetAsync(keyFor(session.UserId), json).WaitAsync(ct).ConfigureAwait(false);
     }
 
     public async Task ResetAsync(long userId, CancellationToken ct = default)
     {
         IDatabase db = _redis.GetDatabase();
-        await db.KeyDeleteAsync(keyFor(userId)).ConfigureAwait(false);
+        await db.KeyDeleteAsync(keyFor(userId)).WaitAsync(ct).ConfigureAwait(false);
     }
 
     private static RedisKey keyFor(long userId) => $"stencilbot:session:{userId}";

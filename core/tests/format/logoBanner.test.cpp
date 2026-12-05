@@ -2,6 +2,7 @@
 #include "logoBanner.hpp"
 
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -62,4 +63,8 @@ TEST_CASE("logoBanner ABI: both spellings hand back the rows, sized first") {
   CHECK(small[0] == 'x');
   CHECK(stencil_cli_logoBanner("Q", 0, 1, nullptr, 0) == 0);
   CHECK(stencil_cli_logoBanner(nullptr, 0, 1, nullptr, 0) == 0);
+  // An empty mark is one byte: nothing past its terminator is read (ASan holds the bound).
+  const std::unique_ptr<char[]> empty(new char[1]{'\0'});
+  CHECK(stencil_logoBanner(empty.get(), 0, 1, nullptr, 0) == 0);
+  CHECK(stencil_cli_logoBanner(empty.get(), 0, 1, nullptr, 0) == 0);
 }

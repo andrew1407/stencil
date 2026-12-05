@@ -62,12 +62,6 @@ pub async fn run_edit(params: &EditParams) -> Result<EditResult, EditError> {
     run::edit(&ProcessRunner, params).await
 }
 
-/// Run one contract §2.1 `save`: the same pipeline with a `.stencil` output, which the CLI
-/// bundles as a project and reports without dimensions. Returns the written path.
-pub async fn run_project(params: &EditParams) -> Result<String, EditError> {
-    run::project(&ProcessRunner, params).await
-}
-
 /// Run one `source_site` scrape inside `root`: the CLI fetches the page, filters, and
 /// downloads the matches; its stderr becomes a structured result.
 pub async fn run_scrape(params: &ScrapeParams, root: &str) -> Result<ScrapeResult, EditError> {

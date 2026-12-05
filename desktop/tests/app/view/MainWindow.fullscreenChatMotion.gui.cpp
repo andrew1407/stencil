@@ -17,18 +17,18 @@ class MainWindowGuiTest : public QObject {
     if (!QTest::qWaitForWindowExposed(&win)) return false;
     win.acts.chat->setChecked(true);
     if (!QTest::qWaitFor([&win] { return win.chatDock->isVisible(); }, 2000)) return false;
-    win.parts.dockChrome.dockChatTo(area);
+    win.parts.chatDockHost.dockChatTo(area);
     QTest::qWait(400);
     const QPoint mid = win.mapToGlobal(QPoint(win.width() / 2, win.height() / 2));
     QCursor::setPos(mid);
     if (QCursor::pos() != mid) return false;
-    win.parts.view.toggleFullscreenKind(/*inWindow=*/true);
+    win.parts.fullscreen.toggleFullscreenKind(/*inWindow=*/true);
     QTest::qWait(300);
-    return win.fs.active;
+    return win.parts.fullscreen.state.active;
   }
   static void pointAt(MainWindow& win, QPoint at) {
     QCursor::setPos(win.mapToGlobal(at));
-    win.parts.view.fsHoverTick();
+    win.parts.fullscreen.fsHoverTick();
     QTest::qWait(450);
   }
   static QToolButton* lockOf(MainWindow& win) { return win.chatDock->findChild<QToolButton*>(QStringLiteral("chatFsLock")); }
@@ -43,20 +43,20 @@ class MainWindowGuiTest : public QObject {
     if (!enter(win, Qt::LeftDockWidgetArea)) QSKIP("the pointer cannot be warped here");
     lockOf(win)->click();
     pointAt(win, QPoint(win.width() / 2, 3));
-    QVERIFY(win.fs.barsShown);
-    QToolBar* row = win.fs.bars.first();
+    QVERIFY(win.parts.fullscreen.state.barsShown);
+    QToolBar* row = win.parts.fullscreen.state.bars.first();
     const QPoint onRow = row->mapTo(&win, row->rect().center());
     pointAt(win, QPoint(win.width() / 2, win.height() - 40));
-    QVERIFY(!win.fs.barsShown);
+    QVERIFY(!win.parts.fullscreen.state.barsShown);
     pointAt(win, onRow);
-    QVERIFY2(!win.fs.barsShown, "the rows stay away under a pointer where they stood");
+    QVERIFY2(!win.parts.fullscreen.state.barsShown, "the rows stay away under a pointer where they stood");
     pointAt(win, QPoint(3, win.height() / 2));
-    QTRY_VERIFY(win.chatDock->isVisible() && !win.fs.chat->isAway());
+    QTRY_VERIFY(win.chatDock->isVisible() && !win.parts.fullscreen.state.chat->isAway());
     const QPoint onChat(win.chatDock->mapTo(&win, win.chatDock->rect().center()));
     pointAt(win, QPoint(win.width() - 60, win.height() / 2));
-    QVERIFY(win.fs.chat->isAway());
+    QVERIFY(win.parts.fullscreen.state.chat->isAway());
     pointAt(win, onChat);
-    QVERIFY2(win.fs.chat->isAway(), "and so does the chat");
+    QVERIFY2(win.parts.fullscreen.state.chat->isAway(), "and so does the chat");
   }
 
   void anUnpinnedChatMovedToAnotherEdgeLeavesWithoutShowingThere() {
@@ -65,8 +65,8 @@ class MainWindowGuiTest : public QObject {
     lockOf(win)->click();
     pointAt(win, QPoint(3, win.height() / 2));
     QTRY_VERIFY(win.chatDock->isVisible());
-    win.parts.dockChrome.dockChatTo(Qt::RightDockWidgetArea);
-    QVERIFY2(win.fs.chat->isAway(), "it leaves through the old edge");
+    win.parts.chatDockHost.dockChatTo(Qt::RightDockWidgetArea);
+    QVERIFY2(win.parts.fullscreen.state.chat->isAway(), "it leaves through the old edge");
     QTRY_COMPARE(win.dockWidgetArea(win.chatDock), Qt::RightDockWidgetArea);
     QVERIFY2(!win.chatDock->isVisible(), "and waits at the new one, unseen");
     QVERIFY(win.acts.chat->isChecked());
@@ -82,7 +82,7 @@ class MainWindowGuiTest : public QObject {
       QList<int> at;
       QElapsedTimer t;
       t.start();
-      win.parts.dockChrome.dockChatTo(to);
+      win.parts.chatDockHost.dockChatTo(to);
       while (t.elapsed() < 900) {
         const QPoint p = win.scroll->mapTo(&win, QPoint(0, 0));
         at << (vertical ? p.y() : p.x());
@@ -107,13 +107,13 @@ class MainWindowGuiTest : public QObject {
     if (!enter(win, Qt::RightDockWidgetArea)) QSKIP("the pointer cannot be warped here");
     lockOf(win)->click();
     pointAt(win, QPoint(win.width() - 3, win.height() / 2));
-    QTRY_VERIFY(win.chatDock->isVisible() && win.fs.panelShown);
+    QTRY_VERIFY(win.chatDock->isVisible() && win.parts.fullscreen.state.panelShown);
     const QPoint onList = win.selPanel->mapTo(&win, win.selPanel->rect().center());
     pointAt(win, onList);
-    win.parts.dockChrome.dockChatTo(Qt::LeftDockWidgetArea);
+    win.parts.chatDockHost.dockChatTo(Qt::LeftDockWidgetArea);
     for (int i = 0; i < 12; ++i) pointAt(win, onList + QPoint(0, i % 3));
     QTRY_COMPARE(win.dockWidgetArea(win.chatDock), Qt::LeftDockWidgetArea);
-    QVERIFY2(win.fs.chat->isAway(), "and waits there for its own band");
+    QVERIFY2(win.parts.fullscreen.state.chat->isAway(), "and waits there for its own band");
   }
   // The rows, the panel and an unpinned chat come in OVER the picture, as the browser's overlays do: it keeps its
   // place under them (it jumped by their size), and only a pinned chat takes room from it.
@@ -148,24 +148,24 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(QTest::qWaitForWindowExposed(&win));
     win.acts.chat->setChecked(true);
     QTRY_VERIFY(win.chatDock->isVisible());
-    win.parts.dockChrome.dockChatTo(Qt::LeftDockWidgetArea);
+    win.parts.chatDockHost.dockChatTo(Qt::LeftDockWidgetArea);
     QTest::qWait(900);
-    win.fs.pointer = win.mapToGlobal(QPoint(win.width() / 2, win.height() / 2));
-    win.parts.view.toggleFullscreenKind(true);
+    win.parts.fullscreen.state.pointer = win.mapToGlobal(QPoint(win.width() / 2, win.height() / 2));
+    win.parts.fullscreen.toggleFullscreenKind(true);
     QTest::qWait(900);
     lockOf(win)->click();
-    win.parts.view.fsHoverTick();
-    QTRY_VERIFY(win.fs.chat->isAway());
+    win.parts.fullscreen.fsHoverTick();
+    QTRY_VERIFY(win.parts.fullscreen.state.chat->isAway());
     QTest::qWait(600);
     int flips = 0;
     bool was = true;
     for (int i = 0; i < 80; ++i) {
-      win.fs.pointer = win.mapToGlobal(QPoint(1 + i % 4, win.height() / 2));
-      win.parts.view.fsHoverTick();
-      if (win.fs.chat->isAway() != was) { ++flips; was = !was; }
+      win.parts.fullscreen.state.pointer = win.mapToGlobal(QPoint(1 + i % 4, win.height() / 2));
+      win.parts.fullscreen.fsHoverTick();
+      if (win.parts.fullscreen.state.chat->isAway() != was) { ++flips; was = !was; }
       QTest::qWait(16);
     }
-    win.fs.pointer.reset();
+    win.parts.fullscreen.state.pointer.reset();
     QCOMPARE(flips, 1);
     QVERIFY(win.chatDock->isVisible());
   }
@@ -177,21 +177,21 @@ class MainWindowGuiTest : public QObject {
     win.resize(1200, 800);
     win.show();
     QVERIFY(QTest::qWaitForWindowExposed(&win));
-    win.parts.view.toggleFullscreenKind(true);
-    QTRY_VERIFY(win.fs.active);
-    const auto at = [&win](QPoint p) { win.fs.pointer = win.mapToGlobal(p); win.parts.view.fsHoverTick(); QTest::qWait(300); };
+    win.parts.fullscreen.toggleFullscreenKind(true);
+    QTRY_VERIFY(win.parts.fullscreen.state.active);
+    const auto at = [&win](QPoint p) { win.parts.fullscreen.state.pointer = win.mapToGlobal(p); win.parts.fullscreen.fsHoverTick(); QTest::qWait(300); };
     at(QPoint(win.width() / 2, 3));
-    QTRY_VERIFY(win.fs.barsShown);
+    QTRY_VERIFY(win.parts.fullscreen.state.barsShown);
     at(QPoint(win.width() - 3, 30));
-    QVERIFY2(win.fs.barsShown && !win.fs.panelShown, "from inside the rows the right edge brought the panel");
+    QVERIFY2(win.parts.fullscreen.state.barsShown && !win.parts.fullscreen.state.panelShown, "from inside the rows the right edge brought the panel");
     at(QPoint(win.width() / 2, win.height() / 2));
     at(QPoint(win.width() - 3, win.height() / 2));
-    QTRY_VERIFY(win.fs.panelShown && !win.fs.barsShown);
+    QTRY_VERIFY(win.parts.fullscreen.state.panelShown && !win.parts.fullscreen.state.barsShown);
     at(QPoint(win.width() - 60, 3));
-    QVERIFY2(win.fs.panelShown && !win.fs.barsShown, "from inside the panel the top edge brought the rows");
-    win.fs.pointer.reset();
+    QVERIFY2(win.parts.fullscreen.state.panelShown && !win.parts.fullscreen.state.barsShown, "from inside the panel the top edge brought the rows");
+    win.parts.fullscreen.state.pointer.reset();
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.fullscreenChatMotion.gui.moc"

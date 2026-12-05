@@ -32,8 +32,8 @@ namespace stencil::gui {
   void WindowAssembly::wireSignals() {
     // Dock visibility → toggle sync + provider probe.
     QObject::connect(w.chatDock, &QDockWidget::visibilityChanged, &w, [this](bool visible) {
-      if (visible) { w.parts.dockChrome.chatClosing = false; w.chatDock->setClosing(false); }
-      if (w.acts.chat && w.acts.chat->isChecked() != visible && !(w.fs.chat && w.fs.chat->isAway())) {
+      if (visible) { w.parts.chatDockHost.chatClosing = false; w.chatDock->setClosing(false); }
+      if (w.acts.chat && w.acts.chat->isChecked() != visible && !(w.parts.fullscreen.state.chat && w.parts.fullscreen.state.chat->isAway())) {
         QSignalBlocker b(w.acts.chat);
         w.acts.chat->setChecked(visible);
       }
@@ -55,8 +55,7 @@ namespace stencil::gui {
     QObject::connect(w.canvas, &CanvasWidget::blankImageRequested, &w, [this] {
       const QRect card = w.canvas ? w.canvas->idleCardGlobalRect() : QRect();
       if (card.isValid()) {
-        w.pop.dialogAnchor.clear();       // the rect below is the origin, not any icon
-        w.pop.dialogAnchorRect = card;
+        w.parts.popover.setDialogOrigin(nullptr, card);   // the rect is the origin, not any icon
       }
       w.parts.sourceOpener.openImageDialog(/*startBlank=*/true);
     });

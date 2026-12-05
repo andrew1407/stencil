@@ -1,5 +1,8 @@
 #include "MainWindow.hpp"
+#include "Notifications.hpp"
 #include "CanvasWidget.hpp"
+#include "ChatPlanTarget.hpp"
+#include "ChatSessionController.hpp"
 #include "RemoteSyncController.hpp"
 #include "SelectionPanel.hpp"
 #include "SelectedLineBar.hpp"
@@ -93,6 +96,38 @@ namespace stencil::gui {
   void MainWindow::setActionTip(QAction* a, const QString& desc) {
     // tipContent keeps "desc (shortcut)" + the disabled reason composed (browser composeControlTitle).
     setTipBase(a, desc);
+  }
+
+  HoverTip::Hooks MainWindow::hoverTipSeam() {
+    HoverTip::Hooks h;
+    h.window = this;
+    h.canvas = [this] { return canvas; };
+    h.tooltip = [this] { return overlays.tooltip; };
+    h.settings = &settings;
+    h.page = {[this] { return currentPageDimensions(); }, [this](double x, double y) { return pageCoords(x, y); },
+              [this] { return unitFormat(); }};
+    return h;
+  }
+
+  ScriptHost::Hooks MainWindow::scriptHostSeam() {
+    ScriptHost::Hooks h;
+    h.window = this;
+    h.acts = &acts;
+    h.ctxMenu = &ctxMenu;
+    h.settings = &settings;
+    h.canvas = [this] { return canvas; };
+    h.notify = [this] { return notify.data(); };
+    h.planRunning = [this] { return tearingDown || !chatSession ? nullptr : &chatSession->planRunning; };
+    h.planTarget = [this] { return std::make_shared<ChatPlanTarget>(*this); };
+    h.execPopover = [this](QDialog& dlg, QAction* opener) { return execMaybePopover(dlg, opener); };
+    h.reopenScriptFlyout = [this] { reopenScriptFlyout(); };
+    h.refreshAfterEdit = [this] {
+      refreshActions();
+      onSelectionChanged();
+      updateImageSizeInfo();
+      scheduleAutosave();
+    };
+    return h;
   }
 
 }  // namespace stencil::gui

@@ -12,16 +12,36 @@ namespace stencil::llm {
   class QtLlmTransport;
 }
 
+class QWidget;
+
 namespace stencil::gui {
 
-  class MainWindow;
+  class CanvasWidget;
+  class ChatSessionController;
+  class Notifications;
+  class PopoverController;
+  class ProjectHost;
+  struct RemoteState;
+  struct Settings;
 
   // The window's side of the assistant: its LlmClient and effective settings, where the chat doc
   // is filed, and the live-editor appliers a plan's frame / save / open / load ops run through.
   class ChatAppliers {
    public:
+    struct Hooks {
+      QWidget* window = nullptr;   // the transport's and the media loader's parent, the dialogs' too
+      PopoverController* popover = nullptr;
+      RemoteState* remote = nullptr;
+      const Settings* settings = nullptr;
+      ProjectHost* projects = nullptr;
+      std::function<CanvasWidget*()> canvas;
+      std::function<ChatSessionController*()> chat;
+      std::function<Notifications*()> notify;
+      std::function<QByteArray()> stencilBytes;   // the project as a .stencil file
+      std::function<void()> refreshActions;
+    };
     // Out of line, so the unique_ptr of the forward-declared client sees a complete type.
-    explicit ChatAppliers(MainWindow& w);
+    explicit ChatAppliers(Hooks hooks);
     ~ChatAppliers();
 
     void ensureLlmClient();
@@ -47,7 +67,7 @@ namespace stencil::gui {
    private:
     void fileExtractedFrames(const QList<QImage>& frames, const QVector<int>& indices);
 
-    MainWindow& w;
+    Hooks hooks;
   };
 
 }  // namespace stencil::gui

@@ -1,7 +1,8 @@
 // Unit tests for the cross-page drag image-URL extractor (js/core/pointer/dragImageUrl.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { extractDraggedImageUrl, extractDraggedImageUrls, fetchFirstDraggedMediaFile, looksLikeImageUrl } from '../../../js/core/pointer/dragImageUrl.js';
+import { extractDraggedImageUrl, extractDraggedImageUrls, looksLikeImageUrl } from '../../../js/core/pointer/dragImageUrl.js';
+import { fetchFirstDraggedMediaFile } from '../../../js/net/mediaFetch.js';
 
 // Build a read(type) backed by a { type: value } map (missing types return '').
 const reader = (map) => (t) => map[t] || '';

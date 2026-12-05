@@ -2,7 +2,7 @@
 // carrying a token in the fragment, and the handshake that issues or validates one.
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { normalizeUrl, wsUrl, isLoopbackHost, isInsecureRemote, parseInviteUrl, buildInviteUrl } from '../../../js/net/urlRules.js';
+import { normalizeUrl, wsUrl, isLoopbackHost, isInsecureRemote, parseInviteUrl, buildInviteUrl } from '../../../js/core/connection/urlRules.js';
 import { ServerConnection } from '../../../js/net/serverConnection.js';
 import { ConnectionManager } from '../../../js/net/connectionManager.js';
 import { makeMockServer, StubWS } from '../../helpers/connectionsRig.js';
@@ -129,11 +129,11 @@ test('handshake issues a token when none is supplied', async () => {
   assert.ok(state.calls.includes('POST /auth/token'));
 });
 
-test('handshake validates a supplied token via GET /projects', async () => {
+test('handshake validates a supplied token via GET /auth/session', async () => {
   const { state, fetchImpl } = makeMockServer({ requireToken: 'tkn' });
   const ok = new ServerConnection('host:8090', { token: 'tkn', fetchImpl, WebSocketImpl: StubWS });
   await ok.handshake();
-  assert.ok(state.calls.includes('GET /projects'));
+  assert.ok(state.calls.includes('GET /auth/session'));
 
   const bad = new ServerConnection('host:8090', { token: 'wrong', fetchImpl, WebSocketImpl: StubWS });
   await assert.rejects(() => bad.handshake(), /HTTP 401|bad token/);

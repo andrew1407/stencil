@@ -5,7 +5,7 @@ const filter = @import("../../src/scrape/filter.zig");
 const dimensionPass = filter.dimensionPass;
 const formatOf = filter.formatOf;
 const tokenSelected = filter.tokenSelected;
-const Sniff = @import("../../src/scrape/sniff.zig").Sniff;
+const Sniff = @import("../../src/imageHeader/sniff.zig").Sniff;
 const testing = std.testing;
 
 test "formatOf: path, query, data, normalization" {

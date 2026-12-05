@@ -1,12 +1,11 @@
 #include "formulaContext.hpp"
 #include "formulaParser.hpp"
+#include "lengthTokens.hpp"
 #include <cmath>
 
 namespace stencil::core {
 
   namespace {
-
-    constexpr double CM_PER_INCH = 2.54;  // browser/js/utils/math.js CM_PER_INCH
 
     // Twin of cmToUnit(): "in" and "mm" convert, every other unit word reads as cm.
     double inUnit(double cm, const std::string& unit) {

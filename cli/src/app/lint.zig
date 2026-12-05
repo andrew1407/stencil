@@ -7,11 +7,11 @@ const testing = std.testing;
 /// Files that may paint a terminal: this module, the sink in front of it, the entry points,
 /// and the two interactive surfaces (see presentation_dirs for their packages).
 const presentation = [_][]const u8{
-    "main.zig", "args.zig", "console.zig", "project/cli.zig",
+    "main.zig", "args.zig", "console.zig", "project/cli.zig", "report/report.zig",
 };
-const presentation_dirs = [_][]const u8{ "app/", "bench/", "console/", "line_edit/", "params/" };
+const presentation_dirs = [_][]const u8{ "app/", "bench/", "console/", "params/" };
 
-fn isPresentation(rel: []const u8) bool {
+pub fn isPresentation(rel: []const u8) bool {
     for (presentation) |p| if (std.mem.eql(u8, rel, p)) return true;
     for (presentation_dirs) |d| if (std.mem.startsWith(u8, rel, d)) return true;
     return false;
@@ -19,7 +19,7 @@ fn isPresentation(rel: []const u8) bool {
 
 /// The shipped half of a source file: everything before the first column-0 `test`, so an
 /// assertion QUOTING a prefix or an escape never counts as a call site.
-fn productionPart(src: []const u8) []const u8 {
+pub fn productionPart(src: []const u8) []const u8 {
     var i: usize = 0;
     while (std.mem.indexOfPos(u8, src, i, "\ntest ")) |at| {
         if (src[at + 6] == '"' or src[at + 6] == '{') return src[0 .. at + 1];
@@ -77,6 +77,53 @@ test "layering: severity has one definition, and only the presentation layer pri
     }
     try testing.expect(seen >= 30); // the tree really was walked
     try testing.expectEqual(@as(usize, 0), failures);
+}
+
+/// Whether `line` prints a `.url` field raw: a URL a page, server or peer chose reaches a stderr
+/// line only through `shown.of`, `sanitize.shownUrl` or `shownLine`, so it cannot forge a line.
+fn printsRawUrl(line: []const u8) bool {
+    const sinks = [_][]const u8{ "report.print(", "report.err(", "report.note(", "deps.err(", "deps.emit(" };
+    for (sinks) |k| {
+        if (std.mem.indexOf(u8, line, k) != null) break;
+    } else return false;
+    var i: usize = 0;
+    while (std.mem.indexOfPos(u8, line, i, ".url")) |at| : (i = at + 1) {
+        const end = at + ".url".len;
+        if (end < line.len and isIdent(line[end])) continue;
+        const before = line[0..at];
+        const wrapped = std.mem.lastIndexOf(u8, before, "shownUrl(") != null or
+            std.mem.lastIndexOf(u8, before, "shownLine(") != null or std.mem.lastIndexOf(u8, before, "shown.of(") != null;
+        if (!wrapped) return true;
+    }
+    return false;
+}
+
+test "lint: no stderr line prints a URL field raw" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const a = arena.allocator();
+    var threaded = std.Io.Threaded.init(testing.allocator, .{});
+    defer threaded.deinit();
+    const io = threaded.io();
+    var src_dir = std.Io.Dir.cwd().openDir(io, "src", .{ .iterate = true }) catch
+        try std.Io.Dir.cwd().openDir(io, "cli/src", .{ .iterate = true });
+    defer src_dir.close(io);
+    var failures: usize = 0;
+    var walker = try src_dir.walk(a);
+    defer walker.deinit();
+    while (try walker.next(io)) |e| {
+        if (e.kind != .file or !std.mem.endsWith(u8, e.basename, ".zig")) continue;
+        const prod = productionPart(try e.dir.readFileAlloc(io, e.basename, a, .limited(4 << 20)));
+        var it = std.mem.splitScalar(u8, prod, '\n');
+        while (it.next()) |line| if (printsRawUrl(line)) {
+            std.debug.print("RAW URL: src/{s} prints a .url unsanitised — wrap it in sanitize.shownUrl\n", .{e.path});
+            failures += 1;
+        };
+    }
+    try testing.expectEqual(@as(usize, 0), failures);
+    try testing.expect(printsRawUrl("report.err(\"x {s}\\n\", .{ m.url });"));
+    try testing.expect(!printsRawUrl("report.err(\"x {s}\\n\", .{sanitize.shownUrl(&ub, m.url)});"));
+    try testing.expect(!printsRawUrl("const u = m.url;"));
 }
 
 /// The name a private top-level one-line declaration on `line` binds — an import, an alias, a

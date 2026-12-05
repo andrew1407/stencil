@@ -124,8 +124,8 @@ class MainWindowGuiTest : public QObject {
       stencil::gui::closeOpenPopupMenus();
     });
     win.reopenScriptFlyout();
-    QTest::qWait(2500);
-    QVERIFY2(reopened, "the picker left the context menu and its script flyout closed");
+    QTRY_VERIFY2_WITH_TIMEOUT(reopened, "the picker left the context menu and its script flyout closed", 2500);
+    QTRY_VERIFY(!QApplication::activePopupWidget());
     QVERIFY2(kept, "the flyout came back without the script it was holding");
     beat();
   }
@@ -185,5 +185,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.menusScript.gui.moc"

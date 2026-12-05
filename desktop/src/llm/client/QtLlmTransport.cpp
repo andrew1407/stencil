@@ -5,6 +5,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <memory>
 
 namespace stencil::llm {
 
@@ -17,6 +18,12 @@ namespace stencil::llm {
     }
   }
 
+  qint64 maxLlmReplyBytes() {
+    static const qint64 v = providersCanon().value(QStringLiteral("reply")).toObject()
+                                .value(QStringLiteral("maxBytes")).toInteger();
+    return v;
+  }
+
   QtLlmTransport::QtLlmTransport(QObject* parent)
       : QObject(parent), nam(new QNetworkAccessManager(this)) {}
 
@@ -27,14 +34,21 @@ namespace stencil::llm {
       std::function<void(int status, QByteArray body, QString error)> cb) {
     // Context object is nam (owned by this transport): if the transport dies the connection is
     // severed and the lambda never runs on a dangling reply - as in ServerClient::requestAsync.
+    auto over = std::make_shared<bool>(false);
+    QObject::connect(reply, &QNetworkReply::downloadProgress, reply, [reply, over](qint64 got, qint64 total) {
+      if (got > maxLlmReplyBytes() || total > maxLlmReplyBytes()) { *over = true; reply->abort(); }
+    });
     QObject::connect(reply, &QNetworkReply::finished, nam,
-                     [reply, cb = std::move(cb)]() {
-                       const int status =
-                           reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-                       const QByteArray data = reply->readAll();
+                     [reply, over, cb = std::move(cb)]() {
+                       // Qt's transport errors sit below 100: a reply cut short or aborted is no answer
+                       // whatever status line came first (net/RequestTransport.cpp replyStatus).
+                       const QNetworkReply::NetworkError e = reply->error();
+                       const bool cut = *over || (e != QNetworkReply::NoError && e < 100);
+                       const int status = cut ? 0 : reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+                       const QByteArray data = cut ? QByteArray() : reply->readAll();
                        QString err;
-                       if (reply->error() != QNetworkReply::NoError && status == 0)
-                         err = reply->errorString();
+                       if (*over) err = QStringLiteral("the reply passed %1 MiB").arg(maxLlmReplyBytes() >> 20);
+                       else if (e != QNetworkReply::NoError && status == 0) err = reply->errorString();
                        reply->deleteLater();
                        cb(status, data, err);
                      });

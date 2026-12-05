@@ -1,12 +1,13 @@
 // The fullscreen toggle's gestures: click → the OS fullscreen ('screen'), double-click → the
 // in-window layer ('window'), right-click or a held press → a menu of both (the held one press-drag-release). Desktop twin:
-// desktop/src/app/view/FullscreenButton.cpp. Timers are injected for DOM-free tests.
+// desktop/src/app/view/fullscreen/FullscreenModeButton.cpp. Timers are injected for DOM-free tests.
 import { icon } from '../icons.js';
 import { keysHtml } from '../tip/keys.js';
 import { hotkeys } from '../../core/settings/hotkeys.js';
 import { formatCombo, composeControlTitle } from '../../utils.js';
 import { showMenu, hideMenu, DRAG_PICK_ROW_CLASS } from '../control/dropdownMenu.js';
 import { DOUBLE_CLICK_MS, LONG_PRESS_MS, PRESS_SLOP_PX } from '../tip/popover.js';
+import { escapeLayer } from '../popup/escape.js';
 
 export const FS_KINDS = Object.freeze(['screen', 'window']);
 const ROWS = Object.freeze({
@@ -21,8 +22,8 @@ export const fsRowFace = (kind, mode) => {
   return mode === kind ? { label: r.exit, icon: 'minimize', hk: r.hk } : { label: r.label, icon: r.icon, hk: r.hk };
 };
 
-// Clicks are counted here rather than read off `dblclick`: the fullscreen strip's copy of the
-// button relays plain clicks only (clones.js), and two of them must still read as a double.
+// Clicks are counted here rather than read off `dblclick`, on the desktop button's clock
+// (FullscreenModeButton.cpp): a held press's swallowed click never starts a double.
 export const createFsButtonGesture = ({
   single, double, openMenu, delay = DOUBLE_CLICK_MS, holdMs = LONG_PRESS_MS, slop = PRESS_SLOP_PX,
   setTimer = setTimeout, clearTimer = clearTimeout,
@@ -120,17 +121,13 @@ export const wireFullscreenButton = (btn, { getMode, choose }) => {
   menu.hidden = true;
   let anchor = btn;
   const onDocDown = (e) => { if (!menu.contains(e.target) && !anchor.contains(e.target)) close(); };
-  const onKey = (e) => {
-    if (e.key !== 'Escape') return;
-    e.stopPropagation();   // the menu takes this Escape, not the fullscreen it sits over
-    close();
-  };
+  const escape = escapeLayer(() => close());   // the menu takes this Escape, not the fullscreen it sits over
   const held = heldRelease(menu, { close: () => close(), pick: (row) => choose(row.dataset.fsKind) });
   const close = () => {
     held.disarm();
     if (menu.hidden) return;
     document.removeEventListener('pointerdown', onDocDown, true);
-    document.removeEventListener('keydown', onKey, true);
+    escape.off();
     hideMenu(menu);
   };
   const open = (at = btn) => {
@@ -147,7 +144,7 @@ export const wireFullscreenButton = (btn, { getMode, choose }) => {
     }
     showMenu(menu, at, { dismiss: () => close() });
     document.addEventListener('pointerdown', onDocDown, true);
-    document.addEventListener('keydown', onKey, true);
+    escape.on();
   };
   const g = createFsButtonGesture({
     single: () => choose(getMode() || 'screen'),
@@ -157,7 +154,6 @@ export const wireFullscreenButton = (btn, { getMode, choose }) => {
       if (wasHeld) held.arm();
     },
   });
-  // The strip's copy opens the menu at itself; its clicks already reach `btn` (clones.js).
   const wireOpeners = (el) => {
     el.addEventListener('contextmenu', (e) => { e.preventDefault(); anchor = el; g.contextmenu(); });
     el.addEventListener('pointerdown', (e) => { anchor = el; g.pressStart({ x: e.clientX, y: e.clientY, button: e.button }); });
@@ -169,10 +165,5 @@ export const wireFullscreenButton = (btn, { getMode, choose }) => {
   btn.addEventListener('pointerenter', () => syncFsTip(btn, getMode()));
   btn.addEventListener('dblclick', (e) => e.preventDefault());
   wireOpeners(btn);
-  // The strip's copy shares the button's id; a fresh copy each entry, so no listener stacks.
-  const wireCopyIn = (root) => {
-    const copy = [...(root?.querySelectorAll?.('button') ?? [])].find((b) => b.id === btn.id);
-    if (copy) wireOpeners(copy);
-  };
-  return { wireCopyIn, close, isOpen: () => !menu.hidden };
+  return { close, isOpen: () => !menu.hidden };
 };

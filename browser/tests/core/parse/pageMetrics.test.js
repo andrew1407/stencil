@@ -91,8 +91,12 @@ test('every point at once answers as pixelToPageCoords does point by point', () 
       near(all[i].y, one.y, `${JSON.stringify(over)} y${i}`);
     });
   }
-  const calls = [];
-  const one = { applyCtx: (expr, axis, v) => { calls.push(axis); return v; } };
-  pixelToPageCoordsAll(makeApp({ formulaY: 'y*2', formula: one }), points);
-  assert.deepStrictEqual(calls, ['y', 'y', 'y'], 'only the axis with a formula is evaluated');
+  // The run compiles each formula once itself (FormulaParser::applyPoints), never per point.
+  const engine = { applyCtx() { throw new Error('dispatched per point'); } };
+  const raw = pixelToPageCoordsAll(makeApp({}), points);
+  const all = pixelToPageCoordsAll(makeApp({ formulaY: 'y*2', formula: engine }), points);
+  all.forEach((p, i) => {
+    near(p.x, raw[i].x, `x${i} untouched`);
+    near(p.y, raw[i].y * 2, `y${i} doubled`);
+  });
 });

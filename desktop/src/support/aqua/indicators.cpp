@@ -1,6 +1,6 @@
 #include "indicators.hpp"
 
-#include "artCache.hpp"
+#include "../sheets/artCache.hpp"
 #include "gradient.hpp"
 
 #include <QLinearGradient>

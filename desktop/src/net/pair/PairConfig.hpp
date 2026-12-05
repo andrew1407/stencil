@@ -1,7 +1,7 @@
 #pragma once
 // The pairing's numbers and words, read once from common/config/pair.json (the qrc alias), the
 // pair address `https://<linkId>.pair.invalid` (contracts/pair/pair-contract.md §7) and the STUN and
-// TURN address shapes (§8). Browser twin: the PAIR imports of browser/js/net/pair/, urlRules.js
+// TURN address shapes (§8). Browser twin: the PAIR imports of browser/js/net/pair/, core/connection/urlRules.js
 // isPairAddress/pairAddress and net/pair/rtc/stun.js.
 #include <QByteArray>
 #include <QHash>

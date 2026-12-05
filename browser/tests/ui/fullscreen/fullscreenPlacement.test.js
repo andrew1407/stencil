@@ -68,7 +68,7 @@ test('the panels follow the chat\'s layout and the fullscreen switch over the ap
   const { doc, handlers, across } = placementDom(t, () => chat);
   createFsPanels({
     fsControlsPanel: doc.getElementById('fs-controls-panel'), fsPointsPanel: doc.getElementById('fs-points-panel'),
-    showPoints: () => {}, dust: () => false,
+    dust: () => false,
   });
   chat = boxed('stencil-chat-panel', 0, 340);
   handlers[EVENTS.chatLayoutChanged]();

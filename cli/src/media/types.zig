@@ -19,6 +19,10 @@ var ext_min: usize = 0;
 var ext_max: usize = 0;
 var image_prefix: []const u8 = "";
 var video_prefix: []const u8 = "";
+var project_storage: [16][2][]const u8 = undefined;
+var project_list: []const [2][]const u8 = &.{};
+var project_text: [16 * 16]u8 = undefined; // the `image/<ext>` types no override names
+var project_fallback: []const u8 = "";
 
 /// The video extensions THIS surface recognises — `surfaces.cli.video`, rewritten with the leading dot
 /// looksLikeVideo matches. NOT `video.extensions`: converging the surfaces is a behaviour change.
@@ -40,6 +44,15 @@ pub fn extLenOk(len: usize) bool {
     return len >= ext_min and len <= ext_max;
 }
 
+/// Does this path or URL look like a video by its extension, a query or fragment aside?
+pub fn looksLikeVideo(path: []const u8) bool {
+    const p = path[0 .. std.mem.indexOfAny(u8, path, "?#") orelse path.len];
+    for (videoExts()) |ext| {
+        if (p.len >= ext.len and std.ascii.eqlIgnoreCase(p[p.len - ext.len ..], ext)) return true;
+    }
+    return false;
+}
+
 /// The `image/` and `video/` media-type prefixes a `data:` URI is matched against.
 pub fn imagePrefix() []const u8 {
     load();
@@ -48,6 +61,14 @@ pub fn imagePrefix() []const u8 {
 pub fn videoPrefix() []const u8 {
     load();
     return video_prefix;
+}
+
+/// The media type a `.stencil` file's embedded image is labelled with: an extension `projectImage`
+/// lists takes its `mimeOverrides` entry, else `image/<ext>`; any other takes the `fallback`.
+pub fn projectImageMime(ext: []const u8) []const u8 {
+    load();
+    for (project_list) |row| if (std.ascii.eqlIgnoreCase(row[0], ext)) return row[1];
+    return project_fallback;
 }
 
 fn load() void {
@@ -86,4 +107,21 @@ fn load() void {
 
     image_prefix = obj.get("image").?.object.get("mimePrefix").?.string;
     video_prefix = obj.get("video").?.object.get("mimePrefix").?.string;
+
+    const project = obj.get("projectImage").?.object;
+    const exts = project.get("extensions").?.array.items;
+    if (exts.len > project_storage.len) @panic("mediaTypes.json: too many projectImage extensions");
+    const overrides = obj.get("mimeOverrides").?.object;
+    var used: usize = 0;
+    for (exts, 0..) |v, i| {
+        const mime = if (overrides.get(v.string)) |o| o.string else blk: {
+            const s = std.fmt.bufPrint(project_text[used..], "{s}{s}", .{ image_prefix, v.string }) catch
+                @panic("mediaTypes.json: a projectImage extension is too long");
+            used += s.len;
+            break :blk s;
+        };
+        project_storage[i] = .{ v.string, mime };
+    }
+    project_list = project_storage[0..exts.len];
+    project_fallback = project.get("fallback").?.string;
 }

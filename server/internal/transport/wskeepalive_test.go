@@ -62,9 +62,10 @@ func TestAcceptWSUpgradesFromAForeignOrigin(t *testing.T) {
 // A silent WS peer (never reads, so never pongs) must be reaped within the keepalive window — WS conns are
 // hijacked, so nothing else bounds a half-open peer. Shorten the vars BEFORE the pair is created.
 func TestWSKeepaliveReapsASilentPeer(t *testing.T) {
-	prevI, prevT := wsPingInterval, wsPongTimeout
-	wsPingInterval, wsPongTimeout = 50*time.Millisecond, 100*time.Millisecond
-	t.Cleanup(func() { wsPingInterval, wsPongTimeout = prevI, prevT })
+	prevI, prevT := wsPingInterval.get(), wsPongTimeout.get()
+	wsPingInterval.set(50 * time.Millisecond)
+	wsPongTimeout.set(100 * time.Millisecond)
+	t.Cleanup(func() { wsPingInterval.set(prevI); wsPongTimeout.set(prevT) })
 
 	_, server := wsPair(t) // the client end never reads, so pings go unanswered
 
@@ -85,9 +86,10 @@ func TestWSKeepaliveReapsASilentPeer(t *testing.T) {
 // An active peer must NOT be reaped: while both ends keep a Read pending (as the hub does), pings are
 // answered and pongs consumed, and traffic still flows after several keepalive rounds.
 func TestWSKeepaliveSparesAnActivePeer(t *testing.T) {
-	prevI, prevT := wsPingInterval, wsPongTimeout
-	wsPingInterval, wsPongTimeout = 50*time.Millisecond, 200*time.Millisecond
-	t.Cleanup(func() { wsPingInterval, wsPongTimeout = prevI, prevT })
+	prevI, prevT := wsPingInterval.get(), wsPongTimeout.get()
+	wsPingInterval.set(50 * time.Millisecond)
+	wsPongTimeout.set(200 * time.Millisecond)
+	t.Cleanup(func() { wsPingInterval.set(prevI); wsPongTimeout.set(prevT) })
 
 	client, server := wsPair(t)
 

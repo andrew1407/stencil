@@ -5,6 +5,7 @@ const std = @import("std");
 const config = @import("../config.zig");
 const hostChat = @import("../host/chat.zig");
 const message = @import("../wire/message.zig");
+const str = @import("../../json/value.zig").str;
 
 pub const Role = hostChat.Role;
 
@@ -107,11 +108,6 @@ fn imagesOf(gpa: std.mem.Allocator, v: ?std.json.Value, caps: config.Caps) ![]Im
         @memcpy(img.id_buf[0..id.len], id);
     }
     return out;
-}
-
-fn str(o: std.json.ObjectMap, key: []const u8) ?[]const u8 {
-    const v = o.get(key) orelse return null;
-    return if (v == .string) v.string else null;
 }
 
 test "a guest takes a well-formed chat event and drops the rest" {

@@ -1,11 +1,10 @@
 import { StencilElement, hostTag, define, wireModalShell } from '../base.js';
 import { notify } from '../../utils.js';
 import { pageNaturalSize } from '../../core/settings/units.js';
-import { cropAspect, centeredCrop, resizeCropFromCorner, moveCropClamped, scaleCropCentered, cropChange, isAlbumOrientation, swapCropOrientation } from '../../core/parse/cropGeometry.js';
+import { cropAspect, centeredCrop, scaleCropCentered, cropChange, isAlbumOrientation } from '../../core/parse/cropGeometry.js';
 import { icon, spinIconOnce } from '../icons.js';
 import { pinWidestFace } from '../motion/control/fx.js';
-import { RECT_TWEEN_MS, tweenRect } from '../motion/rectTween.js';
-import { motionMs } from '../motion/motionPrefs.js';
+import { createCropOverlay, cropOrientFaces, freshCropState } from '../openImage/crop.js';
 import { wireCropFit } from './cropFit.js';
 import { wireCropSizeFields } from '../cropSize/fields.js';
 
@@ -68,63 +67,22 @@ export class StencilCropModal extends StencilElement {
     const dimsOrient = this.$('crop-dims-orient');
     const orientBtn = document.getElementById('crop-orientation');
 
-    let rect = { x: 0, y: 0, width: 0, height: 0 };
-    let album = false;
-    let aspect = 1;
-    let scale = 1;
-    let iw = 0, ih = 0;
+    const state = freshCropState();
 
     // Page natural dimensions (cm), not orientation-swapped.
     const pageDims = () => pageNaturalSize(app);
 
-    // The orientation flip's own rect flight; any plain render settles it (rectTween.js).
-    let flight = null;
-    const settle = () => { if (flight) { flight(); flight = null; } };
-    const paintBox = (r) => {
-      box.style.left = (r.x * scale) + 'px';
-      box.style.top = (r.y * scale) + 'px';
-      box.style.width = (r.width * scale) + 'px';
-      box.style.height = (r.height * scale) + 'px';
-      shade.style.left = box.style.left;
-      shade.style.top = box.style.top;
-      shade.style.width = box.style.width;
-      shade.style.height = box.style.height;
-    };
-    // Only when the face actually changes: renderBox runs per drag frame, and rewriting the
-    // glyph there rebuilds the SVG sixty times a second and drops any turn spinIconOnce started.
-    let shownAlbum = null;
-    const orientFaces = () => ['Album', 'Portrait'].map((word) => icon('swap', { size: 14 }) + `<span>${word}</span>`);
-    const renderOrientFace = () => {
-      if (shownAlbum === album) return;
-      shownAlbum = album;
-      orientBtn.innerHTML = icon('swap', { size: 14 }) + `<span>${album ? 'Album' : 'Portrait'}</span>`;
-    };
     const sizeFields = wireCropSizeFields({ width: this.$('crop-size-w'), height: this.$('crop-size-h'),
-      read: () => ({ rect, aspect, iw, ih }), apply: (r) => { rect = r; renderBox(); } });
-    const renderDims = () => { sizeFields.render(); dimsOrient.textContent = album ? 'Album (landscape)' : 'Portrait'; };
-    const renderBox = () => {
-      settle();
-      box.style.display = 'block';
-      shade.style.display = 'block';
-      paintBox(rect);
-      renderDims();
-      renderOrientFace();
-    };
-
-    // swapCropOrientation carries the drag across the flip instead of resetting it (centeredCrop
-    // with no rect yet), and the box eases there (desktop twin: CropPreview::setAlbum).
-    const recenter = () => {
-      const from = { ...rect };
-      aspect = cropAspect(pageDims().width, pageDims().height, album);
-      rect = swapCropOrientation(rect, aspect, iw, ih);
-      renderBox();
-      if (from.width >= 1) flight = tweenRect(from, rect, paintBox, motionMs(RECT_TWEEN_MS));
-    };
+      read: () => ({ rect: state.rect, aspect: state.aspect, iw: state.iw, ih: state.ih }),
+      apply: (r) => { state.rect = r; crop.render(); } });
+    const renderDims = () => { sizeFields.render(); dimsOrient.textContent = state.album ? 'Album (landscape)' : 'Portrait'; };
+    const crop = createCropOverlay({ state, els: { box, shade, orient: orientBtn }, pageDims, media: () => img,
+                                     renderDims, pinFaces: false });
 
     // The picture fills the window's free room, re-fitted on every resize; the box follows its scale.
     const fit = wireCropFit({ overlay, box: overlay.querySelector('.app-modal'), frame: stage.parentElement,
                               stage, footer: overlay.querySelector('.settings-footer') },
-                            () => ({ iw, ih }), (s) => { scale = s; renderBox(); });
+                            () => ({ iw: state.iw, ih: state.ih }), (sc) => { state.scale = sc; crop.render(); });
 
     // Seeding hangs off the shell, not the click: the window is also opened without one
     // (stencil.openCropWindow). The size is the model's, so the window fits before the src decodes.
@@ -132,20 +90,20 @@ export class StencilCropModal extends StencilElement {
       if (!app.originalImage || !app.imageDataUrl) return;
       // The rotated original, so the crop rect (in rotated pixel space) lines up.
       const orig = app.imageModel.effectiveOriginalDims();
-      iw = orig.width;
-      ih = orig.height;
-      rect = app.cropRect ? { ...app.cropRect } : centeredCrop(iw, ih, cropAspect(pageDims().width, pageDims().height, isAlbumOrientation(iw, ih)));
-      album = isAlbumOrientation(rect.width, rect.height);
-      aspect = cropAspect(pageDims().width, pageDims().height, album);
+      const iw = state.iw = orig.width;
+      const ih = state.ih = orig.height;
+      state.rect = app.cropRect ? { ...app.cropRect } : centeredCrop(iw, ih, cropAspect(pageDims().width, pageDims().height, isAlbumOrientation(iw, ih)));
+      state.album = isAlbumOrientation(state.rect.width, state.rect.height);
+      state.aspect = cropAspect(pageDims().width, pageDims().height, state.album);
       img.src = app.imageModel.effectiveOriginalDataUrl();
       // The chrome the window is measured with: the size line, and the toggle at its widest face, so
       // a flip never re-wraps the footer (desktop twin: the button fixed to its longer face).
-      fit.fitWindow(() => { renderDims(); renderOrientFace(); pinWidestFace(orientBtn, orientFaces()); });
+      fit.fitWindow(() => { renderDims(); crop.renderFace(); pinWidestFace(orientBtn, cropOrientFaces()); });
     };
 
     const { open, close } = wireModalShell(overlay, null, document.getElementById('crop-close'), {
       originEl: () => document.getElementById('crop-image'), onOpen: seedPreview,   // from its own button, and back
-      onClose: () => { settle(); box.style.display = 'none'; }
+      onClose: () => { crop.settle(); box.style.display = 'none'; }
     });
 
     const openCrop = () => {
@@ -157,67 +115,31 @@ export class StencilCropModal extends StencilElement {
     };
     document.getElementById('crop-image').addEventListener('click', openCrop);
 
-    const toImage = (clientX, clientY) => {
-      const r = img.getBoundingClientRect();
-      return { x: (clientX - r.left) / scale, y: (clientY - r.top) / scale };
-    };
-
-    let drag = null;
-    const onDown = (e, kind, corner) => {
-      e.preventDefault();
-      e.stopPropagation();
-      drag = { kind, corner, startImg: toImage(e.clientX, e.clientY), startRect: { ...rect } };
-      document.addEventListener('mousemove', onMove);
-      document.addEventListener('mouseup', onUp);
-    };
-    const onMove = e => {
-      if (!drag) return;
-      const cur = toImage(e.clientX, e.clientY);
-      if (drag.kind === 'move') {
-        const dx = cur.x - drag.startImg.x;
-        const dy = cur.y - drag.startImg.y;
-        rect = moveCropClamped(drag.startRect, dx, dy, iw, ih);
-      } else {
-        rect = resizeCropFromCorner(drag.startRect, drag.corner, cur.x, cur.y, aspect, iw, ih);
-      }
-      renderBox();
-    };
-    const onUp = () => {
-      drag = null;
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
-    };
-
-    box.addEventListener('mousedown', e => onDown(e, 'move'));
-    box.querySelectorAll('.crop-handle').forEach(h =>
-      h.addEventListener('mousedown', e => onDown(e, 'resize', parseInt(h.dataset.corner, 10))));
-
     // Wheel / trackpad pinch (a ctrl+wheel event in Chromium) over the crop rect scales it
     // from its centre; passive:false to preventDefault.
     stage.addEventListener('wheel', e => {
-      if (box.style.display === 'none' || iw <= 0) return;
+      if (box.style.display === 'none' || state.iw <= 0) return;
       const b = box.getBoundingClientRect();
       if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) return;
       e.preventDefault();
       const factor = Math.pow(1.0015, -e.deltaY);
-      rect = scaleCropCentered(rect, factor, aspect, iw, ih);
-      // Re-anchor a live drag to the new size so the next mousemove does not snap it back.
-      if (drag) { drag.startRect = { ...rect }; drag.startImg = toImage(e.clientX, e.clientY); }
-      renderBox();
+      state.rect = scaleCropCentered(state.rect, factor, state.aspect, state.iw, state.ih);
+      crop.reanchor(e.clientX, e.clientY);
+      crop.render();
     }, { passive: false });
 
     // spun AFTER recenter(): that repaints the glyph, which would drop a running turn.
-    orientBtn.addEventListener('click', () => { album = !album; recenter(); spinIconOnce(orientBtn); });
+    orientBtn.addEventListener('click', () => { state.album = !state.album; crop.recenter(true); spinIconOnce(orientBtn); });
     document.getElementById('crop-cancel').addEventListener('click', close);
 
     document.getElementById('crop-apply').addEventListener('click', async () => {
-      const change = app.cropRect ? cropChange(app.cropRect, rect) : { orientationChanged: false };
+      const change = app.cropRect ? cropChange(app.cropRect, state.rect) : { orientationChanged: false };
       if (change.orientationChanged && app.lines.length > 0 &&
           !(await app.confirm('Changing the crop orientation will remove all placed lines and points. Continue?', { title: 'Change orientation', danger: true, confirmIcon: 'crop' }))) {
         return;
       }
       const hadLines = app.lines.length;
-      app.imageModel.applyCrop(rect, { recalc: true });
+      app.imageModel.applyCrop(state.rect, { recalc: true });
       close();
       if (change.orientationChanged && hadLines) notify('Cropped — lines removed (orientation changed)', 'ok');
       else notify('Image cropped', 'ok');

@@ -45,11 +45,14 @@ const editor = (access, link = { address: HOST, remoteId: 'r1', version: 1 }, an
   return app;
 };
 
+// The menu holds every ctx-* row: a scoped `#id` lookup answers from the stub document.
+const ctxMenu = () => createStubElement('div', { querySelector: (sel) => doc.getElementById(sel.slice(1)) });
+
 // Fresh listeners per case: the stub document and its elements keep every one they are given.
 const wired = (app) => {
   for (const el of [doc, ...doc.els.values(), ...radios]) for (const k of Object.keys(el.listeners)) delete el.listeners[k];
   toasts.length = 0;
-  wireCtxStyleActions(app, { menu: createStubElement('div'), closeMenu() {} });
+  wireCtxStyleActions(app, { menu: ctxMenu(), closeMenu() {} });
   wireDropPaste(app);
 };
 const pickRadio = (value) => { for (const r of radios) r.checked = r.value === value; radios.find((r) => r.value === value).dispatch('change'); };
@@ -112,7 +115,7 @@ test('the context menu\'s Upload layout and Paste image never open for a viewer'
   const saved = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { read: async () => { reads.push(1); return []; } } } });
   try {
-    wireCtxActions(app, { menu: createStubElement('div'), closeMenu() {}, wireSubmenu() {} });
+    wireCtxActions(app, { menu: ctxMenu(), closeMenu() {}, wireSubmenu() {} });
     doc.getElementById('ctx-ul-layout').dispatch('click');
     doc.getElementById('ctx-paste-img').dispatch('click');
     await settle();

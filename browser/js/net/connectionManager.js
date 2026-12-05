@@ -1,19 +1,15 @@
 // The set of servers one editor session is connected to, plus the expired-credential set
-// the Servers UI shows as rows offering Reconnect. URL + status rules: ./urlRules.js.
-import { normalizeUrl, parseInviteUrl, isPairAddress, allFailed, pairRefusal } from './urlRules.js';
+// the Servers UI shows as rows offering Reconnect. URL + status rules: ../core/connection/urlRules.js.
+import { normalizeUrl, parseInviteUrl, isPairAddress, allFailed, pairRefusal, savedEntry } from '../core/connection/urlRules.js';
 import { ServerConnection } from './serverConnection.js';
 
 export class ConnectionManager {
   #fetch; #WS; #onChange;
   #conns = new Map();   // url -> ServerConnection
-  // Refused credentials, kept out of the live set but remembered so the row keeps its URL
-  // and offers a new token.
-  #expired = new Map();
-  // A connection being re-established stays known, or the row (and selection bar) would
-  // blink out during the handshake; the stand-in carries just what the list renders.
+  #expired = new Map();   // refused credentials: the row keeps its URL and offers a new token
+  // A reconnect's stand-in, so the row does not blink out during the handshake.
   #reconnecting = new Map();   // url -> { url, status, connected, credentialKind }
-  // A handshake under way, so a second connect() of that URL joins it instead of opening a
-  // second socket; a disconnect drops the entry, and the late handshake is then closed.
+  // A second connect() of that URL joins the handshake; a disconnect drops it and the late one closes.
   #inflight = new Map();   // url -> handshake promise
   #lastSet = [];        // for reconnect()
   // URLs the user disconnected this session: the saved set drops them, and only them.
@@ -24,9 +20,16 @@ export class ConnectionManager {
     this.#onChange = onChange ?? (() => {});
   }
 
-  // Every status change of `conn` reaches the manager's listener.
+  // A live session refused mid-use moves to the expired set, as a refused connect would.
   #watch(conn) {
-    conn._onStatus = () => this.#onChange({ type: 'status', connection: conn });
+    conn._onStatus = () => {
+      if (conn.status === 'expired' && this.#conns.get(conn.url) === conn && !isPairAddress(conn.url)) {
+        this.#conns.delete(conn.url);
+        this.#expired.set(conn.url, conn);
+        this.#onChange({ type: 'expired', connection: conn });
+      }
+      this.#onChange({ type: 'status', connection: conn });
+    };
     return conn;
   }
 
@@ -46,14 +49,8 @@ export class ConnectionManager {
   // connection was opened with a `saved` one to keep. Expired sessions are included: the saved URL
   // must survive a dead token. A pairing's connection dies with its link and is never saved.
   snapshot() {
-    return [
-      ...this.connections.filter((c) => !isPairAddress(c.url)).map((c) => {
-        const kept = c.persisted ?? { token: c.credential || '', kind: c.credentialKind };
-        return kept.kind === 'admin' ? { url: c.url, token: kept.token, kind: 'admin' } : { url: c.url, token: kept.token };
-      }),
-      // The refusal persists too: the next boot must not spend a request (and a 401) on it.
-      ...[...this.#expired.values()].map((c) => ({ url: c.url, token: c.credential || '', expired: true })),
-    ];
+    const keep = (list, expired) => list.filter((c) => !isPairAddress(c.url)).map((c) => savedEntry(c, expired));
+    return [...keep(this.connections, false), ...keep([...this.#expired.values()], true)];
   }
 
   // A saved entry already known to be refused goes straight to the expired set, no request.
@@ -77,12 +74,16 @@ export class ConnectionManager {
   }
   // has() answers "is there a USABLE connection here" — an expired one is not.
   has(url) { return this.#conns.has(normalizeUrl(url)); }
-  // Expired sessions included, so the UI renders their status without a second lookup.
-  get(url) {
-    const norm = normalizeUrl(url);
-    // The real connection first: the settled row must win over the reconnect stand-in.
-    return this.#conns.get(norm) || this.#expired.get(norm)
-        || this.#reconnecting.get(norm) || null;
+  // Expired sessions included, so the UI renders their status without a second lookup;
+  // the real connection first: the settled row must win over the reconnect stand-in.
+  get(url) { const n = normalizeUrl(url); return this.#conns.get(n) || this.#expired.get(n) || this.#reconnecting.get(n) || null; }
+  // Never an expired session or a reconnect's stand-in.
+  live(url) { try { return this.#conns.get(normalizeUrl(url)) ?? null; } catch { return null; } }
+  // 'connected' | 'error' | … for a live one, 'expired', 'connecting' mid-reconnect, null if unknown.
+  state(url) {
+    let norm; try { norm = normalizeUrl(url); } catch { return null; }
+    if (this.#expired.has(norm)) return 'expired';
+    return this.#conns.get(norm)?.status ?? (this.#reconnecting.has(norm) ? 'connecting' : null);
   }
   get last() { return [...this.#conns.values()].at(-1) ?? null; }
 

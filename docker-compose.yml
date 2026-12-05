@@ -81,8 +81,8 @@ services:
       # Drop REDIS_URL (set it empty) to fall back to the in-process bus.
       REDIS_URL: "${REDIS_URL-redis://redis:6379/0}"
       FILESTORE_ROOT: "/data/filestore"
-      # With ADMIN_TOKEN unset the server generates a per-boot admin token and
-      # prints it once (docker compose logs server). CORS defaults to loopback
+      # With ADMIN_TOKEN unset the server generates a per-boot admin token into
+      # /data/filestore/.admin-token (docker compose cp server:/data/filestore/.admin-token -). CORS defaults to loopback
       # origins only; widen it explicitly, e.g. CORS_ORIGINS=http://localhost:8080
       ADMIN_TOKEN: "${ADMIN_TOKEN-}"
       CORS_ORIGINS: "${CORS_ORIGINS-}"

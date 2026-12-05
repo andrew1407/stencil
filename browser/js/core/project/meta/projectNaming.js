@@ -73,11 +73,15 @@ export const copySuffixName = (metas, name) => {
   }
 };
 
+// The largest index that still counts, as core ProjectsStore: one past it is 2^53 - 1, still exact.
+const MAX_UNTITLED = Number.MAX_SAFE_INTEGER - 1;
+
 export const defaultName = (metas) => {
   let max = 0;
   for (const m of metas) {
     const match = /^Untitled (\d+)$/.exec((m && m.name) || '');
-    if (match) max = Math.max(max, parseInt(match[1], 10));
+    const n = match ? Number(match[1]) : -1;
+    if (n <= MAX_UNTITLED) max = Math.max(max, n);
   }
   return `Untitled ${max + 1}`;
 };

@@ -105,7 +105,7 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY(dock->isVisible());
     dock->setFloating(true);
     QTRY_VERIFY(dock->isFloating());
-    awaitAnim(win.parts.dockChrome.chatAnim);
+    awaitAnim(win.parts.chatDockHost.chatAnim);
     settleLayout(&win, 60);   // the icon rides the editor shell, which widens once the dock leaves
     QWidget* icon = win.buttonForAction(win.acts.chat);
     QVERIFY2(icon && icon->isVisible(), "no chat icon to fly from");
@@ -118,7 +118,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(closing, "closing a floating chat did not animate");
     QCOMPARE(closing->surfaceTarget(), iconPoint);
     QVERIFY2(!closing->gathering(), "the close flight scatters INTO the icon, it does not gather");
-    awaitAnim(win.parts.dockChrome.chatAnim);
+    awaitAnim(win.parts.chatDockHost.chatAnim);
     win.acts.chat->setChecked(true);           // open: it forms out of the icon
     QTRY_VERIFY(surfaceFlight(&win));
     auto* opening = surfaceFlight(&win);
@@ -129,5 +129,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.chatCompactOverflow.gui.moc"

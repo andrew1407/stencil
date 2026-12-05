@@ -28,8 +28,7 @@ class MainWindowGuiTest : public QObject {
     win.show();
     QVERIFY(QTest::qWaitForWindowExposed(&win));
     QTest::keyClicks(QApplication::focusWidget() ? QApplication::focusWidget() : &win, QStringLiteral("retrowave"));
-    QTest::qWait(500);
-    QVERIFY(stencil::support::isRetrowave());
+    QTRY_VERIFY(stencil::support::isRetrowave());
     win.notify->success(QStringLiteral("Saved"));
     QTest::qWait(400);
     QLabel* saved = nullptr;
@@ -45,5 +44,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.retrowaveToast.gui.moc"

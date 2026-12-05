@@ -39,8 +39,8 @@ class MainWindowGuiTest : public QObject {
 
     win.parts.scriptHost.runScriptFromFile(path);
     QTRY_COMPARE(http.requests, 1);
-    QVERIFY2(win.pop.loops.isEmpty(), "the run waits with no nested loop under it");
-    QCOMPARE(win.pop.awaits.size(), qsizetype(1));
+    QVERIFY2(win.parts.popover.state.loops.isEmpty(), "the run waits with no nested loop under it");
+    QCOMPARE(win.parts.popover.state.awaits.size(), qsizetype(1));
     QVERIFY(!win.canvas->hasImage());
     QVERIFY(!notices->shown.contains(QStringLiteral("Script executed successfully")));
     // The parked run holds the plan gate: a second run is refused, and so is a chat turn.
@@ -56,7 +56,7 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY_WITH_TIMEOUT(notices->shown.contains(QStringLiteral("Script executed successfully")),
                              10000);
     QCOMPARE(http.requests, 2);
-    QVERIFY(win.pop.awaits.isEmpty());
+    QVERIFY(win.parts.popover.state.awaits.isEmpty());
     QVERIFY2(!win.chatSession->planRunning, "the finished run still holds the plan gate");
     QCOMPARE(win.canvas->effectiveOriginalImage().size(), QSize(20, 14));
     const QImage out = win.canvas->renderToImage(false);
@@ -84,5 +84,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.scriptAwait.gui.moc"

@@ -4,7 +4,7 @@ import { notify } from '../../utils.js';
 import { normalizeHex } from '../settings/accents.js';
 import { defaultBlankSizePx } from '../layout.js';
 import { cropAspect, centeredCrop, isAlbumOrientation } from '../parse/cropGeometry.js';
-import { requireConnection } from '../../net/remoteSync.js';
+import { requireConnection } from '../remote/link.js';
 import { PROJECT_ACTION } from '../../worker/messages.js';
 import { pageNaturalSize } from '../settings/units.js';
 import { loadImageFromFile, loadOverCurrent, onHostAsGuest } from './loadFlow.js';

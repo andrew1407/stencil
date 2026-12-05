@@ -3,6 +3,7 @@
 #include "iconSet.hpp"
 #include "../../support/motion/DisintegrateOverlay.hpp"
 #include "../../support/skinPrefs.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 #include <QLineEdit>
 #include <QPalette>
 #include <QPushButton>
@@ -11,17 +12,16 @@
 
 namespace stencil::gui {
 
-  // Browser .row-highlighted: a soft accent wash; under the skin a picked row is the navy bar
-  // and a hovered one the light face (webcore/menus.css).
+  // Browser .row-highlighted: a soft accent wash, where a skin has none of its own.
   QBrush SelectionPanel::rowWash(bool picked) const {
-    if (support::isWebcore()) return picked ? palette().color(QPalette::Highlight) : support::skinBevel().light;
-    if (support::isVice()) return picked ? support::viceTokensNow().green : support::viceTokensNow().legend;   // tiles.css
+    if (const QColor skin = support::skinLook().rowWash(picked, palette()); skin.isValid()) return skin;
     QColor tint = palette().color(QPalette::Highlight);
     tint.setAlpha(45);
     return QBrush(tint);
   }
   QBrush SelectionPanel::rowInk() const {
-    return QBrush(support::isVice() ? support::viceTokensNow().pink : palette().color(QPalette::HighlightedText));
+    const QColor skin = support::skinLook().ink(support::SkinLookStrategy::Ink::PICKED_ROW_WORDS, support::skinDark());
+    return QBrush(skin.isValid() ? skin : palette().color(QPalette::HighlightedText));
   }
 
   void SelectionPanel::setCanvasHover(int pointRow, int lineRow) {

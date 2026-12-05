@@ -1,5 +1,5 @@
-#include "MainWindow.hpp"
 #include "ScriptHost.hpp"
+#include "WindowActions.hpp"
 #include "CanvasWidget.hpp"
 #include "ScriptBuffer.hpp"
 #include "fetchGuard.hpp"
@@ -20,19 +20,19 @@ namespace stencil::gui {
   void ScriptHost::adoptLinkedScript(const QString& text, std::optional<qint64> pictureBefore) {
     const auto deliver = [this, text] {
       model::ScriptBuffer::instance().setText(text, /*fromLink=*/true);
-      w.acts.script->trigger();
+      hooks.acts->script->trigger();
     };
     if (!pictureBefore) {
-      QTimer::singleShot(0, &w, deliver);
+      QTimer::singleShot(0, hooks.window, deliver);
       return;
     }
     // The linked picture decodes off the event loop: wait for the canvas to show another one,
     // bounded by the fetch deadline, so a failed load still hands the script over.
-    auto* poll = new QTimer(&w);
+    auto* poll = new QTimer(hooks.window);
     const qint64 deadline = QDateTime::currentMSecsSinceEpoch() + net::fetchGuard::fetchTimeoutMs() * 2;
     const qint64 before = *pictureBefore;
-    QObject::connect(poll, &QTimer::timeout, &w, [this, poll, before, deadline, deliver] {
-      const bool landed = w.canvas->hasImage() && w.canvas->getOriginalImage().cacheKey() != before;
+    QObject::connect(poll, &QTimer::timeout, hooks.window, [this, poll, before, deadline, deliver] {
+      const bool landed = hooks.canvas()->hasImage() && hooks.canvas()->getOriginalImage().cacheKey() != before;
       if (!landed && QDateTime::currentMSecsSinceEpoch() < deadline) return;
       poll->stop();
       poll->deleteLater();

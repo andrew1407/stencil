@@ -43,6 +43,7 @@ class _RecordingConn:
   def __init__(self, base, token="", *, verify=True):
     self.base = base
     self.token = token
+    self.credential = token
     self.verify = verify
     self.connected = 0
     self.closed = 0
@@ -74,8 +75,8 @@ class ReconnectTest(unittest.TestCase):
     self.assertEqual([c.closed for c in first], [1, 1])  # the old pair is closed
     rebuilt = _RecordingConn.made[2:]
     self.assertEqual([c.base for c in rebuilt], ["http://a:8090", "http://b:8090"])
-    # The user's token and the minted one both ride along into the new connections.
-    self.assertEqual([c.token for c in rebuilt], ["ta", "minted"])
+    # The user's credential rides along; a minted session token never does.
+    self.assertEqual([c.credential for c in rebuilt], ["ta", ""])
     self.assertEqual([c.connected for c in rebuilt], [1, 1])
     self.assertEqual(mgr.connections, ["http://a:8090", "http://b:8090"])
     self.assertIsNot(mgr.get("http://a:8090"), first[0])

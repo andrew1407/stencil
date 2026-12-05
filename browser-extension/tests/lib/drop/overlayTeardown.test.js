@@ -7,12 +7,15 @@ import { mountStencilModal } from '../../../src/lib/drop/overlay.js';
 import { mountDropZones, unmountDropZones } from '../../../src/lib/drop/zones.js';
 import { mountDropChoice } from '../../../src/lib/drop/choice.js';
 import { installDom, stubDoc, stubEl, stubWin } from '../../helpers/domStub.js';
+import { loadKit } from '../../helpers/pageKit.js';
+
+await loadKit('modalStyle', 'modal', 'dropZones');
 
 // One page every injection lands in: getElementById finds a live host by its id.
 const page = () => {
   const created = [];
   const sent = [];
-  const storageListeners = new Set();
+  const themeListeners = new Set();
   const el = (tag) => {
     const found = {};
     const node = stubEl(tag, {
@@ -32,12 +35,14 @@ const page = () => {
     document: doc,
     window: win,
     chrome: {
-      storage: { onChanged: { addListener: (fn) => storageListeners.add(fn), removeListener: (fn) => storageListeners.delete(fn) } },
-      runtime: { sendMessage: (m) => { sent.push(m); } },
+      runtime: {
+        sendMessage: (m) => { sent.push(m); },
+        onMessage: { addListener: (fn) => themeListeners.add(fn), removeListener: (fn) => themeListeners.delete(fn) },
+      },
     },
   });
   const count = (type) => (win.listeners[type] || []).length;
-  return { doc, win, sent, storageListeners, count, restore };
+  return { doc, win, sent, themeListeners, count, restore };
 };
 
 test('a modal replaced by a second launch leaves no listener and no fallback timer behind', (t) => {
@@ -49,7 +54,7 @@ test('a modal replaced by a second launch leaves no listener and no fallback tim
     mountStencilModal('https://editor.example/#stencil=b', 'Stencil', 8000, {});
     assert.equal(p.count('message'), 1, 'the replaced modal still listens for frame messages');
     assert.equal(p.doc.on('keydown').length, 1, 'the replaced modal still listens for Escape');
-    assert.equal(p.storageListeners.size, 1, 'the replaced modal still follows the theme');
+    assert.equal(p.themeListeners.size, 1, 'the replaced modal still follows the theme');
     t.mock.timers.tick(5000);
     assert.deepEqual(p.sent, [], 'no tab opens while the live modal is within its own deadline');
   } finally { p.restore(); }
@@ -84,4 +89,48 @@ test('a chooser replaced by a second one answers cancel and unhooks its key list
     assert.equal(await second, 'cancel');
     assert.equal(p.count('keydown'), 0);
   } finally { p.restore(); }
+});
+
+// The page itself may drop the node; nothing then dispatches a teardown, so the removal must.
+const watchRemovals = () => {
+  const live = new Set();
+  const restore = installDom({
+    MutationObserver: class {
+      constructor(fn) { this.fn = fn; }
+      observe() { live.add(this); }
+      disconnect() { live.delete(this); }
+    },
+  });
+  const pageRemoves = (node) => { node.isConnected = false; node.removed = true; for (const o of [...live]) o.fn([]); };
+  return { live, pageRemoves, restore };
+};
+
+test('a modal the page removes unhooks every listener and its timer, and opens no tab', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const p = page();
+  const w = watchRemovals();
+  try {
+    mountStencilModal('https://editor.example/#stencil=a', 'Stencil', 8000, {});
+    const host = p.doc.getElementById('stencil-ext-modal');
+    w.pageRemoves(host);
+    assert.equal(p.count('message'), 0);
+    assert.equal(p.doc.on('keydown').length, 0);
+    assert.equal(p.themeListeners.size, 0);
+    assert.equal(w.live.size, 0, 'the removal watch is gone too');
+    t.mock.timers.tick(9000);
+    assert.deepEqual(p.sent, []);
+  } finally { w.restore(); p.restore(); }
+});
+
+test('a chooser the page removes answers cancel and unhooks its key listener', async () => {
+  const p = page();
+  const w = watchRemovals();
+  try {
+    const answer = mountDropChoice('#7c3aed', 'light');
+    assert.equal(p.count('keydown'), 1);
+    w.pageRemoves(p.doc.getElementById('stencil-ext-dropchoice'));
+    assert.equal(await answer, 'cancel');
+    assert.equal(p.count('keydown'), 0);
+    assert.equal(w.live.size, 0);
+  } finally { w.restore(); p.restore(); }
 });

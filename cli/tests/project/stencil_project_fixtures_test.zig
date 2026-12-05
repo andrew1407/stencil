@@ -64,18 +64,12 @@ fn walkFile(w: *fx.Walk, sub: []const u8) !void {
         try testing.expectEqualStrings(wantStr(img_fx, ov, "ext", "png"), parsed.image_ext);
 
         var want_blank = fx.member(proj_fx, "blank").?.bool;
-        var want_w: i64 = if (fx.member(img_fx, "w")) |v| v.integer else 0;
-        var want_h: i64 = if (fx.member(img_fx, "h")) |v| v.integer else 0;
         if (ov) |o| {
             if (fx.member(o, "cli")) |c| {
                 if (fx.member(c, "blank")) |b| want_blank = b.bool;
-                if (fx.member(c, "w")) |v| want_w = v.integer;
-                if (fx.member(c, "h")) |v| want_h = v.integer;
             }
         }
         try testing.expectEqual(want_blank, parsed.blank);
-        try testing.expectEqual(want_w, parsed.image_w);
-        try testing.expectEqual(want_h, parsed.image_h);
 
         // The embedded image decodes to exactly the dataUrl's base64 payload.
         const bytes = try decodePayload(a, fx.memberStr(img_fx, "dataUrl").?);

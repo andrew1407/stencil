@@ -2,6 +2,7 @@
 // one slide, never a snap (user report: edge to edge, the canvas jumped while only the picture poured).
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
+#include "../../steppedFrames.gui.hpp"
 #include "motionPrefs.hpp"
 
 #include <QDockWidget>
@@ -17,6 +18,7 @@ class MainWindowGuiTest : public QObject {
     const auto mode = stencil::support::motionMode();
     const auto restoreMode = qScopeGuard([mode] { stencil::support::setMotionMode(mode); });
     stencil::support::setMotionMode(stencil::support::MotionMode::SLIDE);
+    const SteppedFrames frames;   // a step is one frame of the slide, however loaded the machine
     MainWindow win(nullptr, false);
     win.resize(1300, 1000);   // room for the editor's least beside a full chat on every edge, or the window grows
     win.show();
@@ -30,25 +32,23 @@ class MainWindowGuiTest : public QObject {
       win.addDockWidget(from, win.chatDock, Qt::Vertical);
       win.chatDock->setFloating(false);
       win.acts.chat->setChecked(true);
-      win.parts.dockChrome.setChatShown(true, false);
+      win.parts.chatDockHost.setChatShown(true, false);
       QTRY_VERIFY(win.chatDock->isVisible() && win.dockWidgetArea(win.chatDock) == from);
-      awaitAnim(win.parts.dockChrome.chatAnim);
-      awaitFlights(&win);
+      awaitAnim(win.parts.chatDockHost.chatAnim, 20000);
+      awaitFlights(&win, 20000);
       settleLayout(&win, 40);
       // The canvas area in the window: every edge of it moves by steps, the first frame where it stood.
       const auto box = [&win] { return QRect(win.scroll->mapTo(&win, QPoint(0, 0)), win.scroll->size()); };
       QVector<QRect> seen{box()};
-      win.parts.dockChrome.pourChatMove(to, [&win, to] { win.addDockWidget(to, win.chatDock, Qt::Vertical); });
+      win.parts.chatDockHost.pourChatMove(to, [&win, to] { win.addDockWidget(to, win.chatDock, Qt::Vertical); });
       const QString what = QStringLiteral("%1 → %2: ").arg(int(from)).arg(int(to));
       const auto str = [](const QRect& r) { return QStringLiteral("%1,%2 %3x%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()); };
       QVERIFY2(box() == seen.first(), qPrintable(what + "the canvas jumped as the move began: " + str(seen.first()) + " → " + str(box())));
-      QElapsedTimer clock;
-      clock.start();
-      while (clock.elapsed() < 2000 && win.parts.dockChrome.chatAnim) {
-        QTest::qWait(4);
-        if (box() != seen.last()) seen << box();
+      {
+        const auto sampler = SteppedFrames::eachFrame([&] { if (box() != seen.last()) seen << box(); });
+        QVERIFY2(QTest::qWaitFor([&win] { return !win.parts.chatDockHost.chatAnim; }, 20000), qPrintable(what + "the slide never ended"));
       }
-      awaitFlights(&win);
+      awaitFlights(&win, 20000);
       settleLayout(&win, 40);
       if (box() != seen.last()) seen << box();
       int step = 0, travel = 0;
@@ -69,5 +69,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.chatDockMove.gui.moc"

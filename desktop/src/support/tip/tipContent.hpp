@@ -71,6 +71,8 @@ namespace stencil::gui {
 
   // Empty for text that must be left as is: empty, or already rich text.
   QString enrichedToolTip(const QString& plain, const QFont* font = nullptr);
+  // A tip whose text is data (a model's label, a file name): never read as html, even when it starts with '<'.
+  void setPlainToolTip(QWidget* w, const QString& text);
 
   // Composed control tooltips — browser utils.js composeControlTitle: heading, " (combo)"
   // and a "— reason" line while disabled, recomposed on every enabled/shortcut change.

@@ -13,8 +13,8 @@ export const pairTabs = async (host, guest, { access = 'edit', timeout = 20_000 
 };
 
 export const sdpOf = (page, code) => page.evaluate(async (c) => {
-  const { decodeCode, codeKind } = await import('/js/net/pair/rtc/codes.js');
-  return (await decodeCode(codeKind(c), c)).sdp;
+  const { decodeCode } = await import('/js/net/pair/rtc/codes.js');
+  try { return (await decodeCode('offer', c)).sdp; } catch { return (await decodeCode('answer', c)).sdp; }
 }, code);
 
 // "r,g,b", or null while the editor shows no picture.

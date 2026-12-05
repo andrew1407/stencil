@@ -1,7 +1,6 @@
 //! `stencil_script_check`: a script's diagnostics, nothing run and nothing written.
 
 use rmcp::model::CallToolResult;
-use rmcp::ErrorData as McpError;
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -10,7 +9,7 @@ use crate::args::{self, ScriptCheckParams};
 use crate::confine::Roots;
 use crate::outcome::Diagnostic;
 use crate::pipeline::{self, ProcessRunner};
-use crate::server::tools::{err_result, ok_result};
+use crate::server::tools::{ok_result, Refuse, Step};
 
 /// The `stencil_script_check` payload: `valid` is false when any diagnostic is an error.
 #[derive(Serialize, JsonSchema)]
@@ -21,22 +20,10 @@ pub struct CheckPayload<'a> {
     diagnostics: &'a [Diagnostic],
 }
 
-pub async fn run(roots: &Roots, params: ScriptCheckParams) -> Result<CallToolResult, McpError> {
-    if let Err(error) = params.source.validate() {
-        return Ok(err_result(error.to_string()));
-    }
-    let file = match ScriptFile::from_source(&params.source, roots) {
-        Ok(file) => file,
-        Err(message) => return Ok(err_result(message)),
-    };
-    let argv = match args::build_check_argv(&params, &file.path) {
-        Ok(argv) => argv,
-        Err(error) => return Ok(err_result(error.to_string())),
-    };
-    let check = match pipeline::script::check(&ProcessRunner, &argv, roots.primary()).await {
-        Ok(check) => check,
-        Err(message) => return Ok(err_result(message)),
-    };
+pub async fn run(roots: &Roots, params: ScriptCheckParams) -> Step<CallToolResult> {
+    let file = ScriptFile::from_source(&params.source, roots)?;
+    let argv = args::build_check_argv(&params, &file.path).refuse()?;
+    let check = pipeline::script::check(&ProcessRunner, &argv, roots.primary()).await.refuse()?;
 
     let diagnostics = &check.diagnostics;
     let count = |severity: &str| diagnostics.iter().filter(|d| d.severity == severity).count();
@@ -51,5 +38,5 @@ pub async fn run(roots: &Roots, params: ScriptCheckParams) -> Result<CallToolRes
         summary.push_str(&format!("\n{}:{}: {}: {}{code}", d.line, d.col, d.severity, d.message));
     }
     let payload = CheckPayload { valid: check.valid, errors, warnings, diagnostics };
-    ok_result(summary, payload)
+    Ok(ok_result(summary, payload)?)
 }

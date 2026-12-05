@@ -49,6 +49,13 @@ impl Provider {
     pub fn default_base_url(self) -> Option<&'static str> {
         PROVIDERS[self.as_str()]["defaultBaseUrl"].as_str()
     }
+
+    /// The path a chat round POSTs to, appended to the endpoint (§6), from providers.json.
+    pub fn chat_path(self) -> &'static str {
+        PROVIDERS[self.as_str()]["chatPath"]
+            .as_str()
+            .unwrap_or_else(|| panic!("providers.json: {} has no chatPath", self.as_str()))
+    }
 }
 
 /// Resolved provider configuration for one call: the `STENCIL_LLM_*` environment (already

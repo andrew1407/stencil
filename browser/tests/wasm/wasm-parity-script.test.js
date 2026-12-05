@@ -95,3 +95,13 @@ wtest('the wasm handle is released, so repeated parses do not leak', () => {
   for (let i = 0; i < 200; i += 1) parseScript(i % 2 ? `${src}\n` : src);
   assert.strictEqual(scriptDump(parseScript(src)), first);
 });
+
+// Captured before wasm loads, like jsRef: the fallback keeps every op string whole.
+const NUL_SRC = '@source a.png:\n  @layout "a\u0000b.json" replace\n  @save "o\u0000ut.png"\n';
+const jsNulOps = parseScript(NUL_SRC).ops.map(({ strs, toks, nums }) => ({ strs, toks, nums }));
+
+wtest('an op string crosses whole, an embedded NUL included, as the fallback keeps it', () => {
+  const ops = parseScript(NUL_SRC).ops.map(({ strs, toks, nums }) => ({ strs, toks, nums }));
+  assert.deepStrictEqual(ops, jsNulOps);
+  assert.ok(ops.some((o) => o.strs.includes('a\u0000b.json')));
+});

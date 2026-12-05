@@ -102,6 +102,7 @@ namespace stencil::gui {
 
   void CanvasWidget::clearAll() {
     if (compareReadOnly()) return;   // read-only compare view
+    if (gesture.dragging()) cancelGesture();
     resetStrokeFx();
     if (lines.empty() && currentLine.points.empty()) return;
     lines.clear();
@@ -124,6 +125,7 @@ namespace stencil::gui {
 
   void CanvasWidget::takeHistoryStep(const std::optional<core::EditorMemento>& step) {
     if (!step) return;
+    if (gesture.dragging()) cancelGesture();
     const QString wasMode = imageFilter, wasTint = filterColor.name();
     const bool refit = restoreMemento(*step);
     clearHoverCache();   // the snapshot may not contain the hovered indices

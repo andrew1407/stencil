@@ -166,6 +166,7 @@ fn addMedia(
 ) !void {
     const abs = (try resolveUrl(alloc, base, raw)) orelse return;
     if (!net.isUrl(abs)) return; // drop data:/blob:/other schemes for download
+    for (abs) |c| if (c < 0x20 or c == 0x7f) return; // no URL holds one; a stderr line must not
     if (seen.get(abs)) |idx| {
         if (is_poster) out.items[idx].is_poster = true;
         return;

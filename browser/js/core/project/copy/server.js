@@ -2,12 +2,11 @@
 // saved back version-guarded, and its chat file for a whole-project copy. Nothing is linked.
 import { PROJECT_ACTION } from '../../../worker/messages.js';
 import { buildLayoutPayload } from '../../layout.js';
-import { requireConnection, createRemoteProject, saveRemoteProject } from '../../../net/remoteSync.js';
-import { guardedFetch } from '../../../net/fetchGuard.js';
+import { requireConnection, createRemoteProject, saveRemoteProject } from '../../remote/link.js';
 import { blobOfDataUrl } from '../store/thumbBlobs.js';
 import { copyPayload, copyScopes } from './scope.js';
 
-const imageBlob = async (image) => (/^data:/i.test(image) ? blobOfDataUrl(image) : (await guardedFetch(image)).blob());
+const imageBlob = async (c, image) => (/^data:/i.test(image) ? blobOfDataUrl(image) : c.host.net.fetchBlob(image));
 
 // The names the server already holds, so "-copy(N)" numbers past them too.
 export const serverNames = async (c, address) => {
@@ -20,7 +19,7 @@ export const serverNames = async (c, address) => {
 export const createServerCopy = async (c, src, what, name) => {
   const conn = requireConnection(c.getConnections(), src.remote.address);
   const { meta, payload } = copyPayload(src, what, { id: null, name });
-  const blob = src.blob ?? await imageBlob(payload.image);
+  const blob = src.blob ?? await imageBlob(c, payload.image);
   const scopes = copyScopes(what);
   const layout = src.payload.layout || {};
   let link = await createRemoteProject(conn, {

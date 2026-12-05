@@ -49,7 +49,7 @@ namespace stencil::gui {
 
   void ThemePainter::installThemeLens() {
     for (QToolButton* b : w.findChildren<QToolButton*>()) {
-      if (b->defaultAction() != w.acts.theme) continue;
+      if (b->defaultAction() != hooks.acts->theme) continue;
       support::IconDragHooks drag;
       drag.ghostCentred = true;   // the switch sits in the lens's middle
       drag.start = [this](const QPoint&, const QPoint& global) {
@@ -71,11 +71,11 @@ namespace stencil::gui {
   // As in the browser, a session skin opens no lens; nor does a wipe in flight or an open popover,
   // which the photograph would carry. The drag goes on without one.
   bool ThemePainter::isLensAllowed() const {
-    return support::skinTraits().isLensAllowed && !w.painted.swapping() && !w.pop.active && !w.tearingDown && w.isVisible();
+    return support::skinTraits().isLensAllowed && !hooks.painted->swapping() && !hooks.popover->isOpen() && !hooks.tearingDown() && w.isVisible();
   }
 
   QString ThemePainter::lensKey() const {
-    return QStringLiteral("%1|%2|%3x%4").arg(w.painted.dark).arg(w.painted.accent).arg(w.width()).arg(w.height());
+    return QStringLiteral("%1|%2|%3x%4").arg(hooks.painted->dark).arg(hooks.painted->accent).arg(w.width()).arg(w.height());
   }
 
   void ThemePainter::primeLens() {
@@ -90,9 +90,9 @@ namespace stencil::gui {
     QPixmap shot = primedKey == lensKey() ? std::exchange(primed, QPixmap()) : QPixmap();
     if (shot.isNull()) shot = otherThemeShot();
     QRect picture;
-    if (w.canvas->hasImage()) {
-      const QWidget* port = w.scroll->viewport();
-      picture = QRect(w.canvas->mapTo(&w, QPoint(0, 0)), w.canvas->size()) &
+    if (hooks.canvas()->hasImage()) {
+      const QWidget* port = hooks.scroll()->viewport();
+      picture = QRect(hooks.canvas()->mapTo(&w, QPoint(0, 0)), hooks.canvas()->size()) &
                 QRect(port->mapTo(&w, QPoint(0, 0)), port->size());
     }
     auto* view = new ThemeLens(&w, std::move(shot), picture);
@@ -110,9 +110,9 @@ namespace stencil::gui {
   // turn between, so neither restyle reaches the screen; the override is the session's alone.
   QPixmap ThemePainter::otherThemeShot() {
     const std::optional<bool> forced = support::forcedDark();
-    w.painted.silent = true;
-    support::setForcedDark(!w.painted.dark);
-    w.applyTheme();
+    hooks.painted->silent = true;
+    support::setForcedDark(!hooks.painted->dark);
+    hooks.applyTheme(false);
     QWidget* dust = appTooltip() ? appTooltip()->liveDust() : nullptr;   // a tip's, never the window's
     const bool dusty = dust && dust->isVisible();
     if (dusty) dust->hide();
@@ -120,8 +120,8 @@ namespace stencil::gui {
     if (dusty) dust->show();
     if (forced) support::setForcedDark(*forced);
     else support::clearForcedDark();
-    w.applyTheme();
-    w.painted.silent = false;
+    hooks.applyTheme(false);
+    hooks.painted->silent = false;
     return shot;
   }
 

@@ -10,8 +10,7 @@ export function wireTheme(app) {
   applyAccentFavicon(app.accent);
   const toggle = document.getElementById('theme-toggle');
   toggle.addEventListener('click', (e) => {
-    // Hand the wipe the button that was actually pressed — the fullscreen layer clones
-    // this toolbar with duplicate ids, so looking it up by id can find a hidden copy.
+    // The wipe blooms from the button that was pressed.
     app.accents.setTheme(app.theme === 'dark' ? 'light' : 'dark', e.currentTarget);
   });
   wireThemeLens(toggle, app);

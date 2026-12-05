@@ -28,7 +28,7 @@ class MainWindowGuiTest : public QObject {
     win.resize(1200, 760);
     win.show();
     QVERIFY(QTest::qWaitForWindowExposed(&win));
-    win.parts.dockChrome.setChatShown(true, /*animate=*/false);
+    win.parts.chatDockHost.setChatShown(true, /*animate=*/false);
     QTest::qWait(50);
   }
 
@@ -161,5 +161,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.dropZones.gui.moc"

@@ -74,13 +74,22 @@ def _build_parser() -> argparse.ArgumentParser:
     "--confine-output", dest="confine_output", action="store_true",
     help="refuse a @save that lands outside the working directory",
   )
-  # ── source-site scrape mode (mutually exclusive with --input/--blank) ──
+  _add_source_site_args(p)
   p.add_argument(
-    "--source-site",
-    dest="source_site",
-    metavar="URL",
-    help="scrape a web page's media into the output DIRECTORY (activates scrape mode)",
+    "--console",
+    "--repl",
+    dest="console",
+    action="store_true",
+    help="start the interactive /command REPL instead of a one-shot run",
   )
+  p.add_argument("output", nargs="?", help="result image path (extension auto-filled to .png)")
+  return p
+
+
+def _add_source_site_args(p: argparse.ArgumentParser) -> None:
+  """Source-site scrape mode, mutually exclusive with --input/--blank."""
+  p.add_argument("--source-site", dest="source_site", metavar="URL",
+                 help="scrape a web page's media into the output DIRECTORY (activates scrape mode)")
   p.add_argument(
     "--source-count", dest="source_count", type=int, default=None,
     help="items per page/group (default 5; 0 = all)",
@@ -106,15 +115,6 @@ def _build_parser() -> argparse.ArgumentParser:
          help="inclusive min height in px (0 = unset)")
   p.add_argument("--source-max-height", dest="source_max_height", type=int, default=0,
          help="inclusive max height in px (0 = unset)")
-  p.add_argument(
-    "--console",
-    "--repl",
-    dest="console",
-    action="store_true",
-    help="start the interactive /command REPL instead of a one-shot run",
-  )
-  p.add_argument("output", nargs="?", help="result image path (extension auto-filled to .png)")
-  return p
 
 
 def _run_pipeline(args: argparse.Namespace, err: TextIO) -> int:

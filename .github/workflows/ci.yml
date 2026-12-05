@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read  # every job here only builds and tests; nothing writes back to the repo
 
+# A newer push to a pull request supersedes its running checks; each push to main runs to the end.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # Opt bundled JS actions into node24 ahead of the runner's forced switch.
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -25,6 +30,7 @@ jobs:
   changes:
     name: Changed paths
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       browser: ${{ steps.filter.outputs.browser }}
       single_file: ${{ steps.filter.outputs.single_file }}
@@ -108,6 +114,7 @@ jobs:
   browser:
     name: Browser (JS tests)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: changes
     if: needs.changes.outputs.browser == 'true'
     steps:
@@ -128,6 +135,7 @@ jobs:
   single-file:
     name: Browser (single-file build)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: changes
     if: needs.changes.outputs.single_file == 'true'
     steps:
@@ -148,6 +156,7 @@ jobs:
   browser-extension:
     name: Browser extension (JS tests)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: changes
     if: needs.changes.outputs.browser_extension == 'true'
     steps:
@@ -166,6 +175,7 @@ jobs:
   vscode-extension:
     name: VS Code extension (JS tests + package)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: changes
     if: needs.changes.outputs.vscode_extension == 'true'
     steps:
@@ -194,6 +204,7 @@ jobs:
   core:
     name: Core (C++ build + tests)
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     needs: changes
     if: needs.changes.outputs.core == 'true'
     env:
@@ -227,6 +238,7 @@ jobs:
   core-sanitize:
     name: Core (ASan + UBSan)
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     needs: changes
     if: needs.changes.outputs.core == 'true'
     env:
@@ -259,6 +271,7 @@ jobs:
   desktop:
     name: Desktop (C++ build + tests)
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     needs: changes
     if: needs.changes.outputs.desktop == 'true'
     env:
@@ -290,6 +303,7 @@ jobs:
   wasm:
     name: WebAssembly (build + parity)
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     needs: changes
     if: needs.changes.outputs.wasm == 'true'
     env:
@@ -336,6 +350,7 @@ jobs:
   cli:
     name: CLI (Zig build + tests)
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     needs: changes
     if: needs.changes.outputs.cli == 'true'
     steps:
@@ -358,6 +373,17 @@ jobs:
       - name: Test (ReleaseSafe)
         working-directory: cli
         run: zig build test -Doptimize=ReleaseSafe --summary all
+      # ReleaseFast drops the safety checks ReleaseSafe keeps, which is what the image ships.
+      - name: Test (ReleaseFast)
+        working-directory: cli
+        run: zig build test -Doptimize=ReleaseFast --summary all
+      # The Windows package has no termios, so a POSIX-only type reached from a shared path breaks only
+      # there; musl is the static Linux package. Installed aside, so zig-out keeps the native binary.
+      - name: Release targets compile (Windows, musl)
+        working-directory: cli
+        run: |
+          zig build -Dtarget=x86_64-windows-gnu -Doptimize=ReleaseSmall --prefix "$RUNNER_TEMP/stencil-win"
+          zig build -Dtarget=x86_64-linux-musl -Doptimize=ReleaseSmall --prefix "$RUNNER_TEMP/stencil-musl"
       # The system clipboard for real: X11 through xclip (wl-clipboard installed but no compositor),
       # then Wayland on a headless sway, which has the seat wl-clipboard needs (weston's has none).
       - name: Test (live clipboard, X11 and Wayland)
@@ -376,6 +402,7 @@ jobs:
   pystencil:
     name: pystencil (Python tests)
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     needs: changes
     if: needs.changes.outputs.pystencil == 'true'
     steps:
@@ -397,6 +424,7 @@ jobs:
   mcp:
     name: MCP (Rust build + tests)
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     needs: changes
     if: needs.changes.outputs.mcp == 'true'
     steps:
@@ -420,12 +448,15 @@ jobs:
         run: cargo test --locked --verbose
         env:
           STENCIL_CLI: ${{ github.workspace }}/cli/zig-out/bin/stencil
+          # A live test that finds no CLI fails here instead of printing `skipping`.
+          STENCIL_REQUIRE_LIVE: '1'
 
   # Server: Go collaboration server (does NOT compile core/). Postgres + Redis run as service
   # containers; the gated store/bus tests pick them up via TEST_DATABASE_URL/REDIS_URL. Hub tests run -race.
   server:
     name: Server (Go build + tests)
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     needs: changes
     if: needs.changes.outputs.server == 'true'
     services:
@@ -490,6 +521,7 @@ jobs:
   e2e:
     name: E2E (Playwright + compose)
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     needs: changes
     if: needs.changes.outputs.e2e == 'true'
     env:
@@ -554,6 +586,7 @@ jobs:
   bot:
     name: Bot (.NET build + tests)
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     needs: changes
     if: needs.changes.outputs.bot == 'true'
     steps:
@@ -586,9 +619,11 @@ jobs:
         run: dotnet build Stencil.TelegramBot.slnx --no-restore --configuration Release
       - name: Test
         working-directory: bot
-        run: dotnet test Stencil.TelegramBot.slnx --no-build --configuration Release --verbosity normal
+        run: dotnet test Stencil.TelegramBot.slnx --no-build --configuration Release --verbosity normal --filter "Category!=Bench"
         env:
           BOT_TEST_CLI: ${{ github.workspace }}/cli/zig-out/bin/stencil
+          # A CLI-gated test that finds no BOT_TEST_CLI fails here instead of returning early.
+          STENCIL_REQUIRE_LIVE: '1'
 
   # Harness: the PreToolUse AI-harness guard (.claude/hooks/guard.mjs) is security-relevant
   # code, tested when it changes. The tools suites run on every push, docs-only included: a
@@ -597,6 +632,7 @@ jobs:
   guard-hook:
     name: Harness (guard hook, doc paths, twins, caps)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: changes
     steps:
       - uses: actions/checkout@v7
@@ -607,14 +643,22 @@ jobs:
       - name: Run guard tests
         if: needs.changes.outputs.guard == 'true'
         run: node --test .claude/hooks/guard.test.mjs .claude/hooks/guard/*.test.mjs .claude/hooks/guard/bash/*.test.mjs
-      - name: Run tools tests (doc paths resolve, twins in step, caps held)
+      - name: Run tools tests (doc paths resolve, doc sections, twins in step, caps held)
         run: node --test tools/*.test.mjs tools/repo/*.test.mjs
+      # The use-case capture scripts run on no runner (they drive real apps); this only proves they parse.
+      - name: Syntax-check the capture runner (JS, Python, JSON)
+        run: |
+          git ls-files -z 'usecases/capture-runner/*.mjs' 'usecases/capture-runner/*.js' | xargs -0 -n1 node --check
+          git ls-files -z 'usecases/capture-runner/*.py' | xargs -0 python3 -c 'import ast, sys
+          for f in sys.argv[1:]: ast.parse(open(f, encoding="utf-8").read(), f)'
+          git ls-files -z 'usecases/capture-runner/*.json' | xargs -0 node -e 'for (const f of process.argv.slice(1)) JSON.parse(require("fs").readFileSync(f, "utf8"))'
 
   # Docker images: assert every shipped Dockerfile still builds (packaging guard, no push).
   # Every image builds from the REPO ROOT: browser/cli/mcp/bot compile core/, and all embed common/.
   docker-images:
     name: Docker images (build)
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     needs: changes
     if: needs.changes.outputs.images != '[]'
     strategy:

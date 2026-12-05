@@ -16,7 +16,7 @@ import { PairFollow } from './follow.js';
 import { PairLinks } from './links.js';
 import { dropStandIns, dropLateStandIn } from './guestEnd.js';
 import { PairError } from './frames.js';
-import { notify } from '../../utils.js';
+import { notify } from '../../utils/dom.js';
 import { newEditor } from '../../core/launch/openFlow.js';
 import { newGuestAccess } from '../../core/settings/pairAccess.js';
 
@@ -77,10 +77,7 @@ export class PairController {
   onChat(cb) { return this.#bus.on('chat', cb); }   // §6c (llm/chat/pairChat.js), as a guest sees it
   onChatPost(cb) { return this.#bus.on('chatPost', cb); }
   setChatShare(on) { this.chatShare = !!on; this.#changed(); }
-  shareChat(entries) { this.#session?.shareChat(entries); }
-  chatEntry(e) { this.#session?.chatEntry(e); }
-  chatStatus(ready) { this.#session?.chatStatus(ready); }   // §6c: whether this host's assistant answers
-  chatImage(type, bytes) { return this.#session?.chatImage(type, bytes) ?? ''; }
+  get chat() { return this.#session?.chat ?? null; }   // §6c, as host: the shared chat, else null
   postChat(text, images) { return this.#session ? this.#session.postChat(text, images) : Promise.reject(new Error('not paired')); }
   chatPicture(id) { return this.#session ? this.#session.chatPicture(id) : Promise.reject(new Error('not paired')); }
   #changed() { this.#bus.emit('change', this.state); publish(EVENTS.pairChanged, this.state); this.#app.updateButtons?.(); }

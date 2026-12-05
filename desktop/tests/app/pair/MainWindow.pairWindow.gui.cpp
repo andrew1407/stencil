@@ -2,7 +2,7 @@
 // it is too narrow, Paste and the Viewer / Editor tip, and every wait on the other side cancellable (a
 // join, a connecting invite). Fake hooks only; Projects to share is pairShares, the band pairBand, and
 // how they look in each skin MainWindow.pairSkins.gui.cpp.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowPair.gui.hpp"
 #include "PairDialog.hpp"
 #include "tipContent.hpp"
 #include "../../../src/support/control/reveal/edgeFlight.hpp"
@@ -21,23 +21,8 @@ using namespace stencil::gui;
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
-  static QList<PairDialog::ShareRow> rows(int n) {
-    QList<PairDialog::ShareRow> out;
-    for (int i = 0; i < n; ++i) out << PairDialog::ShareRow{QStringLiteral("p%1").arg(i), QStringLiteral("project %1").arg(i), i == 0};
-    return out;
-  }
-
   static PairDialog::State stateOf(const char* status, const char* role = "") {
     return PairDialog::State{QLatin1String(role), QLatin1String(status), {}, {}, {}, true, false};
-  }
-
-  template <typename T>
-  static T* find(QWidget* w, const char* name) { return w->findChild<T*>(QLatin1String(name)); }
-
-  static void showUp(QDialog& dlg) {
-    dlg.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&dlg));
-    QTest::qWait(50);
   }
 
  private slots:
@@ -186,5 +171,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairWindow.gui.moc"

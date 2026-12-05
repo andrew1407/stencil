@@ -92,5 +92,5 @@ stencil_headless_test(stencil_deeplink_headless
 
 # The live push feed (net/liveFeed) against a mock QTcpServer speaking the NDJSON events.
 stencil_headless_test(stencil_livefeed_headless
-  SOURCES tests/net/LiveFeed.headless.cpp src/net/LiveFeed.cpp ${STENCIL_SERVERCLIENT_SOURCES}
+  SOURCES tests/net/LiveFeed.headless.cpp src/net/LiveFeed.cpp ${STENCIL_SERVERCLIENT_SOURCES} resources/app.qrc
   LIBS stencil_core Qt6::Network)

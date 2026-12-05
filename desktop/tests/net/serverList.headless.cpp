@@ -9,6 +9,8 @@
 
 #include "../support/check.hpp"
 #include "../support/mockRest.hpp"
+#include "../support/connectNow.hpp"
+#include <QDeadlineTimer>
 
 using stencil::net::ServerClient;
 using stencil::net::ServerProject;
@@ -73,7 +75,40 @@ int main(int argc, char** argv) {
   mock.endlessCursors = true;
   const Listed endless = listOnce(mock);
   check(endless.finished && !endless.ok, "a server that never stops paging fails the list");
-  check(mock.listGets == ServerClient::MAX_LIST_PAGES, "after MAX_LIST_PAGES pages");
+  check(ServerClient::maxListPages() > 1 && mock.listGets == ServerClient::maxListPages(),
+        "after constants.json NETWORK.listPagesMax pages");
+
+  std::printf("ids in a route:\n");
+  {
+    ServerClient client(mock.url());
+    bool answered = false;
+    client.downloadFileAsync(QStringLiteral("a/b?c#d"), QStringLiteral("original"), [&](bool, QByteArray) { answered = true; });
+    QDeadlineTimer cap(5000);
+    while (!answered && !cap.hasExpired()) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    check(mock.lastLine.startsWith(QLatin1String("GET /projects/a%2Fb%3Fc%23d/files/original ")),
+          "an id is one percent-encoded path segment, never a path, query or fragment of its own");
+  }
+
+  std::printf("a server dropped mid-list:\n");
+  {
+    mock.endlessCursors = false;
+    mock.pageSize = 0;
+    MockRest held;
+    check(held.listen(), "the second mock server listens");
+    held.holdLists = true;
+    stencil::net::ConnectionManager mgr;
+    QString err;
+    check(stencil::test::connectNow(mgr, mock.url(), QString(), err) &&
+              stencil::test::connectNow(mgr, held.url(), QString(), err), "both servers connect");
+    int answers = 0;
+    mgr.sharedProjectsAsync([&](QVector<ServerProject>) { ++answers; });
+    QDeadlineTimer asked(5000);
+    while (held.heldOriginals.isEmpty() && !asked.hasExpired()) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    mgr.disconnectFrom(held.url());
+    QDeadlineTimer settled(2000);
+    while (answers == 0 && !settled.hasExpired()) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    check(answers == 1, "the merged listing still answers, once, when a server leaves before its list lands");
+  }
 
   std::printf("\n%s (%d failure%s)\n", failures ? "FAILURE" : "SUCCESS", failures, failures == 1 ? "" : "s");
   return failures ? 1 : 0;

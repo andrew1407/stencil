@@ -21,6 +21,9 @@ const Gate = struct {
     stopping: std.atomic.Value(bool) = .init(false),
 
     fn start(self: *Gate) !void {
+        // The rig is declared `undefined`, so no field default applies: a stale `stopping` from the
+        // last test's gate on the same stack would end this one's serve loop at its first accept.
+        self.stopping = .init(false);
         self.threaded = std.Io.Threaded.init(testing.allocator, .{});
         const io = self.threaded.io();
         self.port = 40121;

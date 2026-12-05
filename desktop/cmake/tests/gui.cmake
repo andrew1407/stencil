@@ -8,18 +8,37 @@ target_include_directories(stencil_gui_objs PUBLIC ${STENCIL_GUI_DIRS})
 target_link_libraries(stencil_gui_objs PUBLIC stencil_core Qt6::Widgets Qt6::Network
   Qt6::Multimedia Qt6::Svg ${STENCIL_SHARE_LIBS})
 
-# One QtTest binary per MainWindow area, read off disk so the list cannot drift; STENCIL_NO_ANIM,
-# because a dialog's grow-from-the-icon flight would resize the window under the test.
+# One QtTest binary per area (the folder under tests/app/, else tests/): each file's ::MainWindowGuiTest, the name src/
+# befriends, is renamed per file to link beside the rest; ctest runs each class alone, without the flights that resize it.
 file(GLOB_RECURSE _mw_gui CONFIGURE_DEPENDS
      ${CMAKE_CURRENT_SOURCE_DIR}/tests/MainWindow.*.gui.cpp)
+set(_mw_areas)
 foreach(_src IN LISTS _mw_gui)
+  file(RELATIVE_PATH _rel ${CMAKE_CURRENT_SOURCE_DIR}/tests ${_src})
+  string(REGEX REPLACE "^app/" "" _rel ${_rel})
+  set(_area app)
+  if(_rel MATCHES "^([^/]+)/")
+    set(_area ${CMAKE_MATCH_1})
+  endif()
   get_filename_component(_name ${_src} NAME)
-  string(REGEX REPLACE "^MainWindow\\.(.+)\\.gui\\.cpp$" "\\1" _area ${_name})
-  string(TOLOWER ${_area} _area_lc)
-  stencil_headless_test(stencil_mainwindow_${_area_lc}_gui
-    SOURCES ${_src}
-    LIBS stencil_gui_objs Qt6::Test
-    ENV STENCIL_NO_ANIM=1)
+  string(REGEX REPLACE "^MainWindow\\.(.+)\\.gui\\.cpp$" "\\1" _x ${_name})
+  string(SUBSTRING ${_x} 0 1 _head)
+  string(SUBSTRING ${_x} 1 -1 _tail)
+  string(TOUPPER ${_head} _head)
+  set(_class ${_head}${_tail}GuiTest)
+  set_source_files_properties(${_src} PROPERTIES COMPILE_DEFINITIONS "MainWindowGuiTest=${_class}")
+  list(APPEND _mw_areas ${_area})
+  list(APPEND _mw_${_area} ${_src})
+  string(TOLOWER ${_x} _x_lc)
+  add_test(NAME stencil_mainwindow_${_area}.${_x_lc}_gui COMMAND stencil_mainwindow_${_area}_gui ${_class})
+  set_tests_properties(stencil_mainwindow_${_area}.${_x_lc}_gui PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;STENCIL_NO_ANIM=1")
+endforeach()
+list(REMOVE_DUPLICATES _mw_areas)
+foreach(_area IN LISTS _mw_areas)
+  add_executable(stencil_mainwindow_${_area}_gui tests/MainWindowSuite.gui.cpp ${_mw_${_area}})
+  target_include_directories(stencil_mainwindow_${_area}_gui PRIVATE ${STENCIL_GUI_DIRS})
+  target_link_libraries(stencil_mainwindow_${_area}_gui PRIVATE stencil_gui_objs Qt6::Test)
 endforeach()
 
 stencil_headless_test(stencil_cropfit_headless
@@ -31,6 +50,16 @@ stencil_headless_test(stencil_cropfit_headless
 stencil_headless_test(stencil_cropdialogfit_headless
   SOURCES tests/dialogs/crop/cropDialogFit.headless.cpp
   LIBS stencil_gui_objs Qt6::Widgets)
+
+# The canvas readout on a second, shorter offscreen screen: it keeps to the screen under the pointer.
+stencil_headless_test(stencil_tooltipscreen_headless
+  SOURCES tests/canvas/tooltip/tooltipScreen.headless.cpp
+  LIBS stencil_gui_objs Qt6::Widgets)
+
+# The provider transport against a local socket: a cut reply is no answer, an oversized one is aborted.
+stencil_headless_test(stencil_qtllmtransport_headless
+  SOURCES tests/llm/client/qtLlmTransport.headless.cpp
+  LIBS stencil_gui_objs Qt6::Network)
 
 # The use-case screenshot capture behind usecases/docs/desktop/img: an opt-in binary ctest never
 # runs, driven by usecases/capture-runner/desktop.mjs.
@@ -194,3 +223,8 @@ stencil_headless_test(stencil_viceink_headless
   SOURCES tests/support/vice/viceInk.headless.cpp
   LIBS stencil_gui_objs Qt6::Widgets
   INCLUDE_TESTS)
+
+# The late system-scheme answer's listeners: run on a notify, dropped with their window.
+stencil_headless_test(stencil_systemscheme_headless
+  SOURCES tests/support/theme/systemScheme.headless.cpp
+  LIBS stencil_gui_objs Qt6::Widgets)

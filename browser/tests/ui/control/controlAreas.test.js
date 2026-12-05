@@ -1,6 +1,7 @@
 // The control areas follow the editor's change feed (ui/control/state.js over core/app/changes.js):
 // a drag, a selection change, an undo or a compare peek repaints only the areas whose inputs it
-// moved, and each narrow flush leaves every control exactly where a full sweep would.
+// moved, and each narrow flush leaves every control exactly where a full sweep would. The open context menu follows
+// through updateButtons instead of polling, and an unchanged tip is not rewritten.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom, createStubElement } from '../../helpers/dom.js';
@@ -17,6 +18,7 @@ const { HistoryStack } = await import('../../../js/core/historyStack.js');
 const { Emitter } = await import('../../../js/core/emitter.js');
 const { CHANGE, changed } = await import('../../../js/core/app/changes.js');
 const { AREAS, updateButtons, onButtonsUpdated, wireControlState } = await import('../../../js/ui/control/state.js');
+const { makeControlApp } = await import('../../helpers/controlStateRig.js');
 const { beginSegmentDrag, dragMove, endSegmentDrag } = await import('../../../js/core/touch/dragGestures.js');
 const { selectLineFromList } = await import('../../../js/core/line/selection.js');
 
@@ -165,4 +167,31 @@ test('the idle card arrives once: its class comes off on the end, one listener f
   arrive();
   assert.ok(wrap.classes.has('idle-arriving'), 'a second removal plays it again');
   assert.equal(wrap.listeners.animationend.length, 1, 'arriving again adds no listener');
+});
+
+test('every sweep notifies the followers, until they unsubscribe', (t) => {
+  const doc = installDom({ autoCreateById: true });
+  t.after(() => doc.restore());
+  let runs = 0;
+  const off = onButtonsUpdated(() => { runs++; });
+  updateButtons(makeControlApp());
+  updateButtons(makeControlApp());
+  assert.equal(runs, 2);
+  off();
+  updateButtons(makeControlApp());
+  assert.equal(runs, 2, 'a closed menu stops following');
+});
+
+test('a recomposed tooltip that did not change is not written back', (t) => {
+  const btn = createStubElement('button');
+  btn.dataset.title = 'Undo';
+  btn.dataset.hkTitle = 'undo';
+  let writes = 0;
+  let tip = '';
+  Object.defineProperty(btn.dataset, 'tip', { get: () => tip, set: (v) => { writes++; tip = v; } });
+  const doc = installDom({ autoCreateById: true, querySelectorAll: () => [btn] });
+  t.after(() => doc.restore());
+  updateButtons(makeControlApp());
+  updateButtons(makeControlApp());
+  assert.equal(writes, 1, 'the second sweep leaves the same tip alone');
 });

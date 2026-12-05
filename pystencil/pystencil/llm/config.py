@@ -20,15 +20,15 @@ MAX_ATTACHMENTS = 3
 # `image` op (the cli console's max_attachments). Past it the oldest upload falls off.
 MAX_UPLOAD_ATTACHMENTS = 8
 
-# §7.
-ACCEPTED_MEDIA_TYPES = ("image/png", "image/jpeg", "image/webp", "image/gif")
-
 # §5, from the build-time copy of providers.json; stencil-server's null default drops out.
 _PROVIDERS_ASSET = json.loads(
   importlib.resources.files("pystencil")
   .joinpath("_data/providers.json")
   .read_text(encoding="utf-8")
 )
+
+# §7: providers.json attachments.mediaTypes, each type once in the asset's order.
+ACCEPTED_MEDIA_TYPES = tuple(dict.fromkeys(_PROVIDERS_ASSET["attachments"]["mediaTypes"].values()))
 PROVIDERS = tuple(_PROVIDERS_ASSET["providers"])
 DEFAULT_BASE_URLS = {
   name: p["defaultBaseUrl"]

@@ -4,7 +4,7 @@
 const std = @import("std");
 const hooks = @import("../../src/console/hooks.zig");
 const logo = @import("../../src/app/logo.zig");
-const line_edit = @import("../../src/line_edit/line_edit.zig");
+const line_edit = @import("../../src/console/line_edit/line_edit.zig");
 const fx = @import("fx_harness.zig");
 const testing = std.testing;
 

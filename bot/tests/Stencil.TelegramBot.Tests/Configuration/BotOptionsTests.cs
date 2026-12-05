@@ -1,3 +1,4 @@
+using Stencil.TelegramBot.Domain.Configuration;
 using Stencil.TelegramBot.Infrastructure.Configuration;
 
 namespace Stencil.TelegramBot.Tests.Configuration;
@@ -19,7 +20,7 @@ public sealed class BotOptionsTests
     {
         BotOptions options = new();
         Assert.Equal(TimeSpan.FromSeconds(30), options.ServerHttpTimeout);
-        Assert.Equal(50L * 1024 * 1024, options.MaxDownloadBytes);
+        Assert.Equal(NetworkCaps.FetchBodyMaxBytes, options.MaxDownloadBytes);
         Assert.Equal(TimeSpan.FromMinutes(60), options.WorkspaceTtl);
     }
 

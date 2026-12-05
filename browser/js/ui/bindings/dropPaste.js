@@ -1,5 +1,6 @@
 import { notify, isTypingTarget, pointInRect } from '../../utils.js';
-import { extractDraggedImageUrls, mediaFilesFromData, fetchFirstDraggedMediaFile } from '../../core/pointer/dragImageUrl.js';
+import { extractDraggedImageUrls, mediaFilesFromData } from '../../core/pointer/dragImageUrl.js';
+import { fetchFirstDraggedMediaFile } from '../../net/mediaFetch.js';
 import { showDropOverlay, hideDropOverlay, setDropKind } from '../canvas/dropOverlay.js';
 import { dropKindOfDrag, dropKindOfFile } from '../../core/pointer/dropKind.js';
 import { loadScriptFile } from '../script/modal.js';

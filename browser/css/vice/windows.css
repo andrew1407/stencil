@@ -13,7 +13,7 @@
     color: var(--vc-ink);
 }
 :root[data-skin="vice"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel)
-:is(label, p, li, td, small, .settings-label, .vs-row, .info-item, .hint, [class*="-hint"], [class*="-note"], [class*="-status"]) {
+:is(label, p, li, td, small, .vs-row, .info-item, .hint, [class*="-hint"], [class*="-note"], [class*="-status"]) {
     text-shadow: var(--vc-drop);
 }
 :root[data-skin="vice"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) :is(label, .settings-label) {
@@ -24,7 +24,7 @@
 /* Every menu, list and pop-up is the map legend's slate panel in a black rim — never the grey card it opens from —
    its rows a pause menu's: heavy pink lower case on a hard drop, the row under the pointer the slanted green bar. */
 :root[data-skin="vice"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu,
-.chat-more-menu, .logo-accent-menu, .hints-popup, .dd-menu, [role="listbox"], [role="menu"]) {
+.chat-more-menu, .logo-accent-menu, .hints-popup, [role="listbox"], [role="menu"]) {
     border: 3px solid var(--vc-black) !important;
     border-radius: 3px;
     background: var(--vc-legend) !important;
@@ -37,7 +37,7 @@
     text-shadow: var(--vc-menu-drop);
 }
 :root[data-skin="vice"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu,
-.chat-more-menu, .logo-accent-menu, .dd-menu, [role="listbox"], [role="menu"]) :is(*, .ic) { color: inherit; }
+.chat-more-menu, .logo-accent-menu, [role="listbox"], [role="menu"]) :is(*, .ic) { color: inherit; }
 :root[data-skin="vice"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover,
 .accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover,
 .chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, [role="option"]:hover,

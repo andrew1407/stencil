@@ -8,7 +8,7 @@
 #include <sstream>
 #include <string>
 
-// @fit's word lists against constants.json PAGE_FIT. Mirrors browser/tests/core/script/scriptFit.test.js.
+// @fit's word lists against constants.json PAGE_FIT. Mirrors browser/tests/core/script/scriptLower.test.js.
 using namespace stencil::core;
 using namespace stencil::core::script;
 

@@ -12,7 +12,7 @@ from itertools import chain
 
 from .._ffi.types import NoneType
 from .._ffi.bindings import _dblp
-from .._ffi.marshal import _buf_view, _bytes_arg, _check_dims, _check_pixels, _encode
+from .._ffi.marshal import _buf_view, _check_dims, _check_pixels, _encode
 from . import bands
 
 Rect = tuple[int, int, int, int]

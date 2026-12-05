@@ -1,5 +1,5 @@
 ---
-description: How a surface's ARCHITECTURE.md, README.md and USECASES.md are written — the seven fixed sections, and what each kind of doc never carries
+description: How a surface's ARCHITECTURE.md, README.md and USECASES.md are written — the eight fixed sections, and what each kind of doc never carries
 paths:
   - "**/ARCHITECTURE.md"
   - "**/README.md"
@@ -32,6 +32,8 @@ uneven, prose where it is one argument:
 | Concurrency | prose + table | the execution model in one paragraph, then one row per thread, task, goroutine, worker or async writer: owner · runs on · shares · guard · on overflow or teardown |
 | Rules | numbered list | the invariants |
 | Tests | prose | what the suite proves, what it stubs, what it pins |
+
+`node tools/repo/docSections.mjs --check` holds the headings to this list, exactly and in order.
 
 A rule a lint enforces as a frozen allowance is written as one ("beyond the frozen allowance
 in `x.test.js`"), never as an absolute. A surface with no concurrency of its own says so in one

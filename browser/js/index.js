@@ -2,6 +2,8 @@ import { mountHTML } from './utils.js';
 import { layout } from './ui/layout.js';
 import { DrawingApp } from './core/drawingApp.js';
 import { viewPorts } from './ui/app/viewPorts.js';
+import { netPorts } from './net/ports.js';
+import { consolePorts } from './ui/app/consolePorts.js';
 import { core } from './core/abi/stencilCore.js';
 import { hotkeys } from './core/settings/hotkeys.js';
 import { registerServiceWorker } from './pwa.js';
@@ -86,7 +88,7 @@ window.onload = async () => {
 
 const boot = () => {
   console.info(`[stencil] core: ${core.ready ? 'WebAssembly (shared C++)' : 'JavaScript fallback'}`);
-  const app = new DrawingApp(viewPorts);   // construct AFTER mount
+  const app = new DrawingApp(viewPorts, netPorts);   // construct AFTER mount
   // Before the components wire: the composers and the toolbar read app.voice as they build.
   installVoiceModes(app);
   enhanceNumericInputs(document);
@@ -101,7 +103,7 @@ const boot = () => {
     e.returnValue = '';   // Chrome/Firefox require a set returnValue to show the prompt
   });
   installUnloadFlush(app);
-  const stencil = createStencil(app);
+  const stencil = createStencil(app, consolePorts);
   Object.defineProperty(window, 'stencil', {
     value: stencil, writable: false, configurable: false, enumerable: true
   });

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import importlib.resources
+import json
 from dataclasses import dataclass, field
 from typing import Union
 
@@ -10,19 +12,20 @@ from ..image import Image
 from ..layout import Layout, Line
 
 
-# History depth cap: the pristine state plus 63 undoable edits. Canon is LIMITS.historyMax
-# in common/config/constants.json; cli/src/console/session/state.zig carries the same.
-_MAX_STATES = 64
-
 # Fallback A4 page (cm) if the core has no named page table — matches pipeline.zig's
 # `core.namedPageSize("A4") orelse core.Page{ .w = 21.0, .h = 29.7 }`.
 _A4_FALLBACK = (21.0, 29.7)
 
-# Image extension → MIME for the `.stencil` data URL (default image/png).
-_EXT_MIME = {
-  "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif",
-  "webp": "image/webp", "bmp": "image/bmp",
-}
+# mediaTypes.json (a build-time copy): `projectImage` names the `.stencil` data URL's media type.
+_MEDIA = json.loads(
+  importlib.resources.files("pystencil").joinpath("_data/mediaTypes.json").read_text(encoding="utf-8"))
+
+
+def _project_mime(ext: str) -> str:
+  """A listed extension's ``mimeOverrides`` entry, else ``image/<ext>``; any other the fallback."""
+  e = ext.lower()
+  if e not in _MEDIA["projectImage"]["extensions"]: return _MEDIA["projectImage"]["fallback"]
+  return _MEDIA["mimeOverrides"].get(e, _MEDIA["image"]["mimePrefix"] + e)
 _BASE64_PREFIX = "base64,"
 
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
-import { scrollbarHit } from '../../../js/utils.js';
+import { scrollbarHit } from '../../../js/ui/control/scrollbarHover.js';
 import { thumbMetrics, SB_MIN_THUMB_PX, wireCanvasScrollbars } from '../../../js/ui/canvas/scrollbars.js';
 import { LAYOUT_CSS } from '../../helpers/css.js';
 import { createStubElement, installDom } from '../../helpers/dom.js';

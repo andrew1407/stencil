@@ -32,7 +32,11 @@ pairs in its fragment. `expect` is `null` when the parts carry nothing of the gr
 fields of the parsed query that differ from the EMPTY query (`picture`, `name`, `layout` null;
 `incognito` false; `script` ''; `theme` null; `settings`, `llm` `{}`; `chat` `{open:false, dock:null}`;
 `connect`, `warnings` `[]`; `project` all null; `fromHash`, `opensSession` false) — a nested object
-is given whole. Walked by `browser/tests/core/launch/queryFixtures.test.js` (the reference,
+is given whole. A `search`, a `hash` or an `expect.script` too long to store literally is the same
+`$repeat` RECIPE, expanded the same way (`prefix + char.repeat(length - prefix.length)`); its
+`char` may be several characters — a percent-encoded or an astral one — so `length - prefix.length`
+counts repetitions, written against `LAUNCH.scriptMaxChars` (200 000 UTF-16 units) by the
+script-cap vectors, an astral character being two units. Walked by `browser/tests/core/launch/query.test.js` (the reference,
 `js/core/launch/query.js`), `cli/tests/params/launch_uri_fixtures_test.zig`,
 `desktop/tests/app/open/launchUriFixtures.headless.cpp` and
 `pystencil/tests/fixtures/test_fixture_launchuri.py`; the vocabulary every parser reads is

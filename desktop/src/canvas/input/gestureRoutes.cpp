@@ -52,6 +52,12 @@ namespace stencil::gui {
   void GestureRoutes::drag(CanvasWidget& c, QMouseEvent* e) {
     const core::Point ip = c.toImageSpace(e->pos().x(), e->pos().y());
     const bool shift = bool(e->modifiers() & Qt::ShiftModifier);
+    // A document replaced under the drag (undo, a load, a peer's lines) leaves nothing to move.
+    const int li = c.gesture.lineIdx;
+    if (li >= static_cast<int>(c.lines.size()) || (li < 0 && !c.gesture.is(Gesture::POINT))) {
+      c.cancelGesture();
+      return;
+    }
     c.gesture.moved = true;
     // Repaint only the lines that move, not the whole zoomed page.
     const QRect before = c.dragRect();
@@ -86,6 +92,7 @@ namespace stencil::gui {
     }
     line.points = g.orig;   // reset, then move only the two endpoints
     for (int pi : {g.ptIdx1, g.ptIdx2}) {
+      if (pi < 0 || pi >= static_cast<int>(line.points.size())) continue;
       line.points[pi].x = g.orig[pi].x + dx;
       line.points[pi].y = g.orig[pi].y + dy;
     }

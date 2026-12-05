@@ -25,7 +25,7 @@ is not a pass.
 
 | # | Surface | Command (from the repo root) | Expected |
 |---|---|---|---|
-| 0 | harness | `node tools/repo/testRun.mjs .claude/hooks/guard.test.mjs .claude/hooks/guard/*.test.mjs .claude/hooks/guard/bash/*.test.mjs tools/*.test.mjs tools/repo/*.test.mjs` | 0 fail — this includes the live doc-path, twin and size-cap checks |
+| 0 | harness | `node tools/repo/testRun.mjs .claude/hooks/guard.test.mjs .claude/hooks/guard/*.test.mjs .claude/hooks/guard/bash/*.test.mjs tools/*.test.mjs tools/repo/*.test.mjs` | 0 fail — this includes the live doc-path, doc-section, twin and size-cap checks |
 | 1 | browser | `cd browser && npm test` | 0 fail |
 | 2 | browser-extension | `cd browser-extension && npm test` | 0 fail |
 | 3 | vscode-extension | `cd vscode-extension && npm test` | 0 fail |
@@ -33,13 +33,15 @@ is not a pass.
 | 5 | cli | `cd cli && zig build test --summary all` | 0 fail |
 | 6 | pystencil | `cd pystencil && python3 -m unittest discover -s tests` | OK |
 | 7 | server | `cd server && go vet ./... && go test -race ./...` | all ok — the race run covers every package's concurrent tests, as CI's does |
-| 8 | bot | `cd bot && BOT_TEST_CLI=$PWD/../cli/zig-out/bin/stencil dotnet test Stencil.TelegramBot.slnx -m:2` | 0 fail |
-| 9 | mcp | `cd mcp && STENCIL_CLI=$PWD/../cli/zig-out/bin/stencil CARGO_BUILD_JOBS=2 cargo test --locked -j 2` | 0 failed, benches ignored |
+| 8 | bot | `cd bot && STENCIL_REQUIRE_LIVE=1 BOT_TEST_CLI=$PWD/../cli/zig-out/bin/stencil dotnet test Stencil.TelegramBot.slnx -m:2 --filter "Category!=Bench"` | 0 fail |
+| 9 | mcp | `cd mcp && STENCIL_REQUIRE_LIVE=1 STENCIL_CLI=$PWD/../cli/zig-out/bin/stencil CARGO_BUILD_JOBS=2 cargo test --locked -j 2` | 0 failed, benches ignored |
 | 10 | desktop | see below | all targets pass |
 
 The collapse check lives in the suites, not in this table: each surface carries a
 **test-count floor** that fails naming both numbers, so a suite that silently stops running
-most of itself goes red on its own. Raise a floor only when its suite has grown well past it.
+most of itself goes red on its own. A JS package may also set `stencil.testFloors` per test
+folder (`{ "tests/net": N }`), so one folder vanishing under the total's headroom fails too.
+Raise a floor only when its suite has grown well past it.
 
 The count floors, the structural lints, the UI pins and the corpus walkers are **inside**
 these suites (`testFloor` / `test_floor` / `TestCountFloor` targets, `layerBoundary`, core's
@@ -54,7 +56,8 @@ the target outside: `CARGO_TARGET_DIR=/tmp/stencil-mcp-target`.
 **Chunks 8 and 9 drive the real CLI.** `zig build test` does not refresh `cli/zig-out/bin/stencil`,
 so run `cd cli && zig build` first. Without `BOT_TEST_CLI` the bot's
 CLI parity cases skip; without `STENCIL_CLI` an out-of-tree `CARGO_TARGET_DIR` hides the CLI from
-mcp, whose `cli/*` cases then print `skipping` — both runs stay green, only narrower.
+mcp, whose `cli/*` cases then print `skipping` — both runs stay green, only narrower, unless
+`STENCIL_REQUIRE_LIVE=1` is set (as CI sets it), which turns either skip into a failure.
 
 **Chunk 3 is also the parser-copy gate.** `vscode-extension/tests/parserParity.test.js` holds
 `src/parser/script/` byte-equal to `browser/js/core/script/` in both directions, so a
@@ -64,11 +67,12 @@ of this matrix.
 
 ## Desktop (chunk 10) — split it
 
-The GUI e2e is no longer one binary: it is one `stencil_mainwindow_<area>_gui` target per
-feature area, built from one `stencil_gui_objs` object library. The area list is the `foreach`
-in `desktop/cmake/tests/gui.cmake` — read it there rather than trusting a copy, since a
-split adds areas. So `-E mainwindow_gui` no longer excludes anything — the pattern must carry
-the area wildcard.
+The GUI e2e is one `stencil_mainwindow_<area>_gui` binary per feature area (the folder under
+`desktop/tests/app/`, else under `desktop/tests/`), each linking `stencil_gui_objs` once and holding
+every `MainWindow.<x>.gui.cpp` there. ctest runs each file's class in its own process, as
+`stencil_mainwindow_<area>.<x>_gui` (`<area binary> <Class>`); the binary run bare runs them all and
+`--suites` lists them. The areas are the `foreach` in `desktop/cmake/tests/gui.cmake` — read them
+there rather than trusting a copy. The pattern must carry the wildcard: `-R 'mainwindow_.*_gui'`.
 
 ```
 cd desktop
@@ -79,12 +83,12 @@ nice -n 10 ctest --test-dir build -j 2 -E 'mainwindow_.*_gui' --output-on-failur
 nice -n 10 ctest --test-dir build -j 2 -R 'mainwindow_.*_gui' --output-on-failure  # the GUI areas
 ```
 
-**Use `-j 2` for ctest.** The GUI e2e is many short binaries, each opening a real MainWindow;
+**Use `-j 2` for ctest.** The GUI e2e is many short processes, each opening a real MainWindow;
 wider runs over-subscribe and throw one spurious GUI failure per run, a different target each
 time, each passing alone.
 
 **Known flake:** a handful of GUI cases flip under CPU load — `chatdock` and `chrome` most
-often. If exactly one GUI case fails, re-run that target alone on a quiet machine before
+often. If exactly one GUI case fails, re-run that test alone (`ctest -R chatdock`) on a quiet machine before
 blaming a change. Two or more failures, or the same case twice, is real.
 
 **`uiPins` run bare fails wholesale** — it needs `QT_QPA_PLATFORM=offscreen` and

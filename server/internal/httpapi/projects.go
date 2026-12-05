@@ -8,7 +8,6 @@ import (
 	"stencil/server/internal/auth"
 	"stencil/server/internal/protocol"
 	"stencil/server/internal/service"
-	"stencil/server/internal/store"
 	"stencil/server/internal/validate"
 )
 
@@ -21,15 +20,15 @@ func (a *API) handleGetProject(rw http.ResponseWriter, req *http.Request) {
 	ctx, cancel := a.opCtx(req)
 	defer cancel()
 	if inm := req.Header.Get("If-None-Match"); inm != "" {
-		meta, err := a.deps.Projects.GetProjectMeta(ctx, req.PathValue("id"))
+		meta, err := a.projects.Meta(ctx, req.PathValue("id"))
 		if err == nil && etagMatches(inm, projectETag(meta.Version)) {
 			rw.Header().Set("ETag", projectETag(meta.Version))
 			rw.WriteHeader(http.StatusNotModified)
 			return
 		}
 	}
-	rec, err := a.deps.Projects.GetProject(ctx, req.PathValue("id"))
-	if errors.Is(err, store.ErrNotFound) {
+	rec, err := a.projects.Get(ctx, req.PathValue("id"))
+	if errors.Is(err, service.ErrNotFound) {
 		writeNotFound(rw, msgProjectNotFound)
 		return
 	}
@@ -94,10 +93,10 @@ func (a *API) handleUpdateProject(rw http.ResponseWriter, req *http.Request) {
 	defer cancel()
 	rec, err := a.projects.Update(ctx, req.PathValue("id"), body)
 	switch {
-	case errors.Is(err, store.ErrNotFound):
+	case errors.Is(err, service.ErrNotFound):
 		writeNotFound(rw, msgProjectNotFound)
 		return
-	case errors.Is(err, store.ErrConflict):
+	case errors.Is(err, service.ErrConflict):
 		writeErr(rw, http.StatusConflict, protocol.CodeConflict, msgStaleVersion)
 		return
 	case err != nil:
@@ -113,7 +112,7 @@ func (a *API) handleDeleteProject(rw http.ResponseWriter, req *http.Request) {
 	ctx, cancel := a.opCtx(req)
 	defer cancel()
 	err := a.projects.Delete(ctx, req.PathValue("id"))
-	if errors.Is(err, store.ErrNotFound) {
+	if errors.Is(err, service.ErrNotFound) {
 		writeNotFound(rw, msgProjectNotFound)
 		return
 	}

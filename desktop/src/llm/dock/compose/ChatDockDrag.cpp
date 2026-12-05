@@ -6,6 +6,7 @@
 #include "iconMotionTypes.hpp"
 #include "chatSheets.hpp"
 #include "../../../support/skinPrefs.hpp"
+#include "../../../support/skin/SkinLookStrategy.hpp"
 
 #include <QApplication>
 #include <QCursor>
@@ -56,7 +57,7 @@ namespace stencil::gui {
     const auto paint = [&](QToolButton* b, const char* glyph, bool active) {
       const QIcon art = themedIcon(glyph, placementInk(active), HEADER_ICON);
       // Aqua's dark face: the graphite art lifted to read (browser css/aqua/windows.css brightness(1.9)).
-      const bool darkAqua = support::isAqua() && support::skinDark();
+      const bool darkAqua = support::skinTraits().hasLiftedDarkGlyphs && support::skinDark();
       b->setIcon(darkAqua ? liftedIcon(art, HEADER_ICON, 1.9) : art);
       b->setStyleSheet(active ? activeQss : QString());
       // Webcore presses the current one in through its sheet (qss/webcore/chat.qss), matched at polish time.

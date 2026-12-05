@@ -155,10 +155,13 @@ classDiagram
 - **A run.** `stencil.runScript` saves the buffer, locates the CLI, and sends
   `stencil --script <file>` to the reused `Stencil` terminal with `cwd` the script's directory,
   so a relative `@source` resolves as on the command line. Every argument goes through
-  `quoteArg` under the reported shell's `ShellRules`. With no CLI, or no file behind the
-  buffer, the command refuses.
+  `quoteArg` under the `ShellRules` of the shell that terminal was opened with. With no CLI, or no
+  file behind the buffer, the command refuses. An emit passes `--no-clobber`, and over an existing
+  file it runs only once the user confirms the overwrite.
 - **The browser.** Two routes. The hand-off builds the `#stencil=` fragment
-  `browser/js/core/launch/deepLink.js` validates and hands it to `env.openExternal`; the script
+  `browser/js/core/launch/deepLink.js` validates and hands it to `env.openExternal` as a string,
+  which the editor opens verbatim (a `Uri` would be decoded and re-encoded, unescaping `#`, `&`
+  and `+`); the script
   rides as a top-level `script` key and opens in the app's Script window, which runs it only on
   Run, and local bytes travel in the fragment, which no server sees.
   The console route opens the browser through VS Code's built-in JavaScript debugger in a
@@ -215,7 +218,7 @@ result is checked against the document `version` it was computed for.
    (then `STENCIL_CLI`, then `PATH`), `stencil.pythonPath` (then `STENCIL_PYTHON`, then `PATH`) and
    `stencil.webUrl`, else the published default, which must be `http(s)` — all machine-scoped
    so a workspace cannot set them. The two paths must be absolute: a relative one would resolve
-   against the open workspace, so it is refused. None is ever read out of the document being edited or anything the script
+   against the open workspace, so it is refused, and the `PATH` walk skips a relative entry. None is ever read out of the document being edited or anything the script
    fetches; `cliLocator.js`, `pythonLocator.js` and `web/target.js` are the one way each is resolved.
    `stencil.webBrowser` is not machine-scoped: it only picks `chrome` or `edge` from the
    `BROWSERS` table in `lib/web/console.js` (js-debug's `chrome` or `msedge` launcher), and any

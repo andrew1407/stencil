@@ -3,12 +3,11 @@
 //! and hand back the project as the server now holds it.
 
 use rmcp::model::CallToolResult;
-use rmcp::ErrorData as McpError;
 use schemars::JsonSchema;
 use serde::Serialize;
 
 use super::projects::{entry, ProjectMeta};
-use super::{err_result, ok_result};
+use super::{ok_result, Refuse, Step};
 use crate::args::{self, ProjectUpdateParams};
 use crate::config::Servers;
 use crate::pipeline;
@@ -23,28 +22,16 @@ pub struct UpdatePayload {
 pub async fn run(
     servers: &Servers,
     params: ProjectUpdateParams,
-) -> Result<CallToolResult, McpError> {
-    let entry = match entry(servers, params.server.as_deref()) {
-        Ok(entry) => entry,
-        Err(message) => return Ok(err_result(message)),
-    };
-    let argv = match args::build_project_update_argv(&entry.origin, &params) {
-        Ok(argv) => argv,
-        Err(error) => return Ok(err_result(error.to_string())),
-    };
+) -> Step<CallToolResult> {
+    let entry = entry(servers, params.server.as_deref()).refuse()?;
+    let argv = args::build_project_update_argv(&entry.origin, &params).refuse()?;
     let tokens = Servers::child_tokens([entry]);
-    let document = match pipeline::run_projects(&argv, tokens.as_deref()).await {
-        Ok(document) => document,
-        Err(message) => return Ok(err_result(message)),
-    };
-    let project: ProjectMeta = match serde_json::from_value(document) {
-        Ok(project) => project,
-        Err(e) => {
-            let origin = &entry.origin;
-            return Ok(err_result(format!("{origin} sent a project this tool cannot read: {e}")));
-        }
-    };
+    let document = pipeline::run_projects(&argv, tokens.as_deref()).await.refuse()?;
+    let origin = &entry.origin;
+    let project: ProjectMeta = serde_json::from_value(document)
+        .map_err(|e| format!("{origin} sent a project this tool cannot read: {e}"))
+        .refuse()?;
     let (line, version) = (project.line(), project.version());
     let summary = format!("updated {line} on {} — now version {version}", entry.origin);
-    ok_result(summary, UpdatePayload { server: entry.origin.clone(), project })
+    Ok(ok_result(summary, UpdatePayload { server: entry.origin.clone(), project })?)
 }

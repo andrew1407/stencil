@@ -111,15 +111,6 @@
     color: var(--input-text);
     font-size: 13px;
 }
-.ctx-sel {
-    flex: 1;
-    padding: 3px 5px;
-    border: 1px solid var(--border-main);
-    border-radius: 4px;
-    background-color: var(--input-bg);   /* not the shorthand — keeps the hover sweep sizing */
-    color: var(--input-text);
-    font-size: 13px;
-}
 .ctx-color {
     width: 34px;
     height: 26px;

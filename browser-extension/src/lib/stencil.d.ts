@@ -41,5 +41,5 @@ export declare const CROP_KEY_PREFIX: string;
 export declare function launchCrop(
   opts: { src: string; source?: string; resource?: string; tabId?: number | null },
 ): Promise<unknown>;
-/** The crop page's hand-off: `?src=`, else the launch's session entry (removed once read); `error` is a failed launch's reason. */
+/** The crop page's hand-off: the launch's session entry (removed once read); `error` is a failed launch's reason. */
 export declare function takeCropHandoff(search: string): Promise<{ src: string; source: string; resource: string; error: string }>;

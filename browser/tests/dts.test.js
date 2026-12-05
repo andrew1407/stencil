@@ -115,7 +115,7 @@ const NO_SHAPE_YET = [
   'ui/motion/surface/surfaces.js', 'ui/motion/surface/themeSwap.js',
   'ui/motion/surface/tiles.js', 'ui/motion/tune.js',
   'utils/appQueries.js', 'utils/color.js', 'utils/dom.js', 'utils/geometry.js', 'utils/keys.js',
-  'utils/math.js', 'utils/nameEditor.js', 'utils/panelResizer.js', 'utils/viewportMetrics.js',
+  'utils/math.js', 'utils/nameEditor.js', 'utils/viewportMetrics.js',
   'utils/zoomOverlay.js',
 ];
 

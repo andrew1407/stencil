@@ -29,7 +29,9 @@ class StencilCore {
   init() {
     if (this.#initPromise) return this.#initPromise;
     this.#initPromise = Promise.all([
-      import(WASM_MODULE_PATH).then(({ default: createStencilCore }) => createStencilCore()),
+      // An abort leaves the module unusable: its ops retire to the JS twins.
+      import(WASM_MODULE_PATH).then(({ default: createStencilCore }) =>
+        createStencilCore({ onAbort: (what) => this.#retire(new Error(`aborted: ${what}`)) })),
       import('../scriptHandles.js'),   // the .stc wrappers, off the boot graph
     ])
       .then(([core, { buildScriptOps }]) => {
@@ -85,10 +87,11 @@ class StencilCore {
     ];
   }
 
-  // The heap could not grow: every later call, here and through op(), takes the JS twin.
+  // The heap could not grow, or the module aborted or trapped: every later call, here and
+  // through op(), takes the JS twin.
   #retire(err) {
     if (!this.#ready) return;
-    console.warn('[stencil] wasm core out of memory — using JS fallback:', err.message);
+    console.warn('[stencil] wasm core failed — using JS fallback:', err.message);
     this.#ops = {};
     this.#ready = false;
   }

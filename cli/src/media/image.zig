@@ -19,6 +19,7 @@ const c = struct {
 };
 const imageAlloc = @import("imageAlloc.zig");
 const decodeGuard = @import("decodeGuard.zig");
+const constants = @import("../json/constants.zig");
 
 /// A decoded image as interleaved RGBA8 (byte order R,G,B,A), owned by `allocator`.
 pub const Rgba8 = struct {
@@ -84,9 +85,9 @@ pub fn formatOfPath(path: []const u8) ?Format {
     return formatFromExt(extOf(path[0..end]) orelse return null);
 }
 
-/// Pixel-area cap for a decoded image: `w*h*4` must fit a c_int (stb's stride/size arguments), which
-/// caps the area at 2^29; 2^28 keeps a buffer under 1 GiB. Matches STBI_MAX_DIMENSIONS 16384.
-pub const max_pixels: usize = 16384 * 16384;
+/// Pixel-area cap for a decoded image (constants.json LIMITS.imageMaxPixels): `w*h*4` must fit a c_int
+/// (stb's stride/size arguments), which caps the area at 2^29; 2^28 keeps a buffer under 1 GiB.
+pub const max_pixels: usize = constants.int("LIMITS", "imageMaxPixels");
 
 /// stb's header read, with a top-down BMP's height as its magnitude: stbi_info reports the
 /// stored negative height, while stb's load reads that sign as the row order and flips it.

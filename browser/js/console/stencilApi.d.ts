@@ -2,6 +2,7 @@
 // facade over the live DrawingApp: every mutation routes through the same core methods
 // the toolbar uses, most calls return the facade (or a Project / Line / Point) to chain.
 import type { DrawingApp } from '../core/drawingApp.js';
+import type { ConsoleUi } from './apiPart.js';
 import type { CodecLine } from '../core/line/linesCodec.js';
 import type { CopyProjectRequest } from '../core/project/copy/options.js';
 import type { LayoutPayload, WireCropRect } from '../core/layout.js';
@@ -226,4 +227,4 @@ export interface Stencil extends StencilSettings, StencilServers {
 }
 
 /** Builds the facade once the DrawingApp exists; index.js installs it as window.stencil. */
-export declare const createStencil: (app: DrawingApp) => Stencil;
+export declare const createStencil: (app: DrawingApp, ui?: Partial<ConsoleUi>) => Stencil;

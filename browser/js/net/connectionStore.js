@@ -1,11 +1,10 @@
-// The connected server set ({url, token}) and the auto-connect / sync toggles in
-// localStorage, guarded so importing this leaf in Node stays inert.
+// The connected server set ({url, token}) and the auto-connect toggle in localStorage, guarded
+// so importing this leaf in Node stays inert; the sync toggle is core/remote/syncPref.js.
 
-import { normalizeUrl } from './urlRules.js';
+import { normalizeUrl } from '../core/connection/urlRules.js';
 
 const SERVERS_KEY = 'drawingApp_servers';
 const AUTOCONNECT_KEY = 'drawingApp_autoConnectServers';
-const SYNC_KEY = 'drawingApp_syncToServer';
 
 const ls = () => (typeof localStorage !== 'undefined' ? localStorage : null);
 
@@ -59,24 +58,6 @@ export const getAutoConnect = () => {
 export const setAutoConnect = (on) => {
   try {
     ls()?.setItem(AUTOCONNECT_KEY, on ? '1' : '0');
-  } catch {
-    /* ignore — preference just won't persist */
-  }
-};
-
-// Defaults ON: edits to a fetched server project push live to peers. '0' makes it
-// edit-in-memory only — never pushed AND never auto-saved locally.
-export const getSyncToServer = () => {
-  try {
-    return ls()?.getItem(SYNC_KEY) !== '0';
-  } catch {
-    return true;
-  }
-};
-
-export const setSyncToServer = (on) => {
-  try {
-    ls()?.setItem(SYNC_KEY, on ? '1' : '0');
   } catch {
     /* ignore — preference just won't persist */
   }

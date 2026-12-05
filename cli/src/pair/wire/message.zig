@@ -5,6 +5,7 @@ const std = @import("std");
 const config = @import("../config.zig");
 const frame = @import("frame.zig");
 const depth = @import("depth.zig");
+const json = @import("../../json/value.zig");
 
 const Value = std.json.Value;
 
@@ -44,8 +45,7 @@ pub const Message = struct {
 
     /// A string member of the JSON object or head, else null.
     pub fn str(self: *const Message, key: []const u8) ?[]const u8 {
-        const v = self.object().get(key) orelse return null;
-        return if (v == .string) v.string else null;
+        return json.str(self.object(), key);
     }
 
     /// A head's `headers[name]` (names are lower-case on the wire).
@@ -61,13 +61,7 @@ pub const Message = struct {
 };
 
 /// A JSON number that is a whole number, as JS `Number.isInteger` reads it.
-pub fn intOf(v: Value) ?i64 {
-    return switch (v) {
-        .integer => |i| i,
-        .float => |f| if (@floor(f) == f and @abs(f) < 9e15) @as(i64, @intFromFloat(f)) else null,
-        else => null,
-    };
-}
+pub const intOf = json.whole;
 
 /// Strings are copied out of `text`, so a message whose body is taken keeps its head intact.
 fn parseObject(gpa: std.mem.Allocator, text: []const u8, max_depth: usize, comptime code: frame.Violation) !std.json.Parsed(Value) {

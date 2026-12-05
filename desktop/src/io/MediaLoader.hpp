@@ -12,6 +12,7 @@ class QAudioOutput;
 class QVideoSink;
 class QVideoFrame;
 class QTimer;
+class QBuffer;
 
 // Resolves a launch --src (local image, remote URL via fetchGuard, inline data: bytes, or a
 // video frame) into one QImage.
@@ -99,11 +100,10 @@ namespace stencil::gui {
     void beginLoad(const QString& src, int frame);
     bool hasMoreCandidates() const { return candidateIndex + 1 < candidates.size(); }
     void resolve();
-    void startVideo(const QUrl& url);
-    // A remote stream only once the guard, DNS included, has passed its host: Qt's FFmpeg backend
-    // resolves and connects on its own, past any check the image fetch makes.
-    void startRemoteVideo(const QUrl& url, const QString& fetchError);
-    void fetchRemoteImage(const QUrl& url);
+    // `bytes` non-empty: a downloaded clip, played from memory with `url` as its name, so the media
+    // backend never resolves or dials anything itself.
+    void startVideo(const QUrl& url, const QByteArray& bytes = {});
+    void fetchRemote(const QUrl& url, bool video);
     void tryStartVideoSeek();
     void captureThumbnail();  // read embedded preview/cover art from the player's metadata
     void fail(const QString& message);
@@ -130,6 +130,7 @@ namespace stencil::gui {
     QAudioOutput* audio = nullptr;
     QVideoSink* sink = nullptr;
     QTimer* timeout = nullptr;
+    QBuffer* clipBytes = nullptr;   // a downloaded clip's bytes, released with the player
     bool seekIssued = false;
     qint64 targetMs = 0;
   };

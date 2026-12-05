@@ -1,4 +1,4 @@
-import type { ApiPart } from '../apiPart.js';
+import type { ApiPart, ConsoleUi } from '../apiPart.js';
 export interface WindowSpec {
   key: string;
   title: string;
@@ -8,4 +8,4 @@ export interface WindowSpec {
   aliases?: string[];
 }
 export declare const WINDOWS: readonly WindowSpec[];
-export declare const createWindowsApi: () => ApiPart;
+export declare const createWindowsApi: (deps?: { ui?: Partial<ConsoleUi> }) => ApiPart;

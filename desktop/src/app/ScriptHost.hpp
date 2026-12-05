@@ -5,9 +5,21 @@
 #include <memory>
 #include <optional>
 
+class QAction;
+class QDialog;
+class QWidget;
+
+namespace stencil::llm {
+  class PlanTarget;
+}
+
 namespace stencil::gui {
 
-  class MainWindow;
+  class CanvasWidget;
+  class Notifications;
+  struct ContextMenuParts;
+  struct Settings;
+  struct WindowActions;
   struct ScriptRunResult;
   struct ScriptRunRules;
 
@@ -15,7 +27,20 @@ namespace stencil::gui {
   // and a script file run from a drop or the OS: both run through the SAME PlanTarget.
   class ScriptHost {
    public:
-    explicit ScriptHost(MainWindow& w) : w(w) {}
+    struct Hooks {
+      QWidget* window = nullptr;   // the dialogs' and the flyout panel's parent
+      WindowActions* acts = nullptr;
+      ContextMenuParts* ctxMenu = nullptr;
+      const Settings* settings = nullptr;
+      std::function<CanvasWidget*()> canvas;
+      std::function<Notifications*()> notify;
+      std::function<bool*()> planRunning;   // the plan gate's flag; null once the window tears down
+      std::function<std::shared_ptr<llm::PlanTarget>()> planTarget;
+      std::function<int(QDialog&, QAction* opener)> execPopover;
+      std::function<void()> reopenScriptFlyout;
+      std::function<void()> refreshAfterEdit;   // the actions, the selection, the image size and the autosave
+    };
+    explicit ScriptHost(Hooks hooks) : hooks(std::move(hooks)) {}
 
     void openScript();
     // The QWidgetAction owns the panel, so the typed script survives the menu closing.
@@ -35,7 +60,7 @@ namespace stencil::gui {
     // while a plan or another script holds the canvas.
     std::shared_ptr<void> holdPlanGate();
 
-    MainWindow& w;
+    Hooks hooks;
   };
 
 }  // namespace stencil::gui

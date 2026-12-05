@@ -1,6 +1,6 @@
 #pragma once
 // The two HTTP outcomes every desktop caller triages on, named once so the REST client and
-// the LLM client agree. Port of the browser's `resp.ok` and net/urlRules.js isAuthStatus.
+// the LLM client agree. Port of the browser's `resp.ok` and core/connection/urlRules.js isAuthStatus.
 namespace stencil::net {
 
   inline constexpr bool isOkStatus(int status) { return status >= 200 && status < 300; }

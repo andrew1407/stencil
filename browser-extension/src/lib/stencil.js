@@ -1,5 +1,6 @@
 // Shared extension helpers; service-worker-safe (no FileReader / DOM).
-import { mountStencilModal } from './drop/overlay.js';
+import { mountStencilModal, MODAL_FILES } from './drop/overlay.js';
+import { executeWithKit } from './pageKit/inject.js';
 import { loadShellTheme } from './prefs/shellTheme.js';
 import { MSG } from './messages.js';
 import { editorOriginPattern } from './prefs/settings.js';
@@ -73,15 +74,15 @@ export const launchCrop = async ({ src, source, resource, tabId }) => {
   try {
     // The 8000 ms watchdog only catches a CSP-blocked frame; a short one would close a
     // working modal mid-load and re-open the crop page in a tab.
-    await chrome.scripting.executeScript({
-      target: { tabId }, world: 'ISOLATED', func: mountStencilModal, args: [url, 'Quick crop', 8000, await loadShellTheme()]
+    await executeWithKit({
+      files: MODAL_FILES, target: { tabId }, world: 'ISOLATED', func: mountStencilModal, args: [url, 'Quick crop', 8000, await loadShellTheme()]
     });
   } catch {
     return chrome.tabs.create({ url });
   }
 };
 
-// The crop page's side: `?src=` wins, else the launch's entry, read once and removed.
+// The crop page's side: the launch's entry, read once and removed.
 export const takeCropHandoff = async (search) => {
   const params = new URLSearchParams(search);
   const key = params.get('k') ? CROP_KEY_PREFIX + params.get('k') : '';
@@ -93,7 +94,7 @@ export const takeCropHandoff = async (search) => {
     } catch { /* no entry → the page says there is no image */ }
   }
   return {
-    src: params.get('src') || entry.src || '',
+    src: entry.src || '',
     source: entry.source || '',
     resource: entry.resource || '',
     error: params.get('error') || '',

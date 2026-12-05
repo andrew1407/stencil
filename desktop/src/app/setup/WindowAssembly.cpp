@@ -70,8 +70,8 @@ namespace stencil::gui {
   // by their reveal state, not isVisible(): the rows' room opens before they show, and stays while they fold.
   void WindowAssembly::holdPictureUnderReveals() {
     static_cast<OverlayScrollArea*>(w.scroll)->setHeldUnder([this] {
-      return w.fs.active && (w.fs.barsShown || w.parts.view.barsAnim || w.fs.panelShown || (w.selPanel && w.selPanel->isVisible())
-                             || (w.fs.chat && w.fs.chat->overCanvas()));
+      return w.parts.fullscreen.state.active && (w.parts.fullscreen.state.barsShown || w.parts.view.barsAnim || w.parts.fullscreen.state.panelShown || (w.selPanel && w.selPanel->isVisible())
+                             || (w.parts.fullscreen.state.chat && w.parts.fullscreen.state.chat->overCanvas()));
     });
   }
 
@@ -165,21 +165,7 @@ namespace stencil::gui {
     support::installComboAltPeek();
     // A selector's peek opening closes the popover or compact chat it does not sit inside; a
     // glide from a selector's list onto an icon (the list's grab kept its Enter away) opens it.
-    support::addGlideHandle(&w, [this](QWidget* opener) {
-      QPointer<QToolButton> btn = qobject_cast<QToolButton*>(opener);
-      QPointer<QAction> next = w.pop.buttons.value(opener, nullptr);
-      if (w.pop.active) {
-        if (opener && w.pop.overlay && w.pop.overlay->isAncestorOf(opener)) return;
-        w.pop.peekNextButton = btn;   // execMaybePopover opens it once this one is down
-        w.pop.peekNextAction = next;
-        w.pop.peekAction.clear();
-        w.dismissPopover();
-        return;
-      }
-      w.parts.popoverGestures.closeCompactChatFor(opener);
-      if (btn && next)
-        QTimer::singleShot(0, &w, [this, btn, next] { if (btn && next) w.parts.popoverGestures.altPeekOpen(btn, next); });
-    });
+    support::addGlideHandle(&w, [this](QWidget* opener) { w.parts.popover.glideFrom(opener); });
   }
 
   void WindowAssembly::setupDocks() {

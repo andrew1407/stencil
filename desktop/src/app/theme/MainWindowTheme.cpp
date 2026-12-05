@@ -1,7 +1,9 @@
 // MainWindow's theming: applyTheme() and the restyling passes that follow a theme, accent or skin change, each
 // tint read off one palette built for the pass; the skin's answers come through the installed look strategy.
-// Browser twin: ui/bindings/theme.js and the sessions under ui/skin/.
+// Browser twin: ui/bindings/theme.js and the sessions under ui/skin/. ThemePainter reaches the window through
+// themeSeam() below.
 #include "MainWindow.hpp"
+#include "SiblingWindows.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include "../../support/skin/skinMetrics.hpp"
 #include "../../support/retrowave/tokens.hpp"
@@ -63,11 +65,20 @@ namespace stencil::gui {
     }
   }  // namespace
 
-  void MainWindow::applyTheme() {
+  void MainWindow::applyTheme(bool keyed) {
     const bool dark = parts.theme.paintingDark();
     const QString accent = settings.accentColor;
     support::setSkinDark(dark);   // before any icon is asked for: the skin's art has two faces
     support::applySkinMetrics(editor);
+    // What the palette pass paints from; the macOS menu retint also reads the menu bar and theme mode.
+    const QString passKey = QStringLiteral("%1|%2|%3|%4|%5").arg(int(dark)).arg(accent).arg(int(support::skin()))
+                                .arg(int(settings.nativeMenuBar)).arg(settings.themeMode);
+    if (keyed && painted.done && passKey == painted.passKey && !painted.swapping()) {
+      const Palette pal = themePalette(dark, accent);
+      parts.theme.restyleSettingsLook(pal, support::skinLook().iconInk(pal, dark));
+      return;
+    }
+    painted.passKey = passKey;
     // A real palette change gets the browser's flood-from-the-centre wipe. Never under reduced
     // motion, and never while one is in flight - stacking snapshots tore the window.
     const bool paletteMoved = dark != painted.dark || accent != painted.accent;
@@ -116,13 +127,10 @@ namespace stencil::gui {
     // Scrollbar thumbs are painted pills (support/control/PillScrollBars.hpp); a stylesheet cannot round
     // or accent them.
     // Retrowave's are tubes: the edge colour ringed in the neon, all neon under the pointer, over the deep track.
-    const bool rw = support::isRetrowave();
-    const support::RetrowaveTokens& rt = support::retrowaveTokensNow();
-    ScrollBarPill::setTube(rw ? rt.deep : QColor(), rw ? rt.a : QColor());
-    if (support::isVice())   // ground.css: the pink thumb, ink under the pointer
-      ScrollBarPill::setColors(support::viceTokensNow().pink, support::viceTokensNow().ink);
-    else
-      ScrollBarPill::setColors(rw ? rt.edge : canvasScrollThumb(dark), rw ? rt.a : canvasScrollThumbHover(dark, accent));
+    const support::SkinLookStrategy::ThumbInk thumb = support::skinLook().thumbInk();
+    ScrollBarPill::setTube(thumb.tubeGround, thumb.tubeRing);
+    ScrollBarPill::setColors(thumb.rest.isValid() ? thumb.rest : canvasScrollThumb(dark),
+                             thumb.hot.isValid() ? thumb.hot : canvasScrollThumbHover(dark, accent));
     canvas->setDark(dark);
     canvas->setAccent(accent);
     overlays.incognito->setTheme(dark, accent);
@@ -143,43 +151,19 @@ namespace stencil::gui {
     // A row's ✕ is red, or under a neon skin lit like every glyph (browser tiles.css: the coord table's buttons in --rw-c).
     if (selPanel) selPanel->restyleIcons(iconCol, support::skinTraits().hasNeonGlyphs ? iconCol : pal.danger);
     if (selectedLineBar) selectedLineBar->restyleIcons(iconCol);
-    // The fit pair's glyphs are inked from the palette's Text (motionIcons.cpp reink); a neon skin lights them as its icons.
-    for (QComboBox* c : {tools.pageFit, tools.pageAnchor})
-      if (c) { QPalette cp = c->palette(); cp.setColor(QPalette::Text, support::skinTraits().hasNeonGlyphs ? iconCol : pal.inputText); c->setPalette(cp); }
-    // The colour chips' palette frame (updateColorSwatch) is re-issued after the snapshot like
-    // every other themed control.
-    if (tools.lineColorBtn) updateColorSwatch(tools.lineColorBtn, tools.lineColorValue);
-    if (tools.pointColorBtn) updateColorSwatch(tools.pointColorBtn, parts.styleControls.effectiveDefaultPointColor());
-    if (tools.filterColorBtn) updateColorSwatch(tools.filterColorBtn, tools.filterColorValue);
-    if (nameBar.blankColorBtn && nameBar.blankColorBtn->isVisible()) {
-      const QColor blank(projectHost.docSource.blankColor);
-      updateColorSwatch(nameBar.blankColorBtn, blank.isValid() ? blank : QColor(Qt::white));
-    }
+    parts.theme.restyleSettingsLook(pal, iconCol);
     const QColor menuInk = support::skinTraits().hasNeonGlyphs ? iconCol : QColor();   // tiles.css: menu glyphs lit too
-    if (tools.statusHint) tools.statusHint->setStyleSheet(support::statusHintSheet());   // a skin lights it its own way
     if (chatDock) chatDock->restyleIcons(pal, menuInk);
-    if (fs.chat) fs.chat->restyle(pal);
+    if (parts.fullscreen.state.chat) parts.fullscreen.state.chat->restyle(pal);
     if (chatSession->chatMenuPanel)
       asChatMenu(chatSession->chatMenuPanel)->restyle(pal, menuInk);
     if (ctxMenu.scriptPanel)
       asScriptMenu(ctxMenu.scriptPanel)->restyle(pal);
     if (tools.logoBtn) tools.logoBtn->setIcon(QIcon(parts.theme.makeLogoPixmap(HEADER_LOGO)));   // frame tracks the accent colour
     if (tools.logoFx) asLogoFx(tools.logoFx)->themeChanged();   // mid-hover accent cycle: fx keeps the pixels
-    positionOverlayArrows();   // re-tint the Controls-pill chevron + the panel re-open tab
-    parts.theme.sizeViewToggles();
     if (notify)
       notify->toasts()->setColors(pal.accent, pal.danger);
 
-    QPalette vp;
-    vp.setColor(QPalette::Window, pal.bgCanvas);
-    scroll->viewport()->setAutoFillBackground(!support::skinTraits().isGroundSeeThrough);
-    if (canvas) canvas->setAutoFillBackground(!support::skinTraits().isGroundSeeThrough);   // QScrollArea::setWidget filled it
-    scroll->viewport()->setPalette(vp);
-
-    // The drop hint's bulb and keycaps are pictures holding literal colours, so the whole line is rebuilt.
-    parts.theme.refreshDropHint();
-    parts.theme.restyleImageSizeInfo();
-    projectTitle->applyProjectNameStyle(false);
     // Settings' live accent/theme rows restyle a window its modal backdrop froze on open; with
     // nothing moved, re-photographing it only made the blurred backdrop blink.
     if (restyleApp)
@@ -189,20 +173,56 @@ namespace stencil::gui {
   }
 
   // A toolbar glyph takes its ground's on-colour (theme.hpp onAccentInk, or white on danger red).
-  QColor MainWindow::toolButtonIconColor(QAction* act, const QColor& normal) const {
+  QColor MainWindow::toolButtonIconColor(QAction* act, const QColor& normal, const QToolButton* b) const {
     if (support::skinTraits().hasGlassToggles)   // glass carries the ink, a lit toggle's gel its own (qss/aqua/chrome.qss)
       return act && act->isChecked() && act->isEnabled() ? support::skinGlass().onGel : normal;
     if (support::skinTraits().hasNeonGlyphs)
       return tools.dangerIcons.contains(act) ? themePalette(resolveDark(settings.themeMode), settings.accentColor).danger : normal;
-    for (QToolButton* b : findChildren<QToolButton*>()) {
-      if (b->defaultAction() != act) continue;
+    if (!b)
+      for (const QToolButton* each : findChildren<QToolButton*>())
+        if (each->defaultAction() == act) { b = each; break; }
+    if (b && b->defaultAction() == act) {
       const QString fill = b->property("toolFill").toString();
       // A ghost toggle takes the accent's ink only while it is ON (qss/app/toolButtons.qss toolGhostBox:checked).
       const bool litGhost = b->property("toolGhostBox").toBool() && act->isChecked() && act->isEnabled();
-      if (fill.isEmpty() && !litGhost) break;
       if (fill == QLatin1String("danger")) return QColor(Qt::white);
-      return themePalette(resolveDark(settings.themeMode), settings.accentColor).onAccent;
+      if (!fill.isEmpty() || litGhost) return themePalette(resolveDark(settings.themeMode), settings.accentColor).onAccent;
     }
     return tools.dangerIcons.contains(act) ? QColor(Qt::white) : normal;
+  }
+
+  ThemePainter::Hooks MainWindow::themeSeam() {
+    ThemePainter::Hooks h;
+    h.acts = &acts;
+    h.ctxMenu = &ctxMenu;
+    h.keys = &keys;
+    h.nameBar = &nameBar;
+    h.painted = &painted;
+    h.projectHost = &projectHost;
+    h.settings = &settings;
+    h.tools = &tools;
+    h.units = &units;
+    h.chatDockHost = &parts.chatDockHost;
+    h.fullscreen = &parts.fullscreen;
+    h.popover = &parts.popover;
+    h.sourceOpener = &parts.sourceOpener;
+    h.styleControls = &parts.styleControls;
+    h.tearingDown = [this] { return tearingDown; };
+    h.canvas = [this] { return canvas; };
+    h.scroll = [this] { return scroll; };
+    h.projectTitle = [this] { return projectTitle.get(); };
+    h.applyImageFilter = [this](const QString& mode, bool asUndoStep) { applyImageFilter(mode, asUndoStep); };
+    h.applySettings = [this](const Settings& s, bool persist) { applySettings(s, persist); };
+    h.applyTheme = [this](bool keyed) { applyTheme(keyed); };
+    h.execMaybePopover = [this](QDialog& dlg, QAction* opener) { return execMaybePopover(dlg, opener); };
+    h.fitToWindow = [this] { fitToWindow(); };
+    h.positionOverlayArrows = [this] { positionOverlayArrows(); };
+    h.refreshActions = [this] { refreshActions(); };
+    h.toolButtonIconColor = [this](QAction* a, const QColor& n, const QToolButton* b) { return toolButtonIconColor(a, n, b); };
+    h.dressSiblings = [this](bool isOn) {
+      for (MainWindow* other : SiblingWindows::windows()) if (other != this) other->parts.theme.dressWindow(isOn);
+    };
+    h.updateColorSwatch = [this](QToolButton* btn, const QColor& color) { updateColorSwatch(btn, color); };
+    return h;
   }
 }  // namespace stencil::gui

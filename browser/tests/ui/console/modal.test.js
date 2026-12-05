@@ -1,6 +1,6 @@
 // The console window (js/ui/console/modal.js): composed once with its ids, the console icon ahead
 // of the script one, and a stylesheet that never dims the page. The aside shell it rides is
-// tests/ui/modal/asideShell.test.js.
+// tests/ui/modal/multiWindow.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

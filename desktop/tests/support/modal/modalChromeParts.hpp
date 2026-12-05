@@ -23,12 +23,8 @@
 using namespace stencil::gui;
 
 #include "../../support/check.hpp"
-
-inline void pumpFor(int ms) {
-  QElapsedTimer t;
-  t.start();
-  while (t.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-}
+#include "../pump.hpp"
+#include "../findButton.hpp"
 
 // Wait for the named modal to come up, then hand it to `act` (which must close it).
 inline void whenModal(const char* name, std::function<void(QDialog*)> act) {
@@ -41,12 +37,6 @@ inline void whenModal(const char* name, std::function<void(QDialog*)> act) {
     std::printf("  [FAIL] modal %s never appeared\n", name);
     ++failures;
   });
-}
-
-inline QPushButton* btnByText(QWidget* root, const QString& text) {
-  for (QPushButton* b : root->findChildren<QPushButton*>())
-    if (b->text() == text) return b;
-  return nullptr;
 }
 
 inline void pressEnter(QWidget* w) {

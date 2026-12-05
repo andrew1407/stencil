@@ -32,7 +32,7 @@ class MainWindowGuiTest : public QObject {
     // The float's exit is a cloud of its own pixels flown inside the main window, every
     // mote pouring back into the icon.
     const auto flight = [&win] { return surfaceFlight(&win); };
-    const auto settle = [&win] { awaitAnim(win.parts.dockChrome.chatAnim); awaitFlights(&win); };
+    const auto settle = [&win] { awaitAnim(win.parts.chatDockHost.chatAnim); awaitFlights(&win); };
 
     struct Area { Qt::DockWidgetArea area; const char* name; };
     const QVector<Area> areas{{Qt::LeftDockWidgetArea, "left"},
@@ -43,14 +43,14 @@ class MainWindowGuiTest : public QObject {
       win.addDockWidget(a.area, dock);
       dock->setFloating(false);
       win.acts.chat->setChecked(true);
-      win.parts.dockChrome.setChatShown(true, false);
+      win.parts.chatDockHost.setChatShown(true, false);
       QTRY_VERIFY(dock->isVisible());
       settle();
       QCOMPARE(win.dockWidgetArea(dock), a.area);
 
       closeBtn->click();
       // Mid-slide: the extent animation is running and it has NOT blinked out.
-      QVERIFY2(win.parts.dockChrome.chatAnim != nullptr,
+      QVERIFY2(win.parts.chatDockHost.chatAnim != nullptr,
                qPrintable(QString("%1: the X closed with no animation").arg(a.name)));
       QVERIFY2(dock->isVisible(),
                qPrintable(QString("%1: the dock vanished before the slide").arg(a.name)));
@@ -175,5 +175,5 @@ class MainWindowGuiTest : public QObject {
 
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.chatDockClose.gui.moc"

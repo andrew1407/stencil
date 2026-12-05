@@ -180,10 +180,11 @@ namespace stencil::gui {
     if (!nameBar.field) return;
     const QString color = incognito ? QString() : h.projectColor();
     const QColor c(color);
+    const QColor skinInk = support::skinLook().ink(support::SkinLookStrategy::Ink::PROJECT_NAME, h.dark());
     // Bold + a lighter grey than the browser's #80868f: Qt can't give a QLineEdit the legibility text-shadow.
     const QString fg = (!color.isEmpty() && c.isValid()) ? c.name()
                        : support::skinTraits().isInfoInkMuted ? QStringLiteral("#9aa0a8")
-                       : support::isVice() ? support::viceTokensNow().pink.name()
+                       : skinInk.isValid() ? skinInk.name()
                        : themePalette(h.dark(), settings.accentColor).textMain.name();
     if (editing) {
       const QColor accent = accentPrimary(settings.accentColor);

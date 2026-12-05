@@ -23,7 +23,7 @@ const sameSecret = (a, b) => {
 const FAILED = () => ({ status: 500, headers: { 'content-type': 'application/json' }, body: new TextEncoder().encode('{"code":"internal","message":"the host failed"}') });
 
 export class PairHost {
-  #store; #unsubStore; #onChange; #chat;
+  #store; #unsubStore; #onChange; #chat; #chatHandle = null;
   #guests = new Set();
   #focus = null;   // what guests follow (§6a): { projectId, name }, or null while the host leads none
   #pool = 0;       // bytes every guest's unfinished requests hold together (§4)
@@ -152,12 +152,11 @@ export class PairHost {
   }
 
   // §6c, kept by SharedChat: the transcript, its pictures, its status and the guests' waiting messages.
-  shareChat(entries) { this.#chat.share(entries); }
-  chatEntry(e) { this.#chat.entry(e); }
-  get chatShared() { return this.#chat.shared; }
-  chatImage(type, bytes) { return this.#chat.image(type, bytes); }
-  chatPicture(id) { return this.#chat.picture(id); }
-  chatStatus(ready) { this.#chat.status(ready); }
+  get chat() {
+    const c = this.#chat;
+    return (this.#chatHandle ??= Object.freeze({ share: (e) => c.share(e), entry: (e) => c.entry(e), status: (r) => c.status(r),
+      image: (type, bytes) => c.image(type, bytes), picture: (id) => c.picture(id), get shared() { return c.shared; } }));
+  }
 
   // The host's user sets what one guest may do (§6b): that guest alone is told. False for the host's own or an unknown word.
   setAccess(id, access) {

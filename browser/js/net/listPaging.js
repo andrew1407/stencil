@@ -1,8 +1,9 @@
 // A project listing's cursor walk: each page's `nextCursor` names the next, and a server that
 // repeats one or keeps paging is cut off rather than followed forever.
+import constants from '../../../common/config/constants.json' with { type: 'json' };
 
-// A server that keeps handing out cursors is cut off here (the cli's max_pages), never followed forever.
-export const MAX_LIST_PAGES = 1000;
+// A server that keeps handing out cursors is cut off here, never followed forever.
+export const MAX_LIST_PAGES = constants.NETWORK.listPagesMax;
 
 // The cursor a page names for the next one, '' on the last; a repeat, or one past MAX_LIST_PAGES, throws.
 export const nextPageCursor = (body, seen) => {

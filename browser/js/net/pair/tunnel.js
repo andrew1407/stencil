@@ -8,7 +8,7 @@ import { PairEndpoint, TIMING } from './endpoint.js';
 import { PairError, jsonTooDeep } from './frames.js';
 import { cleanName } from './deviceName.js';
 import { focusOf } from './follow.js';
-import { pairAddress } from '../urlRules.js';
+import { pairAddress } from '../../core/connection/urlRules.js';
 import { isAccess } from '../../core/settings/pairAccess.js';
 
 const bodyBytes = async (body) => {
@@ -22,11 +22,8 @@ const bodyBytes = async (body) => {
 };
 
 const lowerHeaders = (h) => {
-  const out = {};
-  if (!h) return out;
-  const entries = typeof h.entries === 'function' && !Array.isArray(h) ? h.entries() : Object.entries(h);
-  for (const [k, v] of entries) out[String(k).toLowerCase()] = String(v);
-  return out;
+  const entries = !h ? [] : typeof h.entries === 'function' && !Array.isArray(h) ? h.entries() : Object.entries(h);
+  return Object.fromEntries([...entries].map(([k, v]) => [String(k).toLowerCase(), String(v)]));
 };
 
 const NULL_BODY = new Set([101, 103, 204, 205, 304]);
@@ -124,8 +121,9 @@ export class PairGuest {
     if (e.type === 'focus') return this.#emitValid('focus', focusOf(e));
     if (CHAT_EVENTS.includes(e.type)) return this.#emitValid('chat', chatEventOf(e));
     if (e.type === 'access') return this.#emitValid('access', isAccess(e.access) ? e.access : null);
-    const data = JSON.stringify(e);
-    for (const ws of this.#sockets) ws.dispatchEvent(Object.assign(new Event('message'), { data }));
+    // `json` spares the feed a parse; `data`, a WebSocket's, is built on demand.
+    const fields = { json: { value: e }, data: { get: () => JSON.stringify(e) } };
+    for (const ws of this.#sockets) ws.dispatchEvent(Object.defineProperties(new Event('message'), fields));
   }
 
   #emitValid(name, value) {

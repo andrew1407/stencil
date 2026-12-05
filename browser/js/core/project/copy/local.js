@@ -1,7 +1,6 @@
 // A copy saved as a new LOCAL project: one upsert of the scoped row + payload, the source's
 // thumbnail when the copy shows what it shows, and its chat for a whole-project copy.
 import { PROJECT_ACTION } from '../../../worker/messages.js';
-import { guardedFetch } from '../../../net/fetchGuard.js';
 import { dataUrlOfBlob } from '../store/imageBlobs.js';
 import { copyPayload, copyScopes } from './scope.js';
 
@@ -9,7 +8,7 @@ import { copyPayload, copyScopes } from './scope.js';
 const thumbDataUrl = async (c, thumb) => {
   if (typeof thumb !== 'string' || !thumb) return null;
   if (/^data:/i.test(thumb)) return thumb;
-  try { return await dataUrlOfBlob(await (await guardedFetch(thumb)).blob()); } catch { return null; }
+  try { return await dataUrlOfBlob(await c.host.net.fetchBlob(thumb)); } catch { return null; }
 };
 
 export const createLocalCopy = async (c, src, what, name) => {

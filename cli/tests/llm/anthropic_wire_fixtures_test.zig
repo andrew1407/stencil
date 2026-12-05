@@ -6,7 +6,7 @@
 const std = @import("std");
 const llm = @import("../../src/llm.zig");
 const net = @import("../../src/net.zig");
-const report = @import("../../src/app/report.zig");
+const report = @import("../../src/report/report.zig");
 const fx = @import("../fixture_corpus.zig");
 const testing = std.testing;
 

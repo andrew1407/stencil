@@ -218,3 +218,11 @@ test('a control folded away with the rows gives no close target', () => {
   assert.ok(folded);
   assert.equal(emptiedControlRect('clear-storage-folded'), null);
 });
+
+// Over Projects the question names no anchor: it grows out of the press that raised it, not a buried canvas (user report).
+test('over another window the question names no anchor; on the editor it keeps the canvas and the Open control', async () => {
+  const { openImageConfirmAnchorsOver } = await import('../../../js/ui/modal/imageAnchor.js');
+  assert.deepEqual(openImageConfirmAnchorsOver(true), {});
+  const own = openImageConfirmAnchorsOver(false);
+  assert.ok('openAnchor' in own && typeof own.closeAnchor === 'function', 'the canvas in, the Open control or the canvas out');
+});

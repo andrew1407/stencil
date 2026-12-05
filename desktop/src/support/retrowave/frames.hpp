@@ -22,9 +22,9 @@ namespace stencil::support {
     explicit RetrowaveFrames(QObject* parent);
     ~RetrowaveFrames() override;
 
-    static RwKind kindOf(const QWidget* w);
+    static WidgetKind kindOf(const QWidget* w);
     // `w`'s state now: the pointer, the press, the focus, its role and how lit the lamps have it.
-    RwState stateOf(const QWidget* w, RwKind kind) const;
+    RwState stateOf(const QWidget* w, WidgetKind kind) const;
     // `w` and the light round it redrawn: its own rect and its parent's ring.
     void repaintTube(QWidget* w) const;
     RetrowaveLamps& lampsRef() { return *lamps; }
@@ -34,9 +34,9 @@ namespace stencil::support {
 
    private:
     void paintTile(QWidget* w);
-    bool paintOver(QWidget* w, QPaintEvent* e, RwKind kind);
+    bool paintOver(QWidget* w, QPaintEvent* e, WidgetKind kind);
     void paintRings(QPainter& p, QWidget* w, const QRect& dirty) const;
-    bool wantsOver(QWidget* w, RwKind kind) const;
+    bool wantsOver(QWidget* w, WidgetKind kind) const;
     // The children a host lights (tubes and glowing words it is the ring host of), kept until a widget under it is added,
     // removed, re-parented, restyled or re-roled, then rebuilt on the next paint: a host no longer walks its tree per frame.
     const QVector<QPointer<QWidget>>& litUnder(QWidget* host) const;

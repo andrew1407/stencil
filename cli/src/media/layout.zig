@@ -5,6 +5,7 @@
 //! page. Owned by an internal arena.
 const std = @import("std");
 const core = @import("../core.zig");
+const numValue = @import("../json/value.zig").number;
 const lines_mod = @import("layout/lines.zig");
 
 const asF64 = lines_mod.asF64;
@@ -177,13 +178,6 @@ fn jsonF64(v: std.json.Value) f64 {
         .integer => |i| @floatFromInt(i),
         else => 0,
     };
-}
-
-/// An integral value serializes back as a JSON integer (so untouched points round-trip
-/// byte-identical and mapped ones stay readable).
-fn numValue(v: f64) std.json.Value {
-    if (v == @floor(v) and @abs(v) < 1e15) return .{ .integer = @intFromFloat(v) };
-    return .{ .float = v };
 }
 
 test {

@@ -1,4 +1,4 @@
-// Empty shells: the controls strip and points list are cloned in at runtime (clones.js).
+// Empty shells: the live tool rows and points list move into them for the mode (hosted.js).
 export const fullscreenLayerInner = () => `
     <!-- Fullscreen hover trigger zones -->
     <div id="fs-top-trigger"></div>
@@ -9,9 +9,9 @@ export const fullscreenLayerInner = () => `
     <!-- Fullscreen slide-in: controls (top) -->
     <!-- No Exit button of its own: the revealed strip IS the toolbar, and the fullscreen
          toggle inside it (lit while on) is what leaves — plus Escape. A second control for
-         the same thing sat over the cloned rows and read as part of them (user decision). -->
+         the same thing sat over the rows and read as part of them (user decision). -->
     <div id="fs-controls-panel">
-        <!-- Controls content will be cloned here by JS -->
+        <!-- The live tool rows stand here while the mode is on -->
     </div>
 
     <!-- Fullscreen selection panel overlay (shown over canvas when a line is selected) -->
@@ -19,9 +19,9 @@ export const fullscreenLayerInner = () => `
 
     <!-- Fullscreen slide-in: points list (right) -->
     <div id="fs-points-panel">
-        <!-- Coord panel content will be mirrored here by JS -->
+        <!-- The live points panel stands here while the mode is on -->
     </div>
-    <!-- Drag handle to resize the fullscreen points panel (sibling of the panel so the panel's
-         innerHTML re-clone doesn't wipe it). Positioned at the panel's left edge via the width var. -->
+    <!-- Drag handle to resize the fullscreen points panel (a sibling, so the panel's own
+         content comes and goes alone). Positioned at the panel's left edge via the width var. -->
     <div id="fs-panel-resizer"></div>
     `;

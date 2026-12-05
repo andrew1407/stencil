@@ -42,12 +42,7 @@ using stencil::net::ConnectionManager;
 
 #include "../../support/check.hpp"
 #include "../../support/connectNow.hpp"
-
-inline void pumpFor(int ms) {
-  QElapsedTimer t;
-  t.start();
-  while (t.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-}
+#include "../../support/pump.hpp"
 
 inline void pumpUntil(const std::function<bool()>& pred, int timeoutMs = 3000) {
   QElapsedTimer t;

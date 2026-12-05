@@ -97,7 +97,7 @@ it: append the section by hand, run a walker, and read the mismatch it prints. A
 assertion.
 
 The conformance corpora under `common/fixtures/` work the same way — `layout/`,
-`deepLink/`, `stencilProject/`, the SSRF hosts in `net/hosts.json` (judged against
+`deepLink/`, `stencilProject/`, the server wire corpus in `server/` (REST exchanges and feed frames, walked by the Go server's handlers and hub and by every client's request builder and decoder; a client walks each case it makes and names the rest), the SSRF hosts in `net/hosts.json` (judged against
 `common/config/net/blockedRanges.json`) and the image-header cases in `imageHeader/` — each
 walked by every surface its `_schema.md` names; `cli/` (the stderr grammar the CLI prints and
 mcp and bot parse) names its walkers in each file's `_comment`. A guard or sniffer change adds its case there,

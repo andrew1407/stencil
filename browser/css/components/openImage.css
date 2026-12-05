@@ -112,8 +112,6 @@ stencil-open-in-modal .vs-row.oi-row {
 stencil-open-in-modal .vs-row.oi-row > label { min-width: 0; }
 stencil-open-in-modal .oi-slot { justify-self: start; margin: 0; }
 .oi-fallback { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-.links-quickcrop-controls select { width: auto; min-width: 64px; }
-.links-inline-check input:disabled + *, .links-quickcrop-controls select:disabled { opacity: .5; }
 /* The frame scrub under the picture at its exact width, accent played side and thumb outlined in
    --ui-outline. Desktop twin: QSlider#oiFrameScrub (qss/app/fields.qss). */
 .oi-scrub, .vs-range {

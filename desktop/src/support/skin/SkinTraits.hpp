@@ -35,6 +35,33 @@ namespace stencil::support {
     bool hasConsoleBanner = false;     // the console opens under the machine's banner
     bool hasReverseErrors = false;     // a console error prints in reverse, as the cursor is
     bool hasLowerCaseKeys = false;     // a menu row's keycaps in lower case, as its rows
+    bool hasCloseLight = false;        // a window's close is a bare red light, no glyph on it
+    bool hasGlassMenus = false;        // a menu in the glass face: its own font measured, 11/14 caps, a 1px icon slack
+    bool hasLiftedDarkGlyphs = false;  // on the dark face a chat header glyph is lifted to read (brightness 1.9)
+    bool isIncognitoTagInked = false;  // the incognito tag in the window's ink, not the accent
+    bool hasTabSweep = true;           // a lit tab is swept by a band of light (never on a neon tube)
+    bool hasBevelChrome = false;       // raised and sunken bevels: keycaps, a notice, the idle card, a grip's etched pair
+    bool hasGlassChrome = false;       // gel lozenges: keycaps, the scrollbars, a kebab tile, the drop target's gel edge
+    bool hasNeonTiles = false;         // a tile is dark in a neon tube: a kebab, a row's glow, a notice, a drop target
+    bool hasPresetAccent = false;      // the pointer frame and a lit thumb take the chosen preset, not Highlight
+    bool hasHaloedGlyphs = false;      // the skin's baked glyphs carry their own light halo on a highlighted row
+    bool isMenuColumnTight = true;     // a menu's icon column is tightened to the label (the skin keeps Qt's)
+    bool hasPlainDangerRow = false;    // a danger row keeps the menu's ink; the gel bar marks it under the pointer
+    bool hasGlyphClose = false;        // a window's close is a bare ✕ glyph, no word
+    bool hasBandToast = false;         // a notice is a sheer black band
+    bool hasWholeRowPick = false;      // a picked point row is marked whole, its # cell and bin included
+    bool hasPickedRowRing = true;      // a picked point row is outlined (the skin marks it with its fill alone)
+    bool isEmptyRowWashed = false;     // the empty list's row wears the hovered row's wash
+    bool hasHeavyEmptyMessage = false; // the empty list's message in heavy lower case
+    bool hasCompactHeaderTiles = false;   // a card's retry is the chat header's compact 34 x 23 tile
+    bool isMarkArtClipped = false;     // the mark's art is clipped to its tile (its floor's rays run past Qt's SVG)
+    double hintLetterSpacingPx = 0;    // the drop hint's letter spacing
+    int menuCurrentNudgePx = 0;        // a hovered menu row's caps step right and stay, instead of shaking
+    int menuRightPadPx = 0;            // a menu row's right padding; 0: the theme's (gui::MENU_ITEM_RIGHT_PAD_PX)
+    int hintLiftPx = 0;                // px the drop hint's caps and bulb ride up
+    int markRiseMs = 0;                // the mark's rise under the pointer, ms; 0: the theme's own
+    int toastRadiusPx = 6;             // a plain notice's corner
+    unsigned chatScrimArgb = 0x80000000;   // the backdrop under the narrow window's chat modal
     int pagePadPx = 0;                 // the editor's inset from the window outside fullscreen (browser .container padding)
     int controlsPadX = 0;              // the toolbar row's own side and bottom inset while the page is inset (.controls)
     int controlsPadBottom = 0;
@@ -68,6 +95,16 @@ namespace stencil::support {
     t.fieldTextMarginPx = 4;
     t.accentMenuInsetPx = 3;
     t.bullet = u'■';
+    t.isIncognitoTagInked = true;
+    t.menuCurrentNudgePx = 3;          // overlays.css .ctx-item:hover padding 14 → 17px
+    t.chatScrimArgb = 0x40000000;
+    t.hasBevelChrome = true;
+    t.hasPresetAccent = true;
+    t.hasHaloedGlyphs = true;
+    t.isMenuColumnTight = false;
+    t.hasGlyphClose = true;
+    t.hasPickedRowRing = false;
+    t.isEmptyRowWashed = true;
     return t;
   }
 
@@ -89,6 +126,12 @@ namespace stencil::support {
     t.hasAlertSheet = true;
     t.isDisabledIconGreyed = true;
     t.logoHoverScale = 1.15;
+    t.hasCloseLight = true;
+    t.hasGlassMenus = true;
+    t.hasLiftedDarkGlyphs = true;      // windows.css brightness(1.9)
+    t.chatScrimArgb = 0x2e00143c;
+    t.hasGlassChrome = true;
+    t.hasPlainDangerRow = true;
     return t;
   }
 
@@ -105,6 +148,10 @@ namespace stencil::support {
     t.pagePadPx = 20;         // the page's own 20px round the framed boxes (layout .container)
     t.controlsPadX = 23;      // with the bar's 6px: the wrapper's 13.5 and .controls' 15 (QSS pads a QToolBar evenly)
     t.controlsPadBottom = 28; // the panel's 12, the wrapper's 9.5 and its 12px gap below, less the bar's 6
+    t.hasTabSweep = false;
+    t.hintLiftPx = 2;         // the tall neon caps and the bulb ride up to share the words' middle (backdrop.css .drop-hint)
+    t.hasNeonTiles = true;
+    t.isMarkArtClipped = true;
     return t;
   }
 
@@ -137,6 +184,14 @@ namespace stencil::support {
     t.pagePadPx = 12;                // round the trapezoid cards, their slants clear of the window's edge
     t.controlsPadX = 18;             // the card's leans (16 and 9) and its 8px
     t.controlsPadBottom = 30;        // the foot's 30px rise (--vc-cut-b) under the controls
+    t.menuRightPadPx = 34;           // windows.css .ctx-item: 14px padding past the 12px arrow slot and its 8px gap
+    t.markRiseMs = 180;              // ground.css: transform 0.18s ease-out
+    t.toastRadiusPx = 0;             // windows.css: the help box's band has no corner
+    t.hasBandToast = true;
+    t.hasWholeRowPick = true;
+    t.hasHeavyEmptyMessage = true;
+    t.hasCompactHeaderTiles = true;
+    t.hintLetterSpacingPx = 0.78;    // ground.css: letter-spacing .06em of 13px
     return t;
   }
 

@@ -74,6 +74,7 @@ wtest('crop geometry: wasm matches JS reference (CropRect out-pointer marshallin
   rectClose(scaleCrop(centred, 1.5, 1, 200, 200), scaleCropCenteredJS(centred, 1.5, 1, 200, 200));   // grow, clamps at nearer edge
   rectClose(scaleCrop(centred, 0.5, 1, 200, 200), scaleCropCenteredJS(centred, 0.5, 1, 200, 200));   // shrink from centre
   rectClose(scaleCrop(centred, 100, 1, 200, 200), scaleCropCenteredJS(centred, 100, 1, 200, 200));   // over-grow → capped
+  rectClose(scaleCrop(centred, 0.01, 1, 200, 200, 40), scaleCropCenteredJS(centred, 0.01, 1, 200, 200, 40));   // a caller's minSize floors it
   const framed = { x: 100, y: 40, width: 80, height: 160 }, none = { x: 0, y: 0, width: 0, height: 0 };
   const wide = centeredCropJS(2880, 2037, A3H / A3W);
   rectClose(swapCrop(framed, 2, 400, 400), swapCropOrientationJS(framed, 2, 400, 400));   // fits either way — a plain swap

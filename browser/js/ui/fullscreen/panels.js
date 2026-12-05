@@ -5,6 +5,7 @@ import { FOLD_DUST_OUT_MS, FOLD_POURED } from '../motion/control/tips.js';
 import { genieEnabled, genieIn, genieOut, settleGenie } from '../motion/genie/window.js';
 import { EVENTS, subscribe } from '../../eventBus/appBus.js';
 import { aimListsUp } from '../modal/imageAnchor.js';
+import { anyPopoverOpen } from '../modal/registry.js';
 import { HANDLE_PX, VISIBLE_CLASS, chatEdge, syncFsTriggers } from './triggers.js';
 
 // The two slide-in panels and their auto-hide timers; the hover wiring and the resizer drag
@@ -154,18 +155,15 @@ export const makeFsPanel = ({ panel, dock, inMs, dust, before = () => {}, after 
 
 // A list or a popover the strip opened is still up (control/dropdownMenu.js portals, modal/shell.js popovers).
 const stripOpened = (strip) => [...document.querySelectorAll?.('body > .dd-portal') ?? []]
-  .some((m) => !m.hidden && strip.contains?.(m.__ddTrigger)) || !!document.querySelector?.('.modal-open.modal-popover');
+  .some((m) => !m.hidden && strip.contains?.(m.__ddTrigger)) || anyPopoverOpen();
 
-export const createFsPanels = ({ fsControlsPanel, fsPointsPanel, showPoints, dust = panelDust }) => {
+export const createFsPanels = ({ fsControlsPanel, fsPointsPanel, dust = panelDust }) => {
   const controls = makeFsPanel({
     panel: fsControlsPanel, dock: 'top', inMs: SURFACE_IN_MS, dust, holds: () => stripOpened(fsControlsPanel),
     before: (revealing) => { placeSelectionOverlay(fsControlsPanel, revealing); if (!revealing) aimListsUp(fsControlsPanel); },
     after: () => setTimeout(syncFsTriggers, motionMs(SELECTION_TOP_MS)),   // …again once the overlay has landed
   });
-  const points = makeFsPanel({
-    panel: fsPointsPanel, dock: 'right', inMs: POINTS_DUST_IN_MS, dust,
-    before: (revealing) => { if (revealing) showPoints(); },
-  });
+  const points = makeFsPanel({ panel: fsPointsPanel, dock: 'right', inMs: POINTS_DUST_IN_MS, dust });
   const reset = () => { controls.settle(); points.settle(); syncFsTriggers(); };
   // The overlay under the revealed strip keeps the strip up as the strip itself does: the band spans neither (triggers.js).
   const fsSel = document.getElementById?.('fs-selection-panel');

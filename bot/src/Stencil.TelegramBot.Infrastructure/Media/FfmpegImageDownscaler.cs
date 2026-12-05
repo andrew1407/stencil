@@ -9,6 +9,10 @@ namespace Stencil.TelegramBot.Infrastructure.Media;
 // PNG; every failure returns null so the caller keeps the original — like /frame, ffmpeg is optional.
 public sealed class FfmpegImageDownscaler : IImageDownscaler
 {
+    // The still-image demuxers an attachment can need; a playlist or concat script posing as an image is
+    // refused, and only local files are opened (the CLI's own video.zig guard).
+    public const string DEMUXERS = "image2,png_pipe,jpeg_pipe,webp_pipe,gif,bmp_pipe";
+
     private readonly BotOptions _options;
     private readonly Func<string, IReadOnlyList<string>, TimeSpan, CancellationToken, Task<ProcessOutcome>> _run;
 
@@ -27,7 +31,8 @@ public sealed class FfmpegImageDownscaler : IImageDownscaler
         {
             string[] argv =
             [
-                "-hide_banner", "-loglevel", "error", "-y",
+                "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
+                "-protocol_whitelist", "file", "-format_whitelist", DEMUXERS,
                 "-i", path,
                 "-frames:v", "1",
                 "-vf", $"scale=w='min({maxLongEdge},iw)':h='min({maxLongEdge},ih)':force_original_aspect_ratio=decrease",

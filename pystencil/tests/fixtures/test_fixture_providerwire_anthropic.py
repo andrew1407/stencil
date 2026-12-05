@@ -29,7 +29,7 @@ class _Capture:
     self.case = case
     self.sent: list = list()
 
-  def __call__(self, req, error_from, *, context=None, timeout=None):
+  def __call__(self, req, error_from, *, context=None, timeout=None, max_bytes=None):
     self.sent.append(req)
     if "errorResponse" in self.case: raise error_from(_http_error(self.case))
     return 200, json.dumps(self.case["response"]).encode("utf-8")

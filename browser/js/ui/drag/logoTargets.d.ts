@@ -9,9 +9,7 @@ export type LogoTarget =
   | { kind: 'control'; el: Control }
   | { kind: 'clean'; el: Element };
 
-/** A fullscreen-panel clone's original (same id under #controls-body); anything else is itself. */
-export declare const originalOf: <T extends Element | null>(el: T) => T;
-/** Resets `el`'s original to its default and keeps the clone showing it; false when nothing moved. */
+/** Resets `el` to its default; false when nothing moved. */
 export declare const resetDropped: (el: Control) => boolean;
 /** The enabled control a drop on `target` resets, or null. */
 export declare const dropControlAt: (target: EventTarget | null) => Control | null;

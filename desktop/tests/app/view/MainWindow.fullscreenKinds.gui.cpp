@@ -41,13 +41,13 @@ class MainWindowGuiTest : public QObject {
     win.show();
     QVERIFY(QTest::qWaitForWindowExposed(&win));
     win.acts.fullscreenWindow->trigger();
-    QVERIFY(win.fs.active && win.fs.inWindow);
+    QVERIFY(win.parts.fullscreen.state.active && win.parts.fullscreen.state.inWindow);
     QVERIFY(!win.tools.headerToolbar->isVisible());
     QTest::qWait(50);
     QVERIFY2(!(win.windowState() & Qt::WindowFullScreen), "in-window fullscreen must not take the screen");
     QCOMPARE(win.acts.fullscreenWindow->text(), QStringLiteral("Exit Fullscreen in Window"));
     win.acts.fullscreenWindow->trigger();
-    QVERIFY(!win.fs.active);
+    QVERIFY(!win.parts.fullscreen.state.active);
     QVERIFY(win.tools.headerToolbar->isVisible());
   }
 
@@ -58,15 +58,15 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(QTest::qWaitForWindowExposed(&win));
     win.acts.fullscreenWindow->trigger();
     win.acts.fullscreen->trigger();
-    QVERIFY(win.fs.active && !win.fs.inWindow);
+    QVERIFY(win.parts.fullscreen.state.active && !win.parts.fullscreen.state.inWindow);
     QVERIFY(!win.tools.headerToolbar->isVisible());
     QTRY_VERIFY(win.windowState() & Qt::WindowFullScreen);
     win.acts.fullscreenWindow->trigger();
-    QVERIFY(win.fs.active && win.fs.inWindow);
+    QVERIFY(win.parts.fullscreen.state.active && win.parts.fullscreen.state.inWindow);
     QTRY_VERIFY(!(win.windowState() & Qt::WindowFullScreen));
-    QVERIFY2(win.fs.active, "the system's state change from our own switch is not an exit");
-    win.parts.view.toggleFullscreen();   // the Escape path: off, whichever kind
-    QVERIFY(!win.fs.active);
+    QVERIFY2(win.parts.fullscreen.state.active, "the system's state change from our own switch is not an exit");
+    win.parts.fullscreen.toggleFullscreen();   // the Escape path: off, whichever kind
+    QVERIFY(!win.parts.fullscreen.state.active);
   }
 
   void clickIsTheScreenDoubleClickTheWindow() {
@@ -78,20 +78,20 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(btn);
     send(btn, QEvent::MouseButtonPress);
     send(btn, QEvent::MouseButtonRelease);
-    QVERIFY2(!win.fs.active, "a click waits out the double-click interval");
-    QTRY_VERIFY(win.fs.active);
-    QVERIFY(!win.fs.inWindow);
-    win.parts.view.toggleFullscreen();
-    QTRY_VERIFY(!win.fs.active);
+    QVERIFY2(!win.parts.fullscreen.state.active, "a click waits out the double-click interval");
+    QTRY_VERIFY(win.parts.fullscreen.state.active);
+    QVERIFY(!win.parts.fullscreen.state.inWindow);
+    win.parts.fullscreen.toggleFullscreen();
+    QTRY_VERIFY(!win.parts.fullscreen.state.active);
     QTRY_VERIFY(!(win.windowState() & Qt::WindowFullScreen));   // the screen's own state lands late under load
 
     for (QEvent::Type t : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease, QEvent::MouseButtonDblClick,
                            QEvent::MouseButtonRelease})
       send(btn, t);
-    QVERIFY(win.fs.active && win.fs.inWindow);
+    QVERIFY(win.parts.fullscreen.state.active && win.parts.fullscreen.state.inWindow);
     QTest::qWait(stencil::support::uiTimings().doubleClickMs + 50);
-    QVERIFY2(win.fs.active && win.fs.inWindow, "the double never also fires the single");
-    win.parts.view.toggleFullscreen();
+    QVERIFY2(win.parts.fullscreen.state.active && win.parts.fullscreen.state.inWindow, "the double never also fires the single");
+    win.parts.fullscreen.toggleFullscreen();
   }
 
   // A held press opens the menu; its release picks the row under it, or closes the menu anywhere else.
@@ -105,7 +105,7 @@ class MainWindowGuiTest : public QObject {
     for (const bool onRow : {false, true}) {
       send(btn, QEvent::MouseButtonPress);
       QTest::qWait(stencil::support::uiTimings().longPressMs + 80);
-      QMenu* menu = win.parts.view.fsMenu;
+      QMenu* menu = win.parts.fullscreen.fsMenu;
       QVERIFY(menu);
       QTRY_VERIFY(menu->isVisible());
       const QPointF at = onRow ? QPointF(menu->actionGeometry(menu->actions().at(1)).center()) : QPointF(-40, -40);
@@ -113,13 +113,13 @@ class MainWindowGuiTest : public QObject {
       QApplication::sendEvent(menu, &up);
       QTRY_VERIFY(!menu->isVisible());
       QTest::qWait(30);
-      QCOMPARE(win.fs.active, onRow);   // off the list: closed, nothing chosen
-      if (onRow) QVERIFY(win.fs.inWindow);
+      QCOMPARE(win.parts.fullscreen.state.active, onRow);   // off the list: closed, nothing chosen
+      if (onRow) QVERIFY(win.parts.fullscreen.state.inWindow);
       send(btn, QEvent::MouseButtonRelease);   // the button's own copy of the release is swallowed
       QTest::qWait(stencil::support::uiTimings().doubleClickMs + 50);
-      QCOMPARE(win.fs.active, onRow);
+      QCOMPARE(win.parts.fullscreen.state.active, onRow);
     }
-    win.parts.view.toggleFullscreen();
+    win.parts.fullscreen.toggleFullscreen();
   }
 
 
@@ -132,7 +132,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(btn);
     QContextMenuEvent ev(QContextMenuEvent::Mouse, QPoint(4, 4), btn->mapToGlobal(QPoint(4, 4)));
     QApplication::sendEvent(btn, &ev);
-    QMenu* menu = win.parts.view.fsMenu;
+    QMenu* menu = win.parts.fullscreen.fsMenu;
     QVERIFY(menu);
     QTRY_VERIFY(menu->isVisible());
     const QList<QAction*> rows = menu->actions();
@@ -140,11 +140,11 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(rows[0]->text().startsWith(QStringLiteral("Full Screen")));
     QVERIFY(rows[1]->text().startsWith(QStringLiteral("Fullscreen in Window")));
     QVERIFY2(!rows[0]->icon().isNull() && !rows[1]->icon().isNull(), "each row carries its glyph");
-    QVERIFY(!win.fs.active);
+    QVERIFY(!win.parts.fullscreen.state.active);
     rows[1]->trigger();
     menu->hide();
-    QTRY_VERIFY(win.fs.active && win.fs.inWindow);
-    win.parts.view.toggleFullscreen();
+    QTRY_VERIFY(win.parts.fullscreen.state.active && win.parts.fullscreen.state.inWindow);
+    win.parts.fullscreen.toggleFullscreen();
   }
 
   // In fullscreen the selected-line bar still comes and goes as it does docked: its space eases open from
@@ -161,7 +161,7 @@ class MainWindowGuiTest : public QObject {
     line.points = {{20, 20}, {80, 80}};
     canvas->setLines({line});
     win.acts.fullscreenWindow->trigger();
-    QVERIFY(win.fs.active);
+    QVERIFY(win.parts.fullscreen.state.active);
     canvas->selectLineByIndex(0);
     QTRY_VERIFY_WITH_TIMEOUT(win.selectedLineDock->isVisible(), 2000);
     QVERIFY2(win.selectedLineDock->height() < 20, "its space opens from nothing");
@@ -173,5 +173,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.fullscreenKinds.gui.moc"

@@ -5,11 +5,7 @@ import { normalizeLaunchPayload, LAUNCH_DATA_URL_MAX, readOpenProjectId } from '
 import { parseLaunchQuery } from './query.js';
 import { waitForImage, loadImageFromFile } from '../image/loadFlow.js';
 import { normalizePageSize } from '../settings/units.js';
-import { normalizeUrl } from '../../net/urlRules.js';
-import { loadSavedServers } from '../../net/connectionStore.js';
-import { timeoutSignal } from '../../net/abortable.js';
-import { guardedFetch } from '../../net/fetchGuard.js';
-import { readBlobCapped } from '../../net/cappedBody.js';
+import { normalizeUrl } from '../connection/urlRules.js';
 import { revealControls } from '../../ui/motion/control/revealControls.js';
 import { newEditor, replaceProjectImage } from './openFlow.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
@@ -38,8 +34,9 @@ export const importInlineImage = (app, launch, { mode = 'new' } = {}) => {
 // `src` launches carry an http(s) image URL instead of inline bytes; the host must allow CORS.
   const imageUrl = launch.kind === 'src' ? launch.src : launch.dataUrl;
   if (launch.kind === 'src' && !opts.source) opts.source = launch.src;
-  return guardedFetch(imageUrl, { signal: timeoutSignal(), ...(launch.kind === 'src' ? { mode: 'cors' } : null) })
-    .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return readBlobCapped(r); })
+  const net = app.net;
+  return net.guardedFetch(imageUrl, { signal: net.timeoutSignal(), ...(launch.kind === 'src' ? { mode: 'cors' } : null) })
+    .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return net.readBlobCapped(r); })
     .then(blob => {
       const file = new File([blob], name, { type: blob.type || 'image/png' });
       if (mode === 'new') loadImageFromFile(app, file, opts);
@@ -165,7 +162,7 @@ export const ensureLaunchConnection = async (app, rawUrl, { token = '', intent =
   let url;
   try { url = normalizeUrl(rawUrl); } catch { throw new Error('bad server URL'); }
   if (app.connections.has(url)) return url;
-  const saved = loadSavedServers().find(s => {
+  const saved = app.net.loadSavedServers().find(s => {
     try { return normalizeUrl(s.url) === url; } catch { return false; }
   });
 // A link can name ANY server: never silently persist a connection to an unknown origin.

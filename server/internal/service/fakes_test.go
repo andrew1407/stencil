@@ -2,6 +2,7 @@ package service
 
 import (
 	"io"
+	"os"
 	"strings"
 	"sync"
 
@@ -20,6 +21,7 @@ type fakeFiles struct {
 	discarded   []string // staged uploads dropped instead of committed
 	stored      map[string]string
 	putErr      error
+	commitErr   error    // what every staged upload's Commit answers
 	peers       []string // what the last upload's peers lookup answered
 }
 
@@ -85,6 +87,9 @@ func (s *fakeStaged) Rel() string { return s.rel }
 func (s *fakeStaged) Commit() error {
 	s.f.mu.Lock()
 	defer s.f.mu.Unlock()
+	if s.f.commitErr != nil {
+		return s.f.commitErr
+	}
 	if s.f.stored == nil {
 		s.f.stored = map[string]string{}
 	}
@@ -98,6 +103,17 @@ func (s *fakeStaged) Discard() error {
 	s.f.discarded = append(s.f.discarded, s.key)
 	return nil
 }
+
+func (f *fakeFiles) FindByKind(id, kind string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if _, ok := f.stored[id+"/"+kind]; !ok {
+		return "", filestore.ErrNotFound
+	}
+	return "projects/" + id + "/" + kind + ".png", nil
+}
+
+func (f *fakeFiles) OpenByRelPath(string) (*os.File, error) { return nil, filestore.ErrNotFound }
 
 func (f *fakeFiles) kinds() []string {
 	f.mu.Lock()

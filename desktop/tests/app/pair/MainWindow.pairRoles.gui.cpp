@@ -2,7 +2,7 @@
 // Host and Advanced, a greyed current tab falls back to the role's own; every resting control and tab
 // says why in its tip's warning note; and a fold plays the motion mode in force, the window following it
 // and never growing as it shuts, ending at the window's natural height. Fake hooks only.
-#include "../../MainWindow.gui.hpp"
+#include "../../MainWindowPair.gui.hpp"
 #include "FoldSection.hpp"
 #include "PairDialog.hpp"
 #include "tipContent.hpp"
@@ -17,15 +17,6 @@ using namespace stencil::gui;
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
-  template <typename T>
-  static T* find(QWidget* w, const char* name) { return w->findChild<T*>(QLatin1String(name)); }
-
-  static void showUp(QDialog& dlg) {
-    dlg.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&dlg));
-    QTest::qWait(50);
-  }
-
   // The heading, then the reason on its own warning line, as composeControlTitle writes it.
   static bool says(const QString& tip, const QString& base, const QString& reason) {
     const QString plain = tip.trimmed().startsWith('<') ? tipPlainText(tip) : tip;
@@ -35,12 +26,6 @@ class MainWindowGuiTest : public QObject {
   static bool dusty(QWidget* w) {
     return !w->findChildren<QWidget*>(QString::fromLatin1(DisintegrateOverlay::OBJECT_NAME)).isEmpty() ||
            !w->findChildren<QGraphicsOpacityEffect*>().isEmpty();
-  }
-
-  static QList<PairDialog::ShareRow> rows(int n) {
-    QList<PairDialog::ShareRow> out;
-    for (int i = 0; i < n; ++i) out << PairDialog::ShareRow{QStringLiteral("p%1").arg(i), QStringLiteral("project %1").arg(i), i == 0};
-    return out;
   }
 
  private slots:
@@ -159,5 +144,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairRoles.gui.moc"

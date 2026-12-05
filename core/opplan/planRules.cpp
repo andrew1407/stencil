@@ -9,13 +9,6 @@ namespace stencil::core::opplan {
   using json::Value;
 
   namespace {
-    bool listHas(const Value* list, std::string_view s) {
-      if (!list) return false;
-      for (const Value& x : list->items)
-        if (x.isString() && x.text == s) return true;
-      return false;
-    }
-
     // A path's extension, unless its last dot sits in a directory name.
     bool extensionOf(std::string_view path, std::string_view* ext) {
       const std::size_t dot = path.rfind('.');
@@ -37,7 +30,7 @@ namespace stencil::core::opplan {
         return !v || !v->isString() || (!v->text.empty() && v->text[0] == '#') || parseColor(v->text).has_value();
       const std::string path = v ? jsString(*v) : "undefined";
       std::string_view ext;
-      return extensionOf(path, &ext) && listHas(row.get("extensions"), toLowerAscii(ext));
+      return extensionOf(path, &ext) && json::arrayHasString(row.get("extensions"), toLowerAscii(ext));
     }
   }  // namespace
 

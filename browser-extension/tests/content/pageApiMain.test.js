@@ -166,3 +166,40 @@ test('highlightOnPage get/set reflects the shared highlight style element', asyn
   stencil.highlightOnPage = false;
   assert.equal(stencil.highlightOnPage, false);
 });
+
+test('the page\'s search stays its own: a pushed filter leaves it, a persisted one omits it', async () => {
+  const { stencil, posted, dispatch } = await loadApi({ imgs: [img('http://cdn/cat.png'), img('http://cdn/dog.png')] });
+  stencil.searchText = 'cat';
+  dispatch({ source: 'stencil-page-filters', filters: { minW: null, includeImg: true } });
+  assert.equal(stencil.searchText, 'cat');
+  assert.equal(stencil.items.length, 1);
+  const writes = sent(posted).filter((m) => m.type === MSG.PAGE_SET_FILTERS);
+  assert.ok(writes.length && writes.every((m) => !('search' in m.filters) && !('regex' in m.filters)));
+});
+
+test('the page\'s highlight unhooks on the popup\'s teardown event, and its own clear sends one', async () => {
+  const env = setupEnv({ imgs: [img('http://cdn/a.png')] });
+  const styles = new Map();
+  const on = {};
+  const seen = [];
+  Object.assign(globalThis.document, {
+    getElementById: (id) => styles.get(id) || null,
+    createElement: () => { const el = { id: '', set textContent(_) {}, remove() { styles.delete(el.id); } }; return el; },
+    addEventListener: (t, fn) => { (on[t] ||= []).push(fn); },
+    removeEventListener: (t, fn) => { on[t] = (on[t] || []).filter((f) => f !== fn); },
+    dispatchEvent: (ev) => { seen.push(ev.type); for (const fn of [...(on[ev.type] || [])]) fn(ev); return true; },
+  });
+  globalThis.document.head.appendChild = (el) => styles.set(el.id, el);
+  await importApi();
+  const stencil = env.win.stencil;
+  stencil.highlightOnPage = true;
+  assert.equal(on.mouseover.length, 1);
+  globalThis.document.dispatchEvent(new CustomEvent('stencil-hl-teardown'));
+  assert.equal(on.mouseover.length, 0, 'the popup\'s clear reaches this world through the DOM');
+  stencil.highlightOnPage = true;
+  seen.length = 0;
+  stencil.highlightOnPage = false;
+  assert.deepEqual(seen, ['stencil-hl-teardown']);
+  assert.equal(on.mouseover.length, 0);
+  assert.equal((on['stencil-hl-teardown'] || []).length, 0);
+});

@@ -5,7 +5,7 @@ const std = @import("std");
 const args = @import("../args.zig");
 const core = @import("../core.zig");
 const server = @import("../server/client.zig");
-const report = @import("../app/report.zig");
+const report = @import("../report/report.zig");
 const projects = @import("projects.zig");
 
 pub fn run(gpa: std.mem.Allocator, io: std.Io, out: *std.Io.Writer, opts: args.Options, id: []const u8) !void {

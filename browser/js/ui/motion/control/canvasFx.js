@@ -43,7 +43,6 @@ export const CLEARING_CLASS = 'canvas-clearing';
 
 export function playCanvasArrival(canvas, { from = null, viewport, container, ghost = ghostIn, layers = [canvas] } = {}) {
   const doc = typeof document !== 'undefined' ? document : null;
-// By ID: the fullscreen layer clones the shell, so a class selector answers twice.
   const vp = viewport !== undefined ? viewport : doc?.getElementById('canvas-viewport') || null;
   const box = container !== undefined ? container : doc?.getElementById('canvas-container') || null;
   showView(vp);

@@ -1,12 +1,13 @@
 // The stencil:// link a desktop hand-off opens: a server reference (no bytes, no token), else
 // the picture inline, plus an optional .stc and its mode. Shared by "Open in another app" and
 // the Script window's Desktop app menu; the grammar is buildStencilSchemeUrl's.
+import constants from '../../../../common/config/constants.json' with { type: 'json' };
 import { buildStencilSchemeUrl } from './deepLink.js';
 
 // Inline hand-offs ride the OS launch machinery (LaunchServices / xdg-open argv), which
 // tolerates far less than an in-page URL.
-export const INLINE_WARN_CHARS = 200_000;
-export const INLINE_MAX_CHARS = 1_000_000;
+export const INLINE_WARN_CHARS = constants.LAUNCH.inlineWarnChars;
+export const INLINE_MAX_CHARS = constants.LAUNCH.inlineMaxChars;
 
 // `payload` is openInLaunchPayload's shape, or null for a script with no picture.
 export const desktopLaunchUrl = ({ scheme, payload = null, incognito = false, script = '', scriptMode = 'run' } = {}) => {

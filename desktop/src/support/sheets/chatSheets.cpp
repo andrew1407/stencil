@@ -1,46 +1,22 @@
 #include "chatSheets.hpp"
-#include "../aqua/gradient.hpp"
 #include "../aqua/still.hpp"
-#include "../vice/sheet.hpp"
+#include "../skin/SkinLookStrategy.hpp"
+
+#include <optional>
 
 // The chat surfaces' sheet text; the widgets that wear each one live under src/llm/ and src/app/chat/.
 
 namespace stencil::support {
 
   namespace {
-    // Aqua's close is the window's red light (qss/aqua/windows.qss #modalClosePill): the title bar's own
-    // transparent-button rule would outrank the app sheet, so it rides here. pal.danger is --aq-red.
-    QString aquaCloseLight(const gui::Palette& pal) {
-      if (!isAqua()) return QString();
-      const SkinGlass& g = skinGlass();
-      return QStringLiteral(
-                 // The dock lights are 17 px glass beads beside the 13 px close light (browser
-                 // css/aqua/windows.css); the retry is a 23 px one (.chat-retry-cta).
-                 "#chatTitleBar QToolButton{min-width:17px;max-width:17px;min-height:17px;max-height:17px;"
-                 "padding:0;border:1px solid %2;border-radius:8px;background:%3;}"
-                 "QToolButton#chatRetry{min-width:23px;max-width:23px;min-height:23px;max-height:23px;"
-                 "padding:0;border:1px solid %2;border-radius:11px;background:%3;}"
-                 "#chatTitleBar QToolButton[chatClose=\"true\"]{min-width:13px;max-width:13px;min-height:13px;"
-                 "max-height:13px;margin:0 4px 0 2px;border:1px solid #00000060;border-radius:7px;background:%1;}")
-          .arg(aquaCloseLightQss(pal.danger), g.edge.name(), aquaQssGradient(g.glassStops));
-    }
-    // browser css/webcore/chat.css: square white wells (--wc-well), the user's on --wc-light, no
-    // tail; an error is framed and worded in --danger.
-    QString webcoreCardSheet(const gui::Palette& pal) {
-      const QString well = QStringLiteral("border:1px solid;border-color:%1 %2 %2 %1;border-radius:0;")
-                               .arg(pal.borderMain.name(), skinBevel().hilight.name());
-      return QStringLiteral(
-                 "#chatCardUser{background:%2;%1}"
-                 "#chatCardAssistant, #chatCardMuted, #chatResult{background:%3;%1}"
-                 "#chatCardMuted QLabel, #chatResult QLabel{color:%4;background:transparent;}"
-                 "#chatCardError{background:%3;border:1px solid %5;border-radius:0;}"
-                 "#chatCardError QLabel{color:%5;background:transparent;}")
-          .arg(well, pal.bgCoordHover.name(), pal.inputBg.name(), pal.textMuted.name(), pal.danger.name());
+    using ChatSheet = SkinLookStrategy::ChatSheet;
+    std::optional<QString> skinChatSheet(ChatSheet which, const gui::Palette& pal = gui::Palette()) {
+      return skinLook().chatSheet(which, pal);
     }
   }  // namespace
 
   QString chatDockSheet(const gui::Palette& pal) {
-    if (isVice()) return viceChatDockSheet();
+    if (const auto own = skinChatSheet(ChatSheet::DOCK, pal)) return *own;
     return stillUnderAqua(QStringLiteral(
                "#chatTitleBar{background:%1;border:1px solid %2;border-bottom:1px solid %2;}"
                // .chat-hbtn has no padding/border, so the 13 px glyph fills the 23 px chip.
@@ -73,13 +49,12 @@ namespace stencil::support {
                  .arg(pal.textMuted.green())
                  .arg(pal.textMuted.blue())
                  .arg(pal.textMuted.alphaF())))
-        + aquaCloseLight(pal);
+        + skinChatSheet(ChatSheet::DOCK_LIGHTS, pal).value_or(QString());
   }
 
   // Browser .chat-msg parity: the ROLE is colour and side; role/body ride as widget PROPERTIES.
   QString chatCardStyleSheet(const gui::Palette& pal, bool swapped) {
-    if (isWebcore()) return webcoreCardSheet(pal);
-    if (isVice()) return viceChatCardSheet(swapped);
+    if (const auto own = skinChatSheet(swapped ? ChatSheet::CARDS_SWAPPED : ChatSheet::CARDS, pal)) return *own;
     const auto rgba = [](const QColor& c, double a) {
       return QStringLiteral("rgba(%1,%2,%3,%4)")
           .arg(c.red()).arg(c.green()).arg(c.blue()).arg(a);
@@ -156,7 +131,8 @@ namespace stencil::support {
   // faint accent fill on hover. The boxes are qss/app/modals.qss's; only the palette is live.
   QString chatSuggestChipSheet(const gui::Palette& pal) {
     // A skin's chip is its own button (browser .chat-suggest: aqua glass, webcore raised): the overlay's.
-    if (isAqua() || isWebcore() || isVice() || pal.neon.isValid()) return QString();
+    if (pal.neon.isValid()) return QString();
+    if (const auto own = skinChatSheet(ChatSheet::SUGGEST_CHIP, pal)) return *own;
     return QStringLiteral("QPushButton{border:1px solid %1;background:%2;color:%3;}"
                           "QPushButton:hover{border-color:%4;background:rgba(%5,%6,%7,26);}")
         .arg(pal.borderMain.name(), pal.bgContainer.name(), pal.textMain.name(),
@@ -179,12 +155,7 @@ namespace stencil::support {
     };
     // Under a skin the trigger is its control: aqua's 21 px glass bead, webcore's raised button
     // (the overlay's own QToolButton rule, which an empty local sheet leaves standing).
-    if (isWebcore() || isRetrowave()) return QString();   // retrowave's: a neon tile, as every button
-    if (isAqua()) {
-      const SkinGlass& g = skinGlass();
-      return QStringLiteral("QToolButton{padding:0;border:1px solid %1;border-radius:10px;background:%2;}")
-          .arg(g.edge.name(), aquaQssGradient(g.glassStops));
-    }
+    if (const auto own = skinChatSheet(ChatSheet::ROW_MENU_BUTTON)) return *own;
     return stillUnderAqua(QStringLiteral("QToolButton{padding:1px;background:%1;"
                           "border:1px solid %2;border-radius:10px;}"
                           "QToolButton:hover{background:%3;border-color:%4;}")
@@ -195,12 +166,7 @@ namespace stencil::support {
     // Aqua's current dock is a blue gel bead; webcore's is pressed in by its own sheet, through the button's
     // placementActive property (qss/webcore/chat.qss; browser .chat-dock-btn-active under css/aqua/ and css/webcore/);
     // retrowave's is lit as an active tile by the light (tiles.css).
-    if (isWebcore() || isRetrowave() || isVice()) return QString();
-    if (isAqua()) {
-      const SkinGlass& g = skinGlass();
-      return QStringLiteral("background:%1;border:1px solid %2;border-radius:8px;")
-          .arg(aquaQssGradient(g.gelStops), g.gelEdge.name());
-    }
+    if (const auto own = skinChatSheet(ChatSheet::PLACEMENT_ACTIVE)) return *own;
     return QStringLiteral("background:%1;border:none;border-radius:5px;").arg(chip.name());
   }
 

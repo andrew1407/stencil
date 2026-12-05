@@ -99,6 +99,13 @@ namespace stencil::core::json {
     return i < keys.size() ? &items[i] : nullptr;
   }
 
+  bool arrayHasString(const Value* list, std::string_view s) {
+    if (!list || !list->isArray()) return false;
+    for (const Value& x : list->items)
+      if (x.isString() && x.text == s) return true;
+    return false;
+  }
+
   bool Value::present(std::string_view key) const {
     const Value* v = get(key);
     return v && !v->isNull();

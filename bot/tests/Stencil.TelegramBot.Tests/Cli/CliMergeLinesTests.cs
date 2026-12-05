@@ -72,7 +72,7 @@ public sealed class CliMergeLinesTests
     public async Task Should_Merge_As_The_Offline_Double_Does_On_The_Live_Cli(
         string name, LayoutLine[] peer, LayoutLine[] local, LayoutLine[] seen)
     {
-        if (PlanCheckRecordings.LiveCli is not string cli)
+        if (PlanCheckRecordings.RequireLiveCli() is not string cli)
         {
             return;
         }

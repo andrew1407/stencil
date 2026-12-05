@@ -1,6 +1,7 @@
 import { core } from '../abi/stencilCore.js';
+import { asciiLower, asciiWords } from './ascii.js';
 
-// Port of core/parse/DurationParser.cpp. Grammar (1–2 whitespace tokens, case-insensitive):
+// Port of core/parse/DurationParser.cpp. Grammar (1–2 ASCII-whitespace tokens, ASCII case-insensitive):
 // off|never|none → 0; a unit (day/week/fortnight/month/year, trailing 's' ok) alone means
 // one; a positive integer + a unit in either order. Fixed durations (week=7d, fortnight=14d,
 // month=30d, year=365d) match PERIOD_MS in projectsStore. Invalid spec ⇒ null.
@@ -30,7 +31,7 @@ function positiveInt(s) {
 
 // JS reference for DurationParser::parse.
 function parse(spec) {
-  const toks = String(spec ?? '').toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const toks = asciiWords(asciiLower(spec ?? ''));
   if (toks.length === 0 || toks.length > 2) return null;
 
   if (toks.length === 1) {

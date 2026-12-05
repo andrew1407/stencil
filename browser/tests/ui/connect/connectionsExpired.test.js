@@ -205,18 +205,16 @@ test('the Servers button says a session needs signing in again — in its toolti
   const win = createStubElement('window');
   const doc = installDom({ autoCreateById: true }, { window: win, matchMedia: () => ({ matches: true }) });
   t.after(doc.restore);
-  const [btn, clone] = [doc.register('connect-btn', createStubElement('button')), createStubElement('button')];
-  doc.querySelectorAll = (sel) => (sel === '#fs-controls-panel #connect-btn' ? [clone] : []);
+  const btn = doc.register('connect-btn', createStubElement('button'));
   const mgr = { knownUrls: [], urls: [], expiredUrls: ['http://a:1'], reconnectable: true, get: () => null };
   new StencilConnectModal().wire({ connections: mgr });
-  // Runs at wire time AND on every connections change, and covers the fullscreen clone.
-  for (const el of [btn, clone])
-    assert.match(el.dataset.title, /a saved session expired, reconnect to sign in again/, 'correct before any event');
+  // Runs at wire time AND on every connections change.
+  assert.match(btn.dataset.title, /a saved session expired, reconnect to sign in again/, 'correct before any event');
   mgr.expiredUrls = [];
   win.dispatch(EVENTS.connectionsChanged);
-  for (const el of [btn, clone]) assert.strictEqual(el.dataset.title, 'Servers — connect to share & co-edit projects');
+  assert.strictEqual(btn.dataset.title, 'Servers — connect to share & co-edit projects');
   // No corner badge on the icon (desktop parity: its toolbar wears none).
-  assert.deepStrictEqual([btn, clone].map((el) => el.className), ['', ''], 'no badge class is set on the button');
+  assert.strictEqual(btn.className, '', 'no badge class is set on the button');
   const css = COMPONENTS_CSS;
   assert.ok(!css.includes('conn-needs-auth'), 'no badge rule survives in the stylesheet');
 });

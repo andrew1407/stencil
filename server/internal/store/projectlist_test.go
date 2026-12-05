@@ -91,6 +91,9 @@ func TestListProjectsOmitsPayload(t *testing.T) {
 	if ok, err := s.ProjectExists(ctx, "p_gone_x"); err != nil || ok {
 		t.Fatalf("a missing id exists: %v %v", ok, err)
 	}
+	if got, err := s.ExistingProjects(ctx, []string{p.ID, "p_gone_x"}); err != nil || !got[p.ID] || got["p_gone_x"] {
+		t.Fatalf("batch exists: %v %v", got, err)
+	}
 	if _, err := s.GetProjectMeta(ctx, "p_gone_x"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("metadata of a missing id: %v", err)
 	}

@@ -1,6 +1,7 @@
 // Templates, history and source classification. Mirrors core/tests/script/scriptLower.test.cpp.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import constants from '../../../../common/config/constants.json' with { type: 'json' };
 
 import { parseScript } from '../../../js/core/script.js';
 import { editDistance, didYouMean } from '../../../js/core/script/diagnostics.js';
@@ -125,4 +126,19 @@ test('columns count UTF-8 bytes, as the core does, and map back to an editor ind
   assert.equal(line.slice(unitIndexOfColumn(line, bad.col)).startsWith('@crp'), true);
   assert.equal(utf8Length('a😀é'), 7);
   assert.equal(utf8Truncate('aé😀', 4), 'aé'); // never half a character
+});
+
+// @fit's word lists against constants.json PAGE_FIT. Mirrors core/tests/script/scriptFit.test.cpp.
+const lowered = (mode, anchor) => {
+  const p = parseScript(`@fit ${mode} ${anchor}\n`);
+  if (p.diagnostics.length || p.ops.length !== 1) return '?';
+  return `${p.ops[0].strs[0]}|${p.ops[0].strs[1]}`;
+};
+
+test('@fit takes every PAGE_FIT mode and anchor, and nothing else', () => {
+  const modes = Object.keys(constants.PAGE_FIT.modes);
+  const anchors = Object.keys(constants.PAGE_FIT.anchors);
+  for (const m of modes) for (const a of anchors) assert.equal(lowered(m, a), `${m}|${a}`);
+  assert.equal(lowered('stretch', ''), '?');
+  assert.equal(lowered('crop', ''), 'crop|');
 });

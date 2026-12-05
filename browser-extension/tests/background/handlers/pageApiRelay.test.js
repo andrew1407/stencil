@@ -89,3 +89,37 @@ test('OPEN_TAB opens the editor or this extension\'s own page, and no other sche
   await settle();
   assert.deepEqual(opened.map((o) => o.url), ['https://editor.example/#stencil=x', 'chrome-extension://ext/src/crop/crop.html?k=1']);
 });
+
+test('the editor\'s unpin names the old image\'s page, and removes that pin', async () => {
+  rig();
+  const h = await handlers();
+  h[MSG.PAGE_PIN]({ url: 'https://cdn.example/a.png', pin: true }, sender);
+  await settle();
+  const editor = { tab: { id: 5, url: 'https://editor.example/' } };
+  h[MSG.PAGE_PIN]({ source: 'https://cdn.example/a.png', pin: false, resource: PAGE }, editor);
+  await settle();
+  assert.deepEqual((await chrome.storage.local.get(PINS_KEY))[PINS_KEY] || [], []);
+});
+
+test('only the editor may unpin for another page; a plain page cannot', async () => {
+  rig();
+  const h = await handlers();
+  h[MSG.PAGE_PIN]({ url: 'https://cdn.example/a.png', pin: true }, sender);
+  await settle();
+  const other = { tab: { id: 6, url: 'https://other.example/' } };
+  h[MSG.PAGE_PIN]({ source: 'https://cdn.example/a.png', pin: false, resource: PAGE }, other);
+  await settle();
+  assert.equal(((await chrome.storage.local.get(PINS_KEY))[PINS_KEY] || []).length, 1);
+});
+
+test('a pin is bounded: an oversized source is refused, a long name is cut, a kind is the page\'s', async () => {
+  rig();
+  const h = await handlers();
+  h[MSG.PAGE_PIN]({ url: `https://cdn.example/${'x'.repeat(9000)}.png`, pin: true }, sender);
+  h[MSG.PAGE_PIN]({ url: 'https://cdn.example/b.png', pin: true, name: 'n'.repeat(5000), kind: 'project' }, sender);
+  await settle();
+  const pins = (await chrome.storage.local.get(PINS_KEY))[PINS_KEY] || [];
+  assert.equal(pins.length, 1);
+  assert.equal(pins[0].name.length, 256);
+  assert.equal(pins[0].kind, 'image');
+});

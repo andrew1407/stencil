@@ -11,8 +11,11 @@ const LOCKED = Object.freeze(['undo', 'redo', 'draw-toggle', 'draw-mode-toggle',
 
 let locked = false;
 
-// `resweep` runs every area again once the lock lifts, so each control's own gate decides it.
-export const viewerGates = (app, resweep, doc = globalThis.document) => {
+// `resweep` runs every area again once the lock lifts, so each control's own gate decides it; `setOff` writes a
+// control's state (the sweep's view-model, state.js setGate).
+const paint = (el, off) => { el.disabled = off; };
+export const viewerGates = (app, resweep, doc = globalThis.document, setOff = null) => {
+  const write = (id, el, off) => (setOff ? setOff(id, off) : paint(el, off));
   const on = viewerLocked(app);
   if (!on && !locked) return;
   for (const id of LOCKED) {
@@ -21,12 +24,12 @@ export const viewerGates = (app, resweep, doc = globalThis.document) => {
     if (on) {
       if (el.dataset.viewerReason === undefined) el.dataset.viewerReason = el.dataset.disabledReason ?? '';
       el.dataset.disabledReason = VIEW_ONLY;
-      el.disabled = true;
+      write(id, el, true);
     } else if (el.dataset.viewerReason !== undefined) {
       if (el.dataset.viewerReason) el.dataset.disabledReason = el.dataset.viewerReason;
       else delete el.dataset.disabledReason;
       delete el.dataset.viewerReason;
-      el.disabled = false;
+      write(id, el, false);
     }
   }
   const lifted = locked && !on;

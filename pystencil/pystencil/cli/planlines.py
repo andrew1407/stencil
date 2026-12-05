@@ -10,7 +10,8 @@ from .. import _net
 from ..editor._lines import crop_change
 from ..layout import Layout
 
-# limits.MAX_LAYOUT_LINES of common/config/llm/opRegistry.json: the most one layout holds.
+# limits.MAX_LAYOUT_LINES of common/config/llm/opRegistry.json: the most one layout holds;
+# tests/test_canonical_drift.py pins it.
 MAX_LINES = 200
 
 

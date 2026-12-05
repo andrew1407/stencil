@@ -154,8 +154,9 @@ test('every switch is in the Visuals modal and on the console facade', async () 
   assert.deepEqual(calls, []);
   // The facade's settings namespace goes through the ONE setter.
   const { createSettingsFacade } = await import('../../../js/console/settingsFacade.js');
+  const { consolePorts: ui } = await import('../../../js/ui/app/consolePorts.js');
   const setMotion = [];
-  const facade = createSettingsFacade({ app: { settings: { setMotion: (k, v) => setMotion.push([k, v]) } }, guard: (o) => o }).settings();
+  const facade = createSettingsFacade({ app: { settings: { setMotion: (k, v) => setMotion.push([k, v]) } }, guard: (o) => o, ui }).settings();
   assert.equal(facade.drawingAnimations, motionPrefs().drawing);
   facade.multiWindow = 1;
   facade.motionMode = 'slide';

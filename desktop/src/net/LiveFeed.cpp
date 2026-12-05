@@ -1,4 +1,5 @@
 #include "LiveFeed.hpp"
+#include "fetchGuard.hpp"
 
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -11,8 +12,11 @@
 namespace stencil::net {
 
   namespace {
-    // A frame is tiny (id + version); a longer line, or stream without one, is a hostile peer.
-    constexpr int MAX_FRAME_BYTES = 1 << 20;  // 1 MiB
+    // A line past the server's own frame cap (NETWORK.feedFrameMaxBytes) is a hostile peer.
+    qint64 maxFrameBytes() {
+      static const qint64 v = fetchGuard::networkValue(QStringLiteral("feedFrameMaxBytes"));
+      return v;
+    }
   }  // namespace
 
   LiveFeed::LiveFeed(QObject* parent) : QObject(parent) {
@@ -75,7 +79,7 @@ namespace stencil::net {
       connect(sock, &QTcpSocket::disconnected, this, &LiveFeed::onError);
     }
     rbuf.clear();
-    sock->setReadBufferSize(MAX_FRAME_BYTES);   // Qt's own buffer is bounded too
+    sock->setReadBufferSize(maxFrameBytes());   // Qt's own buffer is bounded too
     sock->connectToHost(host, port);
   }
 
@@ -106,12 +110,12 @@ namespace stencil::net {
   bool LiveFeed::parseFrames() {
     qsizetype nl;
     while ((nl = rbuf.indexOf('\n')) >= 0) {
-      if (nl > MAX_FRAME_BYTES) return false;
+      if (nl > maxFrameBytes()) return false;
       const QByteArray line = rbuf.left(nl);
       rbuf.remove(0, nl + 1);
       if (line.trimmed().isEmpty()) continue;
       const QJsonDocument doc = QJsonDocument::fromJson(line);
-      if (!doc.isObject()) continue;  // skip welcome/synced/other frames
+      if (!doc.isObject()) continue;
       const QJsonObject o = doc.object();
       const QString type = o.value(QLatin1String("type")).toString();
       if (type == QLatin1String("error")) setLive(false);   // a refused hello; the close follows
@@ -123,7 +127,7 @@ namespace stencil::net {
       const bool deleted = o.value(QLatin1String("event")).toString() == QLatin1String("deleted");
       emit projectUpdated(id, version, deleted);
     }
-    return rbuf.size() <= MAX_FRAME_BYTES;
+    return rbuf.size() <= maxFrameBytes();
   }
 
   void LiveFeed::onError() {

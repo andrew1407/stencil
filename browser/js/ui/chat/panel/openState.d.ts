@@ -3,7 +3,7 @@ import type { ChatDock, DockMode } from '../dock.js';
 export interface PanelOpenState {
   /** Open or close the panel, playing its dust flight; a close keeps .chat-open until it ends. */
   setOpen: (on: boolean) => void;
-  /** The quiet pulse on the toolbar icon (and its fullscreen clone) while a turn runs. */
+  /** The quiet pulse on the toolbar icon while a turn runs. */
   markChatBusy: (on: boolean) => void;
   chatDock: ChatDock;
   setDock: (mode: DockMode) => void;

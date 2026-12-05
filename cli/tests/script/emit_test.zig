@@ -9,7 +9,7 @@ const Target = emit.Target;
 const renderAlloc = emit.renderAlloc;
 const targetFor = emit.targetFor;
 const common = @import("../../src/script/emit/common.zig");
-const report = @import("../../src/app/report.zig");
+const report = @import("../../src/report/report.zig");
 const testing = std.testing;
 
 test "the output's extension picks the target, and only these four do" {

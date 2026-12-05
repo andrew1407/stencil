@@ -42,7 +42,9 @@ public sealed class FfmpegImageDownscalerTests
         Assert.Equal("ffmpeg", _tool);
         Assert.Equal(_options.CliTimeout, _timeout); // the CLI's own per-invocation deadline
         Assert.Equal(
-            ["-hide_banner", "-loglevel", "error", "-y", "-i", "/tmp/in.jpg", "-frames:v", "1", "-vf",
+            ["-hide_banner", "-nostdin", "-loglevel", "error", "-y",
+             "-protocol_whitelist", "file", "-format_whitelist", FfmpegImageDownscaler.DEMUXERS,
+             "-i", "/tmp/in.jpg", "-frames:v", "1", "-vf",
              "scale=w='min(1024,iw)':h='min(1024,ih)':force_original_aspect_ratio=decrease", Output],
             _argv);
         Assert.EndsWith(".png", Output);                       // the output format is the extension

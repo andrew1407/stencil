@@ -34,8 +34,8 @@ namespace stencil::gui {
     // cropRect lives in the rotated original's pixel space.
     CropDialog dlg(canvas->effectiveOriginalImage(), page.width, page.height, album, cur, this);
     // From its own icon when nothing else named one: falling back to the window's top edge flew it from nowhere (user report).
-    QWidget* from = pop.dialogAnchor ? pop.dialogAnchor.data() : (tools.cropBtn && tools.cropBtn->isVisible() ? tools.cropBtn : nullptr);
-    support::revealDialog(dlg, from, pop.dialogAnchorRect);   // flight + the dim behind
+    QWidget* from = parts.popover.getDialogAnchor() ? parts.popover.getDialogAnchor() : (tools.cropBtn && tools.cropBtn->isVisible() ? tools.cropBtn : nullptr);
+    support::revealDialog(dlg, from, parts.popover.getDialogAnchorRect());   // flight + the dim behind
     if (dlg.exec() != QDialog::Accepted) return;
 
     const core::CropRect next = dlg.cropRect();

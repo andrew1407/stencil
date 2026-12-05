@@ -1,12 +1,10 @@
-// remoteSync (js/net/remoteSync.js): create-on-server and save-back route through the REST
+// The server link (js/core/remote/link.js): create-on-server and save-back route through the REST
 // calls, track the version they get back, and flag a 409 as a conflict.
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { ServerConnection } from '../../js/net/serverConnection.js';
 import { ConnectionManager } from '../../js/net/connectionManager.js';
-import {
-  requireConnection, createRemoteProject, saveRemoteProject, CONFLICT_MESSAGE,
-} from '../../js/net/remoteSync.js';
+import { requireConnection, createRemoteProject, saveRemoteProject, CONFLICT_MESSAGE } from '../../js/core/remote/link.js';
 import { makeMockServer, StubWS } from '../helpers/connectionsRig.js';
 
 // ── remoteSync: create-on-server + save-back helpers ──
@@ -23,6 +21,33 @@ test('requireConnection validates a live connection or throws clearly', async ()
   assert.equal(requireConnection(mgr, 'http://srv:8090').url, 'http://srv:8090');
   assert.throws(() => requireConnection(mgr, 'http://nope:1'), /Not connected/);
   assert.throws(() => requireConnection(null, 'x'), /No server connections/);
+});
+
+test('requireConnection never hands out an expired session or a reconnect stand-in', async () => {
+  const server = makeMockServer({ requireToken: 'issued-token' });
+  const mgr = new ConnectionManager({ fetchImpl: server.fetchImpl, WebSocketImpl: StubWS });
+  mgr.adoptExpired({ url: 'http://old:1', token: 'dead' });
+  assert.throws(() => requireConnection(mgr, 'http://old:1'), /has expired — reconnect it/);
+  await mgr.connect('http://srv:8090');
+  const redial = mgr.reconnectOne('http://srv:8090');
+  assert.equal(mgr.get('http://srv:8090').status, 'connecting', 'the row stays');
+  assert.throws(() => requireConnection(mgr, 'http://srv:8090'), /Still reconnecting/);
+  await redial;
+  assert.equal(typeof requireConnection(mgr, 'http://srv:8090').updateProject, 'function');
+});
+
+test('a session refused mid-use leaves the live set for the expired one, and is saved as refused', async () => {
+  const server = makeMockServer({ requireToken: 'issued-token', adminToken: 'adm' });
+  const changes = [];
+  const mgr = new ConnectionManager({ fetchImpl: server.fetchImpl, WebSocketImpl: StubWS, onChange: (c) => changes.push(c.type) });
+  await mgr.connect({ url: 'http://srv:8090', token: 'issued-token' });
+  server.state.requireToken = 'rotated';
+  await assert.rejects(() => mgr.live('http://srv:8090').listProjects(), (e) => e.expired === true);
+  assert.equal(mgr.has('http://srv:8090'), false);
+  assert.deepEqual(mgr.expiredUrls, ['http://srv:8090']);
+  assert.equal(mgr.state('http://srv:8090'), 'expired');
+  assert.ok(changes.includes('expired'));
+  assert.deepEqual(mgr.snapshot(), [{ url: 'http://srv:8090', token: 'issued-token', expired: true }]);
 });
 
 test('createRemoteProject routes to createProject + putFile(original) and tracks version', async () => {

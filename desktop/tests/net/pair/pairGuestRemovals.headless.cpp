@@ -1,7 +1,7 @@
 // What a host is told and gives back when guests remove (contracts/pair §6): a guest's delete of a file the
 // host held reaches the responder's `removed` hook, never a missing file or the host's own delete; and a
 // project a guest created holds its place in caps.maxGuestProjects only until unshared.
-// Browser twin: browser/tests/net/pair/guestRemovals.test.js.
+// Browser twin: browser/tests/net/pair/hostFiles.test.js.
 #include "PairResponder.hpp"
 
 #include <QCoreApplication>

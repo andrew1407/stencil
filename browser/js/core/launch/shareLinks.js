@@ -1,7 +1,7 @@
 // The Stencil links a project or a picture is shared by: the running app's own page URL, its
 // query and fragment dropped, carrying one launch pair (contracts/launch/launch-uri.md), so a link
 // opens in the app it was made in. Pure string work.
-import { isPairAddress } from '../../net/urlRules.js';
+import { isPairAddress } from '../connection/urlRules.js';
 
 const pageBase = (pageUrl) => {
   const u = new URL(String(pageUrl));

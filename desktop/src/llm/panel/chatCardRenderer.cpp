@@ -2,6 +2,7 @@
 #include "chatWidgets.hpp"
 #include "../../support/theme/theme.hpp"
 #include "../../support/skinPrefs.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 #include "../../support/vice/sheet.hpp"
 
 #include <QFrame>
@@ -17,7 +18,7 @@ namespace stencil::gui {
   bool chatBubbleColorsFor(const QString& objectName, const QColor& accent, const QColor& chip,
                            const QColor& border, const QColor& danger, const QColor& pageBg,
                            QColor& fillOut, QColor& borderOut) {
-    if (support::isVice()) return support::viceBubbleColors(objectName, fillOut, borderOut);
+    if (const auto own = support::skinLook().bubbleColors(objectName, fillOut, borderOut)) return *own;
     if (objectName == QLatin1String("chatCardUser")) {
       fillOut = blendColors(accent, pageBg, 0.14);
       borderOut = blendColors(accent, pageBg, 0.32);

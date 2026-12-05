@@ -105,11 +105,3 @@ const inflateCapped = async (bytes, max) => {
   }
   return concat(parts, total);
 };
-
-// Which kind a pasted code is, or '' — so one field can take either; white space read as the decoder reads it.
-export const codeKind = (text) => {
-  const s = squeezed(text, Math.max(C.offerPrefix.length, C.answerPrefix.length));
-  if (s.startsWith(C.offerPrefix)) return 'offer';
-  if (s.startsWith(C.answerPrefix)) return 'answer';
-  return '';
-};

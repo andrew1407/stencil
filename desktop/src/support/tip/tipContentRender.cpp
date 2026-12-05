@@ -186,6 +186,13 @@ namespace stencil::gui {
     return renderTip(plain, g_pal, ON_MAC, font);
   }
 
+  void setPlainToolTip(QWidget* w, const QString& text) {
+    if (!w) return;
+    w->setProperty(PLAIN_TIP_PROPERTY, text);
+    const QString rich = renderTip(text, g_pal);
+    w->setToolTip(rich.isEmpty() ? text.toHtmlEscaped() : rich);
+  }
+
   // Composed control tooltips (browser utils.js composeControlTitle)
 
   QString composeControlTitle(const QString& base, const QString& combo, bool disabled,

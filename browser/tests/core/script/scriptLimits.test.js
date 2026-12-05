@@ -10,6 +10,7 @@ import {
   MAX_BLOCKS, MAX_LINES, MAX_OPS, MAX_POINTS_PER_LINE, MAX_SOURCE_CHARS, MAX_TEMPLATES,
   MAX_TOKENS,
 } from '../../../js/core/script/types.js';
+import { columnIndex, unitIndexOfColumn, utf8Length } from '../../../js/core/script/types.js';
 
 // The one error code a capped script reports, or '' when it reports none.
 const onlyErrorCode = (src) => {
@@ -122,4 +123,17 @@ test('a script right at each cap is accepted', () => {
   assert.equal(hasErrors('\n'.repeat(MAX_LINES - 1) + '@filter bw'), false);
   assert.equal(hasErrors('@filter bw\n'.repeat(MAX_OPS)), false);
   assert.equal(hasErrors(numbered('@source a', '.png:\n  @filter bw\n', MAX_BLOCKS)), false);
+});
+
+// columnIndex, the per-line table the paint pass maps token byte columns through, agrees with
+// unitIndexOfColumn at every column, inside a character or past the end.
+const UNICODE_LINE = '@save "café 日本😀.png" 10px # é \ud800 x \udc00 😀😀';
+
+test('columnIndex agrees with unitIndexOfColumn at every column of a unicode-rich line', () => {
+  for (const line of [UNICODE_LINE, '', 'ascii only', '😀']) {
+    const index = columnIndex(line);
+    assert.equal(index.bytes, utf8Length(line));
+    for (let col = -2; col <= index.bytes + 4; col += 1)
+      assert.equal(index.unitOf(col), unitIndexOfColumn(line, col), `${JSON.stringify(line)} col ${col}`);
+  }
 });

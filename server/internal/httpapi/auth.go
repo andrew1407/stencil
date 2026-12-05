@@ -9,7 +9,7 @@ import (
 	"stencil/server/internal/clock"
 	"stencil/server/internal/eventbus"
 	"stencil/server/internal/protocol"
-	"stencil/server/internal/store"
+	"stencil/server/internal/service"
 	"stencil/server/internal/validate"
 )
 
@@ -107,7 +107,7 @@ func (a *API) revokeSession(rw http.ResponseWriter, req *http.Request, id string
 	ctx, cancel := a.opCtx(req)
 	defer cancel()
 	err := a.deps.Sessions.DeleteSession(ctx, id)
-	if errors.Is(err, store.ErrNotFound) {
+	if errors.Is(err, service.ErrNotFound) {
 		writeNotFound(rw, msgNoSession)
 		return
 	}

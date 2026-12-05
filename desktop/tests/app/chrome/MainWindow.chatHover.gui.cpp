@@ -24,11 +24,11 @@ class MainWindowGuiTest : public QObject {
     const QPoint away = icon->mapToGlobal(QPoint(-400, 300));
     QCursor::setPos(away);
     icon->setAttribute(Qt::WA_UnderMouse, true);   // the press left it hovered
-    win.parts.dockChrome.setChatShown(true, /*animate=*/false);
+    win.parts.chatDockHost.setChatShown(true, /*animate=*/false);
     QVERIFY2(!icon->underMouse(), "the chat icon kept the hover of a pointer that is not over it");
 
     icon->setAttribute(Qt::WA_UnderMouse, true);
-    win.parts.dockChrome.setChatShown(false, /*animate=*/false);
+    win.parts.chatDockHost.setChatShown(false, /*animate=*/false);
     QVERIFY2(!icon->underMouse(), "closing leaves it hovered too");
 
     if (QCursor::pos() != away) QSKIP("this platform cannot place the pointer");
@@ -40,5 +40,5 @@ class MainWindowGuiTest : public QObject {
   }
 };
 
-QTEST_MAIN(MainWindowGuiTest)
+STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.chatHover.gui.moc"

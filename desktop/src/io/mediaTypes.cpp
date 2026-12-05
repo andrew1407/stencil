@@ -1,6 +1,6 @@
 // What kind of media a source is: by suffix off mediaTypes.json `surfaces.desktop`, and by the
 // leading bytes through the codec-free header sniffer the shared corpus
-// common/fixtures/imageHeader pins (twin of cli/src/scrape/sniff.zig).
+// common/fixtures/imageHeader pins (twin of cli/src/imageHeader/sniff.zig).
 #include "MediaLoader.hpp"
 
 #include <QBuffer>

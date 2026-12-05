@@ -56,7 +56,8 @@ public sealed class ScriptService
         try
         {
             await File.WriteAllTextAsync(path, scriptText, ct);
-            ScriptPlan plan = await _cli.ScriptPlanAsync(path, await frameAsync(userId, ct), ct);
+            ScriptPlan plan = OpPlanParser.CheckScriptRegistry(
+                await _cli.ScriptPlanAsync(path, await frameAsync(userId, ct), ct));
             return await applyAsync(userId, scriptText, plan, ct);
         }
         finally
