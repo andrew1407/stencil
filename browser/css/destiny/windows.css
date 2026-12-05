@@ -1,5 +1,5 @@
 /* Destiny's windows: a panel sunk in the accent over the ground's smoke, in its rule with pale corner ticks; its title big
-   condensed ivory words over the accent's bar fading right, as a skill branch's heading. Menus are the same panel, their
+   condensed ivory capitals over the accent's bar fading right, as a skill branch's heading. Menus are the same panel, their
    row under the pointer the fading bar; a tooltip or a toast a darker box in a pale rule. How a window arrives stays
    the motion mode's own. */
 :root[data-skin="destiny"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) {
@@ -25,7 +25,8 @@
     color: var(--ds-ink);
     font-family: var(--ds-head);
     font-weight: 400;
-    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
 }
 :root[data-skin="destiny"] :is(.app-modal-close, #settings-close, #chat-close) { cursor: pointer; color: var(--ds-muted); border-radius: 0; }

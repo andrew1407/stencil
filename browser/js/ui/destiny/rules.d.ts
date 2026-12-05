@@ -30,8 +30,6 @@ export declare const PROJECT_NAME: string;
 export declare const IMAGE_NAME: string;
 /** A stable 0–1 noise for index `i` under `salt`. */
 export declare const noise: (i: number, salt: number) => number;
-/** `stops` read at t (0–1) as '#rrggbb'. */
-export declare const colorAt: (stops: Stops, t: number) => string;
 /** The burst's embers round the picture's centre. */
 export declare const burstEmbers: (w: number, h: number) => Ember[];
 /** The fire triangle: its centre, radius, and outer and inner corners. */

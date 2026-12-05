@@ -1,5 +1,5 @@
 /* The destiny skin's tokens. The accent on screen is the page's main colour (Crimson, as the word sets it), its own
-   chroma kept, so a grey accent stays grey: the ground
+   chroma kept; a grey, white or black pick also draws the ground's lightness towards its own: the ground
    and panels are sunk in it, every rule and label wears it, and every control is a slot lit in it, brighter under the
    pointer and brightest, in a pale frame, when chosen; a hovered row is its bar fading right. Any pick re-tints all. */
 @property --ds-glow { syntax: '<color>'; inherits: true; initial-value: transparent; }
@@ -8,13 +8,13 @@
     --ds-flare:  oklch(from var(--accent) max(l, 0.78) c h);   /* a burning slot's heart, either face */
     --ds-lit:    oklch(from var(--accent) clamp(0.5, l, 0.6) c h);
     --ds-slot:   oklch(from var(--accent) clamp(0.36, l, 0.42) c h);
-    --ds-deep:   oklch(from var(--accent) 0.2 c h);
+    --ds-deep:   oklch(from var(--accent) calc(0.2 + (l - 0.2) * 0.3 * max(0, 1 - c * 10)) c h);
     --ds-black:  #040604;
-    --ds-ground: oklch(from var(--accent) 0.13 min(c * 0.3, 0.03) h);
-    --ds-panel:  oklch(from var(--accent) 0.16 min(c * 0.3, 0.035) h / 0.95);
-    --ds-well:   oklch(from var(--accent) 0.11 min(c * 0.3, 0.03) h);
-    --ds-tile:   oklch(from var(--accent) 0.22 min(c * 0.3, 0.04) h);
-    --ds-tile-2: oklch(from var(--accent) 0.16 min(c * 0.3, 0.03) h);
+    --ds-ground: oklch(from var(--accent) calc(0.13 + (l - 0.13) * 0.5 * max(0, 1 - c * 10)) min(c * 0.3, 0.03) h);
+    --ds-panel:  oklch(from var(--accent) calc(0.16 + (l - 0.16) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) h / 0.95);
+    --ds-well:   oklch(from var(--accent) calc(0.11 + (l - 0.11) * 0.5 * max(0, 1 - c * 10)) min(c * 0.3, 0.03) h);
+    --ds-tile:   oklch(from var(--accent) calc(0.22 + (l - 0.22) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) h);
+    --ds-tile-2: oklch(from var(--accent) calc(0.16 + (l - 0.16) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.03) h);
     --ds-rule:   color-mix(in oklch, var(--ds-lit) 55%, #262a25);
     --ds-rule-hi: color-mix(in oklch, var(--ds-glow) 60%, #9a9e96);
     --ds-frame:  #c9ccc4;   /* the selected row's thin pale frame */
@@ -27,10 +27,10 @@
     --ds-slot-ink:  #f3efe8;   /* words on a lit slot, either face */
     --ds-slot-drop: 0 1px 2px rgba(0, 0, 0, 0.9);
     --ds-bar-ink:   #ffffff;   /* words on a hovered or chosen row's bar */
-    --ds-sheet:  oklch(from var(--accent) 0.13 min(c * 0.3, 0.02) h / 0.93);
-    --ds-menu:   oklch(from var(--accent) 0.14 min(c * 0.3, 0.02) h / 0.98);
-    --ds-note:   oklch(from var(--accent) 0.18 min(c * 0.3, 0.02) h / 0.97);
-    --ds-strip:  oklch(from var(--accent) 0.1 min(c * 0.3, 0.02) h / 0.75);
+    --ds-sheet:  oklch(from var(--accent) calc(0.13 + (l - 0.13) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.02) h / 0.93);
+    --ds-menu:   oklch(from var(--accent) calc(0.14 + (l - 0.14) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.02) h / 0.98);
+    --ds-note:   oklch(from var(--accent) calc(0.18 + (l - 0.18) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.02) h / 0.97);
+    --ds-strip:  oklch(from var(--accent) calc(0.1 + (l - 0.1) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.02) h / 0.75);
     --ds-scrim:  rgba(2, 3, 2, 0.72);
     --ds-key:    radial-gradient(circle at 50% 35%, #2a2c2a, #0d0e0d);
     --ds-track-rule: #262926;
@@ -120,11 +120,11 @@
 :root[data-skin="destiny"][data-theme="light"] {
     color-scheme: light;
     --ds-glow:   oklch(from var(--accent) clamp(0.42, l, 0.5) c h);
-    --ds-ground: oklch(from var(--accent) 0.93 min(c * 0.05, 0.006) h);
-    --ds-panel:  oklch(from var(--accent) 0.985 min(c * 0.05, 0.005) h / 0.9);
-    --ds-well:   oklch(from var(--accent) 0.995 min(c * 0.1, 0.005) h);
-    --ds-tile:   oklch(from var(--accent) 0.92 min(c * 0.3, 0.03) h);
-    --ds-tile-2: oklch(from var(--accent) 0.89 min(c * 0.3, 0.025) h);
+    --ds-ground: oklch(from var(--accent) calc(0.93 + (l - 0.93) * 0.5 * max(0, 1 - c * 10)) min(c * 0.05, 0.006) h);
+    --ds-panel:  oklch(from var(--accent) calc(0.985 + (l - 0.985) * 0.3 * max(0, 1 - c * 10)) min(c * 0.05, 0.005) h / 0.9);
+    --ds-well:   oklch(from var(--accent) calc(0.995 + (l - 0.995) * 0.5 * max(0, 1 - c * 10)) min(c * 0.1, 0.005) h);
+    --ds-tile:   oklch(from var(--accent) calc(0.92 + (l - 0.92) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.03) h);
+    --ds-tile-2: oklch(from var(--accent) calc(0.89 + (l - 0.89) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.025) h);
     --ds-rule:   color-mix(in oklch, var(--ds-lit) 40%, #d3cbcb);
     --ds-rule-hi: color-mix(in oklch, var(--ds-lit) 70%, #5e5354);
     --ds-frame:  #3b2d2f;
@@ -135,10 +135,10 @@
     --ds-bar-ink: var(--ds-ink);
     --ds-bar: linear-gradient(90deg, color-mix(in srgb, var(--ds-lit) 32%, transparent) 0%,
         color-mix(in srgb, var(--ds-lit) 14%, transparent) 55%, transparent 100%);
-    --ds-sheet:  oklch(from var(--accent) 0.985 min(c * 0.3, 0.01) h / 0.9);
-    --ds-menu:   oklch(from var(--accent) 0.99 min(c * 0.1, 0.008) h / 0.98);
-    --ds-note:   oklch(from var(--accent) 0.97 min(c * 0.3, 0.015) h / 0.98);
-    --ds-strip:  oklch(from var(--accent) 0.97 min(c * 0.3, 0.015) h / 0.85);
+    --ds-sheet:  oklch(from var(--accent) calc(0.985 + (l - 0.985) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.01) h / 0.9);
+    --ds-menu:   oklch(from var(--accent) calc(0.99 + (l - 0.99) * 0.2 * max(0, 1 - c * 10)) min(c * 0.1, 0.008) h / 0.98);
+    --ds-note:   oklch(from var(--accent) calc(0.97 + (l - 0.97) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.015) h / 0.98);
+    --ds-strip:  oklch(from var(--accent) calc(0.97 + (l - 0.97) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.015) h / 0.85);
     --ds-scrim:  color-mix(in srgb, var(--ds-deep) 30%, rgba(255, 255, 255, 0.45));
     --ds-key:    radial-gradient(circle at 50% 35%, #ffffff, #e5dfdf);
     --ds-track-rule: #c9c1c1;

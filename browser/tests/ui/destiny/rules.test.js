@@ -2,7 +2,8 @@
 // needs green, Transition motion, Transition drawing and dark, the painted picture, and its art.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DESTINY, SKIN_NAME, PROJECT_NAME, wordLines, burstEmbers, sigilTriangle, swirlEmbers, colorAt } from '../../../js/ui/destiny/rules.js';
+import { DESTINY, SKIN_NAME, PROJECT_NAME, wordLines, burstEmbers, sigilTriangle, swirlEmbers } from '../../../js/ui/destiny/rules.js';
+import { colorAt } from '../../../js/ui/skin/rules.js';
 import { destinyIconArt, DESTINY_RUNES, DESTINY_RUNE_NAMES } from '../../../js/ui/destiny/icons.js';
 import ICON_MOTION from '../../../../common/config/iconMotion.json' with { type: 'json' };
 import { destinyLogoArt, destinyFavicon, DESTINY_LOGO } from '../../../js/ui/destiny/logo.js';

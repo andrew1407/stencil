@@ -7,6 +7,8 @@ export interface CellGridBase { cols: number; rows: number }
 export declare const colorRuns: <G extends CellGridBase>(grid: G, colorAt: (cx: number, cy: number, grid: G) => string) => CellRun[];
 /** `v` to two decimals: the precision a table's pixels are written at. */
 export declare const round2: (v: number) => number;
+/** `stops` [[hex, at]…] read at t (0–1) as '#rrggbb'. */
+export declare const colorAt: (stops: [string, number][], t: number) => string;
 /** The word's glyph table and its lettering style. */
 export interface WordTable { text: string; glyphs: Record<string, [number, number][]>; grid: [number, number]; gapCells: number }
 export interface WordStyle { widthShare: number; centerYShare: number; colors: string[]; stroke: string; thickness: number }

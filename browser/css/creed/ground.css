@@ -1,0 +1,147 @@
+/* Creed's ground and panels: a misty sea under drifting fog, a sea of motes swelling to a bright horizon and big
+   soft motes floating over it all; the toolbar, the canvas and the points panel dark glass in a thin gold frame;
+   section labels light spaced capitals over a pale rule. The mark's crest glows gold under the pointer. */
+:root[data-skin="creed"] body {
+    background: linear-gradient(180deg, var(--cr-abyss) 0%, var(--cr-deep) 22%, var(--cr-sea) 40%,
+        var(--cr-sea-hi) 47%, var(--cr-sea) 55%, var(--cr-deep) 82%, var(--cr-abyss) 100%) fixed;
+}
+/* The sky (js/ui/creed/sky.js), clipped to the window, back to front: the simulated sea of light (a canvas, sea.js),
+   the fog sliding sideways, the horizon's haze and vignette, then far and near motes rising, swaying. Each sheet
+   moves exactly one tile a loop (transforms only), so no seam shows; all stand still under no motion. Hidden while
+   the skin is lifted (the CLI stage). */
+.cr-sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
+:root:not([data-skin="creed"]) .cr-sky { display: none; }
+.cr-sky > * { position: absolute; pointer-events: none; will-change: transform; }
+.cr-sky-sea { inset: 0; width: 100%; height: 100%; will-change: auto; }
+.cr-sky-fog {
+    inset: -10% 0 -10% -480px;
+    background: var(--cr-fog) 0 0 / 480px 480px;
+    opacity: 0.5;
+    animation: cr-fog-drift 52s linear infinite;
+}
+.cr-sky-glow {
+    inset: 0; will-change: auto;
+    background: radial-gradient(ellipse 90% 7% at 50% 47%, color-mix(in srgb, var(--cr-mote) 34%, transparent), transparent),
+        radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(0, 10, 12, 0.5) 100%);
+}
+.cr-sky-rise {
+    left: -20px; right: -20px; top: 0; height: calc(100% + 880px);
+    background: var(--cr-mote);
+    -webkit-mask: var(--cr-drift-motes, none) 0 0 / 880px 880px;
+    mask: var(--cr-drift-motes, none) 0 0 / 880px 880px;
+    animation: cr-motes-rise 80s linear infinite;
+}
+.cr-sky-rise.cr-sky-near {
+    height: calc(100% + 1320px);
+    -webkit-mask-size: 1320px 1320px; mask-size: 1320px 1320px;
+    -webkit-mask-position: 410px 230px; mask-position: 410px 230px;
+    opacity: 0.6;
+    animation: cr-motes-rise-near 64s linear infinite;
+}
+@keyframes cr-fog-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(480px, 0, 0); } }
+@keyframes cr-motes-rise {
+    0%   { transform: translate3d(0, 0, 0); }
+    25%  { transform: translate3d(14px, -220px, 0); }
+    50%  { transform: translate3d(0, -440px, 0); }
+    75%  { transform: translate3d(-14px, -660px, 0); }
+    100% { transform: translate3d(0, -880px, 0); }
+}
+@keyframes cr-motes-rise-near {
+    0%   { transform: translate3d(0, 0, 0); }
+    25%  { transform: translate3d(-18px, -330px, 0); }
+    50%  { transform: translate3d(0, -660px, 0); }
+    75%  { transform: translate3d(18px, -990px, 0); }
+    100% { transform: translate3d(0, -1320px, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cr-sky > * { animation: none !important; }
+}
+:root[data-skin="creed"] .container { background: transparent; border-color: transparent; box-shadow: none; }
+:root[data-skin="creed"] :is(.controls-wrapper, .canvas-section > .canvas-viewport, .coordinates-panel:not(.coord-collapsed)) {
+    background: var(--cr-glass);
+    border: 1px solid var(--cr-frame) !important;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18), var(--cr-shadow);
+}
+:root[data-skin="creed"] .controls { background: transparent; }
+:root[data-skin="creed"] .controls .ctrl-section-label,
+:root[data-skin="creed"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3) {
+    color: var(--cr-ink);
+    font-family: var(--cr-face);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.3em;
+    text-shadow: var(--cr-drop);
+}
+:root[data-skin="creed"] :is(.vs-section, .info-group-title, .coordinates-panel h3) {
+    padding-bottom: 3px;
+    border-bottom: 1px solid transparent;
+    border-image: linear-gradient(90deg, var(--cr-rule-hi), transparent 85%) 1;
+}
+:root[data-skin="creed"] .controls label { color: var(--cr-muted) !important; font-family: var(--cr-face); }
+:root[data-skin="creed"] :is(.coord-status, .drop-hint) { background: transparent; border: 0 !important; }
+:root[data-skin="creed"] :is(#image-info, .coord-status, .drop-hint) {
+    color: var(--cr-muted);
+    font-family: var(--cr-face);
+    text-shadow: var(--cr-drop);
+}
+:root[data-skin="creed"] .coordinates-table th { color: var(--cr-muted); font-family: var(--cr-face); font-weight: 400; }
+:root[data-skin="creed"] .coordinates-table td { color: var(--cr-ink); font-family: var(--cr-face); }
+:root[data-skin="creed"] .hints-btn { color: var(--cr-gold); border-color: var(--cr-frame); background: var(--cr-well); }
+/* The name keeps its own case and its room: the field is sized in another face's characters and may shrink. */
+:root[data-skin="creed"] #project-name-input {
+    min-width: 6.5em !important;
+    color: var(--cr-ink);
+    font-family: var(--cr-face);
+    border-radius: 2px !important;
+    text-shadow: var(--cr-drop);
+}
+:root[data-skin="creed"] #project-name-input::placeholder { color: var(--cr-dim); }
+:root[data-skin="creed"] .empty-message { color: var(--cr-muted); font-family: var(--cr-face); letter-spacing: 0.04em; }
+/* The picture in a thin pale rule, outside its box, so no refit. */
+:root[data-skin="creed"] body:not(.canvas-empty) .canvas-container { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 0 2px var(--cr-rule); }
+:root[data-skin="creed"] .canvas-viewport:is(.canvas-assembling, .canvas-clearing) .canvas-container { box-shadow: none; }
+/* Incognito: the canvas panel's frame turns to a dashed gold, 3 px wide as the app's own dashes. */
+:root[data-skin="creed"] .incognito-frame .ig-edge { display: none; }
+:root[data-skin="creed"] body.incognito-mode .canvas-section > .canvas-viewport {
+    border-color: transparent !important;
+    outline: 3px dashed var(--cr-gold);
+    outline-offset: -3px;
+}
+:root[data-skin="creed"] .info-incognito { color: var(--cr-gold); font-family: var(--cr-face); }
+
+/* The mark: still at rest, a gold glow breathing round it under the pointer. */
+:root[data-skin="creed"] .app-logo { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5)); transition: transform 0.25s ease-out, filter 0.25s ease-out; }
+:root[data-skin="creed"] .app-logo-wrap::before { content: none; }
+/* The mark and the fold stand clear of the panel's frame by the gap between them. */
+:root[data-skin="creed"] .controls-topbar { padding: 8px 8px 0; margin-bottom: 6px; }
+:root[data-skin="creed"] .app-logo-wrap.logo-hover .app-logo {
+    animation: cr-sync-breathe 2s ease-in-out infinite;
+    transform: scale(1.06);
+}
+@keyframes cr-sync-breathe {
+    0%, 100% { filter: drop-shadow(0 0 3px rgba(233, 215, 122, 0.45)); }
+    50%      { filter: drop-shadow(0 0 11px rgba(246, 230, 150, 0.95)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    :root[data-skin="creed"] .app-logo-wrap.logo-hover .app-logo { animation: none; filter: drop-shadow(0 0 8px var(--cr-gold)); }
+}
+
+:root[data-skin="creed"] #zoom-input {
+    color: var(--cr-ink);
+    font-family: var(--cr-face);
+    background: var(--cr-well);
+    border: 1px solid var(--cr-rule) !important;
+    border-radius: 2px;
+}
+/* The scrollbar is a thin pale line, as the menus' own. */
+:root[data-skin="creed"] *::-webkit-scrollbar { width: 5px; height: 5px; }
+:root[data-skin="creed"] *::-webkit-scrollbar-track,
+:root[data-skin="creed"] *::-webkit-scrollbar-corner { background: transparent; }
+:root[data-skin="creed"] *::-webkit-scrollbar-thumb { background: linear-gradient(90deg, transparent 2px, var(--cr-rule-hi) 2px, var(--cr-rule-hi) 3px, transparent 3px); border-radius: 0; }
+:root[data-skin="creed"] *::-webkit-scrollbar-thumb:horizontal { background: linear-gradient(180deg, transparent 2px, var(--cr-rule-hi) 2px, var(--cr-rule-hi) 3px, transparent 3px); }
+:root[data-skin="creed"] *::-webkit-scrollbar-thumb:hover { background: var(--cr-ink); }
+:root[data-skin="creed"] .coordinates-panel.coord-collapsed { background: none; border: 0 !important; box-shadow: none; overflow: visible; }
+:root[data-skin="creed"] ::selection { background: var(--cr-gold-deep); color: var(--cr-gold-ink); }
+:root[data-skin="creed"] a { color: var(--cr-gold); }
+:root[data-skin="creed"] .ctrl-section + .ctrl-section::before { background: linear-gradient(transparent, var(--cr-rule-hi), transparent); }

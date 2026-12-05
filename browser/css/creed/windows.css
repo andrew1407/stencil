@@ -1,0 +1,113 @@
+/* Creed's windows: a sheet of dark glass over the sea in a thin gold frame, its title light spaced capitals over a
+   pale rule fading right. Menus are the same glass, the row under the pointer a pale haze and the chosen one the
+   gold bar; a tooltip or a toast a glass box in a gold rule; a shortcut key a gold-rimmed key box. */
+:root[data-skin="creed"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) {
+    border: 1px solid var(--cr-frame) !important;
+    border-radius: 2px;
+    background: linear-gradient(var(--cr-sheet), var(--cr-sheet)), var(--cr-fog), var(--cr-deep);
+    background-repeat: no-repeat, repeat, no-repeat;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), var(--shadow) !important;
+    color: var(--cr-ink);    font-family: var(--cr-face);
+}
+:root[data-skin="creed"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) :is(label, .settings-label) {
+    color: var(--cr-muted);
+    font-family: var(--cr-face);
+}
+:root[data-skin="creed"] :is(.settings-header, .chat-header) {
+    border-bottom: 1px solid transparent;
+    border-image: linear-gradient(90deg, var(--cr-rule-hi), transparent 80%) 1;
+    background: transparent;
+}
+:root[data-skin="creed"] :is(.settings-header h2, .chat-title, .chat-title-text) {
+    color: var(--cr-ink);
+    font-family: var(--cr-face);
+    font-weight: 300;
+    text-transform: uppercase;
+    letter-spacing: 0.24em;
+    text-shadow: var(--cr-drop);
+}
+:root[data-skin="creed"] :is(.app-modal-close, #settings-close, #chat-close) { cursor: pointer; color: var(--cr-muted); border-radius: 50%; }
+:root[data-skin="creed"] :is(.app-modal-close, #settings-close, #chat-close):hover {
+    background: transparent !important;
+    color: #ffffff !important;
+    box-shadow: inset 0 0 0 1px var(--cr-rule-hi);
+}
+:root[data-skin="creed"] :is(.app-modal-close, #settings-close, #chat-close):hover .ic { color: #ffffff; }
+:root[data-skin="creed"] :is(#settings-modal, .app-modal) .vs-row { border-bottom: 1px solid rgba(220, 240, 236, 0.1); }
+:root[data-skin="creed"] :is(select, .accent-dd-trigger, .accent-dd-opt, option) { white-space: nowrap; }
+:root[data-skin="creed"] :is(#settings-modal, .app-modal) .vs-row:hover { background: var(--cr-haze); }
+
+/* Every menu, list and pop-up: the glass in a gold rule; the row under the pointer the haze, a chosen one the bar. */
+:root[data-skin="creed"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu,
+.chat-more-menu, .logo-accent-menu, .hints-popup, [role="listbox"], [role="menu"]) {
+    border: 1px solid var(--cr-frame) !important;
+    border-radius: 2px;
+    background: var(--cr-menu) !important;
+    box-shadow: var(--shadow) !important;
+    color: var(--cr-ink);
+    font-family: var(--cr-face);
+}
+:root[data-skin="creed"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu,
+.chat-more-menu, .logo-accent-menu, [role="listbox"], [role="menu"]) :is(*, .ic) { color: inherit; }
+:root[data-skin="creed"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover,
+.accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover,
+.chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, [role="option"]:hover,
+[role="menuitem"]:hover) {
+    background: var(--cr-haze) !important;
+    color: #ffffff !important;
+    border-radius: 0;
+}
+:root[data-skin="creed"] [role="option"][aria-selected="true"] {
+    background: var(--cr-bar) !important;
+    color: var(--cr-gold-ink) !important;
+    text-shadow: var(--cr-bar-drop);
+}
+:root[data-skin="creed"] :is(.ctx-check, .ctx-checkbox-item input[type=checkbox]) { border: 1px solid var(--cr-rule-hi); background: var(--cr-well); border-radius: 2px; }
+:root[data-skin="creed"] :is(.ctx-check:not(:empty), .ctx-checkbox-item input[type=checkbox]:checked) { border-color: var(--cr-frame); color: var(--cr-gold-hi); }
+:root[data-skin="creed"] .project-menu .project-menu-item.is-danger:hover {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--danger) 75%, transparent), transparent) !important;
+}
+:root[data-skin="creed"] .accent-dd-search-row { background: var(--cr-menu); border-bottom: 1px solid var(--cr-rule); }
+
+/* A message: a glass box in a gold rule. A secret's notice keeps its own gold. */
+:root[data-skin="creed"] :is(#app-tooltip, .tooltip, .notify-toast:not(.notify-shine), .chat-status-tip, .ctx-preview-tip) {
+    border: 1px solid var(--cr-frame) !important;
+    border-radius: 2px !important;
+    background: var(--cr-menu) !important;
+    box-shadow: var(--shadow) !important;
+    color: var(--cr-ink) !important;
+    font-family: var(--cr-face);
+}
+:root[data-skin="creed"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) { box-shadow: inset 3px 0 0 var(--cr-gold), var(--shadow) !important; }
+:root[data-skin="creed"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) .notify-icon { color: var(--cr-gold); }
+:root[data-skin="creed"] .notify-toast.notify-fail .notify-icon { color: var(--danger); }
+:root[data-skin="creed"] .app-modal-overlay:not(.modal-popover),
+:root[data-skin="creed"] #chat-backdrop { background: var(--cr-scrim); }
+:root[data-skin="creed"] .settings-footer { border-top: 1px solid var(--cr-rule); }
+:root[data-skin="creed"] .about-scroll .info-list > .info-item:last-child { border-bottom: 1px solid var(--cr-rule); }
+/* A shortcut key: a small dark box in a gold rim, as the menu's key prompts, the key in pale type. */
+:root[data-skin="creed"] .tip-key {
+    background: rgba(4, 14, 16, 0.75) !important;
+    border: 1px solid var(--cr-frame) !important;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5) !important;
+    color: var(--cr-ink);
+    font-family: var(--cr-face);
+}
+:root[data-skin="creed"] .tip-plus { color: var(--cr-muted); }
+
+/* The assistant: the user's message a glass tile, the assistant's a fainter one with a pale rule at its left. */
+:root[data-skin="creed"] .chat-msg { border-radius: 2px; font-family: var(--cr-face); color: var(--cr-ink); }
+:root[data-skin="creed"] .chat-msg-user { background: var(--cr-glass-hi); border: 1px solid var(--cr-rule); }
+:root[data-skin="creed"] .chat-msg-assistant { background: var(--cr-glass); border: 1px solid var(--cr-rule); box-shadow: inset 2px 0 0 var(--cr-rule-hi); }
+:root[data-skin="creed"] .chat-msg.chat-msg-error { background: rgba(48, 14, 12, 0.8); border: 1px solid var(--danger); box-shadow: none; }
+:root[data-skin="creed"] .chat-msg::before { display: none; }
+
+/* The console: the window's glass, pale type, the caret in gold. */
+:root[data-skin="creed"] #console-overlay .console-modal { --console-caret-ink: var(--cr-gold); --console-caret-under: var(--cr-abyss); }
+:root[data-skin="creed"] #console-overlay .console-body {
+    border: 1px solid var(--cr-frame) !important;
+    border-radius: 2px;
+    background: linear-gradient(var(--cr-sheet), var(--cr-sheet)), var(--cr-fog), var(--cr-deep);
+}
+:root[data-skin="creed"] #console-overlay .console-prompt-row { border-top: 1px solid var(--cr-rule); }

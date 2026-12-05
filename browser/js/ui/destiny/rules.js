@@ -2,7 +2,7 @@
 // triangle in pixels, and the word's lines over the glyphs of webcore.json. DOM-free; browser only.
 import DESTINY_DATA from '../../../../common/config/destiny.json' with { type: 'json' };
 import { WEBCORE } from '../webcore/rules.js';
-import { round2, wordLinesOf } from '../skin/rules.js';
+import { round2, wordLinesOf, colorAt } from '../skin/rules.js';
 import { hash } from '../motion/genie/noise.js';
 
 export const DESTINY = DESTINY_DATA;
@@ -16,15 +16,6 @@ const IMG = DESTINY.image;
 export const noise = (i, salt) => hash(i + 1, salt);
 const lerp = (a, b, t) => a + (b - a) * t;
 const at = (cx, cy, a, r) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-
-// `stops` [[hex, at]…] read at t (0–1), as '#rrggbb'.
-export const colorAt = (stops, t) => {
-  const k = Math.max(0, stops.findIndex(([, s], n) => n === stops.length - 1 || stops[n + 1][1] >= t));
-  const [c0, s0] = stops[k], [c1, s1] = stops[Math.min(k + 1, stops.length - 1)];
-  const u = s1 > s0 ? Math.min(1, Math.max(0, (t - s0) / (s1 - s0))) : 0;
-  const ch = (hex, o) => parseInt(hex.slice(o, o + 2), 16);
-  return `#${[1, 3, 5].map((o) => Math.round(lerp(ch(c0, o), ch(c1, o), u)).toString(16).padStart(2, '0')).join('')}`;
-};
 
 // An ember: a glowing ellipse at (x, y), `len` along its heading `rot` (radians) and `wid` across.
 const ember = (x, y, len, wid, rot, alpha, color) =>

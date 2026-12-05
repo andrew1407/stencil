@@ -19,6 +19,15 @@ export const colorRuns = (grid, colorAt) => {
 
 export const round2 = (v) => Math.round(v * 100) / 100;
 
+// `stops` [[hex, at]…] read at t (0–1), as '#rrggbb'.
+export const colorAt = (stops, t) => {
+  const k = Math.max(0, stops.findIndex(([, s], n) => n === stops.length - 1 || stops[n + 1][1] >= t));
+  const [c0, s0] = stops[k], [c1, s1] = stops[Math.min(k + 1, stops.length - 1)];
+  const u = s1 > s0 ? Math.min(1, Math.max(0, (t - s0) / (s1 - s0))) : 0;
+  const ch = (hex, o) => parseInt(hex.slice(o, o + 2), 16);
+  return `#${[1, 3, 5].map((o) => Math.round(ch(c0, o) + (ch(c1, o) - ch(c0, o)) * u).toString(16).padStart(2, '0')).join('')}`;
+};
+
 // `word`: { text, glyphs, grid: [gw, gh], gapCells }; `style`: { widthShare, centerYShare, colors, stroke, thickness }.
 export const wordLinesOf = (w, h, word, style) => {
   const { text, glyphs, grid, gapCells } = word;

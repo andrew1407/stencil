@@ -9,12 +9,27 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Added
 
+- A sixth secret skin, creed: type `stencilcreed`, or hold the header mark on Blue with Water motion, Particles
+  line drawing and the light face. It turns the face light, the accent Blue, the motion to Water and the line drawing
+  to Particles, and dresses the page as a misty sea of light: a teal ground (Blue's hue turned to teal, any other
+  accent its own: an Orange pick makes an orange sea, motes included, and Gray stays grey) under fog drifting sideways, a simulated sea of thousands of glowing motes
+  flowing towards you over slow swells and piling into a bright, rolling ridge on the horizon, and big soft motes rising over everything, near and far,
+  swaying as they go (all still under no motion, and never widening the page); the toolbar, canvas,
+  points panel and every window dark glass in a thin gold frame; section and window titles in light spaced
+  capitals, every other word in its own case, centred on its glyph; every button a key prompt, a dark cap in a bevelled gold rim with its glyph crisp white, brightening in a
+  gold glow under the pointer (the toolbar's icon buttons instead round HUD rings, a dark lens in a cream ring with a bold
+  cream glyph, flaring white-gold under the pointer and filling with gold when chosen; a disabled control all grey, no gold or white), and a chosen one, like a selected row
+  or tab, a gold bar flaring at its head; shortcut keys gold-rimmed key boxes; sliders a thin track with a short
+  bright bar; the scrollbar a thin pale line; the header mark and favicon a glowing gold crest, a blade-tipped S cradled
+  by two curved blades over the horizon on a teal tile, glowing gold under the pointer; a hovered icon turns gold. On an empty canvas it paints a teal sky over a sea of glowing motes on a
+  plane running to a bright, gently wavy horizon, haze and out-of-focus motes above it, STENCIL over it in gold. The dark face is
+  the same sea by night. Also `stencil.EasterEggs.stencilCreed()` / `stencilCreedMode`; the browser's alone.
 - A fifth secret skin, destiny: type `lookofdestiny`, or hold the header mark on Crimson with Fire motion,
   Particles line drawing and the dark face. It turns the face dark, the accent Crimson, the motion to Fire and the
   line drawing to Particles, and dresses the page as a dark-fantasy skill tree with the accent as its main colour:
   smoke drifting slowly left to right behind everything (still under no motion) and a vignette; the toolbar, canvas, points panel and
   every window panels sunk in the accent in its rule with pale corner ticks; headings and section labels condensed
-  capitals in its glow, a window's title over its bar fading right; every button a square slot with the accent pooled
+  capitals in its glow, a window's title in capitals over its bar fading right; every button a square slot with the accent pooled
   in its middle, hotter under the pointer and burning brightest in a pale frame with a glow when chosen, a disabled
   one an unlit dark slot; every glyph redrawn as a sharp silver emblem of blades, diamonds and crescents in a heavy
   dark outline (a cross for close, a quill in an inkwell for edit, a cat's-eye slit for view), pewter when disabled,

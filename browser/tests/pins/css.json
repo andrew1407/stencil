@@ -331,6 +331,48 @@
    "@keyframes consoleCaretBlink|50%": {
     "opacity": "0"
    },
+   "@keyframes cr-fog-drift|from": {
+    "transform": "translate3d(0, 0, 0)"
+   },
+   "@keyframes cr-fog-drift|to": {
+    "transform": "translate3d(480px, 0, 0)"
+   },
+   "@keyframes cr-motes-rise-near|0%": {
+    "transform": "translate3d(0, 0, 0)"
+   },
+   "@keyframes cr-motes-rise-near|100%": {
+    "transform": "translate3d(0, -1320px, 0)"
+   },
+   "@keyframes cr-motes-rise-near|25%": {
+    "transform": "translate3d(-18px, -330px, 0)"
+   },
+   "@keyframes cr-motes-rise-near|50%": {
+    "transform": "translate3d(0, -660px, 0)"
+   },
+   "@keyframes cr-motes-rise-near|75%": {
+    "transform": "translate3d(18px, -990px, 0)"
+   },
+   "@keyframes cr-motes-rise|0%": {
+    "transform": "translate3d(0, 0, 0)"
+   },
+   "@keyframes cr-motes-rise|100%": {
+    "transform": "translate3d(0, -880px, 0)"
+   },
+   "@keyframes cr-motes-rise|25%": {
+    "transform": "translate3d(14px, -220px, 0)"
+   },
+   "@keyframes cr-motes-rise|50%": {
+    "transform": "translate3d(0, -440px, 0)"
+   },
+   "@keyframes cr-motes-rise|75%": {
+    "transform": "translate3d(-14px, -660px, 0)"
+   },
+   "@keyframes cr-sync-breathe|0%, 100%": {
+    "filter": "drop-shadow(0 0 3px rgba(233, 215, 122, 0.45))"
+   },
+   "@keyframes cr-sync-breathe|50%": {
+    "filter": "drop-shadow(0 0 11px rgba(246, 230, 150, 0.95))"
+   },
    "@keyframes dropOverlayOut|from": {
     "opacity": "1"
    },
@@ -2208,6 +2250,9 @@
     "animation": "none",
     "background-image": "none"
    },
+   "@media (prefers-reduced-motion: reduce)|.cr-sky > *": {
+    "animation": "none !important"
+   },
    "@media (prefers-reduced-motion: reduce)|.disintegrate-host": {
     "display": "none"
    },
@@ -2296,6 +2341,10 @@
    },
    "@media (prefers-reduced-motion: reduce)|:root[data-skin=\"aqua\"] :is(.app-modal, #settings-modal)": {
     "animation": "none !important"
+   },
+   "@media (prefers-reduced-motion: reduce)|:root[data-skin=\"creed\"] .app-logo-wrap.logo-hover .app-logo": {
+    "animation": "none",
+    "filter": "drop-shadow(0 0 8px var(--cr-gold))"
    },
    "@media (prefers-reduced-motion: reduce)|:root[data-skin=\"destiny\"] .app-logo-wrap.logo-hover .app-logo": {
     "animation": "none",
@@ -5705,6 +5754,55 @@
    },
    "|.coordinates-table:has(.empty-message) thead": {
     "display": "none"
+   },
+   "|.cr-sky": {
+    "position": "fixed",
+    "inset": "0",
+    "z-index": "-1",
+    "overflow": "hidden",
+    "pointer-events": "none",
+    "contain": "strict"
+   },
+   "|.cr-sky > *": {
+    "position": "absolute",
+    "pointer-events": "none",
+    "will-change": "transform"
+   },
+   "|.cr-sky-fog": {
+    "inset": "-10% 0 -10% -480px",
+    "background": "var(--cr-fog) 0 0 / 480px 480px",
+    "opacity": "0.5",
+    "animation": "cr-fog-drift 52s linear infinite"
+   },
+   "|.cr-sky-glow": {
+    "inset": "0",
+    "will-change": "auto",
+    "background": "radial-gradient(ellipse 90% 7% at 50% 47%, color-mix(in srgb, var(--cr-mote) 34%, transparent), transparent), radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(0, 10, 12, 0.5) 100%)"
+   },
+   "|.cr-sky-rise": {
+    "left": "-20px",
+    "right": "-20px",
+    "top": "0",
+    "height": "calc(100% + 880px)",
+    "background": "var(--cr-mote)",
+    "-webkit-mask": "var(--cr-drift-motes, none) 0 0 / 880px 880px",
+    "mask": "var(--cr-drift-motes, none) 0 0 / 880px 880px",
+    "animation": "cr-motes-rise 80s linear infinite"
+   },
+   "|.cr-sky-rise.cr-sky-near": {
+    "height": "calc(100% + 1320px)",
+    "-webkit-mask-size": "1320px 1320px",
+    "mask-size": "1320px 1320px",
+    "-webkit-mask-position": "410px 230px",
+    "mask-position": "410px 230px",
+    "opacity": "0.6",
+    "animation": "cr-motes-rise-near 64s linear infinite"
+   },
+   "|.cr-sky-sea": {
+    "inset": "0",
+    "width": "100%",
+    "height": "100%",
+    "will-change": "auto"
    },
    "|.cs-cur-icon, .cs-opt-icon": {
     "display": "inline-flex",
@@ -9785,6 +9883,9 @@
    "|:root body.canvas-empty .canvas-container": {
     "box-shadow": "none"
    },
+   "|:root:not([data-skin=\"creed\"]) .cr-sky": {
+    "display": "none"
+   },
    "|:root[data-accent-light]": {
     "--on-accent": "#1a1a1a",
     "--accent-tick": "url(\"data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Cpath%20d='M3.5%208.5L6.4%2011.4L12.5%204.5'%20fill='none'%20stroke='%231a1a1a'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E\")"
@@ -10859,18 +10960,744 @@
    "|:root[data-skin=\"aqua\"][data-theme=\"dark\"] button.danger:not(:disabled) svg": {
     "color": "var(--aq-red)"
    },
+   "|:root[data-skin=\"creed\"]": {
+    "--cr-turn": "0",
+    "--cr-sea": "oklch(from var(--accent) calc(0.47 + (l - 0.47) * 0.6 * max(0, 1 - c * 10)) min(c * 0.4, 0.07) calc(h + var(--cr-turn)))",
+    "--cr-sea-hi": "oklch(from var(--accent) calc(0.66 + (l - 0.66) * 0.5 * max(0, 1 - c * 10)) min(c * 0.4, 0.08) calc(h + var(--cr-turn)))",
+    "--cr-deep": "oklch(from var(--accent) calc(0.27 + (l - 0.27) * 0.6 * max(0, 1 - c * 10)) min(c * 0.35, 0.05) calc(h + var(--cr-turn)))",
+    "--cr-abyss": "oklch(from var(--accent) calc(0.19 + (l - 0.19) * 0.6 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)))",
+    "--cr-mote-near": "oklch(from var(--accent) calc(0.6 + (l - 0.6) * 0.4 * max(0, 1 - c * 10)) min(c * 0.6, 0.1) calc(h + var(--cr-turn)))",
+    "--cr-mote": "oklch(from var(--accent) 0.93 min(c * 0.35, 0.09) calc(h + var(--cr-turn)))",
+    "--cr-mote-far": "oklch(from var(--accent) 0.98 min(c * 0.15, 0.04) calc(h + var(--cr-turn)))",
+    "--cr-glass": "oklch(from var(--accent) calc(0.22 + (l - 0.22) * 0.25 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.55)",
+    "--cr-glass-hi": "oklch(from var(--accent) calc(0.32 + (l - 0.32) * 0.25 * max(0, 1 - c * 10)) min(c * 0.3, 0.05) calc(h + var(--cr-turn)) / 0.6)",
+    "--cr-sheet": "oklch(from var(--accent) calc(0.2 + (l - 0.2) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.82)",
+    "--cr-menu": "oklch(from var(--accent) calc(0.2 + (l - 0.2) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.94)",
+    "--cr-well": "rgba(4, 16, 18, 0.45)",
+    "--cr-rule": "rgba(220, 240, 236, 0.26)",
+    "--cr-rule-hi": "rgba(236, 248, 245, 0.62)",
+    "--cr-gold": "#e3d07a",
+    "--cr-gold-hi": "#f6eebd",
+    "--cr-gold-deep": "#6d6531",
+    "--cr-frame": "rgba(222, 204, 118, 0.78)",
+    "--cr-ink": "#f1f7f6",
+    "--cr-muted": "rgba(228, 240, 238, 0.74)",
+    "--cr-dim": "rgba(204, 218, 216, 0.42)",
+    "--cr-gold-ink": "#fbf4cf",
+    "--cr-cap": "linear-gradient(180deg, rgba(22, 34, 34, 0.92), rgba(4, 10, 11, 0.92))",
+    "--cr-cap-hot": "linear-gradient(180deg, rgba(40, 52, 46, 0.95), rgba(10, 16, 14, 0.95))",
+    "--cr-rim": "#bfa95a",
+    "--cr-rim-hot": "#efdc8c",
+    "--cr-bevel": "inset 0 1px 0 rgba(255, 244, 196, 0.32), inset 0 -1px 0 rgba(0, 0, 0, 0.7), 0 1px 3px rgba(0, 0, 0, 0.55)",
+    "--cr-face": "\"Myriad Pro\", \"Segoe UI\", \"Gill Sans\", \"Gill Sans MT\", \"Helvetica Neue\", sans-serif",
+    "--cr-drop": "0 1px 3px rgba(0, 0, 0, 0.55)",
+    "--cr-scrim": "oklch(from var(--accent) calc(0.16 + (l - 0.16) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.55)",
+    "--cr-shadow": "0 14px 34px rgba(0, 12, 14, 0.45)",
+    "--cr-bar": "radial-gradient(ellipse 9px 70% at 0 50%, rgba(255, 246, 206, 0.85), rgba(242, 222, 140, 0.3) 55%, transparent 100%), linear-gradient(90deg, rgba(8, 22, 24, 0.9) 0%, rgba(40, 44, 26, 0.9) 45%, color-mix(in srgb, var(--cr-gold-deep) 92%, transparent) 75%, #a8994a 100%)",
+    "--cr-bar-drop": "0 1px 2px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.6)",
+    "--cr-haze": "linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 65%, transparent)",
+    "--cr-fog": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.005' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.78 0 0 0 0 0.93 0 0 0 0 0.91 0.75 0 0 0 -0.22'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E\")",
+    "color-scheme": "dark",
+    "--accent-2": "var(--cr-sea-hi)",
+    "--on-accent": "var(--cr-ink)",
+    "--dust-ink": "var(--cr-ink)",
+    "--dust-accent": "var(--cr-mote)",
+    "--dust-accent-alt": "var(--cr-gold)",
+    "--bg-page": "var(--cr-sea)",
+    "--bg-container": "transparent",
+    "--bg-controls": "var(--cr-glass)",
+    "--bg-info": "transparent",
+    "--bg-coord-panel": "var(--cr-glass)",
+    "--bg-coord-table": "transparent",
+    "--bg-coord-even": "rgba(255, 255, 255, 0.04)",
+    "--bg-coord-hover": "rgba(255, 255, 255, 0.1)",
+    "--bg-coord-th": "var(--cr-sheet)",
+    "--bg-tooltip": "var(--cr-menu)",
+    "--bg-tt-th": "var(--cr-deep)",
+    "--bg-tt-td": "var(--cr-menu)",
+    "--bg-sel-panel": "var(--cr-glass)",
+    "--bg-drop-hint": "var(--cr-glass)",
+    "--bg-keywords": "var(--cr-well)",
+    "--border-main": "var(--cr-rule)",
+    "--border-canvas": "var(--cr-rule)",
+    "--border-coord": "var(--cr-rule)",
+    "--border-tooltip": "var(--cr-frame)",
+    "--border-sel": "var(--cr-rule)",
+    "--bg-sel-btn": "var(--cr-glass-hi)",
+    "--bg-sel-btn-hov": "var(--cr-sea-hi)",
+    "--text-sel-btn": "var(--cr-ink)",
+    "--border-hint": "var(--cr-rule)",
+    "--text-main": "var(--cr-ink)",
+    "--text-label": "var(--cr-ink)",
+    "--text-muted": "var(--cr-muted)",
+    "--section-title": "var(--cr-ink)",
+    "--settings-title": "var(--cr-ink)",
+    "--settings-label": "var(--cr-muted)",
+    "--text-info": "var(--cr-muted)",
+    "--text-coord-h3": "var(--cr-ink)",
+    "--text-sel-label": "var(--cr-muted)",
+    "--text-shortcut": "var(--cr-muted)",
+    "--text-key": "var(--cr-gold)",
+    "--text-empty": "var(--cr-muted)",
+    "--project-name-fg": "var(--cr-ink)",
+    "--project-name-shadow": "var(--cr-drop)",
+    "--text-tooltip": "var(--cr-ink)",
+    "--text-tt-header": "var(--cr-gold)",
+    "--input-bg": "var(--cr-well)",
+    "--input-text": "var(--cr-ink)",
+    "--shadow": "var(--cr-shadow)",
+    "--danger": "#e0604f",
+    "--success": "var(--cr-mote)",
+    "--warning": "var(--cr-gold)",
+    "--disabled-bg": "rgba(10, 24, 26, 0.35)",
+    "--disabled-text": "var(--cr-dim)",
+    "--sb-track": "transparent",
+    "--sb-thumb": "var(--cr-rule-hi)",
+    "--sb-thumb-hover": "var(--cr-ink)",
+    "--sb-thumb-active": "var(--cr-gold)",
+    "--resizer-grip": "var(--cr-rule-hi)"
+   },
+   "|:root[data-skin=\"creed\"] #chat-backdrop, :root[data-skin=\"creed\"] .app-modal-overlay:not(.modal-popover)": {
+    "background": "var(--cr-scrim)"
+   },
+   "|:root[data-skin=\"creed\"] #console-overlay .console-body": {
+    "border": "1px solid var(--cr-frame) !important",
+    "border-radius": "2px",
+    "background": "linear-gradient(var(--cr-sheet), var(--cr-sheet)), var(--cr-fog), var(--cr-deep)"
+   },
+   "|:root[data-skin=\"creed\"] #console-overlay .console-modal": {
+    "--console-caret-ink": "var(--cr-gold)",
+    "--console-caret-under": "var(--cr-abyss)"
+   },
+   "|:root[data-skin=\"creed\"] #console-overlay .console-prompt-row": {
+    "border-top": "1px solid var(--cr-rule)"
+   },
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon.active:not(.btn-icon-text):not(:disabled)": {
+    "--cr-ring": "var(--cr-rim-hot)",
+    "--cr-glyph": "var(--cr-gold-ink)",
+    "background": "radial-gradient(circle, rgba(168, 150, 74, 0.75), rgba(40, 38, 18, 0.9) 75%) !important",
+    "box-shadow": "0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 12px rgba(233, 215, 122, 0.6) !important"
+   },
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon.danger:not(.btn-icon-text)": {
+    "--cr-glyph": "#f2b0a2"
+   },
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text)": {
+    "--cr-ring": "rgba(240, 232, 192, 0.88)",
+    "--cr-glyph": "#f3ebc6",
+    "width": "38px",
+    "height": "38px",
+    "min-width": "38px",
+    "padding": "0",
+    "justify-content": "center",
+    "border-radius": "50% !important"
+   },
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text) .ic": {
+    "color": "var(--cr-glyph)",
+    "stroke-width": "2.3px",
+    "filter": "drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.85))"
+   },
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text):disabled": {
+    "border": "2px solid rgba(204, 218, 216, 0.22) !important",
+    "background": "rgba(4, 10, 11, 0.4) !important"
+   },
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text):disabled .ic": {
+    "color": "var(--cr-dim) !important",
+    "stroke-width": "2px"
+   },
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text):hover:not(:disabled):not(.active)": {
+    "--cr-ring": "#fff6d2",
+    "--cr-glyph": "#ffffff",
+    "background": "radial-gradient(circle, rgba(44, 52, 40, 0.62) 55%, rgba(6, 10, 9, 0.82)) !important",
+    "box-shadow": "0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 10px rgba(246, 232, 160, 0.55) !important"
+   },
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text):hover:not(:disabled):not(.active) .ic": {
+    "color": "var(--cr-glyph)",
+    "filter": "drop-shadow(0 0 3px rgba(246, 232, 160, 0.8))"
+   },
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text):not(:disabled)": {
+    "background": "radial-gradient(circle, rgba(16, 26, 26, 0.5) 55%, rgba(2, 6, 7, 0.78)) !important",
+    "border": "2px solid var(--cr-ring) !important",
+    "box-shadow": "0 0 0 1px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.5) !important",
+    "color": "var(--cr-glyph) !important"
+   },
+   "|:root[data-skin=\"creed\"] #draw-toggle:not(:disabled):not(.active)": {
+    "background": "var(--cr-cap) !important",
+    "color": "#ffffff"
+   },
+   "|:root[data-skin=\"creed\"] #project-name-input": {
+    "min-width": "6.5em !important",
+    "color": "var(--cr-ink)",
+    "font-family": "var(--cr-face)",
+    "border-radius": "2px !important",
+    "text-shadow": "var(--cr-drop)"
+   },
+   "|:root[data-skin=\"creed\"] #project-name-input::placeholder": {
+    "color": "var(--cr-dim)"
+   },
+   "|:root[data-skin=\"creed\"] #project-name-input:is(:read-only, :disabled)": {
+    "background": "transparent",
+    "border-color": "transparent"
+   },
+   "|:root[data-skin=\"creed\"] #zoom-fit:not(:disabled):not(:hover)": {
+    "box-shadow": "var(--cr-bevel)"
+   },
+   "|:root[data-skin=\"creed\"] #zoom-input": {
+    "color": "var(--cr-ink)",
+    "font-family": "var(--cr-face)",
+    "background": "var(--cr-well)",
+    "border": "1px solid var(--cr-rule) !important",
+    "border-radius": "2px"
+   },
+   "|:root[data-skin=\"creed\"] *::-webkit-scrollbar": {
+    "width": "5px",
+    "height": "5px"
+   },
+   "|:root[data-skin=\"creed\"] *::-webkit-scrollbar-corner, :root[data-skin=\"creed\"] *::-webkit-scrollbar-track": {
+    "background": "transparent"
+   },
+   "|:root[data-skin=\"creed\"] *::-webkit-scrollbar-thumb": {
+    "background": "linear-gradient(90deg, transparent 2px, var(--cr-rule-hi) 2px, var(--cr-rule-hi) 3px, transparent 3px)",
+    "border-radius": "0"
+   },
+   "|:root[data-skin=\"creed\"] *::-webkit-scrollbar-thumb:horizontal": {
+    "background": "linear-gradient(180deg, transparent 2px, var(--cr-rule-hi) 2px, var(--cr-rule-hi) 3px, transparent 3px)"
+   },
+   "|:root[data-skin=\"creed\"] *::-webkit-scrollbar-thumb:hover": {
+    "background": "var(--cr-ink)"
+   },
+   "|:root[data-skin=\"creed\"] .about-scroll .info-list > .info-item:last-child": {
+    "border-bottom": "1px solid var(--cr-rule)"
+   },
+   "|:root[data-skin=\"creed\"] .accent-dd-search-row": {
+    "background": "var(--cr-menu)",
+    "border-bottom": "1px solid var(--cr-rule)"
+   },
+   "|:root[data-skin=\"creed\"] .app-logo": {
+    "filter": "drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5))",
+    "transition": "transform 0.25s ease-out, filter 0.25s ease-out"
+   },
+   "|:root[data-skin=\"creed\"] .app-logo-wrap.logo-hover .app-logo": {
+    "animation": "cr-sync-breathe 2s ease-in-out infinite",
+    "transform": "scale(1.06)"
+   },
+   "|:root[data-skin=\"creed\"] .app-logo-wrap::before": {
+    "content": "none"
+   },
+   "|:root[data-skin=\"creed\"] .canvas-viewport:is(.canvas-assembling, .canvas-clearing) .canvas-container": {
+    "box-shadow": "none"
+   },
+   "|:root[data-skin=\"creed\"] .chat-msg": {
+    "border-radius": "2px",
+    "font-family": "var(--cr-face)",
+    "color": "var(--cr-ink)"
+   },
+   "|:root[data-skin=\"creed\"] .chat-msg-assistant": {
+    "background": "var(--cr-glass)",
+    "border": "1px solid var(--cr-rule)",
+    "box-shadow": "inset 2px 0 0 var(--cr-rule-hi)"
+   },
+   "|:root[data-skin=\"creed\"] .chat-msg-user": {
+    "background": "var(--cr-glass-hi)",
+    "border": "1px solid var(--cr-rule)"
+   },
+   "|:root[data-skin=\"creed\"] .chat-msg.chat-msg-error": {
+    "background": "rgba(48, 14, 12, 0.8)",
+    "border": "1px solid var(--danger)",
+    "box-shadow": "none"
+   },
+   "|:root[data-skin=\"creed\"] .chat-msg::before": {
+    "display": "none"
+   },
+   "|:root[data-skin=\"creed\"] .container": {
+    "background": "transparent",
+    "border-color": "transparent",
+    "box-shadow": "none"
+   },
+   "|:root[data-skin=\"creed\"] .controls": {
+    "background": "transparent"
+   },
+   "|:root[data-skin=\"creed\"] .controls .ctrl-section-label, :root[data-skin=\"creed\"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3)": {
+    "color": "var(--cr-ink)",
+    "font-family": "var(--cr-face)",
+    "font-weight": "400",
+    "text-transform": "uppercase",
+    "letter-spacing": "0.3em",
+    "text-shadow": "var(--cr-drop)"
+   },
+   "|:root[data-skin=\"creed\"] .controls label": {
+    "color": "var(--cr-muted) !important",
+    "font-family": "var(--cr-face)"
+   },
+   "|:root[data-skin=\"creed\"] .controls-topbar": {
+    "padding": "8px 8px 0",
+    "margin-bottom": "6px"
+   },
+   "|:root[data-skin=\"creed\"] .coordinates-panel.coord-collapsed": {
+    "background": "none",
+    "border": "0 !important",
+    "box-shadow": "none",
+    "overflow": "visible"
+   },
+   "|:root[data-skin=\"creed\"] .coordinates-table tbody tr.row-highlighted:not(.row-focused)": {
+    "background": "var(--cr-haze) !important",
+    "outline": "1px solid var(--cr-rim-hot)",
+    "outline-offset": "-1px"
+   },
+   "|:root[data-skin=\"creed\"] .coordinates-table td": {
+    "color": "var(--cr-ink)",
+    "font-family": "var(--cr-face)"
+   },
+   "|:root[data-skin=\"creed\"] .coordinates-table th": {
+    "color": "var(--cr-muted)",
+    "font-family": "var(--cr-face)",
+    "font-weight": "400"
+   },
+   "|:root[data-skin=\"creed\"] .ctrl-section + .ctrl-section::before": {
+    "background": "linear-gradient(transparent, var(--cr-rule-hi), transparent)"
+   },
+   "|:root[data-skin=\"creed\"] .empty-message": {
+    "color": "var(--cr-muted)",
+    "font-family": "var(--cr-face)",
+    "letter-spacing": "0.04em"
+   },
+   "|:root[data-skin=\"creed\"] .hints-btn": {
+    "color": "var(--cr-gold)",
+    "border-color": "var(--cr-frame)",
+    "background": "var(--cr-well)"
+   },
+   "|:root[data-skin=\"creed\"] .ic": {
+    "filter": "drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45))"
+   },
+   "|:root[data-skin=\"creed\"] .icon-drop-target": {
+    "--drop-glow": "0 0 0 1px var(--cr-gold), 0 0 10px rgba(233, 215, 122, 0.45)",
+    "box-shadow": "var(--drop-glow) !important"
+   },
+   "|:root[data-skin=\"creed\"] .icon-drop-target-over": {
+    "--drop-glow": "0 0 0 2px var(--cr-gold), 0 0 18px var(--cr-gold)"
+   },
+   "|:root[data-skin=\"creed\"] .incognito-frame .ig-edge": {
+    "display": "none"
+   },
+   "|:root[data-skin=\"creed\"] .info-incognito": {
+    "color": "var(--cr-gold)",
+    "font-family": "var(--cr-face)"
+   },
+   "|:root[data-skin=\"creed\"] .kw-chip": {
+    "background": "var(--cr-glass-hi)",
+    "border": "1px solid var(--cr-rule)",
+    "border-radius": "2px",
+    "color": "var(--cr-ink)",
+    "font-family": "var(--cr-face)"
+   },
+   "|:root[data-skin=\"creed\"] .kw-chip-x": {
+    "background": "transparent",
+    "border": "0",
+    "color": "var(--cr-muted)"
+   },
+   "|:root[data-skin=\"creed\"] .kw-chip-x:hover": {
+    "background": "var(--danger)",
+    "color": "var(--cr-ink)"
+   },
+   "|:root[data-skin=\"creed\"] .kw-chips": {
+    "background": "var(--cr-well)",
+    "border": "1px solid var(--cr-rule)",
+    "border-radius": "2px",
+    "box-shadow": "none"
+   },
+   "|:root[data-skin=\"creed\"] .notify-toast.notify-fail .notify-icon": {
+    "color": "var(--danger)"
+   },
+   "|:root[data-skin=\"creed\"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine)": {
+    "box-shadow": "inset 3px 0 0 var(--cr-gold), var(--shadow) !important"
+   },
+   "|:root[data-skin=\"creed\"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) .notify-icon": {
+    "color": "var(--cr-gold)"
+   },
+   "|:root[data-skin=\"creed\"] .oi-tab": {
+    "background": "transparent",
+    "border": "0",
+    "color": "var(--cr-muted)",
+    "box-shadow": "none",
+    "border-radius": "0",
+    "font-family": "var(--cr-face)"
+   },
+   "|:root[data-skin=\"creed\"] .oi-tab .ic": {
+    "color": "currentColor"
+   },
+   "|:root[data-skin=\"creed\"] .oi-tab.is-active": {
+    "color": "var(--cr-gold-ink)",
+    "background": "linear-gradient(0deg, rgba(233, 215, 122, 0.18), transparent)",
+    "box-shadow": "inset 0 -2px 0 var(--cr-gold)"
+   },
+   "|:root[data-skin=\"creed\"] .oi-tab:disabled": {
+    "color": "var(--disabled-text)"
+   },
+   "|:root[data-skin=\"creed\"] .oi-tab:hover:not(:disabled)": {
+    "color": "var(--cr-ink)"
+   },
+   "|:root[data-skin=\"creed\"] .oi-tabs": {
+    "border-bottom-color": "var(--cr-rule)"
+   },
+   "|:root[data-skin=\"creed\"] .project-menu .project-menu-item.is-danger:hover": {
+    "background": "linear-gradient(90deg, color-mix(in srgb, var(--danger) 75%, transparent), transparent) !important"
+   },
+   "|:root[data-skin=\"creed\"] .project-row.project-active": {
+    "box-shadow": "inset 3px 0 0 var(--cr-gold)"
+   },
+   "|:root[data-skin=\"creed\"] .project-thumb": {
+    "border": "1px solid var(--cr-rule-hi)",
+    "border-radius": "2px",
+    "background": "var(--cr-well)"
+   },
+   "|:root[data-skin=\"creed\"] .settings-footer": {
+    "border-top": "1px solid var(--cr-rule)"
+   },
+   "|:root[data-skin=\"creed\"] .tip-key": {
+    "background": "rgba(4, 14, 16, 0.75) !important",
+    "border": "1px solid var(--cr-frame) !important",
+    "border-radius": "4px",
+    "box-shadow": "inset 0 0 0 1px rgba(0, 0, 0, 0.5) !important",
+    "color": "var(--cr-ink)",
+    "font-family": "var(--cr-face)"
+   },
+   "|:root[data-skin=\"creed\"] .tip-plus": {
+    "color": "var(--cr-muted)"
+   },
+   "|:root[data-skin=\"creed\"] ::selection": {
+    "background": "var(--cr-gold-deep)",
+    "color": "var(--cr-gold-ink)"
+   },
+   "|:root[data-skin=\"creed\"] :focus-visible": {
+    "outline": "1px solid var(--cr-frame)",
+    "outline-offset": "2px"
+   },
+   "|:root[data-skin=\"creed\"] :is(#app-tooltip, .tooltip, .notify-toast:not(.notify-shine), .chat-status-tip, .ctx-preview-tip)": {
+    "border": "1px solid var(--cr-frame) !important",
+    "border-radius": "2px !important",
+    "background": "var(--cr-menu) !important",
+    "box-shadow": "var(--shadow) !important",
+    "color": "var(--cr-ink) !important",
+    "font-family": "var(--cr-face)"
+   },
+   "|:root[data-skin=\"creed\"] :is(#crop-orientation, #open-image-crop-orientation)": {
+    "justify-content": "center"
+   },
+   "|:root[data-skin=\"creed\"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu, .chat-more-menu, .logo-accent-menu, .hints-popup, [role=\"listbox\"], [role=\"menu\"])": {
+    "border": "1px solid var(--cr-frame) !important",
+    "border-radius": "2px",
+    "background": "var(--cr-menu) !important",
+    "box-shadow": "var(--shadow) !important",
+    "color": "var(--cr-ink)",
+    "font-family": "var(--cr-face)"
+   },
+   "|:root[data-skin=\"creed\"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu, .chat-more-menu, .logo-accent-menu, [role=\"listbox\"], [role=\"menu\"]) :is(*, .ic)": {
+    "color": "inherit"
+   },
+   "|:root[data-skin=\"creed\"] :is(#image-info, .coord-status, .drop-hint)": {
+    "color": "var(--cr-muted)",
+    "font-family": "var(--cr-face)",
+    "text-shadow": "var(--cr-drop)"
+   },
+   "|:root[data-skin=\"creed\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(.active):not(:disabled)": {
+    "background": "var(--cr-cap) !important",
+    "border": "1.5px solid var(--cr-rim) !important",
+    "border-radius": "5px",
+    "color": "#ffffff !important"
+   },
+   "|:root[data-skin=\"creed\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(:disabled):not(.active):hover, :root[data-skin=\"creed\"] :is(button, select, .btn-icon, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab, .accent-dd-trigger):hover:not(:disabled):not(.active, .on, [aria-selected=\"true\"]):not(:where(.pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item, .vs-color, .oi-color, .accent-swatch, #blank-color-btn, .app-modal-close, #settings-close, .kw-chip-x, .oi-tab))": {
+    "background": "var(--cr-cap-hot) !important",
+    "border-color": "var(--cr-rim-hot) !important",
+    "box-shadow": "var(--cr-bevel), 0 0 9px rgba(240, 222, 130, 0.5) !important",
+    "color": "#ffffff !important"
+   },
+   "|:root[data-skin=\"creed\"] :is(#settings-modal, .app-modal) .vs-row": {
+    "border-bottom": "1px solid rgba(220, 240, 236, 0.1)"
+   },
+   "|:root[data-skin=\"creed\"] :is(#settings-modal, .app-modal) .vs-row:hover": {
+    "background": "var(--cr-haze)"
+   },
+   "|:root[data-skin=\"creed\"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel)": {
+    "border": "1px solid var(--cr-frame) !important",
+    "border-radius": "2px",
+    "background": "linear-gradient(var(--cr-sheet), var(--cr-sheet)), var(--cr-fog), var(--cr-deep)",
+    "background-repeat": "no-repeat, repeat, no-repeat",
+    "box-shadow": "inset 0 0 0 1px rgba(0, 0, 0, 0.25), var(--shadow) !important",
+    "color": "var(--cr-ink)",
+    "font-family": "var(--cr-face)"
+   },
+   "|:root[data-skin=\"creed\"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) :is(label, .settings-label)": {
+    "color": "var(--cr-muted)",
+    "font-family": "var(--cr-face)"
+   },
+   "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close, #chat-close)": {
+    "cursor": "pointer",
+    "color": "var(--cr-muted)",
+    "border-radius": "50%"
+   },
+   "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close, #chat-close):hover": {
+    "background": "transparent !important",
+    "color": "#ffffff !important",
+    "box-shadow": "inset 0 0 0 1px var(--cr-rule-hi)"
+   },
+   "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close, #chat-close):hover .ic": {
+    "color": "#ffffff"
+   },
+   "|:root[data-skin=\"creed\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle, :root[data-skin=\"creed\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle:hover": {
+    "background": "var(--disabled-bg) !important",
+    "box-shadow": "none"
+   },
+   "|:root[data-skin=\"creed\"] :is(.controls-wrapper, .canvas-section > .canvas-viewport, .coordinates-panel:not(.coord-collapsed))": {
+    "background": "var(--cr-glass)",
+    "border": "1px solid var(--cr-frame) !important",
+    "border-radius": "2px",
+    "box-shadow": "inset 0 0 0 1px rgba(0, 0, 0, 0.18), var(--cr-shadow)"
+   },
+   "|:root[data-skin=\"creed\"] :is(.coord-status, .drop-hint)": {
+    "background": "transparent",
+    "border": "0 !important"
+   },
+   "|:root[data-skin=\"creed\"] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected, .project-row.project-selected, .connect-row.connect-selected)": {
+    "background": "var(--cr-bar) !important",
+    "text-shadow": "var(--cr-bar-drop)",
+    "outline": "1px solid var(--cr-frame)",
+    "outline-offset": "-1px"
+   },
+   "|:root[data-skin=\"creed\"] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected, .project-row.project-selected, .connect-row.connect-selected) :is(td, th, span, small, b, strong, div)": {
+    "color": "var(--cr-gold-ink)"
+   },
+   "|:root[data-skin=\"creed\"] :is(.ctx-check, .ctx-checkbox-item input[type=checkbox])": {
+    "border": "1px solid var(--cr-rule-hi)",
+    "background": "var(--cr-well)",
+    "border-radius": "2px"
+   },
+   "|:root[data-skin=\"creed\"] :is(.ctx-check:not(:empty), .ctx-checkbox-item input[type=checkbox]:checked)": {
+    "border-color": "var(--cr-frame)",
+    "color": "var(--cr-gold-hi)"
+   },
+   "|:root[data-skin=\"creed\"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover, .accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover, .chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, [role=\"option\"]:hover, [role=\"menuitem\"]:hover)": {
+    "background": "var(--cr-haze) !important",
+    "color": "#ffffff !important",
+    "border-radius": "0"
+   },
+   "|:root[data-skin=\"creed\"] :is(.lines-row, .project-row, .connect-row, .coordinates-table tbody tr):hover:not(.lines-row-selected, .project-selected, .connect-selected, .row-focused)": {
+    "background": "var(--cr-haze) !important"
+   },
+   "|:root[data-skin=\"creed\"] :is(.project-row, .connect-row)": {
+    "border": "1px solid var(--cr-rule)",
+    "border-radius": "2px",
+    "background": "var(--cr-glass)"
+   },
+   "|:root[data-skin=\"creed\"] :is(.project-row:hover, .project-row.project-selected) .project-thumb": {
+    "border-color": "var(--cr-frame)"
+   },
+   "|:root[data-skin=\"creed\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"creed\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea):focus": {
+    "outline": "none",
+    "border-color": "var(--cr-frame)",
+    "box-shadow": "0 0 0 1px rgba(233, 215, 122, 0.3)"
+   },
+   "|:root[data-skin=\"creed\"] :is(.settings-header h2, .chat-title, .chat-title-text)": {
+    "color": "var(--cr-ink)",
+    "font-family": "var(--cr-face)",
+    "font-weight": "300",
+    "text-transform": "uppercase",
+    "letter-spacing": "0.24em",
+    "text-shadow": "var(--cr-drop)"
+   },
+   "|:root[data-skin=\"creed\"] :is(.settings-header, .chat-header)": {
+    "border-bottom": "1px solid transparent",
+    "border-image": "linear-gradient(90deg, var(--cr-rule-hi), transparent 80%) 1",
+    "background": "transparent"
+   },
+   "|:root[data-skin=\"creed\"] :is(.vs-section, .info-group-title, .coordinates-panel h3)": {
+    "padding-bottom": "3px",
+    "border-bottom": "1px solid transparent",
+    "border-image": "linear-gradient(90deg, var(--cr-rule-hi), transparent 85%) 1"
+   },
+   "|:root[data-skin=\"creed\"] :is(button, .btn-icon, .btn-icon-text):hover:not(:disabled):not(.active, .on, .primary, .danger) .ic": {
+    "color": "var(--cr-gold)",
+    "filter": "drop-shadow(0 0 3px rgba(240, 214, 110, 0.75))"
+   },
+   "|:root[data-skin=\"creed\"] :is(button, .btn-icon, .btn-icon-text, .zoom-controls button, .name-edit-btn, .idle-create-btn, .pill-toggle, select, .accent-dd-trigger, .coord-tab):not(:where(.vs-color, .oi-color, .accent-swatch, #blank-color-btn, .app-modal-close, #settings-close, .oi-tab, .pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item, .kw-chip-x))": {
+    "background": "var(--cr-cap) !important",
+    "color": "#ffffff",
+    "border": "1.5px solid var(--cr-rim) !important",
+    "border-radius": "5px",
+    "box-shadow": "var(--cr-bevel)",
+    "font-family": "var(--cr-face)",
+    "text-shadow": "var(--cr-drop)"
+   },
+   "|:root[data-skin=\"creed\"] :is(button, .btn-icon, .btn-icon-text, select) .ic": {
+    "color": "#ffffff",
+    "stroke-width": "1.7px",
+    "filter": "drop-shadow(0 0 1px rgba(0, 0, 0, 0.9))"
+   },
+   "|:root[data-skin=\"creed\"] :is(button, .btn-icon, select):disabled :is(.ic, span)": {
+    "color": "var(--cr-dim) !important",
+    "filter": "none"
+   },
+   "|:root[data-skin=\"creed\"] :is(button, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab, .oi-tab, .accent-dd-trigger) > span": {
+    "text-box": "trim-both cap alphabetic"
+   },
+   "|:root[data-skin=\"creed\"] :is(button, select, input, textarea, .btn-icon):disabled": {
+    "background": "var(--disabled-bg) !important",
+    "color": "var(--cr-dim) !important",
+    "border-color": "rgba(204, 218, 216, 0.24) !important",
+    "box-shadow": "none !important",
+    "text-shadow": "none",
+    "opacity": "1 !important"
+   },
+   "|:root[data-skin=\"creed\"] :is(button.active, #draw-toggle.active, #chat-btn.active, #incognito-toggle.active, #voice-chat-btn.active, .pill-toggle.on, .coord-tab.active, .coord-tab[aria-selected=\"true\"], .chat-hbtn.chat-dock-btn-active)": {
+    "background": "var(--cr-bar) !important",
+    "color": "var(--cr-gold-ink) !important",
+    "border": "1.5px solid var(--cr-rim-hot) !important",
+    "border-radius": "5px",
+    "box-shadow": "var(--cr-bevel), 0 0 10px rgba(233, 215, 122, 0.45) !important",
+    "text-shadow": "var(--cr-bar-drop)"
+   },
+   "|:root[data-skin=\"creed\"] :is(button.danger, #confirm-modal-confirm.danger):not(:disabled)": {
+    "background": "linear-gradient(90deg, rgba(40, 12, 10, 0.8), #a5392c 85%, #d0574c) !important",
+    "border-color": "#e07a6c !important",
+    "color": "var(--cr-ink) !important"
+   },
+   "|:root[data-skin=\"creed\"] :is(button.primary, button[type=\"submit\"]):hover:not(:disabled)": {
+    "filter": "brightness(1.12)"
+   },
+   "|:root[data-skin=\"creed\"] :is(button.primary, button[type=\"submit\"]):not(:disabled)": {
+    "background": "var(--cr-bar) !important",
+    "color": "var(--cr-gold-ink) !important",
+    "border": "1.5px solid var(--cr-rim-hot) !important"
+   },
+   "|:root[data-skin=\"creed\"] :is(input, textarea)::placeholder": {
+    "color": "var(--cr-dim)"
+   },
+   "|:root[data-skin=\"creed\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea)": {
+    "background": "var(--cr-well)",
+    "border": "1px solid var(--cr-rule)",
+    "border-radius": "2px",
+    "color": "var(--cr-ink)",
+    "font-family": "var(--cr-face)"
+   },
+   "|:root[data-skin=\"creed\"] :is(input[type=\"checkbox\"]:hover:not(:disabled), label:hover > input[type=\"checkbox\"]:not(:disabled))": {
+    "box-shadow": "0 0 6px rgba(233, 215, 122, 0.5)"
+   },
+   "|:root[data-skin=\"creed\"] :is(select, .accent-dd-trigger, .accent-dd-opt, option)": {
+    "white-space": "nowrap"
+   },
+   "|:root[data-skin=\"creed\"] [role=\"option\"][aria-selected=\"true\"]": {
+    "background": "var(--cr-bar) !important",
+    "color": "var(--cr-gold-ink) !important",
+    "text-shadow": "var(--cr-bar-drop)"
+   },
+   "|:root[data-skin=\"creed\"] a": {
+    "color": "var(--cr-gold)"
+   },
+   "|:root[data-skin=\"creed\"] body": {
+    "background": "linear-gradient(180deg, var(--cr-abyss) 0%, var(--cr-deep) 22%, var(--cr-sea) 40%, var(--cr-sea-hi) 47%, var(--cr-sea) 55%, var(--cr-deep) 82%, var(--cr-abyss) 100%) fixed"
+   },
+   "|:root[data-skin=\"creed\"] body.incognito-mode .canvas-section > .canvas-viewport": {
+    "border-color": "transparent !important",
+    "outline": "3px dashed var(--cr-gold)",
+    "outline-offset": "-3px"
+   },
+   "|:root[data-skin=\"creed\"] body:not(.canvas-empty) .canvas-container": {
+    "box-shadow": "0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 0 2px var(--cr-rule)"
+   },
+   "|:root[data-skin=\"creed\"] button:hover:not(:disabled)": {
+    "transform": "none"
+   },
+   "|:root[data-skin=\"creed\"] input[type=\"checkbox\"]": {
+    "appearance": "none",
+    "width": "15px",
+    "height": "15px",
+    "margin": "0 5px 0 0",
+    "flex": "none",
+    "vertical-align": "-3px",
+    "border": "1px solid var(--cr-rule-hi)",
+    "border-radius": "2px",
+    "background": "var(--cr-well) no-repeat center / 15px 15px",
+    "transition": "none",
+    "cursor": "pointer"
+   },
+   "|:root[data-skin=\"creed\"] input[type=\"checkbox\"]:checked": {
+    "border-color": "var(--cr-frame)",
+    "background-image": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f6eebd' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")"
+   },
+   "|:root[data-skin=\"creed\"] input[type=\"checkbox\"]:disabled": {
+    "opacity": "0.45",
+    "cursor": "default",
+    "border-color": "var(--cr-rule-hi)",
+    "filter": "grayscale(1)"
+   },
+   "|:root[data-skin=\"creed\"] input[type=\"color\"]": {
+    "border": "1px solid var(--cr-rule-hi)",
+    "border-radius": "2px"
+   },
+   "|:root[data-skin=\"creed\"] input[type=\"radio\"]": {
+    "accent-color": "var(--cr-gold)"
+   },
+   "|:root[data-skin=\"creed\"] input[type=\"range\"]": {
+    "appearance": "none",
+    "height": "8px",
+    "background": "transparent",
+    "cursor": "pointer"
+   },
+   "|:root[data-skin=\"creed\"] input[type=\"range\"]::-moz-range-thumb": {
+    "width": "22px",
+    "height": "6px",
+    "border": "0",
+    "border-radius": "1px",
+    "background": "#f1f7f6"
+   },
+   "|:root[data-skin=\"creed\"] input[type=\"range\"]::-moz-range-track": {
+    "height": "4px",
+    "background": "var(--cr-well)",
+    "border": "1px solid var(--cr-rule)"
+   },
+   "|:root[data-skin=\"creed\"] input[type=\"range\"]::-webkit-slider-runnable-track": {
+    "height": "4px",
+    "background": "var(--cr-well)",
+    "border": "1px solid var(--cr-rule)",
+    "border-radius": "1px"
+   },
+   "|:root[data-skin=\"creed\"] input[type=\"range\"]::-webkit-slider-thumb": {
+    "appearance": "none",
+    "width": "22px",
+    "height": "6px",
+    "margin-top": "-2px",
+    "border": "0",
+    "border-radius": "1px",
+    "background": "linear-gradient(180deg, #ffffff, #cfe3df)",
+    "box-shadow": "0 0 4px rgba(0, 0, 0, 0.5)"
+   },
+   "|:root[data-skin=\"creed\"] input[type=\"range\"]:hover::-webkit-slider-thumb": {
+    "background": "linear-gradient(180deg, var(--cr-gold-hi), var(--cr-gold))",
+    "box-shadow": "0 0 8px rgba(233, 215, 122, 0.6)"
+   },
+   "|:root[data-skin=\"creed\"][data-accent=\"blue\"]": {
+    "--cr-turn": "-60"
+   },
+   "|:root[data-skin=\"creed\"][data-theme=\"dark\"]": {
+    "--cr-sea": "oklch(from var(--accent) calc(0.33 + (l - 0.33) * 0.6 * max(0, 1 - c * 10)) min(c * 0.4, 0.06) calc(h + var(--cr-turn)))",
+    "--cr-sea-hi": "oklch(from var(--accent) calc(0.52 + (l - 0.52) * 0.5 * max(0, 1 - c * 10)) min(c * 0.4, 0.08) calc(h + var(--cr-turn)))",
+    "--cr-deep": "oklch(from var(--accent) calc(0.19 + (l - 0.19) * 0.6 * max(0, 1 - c * 10)) min(c * 0.35, 0.045) calc(h + var(--cr-turn)))",
+    "--cr-abyss": "oklch(from var(--accent) calc(0.12 + (l - 0.12) * 0.6 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)))",
+    "--cr-glass": "oklch(from var(--accent) calc(0.15 + (l - 0.15) * 0.25 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)) / 0.62)",
+    "--cr-sheet": "oklch(from var(--accent) calc(0.14 + (l - 0.14) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)) / 0.86)",
+    "--cr-menu": "oklch(from var(--accent) calc(0.14 + (l - 0.14) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)) / 0.96)",
+    "--cr-shadow": "0 14px 34px rgba(0, 0, 0, 0.6)"
+   },
    "|:root[data-skin=\"destiny\"]": {
     "--ds-glow": "oklch(from var(--accent) max(l, 0.78) c h)",
     "--ds-flare": "oklch(from var(--accent) max(l, 0.78) c h)",
     "--ds-lit": "oklch(from var(--accent) clamp(0.5, l, 0.6) c h)",
     "--ds-slot": "oklch(from var(--accent) clamp(0.36, l, 0.42) c h)",
-    "--ds-deep": "oklch(from var(--accent) 0.2 c h)",
+    "--ds-deep": "oklch(from var(--accent) calc(0.2 + (l - 0.2) * 0.3 * max(0, 1 - c * 10)) c h)",
     "--ds-black": "#040604",
-    "--ds-ground": "oklch(from var(--accent) 0.13 min(c * 0.3, 0.03) h)",
-    "--ds-panel": "oklch(from var(--accent) 0.16 min(c * 0.3, 0.035) h / 0.95)",
-    "--ds-well": "oklch(from var(--accent) 0.11 min(c * 0.3, 0.03) h)",
-    "--ds-tile": "oklch(from var(--accent) 0.22 min(c * 0.3, 0.04) h)",
-    "--ds-tile-2": "oklch(from var(--accent) 0.16 min(c * 0.3, 0.03) h)",
+    "--ds-ground": "oklch(from var(--accent) calc(0.13 + (l - 0.13) * 0.5 * max(0, 1 - c * 10)) min(c * 0.3, 0.03) h)",
+    "--ds-panel": "oklch(from var(--accent) calc(0.16 + (l - 0.16) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) h / 0.95)",
+    "--ds-well": "oklch(from var(--accent) calc(0.11 + (l - 0.11) * 0.5 * max(0, 1 - c * 10)) min(c * 0.3, 0.03) h)",
+    "--ds-tile": "oklch(from var(--accent) calc(0.22 + (l - 0.22) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) h)",
+    "--ds-tile-2": "oklch(from var(--accent) calc(0.16 + (l - 0.16) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.03) h)",
     "--ds-rule": "color-mix(in oklch, var(--ds-lit) 55%, #262a25)",
     "--ds-rule-hi": "color-mix(in oklch, var(--ds-glow) 60%, #9a9e96)",
     "--ds-frame": "#c9ccc4",
@@ -10883,10 +11710,10 @@
     "--ds-slot-ink": "#f3efe8",
     "--ds-slot-drop": "0 1px 2px rgba(0, 0, 0, 0.9)",
     "--ds-bar-ink": "#ffffff",
-    "--ds-sheet": "oklch(from var(--accent) 0.13 min(c * 0.3, 0.02) h / 0.93)",
-    "--ds-menu": "oklch(from var(--accent) 0.14 min(c * 0.3, 0.02) h / 0.98)",
-    "--ds-note": "oklch(from var(--accent) 0.18 min(c * 0.3, 0.02) h / 0.97)",
-    "--ds-strip": "oklch(from var(--accent) 0.1 min(c * 0.3, 0.02) h / 0.75)",
+    "--ds-sheet": "oklch(from var(--accent) calc(0.13 + (l - 0.13) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.02) h / 0.93)",
+    "--ds-menu": "oklch(from var(--accent) calc(0.14 + (l - 0.14) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.02) h / 0.98)",
+    "--ds-note": "oklch(from var(--accent) calc(0.18 + (l - 0.18) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.02) h / 0.97)",
+    "--ds-strip": "oklch(from var(--accent) calc(0.1 + (l - 0.1) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.02) h / 0.75)",
     "--ds-scrim": "rgba(2, 3, 2, 0.72)",
     "--ds-key": "radial-gradient(circle at 50% 35%, #2a2c2a, #0d0e0d)",
     "--ds-track-rule": "#262926",
@@ -11091,6 +11918,10 @@
     "color": "var(--ds-muted) !important",
     "font-family": "var(--ds-head)",
     "letter-spacing": "0.02em"
+   },
+   "|:root[data-skin=\"destiny\"] .controls-topbar": {
+    "padding": "8px 8px 0",
+    "margin-bottom": "6px"
    },
    "|:root[data-skin=\"destiny\"] .coordinates-panel.coord-collapsed": {
     "background": "none",
@@ -11390,7 +12221,8 @@
     "color": "var(--ds-ink)",
     "font-family": "var(--ds-head)",
     "font-weight": "400",
-    "letter-spacing": "0.06em",
+    "text-transform": "uppercase",
+    "letter-spacing": "0.12em",
     "text-shadow": "0 2px 4px rgba(0, 0, 0, 0.9)"
    },
    "|:root[data-skin=\"destiny\"] :is(.settings-header, .chat-header)": {
@@ -11481,8 +12313,8 @@
    },
    "|:root[data-skin=\"destiny\"] body.incognito-mode .canvas-section > .canvas-viewport": {
     "border-color": "transparent !important",
-    "outline": "1px dashed var(--ds-glow)",
-    "outline-offset": "-1px"
+    "outline": "3px dashed var(--ds-glow)",
+    "outline-offset": "-3px"
    },
    "|:root[data-skin=\"destiny\"] body::after": {
     "background": "var(--ds-smoke) 0 0 / 760px 760px",
@@ -11575,11 +12407,11 @@
    "|:root[data-skin=\"destiny\"][data-theme=\"light\"]": {
     "color-scheme": "light",
     "--ds-glow": "oklch(from var(--accent) clamp(0.42, l, 0.5) c h)",
-    "--ds-ground": "oklch(from var(--accent) 0.93 min(c * 0.05, 0.006) h)",
-    "--ds-panel": "oklch(from var(--accent) 0.985 min(c * 0.05, 0.005) h / 0.9)",
-    "--ds-well": "oklch(from var(--accent) 0.995 min(c * 0.1, 0.005) h)",
-    "--ds-tile": "oklch(from var(--accent) 0.92 min(c * 0.3, 0.03) h)",
-    "--ds-tile-2": "oklch(from var(--accent) 0.89 min(c * 0.3, 0.025) h)",
+    "--ds-ground": "oklch(from var(--accent) calc(0.93 + (l - 0.93) * 0.5 * max(0, 1 - c * 10)) min(c * 0.05, 0.006) h)",
+    "--ds-panel": "oklch(from var(--accent) calc(0.985 + (l - 0.985) * 0.3 * max(0, 1 - c * 10)) min(c * 0.05, 0.005) h / 0.9)",
+    "--ds-well": "oklch(from var(--accent) calc(0.995 + (l - 0.995) * 0.5 * max(0, 1 - c * 10)) min(c * 0.1, 0.005) h)",
+    "--ds-tile": "oklch(from var(--accent) calc(0.92 + (l - 0.92) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.03) h)",
+    "--ds-tile-2": "oklch(from var(--accent) calc(0.89 + (l - 0.89) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.025) h)",
     "--ds-rule": "color-mix(in oklch, var(--ds-lit) 40%, #d3cbcb)",
     "--ds-rule-hi": "color-mix(in oklch, var(--ds-lit) 70%, #5e5354)",
     "--ds-frame": "#3b2d2f",
@@ -11589,10 +12421,10 @@
     "--ds-drop": "0 1px 0 rgba(255, 255, 255, 0.65)",
     "--ds-bar-ink": "var(--ds-ink)",
     "--ds-bar": "linear-gradient(90deg, color-mix(in srgb, var(--ds-lit) 32%, transparent) 0%, color-mix(in srgb, var(--ds-lit) 14%, transparent) 55%, transparent 100%)",
-    "--ds-sheet": "oklch(from var(--accent) 0.985 min(c * 0.3, 0.01) h / 0.9)",
-    "--ds-menu": "oklch(from var(--accent) 0.99 min(c * 0.1, 0.008) h / 0.98)",
-    "--ds-note": "oklch(from var(--accent) 0.97 min(c * 0.3, 0.015) h / 0.98)",
-    "--ds-strip": "oklch(from var(--accent) 0.97 min(c * 0.3, 0.015) h / 0.85)",
+    "--ds-sheet": "oklch(from var(--accent) calc(0.985 + (l - 0.985) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.01) h / 0.9)",
+    "--ds-menu": "oklch(from var(--accent) calc(0.99 + (l - 0.99) * 0.2 * max(0, 1 - c * 10)) min(c * 0.1, 0.008) h / 0.98)",
+    "--ds-note": "oklch(from var(--accent) calc(0.97 + (l - 0.97) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.015) h / 0.98)",
+    "--ds-strip": "oklch(from var(--accent) calc(0.97 + (l - 0.97) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.015) h / 0.85)",
     "--ds-scrim": "color-mix(in srgb, var(--ds-deep) 30%, rgba(255, 255, 255, 0.45))",
     "--ds-key": "radial-gradient(circle at 50% 35%, #ffffff, #e5dfdf)",
     "--ds-track-rule": "#c9c1c1",
@@ -17761,6 +18593,7 @@
    "|:root[data-skin=\"destiny\"] .app-logo-wrap",
    "|:root[data-skin=\"destiny\"] .app-logo",
    "|:root[data-skin=\"destiny\"] .app-logo-wrap::before",
+   "|:root[data-skin=\"destiny\"] .controls-topbar",
    "|:root[data-skin=\"destiny\"] .app-logo-wrap.logo-hover .app-logo",
    "@keyframes ds-orb-breathe|0%, 100%",
    "@keyframes ds-orb-breathe|50%",
@@ -17878,7 +18711,167 @@
    "|:root[data-skin=\"destiny\"] .chat-msg::before",
    "|:root[data-skin=\"destiny\"] #console-overlay .console-modal",
    "|:root[data-skin=\"destiny\"] #console-overlay .console-body",
-   "|:root[data-skin=\"destiny\"] #console-overlay .console-prompt-row"
+   "|:root[data-skin=\"destiny\"] #console-overlay .console-prompt-row",
+   "|:root[data-skin=\"creed\"]",
+   "|:root[data-skin=\"creed\"][data-accent=\"blue\"]",
+   "|:root[data-skin=\"creed\"][data-theme=\"dark\"]",
+   "|:root[data-skin=\"creed\"] body",
+   "|.cr-sky",
+   "|:root:not([data-skin=\"creed\"]) .cr-sky",
+   "|.cr-sky > *",
+   "|.cr-sky-sea",
+   "|.cr-sky-fog",
+   "|.cr-sky-glow",
+   "|.cr-sky-rise",
+   "|.cr-sky-rise.cr-sky-near",
+   "@keyframes cr-fog-drift|from",
+   "@keyframes cr-fog-drift|to",
+   "@keyframes cr-motes-rise|0%",
+   "@keyframes cr-motes-rise|25%",
+   "@keyframes cr-motes-rise|50%",
+   "@keyframes cr-motes-rise|75%",
+   "@keyframes cr-motes-rise|100%",
+   "@keyframes cr-motes-rise-near|0%",
+   "@keyframes cr-motes-rise-near|25%",
+   "@keyframes cr-motes-rise-near|50%",
+   "@keyframes cr-motes-rise-near|75%",
+   "@keyframes cr-motes-rise-near|100%",
+   "@media (prefers-reduced-motion: reduce)|.cr-sky > *",
+   "|:root[data-skin=\"creed\"] .container",
+   "|:root[data-skin=\"creed\"] :is(.controls-wrapper, .canvas-section > .canvas-viewport, .coordinates-panel:not(.coord-collapsed))",
+   "|:root[data-skin=\"creed\"] .controls",
+   "|:root[data-skin=\"creed\"] .controls .ctrl-section-label, :root[data-skin=\"creed\"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3)",
+   "|:root[data-skin=\"creed\"] :is(.vs-section, .info-group-title, .coordinates-panel h3)",
+   "|:root[data-skin=\"creed\"] .controls label",
+   "|:root[data-skin=\"creed\"] :is(.coord-status, .drop-hint)",
+   "|:root[data-skin=\"creed\"] :is(#image-info, .coord-status, .drop-hint)",
+   "|:root[data-skin=\"creed\"] .coordinates-table th",
+   "|:root[data-skin=\"creed\"] .coordinates-table td",
+   "|:root[data-skin=\"creed\"] .hints-btn",
+   "|:root[data-skin=\"creed\"] #project-name-input",
+   "|:root[data-skin=\"creed\"] #project-name-input::placeholder",
+   "|:root[data-skin=\"creed\"] .empty-message",
+   "|:root[data-skin=\"creed\"] body:not(.canvas-empty) .canvas-container",
+   "|:root[data-skin=\"creed\"] .canvas-viewport:is(.canvas-assembling, .canvas-clearing) .canvas-container",
+   "|:root[data-skin=\"creed\"] .incognito-frame .ig-edge",
+   "|:root[data-skin=\"creed\"] body.incognito-mode .canvas-section > .canvas-viewport",
+   "|:root[data-skin=\"creed\"] .info-incognito",
+   "|:root[data-skin=\"creed\"] .app-logo",
+   "|:root[data-skin=\"creed\"] .app-logo-wrap::before",
+   "|:root[data-skin=\"creed\"] .controls-topbar",
+   "|:root[data-skin=\"creed\"] .app-logo-wrap.logo-hover .app-logo",
+   "@keyframes cr-sync-breathe|0%, 100%",
+   "@keyframes cr-sync-breathe|50%",
+   "@media (prefers-reduced-motion: reduce)|:root[data-skin=\"creed\"] .app-logo-wrap.logo-hover .app-logo",
+   "|:root[data-skin=\"creed\"] #zoom-input",
+   "|:root[data-skin=\"creed\"] *::-webkit-scrollbar",
+   "|:root[data-skin=\"creed\"] *::-webkit-scrollbar-corner, :root[data-skin=\"creed\"] *::-webkit-scrollbar-track",
+   "|:root[data-skin=\"creed\"] *::-webkit-scrollbar-thumb",
+   "|:root[data-skin=\"creed\"] *::-webkit-scrollbar-thumb:horizontal",
+   "|:root[data-skin=\"creed\"] *::-webkit-scrollbar-thumb:hover",
+   "|:root[data-skin=\"creed\"] .coordinates-panel.coord-collapsed",
+   "|:root[data-skin=\"creed\"] ::selection",
+   "|:root[data-skin=\"creed\"] a",
+   "|:root[data-skin=\"creed\"] .ctrl-section + .ctrl-section::before",
+   "|:root[data-skin=\"creed\"] :is(button, .btn-icon, .btn-icon-text, .zoom-controls button, .name-edit-btn, .idle-create-btn, .pill-toggle, select, .accent-dd-trigger, .coord-tab):not(:where(.vs-color, .oi-color, .accent-swatch, #blank-color-btn, .app-modal-close, #settings-close, .oi-tab, .pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item, .kw-chip-x))",
+   "|:root[data-skin=\"creed\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(.active):not(:disabled)",
+   "|:root[data-skin=\"creed\"] :is(button, .btn-icon, .btn-icon-text, select) .ic",
+   "|:root[data-skin=\"creed\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(:disabled):not(.active):hover, :root[data-skin=\"creed\"] :is(button, select, .btn-icon, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab, .accent-dd-trigger):hover:not(:disabled):not(.active, .on, [aria-selected=\"true\"]):not(:where(.pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item, .vs-color, .oi-color, .accent-swatch, #blank-color-btn, .app-modal-close, #settings-close, .kw-chip-x, .oi-tab))",
+   "|:root[data-skin=\"creed\"] :is(button, .btn-icon, .btn-icon-text):hover:not(:disabled):not(.active, .on, .primary, .danger) .ic",
+   "|:root[data-skin=\"creed\"] #zoom-fit:not(:disabled):not(:hover)",
+   "|:root[data-skin=\"creed\"] :is(button, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab, .oi-tab, .accent-dd-trigger) > span",
+   "|:root[data-skin=\"creed\"] :is(#crop-orientation, #open-image-crop-orientation)",
+   "|:root[data-skin=\"creed\"] button:hover:not(:disabled)",
+   "|:root[data-skin=\"creed\"] :is(button.active, #draw-toggle.active, #chat-btn.active, #incognito-toggle.active, #voice-chat-btn.active, .pill-toggle.on, .coord-tab.active, .coord-tab[aria-selected=\"true\"], .chat-hbtn.chat-dock-btn-active)",
+   "|:root[data-skin=\"creed\"] :is(button.primary, button[type=\"submit\"]):not(:disabled)",
+   "|:root[data-skin=\"creed\"] :is(button.primary, button[type=\"submit\"]):hover:not(:disabled)",
+   "|:root[data-skin=\"creed\"] :is(button.danger, #confirm-modal-confirm.danger):not(:disabled)",
+   "|:root[data-skin=\"creed\"] :is(button, select, input, textarea, .btn-icon):disabled",
+   "|:root[data-skin=\"creed\"] :is(button, .btn-icon, select):disabled :is(.ic, span)",
+   "|:root[data-skin=\"creed\"] #draw-toggle:not(:disabled):not(.active)",
+   "|:root[data-skin=\"creed\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle, :root[data-skin=\"creed\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle:hover",
+   "|:root[data-skin=\"creed\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea)",
+   "|:root[data-skin=\"creed\"] :is(input, textarea)::placeholder",
+   "|:root[data-skin=\"creed\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"creed\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea):focus",
+   "|:root[data-skin=\"creed\"] #project-name-input:is(:read-only, :disabled)",
+   "|:root[data-skin=\"creed\"] input[type=\"radio\"]",
+   "|:root[data-skin=\"creed\"] input[type=\"range\"]",
+   "|:root[data-skin=\"creed\"] input[type=\"range\"]::-webkit-slider-runnable-track",
+   "|:root[data-skin=\"creed\"] input[type=\"range\"]::-webkit-slider-thumb",
+   "|:root[data-skin=\"creed\"] input[type=\"range\"]:hover::-webkit-slider-thumb",
+   "|:root[data-skin=\"creed\"] input[type=\"range\"]::-moz-range-track",
+   "|:root[data-skin=\"creed\"] input[type=\"range\"]::-moz-range-thumb",
+   "|:root[data-skin=\"creed\"] input[type=\"checkbox\"]",
+   "|:root[data-skin=\"creed\"] input[type=\"checkbox\"]:checked",
+   "|:root[data-skin=\"creed\"] :is(input[type=\"checkbox\"]:hover:not(:disabled), label:hover > input[type=\"checkbox\"]:not(:disabled))",
+   "|:root[data-skin=\"creed\"] input[type=\"checkbox\"]:disabled",
+   "|:root[data-skin=\"creed\"] input[type=\"color\"]",
+   "|:root[data-skin=\"creed\"] :focus-visible",
+   "|:root[data-skin=\"creed\"] :is(.project-row, .connect-row)",
+   "|:root[data-skin=\"creed\"] :is(.lines-row, .project-row, .connect-row, .coordinates-table tbody tr):hover:not(.lines-row-selected, .project-selected, .connect-selected, .row-focused)",
+   "|:root[data-skin=\"creed\"] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected, .project-row.project-selected, .connect-row.connect-selected)",
+   "|:root[data-skin=\"creed\"] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected, .project-row.project-selected, .connect-row.connect-selected) :is(td, th, span, small, b, strong, div)",
+   "|:root[data-skin=\"creed\"] .coordinates-table tbody tr.row-highlighted:not(.row-focused)",
+   "|:root[data-skin=\"creed\"] .project-row.project-active",
+   "|:root[data-skin=\"creed\"] .project-thumb",
+   "|:root[data-skin=\"creed\"] :is(.project-row:hover, .project-row.project-selected) .project-thumb",
+   "|:root[data-skin=\"creed\"] .oi-tabs",
+   "|:root[data-skin=\"creed\"] .oi-tab",
+   "|:root[data-skin=\"creed\"] .oi-tab:hover:not(:disabled)",
+   "|:root[data-skin=\"creed\"] .oi-tab.is-active",
+   "|:root[data-skin=\"creed\"] .oi-tab .ic",
+   "|:root[data-skin=\"creed\"] .oi-tab:disabled",
+   "|:root[data-skin=\"creed\"] .kw-chips",
+   "|:root[data-skin=\"creed\"] .kw-chip",
+   "|:root[data-skin=\"creed\"] .kw-chip-x",
+   "|:root[data-skin=\"creed\"] .kw-chip-x:hover",
+   "|:root[data-skin=\"creed\"] .icon-drop-target",
+   "|:root[data-skin=\"creed\"] .icon-drop-target-over",
+   "|:root[data-skin=\"creed\"] .ic",
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text)",
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text):not(:disabled)",
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text) .ic",
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon.danger:not(.btn-icon-text)",
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text):hover:not(:disabled):not(.active)",
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text):hover:not(:disabled):not(.active) .ic",
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon.active:not(.btn-icon-text):not(:disabled)",
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text):disabled",
+   "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text):disabled .ic",
+   "|:root[data-skin=\"creed\"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel)",
+   "|:root[data-skin=\"creed\"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) :is(label, .settings-label)",
+   "|:root[data-skin=\"creed\"] :is(.settings-header, .chat-header)",
+   "|:root[data-skin=\"creed\"] :is(.settings-header h2, .chat-title, .chat-title-text)",
+   "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close, #chat-close)",
+   "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close, #chat-close):hover",
+   "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close, #chat-close):hover .ic",
+   "|:root[data-skin=\"creed\"] :is(#settings-modal, .app-modal) .vs-row",
+   "|:root[data-skin=\"creed\"] :is(select, .accent-dd-trigger, .accent-dd-opt, option)",
+   "|:root[data-skin=\"creed\"] :is(#settings-modal, .app-modal) .vs-row:hover",
+   "|:root[data-skin=\"creed\"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu, .chat-more-menu, .logo-accent-menu, .hints-popup, [role=\"listbox\"], [role=\"menu\"])",
+   "|:root[data-skin=\"creed\"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu, .chat-more-menu, .logo-accent-menu, [role=\"listbox\"], [role=\"menu\"]) :is(*, .ic)",
+   "|:root[data-skin=\"creed\"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover, .accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover, .chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, [role=\"option\"]:hover, [role=\"menuitem\"]:hover)",
+   "|:root[data-skin=\"creed\"] [role=\"option\"][aria-selected=\"true\"]",
+   "|:root[data-skin=\"creed\"] :is(.ctx-check, .ctx-checkbox-item input[type=checkbox])",
+   "|:root[data-skin=\"creed\"] :is(.ctx-check:not(:empty), .ctx-checkbox-item input[type=checkbox]:checked)",
+   "|:root[data-skin=\"creed\"] .project-menu .project-menu-item.is-danger:hover",
+   "|:root[data-skin=\"creed\"] .accent-dd-search-row",
+   "|:root[data-skin=\"creed\"] :is(#app-tooltip, .tooltip, .notify-toast:not(.notify-shine), .chat-status-tip, .ctx-preview-tip)",
+   "|:root[data-skin=\"creed\"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine)",
+   "|:root[data-skin=\"creed\"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) .notify-icon",
+   "|:root[data-skin=\"creed\"] .notify-toast.notify-fail .notify-icon",
+   "|:root[data-skin=\"creed\"] #chat-backdrop, :root[data-skin=\"creed\"] .app-modal-overlay:not(.modal-popover)",
+   "|:root[data-skin=\"creed\"] .settings-footer",
+   "|:root[data-skin=\"creed\"] .about-scroll .info-list > .info-item:last-child",
+   "|:root[data-skin=\"creed\"] .tip-key",
+   "|:root[data-skin=\"creed\"] .tip-plus",
+   "|:root[data-skin=\"creed\"] .chat-msg",
+   "|:root[data-skin=\"creed\"] .chat-msg-user",
+   "|:root[data-skin=\"creed\"] .chat-msg-assistant",
+   "|:root[data-skin=\"creed\"] .chat-msg.chat-msg-error",
+   "|:root[data-skin=\"creed\"] .chat-msg::before",
+   "|:root[data-skin=\"creed\"] #console-overlay .console-modal",
+   "|:root[data-skin=\"creed\"] #console-overlay .console-body",
+   "|:root[data-skin=\"creed\"] #console-overlay .console-prompt-row"
   ]
  }
 }

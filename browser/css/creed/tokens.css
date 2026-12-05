@@ -1,0 +1,121 @@
+/* The creed skin's tokens. The sea is the accent's own hue (Blue, as the word sets it, alone turned 60 degrees to
+   land on teal), its chroma capped; a grey, white or black pick moves the ground's lightness towards its own (a white
+   one a silver mist, a black one a night sea). Every panel is dark glass over it in a thin gold frame, titles in
+   spaced capitals, and the chosen thing a gold bar flaring at its head. Any pick re-tints the sea. */
+:root[data-skin="creed"] {
+    --cr-turn: 0;
+    --cr-sea:    oklch(from var(--accent) calc(0.47 + (l - 0.47) * 0.6 * max(0, 1 - c * 10)) min(c * 0.4, 0.07) calc(h + var(--cr-turn)));
+    --cr-sea-hi: oklch(from var(--accent) calc(0.66 + (l - 0.66) * 0.5 * max(0, 1 - c * 10)) min(c * 0.4, 0.08) calc(h + var(--cr-turn)));
+    --cr-deep:   oklch(from var(--accent) calc(0.27 + (l - 0.27) * 0.6 * max(0, 1 - c * 10)) min(c * 0.35, 0.05) calc(h + var(--cr-turn)));
+    --cr-abyss:  oklch(from var(--accent) calc(0.19 + (l - 0.19) * 0.6 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)));
+    --cr-mote-near: oklch(from var(--accent) calc(0.6 + (l - 0.6) * 0.4 * max(0, 1 - c * 10)) min(c * 0.6, 0.1) calc(h + var(--cr-turn)));
+    --cr-mote:   oklch(from var(--accent) 0.93 min(c * 0.35, 0.09) calc(h + var(--cr-turn)));
+    --cr-mote-far: oklch(from var(--accent) 0.98 min(c * 0.15, 0.04) calc(h + var(--cr-turn)));
+    --cr-glass:  oklch(from var(--accent) calc(0.22 + (l - 0.22) * 0.25 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.55);
+    --cr-glass-hi: oklch(from var(--accent) calc(0.32 + (l - 0.32) * 0.25 * max(0, 1 - c * 10)) min(c * 0.3, 0.05) calc(h + var(--cr-turn)) / 0.6);
+    --cr-sheet:  oklch(from var(--accent) calc(0.2 + (l - 0.2) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.82);
+    --cr-menu:   oklch(from var(--accent) calc(0.2 + (l - 0.2) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.94);
+    --cr-well:   rgba(4, 16, 18, 0.45);
+    --cr-rule:   rgba(220, 240, 236, 0.26);
+    --cr-rule-hi: rgba(236, 248, 245, 0.62);
+    --cr-gold:   #e3d07a;
+    --cr-gold-hi: #f6eebd;
+    --cr-gold-deep: #6d6531;
+    --cr-frame:  rgba(222, 204, 118, 0.78);
+    --cr-ink:    #f1f7f6;
+    --cr-muted:  rgba(228, 240, 238, 0.74);
+    --cr-dim:    rgba(204, 218, 216, 0.42);
+    --cr-gold-ink: #fbf4cf;
+    /* A key prompt: a near-black cap in a gold rim, lit along its top edge and shaded at its foot. */
+    --cr-cap:     linear-gradient(180deg, rgba(22, 34, 34, 0.92), rgba(4, 10, 11, 0.92));
+    --cr-cap-hot: linear-gradient(180deg, rgba(40, 52, 46, 0.95), rgba(10, 16, 14, 0.95));
+    --cr-rim:     #bfa95a;
+    --cr-rim-hot: #efdc8c;
+    --cr-bevel:   inset 0 1px 0 rgba(255, 244, 196, 0.32), inset 0 -1px 0 rgba(0, 0, 0, 0.7), 0 1px 3px rgba(0, 0, 0, 0.55);
+    --cr-face:   "Myriad Pro", "Segoe UI", "Gill Sans", "Gill Sans MT", "Helvetica Neue", sans-serif;
+    --cr-drop:   0 1px 3px rgba(0, 0, 0, 0.55);
+    --cr-scrim:  oklch(from var(--accent) calc(0.16 + (l - 0.16) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.55);
+    --cr-shadow: 0 14px 34px rgba(0, 12, 14, 0.45);
+    /* The chosen bar: dark under its words, ripening to gold at its far end, a white-gold flare on its head's edge. */
+    --cr-bar: radial-gradient(ellipse 9px 70% at 0 50%, rgba(255, 246, 206, 0.85), rgba(242, 222, 140, 0.3) 55%, transparent 100%),
+        linear-gradient(90deg, rgba(8, 22, 24, 0.9) 0%, rgba(40, 44, 26, 0.9) 45%,
+        color-mix(in srgb, var(--cr-gold-deep) 92%, transparent) 75%, #a8994a 100%);
+    --cr-bar-drop: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.6);
+    /* A hovered row: a pale haze fading right. */
+    --cr-haze: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 65%, transparent);
+    /* The ground's fog: fractal noise in pale teal at a low alpha, tiled seamlessly. */
+    --cr-fog: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.005' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.78 0 0 0 0 0.93 0 0 0 0 0.91 0.75 0 0 0 -0.22'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+
+    color-scheme: dark;
+    --accent-2:         var(--cr-sea-hi);
+    --on-accent:        var(--cr-ink);
+    --dust-ink:         var(--cr-ink);
+    --dust-accent:      var(--cr-mote);
+    --dust-accent-alt:  var(--cr-gold);
+    --bg-page:          var(--cr-sea);
+    --bg-container:     transparent;
+    --bg-controls:      var(--cr-glass);
+    --bg-info:          transparent;
+    --bg-coord-panel:   var(--cr-glass);
+    --bg-coord-table:   transparent;
+    --bg-coord-even:    rgba(255, 255, 255, 0.04);
+    --bg-coord-hover:   rgba(255, 255, 255, 0.1);
+    --bg-coord-th:      var(--cr-sheet);
+    --bg-tooltip:       var(--cr-menu);
+    --bg-tt-th:         var(--cr-deep);
+    --bg-tt-td:         var(--cr-menu);
+    --bg-sel-panel:     var(--cr-glass);
+    --bg-drop-hint:     var(--cr-glass);
+    --bg-keywords:      var(--cr-well);
+    --border-main:      var(--cr-rule);
+    --border-canvas:    var(--cr-rule);
+    --border-coord:     var(--cr-rule);
+    --border-tooltip:   var(--cr-frame);
+    --border-sel:       var(--cr-rule);
+    --bg-sel-btn:       var(--cr-glass-hi);
+    --bg-sel-btn-hov:   var(--cr-sea-hi);
+    --text-sel-btn:     var(--cr-ink);
+    --border-hint:      var(--cr-rule);
+    --text-main:        var(--cr-ink);
+    --text-label:       var(--cr-ink);
+    --text-muted:       var(--cr-muted);
+    --section-title:    var(--cr-ink);
+    --settings-title:   var(--cr-ink);
+    --settings-label:   var(--cr-muted);
+    --text-info:        var(--cr-muted);
+    --text-coord-h3:    var(--cr-ink);
+    --text-sel-label:   var(--cr-muted);
+    --text-shortcut:    var(--cr-muted);
+    --text-key:         var(--cr-gold);
+    --text-empty:       var(--cr-muted);
+    --project-name-fg:  var(--cr-ink);
+    --project-name-shadow: var(--cr-drop);
+    --text-tooltip:     var(--cr-ink);
+    --text-tt-header:   var(--cr-gold);
+    --input-bg:         var(--cr-well);
+    --input-text:       var(--cr-ink);
+    --shadow:           var(--cr-shadow);
+    --danger:           #e0604f;
+    --success:          var(--cr-mote);
+    --warning:          var(--cr-gold);
+    --disabled-bg:      rgba(10, 24, 26, 0.35);
+    --disabled-text:    var(--cr-dim);
+    --sb-track:         transparent;
+    --sb-thumb:         var(--cr-rule-hi);
+    --sb-thumb-hover:   var(--cr-ink);
+    --sb-thumb-active:  var(--cr-gold);
+    --resizer-grip:     var(--cr-rule-hi);
+}
+
+:root[data-skin="creed"][data-accent="blue"] { --cr-turn: -60; }
+/* The dark face: the same sea by night, deeper and stiller, the glass darker; the gold unchanged. */
+:root[data-skin="creed"][data-theme="dark"] {
+    --cr-sea:    oklch(from var(--accent) calc(0.33 + (l - 0.33) * 0.6 * max(0, 1 - c * 10)) min(c * 0.4, 0.06) calc(h + var(--cr-turn)));
+    --cr-sea-hi: oklch(from var(--accent) calc(0.52 + (l - 0.52) * 0.5 * max(0, 1 - c * 10)) min(c * 0.4, 0.08) calc(h + var(--cr-turn)));
+    --cr-deep:   oklch(from var(--accent) calc(0.19 + (l - 0.19) * 0.6 * max(0, 1 - c * 10)) min(c * 0.35, 0.045) calc(h + var(--cr-turn)));
+    --cr-abyss:  oklch(from var(--accent) calc(0.12 + (l - 0.12) * 0.6 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)));
+    --cr-glass:  oklch(from var(--accent) calc(0.15 + (l - 0.15) * 0.25 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)) / 0.62);
+    --cr-sheet:  oklch(from var(--accent) calc(0.14 + (l - 0.14) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)) / 0.86);
+    --cr-menu:   oklch(from var(--accent) calc(0.14 + (l - 0.14) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)) / 0.96);
+    --cr-shadow: 0 14px 34px rgba(0, 0, 0, 0.6);
+}

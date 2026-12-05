@@ -102,6 +102,10 @@ const SHELL = [
   './css/destiny/ground.css',
   './css/destiny/tiles.css',
   './css/destiny/windows.css',
+  './css/creed/tokens.css',
+  './css/creed/ground.css',
+  './css/creed/tiles.css',
+  './css/creed/windows.css',
   './js/index.js',
 ];
 
