@@ -23,7 +23,7 @@ export declare class LlmError extends Error {
 
 /** Bounded, control-free, URLs and token-shaped runs redacted — untrusted provider prose. */
 export declare const sanitizeProviderText: (text: unknown) => string;
-/** 8 MiB: the most a provider's reply buffers, as the CLI and mcp cap it. */
+/** The most a provider's reply buffers: reply.maxBytes plus one replyImages.maxClipBytes clip as base64 (llm-providers.md §6.6). */
 export declare const MAX_REPLY_BYTES: number;
 /** A provider's reply as JSON, refused past MAX_REPLY_BYTES. */
 export declare const readReply: (resp: Response | { json(): Promise<unknown> }) => Promise<unknown>;

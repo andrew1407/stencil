@@ -15,12 +15,12 @@ const key = @import("key.zig");
 const pairChat = @import("../handlers/pair/chat.zig");
 const guestTurn = @import("../handlers/pair/guestTurn.zig");
 const pictures_only = @import("../handlers/pair/pictures.zig").pictures_only;
+const pictures = @import("pictures.zig");
 const resolveServerAuth = config.resolveServerAuth;
 const consoleContext = config.consoleContext;
 const promptImageB64 = attach.promptImageB64;
 const uploadsB64 = attach.uploadsB64;
 const edgeMapB64 = attach.edgeMapB64;
-const runPlanOutcome = plan.runPlanOutcome;
 
 pub fn doPrompt(session: *Session, io: std.Io, arg: []const u8) !void {
     _ = try promptTurn(session, io, arg);
@@ -81,6 +81,8 @@ pub fn promptTurn(session: *Session, io: std.Io, arg: []const u8) !bool {
     defer ctx_arena.deinit();
     const ctx_made = if (guest) config.guestContext(session, ctx_arena.allocator()) else consoleContext(session, ctx_arena.allocator(), true);
     const console_ctx: []const u8 = ctx_made catch "";
+    var from_buf: [128]u8 = undefined;
+    const from = pictures.baseOf(&from_buf, if (session.hasImage()) session.label else null); // §14.3: what was open as the turn began
     var round: usize = 0;
     while (round < 2) : (round += 1) {
         if (guest and guestTurn.stopped(session)) return false; // §6c: nothing more is asked for a sender gone
@@ -140,24 +142,13 @@ pub fn promptTurn(session: *Session, io: std.Io, arg: []const u8) !bool {
         defer gpa.free(body);
         if (guest and guestTurn.stopped(session)) return false;
 
-        const extracted = try llm.extractReply(gpa, cfg.provider, body);
+        var got: llm.ReplyPictures = .{};
+        defer got.deinit(gpa);
+        const extracted = try llm.extractReplyWith(gpa, cfg.provider, body, &got);
         defer extracted.deinit(gpa);
         switch (extracted) {
-            // stencil-server stopReason contract: truncated/refused replies are chat errors,
-            // NEVER parsed as plans.
-            .truncated => logo.err("the LLM response was truncated (stopReason \"max_tokens\") and was not parsed as a plan\n", .{}),
-            .refusal => |t| if (t.len != 0) {
-                var b: inert.Buf = undefined;
-                logo.err("the LLM refused to answer: {s}\n", .{inert.name(&b, t)});
-            } else {
-                logo.err("the LLM refused to answer (stopReason \"refusal\")\n", .{});
-            },
-            .bad_reply => |d| {
-                var b: inert.Buf = undefined;
-                logo.err("unexpected LLM response: {s}\n", .{inert.name(&b, d)});
-            },
             .text => |raw| {
-                const outcome = try runPlanOutcome(session, io, raw, turn_text);
+                const outcome = try pictures.answer(session, io, raw, turn_text, &got, from, round == 0);
                 if (outcome != .again or round != 0) return outcome != .failed;
                 // The note is llm.continuation_note so the §12.1 gate that refuses it in the
                 // persisted document and this writer can never drift apart.
@@ -165,6 +156,7 @@ pub fn promptTurn(session: *Session, io: std.Io, arg: []const u8) !bool {
                 turn_text = cont_text.?;
                 continue;
             },
+            else => plan.reportStopped(extracted),
         }
         return false; // every non-text outcome above is terminal
     }

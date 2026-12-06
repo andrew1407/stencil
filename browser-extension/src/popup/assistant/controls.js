@@ -106,6 +106,9 @@ const assistant = createAssistant({
   setTheme: assistantSetTheme,
   setFilters: assistantSetFilters,
   setAccent: assistantSetAccent,
+  getConnections: () => state.connections,
+  getEditorTabId: () => (state.mode === 'editor' ? state.editorTabId : null),
+  serverNames: (url) => state.shared.filter((p) => p.serverUrl === url).map((p) => p.name),
 });
 sections.setHook(ASSISTANT_SECTION, (collapsed) => assistant.handleToggle(collapsed));
 const chatBtn = document.getElementById('open-chat');

@@ -69,6 +69,10 @@ internal sealed class StencilServerMapping : IProviderMapping
                     string.IsNullOrEmpty(text) ? "The AI declined the request." : $"The AI declined: {text}",
                     LlmFailure.REFUSAL);
         }
-        return new LlmReply(text ?? throw new LlmException("malformed server response (no text)"));
+        LlmReply reply = new(text ?? throw new LlmException("malformed server response (no text)"));
+        // §6.6: the relay's images[] are re-checked, never trusted.
+        ReplyImageCaps caps = ProvidersAsset.ReplyImages;
+        return ReplyImages.Keep(reply, [.. ReplyImages.ListOf(root, "images")
+            .Select(e => ReplyImages.Of(ReplyImages.StringOf(e, "mediaType") ?? "", ReplyImages.StringOf(e, "data"), caps))], caps);
     }
 }

@@ -119,6 +119,7 @@ namespace stencil::gui {
     h.avoidRect = [this] { return jumpPillsGlobalRect(); };
     h.leaving = [this] { return closing; };
     h.text = textCache.isValid() ? textCache : palette().color(QPalette::Text);
+    h.ink = [this] { return textCache.isValid() ? textCache : palette().color(QPalette::Text); };
     h.chip = chipCache.isValid() ? chipCache : palette().color(QPalette::AlternateBase);
     h.border = borderCache.isValid() ? borderCache : palette().color(QPalette::Mid);
     h.accent = accentCache.isValid() ? accentCache : palette().highlight().color();

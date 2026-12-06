@@ -6,6 +6,7 @@ use rmcp::ErrorData as McpError;
 use schemars::JsonSchema;
 use serde::Serialize;
 
+use super::pictures::{Pictures, PromptPicture};
 use crate::plan;
 use crate::server::tools::ok_result;
 
@@ -26,10 +27,19 @@ pub struct PromptPayload<'a> {
     reply: &'a str,
     notes: &'a [String],
     results: &'a [PromptResult],
+    /// The pictures the model replied with, written into `output_dir` (`llm-chat.md` §14.5).
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    pictures: &'a [PromptPicture],
+    #[serde(skip_serializing_if = "is_zero")]
+    pictures_dropped: usize,
     /// The turn's question (contract §11), when it asked one. No interactive surface here:
     /// the agent gets the card as data and answers by calling `stencil_prompt` again.
     #[serde(skip_serializing_if = "Option::is_none")]
     ask: Option<PromptAsk<'a>>,
+}
+
+fn is_zero(n: &usize) -> bool {
+    *n == 0
 }
 
 /// The `ask` card as the tool reports it: the question, whether several picks are allowed,
@@ -53,11 +63,12 @@ fn prompt_ask(card: &plan::AskCard) -> PromptAsk<'_> {
 }
 
 /// The single success exit of `stencil_prompt`: the reply, any notes, one `wrote` line per
-/// result, and — since a plan may both edit and ask (§11.3) — the ask card last.
+/// result and picture, and — since a plan may both edit and ask (§11.3) — the ask card last.
 pub(super) fn prompt_response(
     plan: &plan::OpPlan,
     notes: &[String],
     results: &[PromptResult],
+    pictures: Pictures,
 ) -> Result<CallToolResult, McpError> {
     use std::fmt::Write;
     let mut summary = plan.reply.clone();
@@ -75,6 +86,7 @@ pub(super) fn prompt_response(
             }
         }
     }
+    pictures.summary(&mut summary);
     if let Some(card) = &plan.ask {
         summary.push_str(&plan::format_ask(card));
     }
@@ -82,9 +94,11 @@ pub(super) fn prompt_response(
         reply: &plan.reply,
         notes,
         results,
+        pictures: &pictures.written,
+        pictures_dropped: pictures.dropped,
         ask: plan.ask.as_ref().map(prompt_ask),
     };
-    ok_result(summary, payload)
+    Ok(pictures.previews.attach(ok_result(summary, payload)?))
 }
 
 #[cfg(test)]

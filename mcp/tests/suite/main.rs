@@ -12,6 +12,7 @@ mod dispatch_test;
 mod docker_context_test;
 mod e2e_plancheck_test;
 mod e2e_preview_test;
+mod e2e_prompt_clip_test;
 mod e2e_prompt_test;
 mod e2e_script_modes_test;
 mod e2e_script_test;

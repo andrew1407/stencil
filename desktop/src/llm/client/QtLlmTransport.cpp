@@ -2,6 +2,7 @@
 
 #include "llmSettings.hpp"
 
+#include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -18,9 +19,15 @@ namespace stencil::llm {
     }
   }
 
+  // §6.6: reply.maxBytes plus one maxClipBytes clip as base64, 4 × ⌈maxClipBytes / 3⌉.
   qint64 maxLlmReplyBytes() {
-    static const qint64 v = providersCanon().value(QStringLiteral("reply")).toObject()
-                                .value(QStringLiteral("maxBytes")).toInteger();
+    static const qint64 v = [] {
+      const QJsonObject canon = providersCanon();
+      const qint64 text = canon.value(QStringLiteral("reply")).toObject().value(QStringLiteral("maxBytes")).toInteger();
+      const qint64 clip =
+          canon.value(QStringLiteral("replyImages")).toObject().value(QStringLiteral("maxClipBytes")).toInteger();
+      return text + 4 * ((clip + 2) / 3);
+    }();
     return v;
   }
 

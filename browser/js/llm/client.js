@@ -1,11 +1,12 @@
 // ── LLM chat client (llm-contract.md §6 wire mappings) ─────────────────
-// One chat({ system, messages }) over the four wires. Messages use the stencil-server DTO
+// One chat({ system, messages }) over the four wires (chatReply adds its §6.6 pictures). Messages use the stencil-server DTO
 // shape as canonical ({ role, text, images: [{ mediaType, data }] }); the ollama / openai-compat /
 // anthropic bodies derive from it. fetch is injected for `node --test`. Byte-pinned below this
 // header to browser-extension/src/llm/client.js; anything per-surface lives in surface.js.
 import PROVIDERS_ASSET from '../../../common/config/llm/providers.json' with { type: 'json' };
 import { ASSISTANT_OFF_TEXT, defaultGetToken, isLoopbackHost } from './surface.js';
 import { LlmError, getInfo, keyedInit, postJson, upstreamFailure } from './http.js';
+import { REPLY_IMAGE_PARTS, keepReplyImages, openaiText } from './replyImages.js';
 export { LlmError, sanitizeProviderText } from './http.js';
 
 // Endpoint paths, display names and the probe timeout come from config providers.json (the
@@ -85,10 +86,12 @@ const WIRES = Object.freeze({
       stream: false,
       messages: [{ role: 'system', content: system }, ...msgs.map(openaiMessage)],
     }),
-    reply: (r) => {
-      const content = r.choices?.[0]?.message?.content;
-      if (typeof content !== 'string') throw LlmError.badReply('malformed response (no choices[0].message.content)');
-      return content;
+    // A pictured reply may carry no content at all (§6.6); otherwise its text is required.
+    reply: (r, pictured) => {
+      const raw = r.choices?.[0]?.message?.content;
+      const content = openaiText(raw);
+      if (content === null && !(pictured && raw == null)) throw LlmError.badReply('malformed response (no choices[0].message.content)');
+      return content ?? '';
     },
     models: (v) => listOf(v.data).map((m) => m?.id),
     probe: (v) => ({ ok: true, detail: listOf(v.data)[0]?.id || '' }),
@@ -159,7 +162,7 @@ export const createLlmClient = ({ settings, fetchImpl = globalThis.fetch?.bind(g
 
   // `signal` (optional AbortSignal) cancels the in-flight request — the panel's
   // Stop button rides on it; aborts surface as the runtime's AbortError.
-  const chat = async ({ system, messages, signal }) => {
+  const chatReply = async ({ system, messages, signal }) => {
     if (s.provider === 'none') throw LlmError.config(ASSISTANT_OFF_TEXT);
     const { info, wire } = wireFor(s.provider);
     if (!wire) throw LlmError.http(`Unknown LLM provider "${s.provider}"`);
@@ -170,10 +173,12 @@ export const createLlmClient = ({ settings, fetchImpl = globalThis.fetch?.bind(g
     const init = wire.init?.(url);
     const headers = wire.auth(s, wire.session ? await resolveToken(s.serverUrl) : '');
     const r = await postJson(fetchImpl, url, wire.body(s, system, messages || []), headers, signal, wire.failure?.(s), init);
-    return wire.reply(r);
+    const pictures = keepReplyImages(REPLY_IMAGE_PARTS[info.wire](r));
+    return { text: wire.reply(r, pictures.images.length > 0), ...pictures };
   };
+  const chat = async (turn) => (await chatReply(turn)).text;
 
-  return { chat };
+  return { chat, chatReply };
 };
 
 // The wire's auth headers outside a chat, where an absent getToken means no token.

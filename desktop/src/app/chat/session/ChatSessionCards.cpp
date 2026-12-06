@@ -36,7 +36,8 @@ namespace stencil::gui {
         chatHeldWarnings.clear();
         chatHeldNotes.clear();
       }
-      chatDock->appendAssistant(plan.reply, warnings, notes);
+      warnings = withPicturesNote(warnings);
+      showTurnPictures(chatDock->appendAssistant(plan.reply, warnings, notes));
       // The dock's shape EXACTLY, or the two transcripts drift apart.
       chatMirror(QStringLiteral("Assistant"), withChatWarnings(plan.reply, warnings), false,
                  QString(), notes);

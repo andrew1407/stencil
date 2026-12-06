@@ -54,7 +54,7 @@ namespace stencil::gui {
     // The chosen source: the URL when one is typed, else the browsed local path.
     QString source() const;
     bool isUrl() const;     // a URL was typed (vs a local file)
-    bool isVideo() const;   // the source is a video (local or URL) → grab a frame
+    bool isVideo() const;   // the source is a video or a GIF clip (local or URL) → grab a frame
     int getFrame() const;      // 0-based video frame to grab (ignored for still images)
     bool getIncognito() const;
     bool getRename() const;
@@ -101,6 +101,7 @@ namespace stencil::gui {
       double scrubFps = 30.0;
       qint64 scrubDurationMs = 0;
       QUrl resolvedUrl;
+      QByteArray gif;            // a GIF read as a clip scrubs these bytes
       core::CropRect cropRect;   // the dragged rect, in THIS decode's own pixels
       bool cropRectValid = false;
     };
@@ -151,10 +152,12 @@ namespace stencil::gui {
     QWidget* previewOrigin() const;     // the control a picture pours out of: Choose File, or Preview
     void setFrame(int n);         // sync slider + spin box to a frame, then debounce a seek
     void applyFrameBounds();      // bound slider/spin box to the video's frame count
-    void setupScrubPlayer(const QUrl& url);  // persistent player loaded once for scrubbing
+    void setupScrubPlayer(const QUrl& url, const QByteArray& gif = {});  // loaded once; a GIF scrubs a QMovie
     void teardownScrubPlayer();
     void seekScrub(int frame);    // seek the persistent player to a frame and render it
     void onScrubFrame(const QVideoFrame& frame);  // adopt a rendered frame into the preview
+    void setScrubPlaying(bool on);     // run from the frame on show, muted and looping, or stop there
+    void showPlayingFrame(const QImage& img, qint64 ms);   // a played frame, without the preview's refit
     void showQuickcrop(int w, int h);  // reveal + default the quick-crop row for a preview
     void syncCropStage();              // build / drop the crop stage as Crop is toggled
     void refreshCropDims();            // the stage's size line under it

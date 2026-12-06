@@ -25,10 +25,12 @@ type LlmChatRequest struct {
 
 // LlmChatResponse is returned by POST /llm/chat. StopReason passes the provider's value through:
 // "end_turn", "max_tokens" (truncated — clients never parse a plan from it) or "refusal".
+// Images are the reply's pictures and clips (llm-providers.md §6.6), absent when it has none.
 type LlmChatResponse struct {
-	Model      string `json:"model"`
-	Text       string `json:"text"`
-	StopReason string `json:"stopReason"`
+	Model      string     `json:"model"`
+	Text       string     `json:"text"`
+	StopReason string     `json:"stopReason"`
+	Images     []LlmImage `json:"images,omitempty"`
 }
 
 // LlmInfoResponse is returned by GET /llm/info so settings UIs can render

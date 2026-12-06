@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 
 	"stencil/server/internal/eventbus"
@@ -94,5 +95,23 @@ func TestLLMChatHappyPath(t *testing.T) {
 	}
 	if img := llm.LastReq.Messages[0].Images[0]; img.MediaType != "image/png" || img.Data != "aGVsbG8=" {
 		t.Fatalf("image lost: %+v", img)
+	}
+}
+
+// The relay passes a reply's pictures through as images[], and a text-only reply carries no images key.
+func TestLLMChatRelaysReplyPictures(t *testing.T) {
+	llm := &testutil.EchoLLM{}
+	api := llmAPI(t, llm)
+	tok := issueToken(t, api, "")
+	body := fmt.Sprintf(`{"system":%q,"messages":[{"role":"user","text":"draw"}]}`, llmEditorPromptHead)
+	if rec := do(t, api, http.MethodPost, "/llm/chat", tok, []byte(body)); strings.Contains(rec.Body.String(), `"images"`) {
+		t.Fatalf("text-only reply carries images: %s", rec.Body.String())
+	}
+	llm.Images = []protocol.LlmImage{{MediaType: "image/png", Data: "iVBORw0KGgoAAAAN"}}
+	rec := do(t, api, http.MethodPost, "/llm/chat", tok, []byte(body))
+	var resp protocol.LlmChatResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil || rec.Code != http.StatusOK ||
+		len(resp.Images) != 1 || resp.Images[0] != llm.Images[0] {
+		t.Fatalf("pictures not relayed: code %d body %s", rec.Code, rec.Body.String())
 	}
 }

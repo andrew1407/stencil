@@ -12,6 +12,7 @@ from .._ffi.types import NoneType
 from ..server import _http_open, _json_request, _LLM_REPLY_BYTES, _LLM_TIMEOUT
 from .config import CHAT_PATHS, WIRE_OF, LlmConfig
 from .errors import LlmError
+from .pictures import reply_images
 from .prompt import LLM_SYSTEM_PROMPT
 from .wire import WIRES, Messages, _proxy_error
 
@@ -37,6 +38,9 @@ class LlmClient:
     else:
       self._server_url = (self.config.server_url or "").rstrip("/")
       self._token = token
+    # The last reply's §6.6 pictures as ``(media_type, base64)``, and how many were dropped.
+    self.last_images: list = list()
+    self.last_dropped = 0
 
   @property
   def _wire(self):
@@ -76,10 +80,16 @@ class LlmClient:
     return _proxy_error(e, None)
 
   def _extract_reply(self, payload: Any) -> str:
-    """The reply text (§6); a ``max_tokens``/``refusal`` stop raises :class:`LlmError`."""
+    """The reply text (§6); a ``max_tokens``/``refusal`` stop raises :class:`LlmError`. Its §6.6
+    pictures land on ``last_images``; an openai ``null`` content with one kept is a blank reply."""
+    self.last_images, self.last_dropped = list(), 0
+    wire = WIRE_OF[self.config.provider]
     text = self._wire.reply(payload)
+    images, dropped = reply_images(wire, payload)
+    if text is None and wire == "openai" and images: text = ""
     if not isinstance(text, str):
       raise LlmError("malformed %s response: no reply text" % self.config.provider)
+    self.last_images, self.last_dropped = images, dropped
     return text
 
   def chat(self, messages: Messages, system: str = LLM_SYSTEM_PROMPT) -> str:

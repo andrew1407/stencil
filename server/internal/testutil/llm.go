@@ -11,6 +11,7 @@ import (
 type EchoLLM struct {
 	LastReq protocol.LlmChatRequest
 	Err     error
+	Images  []protocol.LlmImage // the reply's pictures, as an upstream mapping keeps them
 }
 
 func (f *EchoLLM) Chat(_ context.Context, req protocol.LlmChatRequest) (protocol.LlmChatResponse, error) {
@@ -22,7 +23,7 @@ func (f *EchoLLM) Chat(_ context.Context, req protocol.LlmChatRequest) (protocol
 	if n := len(req.Messages); n > 0 {
 		text = "echo: " + req.Messages[n-1].Text
 	}
-	return protocol.LlmChatResponse{Model: "claude-test", Text: text, StopReason: "end_turn"}, nil
+	return protocol.LlmChatResponse{Model: "claude-test", Text: text, StopReason: "end_turn", Images: f.Images}, nil
 }
 
 func (f *EchoLLM) Model() string { return "claude-test" }

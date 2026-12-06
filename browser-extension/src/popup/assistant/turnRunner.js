@@ -7,7 +7,9 @@ import { setTip } from '../../lib/tip/tip.js';
 import { LlmError } from '../../llm/client.js';
 import { turnFailureText, isUnreachableError, isMissingSessionKey } from '../../llm/surface.js';
 
-export const createTurnRunner = ({ sendBtn, inputEl, view, tray, renderResult, state }) => {
+// `prepareResult(result, attachments)` readies a finished turn before it renders (its pictures decode).
+export const createTurnRunner = ({ sendBtn, inputEl, view, tray, renderResult, state,
+                                  prepareResult = async () => {} }) => {
   const { pending, renderTray, syncClearBtn } = tray;
   const { addMsg, addAttachments, addRetry, addConfigureCta, addThinking,
           clearConversation, hideSuggestions, msgMeta } = view;
@@ -47,6 +49,7 @@ export const createTurnRunner = ({ sendBtn, inputEl, view, tray, renderResult, s
     try {
       state.turnAbort = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const result = await state.controller.send(text, { attachments, signal: state.turnAbort?.signal });
+      await prepareResult(result, attachments);
       thinking.remove();
       renderResult(result);
     } catch (err) {

@@ -8,6 +8,7 @@ import type { ProjectMeta, ProjectLayout } from './store/projectsStore.js';
 import type { ConnectionManager } from '../../net/connectionManager.js';
 import type { RemoteProjectRecord } from '../../net/serverConnection.js';
 import type { CopyProjectCall } from './copy/copyProject.js';
+import type { SavePictureCall } from './copy/picture.js';
 import type { CopySource } from './copy/source.js';
 
 /** The narrow app facade the controller drives (mirrors the desktop twin's Hooks). */
@@ -95,4 +96,8 @@ export declare class ProjectTransferController {
   copyServerProjectToIncognito(m: RemoteProjectMeta, opts?: { newTab?: boolean }): Promise<unknown>;
   /** "Make a copy": the new local id, the server copy's remote id, or null for an incognito copy. */
   copyProject(call: CopyProjectCall): Promise<string | null>;
+  /** The names a new project at `address` (null: this browser) must not take. */
+  pictureNames(address?: string | null): Promise<string[]>;
+  /** A picture as a new project there (llm-chat §14); the new local id or the remote id. */
+  savePicture(call: SavePictureCall): Promise<string>;
 }

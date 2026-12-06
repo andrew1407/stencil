@@ -2,7 +2,7 @@ import type { CropRect } from '../../core/geometry.js';
 import type { CropState, CropOverlay } from './crop.js';
 import type { CropRows } from './cropRows.js';
 import type { PreviewDust } from './previewDust.js';
-import type { FrameScrub } from './frameScrub.js';
+import type { FrameScrub } from '../clip/frameScrub.js';
 import type { MediaPairs } from './mediaPairs.js';
 import type { OpenImageSource } from './tabs.js';
 

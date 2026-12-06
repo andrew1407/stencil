@@ -34,7 +34,7 @@ namespace {
   constexpr char BURST_SHA[] = "3e08244cf07dbaa257ab22258c57956b5e7f8123c9f8745ba25273eef8736598";
   constexpr char SWIRL_SHA[] = "67a2ba57efed020acb35e799748eb14c6923de60b7594fe6c57c6862e2808e45";
   // Every emblem's path data in order, names sorted: `name:d|d|…` a line each.
-  constexpr char RUNES_SHA[] = "afc0c60a02513d4d3a70245505212bac98ef3b14eb569ea7c99b0b5c14a8ae91";
+  constexpr char RUNES_SHA[] = "0cccf08700a3c118f2e89e99bd3eadb5e4b4bceae62aec970398eeafdd320de1";
   constexpr char LOGO_SHA[] = "8ca3b538627ada62cd1fdfbe91b2ddc102447f50be5d4965f2dd1c87c12cd0ca";
 
   QByteArray sha(const QString& s) { return QCryptographicHash::hash(s.toUtf8(), QCryptographicHash::Sha256).toHex(); }
@@ -117,7 +117,7 @@ int main(int argc, char** argv) {
     all.chop(1);
     const QByteArray got = sha(all);
     if (got != RUNES_SHA) std::printf("       %s\n", got.constData());
-    check(names.size() == 82 && got == RUNES_SHA, "every emblem's paths as browser runes/ draw them");
+    check(names.size() == 83 && got == RUNES_SHA, "every emblem's paths as browser runes/ draw them");
     QStringList bare;
     for (const QString& n : QStringList{"pencil", "gear", "trash", "chevron-down", "draw-mode-line", "code"})
       if (!destinyIconSvg(n).contains("url(#ds)")) bare << n;

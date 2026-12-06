@@ -1,4 +1,4 @@
-// Fixture walker for the LLM conformance corpus in js/config/llm/fixtures/: providerWire/ (contract §6 request
+// Fixture walker for the LLM conformance corpus in common/fixtures/llm/: providerWire/ and replyImages/ (§6 request
 // bodies and reply extraction, client.js), sanitizer/ (provider-error sanitizer vectors) and chatDoc/
 // (§12.1 persisted-chat document round-trip and tolerance, store.js). The fixtures are literal JSON and
 // other surfaces walk the identical files, so a behaviour change here fails every walker. Self-contained on
@@ -46,8 +46,9 @@ const PROVIDER_MAP = { ollama: 'ollama', openai: 'openai-compat', server: 'stenc
 // A web or extension page must ask Anthropic for a browser origin (llm-providers.md §6.5).
 const DIRECT_BROWSER_ACCESS = 'anthropic-dangerous-direct-browser-access';
 
-test('providerWire: request bodies and reply extraction match the golden vectors', async (t) => {
-  for (const fx of loadFamily('providerWire')) {
+// One family's cases: the request each builds, then the reply, pictures or typed error it extracts.
+const walkWire = (family) => async (t) => {
+  for (const fx of loadFamily(family)) {
     await t.test(`${fx.file}: ${fx.name}`, async () => {
       assert.ok(PROVIDER_MAP[fx.provider], `unknown provider "${fx.provider}"`);
       const captured = {};
@@ -78,7 +79,7 @@ test('providerWire: request bodies and reply extraction match the golden vectors
 
       let reply; let error;
       try {
-        reply = await client.chat({ system: fx.chat.system, messages: fx.chat.messages });
+        reply = await client.chatReply({ system: fx.chat.system, messages: fx.chat.messages });
       } catch (err) {
         if (!(err instanceof LlmError)) throw err;
         error = err;
@@ -106,11 +107,16 @@ test('providerWire: request bodies and reply extraction match the golden vectors
         if ('status' in fx.expectError) assert.equal(error.status, fx.expectError.status);
       } else {
         assert.equal(error, undefined, `unexpected LlmError: ${error?.kind} ${error?.message}`);
-        assert.equal(reply, fx.expectReply);
+        assert.equal(reply.text, fx.expectReply);
+        assert.deepEqual(reply.images, fx.expectImages ?? []);
+        assert.equal(reply.dropped, fx.expectDropped ?? 0);
       }
     });
   }
-});
+};
+
+test('providerWire: request bodies and reply extraction match the golden vectors', walkWire('providerWire'));
+test('replyImages: each wire\'s reply pictures are kept, typed and capped (§6.6)', walkWire('replyImages'));
 
 // ── sanitizer ────────────────────────────────────────────────────────────────
 test('sanitizer: provider-error text vectors match sanitizeProviderText', async (t) => {

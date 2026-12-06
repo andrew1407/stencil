@@ -53,6 +53,13 @@ impl Previews {
         Previews { lines: vec![line], ..Previews::default() }
     }
 
+    /// `other`'s notes, lines and blocks after these.
+    pub fn append(&mut self, other: Previews) {
+        self.notes.extend(other.notes);
+        self.lines.extend(other.lines);
+        self.blocks.extend(other.blocks);
+    }
+
     /// `result` with the image blocks after its text and JSON blocks.
     pub fn attach(self, mut result: CallToolResult) -> CallToolResult {
         result.content.extend(self.blocks);

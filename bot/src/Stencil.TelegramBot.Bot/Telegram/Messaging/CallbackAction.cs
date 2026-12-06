@@ -3,6 +3,7 @@ using Stencil.TelegramBot.Domain.Sessions;
 using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Access;
 using Stencil.TelegramBot.Bot.Telegram.Commands;
+using Stencil.TelegramBot.Bot.Telegram.Commands.Pictures;
 
 namespace Stencil.TelegramBot.Bot.Telegram.Messaging;
 
@@ -155,6 +156,12 @@ public sealed class CallbackAction
         if (data.StartsWith("ask:", StringComparison.Ordinal))
         {
             await _ask.HandleAsync(userId, chatId, query, data["ask:".Length..], ct);
+            return;
+        }
+        // §14.5: the tap names a stored reply picture by id, never its bytes.
+        if (data.StartsWith(PictureCommands.TOKEN_PREFIX, StringComparison.Ordinal))
+        {
+            await _handlers.PictureTapAsync(userId, chatId, query.Message.MessageId, data, ct);
             return;
         }
         // The destructive del:confirm falls through to the /delete command below.

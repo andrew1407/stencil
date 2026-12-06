@@ -56,6 +56,7 @@ test {
     _ = @import("tests/llm/sanitizer_fixtures_test.zig");
     _ = @import("tests/llm/chatdoc_fixtures_test.zig");
     _ = @import("tests/llm/provider_wire_fixtures_test.zig");
+    _ = @import("tests/llm/reply_images_fixtures_test.zig");
     _ = @import("tests/media/layout_fixtures_test.zig");
     _ = @import("tests/project/stencil_project_fixtures_test.zig");
     _ = @import("tests/config/color_names_drift_test.zig");
@@ -86,6 +87,7 @@ test {
     _ = @import("tests/console/ui_test.zig");
     _ = @import("tests/media/image_test.zig");
     _ = @import("tests/media/decode_guard_test.zig");
+    _ = @import("tests/media/gif_video_test.zig");
     _ = @import("tests/scrape/filter_test.zig");
     _ = @import("tests/script/core_test.zig");
     _ = @import("tests/server/corpus_feed_test.zig");
@@ -125,6 +127,8 @@ test {
         _ = @import("tests/console/line_edit/replies_test.zig");
         _ = @import("tests/llm/llm_prompt_core_test.zig");
         _ = @import("tests/llm/llm_prompt_images_test.zig");
+        _ = @import("tests/llm/llm_prompt_pictures_test.zig");
+        _ = @import("tests/llm/llm_prompt_clips_test.zig");
         _ = @import("tests/llm/llm_prompt_servers_test.zig");
         _ = @import("tests/llm/llm_prompt_ops_test.zig");
         _ = @import("tests/llm/pair_chat_turn_test.zig");

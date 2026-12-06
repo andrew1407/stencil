@@ -13,9 +13,13 @@ export interface ChatMessage {
   images?: ChatImage[];
 }
 
+/** A reply with its §6.6 pictures; `dropped` counts the image parts that failed the replyImages caps. */
+export interface ChatReply { text: string; images: ChatImage[]; dropped: number; }
+
 export interface LlmClient {
   /** `signal` cancels the in-flight request; aborts surface as the runtime's AbortError. */
   chat(turn: { system: string; messages: ChatMessage[]; signal?: AbortSignal }): Promise<string>;
+  chatReply(turn: { system: string; messages: ChatMessage[]; signal?: AbortSignal }): Promise<ChatReply>;
 }
 
 /** NEVER a rejection: failures come back as { ok: false, detail }. */

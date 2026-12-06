@@ -1,7 +1,7 @@
 // Extension walkers over the SHARED fixture corpus in common/fixtures/ — the cross-surface
 // conformance net (each family's _schema.md documents its format). Node-only: the shipped
 // extension never reads browser/, its tests may. Walked here: opPlan (profile "extension") and
-// its oracle inputs, providerWire, sanitizer, deepLink/telegramStart. Skipped for want of an implementation:
+// its oracle inputs, providerWire, replyImages, sanitizer, deepLink/telegramStart. Skipped for want of an implementation:
 // chatDoc, launchPayload, layout, stencilProject. Divergences: tests/llm/plan/fixtureOverrides.json.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -134,8 +134,9 @@ const PROVIDER_MAP = { ollama: 'ollama', openai: 'openai-compat', server: 'stenc
 // An extension page must ask Anthropic for a browser origin (llm-providers.md §6.5).
 const DIRECT_BROWSER_ACCESS = 'anthropic-dangerous-direct-browser-access';
 
-test('providerWire: request bodies and reply extraction match the golden vectors', async (t) => {
-  for (const fx of loadFamily(path.join(LLM_FIXTURES, 'providerWire'))) {
+// One family's cases: the request each builds, then the reply, pictures or typed error it extracts.
+const walkWire = (family) => async (t) => {
+  for (const fx of loadFamily(path.join(LLM_FIXTURES, family))) {
     await t.test(`${fx.file}: ${fx.name}`, async () => {
       assert.ok(PROVIDER_MAP[fx.provider], `unknown provider "${fx.provider}"`);
       const captured = {};
@@ -166,7 +167,7 @@ test('providerWire: request bodies and reply extraction match the golden vectors
 
       let reply; let error;
       try {
-        reply = await client.chat({ system: fx.chat.system, messages: fx.chat.messages });
+        reply = await client.chatReply({ system: fx.chat.system, messages: fx.chat.messages });
       } catch (err) {
         if (!(err instanceof LlmError)) throw err;
         error = err;
@@ -194,11 +195,15 @@ test('providerWire: request bodies and reply extraction match the golden vectors
         if ('status' in fx.expectError) assert.equal(error.status, fx.expectError.status);
       } else {
         assert.equal(error, undefined, `unexpected LlmError: ${error?.kind} ${error?.message}`);
-        assert.equal(reply, fx.expectReply);
+        assert.equal(reply.text, fx.expectReply);
+        assert.deepEqual(reply.images, fx.expectImages ?? []);
+        assert.equal(reply.dropped, fx.expectDropped ?? 0);
       }
     });
   }
-});
+};
+test('providerWire: request bodies and reply extraction match the golden vectors', walkWire('providerWire'));
+test('replyImages: each wire\'s reply pictures are kept, typed and capped (§6.6)', walkWire('replyImages'));
 
 // The extension's sanitizer mirrors the browser's byte-for-byte (same regexes, same UTF-16 caps),
 // so every vector — DIVERGENCE(server,…) included — matches the literal browser expectation.

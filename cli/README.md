@@ -24,7 +24,8 @@ server-project fields (`contracts/launch/launch-uri.md`).
 ## Build
 
 Needs **Zig 0.17**; Zig ships its own clang, so no separate C/C++ toolchain. Video input
-additionally needs `ffmpeg` on `PATH` (optional — everything else works without it).
+additionally needs `ffmpeg` on `PATH` (optional — everything else works without it); an animated
+GIF is read as a video, so taking its frame needs it too.
 
 ```bash
 # from this directory (cli/)
@@ -364,6 +365,7 @@ monochrome.
 | `/desktopsync [file.stencil\|n\|off]` | Link a `.stencil` file both apps edit live: bare lists the files the desktop app has open (its state dir, or `STENCIL_STATE_DIR`), a number links one of them, a path links that file, `off` unlinks. Your edits are written at each prompt; a change the desktop wrote arrives as one undo step. Alias: `link`. |
 | `/prompt <text>` | Ask the configured LLM assistant to plan edits ([`llm-contract.md`](../contracts/llm/llm-contract.md)): the working image is attached for vision (≤ 8 MiB), the reply is printed, and the validated op-plan runs through the same session operations as the commands above. Variants render as `variant-<label>.png`. Every `/upload` since the last prompt is an attachment of the turn. Alias: `p`. |
 | `/llm [provider\|url\|model\|key\|server <value>]` | Show (bare, secrets masked) or override the session's LLM config: `ollama` \| `openai-compat` \| `anthropic` \| `stencil-server`. Initial values come from the `STENCIL_LLM_*` env keys. Bare `/llm key` asks for the key with the input hidden; `/llm key forget` drops it. See [Using your own Claude key](#using-your-own-claude-key). |
+| `/picture [open\|save] [n] [local\|server\|host]` | A reply's generated pictures are written to the working directory as `<name> (generated).png` (made free against the files there), and its clips as they came (`.gif`, `.mp4`, `.webm`). Bare `/picture` lists the last reply's with their kind; `open [n]` makes one the working image (a clip's first frame, through ffmpeg); `save [n] [dest]` saves it as a new project — locally, on a connected server, or on the paired host (default: the working project's home). Aliases: `pictures`, `pic`. |
 | `/chat [on\|off\|clear]` | Chat persistence (default off): save the conversation with the project. |
 | `/copy` | Copy the current image to the clipboard. Also **Ctrl-Alt-C**. |
 | `/status` | Show the working image (path, size, edit position). Aliases: `info`, `image`. |

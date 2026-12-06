@@ -193,7 +193,8 @@ export const runLoggedChatTurn = async (controller, text, { settings, begin, onR
   try {
     const res = await runChatTurn(controller, text, { signal: abort?.signal, settings, refuseEdits, attachments });
     updateChatRow(pending.id, res.ok
-      ? { pending: false, text: res.text, results: res.entry.results, ask: res.entry.ask || null, askPreviews: res.entry.askPreviews || [] }
+      ? { pending: false, text: res.text, results: res.entry.results, pictures: res.entry.pictures || [], ask: res.entry.ask || null,
+        askPreviews: res.entry.askPreviews || [] }
       : { pending: false, text: res.text, error: true, retryText: by ? '' : text,
         card: res.kind === 'unreachable' || res.kind === 'expired',
         reconnect: res.kind === 'expired' ? (res.serverUrl || '') : null });

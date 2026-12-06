@@ -45,6 +45,10 @@ name = "llm_wire_fixtures_test"
 harness = false
 
 [[test]]
+name = "llm_reply_images_fixtures_test"
+harness = false
+
+[[test]]
 name = "layout_fixtures_test"
 harness = false
 

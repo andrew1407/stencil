@@ -76,7 +76,7 @@ func (c *Client) Chat(ctx context.Context, req protocol.LlmChatRequest) (protoco
 	return mappingFor(c.provider).chat(ctx, c, req, model)
 }
 
-// readBounded reads at most max bytes of an upstream body (Wires.Reply.MaxBytes), so a hostile LLM_BASE_URL
+// readBounded reads at most max bytes of an upstream body (Wires.ReplyReadCap), so a hostile LLM_BASE_URL
 // cannot grow the heap per in-flight request. Shared by every provider mapping.
 func readBounded(resp *http.Response, max int) ([]byte, error) {
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, int64(max)+1))
@@ -109,7 +109,7 @@ func (c *Client) postJSON(ctx context.Context, url string, body any, headers map
 		return nil, 0, c.transportErr(err)
 	}
 	defer resp.Body.Close()
-	raw, err := readBounded(resp, c.wires.Reply.MaxBytes)
+	raw, err := readBounded(resp, c.wires.ReplyReadCap())
 	if err != nil {
 		return nil, 0, err
 	}

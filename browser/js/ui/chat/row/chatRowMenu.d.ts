@@ -1,3 +1,4 @@
+import type { ReplyPictureActions } from './pictureActions.js';
 export declare const CHAT_POPUP_EVENT: string;
 export declare const openComposerMenus: Set<Element>;
 export declare const chatRowMenuOpen: () => boolean;
@@ -22,5 +23,7 @@ export declare const touchMenuGesture: (
 /** Right-click, the hover "…" trigger and touch gestures all open the same row menu. */
 export declare const wireChatRowMenu: (
   transcript: HTMLElement,
-  hooks?: { onInsert?: (text: string) => void; onResend?: (text: string, attachments: unknown[]) => void },
+  hooks?: { onInsert?: (text: string) => void; onResend?: (text: string, attachments: unknown[]) => void;
+    /** A pictured reply's Save image as project entries (llm-chat §14.2). */
+    pictures?: ReplyPictureActions | null },
 ) => void;

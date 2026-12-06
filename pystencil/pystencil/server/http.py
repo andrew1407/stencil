@@ -46,10 +46,11 @@ def _set_bearer(req: urllib.request.Request, bearer: str) -> None:
   req.add_unredirected_header("Authorization", "Bearer " + bearer)
 
 
-# A REST reply reads up to the shared fetch cap, a provider's up to providers.json reply.maxBytes.
-# An error body is a small {code, message}; past its cap it is read as a non-JSON body.
+# A REST reply reads up to the shared fetch cap; a provider's up to reply.maxBytes plus one
+# maxClipBytes clip as base64 (llm-providers.md §6.6). An error body is a small {code, message};
+# past its cap it is read as a non-JSON body.
 _MAX_RESPONSE_BYTES = MAX_FETCH_BYTES
-_LLM_REPLY_BYTES = _PROVIDERS["reply"]["maxBytes"]
+_LLM_REPLY_BYTES = _PROVIDERS["reply"]["maxBytes"] + 4 * -(-_PROVIDERS["replyImages"]["maxClipBytes"] // 3)
 _MAX_ERROR_BYTES = 64 * 1024
 
 

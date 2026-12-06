@@ -17,6 +17,7 @@ public sealed class ThrowingServerService : IServerService
     public Task<IReadOnlyList<ServerProjectInfo>> ListRecentProjectsAsync(long userId, int perServer, CancellationToken ct = default) => fail<Task<IReadOnlyList<ServerProjectInfo>>>();
     public Task<UserSession> FetchAsync(long userId, string nameOrId, string? url, CancellationToken ct = default) => fail<Task<UserSession>>();
     public Task<ProjectRecord> CreateProjectAsync(long userId, string? name, string? url, CancellationToken ct = default) => fail<Task<ProjectRecord>>();
+    public Task<ProjectRecord> CreatePictureProjectAsync(long userId, string url, PictureProject picture, CancellationToken ct = default) => fail<Task<ProjectRecord>>();
     public Task<ProjectRecord> SaveActiveProjectAsync(long userId, RenderResult? rendered = null, CancellationToken ct = default) => fail<Task<ProjectRecord>>();
     public Task<string> SetProjectColorAsync(long userId, string color, CancellationToken ct = default) => fail<Task<string>>();
     public Task<string> SetProjectNameAsync(long userId, string name, CancellationToken ct = default) => fail<Task<string>>();

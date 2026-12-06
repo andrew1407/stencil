@@ -115,6 +115,14 @@ impl SequenceTransport {
         })
     }
 
+    /// Whole ollama response bodies, for replies that carry more than `content`.
+    pub fn bodies(responses: &[Value]) -> Arc<Self> {
+        Arc::new(Self {
+            responses: Mutex::new(responses.iter().map(Value::to_string).collect()),
+            bodies: Mutex::new(Vec::new()),
+        })
+    }
+
     pub fn body(&self, index: usize) -> Value {
         serde_json::from_str(&self.bodies.lock().unwrap()[index]).expect("body is JSON")
     }
@@ -145,6 +153,7 @@ pub fn prompt_params(prompt: &str, output_dir: &str) -> PromptParams {
         input: None,
         output_dir: output_dir.to_string(),
         model: None,
+        preview: false,
     }
 }
 

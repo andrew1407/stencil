@@ -463,6 +463,11 @@
       "to": "browser-extension/src/llm/http.js"
     },
     {
+      "name": "llmReplyImages",
+      "from": "browser/js/llm/replyImages.js",
+      "to": "browser-extension/src/llm/replyImages.js"
+    },
+    {
       "name": "cappedBody",
       "from": "browser/js/net/cappedBody.js",
       "to": "browser-extension/src/lib/connection/cappedBody.js"
@@ -686,6 +691,11 @@
       "name": "llmHttpDts",
       "from": "browser/js/llm/http.d.ts",
       "to": "browser-extension/src/llm/http.d.ts"
+    },
+    {
+      "name": "llmReplyImagesDts",
+      "from": "browser/js/llm/replyImages.d.ts",
+      "to": "browser-extension/src/llm/replyImages.d.ts"
     },
     {
       "name": "opSchemaBaseDts",

@@ -6,6 +6,8 @@ export declare function createResults(opts: {
   view: unknown;
   getItems(): unknown[];
   state: { send(text: string): void };
+  /** Draws a reply's §14 pictures under its bubble and the dropped-picture warning. */
+  showPictures?(bubble: Element, result: TurnResult): void;
 }): {
   renderResult(result: TurnResult): void;
 };

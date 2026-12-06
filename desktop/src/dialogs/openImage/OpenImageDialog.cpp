@@ -132,7 +132,7 @@ namespace stencil::gui {
                 showQuickcrop(frameImage.width(), frameImage.height());
                 // Load the video ONCE into a persistent player for live scrubbing
                 // (re-streaming per frame, as the detector does, never seeks reliably).
-                setupScrubPlayer(preview->resolvedUrl());
+                setupScrubPlayer(preview->resolvedUrl(), preview->getGifBytes());
               } else {
                 teardownScrubPlayer();
                 frameImage = QImage();

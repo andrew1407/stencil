@@ -13,7 +13,8 @@ class QNetworkReply;
 // collaboration server's LLM_TIMEOUT_SECONDS default (contract §6.3).
 namespace stencil::llm {
 
-  // The most a provider's reply buffers: providers.json reply.maxBytes, every surface's cap.
+  // The most a provider's reply buffers, the server's own included: providers.json reply.maxBytes plus one
+  // replyImages.maxClipBytes clip as base64 (llm-providers.md §6.6), every surface's cap.
   qint64 maxLlmReplyBytes();
 
   class QtLlmTransport : public QObject, public LlmTransport {

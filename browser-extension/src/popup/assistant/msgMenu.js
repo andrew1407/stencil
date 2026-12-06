@@ -1,4 +1,5 @@
 // ── Per-message context menu: Copy / Insert into prompt / Resend ────────────
+// A pictured reply's menu leads with its two saves (llm-chat.md §14.2).
 // Right-click on a transcript bubble, or the hover-revealed "⋯" each one carries. Same
 // .action-menu language as the popup's row menu; Resend only on the user's own turns
 // (their attachments requeue too).
@@ -6,7 +7,8 @@ import { icon } from '../../lib/icons.js';
 import { createMsgMenu, createMsgMenuButton, appendToPrompt } from '../../lib/chat/msgMenu.js';
 
 export const wireMsgMenu = ({ transcriptEl, inputEl, msgMeta, send, state }) => {
-  const msgTargetOf = (el) => {
+  // `clicked` is the node a right-click landed on: a pictured reply saves that picture.
+  const msgTargetOf = (el, clicked = null) => {
     const meta = msgMeta.get(el) || { text: el.textContent || '' };
     return {
       el,
@@ -14,6 +16,9 @@ export const wireMsgMenu = ({ transcriptEl, inputEl, msgMeta, send, state }) => 
       text: meta.text,
       resendText: meta.resendText != null ? meta.resendText : meta.text,
       attachments: meta.attachments || [],
+      pictures: meta.pictures || [],
+      origin: meta.origin || null,
+      clicked,
     };
   };
   const msgMenu = createMsgMenu({
@@ -28,9 +33,12 @@ export const wireMsgMenu = ({ transcriptEl, inputEl, msgMeta, send, state }) => 
   document.body.appendChild(msgMenu.el);
   // Both affordances — right-click and the hover "⋯" — open through here.
   let openedBy = null;   // the ⋯ that opened the menu; null when a right-click did
-  const openMenuAt = (el, x, y) => msgMenu.openFor(msgTargetOf(el), {
-    x, y, viewport: { width: window.innerWidth, height: window.innerHeight },
-  });
+  const openMenuAt = (el, x, y, clicked = null) => {
+    const target = msgTargetOf(el, clicked);
+    msgMenu.openFor(target, {
+      x, y, viewport: { width: window.innerWidth, height: window.innerHeight }, lead: state.pictureMenuLead?.(target) || [],
+    });
+  };
   transcriptEl.addEventListener('contextmenu', (e) => {
     const el = e.target?.closest?.('.msg');
     if (!el || el.classList.contains('note') || el.classList.contains('typing-row')) return;
@@ -39,7 +47,7 @@ export const wireMsgMenu = ({ transcriptEl, inputEl, msgMeta, send, state }) => 
     // stays as it is (the menu's own mousedown is inert — see msgMenu.js).
     e.preventDefault();
     openedBy = null;
-    openMenuAt(el, e.clientX, e.clientY);
+    openMenuAt(el, e.clientX, e.clientY, e.target);
   });
   // The hover-revealed "⋯" each bubble carries (addMsg): the SAME menu, anchored
   // just under the button (clampMenuPosition pulls it back inside the viewport).

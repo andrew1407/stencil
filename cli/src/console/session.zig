@@ -85,6 +85,7 @@ pub const Session = struct {
     // Images pasted into the LINE being typed (Ctrl-V, or a pasted image-file path), held against the
     // `[Image #N …]` markers until Enter turns them into real uploads. An abandoned line drops them.
     pending: std.ArrayList(Attachment) = .empty,
+    reply_pictures: @import("llm/pictures.zig").Held = .{}, // llm-chat §14.5: what `/picture` acts on
     // /chat: opt-in per-project chat persistence (contract §12)
     chat_on: bool = false, // default OFF — replaying/persisting chat is an explicit opt-in
     chat_history: std.ArrayList(llm.Turn) = .empty, // owned texts; ≤ llm.max_chat_messages turns
@@ -144,6 +145,7 @@ pub const Session = struct {
         self.attachments.deinit(self.gpa);
         self.clearPending();
         self.pending.deinit(self.gpa);
+        self.reply_pictures.deinit(self.gpa);
     }
     pub const clearChat = @import("session/chat.zig").clearChat;
     pub const appendChatTurn = @import("session/chat.zig").appendChatTurn;

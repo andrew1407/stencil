@@ -13,7 +13,9 @@ stencil://open?<pairs>                  the desktop scheme, the same pairs
 
 `<pairs>` is `key=value&key=value`, `application/x-www-form-urlencoded` (`+` is a space). The query
 and the fragment may both carry pairs; they merge, the query first. The two JSON hand-offs,
-`#stencil=<json>` and `#stencil-desktop=<url>`, are a different carrier and are left alone.
+`#stencil=<json>` and `#stencil-desktop=<url>`, are a different carrier and are left alone. Query pairs
+beside a `#stencil=` hand-off apply once its picture is in (the extension's reply-picture saves
+send `description` that way).
 
 The vocabulary is **`common/config/launchQuery.json`** (every spelling of every key, the secret
 keys, the theme and chat words), and the conformance corpus is

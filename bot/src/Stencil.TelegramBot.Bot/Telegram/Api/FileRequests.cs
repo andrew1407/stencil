@@ -25,6 +25,12 @@ public sealed class SendPhotoRequest() : UploadRequest("sendPhoto", "photo");
 
 public sealed class SendDocumentRequest() : UploadRequest("sendDocument", "document");
 
+// A GIF (or a soundless H.264 MP4) that plays looped inline in the chat.
+public sealed class SendAnimationRequest() : UploadRequest("sendAnimation", "animation");
+
+// An MP4 the chat plays as a video; Telegram's clients play no other container, so WebM goes as a document.
+public sealed class SendVideoRequest() : UploadRequest("sendVideo", "video");
+
 // Each item's media names its part as attach://file{i}; an album is 2–10 items.
 public sealed class SendMediaGroupRequest() : RequestBase<Message[]>("sendMediaGroup")
 {

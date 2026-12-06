@@ -38,7 +38,8 @@ type openAIResponse struct {
 	Model   string `json:"model"`
 	Choices []struct {
 		Message struct {
-			Content string `json:"content"`
+			Content json.RawMessage `json:"content"` // a string, or an array of text, image_url and video_url parts
+			Images  json.RawMessage `json:"images"`  // OpenRouter's pictures, image_url parts too
 		} `json:"message"`
 		FinishReason string `json:"finish_reason"`
 	} `json:"choices"`
@@ -102,18 +103,87 @@ func (openAIMapping) chat(ctx context.Context, c *Client, req protocol.LlmChatRe
 	if out.Model == "" {
 		out.Model = model
 	}
-	if len(parsed.Choices) > 0 {
-		out.Text = parsed.Choices[0].Message.Content
-		// Map the OpenAI finish reason onto the contract's stopReason vocabulary
-		// so clients apply the SAME truncation rule for every provider (§6.3).
-		switch strings.ToLower(parsed.Choices[0].FinishReason) {
-		case "length":
-			out.StopReason = "max_tokens"
-		case "content_filter":
-			out.StopReason = "refusal"
-		default:
-			out.StopReason = "end_turn"
-		}
+	if len(parsed.Choices) == 0 {
+		return protocol.LlmChatResponse{}, c.badReply(status, openAINoContent)
+	}
+	choice := parsed.Choices[0]
+	text, pictures := openAIReply(c.wires.ReplyImages, choice.Message.Content, choice.Message.Images)
+	out.Images = c.wires.ReplyImages.keep(pictures)
+	if text == nil && len(out.Images) == 0 {
+		return protocol.LlmChatResponse{}, c.badReply(status, openAINoContent)
+	}
+	if text != nil {
+		out.Text = *text
+	}
+	// Map the OpenAI finish reason onto the contract's stopReason vocabulary
+	// so clients apply the SAME truncation rule for every provider (§6.3).
+	switch strings.ToLower(choice.FinishReason) {
+	case "length":
+		out.StopReason = "max_tokens"
+	case "content_filter":
+		out.StopReason = "refusal"
+	default:
+		out.StopReason = "end_turn"
 	}
 	return out, nil
+}
+
+// openAINoContent is the bad-reply detail: no choice, or a null content with no picture kept (§6.6).
+const openAINoContent = "malformed response (no choices[0].message.content)"
+
+type openAIPart struct {
+	Type     string          `json:"type"`
+	Text     json.RawMessage `json:"text"`
+	ImageURL json.RawMessage `json:"image_url"` // {url} or a bare string
+	VideoURL json.RawMessage `json:"video_url"` // a clip's, the same shape
+}
+
+// url is the part's media URL: video_url's on a video_url part, image_url's otherwise.
+func (p openAIPart) url() string {
+	if p.Type == "video_url" {
+		return openAIImageURL(p.VideoURL)
+	}
+	return openAIImageURL(p.ImageURL)
+}
+
+// openAIReply reads a message's text (the string, or its text parts joined; nil when neither) and its picture
+// candidates: content's image_url and video_url parts, then images[], each only a data: URL (§6.6).
+func openAIReply(caps ReplyImageCaps, content, images json.RawMessage) (*string, []*protocol.LlmImage) {
+	var text *string
+	if isJSONString(content) {
+		s := stringOf(content)
+		text = &s
+	}
+	var pictures []*protocol.LlmImage
+	if parts := listOf(content); parts != nil {
+		var joined strings.Builder
+		for _, raw := range parts {
+			var p openAIPart
+			_ = json.Unmarshal(raw, &p)
+			switch p.Type {
+			case "text":
+				joined.WriteString(stringOf(p.Text))
+			case "image_url", "video_url":
+				pictures = append(pictures, caps.ofURL(p.url()))
+			}
+		}
+		s := joined.String()
+		text = &s
+	}
+	for _, raw := range listOf(images) {
+		var p openAIPart
+		_ = json.Unmarshal(raw, &p)
+		pictures = append(pictures, caps.ofURL(p.url()))
+	}
+	return text, pictures
+}
+
+func openAIImageURL(raw json.RawMessage) string {
+	var obj struct {
+		URL string `json:"url"`
+	}
+	if json.Unmarshal(raw, &obj) == nil && obj.URL != "" {
+		return obj.URL
+	}
+	return stringOf(raw)
 }

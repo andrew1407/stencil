@@ -18,9 +18,12 @@ export declare const menuTransformOrigin: (args: { x: number; y: number; left: n
   size?: { width: number; height: number } }) => string;
 
 export interface MsgTarget { role: MsgRole; [key: string]: unknown; }
+/** An entry above the message's own: an action, or a flyout of actions when it has `children`. */
+export interface MsgMenuLead { label: string; icon: string; run?: () => void; children?: MsgMenuLead[]; }
 export interface MsgMenu {
   el: HTMLElement;
-  openFor(target: MsgTarget, place: { x: number; y: number; viewport: { width: number; height: number } }): void;
+  openFor(target: MsgTarget, place: { x: number; y: number; viewport: { width: number; height: number };
+    lead?: MsgMenuLead[] }): void;
   close(): void;
   isOpen(): boolean;
 }

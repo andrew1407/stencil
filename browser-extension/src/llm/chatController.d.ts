@@ -4,7 +4,6 @@
 // open-action translation (openActions.js) and op executors (executors.js) re-export
 // through it, so this file is the whole module's contract.
 import type { ChatMessage, LlmClient, ChatImage } from './client.js';
-import type { OpPlan } from './plan/plan.js';
 
 /** One entry in the working listing the model addresses by index (§8). */
 export interface ListingItem {
@@ -31,8 +30,11 @@ export interface TurnResult {
   /** The per-action outcomes the transcript renders. */
   cards: Array<Record<string, unknown>>;
   chatOnly: boolean;
+  /** The reply's §6.6 pictures, shown and never replayed; `dropped` counts the ones refused. */
+  images: ChatImage[];
+  dropped: number;
   /** Present when the plan only gathered context and a second round ran. */
-  continuation?: OpPlan;
+  continuation?: TurnResult;
   /** §10: the surface's confirm, resolved after every other action. */
   clearChat?: { confirmed: boolean };
 }

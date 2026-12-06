@@ -55,7 +55,7 @@ job.
 | `src/deliver/` | per-surface delivery: file, desktop launch, the `#stencil=` browser URL | an unavailable surface is a failed `deliveries[]` note, never a sunk call; a launched child never shares our stdio |
 | `src/confine.rs`, `locate.rs` | the `Roots` and the `--confine-output` spawn rewrite; binary discovery (`STENCIL_CLI` → the executable's checkout → `PATH`) | the one write fence |
 | `src/llmtransport/` | the hand-rolled plain-http `POST` client | no TLS; credential headers go only to a loopback peer, decided per resolved address; one deadline bounds the reply; no redirect followed; a non-2xx body is sanitised |
-| `src/llm/`, `src/registry/`, `src/plan/` | providers behind one trait; the embedded `opRegistry.json` and its fingerprint; the plan surface: check → typed result → actions → `lower/` → ask cards | core judges every plan before an edit spawns; a CLI built from another registry is refused |
+| `src/llm/`, `src/registry/`, `src/plan/` | providers behind one trait; `llm/reply_images.rs`, each wire's reply pictures and clips (GIF, MP4 by its ftyp brand, WebM; openai `video_url` parts too) checked against providers.json `replyImages` (`llm-providers.md` §6.6); the embedded `opRegistry.json` and its fingerprint; the plan surface: check → typed result → actions → `lower/` → ask cards | core judges every plan before an edit spawns; a CLI built from another registry is refused |
 | `tests/` | every suite, goldens and the shared fixture walkers | `suite/` is the one binary most suites share as modules; a suite that sets process-wide environment or times a deadline, each `harness = false` walker and the `argv/`, `opplan_*/` folders stay their own binaries |
 
 ## Entities
@@ -128,6 +128,17 @@ classDiagram
 - **A prompt turn.** `run_prompt` attaches the input (plus the §7 edge map rendered through the
   CLI), chats, checks and lowers the plan, and runs it as a `JoinSet` inside the call's progress
   scope, results in request order; a cancel or the first failure aborts the runs still going.
+- **Reply pictures.** `llm::chat_reply` returns the §6.6 pictures and clips beside the text; once
+  the plan is judged, `prompt/pictures.rs` writes each as it came into `output_dir` under its §14.3
+  name, made free by `create_new` (never replacing a file), measures it from its header
+  (`prompt/clip_size.rs`: `imagesize` for a picture or GIF, `moov/trak/tkhd` for an MP4, the
+  WebM `Video` element's PixelWidth/PixelHeight), drops one past `maxSide` or a picture it cannot
+  measure (an unmeasured MP4/WebM is kept, listed without `width`/`height`), lists it in
+  `pictures[]` with its `kind` and `pictures_dropped`, and previews it on request — a clip by
+  its first frame through the CLI's `--thumbnail` (its ffmpeg frame grab), a GIF too, the CLI
+  reading a GIF as a video. A picture is never fetched: only inline base64 or a `data:` URL is read. The
+  transport's body cap is `reply.maxBytes` plus one `maxClipBytes` clip as base64 (40 MiB), the
+  server's `ReplyReadCap`, so the largest clip arrives at all.
 - **Plan checking.** The raw reply goes on stdin to `--plan-check - --plan-surface mcp`; a
   `CheckDoc` whose fingerprint differs from the embedded registry's is refused, and `main`
   probes the same at startup; a `--script-plan` envelope whose `registry` differs, or is missing, is refused the same way. `chatOnly` is a chat-only turn, `invalid` an `OpPlanError` with
@@ -157,7 +168,7 @@ classDiagram
 |---|---|
 | `stencil_edit` | `{ path, width, height, surfaces[], deliveries[{surface, ok, detail, url}], server[], preview? }` |
 | `stencil_probe` | `{ width, height, format, alpha, bytes, duration_ms, frames }`, null where unknown |
-| `stencil_prompt` | `{ reply, notes[], results[{label, path, width, height}], ask? }` |
+| `stencil_prompt` | `{ reply, notes[], results[{label, path, width, height}], pictures?[{path, kind, mediaType, width?, height?}], pictures_dropped?, ask? }` |
 | `stencil_script` | `{ files[{path, width, height}], projects[], notes[], previews? }` |
 | `stencil_script_check` | `{ valid, errors, warnings, diagnostics[] }` |
 | `stencil_script_plan` | the CLI's §4.3 envelope |
@@ -225,5 +236,6 @@ stub CLI over a raw JSON-RPC session proves that `roots/list` fences writes, tha
 precedes the result, and that a cancelled call's child is killed, saw no secrets and stayed under
 the concurrency cap; stub launchers prove a GUI launch sees no secrets either. The op-plan walker
 types every mcp result of core's golden (`generated/normalized.json`) and, with a binary, proves
-`--plan-check` prints it byte for byte. A source scan proves every file embedded from outside
+`--plan-check` prints it byte for byte. The reply-picture walker runs the shared
+`replyImages/` corpus through the real client (the anthropic wire through the pure extraction). A source scan proves every file embedded from outside
 `mcp/` reaches the image's build stage. The opt-in timing suite asserts only ratios.

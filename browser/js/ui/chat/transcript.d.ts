@@ -1,5 +1,6 @@
 import type { ChatRow } from './row/chatRowMenuModel.js';
 import type { DrawingApp } from '../../core/drawingApp.js';
+import type { ReplyPictureActions } from './row/pictureActions.js';
 
 /** Either surface's Clear: a fresh conversation, or a notice saying why a paired host's transcript stays. */
 export declare const clearTranscript: (app: DrawingApp) => void;
@@ -14,6 +15,8 @@ export declare const renderChatLog: (
     onAskSubmit?: (answer: string, row: ChatRow) => void;
     onRetry?: (text: string) => void;
     onReconnect?: (serverUrl: string) => void;
+    /** A reply picture's Open & replace and Save a copy (llm-chat §14.1). */
+    pictures?: ReplyPictureActions | null;
   },
 ) => void;
 

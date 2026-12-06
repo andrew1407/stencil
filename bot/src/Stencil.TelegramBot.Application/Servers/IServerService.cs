@@ -28,6 +28,10 @@ public interface IServerService
     // remoteSync.createRemoteProject: render, create, upload the rendered original.
     Task<ProjectRecord> CreateProjectAsync(long userId, string? name, string? url, CancellationToken ct = default);
 
+    // A new project from a picture's bytes alone (llm-chat.md §14), named free among that server's
+    // projects; the session and its active project are untouched.
+    Task<ProjectRecord> CreatePictureProjectAsync(long userId, string url, PictureProject picture, CancellationToken ct = default);
+
     // remoteSync.saveRemoteProject: the active project's layout plus the rendered result.
     Task<ProjectRecord> SaveActiveProjectAsync(long userId, RenderResult? rendered = null, CancellationToken ct = default);
 

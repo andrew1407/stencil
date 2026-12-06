@@ -41,10 +41,10 @@ import in `src/`.
 | `manifest.json` | MV3 manifest | strict CSP; `web_accessible_resources` is exactly `src/crop/crop.html` (`tests/manifestSecurity.test.js`) |
 | `src/config/` | copies of `common/config/{,llm/}` tables | byte-pinned to the originals by `tests/dataParity.test.js` |
 | `src/lib/` | the shared bottom, one folder per feature: the fetch guard (`connection/urlGuard.js`), `stencil.js` (the editor launch), the scanner, pins, connections, menus, drop zones, the ported browser modules, the UI kits | pure where possible and node-tested; a ported file stays byte-identical to its original (`tests/portParity.test.js`) |
-| `src/llm/` | settings, client, the session key, the registry-driven validator, executors, the chat controller | plans validate before any executor runs; the Anthropic key lives in `chrome.storage.session` only |
+| `src/llm/` | settings, client, the session key, the registry-driven validator, executors, the chat controller; a reply's pictures: `replyImages.js` (the §6.6 wire read, a port) and `replyPictures.js` (names, destinations, menu entries) | plans validate before any executor runs; the Anthropic key lives in `chrome.storage.session` only; a picture never enters the history |
 | `src/background/` | the service worker: `background.js` is wiring only; `registrars.js` holds the content-script registration and the settings keys that re-run it; `handlers/` holds one module per message group | every function handed to `chrome.scripting.executeScript` closes over nothing but the page kit (`tests/injectedFuncs.test.js`) |
 | `src/content/` | `orphan.js` (loaded first in every ISOLATED registration), `ctxResolve.js` + `ctxTarget.js` (the one always-on content script), the `pageApi` files (`window.stencil`), `editorApiMain` + `editorBridge` (editor origin only, `stencil.extension`), `pageKit/` (the page kit and the injected page scripts: scanner, modal, drop zones, highlight) | content scripts cannot import modules: a multi-file one is one ordered registration (`CTX_PROBE_FILES`, `PAGE_API_MAIN_FILES`) or one `files` injection (`lib/pageKit/inject.js`) sharing one namespace object; none touches `chrome.storage` |
-| `src/popup/` | the panel controller (`popup.js`, wiring only), the editor mode, the assistant | the same controller runs the popup, the side panel and the DevTools panel |
+| `src/popup/` | the panel controller (`popup.js`, wiring only), the editor mode, the assistant; `assistant/pictures/` draws a reply's pictures and runs their saves and downloads (`view.js`, `bubble.js`, `actions.js`), and plays its clips (`clipProbe.js` measures, `clipMedia.js` the `<video>` or ImageDecoder GIF, `clipPlayer.js` the play/pause, scrub bar and Frame field, `clipTimeline.js` the 30 frames/s arithmetic) | the same controller runs the popup, the side panel and the DevTools panel; a picture goes locally by the editor hand-off, to a server by its REST |
 | `src/sidepanel/`, `src/devtools/` | the docked and the DevTools surfaces | reuse `popup.js` and the popup CSS; DevTools targets `inspectedWindow.tabId` |
 | `src/crop/` | the quick-crop tool | the only web-accessible resource |
 | `src/offscreen/` | the offscreen document the worker writes the clipboard through (`background/clipboard.js`, the `offscreen` + `clipboardWrite` permissions) | imports nothing: its one channel is a mirror of `lib/messages.js` (`tests/messages.test.js`) |
@@ -101,6 +101,7 @@ classDiagram
 | `StencilMessage` (`lib/messages.js`) | a `chrome.runtime` message tagged by its `MSG` channel | transient; one handler per `type` in `background/handlers/` | `EditorState`, every popup and content module |
 | `OpPlan` (`llm/plan/plan.js`) | a validated model reply; `common/config/llm/opRegistry.json` is canonical | per model round inside `ChatController.send` | `ChatMessage`, `ScanEntry` (index-bound), `ExecContext` (`llm/plan/executors.js`) |
 | `ChatMessage` (`llm/client.js`) | one replayed turn with base64 `ChatImage`s | `ChatController.history`, in memory only, trimmed to `HISTORY_LIMIT` | `OpPlan`, `LlmSettings` |
+| `ReplyPicture` (`popup/assistant/pictures/view.js`) | one decoded picture a reply carried (llm-chat §14): media type, base64, size; a clip (§14.6) also its `seconds` and a GIF's `delays` | the bubble's `msgMeta` entry, a `WeakMap` gone with the bubble; never in `ChatController.history` | `ChatMessage` (whose text alone replays), `EditorHandoffPayload`, `StoredConnection` |
 | `LlmSettings` (`llm/settings.js`) | the explicit provider configuration | `chrome.storage` under `LLM_SETTINGS_KEY`, edited from `options/llm.js` | `StoredConnection`; `createLlmClient` reads it |
 | `HeldSessionKey` (`llm/sessionKey.js`) | the user's own Anthropic key and when it lapses (llm-providers §5) | `chrome.storage.session`, trusted contexts only (`lockSessionKeyArea`), until browser close, extension reload, `ttlMinutes` or Forget | joined to one request by `withSessionKey`; never in `storage.local` |
 
@@ -152,7 +153,16 @@ classDiagram
   `LlmClient.chat` over the provider wire (`anthropic` only with the `HeldSessionKey` from
   `withSessionKey`, never over plain http off loopback); `parseOpPlan` against the listing; the
   executors run each `PlanAction` through injected capabilities. A context-only round
-  (`continuationOnly`) earns one more.
+  (`continuationOnly`) earns one more. `LlmClient.chatReply` also returns the reply's pictures,
+  which `assistant/pictures/` decodes under `replyImages.maxSide` and draws under the bubble with
+  Open & replace and Save a copy; its menu leads with Download picture, then Save as project (and
+  open), a submenu of Locally and each saved server once one is live. A clip (GIF, MP4, WebM) stands
+  paused on frame 0 with a play/pause button left of its scrub bar and a Frame field, all in step
+  (Play runs it muted and looping; a scrub or a Frame edit stops it); its buttons and saves take the frame on
+  screen as a PNG, and its menu leads with Download video and Download current frame. A download is
+  `chrome.downloads` over an object URL revoked once it settles; a clip that does not play here (no
+  `ImageDecoder` for a GIF) is dropped and counted, and clearing the chat disposes every player. Locally is the `#stencil=` hand-off, in a
+  background tab to save and a focused one to open; a server save is `POST /projects` then its original.
 - **The session skins.** `StencilSkin` stores one skin at a time and stamps `<html data-skin>`
   pre-paint; turning one on stores its look as the user's (`webcore` None and Gray, `aqua` Sliding
   and Blue, `retrowave` Neon, Violet and the dark face, `vice` Neon, Pink and the dark face, `destiny` Fire, Crimson and the dark face, `creed` Water, Aqua and the light face), and an off on the same page gives back what the look replaced unless the user moved it. `installSkins` (`lib/skin/install.js`) is the one watch over the stamp,
@@ -300,6 +310,8 @@ that wakes a fresh worker reads it back. Each panel document
 14. **Decoded media is released.** Every `ImageBitmap` is closed in a `finally`, every object URL
     is revoked once read, and a `<video>` made to read one frame is emptied (`src` removed, then
     `load()`) once it answers. The panel's hover memo holds at most `PREVIEW_MEMO_LIMIT` sources.
+    A reply clip's player gives back its object URL or closes its `ImageDecoder` (and every decoded
+    frame) on dispose, which the chat's clear runs; a download's object URL goes once it settles.
 15. **Page-side code holds no secret.** `src/content/` and every injected function reach storage
     through the worker only (`tests/content/pageKit.test.js`, `tests/injectedFuncs.test.js`), and
     `CONTENT_KEYS` names no LLM setting or connection key.

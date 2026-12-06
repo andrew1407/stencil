@@ -2,12 +2,13 @@ import { StencilElement, hostTag, define, wireModalShell, fillTargetSelect } fro
 import { wireModalOpenGestures } from '../tip/popover.js';
 import { spinIconOnce } from '../icons.js';
 import { isVideoFile, isVideoUrl } from '../../core/export/videoFrame.js';
+import { isGifFile, isGifUrl } from '../../core/export/gifFrames.js';
 import { createCropOverlay, freshCropState, hasCropRect } from './crop.js';
 import { modalBoxEase } from '../motion/easeBoxHeight.js';
 import { shellFor } from '../modal/registry.js';
 import { openImageModalInner } from './markup.js';
 import { createPreviewDust } from './previewDust.js';
-import { createFrameScrub } from './frameScrub.js';
+import { createFrameScrub } from '../clip/frameScrub.js';
 import { createCropRows } from './cropRows.js';
 import { createOpenImageTabs } from './tabs.js';
 import { wireOpenActions } from './actions.js';
@@ -47,7 +48,7 @@ export class StencilOpenImageModal extends StencilElement {
     const renameEl = this.$('open-image-rename'), keepEl = this.$('open-image-keep');
     const targetEl = this.$('open-image-target'), targetRow = this.$('open-image-target-row');
     const frameEl = this.$('open-image-frame'), frameRow = this.$('open-image-frame-row');
-    const scrubEl = this.$('open-image-frame-scrub');
+    const scrubEl = this.$('open-image-frame-scrub'), playEl = this.$('open-image-frame-play');
     const cropToggle = this.$('open-image-crop-toggle');
     const cropDims = this.$('open-image-crop-dims'), orientBtn = this.$('open-image-crop-orientation');
     const target = () => (targetEl && targetEl.value) || null;
@@ -59,13 +60,13 @@ export class StencilOpenImageModal extends StencilElement {
 
     const urlVal = () => urlSrc.url;
     const chosenFile = () => fileSrc.file;
-    // What the chosen source IS, asked per tab — the tab controller carries the active one.
+    // What the chosen source IS, asked per tab; a GIF is a video source here alone (llm-chat.md §14.6).
     const src = {
       urlVal, chosenFile,
       hasSource: () => (preview.tab() === 'file' ? !!chosenFile() : urlVal() !== ''),
       isVideoOn: (tab) => (tab === 'url'
-        ? isVideoUrl(urlVal())
-        : !!chosenFile() && isVideoFile(chosenFile())),
+        ? isVideoUrl(urlVal()) || isGifUrl(urlVal())
+        : !!chosenFile() && (isVideoFile(chosenFile()) || isGifFile(chosenFile()))),
       keyOn: (tab) => (tab === 'file'
         ? (chosenFile() ? `${chosenFile().name}:${chosenFile().size}:${chosenFile().lastModified}` : '')
         : urlVal()),
@@ -93,8 +94,8 @@ export class StencilOpenImageModal extends StencilElement {
       origin: () => this.$(preview.tab() === 'url' ? 'open-image-url-preview' : 'open-image-choose'),
     });
     const frame = createFrameScrub({
-      frameEl, scrubEl, video: () => preview.video(),
-      cropMedia: () => preview.cropMedia(), isVideoSource: () => preview.isVideoSource(),
+      frameEl, scrubEl, playEl, video: () => preview.video(),
+      media: () => preview.cropMedia(), isVideoSource: () => preview.isVideoSource(),
     });
     const preview = createOpenImageTabs({
       els: {

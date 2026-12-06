@@ -1,5 +1,6 @@
 #include "MediaLoader.hpp"
 #include "mediaLoaderParts.hpp"
+#include "gifFrames.hpp"
 #include <QAudioOutput>
 #include <QBuffer>
 #include <QMediaMetaData>
@@ -50,6 +51,20 @@ namespace stencil::gui {
     clipBytes->open(QIODevice::ReadOnly);
     // The url is only a name for the container sniff: a bare file name, nothing to dial.
     player->setSourceDevice(clipBytes, QUrl(url.fileName()));
+  }
+
+  void MediaLoader::startGif(const QByteArray& bytes) {
+    const clip::GifTimeline line = clip::gifTimeline(bytes);
+    isVideo = true;
+    fps = clip::FPS;
+    durationMs = line.totalMs;
+    gif = bytes;
+    const int index = line.frameAt(std::min(clip::msOfFrame(frame), std::max<qint64>(0, line.totalMs - 1)));
+    decodeThen([bytes, index] { return clip::gifFrame(bytes, index); }, [this](const QImage& img) {
+      if (img.isNull()) return fail(unreadableMessage(src));
+      done = true;
+      emit loaded(img, QString());
+    });
   }
 
   // Once the media is loaded, convert the requested frame index to a position and

@@ -31,4 +31,25 @@ internal sealed class VideoFrames
             Output = _workspace.NewFilePath(userId, ".png"),
             Overwrite = true,
         }, ct);
+
+    // A clip's frame 0 as PNG bytes and its size; the clip and the frame are scratch, discarded on every path.
+    public async Task<(byte[] Png, ImageSize Size)> FirstFrameAsync(long userId, byte[] clip, string extension, CancellationToken ct)
+    {
+        string source = await _workspace.WriteAsync(userId, clip, extension, ct);
+        string? frame = null;
+        try
+        {
+            RenderResult result = await GrabAsync(userId, source, 0, ct);
+            frame = result.Path;
+            return (await File.ReadAllBytesAsync(frame, ct), result.Size);
+        }
+        finally
+        {
+            _workspace.Discard(source);
+            if (frame is not null)
+            {
+                _workspace.Discard(frame);
+            }
+        }
+    }
 }

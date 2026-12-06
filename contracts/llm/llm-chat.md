@@ -1,4 +1,4 @@
-# Stencil LLM contract — interactive replies & chat persistence (§11–§12)
+# Stencil LLM contract — interactive replies, chat persistence & reply pictures (§11–§12, §14)
 
 Part of the [Stencil LLM contract](llm-contract.md); section numbers continue the
 root document's (code comments cite `§11`/`§12.x` everywhere). The `ask` limits (2..5
@@ -239,3 +239,116 @@ The browser and bot tolerate the key but do not write it in v1 (the browser's ch
 store is IndexedDB-keyed and its `.stencil` export is synchronous; the bot's store is
 the server `chat` kind). Sharing a `.stencil` file shares its saved chat — that is the
 point of the opt-in.
+
+## 14. Reply pictures
+
+A reply's pictures ([`llm-providers.md` §6.6](llm-providers.md#66-reply-pictures)) are shown by the
+three GUIs — browser, desktop, the Chrome extension — in the assistant's bubble, below its text, in
+reply order, each scaled to the bubble's width with its aspect kept. A reply may be pictures alone;
+its plan, if any, still runs (§1). Pictures that were dropped add one warning line to the reply
+(`1 picture from the model was dropped (unsupported or too large)`, the count spelled per case).
+The CLI console (with its pystencil REPL twin), the bot and the MCP server present them by §14.5.
+A clip (a GIF, MP4 or WebM, §6.6) is shown and acted on by §14.6.
+
+### 14.1 Under each picture
+
+Two buttons, in this order:
+
+- **Open & replace** — the picture becomes the open project's image through the editor's own
+  replace-image path (undoable where that path is); the project keeps its name, id and home. With no
+  project open, it opens as a new, unsaved image named by §14.3. The extension, which holds no
+  image of its own, hands it to the Stencil editor the way its Open does.
+- **Save a copy** — the picture is saved as a **new project** beside the original — at the open
+  project's home (local, its server or its host), locally when nothing is open — named by §14.3,
+  without opening it; the open project is untouched. A notice names what was saved and where.
+
+### 14.2 The bubble's menu
+
+A pictured reply's context menu (right-click and its ⋯) gains entries **above** the existing ones,
+with no separator: first **Download picture** (a clip: **Download video** and **Download current
+frame**, §14.6), then **Save image as project** and **Save image as project and open**. Download
+writes the bytes as they came (a frame as PNG) under §14.3's name with the type's extension, through
+the surface's own download or save-file path; it saves no project. With no connection
+they are plain actions that save locally. With a connection each becomes a submenu listing the
+destinations that are live right now, in this order: **Locally**, each connected **server** by its
+saved name, and the paired **host** (a guest's pairing link) by its device name. A destination that
+is not live is absent, never disabled. *And open* opens the saved project where it was saved — a
+server or host project opens as that remote project. A reply with several pictures saves the
+picture the menu was opened on (right-click on a picture), else the first.
+
+The extension's local home is the Stencil editor: **Locally** hands the picture to it by the
+existing handoff, in a background tab for *Save image as project* and a focused one for *and open*.
+
+### 14.3 Names
+
+The saved or opened picture is named after what it came from, then made free by the destination's
+own rule (`name`, `name 2`, … — `freeProjectName`, the desktop's `uniqueLocalProjectName`):
+
+| What is open | Name |
+|---|---|
+| a project named N | `N (generated)` |
+| an image, no saved project, base name B | `B (generated)` |
+| nothing | `Generated image` |
+
+A project saved from a picture records `Generated from "N"` (or `"B"`) as its description when it
+came from something, and none otherwise.
+
+### 14.4 What pictures never do
+
+- **Never persisted, never replayed.** A pictured reply is saved (§12) and replayed (§7) as its
+  text alone; a restored transcript shows no picture.
+- **Never relayed.** A paired chat (`contracts/pair/pair-contract.md` §6c) carries the reply's text
+  only.
+- **Never re-fetched.** The bubble draws the bytes §6.6 kept; a picture that does not decode, or
+  decodes past `replyImages.maxSide`, is dropped at that point and counted in the warning.
+- **Every skin.** The picture, its buttons and the menu entries use the surface's existing chat
+  bubble, button and menu styles, so every skin draws them without a skin of its own.
+
+### 14.5 The CLI console, the bot and the MCP server
+
+The same pictures, the same names (§14.3) and the same never-rules (§14.4), with each surface's
+own affordances:
+
+- **CLI console** (`stencil --console`, and the pystencil REPL by the same rules). Each kept
+  picture is written to the working directory as `<name>.<ext>` (§14.3's name, made free against
+  the files there; the extension from its media type), under the `--confine-output` rule, and
+  reported on the CLI's usual `wrote {path} ({w}x{h})` line; the dropped warning is one line.
+  `/picture` lists the last reply's pictures by number; `/picture open [n]` is *Open & replace*
+  (the picture becomes the working image); `/picture save [n] [local|server|host]` is *Save a copy*
+  / *Save as project* — saved as a project at that destination (default: the working project's
+  home, else local), `server` and `host` offered only while live. `n` defaults to 1.
+- **Bot.** Each kept picture is sent as a photo (several as one media group) under the reply text,
+  each with an inline keyboard: **Open & replace** (it becomes the chat's working image),
+  **Save a copy**, and **Save as project ›**, which opens the live destinations (the bot's local
+  store and its connected server) as a second keyboard. The dropped warning is part of the text.
+  The bot's local store is the `.stencil` file it sends into the chat; that format has no description,
+  so the file's caption carries the `Generated from "N"` line instead.
+- **MCP server.** The `prompt` tool writes each kept picture into its output directory under
+  `--confine-output` (§14.3's name, free against the files there), lists each in the result's JSON
+  payload (`path`, `mediaType`, `width`, `height`) with the dropped count, and — with `preview` on —
+  attaches it as an MCP image block on the existing preview path and caps. Opening and saving are
+  the calling agent's: it passes a written path to the existing edit and project tools.
+
+### 14.6 Clips
+
+A clip stands in the bubble where a picture would, scaled the same way, **paused on its first frame**:
+it never moves until asked. Under it are the Open Image dialog's frame controls: a **play/pause**
+button left of a **scrub bar** spanning the rest of the clip's width, and a **Frame** field, kept in
+step both ways (frames count at the dialog's fixed 30 per second over the
+clip's timeline; a GIF's timeline is its frame delays added up). Moving either pauses the clip on
+that frame. Play runs it muted and looping from where it stands; pause, the button again or a
+scrub, stops it. A GIF is played as a video everywhere a clip is, and the Open Image dialog also takes a
+GIF file or link as a video source, with the same play/pause, scrub and Frame row, paused on its first
+frame until played, capturing the chosen frame.
+
+Every action on a clip acts on the **current frame**, a still PNG of the clip's size: the two
+buttons (§14.1), *Save image as project* and *and open* (§14.2), and *Download current frame*.
+*Download video* writes the clip itself. A clip that does not play on the surface (a format its
+player lacks) is dropped at decode and counted (§14.4).
+
+The CLI console, the bot and the MCP server write or send the clip as it came (the bot as an
+animation or a video). Opening or saving one takes its first frame, through the surface's existing
+video-frame path (the CLI's `ffmpeg` frame extraction, which also reads a GIF; the bot and the MCP
+server through the CLI); where none is available the clip is still written and listed, and
+`/picture open` on it says why it cannot. pystencil spawns no process, so its REPL always says so.
+

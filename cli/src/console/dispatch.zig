@@ -58,16 +58,10 @@ pub fn handle(session: *Session, io: std.Io, line: []const u8) !bool {
         .formula => if (handlers.doFormula(session, cmd.arg)) remoteEvents.markDirty(session),
         .format => if (handlers.doFormat(session, cmd.arg)) remoteEvents.markDirty(session),
         .fit => if (handlers.doFit(session, cmd.arg)) remoteEvents.markDirty(session),
-        .exec => {
-            // Dirty only on a recorded edit; debounced, flushed at the prompt boundary.
-            if (handlers.doExec(session, io, cmd.arg)) remoteEvents.markDirty(session);
-        },
-        .script => {
-            if (handlers.doScript(session, io, cmd.arg)) remoteEvents.markDirty(session);
-        },
-        .script_run => {
-            if (handlers.doScriptRun(session, io, cmd.arg)) remoteEvents.markDirty(session);
-        },
+        // Dirty only on a recorded edit; debounced, flushed at the prompt boundary.
+        .exec => if (handlers.doExec(session, io, cmd.arg)) remoteEvents.markDirty(session),
+        .script => if (handlers.doScript(session, io, cmd.arg)) remoteEvents.markDirty(session),
+        .script_run => if (handlers.doScriptRun(session, io, cmd.arg)) remoteEvents.markDirty(session),
         .undo => handlers.doStep(session, session.undo(), "undone", "nothing to undo (at the original)"),
         .redo => handlers.doStep(session, session.redo(), "redone", "nothing to redo (at the latest edit)"),
         .reset => handlers.doReset(session),
@@ -104,6 +98,7 @@ pub fn handle(session: *Session, io: std.Io, line: []const u8) !bool {
         .prompt => try llmPrompt.doPrompt(session, io, cmd.arg),
         .llm => try llmPrompt.doLlm(session, io, cmd.arg),
         .chat => handlers.doChat(session, cmd.arg),
+        .picture => try llmPrompt.doPicture(session, io, cmd.arg),
     } else if (commands.actionOf(cmd.word, cmd.arg)) |action| {
         // Dirty only on a recorded edit (usage/error paths change nothing); debounced,
         // flushed at the prompt boundary.

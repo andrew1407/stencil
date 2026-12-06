@@ -181,8 +181,8 @@ class MainWindowGuiTest : public QObject {
       dimsUp = dlg->cropDims->isVisible();
       if (stage) {
         stageW = stage->paintedRect().width();
-        barW = dlg->frameSlider->width();
-        barMatchesStage = dlg->frameSlider->isVisible() && barW == stageW;
+        barW = dlg->scrub.row->width();   // play/pause and the bar together
+        barMatchesStage = dlg->scrub.row->isVisible() && barW == stageW;
       }
       dlg->reject();
     });

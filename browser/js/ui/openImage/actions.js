@@ -2,6 +2,7 @@
 // File, then open it here, in a new tab, or over the current project. Split out of openImageModal.
 import { notify } from '../../utils.js';
 import { toFrameIfVideo } from '../../core/image/sourceLoader.js';
+import { gifFrameFile, isGifFile } from '../../core/export/gifFrames.js';
 import { fetchUrlToFile } from '../../net/mediaFetch.js';
 import { openImageHere, replaceProjectImage } from '../../core/launch/openFlow.js';
 import { placeNewImage } from '../pair/guest/target.js';
@@ -14,6 +15,8 @@ export function wireOpenActions({ app, els, preview, src, frameSeconds, openOpts
     try {
       const file = preview.tab() === 'url' ? await fetchUrlToFile(src.urlVal()) : src.chosenFile();
       if (!file) return null;
+      // A GIF the dialog plays as a video gives the frame its Frame row picked (llm-chat.md §14.6).
+      if (preview.isVideoSource() && isGifFile(file)) return await gifFrameFile(file, frameSeconds());
       return await toFrameIfVideo(file, frameSeconds());
     } catch (e) {
       notify(preview.tab() === 'url'

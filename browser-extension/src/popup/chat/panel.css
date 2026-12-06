@@ -147,3 +147,18 @@
     align-self: flex-start !important;
   }
 }
+/* A reply's pictures (llm-chat.md §14): bubble-wide, aspect kept, on the bubble's own tokens so every skin draws them. */
+#sec-assistant .chat-pictures { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; white-space: normal; }
+#sec-assistant .chat-picture-img {
+  display: block; width: 100%; height: auto; border-radius: 6px;
+  border: 1px solid var(--msg-border, var(--line)); background: var(--panel);
+}
+#sec-assistant .chat-picture-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; user-select: none; }
+/* A reply clip (§14.6): play/pause (.icon-btn) left of a scrub spanning the rest, the Frame field
+   rides .num; the bare accent rule stays below each skin's own range tint. */
+#sec-assistant .chat-clip-media { cursor: pointer; }
+#sec-assistant .chat-clip-bar { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+#sec-assistant .chat-clip-play { flex: 0 0 auto; }
+#sec-assistant .chat-clip-scrub { flex: 1 1 auto; min-width: 0; margin: 0; }
+.chat-clip-scrub { accent-color: var(--accent); }
+#sec-assistant .chat-clip-frame { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 12px; color: var(--muted); }

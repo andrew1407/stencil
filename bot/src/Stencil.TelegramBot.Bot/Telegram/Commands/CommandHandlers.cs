@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Application.Llm;
+using Stencil.TelegramBot.Application.Llm.Pictures;
 using Stencil.TelegramBot.Application.Servers;
 using Stencil.TelegramBot.Domain.Abstractions;
 using Stencil.TelegramBot.Domain.Configuration;
@@ -15,6 +16,7 @@ using Stencil.TelegramBot.Bot.Telegram.Commands.Draw;
 using Stencil.TelegramBot.Bot.Telegram.Commands.Edits;
 using Stencil.TelegramBot.Bot.Telegram.Commands.Exports;
 using Stencil.TelegramBot.Bot.Telegram.Commands.PageFit;
+using Stencil.TelegramBot.Bot.Telegram.Commands.Pictures;
 using Stencil.TelegramBot.Bot.Telegram.Commands.Projects;
 using Stencil.TelegramBot.Bot.Telegram.Commands.Results;
 using Stencil.TelegramBot.Bot.Telegram.Commands.Script;
@@ -41,6 +43,7 @@ public sealed class CommandHandlers
     private readonly ScriptCommands _script;
     private readonly ExportCommands _exports;
     private readonly SourceCommands _sources;
+    private readonly PictureCommands _pictures;
 
     public CommandHandlers(
         EditingService editing,
@@ -60,7 +63,8 @@ public sealed class CommandHandlers
         _bot = bot;
         _results = new ResultSender(editing, servers, store, bot, logger);
         ChatPersistence chats = new(store, prompts, servers, bot, logger);
-        _prompt = new PromptCommands(store, bot, options, prompts, attachments, cancellations, logger, _results, chats);
+        _pictures = new PictureCommands(new PictureService(editing, servers, store), bot, _results, logger);
+        _prompt = new PromptCommands(store, bot, options, prompts, attachments, cancellations, logger, _results, chats, _pictures);
         _chat = new ChatCommands(options, store, bot, prompts, servers, logger);
         _connections = new ConnectionCommands(store, servers, bot, options, _results);
         _projects = new ProjectCommands(store, servers, bot, sync, _results, chats);
@@ -156,6 +160,9 @@ public sealed class CommandHandlers
 
     public Task RunScriptAsync(long userId, long chatId, string text, CancellationToken ct) =>
         _script.RunScriptAsync(userId, chatId, text, ct);
+
+    public Task PictureTapAsync(long userId, long chatId, int messageId, string data, CancellationToken ct) =>
+        _pictures.HandleTapAsync(userId, chatId, messageId, data, ct);
 
     public Task SelectChatApiOrExplainAsync(long userId, long chatId, string name, CancellationToken ct) =>
         _chat.SelectChatApiOrExplainAsync(userId, chatId, name, ct);

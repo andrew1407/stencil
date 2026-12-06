@@ -150,6 +150,19 @@ public sealed partial class EditingService
     public Task<string> StoreOriginalBytesAsync(long userId, byte[] data, string extension, CancellationToken ct = default) =>
         _workspace.WriteAsync(userId, data, extension, ct);
 
+    // A reply picture becomes the working image (llm-chat.md §14.5), as an upload would.
+    public async Task<UserSession> SetImageFromBytesAsync(long userId, byte[] data, string extension, string label, CancellationToken ct = default)
+    {
+        var path = await _workspace.WriteAsync(userId, data, extension, ct);
+        var size = await ImageDimensionReader.TryReadFileAsync(path, ct) ?? await _cli.ProbeAsync(path, ct);
+        return await saveAsync(EditSessions.ResetToImage(await _store.GetAsync(userId, ct), path, size, label), ct);
+    }
+
+    // A reply clip's first frame (llm-chat.md §14.6) through the CLI's video path; throws StencilCliException
+    // when none can be read (no ffmpeg on the bot's host; the CLI reads a GIF as a video too).
+    public Task<(byte[] Png, ImageSize Size)> ClipFrameAsync(long userId, byte[] clip, string extension, CancellationToken ct = default) =>
+        _video.FirstFrameAsync(userId, clip, extension, ct);
+
     // --source-site mode into a fresh per-user scratch directory (the service fills
     // request.OutputDir); touches neither the working image nor the session.
     public Task<ScrapeResult> ScrapeAsync(long userId, ScrapeRequest request, CancellationToken ct = default)

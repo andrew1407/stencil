@@ -68,7 +68,8 @@ public sealed class StencilServerClientFactoryTests
 
         Assert.Equal(HttpStatusCode.Found, response.StatusCode);
         Assert.Equal(0, target.Connections);
-        Assert.Equal(ProvidersAsset.ReplyMaxBytes, http.MaxResponseContentBufferSize);
+        Assert.Equal(ProvidersAsset.ReplyReadCap, http.MaxResponseContentBufferSize);
+        Assert.Equal(40L * 1024 * 1024, ProvidersAsset.ReplyReadCap);
     }
 
     [Fact]

@@ -139,7 +139,7 @@ fn netSend(gpa: std.mem.Allocator, io: std.Io, url: []const u8, headers: []const
         .payload = body,
         .extra_headers = headers,
         .timeout_ms = @intCast(request_timeout_ms), // the socket's deadline is the one the waiter watches
-        .max_bytes = providers.reply_max_bytes,
+        .max_bytes = providers.reply_read_cap,
     });
 }
 

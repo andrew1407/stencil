@@ -39,7 +39,8 @@ pub fn run(gpa: std.mem.Allocator, io: std.Io, out: *std.Io.Writer, opts: args.O
         report.err("unsupported URL scheme in '{s}' — pass an http(s) URL or a local path\n", .{input});
         return error.UnsupportedScheme;
     }
-    const info = if (video.looksLikeVideo(input)) try probeVideo(gpa, io, input) else try probeImage(gpa, io, input);
+    const as_video = video.looksLikeVideo(input) and !video.looksAnimated(input); // a GIF's header says its size
+    const info = if (as_video) try probeVideo(gpa, io, input) else try probeImage(gpa, io, input);
     try writeJson(out, info);
     try out.flush();
 }

@@ -14,12 +14,14 @@ mod config;
 mod error;
 mod message;
 mod providers;
+mod reply_images;
 
 pub use attach::{attach_local_image, edge_map_attachment};
 pub use config::{LlmConfig, Provider};
 pub use error::ChatError;
 pub use message::{ChatMessage, ImageAttachment, Role};
 use providers::{build_request, extract_reply};
+pub use reply_images::{is_clip_type, openai_text, reply_image_of, reply_images, BASE64, REPLY_IMAGES};
 
 /// The canonical cross-surface prompt asset (see `common/config/llm/README.md`),
 /// embedded at compile time — every shared sentence this surface speaks comes from it.
@@ -61,14 +63,32 @@ pub fn edge_map_suffix() -> &'static str {
 
 // ── Chat ──
 
-/// Send one chat completion: build the provider request (§6), POST it through `transport`,
-/// and extract the reply text. `system_suffix` is the §4 dynamic suffix.
+/// One reply: its text, the pictures §6.6 kept, and how many it dropped.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ChatReply {
+    pub text: String,
+    pub images: Vec<ImageAttachment>,
+    pub dropped: usize,
+}
+
+/// [`chat_reply`]'s text alone, for the callers that read no pictures.
 pub fn chat(
     transport: &dyn LlmTransport,
     config: &LlmConfig,
     messages: &[ChatMessage],
     system_suffix: &str,
 ) -> Result<String, ChatError> {
+    chat_reply(transport, config, messages, system_suffix).map(|reply| reply.text)
+}
+
+/// Send one chat completion: build the provider request (§6), POST it through `transport`,
+/// and extract the reply. `system_suffix` is the §4 dynamic suffix.
+pub fn chat_reply(
+    transport: &dyn LlmTransport,
+    config: &LlmConfig,
+    messages: &[ChatMessage],
+    system_suffix: &str,
+) -> Result<ChatReply, ChatError> {
     let (url, headers, body) = build_request(config, messages, system_suffix);
     let response = transport.post_json(&url, &headers, &body).map_err(|e| match e {
         // Keyed on the body's code like every client (browser 'disabled' parity).

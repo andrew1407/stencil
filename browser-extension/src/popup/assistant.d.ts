@@ -21,4 +21,10 @@ export declare function createAssistant(opts: {
   setTheme(mode: string): unknown;
   setFilters(patch: unknown): unknown;
   setAccent(action: unknown): unknown;
+  /** The saved server connections a reply picture may be saved to (llm-chat.md §14.2). */
+  getConnections?(): Array<{ url: string; token: string }>;
+  /** The editor tab this panel stands on, or null. */
+  getEditorTabId?(): number | null;
+  /** The project names already known on one server, for §14.3's free name. */
+  serverNames?(url: string): string[];
 }): AssistantController;

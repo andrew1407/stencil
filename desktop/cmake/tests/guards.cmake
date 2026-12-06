@@ -18,8 +18,8 @@ stencil_headless_test(stencil_childenv_headless
 # shared image-header corpus through its sniffer.
 stencil_headless_test(stencil_medialoader_headless
   SOURCES tests/io/MediaLoader.headless.cpp tests/io/mediaLoaderRouting.headless.cpp tests/io/mediaLoaderGuard.headless.cpp
-    tests/io/imageHeaderFixtures.headless.cpp
-    src/io/MediaLoader.cpp src/io/MediaLoaderVideo.cpp src/io/mediaTypes.cpp
+    tests/io/imageHeaderFixtures.headless.cpp tests/io/gifClip.headless.cpp
+    src/io/MediaLoader.cpp src/io/MediaLoaderVideo.cpp src/io/clip/gifFrames.cpp src/io/mediaTypes.cpp
     ${STENCIL_FETCHGUARD_SOURCES} resources/app.qrc
   DEFS ${STENCIL_FIXTURE_WALKER_DEFS}
   LIBS Qt6::Gui Qt6::Network Qt6::Multimedia)

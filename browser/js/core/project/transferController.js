@@ -4,6 +4,7 @@ import { requireConnection } from '../remote/link.js';
 import * as metaOps from './meta/projectMetaOps.js';
 import * as xfer from './serverTransfer.js';
 import { copyProject } from './copy/copyProject.js';
+import { pictureNames, savePicture } from './copy/picture.js';
 
 // `win` was pre-opened inside the user gesture so a strict popup blocker cannot swallow it.
 const openInNewTab = (url, win) => { if (win) win.location = url; else window.open(url, '_blank'); };
@@ -173,4 +174,9 @@ export class ProjectTransferController {
 
   // "Make a copy" (copy/copyProject.js): { id | remote, what, open, incognito, local, win }.
   copyProject(call = {}) { return copyProject(this, call); }
+
+  // A picture as a new project (copy/picture.js): { dataUrl, name, description, width, height, address, open }.
+  pictureNames(address = null) { return pictureNames(this, address); }
+
+  savePicture(call) { return savePicture(this, call); }
 }

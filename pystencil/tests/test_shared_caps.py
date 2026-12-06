@@ -31,7 +31,8 @@ class SharedCapsTests(unittest.TestCase):
 
   def test_llm_reply_cap_and_attachment_types_are_providers_json(self):
     canon = _table("llm/providers.json")
-    self.assertEqual(_LLM_REPLY_BYTES, canon["reply"]["maxBytes"])
+    clip = canon["replyImages"]["maxClipBytes"]
+    self.assertEqual(_LLM_REPLY_BYTES, canon["reply"]["maxBytes"] + 4 * ((clip + 2) // 3))
     self.assertEqual(set(ACCEPTED_MEDIA_TYPES), set(canon["attachments"]["mediaTypes"].values()))
 
   def test_project_image_mime_is_media_types_project_image(self):

@@ -53,7 +53,7 @@ internal sealed class OpenAiMapping : IProviderMapping
         if (!root.TryGetProperty("choices", out JsonElement choices) || choices.ValueKind != JsonValueKind.Array
             || choices.GetArrayLength() == 0)
         {
-            throw new LlmException("malformed response (no choices[0].message.content)");
+            throw new LlmException(_noContent);
         }
         JsonElement choice = choices[0];
         switch (JsonRead.ReadString(choice, "finish_reason"))
@@ -63,7 +63,52 @@ internal sealed class OpenAiMapping : IProviderMapping
             case "content_filter":
                 throw new LlmException("The AI declined the request (content filter).", LlmFailure.REFUSAL);
         }
-        return new LlmReply(ProviderReply.MessageContent(choice)
-            ?? throw new LlmException("malformed response (no choices[0].message.content)"));
+        ReplyImageCaps caps = ProvidersAsset.ReplyImages;
+        JsonElement message = choice.TryGetProperty("message", out JsonElement m) ? m : default;
+        (string? text, List<LlmImage?> pictures) = readMessage(message, caps);
+        LlmReply reply = ReplyImages.Keep(new LlmReply(text ?? ""), pictures, caps);
+        // §6.6: a null content is a blank reply only when a picture was kept.
+        return text is not null || reply.Images.Count > 0
+            ? reply
+            : throw new LlmException(_noContent);
+    }
+
+    private const string _noContent = "malformed response (no choices[0].message.content)";
+
+    // The text (the string, or its text parts joined; null when neither) and the picture candidates:
+    // content's image_url and video_url parts, then message.images[], each only a data: URL.
+    private static (string? Text, List<LlmImage?> Pictures) readMessage(JsonElement message, ReplyImageCaps caps)
+    {
+        string? text = ReplyImages.StringOf(message, "content");
+        List<LlmImage?> pictures = new();
+        if (message.ValueKind == JsonValueKind.Object && message.TryGetProperty("content", out JsonElement content)
+            && content.ValueKind == JsonValueKind.Array)
+        {
+            System.Text.StringBuilder joined = new();
+            foreach (JsonElement part in content.EnumerateArray())
+            {
+                switch (ReplyImages.StringOf(part, "type"))
+                {
+                    case "text":
+                        joined.Append(ReplyImages.StringOf(part, "text"));
+                        break;
+                    case "image_url" or "video_url":
+                        pictures.Add(ReplyImages.OfUrl(mediaUrl(part), caps));
+                        break;
+                }
+            }
+            text = joined.ToString();
+        }
+        pictures.AddRange(ReplyImages.ListOf(message, "images").Select(p => ReplyImages.OfUrl(mediaUrl(p), caps)));
+        return (text, pictures);
+    }
+
+    // image_url (video_url on a video_url part) is {url} or a bare string.
+    private static string? mediaUrl(JsonElement part)
+    {
+        string key = ReplyImages.StringOf(part, "type") == "video_url" ? "video_url" : "image_url";
+        return part.ValueKind == JsonValueKind.Object && part.TryGetProperty(key, out JsonElement url)
+            ? url.ValueKind == JsonValueKind.String ? url.GetString() : ReplyImages.StringOf(url, "url")
+            : null;
     }
 }

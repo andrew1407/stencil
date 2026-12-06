@@ -1,6 +1,7 @@
 #include "MediaLoader.hpp"
 #include "mediaLoaderParts.hpp"
 #include "fetchGuard.hpp"
+#include "gifFrames.hpp"
 #include <QFile>
 #include <QFileInfo>
 #include <QFutureWatcher>
@@ -59,6 +60,7 @@ namespace stencil::gui {
     done = false;
     ++loadSerial;
     isVideo = false;
+    gif.clear();
     thumbnail = QImage();
     fps = 0;
     durationMs = 0;
@@ -144,11 +146,14 @@ namespace stencil::gui {
       }
       const QString file = localPath.isEmpty() ? url.toLocalFile() : localPath;
       auto still = std::make_shared<bool>(false), tooLarge = std::make_shared<bool>(false);  // set on the pool
-      decodeThen([file, still, tooLarge] {
+      auto gifClip = std::make_shared<QByteArray>();
+      decodeThen([file, still, tooLarge, gifClip, asClip = gifAsVideo] {
         QFile f(file);
-        *still = f.open(QIODevice::ReadOnly) && isStillImage(f.read(SIGNATURE_BYTES));
-        return decodeCappedFile(file, tooLarge.get());
-      }, [this, still, tooLarge](const QImage& img) {
+        *still = f.open(QIODevice::ReadOnly) && isStillImage(f.peek(SIGNATURE_BYTES));
+        if (asClip && clip::isGif(f.peek(SIGNATURE_BYTES))) *gifClip = f.readAll();
+        return gifClip->isEmpty() ? decodeCappedFile(file, tooLarge.get()) : QImage();
+      }, [this, still, tooLarge, gifClip](const QImage& img) {
+        if (!gifClip->isEmpty()) return startGif(*gifClip);
         if (*tooLarge) return fail(imageTooLargeMessage());
         if (img.isNull() && *still) return fail(unreadableMessage(src));
         if (img.isNull()) return startVideo(url);   // extensionless or misdetected: try the media decoder
@@ -172,6 +177,7 @@ namespace stencil::gui {
       if (!err.isEmpty() || bytes.isEmpty())
         return fail(QStringLiteral("Could not fetch --src: %1").arg(err.isEmpty() ? QStringLiteral("an empty body") : err));
       if (video) return startVideo(u, bytes);
+      if (gifAsVideo && clip::isGif(bytes.left(SIGNATURE_BYTES))) return startGif(bytes);
       auto notImage = [this, u, bytes] {
         // A candidate still waiting makes the video probe a stall: the answer has already
         // settled this one (the browser refuses an unaccepted content type and moves on).

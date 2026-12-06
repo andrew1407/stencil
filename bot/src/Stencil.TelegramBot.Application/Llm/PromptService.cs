@@ -7,6 +7,7 @@ using Stencil.TelegramBot.Domain.Sessions;
 using Stencil.TelegramBot.Domain.Llm.Wire;
 using Stencil.TelegramBot.Application.Llm.Plan;
 using Stencil.TelegramBot.Application.Llm.Prompt;
+using Stencil.TelegramBot.Application.Llm.Pictures;
 
 namespace Stencil.TelegramBot.Application.Llm;
 
@@ -97,6 +98,7 @@ public sealed class PromptService
             Warnings = [.. outcome.Warnings, .. next.Warnings],
             Renders = [.. outcome.Renders, .. next.Renders],
             Exports = [.. outcome.Exports, .. next.Exports],
+            Pictures = [.. outcome.Pictures, .. next.Pictures],
             Mutated = outcome.Mutated || next.Mutated,
             ClearChatRequested = outcome.ClearChatRequested || next.ClearChatRequested,
         };
@@ -110,6 +112,25 @@ public sealed class PromptService
         IReadOnlyList<ServerProjectInfo>? listings = await _turns.ListContextProjectsAsync(userId, session, ct);
         LlmChatRequest request = BuildTurn(userId, session, text, image, edgeMap, listings);
         LlmReply reply = await _llm.ChatAsync(request, ct);
+        (IReadOnlyList<ReplyPicture> pictures, int unreadable) = ReplyPicture.Settle(reply.Images, ProvidersAsset.ReplyImages.MaxSide);
+        string dropped = PictureNames.DroppedNote(reply.DroppedImages + unreadable);
+        (PromptOutcome outcome, OpPlan? plan) = await planRoundAsync(userId, text, image, reply, ct);
+        return (outcome with
+        {
+            Pictures = pictures,
+            Warnings = dropped.Length == 0 ? outcome.Warnings : [.. outcome.Warnings, dropped],
+        }, plan);
+    }
+
+    // §14: a reply of pictures alone has no plan to check.
+    private async Task<(PromptOutcome Outcome, OpPlan? Plan)> planRoundAsync(
+        long userId, string text, LlmImage? image, LlmReply reply, CancellationToken ct)
+    {
+        if (reply.Images.Count > 0 && string.IsNullOrWhiteSpace(reply.Text))
+        {
+            _history.RecordTurn(userId, text, image, reply.Text, reply.Text);
+            return (new PromptOutcome("", [], []), null);
+        }
         OpPlanParseResult? parsed = null;
         try
         {

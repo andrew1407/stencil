@@ -49,12 +49,12 @@ public sealed class StencilServerClientFactory : IStencilServerClientFactory
     public string NormalizeUrl(string url) => UrlNormalizer.Normalize(url);
 
     // For the LLM client, whose endpoint is the operator's own (often a loopback model), so it skips
-    // the address guard but still never follows a redirect; a reply caps at providers.json reply.maxBytes.
+    // the address guard but still never follows a redirect; a reply caps at ProvidersAsset.ReplyReadCap (§6.6).
     public HttpClient CreateHttpClient(TimeSpan timeout) =>
         new(_operator.Value, disposeHandler: false)
         {
             Timeout = timeout,
-            MaxResponseContentBufferSize = ProvidersAsset.ReplyMaxBytes,
+            MaxResponseContentBufferSize = ProvidersAsset.ReplyReadCap,
         };
 
     // For a stencil-server LLM endpoint the user connected: the server clients' guarded handler.
@@ -62,7 +62,7 @@ public sealed class StencilServerClientFactory : IStencilServerClientFactory
         new(_verifying.Value, disposeHandler: false)
         {
             Timeout = timeout,
-            MaxResponseContentBufferSize = ProvidersAsset.ReplyMaxBytes,
+            MaxResponseContentBufferSize = ProvidersAsset.ReplyReadCap,
         };
 
     private HttpClient serverClient(SocketsHttpHandler handler) =>

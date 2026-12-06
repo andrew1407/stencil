@@ -313,3 +313,46 @@ UI asks for the key again.
 host nothing is sent, and the request fails as a **disabled** error reading
 `refusing to send the API key to '<host>' over plain http — use https`. Redirects are never
 followed, so the key cannot ride a 30x to a second host.
+
+### 6.6 Reply pictures
+
+A reply may carry pictures besides its text — an image-generating model's output — and **clips**:
+an animated GIF, an MP4 or a WebM video. Both are read from each wire's own shape, in reply order,
+and are called pictures below unless the kind matters:
+
+| `wire` | where | candidate |
+|---|---|---|
+| `ollama` | `message.images[]` | a bare base64 string; its type is sniffed |
+| `openai` | `choices[0].message.content[]` parts with `type: "image_url"` or `type: "video_url"`, then `choices[0].message.images[]` | `image_url.url` / `video_url.url` (or a bare string `image_url` / `video_url`) |
+| `server` | `images[]` (`protocol.LlmChatResponse`) | `{ mediaType, data }` |
+| `anthropic` | `content[]` blocks with `type: "image"` | `source` with `type: "base64"`, `media_type`, `data` |
+
+A picture is **data, never a link**: only base64 inline bytes or a `data:<type>;base64,` URL
+yield one. An `http(s)` URL (or an Anthropic `url` source) is never fetched — it is dropped and
+counted, because fetching it would let a model aim the client at any host. Every candidate is
+checked against `providers.json` → `replyImages`: whitespace stripped, padded standard base64,
+at most `maxBytes` decoded (`maxClipBytes` for a `clipTypes` type), leading bytes matching a
+`mediaTypes` signature and, where a type is declared, the same type the bytes name. The signatures:
+PNG, JPEG, WebP (`RIFF`, four size bytes, `WEBP`), GIF (`GIF87a` / `GIF89a`), MP4 (`ftyp` at byte 4
+with a major brand in `mp4Brands`, so an HEIC or AVIF still or a QuickTime file is not one) and WebM
+(the EBML magic `1A 45 DF A3`). Every slot takes either kind: the sniffed type decides. At most `maxCount` are kept; each
+candidate past the cap or failing a check is **dropped** and counted, never an error. A kept
+picture is the canonical `{ mediaType, data }` with the sniffed type. `maxSide` bounds each side
+in pixels when a surface decodes it (a clip by its frame size); one over it is dropped at decode the
+same way, as is a clip the surface cannot play.
+
+The text rules stay §6.1–§6.5's, with one widening on `openai`: a `content` that is an array of
+parts reads as its `text` parts joined, and a `null` content is a blank reply when the reply kept
+at least one picture (with none it stays a **bad-reply** error). Truncation and refusal still
+win: a pictured reply that stopped on `max_tokens` or `refusal` is that typed error.
+
+Because a clip may reach `maxClipBytes`, a reply is buffered up to `reply.maxBytes` plus one
+`maxClipBytes` clip as base64 (`4 × ⌈maxClipBytes / 3⌉`) — 40 MiB with today's numbers — on every
+client and on the server's upstream read; past that it is still the §6 oversize error.
+
+The server relays its upstream's pictures in `images[]` by the same rules and caps, so a client
+re-checks what it receives rather than trusting the relay. The corpus is
+`common/fixtures/llm/replyImages/` (the `providerWire` case shape plus `expectImages` and
+`expectDropped`); a surface that shows reply pictures walks it, and one that reads text only keeps
+its `providerWire/` walk unchanged and ignores `images`. How the GUIs present a picture is
+[`llm-chat.md` §14](llm-chat.md#14-reply-pictures).

@@ -9,6 +9,7 @@ import { chatAskCard, chatAttachmentStrip, chatConfigureButton, chatReconnectBut
 import { chatEmptyState, typingDots } from './empty.js';
 import { chatLeave } from './leave.js';
 import { chatRowMenuButton } from './row/chatRowMenuModel.js';
+import { releaseReplyPictures, syncReplyPictures } from './row/replyPictures.js';
 import { icon } from '../icons.js';
 import { notify } from '../../utils.js';
 import { clearSharedConversation } from '../../llm/chat/session.js';
@@ -42,10 +43,22 @@ const pictureRow = (transcript, id, pics, build, place) => {
   return box;
 };
 
+// Icon-only: a labelled button reads as part of the message.
+const retryButton = (onClick) => {
+  const retry = document.createElement('button');
+  retry.className = 'chat-hbtn chat-retry-cta';
+  retry.dataset.title = 'Send this message again';
+  retry.setAttribute('aria-label', 'Retry');
+  retry.innerHTML = icon('refresh', { size: 13 });
+  retry.addEventListener('click', onClick);
+  return retry;
+};
+
 // Within 40px of the bottom: where the transcript follows new rows, and where a reopened panel lands back at the end.
 export const nearEnd = (transcript) => transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop < 40;
 
-export const renderChatLog = (transcript, log, { onConfigure, onAskSubmit, onRetry, onReconnect } = {}) => {
+// `pictures`: a reply picture's actions (row/pictureActions.js replyPictureActions).
+export const renderChatLog = (transcript, log, { onConfigure, onAskSubmit, onRetry, onReconnect, pictures = null } = {}) => {
 // Stickiness measured before the mutations: follow only when already near the bottom.
   const stick = nearEnd(transcript);
 // An empty conversation shows the chips; bringing them back waits for the rows to leave.
@@ -90,6 +103,7 @@ export const renderChatLog = (transcript, log, { onConfigure, onAskSubmit, onRet
       textEl.textContent = row.text;
       applyShrinkWrap(textEl);
     }
+    syncReplyPictures(el, textEl, row, pictures);
 // Built once. An expired session takes the reconnect CTA: the provider is fine, the token is dead.
     const cta = row.reconnect ? '.chat-reconnect-cta' : '.chat-config-cta';
     if (row.card && !el.querySelector(cta)) {
@@ -101,16 +115,7 @@ export const renderChatLog = (transcript, log, { onConfigure, onAskSubmit, onRet
     if (!row.card || !row.reconnect) el.querySelector('.chat-reconnect-cta')?.remove();
 // Retry sends the same text through the normal path; built once, since the row's buttons
 // survive a repaint.
-    if (retryable && !el.querySelector('.chat-retry-cta')) {
-// Icon-only: a labelled button reads as part of the message.
-      const retry = document.createElement('button');
-      retry.className = 'chat-hbtn chat-retry-cta';
-      retry.dataset.title = 'Send this message again';
-      retry.setAttribute('aria-label', 'Retry');
-      retry.innerHTML = icon('refresh', { size: 13 });
-      retry.addEventListener('click', () => onRetry(row.retryText));
-      el.appendChild(retry);
-    }
+    if (retryable && !el.querySelector('.chat-retry-cta')) el.appendChild(retryButton(() => onRetry(row.retryText)));
 // Built once; every settled row gets one, the first included.
     if (!el.querySelector('.chat-row-menu-btn')) {
       const more = chatRowMenuButton(row);
@@ -156,7 +161,7 @@ export const renderChatLog = (transcript, log, { onConfigure, onAskSubmit, onRet
   const wiped = going.length > 0;
   going.forEach((el, i) => {
     el.removeAttribute('data-row');
-    chatLeave(el, () => el.remove(), going.length, i);
+    chatLeave(el, () => { releaseReplyPictures(el); el.remove(); }, going.length, i);
   });
   restoreEmptyState(transcript, log, wiped);
   if (stick) stickToBottom(transcript);

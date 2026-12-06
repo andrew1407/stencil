@@ -11,6 +11,7 @@ const chatDoc = @import("wire/chatDoc.zig");
 const request = @import("wire/request.zig");
 const body = @import("wire/body.zig");
 const reply = @import("wire/reply.zig");
+const replyImages = @import("wire/replyImages.zig");
 
 const Config = config.Config;
 const clip_limit = transport.clip_limit;
@@ -36,6 +37,11 @@ pub const buildRequestWithSystem = request.buildRequestWithSystem;
 
 pub const Extracted = reply.Extracted;
 pub const extractReply = reply.extractReply;
+pub const extractReplyWith = reply.extractReplyWith;
+pub const ReplyPictures = replyImages.Pictures;
+pub const ReplyImage = replyImages.Image;
+pub const decodeReplyImage = replyImages.decodeAlloc;
+pub const isReplyClip = replyImages.isClipType;
 
 const testing = std.testing;
 
@@ -90,5 +96,7 @@ test {
     _ = request;
     _ = body;
     _ = reply;
+    _ = replyImages;
+    _ = @import("wire/replySniff.zig");
     _ = @import("wire/anthropic.zig");
 }

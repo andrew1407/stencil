@@ -28,6 +28,8 @@ commands:
   /fetch <name> [url]    load a server project's image (alias: pull)
   /prompt <text>         ask the LLM to edit the image (alias: p); plan actions apply to
                          the session, each variant lands as variant-<label>.png
+  /picture [open|save n]  the last reply's generated pictures and clips: list | open n (becomes the
+                         working image) | save n [local|server|host] (a new project; default its home)
   /llm [key value]       show the LLM config / set provider | url | model | key | server
                          '/llm key' asks for the key hidden; '/llm key forget' drops it
   /chat [on|off|clear]   multi-turn /prompt + save chats with the project (default off)

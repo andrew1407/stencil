@@ -18,6 +18,18 @@ pub const Defaults = struct {
     default_model: []const u8, // serverDefaults.model: an empty model means this one
     max_tokens: u32, // serverDefaults.maxTokens: the body's `max_tokens`
     key_ttl_minutes: u32, // providers.anthropic.sessionKey.ttlMinutes
+    reply_images: ReplyImages,
+};
+
+/// replyImages (llm-providers.md §6.6): what one reply's pictures and clips may be.
+pub const ReplyImages = struct {
+    maxCount: usize,
+    maxBytes: usize,
+    maxClipBytes: usize,
+    maxSide: u32,
+    mediaTypes: []const []const u8,
+    clipTypes: []const []const u8,
+    mp4Brands: []const []const u8,
 };
 
 /// timeouts.perSurface.cli.chatSeconds: how long one console LLM call may run. Read at comptime,
@@ -33,16 +45,20 @@ pub const cli_chat_seconds: u32 = blk: {
     break :blk std.fmt.parseInt(u32, cli[at..end], 10) catch @compileError("providers.json: bad cli chatSeconds");
 };
 
-/// reply.maxBytes: the most one provider reply buffers, every surface's cap.
-pub const reply_max_bytes: usize = blk: {
+/// reply.maxBytes: a provider reply's text cap.
+pub const reply_max_bytes: usize = comptimeNumber("\"reply\": {", "\"maxBytes\": ");
+
+/// The most one provider reply buffers (§6.6): reply.maxBytes plus one maxClipBytes clip as base64.
+pub const reply_read_cap: usize = reply_max_bytes + 4 * (std.math.divCeil(usize, comptimeNumber("\"replyImages\": {", "\"maxClipBytes\": "), 3) catch unreachable);
+
+fn comptimeNumber(comptime section: []const u8, comptime needle: []const u8) usize {
     @setEvalBranchQuota(asset.len * 4);
-    const reply = asset[std.mem.indexOf(u8, asset, "\"reply\": {").?..];
-    const needle = "\"maxBytes\": ";
-    const at = std.mem.indexOf(u8, reply, needle).? + needle.len;
+    const from = asset[std.mem.indexOf(u8, asset, section).?..];
+    const at = std.mem.indexOf(u8, from, needle).? + needle.len;
     var end = at;
-    while (std.ascii.isDigit(reply[end])) end += 1;
-    break :blk std.fmt.parseInt(usize, reply[at..end], 10) catch @compileError("providers.json: bad reply.maxBytes");
-};
+    while (std.ascii.isDigit(from[end])) end += 1;
+    return std.fmt.parseInt(usize, from[at..end], 10) catch @compileError("providers.json: bad " ++ needle);
+}
 
 var cached: ?Defaults = null;
 var scratch: [4096]u8 = undefined;
@@ -73,6 +89,7 @@ fn parse() Defaults {
         },
         anthropicUpstream: struct { version: []const u8 },
         serverDefaults: struct { model: []const u8, maxTokens: u32 },
+        replyImages: ReplyImages,
     };
     var fba = std.heap.FixedBufferAllocator.init(&scratch);
     const doc = std.json.parseFromSliceLeaky(Doc, fba.allocator(), asset, .{
@@ -91,10 +108,12 @@ fn parse() Defaults {
         .default_model = doc.serverDefaults.model,
         .max_tokens = doc.serverDefaults.maxTokens,
         .key_ttl_minutes = p.anthropic.sessionKey.ttlMinutes,
+        .reply_images = doc.replyImages,
     };
     inline for (.{ d.ollama_url, d.openai_url, d.anthropic_url, d.anthropic_chat_path, d.ollama_chat_path, d.openai_chat_path, d.server_chat_path, d.anthropic_version, d.default_model }) |s| {
         if (s.len == 0) @panic("embedded providers.json: an empty default");
     }
+    if (d.reply_images.maxCount == 0 or d.reply_images.maxSide == 0 or d.reply_images.maxClipBytes == 0) @panic("embedded providers.json: a zero replyImages cap");
     if (d.max_tokens == 0 or d.key_ttl_minutes == 0) @panic("embedded providers.json: a zero default");
     return d;
 }
@@ -118,4 +137,15 @@ test "the comptime cli chatSeconds is what a real parse of providers.json reads"
     defer parsed.deinit();
     const cli = parsed.value.object.get("timeouts").?.object.get("perSurface").?.object.get("cli").?.object;
     try testing.expectEqual(@as(i64, cli_chat_seconds), cli.get("chatSeconds").?.integer);
+}
+
+test "the reply read cap is reply.maxBytes plus one maxClipBytes clip as base64" {
+    const parsed = try std.json.parseFromSlice(std.json.Value, testing.allocator, asset, .{});
+    defer parsed.deinit();
+    const root = parsed.value.object;
+    const text: usize = @intCast(root.get("reply").?.object.get("maxBytes").?.integer);
+    const clip: usize = @intCast(root.get("replyImages").?.object.get("maxClipBytes").?.integer);
+    try testing.expectEqual(text, reply_max_bytes);
+    try testing.expectEqual(text + 4 * ((clip + 2) / 3), reply_read_cap);
+    try testing.expectEqual(clip, get().reply_images.maxClipBytes);
 }

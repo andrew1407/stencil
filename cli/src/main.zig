@@ -148,6 +148,7 @@ test {
     _ = @import("llm.zig");
     _ = @import("scrape.zig");
     _ = @import("imageHeader/sniff.zig");
+    _ = @import("imageHeader/clipSize.zig");
     _ = @import("server/client.zig");
     _ = @import("pipeline.zig");
     _ = @import("project.zig");

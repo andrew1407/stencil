@@ -33,6 +33,7 @@ namespace stencil::gui {
   void ChatSessionController::onChatReply(const llm::LlmReply& reply) {
     // A completion landing while the dock is hidden surfaces as a toast (click = open the chat).
     const bool toastWanted = chatSurfaceHidden();
+    takeReplyPictures(reply);
     if (settleFailedChatReply(reply, toastWanted)) return;
     const llm::OpPlanResult parsed = llm::parseOpPlan(reply.text);
     if (!parsed.ok) {

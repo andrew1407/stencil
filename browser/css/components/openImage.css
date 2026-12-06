@@ -112,6 +112,11 @@ stencil-open-in-modal .vs-row.oi-row {
 stencil-open-in-modal .vs-row.oi-row > label { min-width: 0; }
 stencil-open-in-modal .oi-slot { justify-self: start; margin: 0; }
 .oi-fallback { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+/* A clip's play/pause left of its scrub bar, the two spanning the picture (llm-chat §14.6); the button is
+   the chat cards' small icon button. */
+.clip-scrub-row { display: flex; align-items: center; gap: 6px; max-width: 100%; box-sizing: border-box; }
+.clip-scrub-row .oi-scrub { flex: 1 1 auto; min-width: 0; }
+.clip-play { width: 28px; height: 28px; padding: 0; flex: 0 0 auto; border-radius: 6px; }
 /* The frame scrub under the picture at its exact width, accent played side and thumb outlined in
    --ui-outline. Desktop twin: QSlider#oiFrameScrub (qss/app/fields.qss). */
 .oi-scrub, .vs-range {

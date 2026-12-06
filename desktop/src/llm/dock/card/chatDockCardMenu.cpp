@@ -12,6 +12,7 @@
 #include "iconSet.hpp"
 #include "chatWidgets.hpp"
 #include "chatSheets.hpp"
+#include "replyPictures.hpp"
 
 #include <QClipboard>
 #include <QFrame>
@@ -61,17 +62,19 @@ namespace stencil::gui {
         else if (!n.isEmpty()) parts << n;
       }
       const QString text = parts.join(QLatin1Char('\n'));
-      if (text.isEmpty()) return;
 
       // Parented to the card's OWN top level, never to an owner inside a popup that may be going away.
       QMenu menu(top);
-      QAction* copy =
-          menu.addAction(themedIcon("copy", hooks.text, 16), QStringLiteral("Copy message"));
-      QAction* insert =
-          menu.addAction(themedIcon("pencil", hooks.text, 16), QStringLiteral("Insert into prompt"));
+      const QColor ink = hooks.ink ? hooks.ink() : hooks.text;
+      const ReplyPictureRows pictureRows = addReplyPictureRows(menu, card, globalPos, ink);   // §14.2, above the rest
+      if (text.isEmpty() && menu.isEmpty()) return;
+      QAction* copy = text.isEmpty() ? nullptr
+                                     : menu.addAction(themedIcon("copy", ink, 16), QStringLiteral("Copy message"));
+      QAction* insert = text.isEmpty() ? nullptr
+                                       : menu.addAction(themedIcon("pencil", ink, 16), QStringLiteral("Insert into prompt"));
       QAction* resend = nullptr;
       if (hooks.resend && card->objectName() == QLatin1String("chatCardUser")) {
-        resend = menu.addAction(themedIcon("send", hooks.text, 16), QStringLiteral("Resend"));
+        resend = menu.addAction(themedIcon("send", ink, 16), QStringLiteral("Resend"));
         resend->setEnabled(!(hooks.busy && hooks.busy()));
       }
       support::MenuShimmer shimmer(&menu);
@@ -93,7 +96,7 @@ namespace stencil::gui {
                 card->property("chatMoreBtn").value<QObject*>()))
           more->setVisible(card->underMouse() || more->underMouse());
       }
-      if (!picked) return;
+      if (!picked || pictureRows.run(picked)) return;
       if (picked == copy) {
         QGuiApplication::clipboard()->setText(text);
       } else if (picked == insert) {

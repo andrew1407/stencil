@@ -62,8 +62,12 @@ impl ProviderMapping for StencilServer {
         )
     }
 
+    fn wire(&self) -> &'static str {
+        "server"
+    }
+
     /// protocol.LlmChatResponse: `text` + `stopReason` (max_tokens/refusal are typed).
-    fn reply(&self, value: &Value, raw: &str) -> Result<String, ChatError> {
+    fn reply(&self, value: &Value, raw: &str, _pictured: bool) -> Result<String, ChatError> {
         let text = value["text"].as_str();
         match value["stopReason"].as_str().unwrap_or("end_turn") {
             "max_tokens" => Err(ChatError::Truncated),

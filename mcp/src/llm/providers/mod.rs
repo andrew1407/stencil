@@ -7,7 +7,7 @@
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{llm_system_prompt, ChatError, ChatMessage, LlmConfig, Provider};
+use super::{llm_system_prompt, reply_images, ChatError, ChatMessage, ChatReply, LlmConfig, Provider};
 use crate::llmtransport::{clip, SNIPPET_LEN};
 
 mod ollama;
@@ -22,9 +22,12 @@ pub(super) trait ProviderMapping {
     /// Map the system prompt + messages onto this provider's request.
     fn request(&self, config: &LlmConfig, system: &str, messages: &[ChatMessage]) -> Request;
 
+    /// The §6.6 wire name its reply pictures are read by.
+    fn wire(&self) -> &'static str;
+
     /// Pull the reply text out of this provider's parsed 2xx body (`raw` is quoted in
-    /// errors).
-    fn reply(&self, value: &Value, raw: &str) -> Result<String, ChatError>;
+    /// errors); `pictured` = the reply kept at least one picture.
+    fn reply(&self, value: &Value, raw: &str, pictured: bool) -> Result<String, ChatError>;
 }
 
 /// The mapping for a provider.
@@ -52,15 +55,18 @@ pub(super) fn build_request(
     mapping_for(config.provider).request(config, &system, messages)
 }
 
-/// Pull the reply text out of a provider's 2xx response body.
-pub(super) fn extract_reply(provider: Provider, body: &str) -> Result<String, ChatError> {
+/// Pull the reply text and its §6.6 pictures out of a provider's 2xx response body.
+pub(super) fn extract_reply(provider: Provider, body: &str) -> Result<ChatReply, ChatError> {
     let value: Value = serde_json::from_str(body).map_err(|e| {
         ChatError::BadReply(format!(
             "the provider returned non-JSON ({e}): {}",
             clip(body, SNIPPET_LEN)
         ))
     })?;
-    mapping_for(provider).reply(&value, body)
+    let mapping = mapping_for(provider);
+    let (images, dropped) = reply_images(mapping.wire(), &value);
+    let text = mapping.reply(&value, body, !images.is_empty())?;
+    Ok(ChatReply { text, images, dropped })
 }
 
 // The provider wire shapes (§6), as structs of borrows so building a request never copies

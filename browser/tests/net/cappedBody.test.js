@@ -9,8 +9,8 @@ import { MAX_REPLY_BYTES, postJson } from '../../js/llm/http.js';
 // A body that never ends: the reader must stop it, not buffer it.
 const endless = () => new ReadableStream({ pull(c) { c.enqueue(new Uint8Array(1024)); } });
 
-test('the caps are 64 MiB for a reply, 64 KiB for an error body, 8 MiB for a provider', () => {
-  assert.deepEqual([MAX_FETCH_BYTES, MAX_ERROR_BYTES, MAX_REPLY_BYTES], [64 << 20, 64 << 10, 8 << 20]);
+test('the caps are 64 MiB for a reply, 64 KiB for an error body, 40 MiB for a provider (8 MiB of text and one clip as base64)', () => {
+  assert.deepEqual([MAX_FETCH_BYTES, MAX_ERROR_BYTES, MAX_REPLY_BYTES], [64 << 20, 64 << 10, 40 << 20]);
 });
 
 test('JSON within the cap parses, a byte-order mark and all', async () => {
@@ -28,9 +28,9 @@ test('a plain object with no stream (an injected fetch) reads through its own js
   assert.deepEqual(await readJsonCapped({ json: async () => ({ ok: 1 }) }), { ok: 1 });
 });
 
-test('a provider reply past 8 MiB fails the POST; an oversize error body falls back to the status', async () => {
+test('a provider reply past 40 MiB fails the POST; an oversize error body falls back to the status', async () => {
   const huge = async () => new Response(endless(), { status: 200 });
-  await assert.rejects(() => postJson(huge, 'https://llm.test/v1', {}), /8388608-byte fetch cap/);
+  await assert.rejects(() => postJson(huge, 'https://llm.test/v1', {}), /41943040-byte fetch cap/);
   const loudError = async () => new Response(endless(), { status: 500 });
   await assert.rejects(() => postJson(loudError, 'https://llm.test/v1', {}), (e) => e.status === 500);
 });

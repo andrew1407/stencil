@@ -13,6 +13,9 @@ var json_scratch: [32 * 1024]u8 = undefined;
 var video_storage: [32][]const u8 = undefined;
 var video_list: []const []const u8 = &.{};
 var video_text: [32 * 8]u8 = undefined; // the extensions rewritten WITH their leading dot
+var animated_storage: [4][]const u8 = undefined;
+var animated_list: []const []const u8 = &.{};
+var animated_text: [4 * 8]u8 = undefined;
 var norm_storage: [8][2][]const u8 = undefined;
 var norm_list: []const [2][]const u8 = &.{};
 var ext_min: usize = 0;
@@ -31,6 +34,13 @@ pub fn videoExts() []const []const u8 {
     return video_list;
 }
 
+/// `surfaces.cli.animated`, dotted: image extensions read as a video through ffmpeg (a GIF; stb's
+/// GIF reader is compiled out), a stated widening of what the video path takes.
+pub fn animatedExts() []const []const u8 {
+    load();
+    return animated_list;
+}
+
 /// The substring rewrites applied to a lowercased format token, in the asset's order.
 pub fn normalizations() []const [2][]const u8 {
     load();
@@ -44,13 +54,37 @@ pub fn extLenOk(len: usize) bool {
     return len >= ext_min and len <= ext_max;
 }
 
-/// Does this path or URL look like a video by its extension, a query or fragment aside?
+/// Does this path or URL take the video path by its extension (a video, or an animated image),
+/// a query or fragment aside?
 pub fn looksLikeVideo(path: []const u8) bool {
+    return endsWithAny(path, videoExts()) or endsWithAny(path, animatedExts());
+}
+
+/// An animated image (`surfaces.cli.animated`) by its extension, a query or fragment aside.
+pub fn looksAnimated(path: []const u8) bool {
+    return endsWithAny(path, animatedExts());
+}
+
+fn endsWithAny(path: []const u8, exts: []const []const u8) bool {
     const p = path[0 .. std.mem.indexOfAny(u8, path, "?#") orelse path.len];
-    for (videoExts()) |ext| {
+    for (exts) |ext| {
         if (p.len >= ext.len and std.ascii.eqlIgnoreCase(p[p.len - ext.len ..], ext)) return true;
     }
     return false;
+}
+
+/// Each extension of `rows` rewritten with its leading dot into `text`, sliced into `storage`.
+fn dotted(rows: []const std.json.Value, storage: [][]const u8, text: []u8) []const []const u8 {
+    if (rows.len == 0 or rows.len > storage.len) @panic("mediaTypes.json: bad cli extension count");
+    var n: usize = 0;
+    for (rows, 0..) |v, i| {
+        const ext = v.string;
+        text[n] = '.';
+        @memcpy(text[n + 1 ..][0..ext.len], ext);
+        storage[i] = text[n .. n + 1 + ext.len];
+        n += 1 + ext.len;
+    }
+    return storage[0..rows.len];
 }
 
 /// The `image/` and `video/` media-type prefixes a `data:` URI is matched against.
@@ -79,17 +113,9 @@ fn load() void {
         @panic("embedded mediaTypes.json is malformed");
     const obj = root.object;
 
-    const rows = obj.get("surfaces").?.object.get("cli").?.object.get("video").?.array;
-    if (rows.items.len == 0 or rows.items.len > video_storage.len) @panic("mediaTypes.json: bad cli video count");
-    var n: usize = 0;
-    for (rows.items, 0..) |v, i| {
-        const ext = v.string;
-        video_text[n] = '.';
-        @memcpy(video_text[n + 1 ..][0..ext.len], ext);
-        video_storage[i] = video_text[n .. n + 1 + ext.len];
-        n += 1 + ext.len;
-    }
-    video_list = video_storage[0..rows.items.len];
+    const cli = obj.get("surfaces").?.object.get("cli").?.object;
+    video_list = dotted(cli.get("video").?.array.items, &video_storage, &video_text);
+    animated_list = dotted(cli.get("animated").?.array.items, &animated_storage, &animated_text);
 
     var it = obj.get("normalize").?.object.iterator(); // an ArrayHashMap — insertion order
     var k: usize = 0;

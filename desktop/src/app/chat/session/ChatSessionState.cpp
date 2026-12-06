@@ -83,6 +83,7 @@ namespace stencil::gui {
     chatHeldReply.clear();
     chatHeldWarnings.clear();
     chatHeldNotes.clear();
+    turnPictures = llm::SettledPictures{};
     chatTextOnlyKey.clear();  // §7: clearing the conversation re-arms the latch
     chatMirrorClear();  // the dock's trash clears BOTH views of the conversation
   }
@@ -94,6 +95,7 @@ namespace stencil::gui {
 
   // A turn is over once its plan executed and its reply is on screen (§3.0); only a §10 clearChat is left to run here.
   void ChatSessionController::chatTurnSettled() {
+    turnPictures = llm::SettledPictures{};   // a turn that ended before its bubble shows none
     if (!chatClearPending) return;
     chatClearPending = false;
     // Queued, so a synchronously-settling pipeline never blocks on the modal mid-flow.

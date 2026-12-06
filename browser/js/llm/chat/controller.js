@@ -7,6 +7,7 @@ import { loadSavedServers } from '../../net/connectionStore.js';
 import { HISTORY_LIMIT, MAX_ATTACHMENTS, MAX_IMAGE_EDGE, VIDEO_FRAME_COUNT, contourDataUrl,
   downscaleImageToDataUrl, splitDataUrl, thumbnailDataUrl } from './turn.js';
 import { createResponder } from './respond.js';
+import { droppedPicturesNote, measureReplyPicture, settleReplyPictures } from '../generatedPictures.js';
 export { CHAT_ATTACHMENTS_EVENT, EDGE_MAP_SENTENCE, HISTORY_LIMIT, MAX_ATTACHMENTS, MAX_IMAGE_EDGE,
   VIDEO_FRAME_COUNT, contourDataUrl, downscaleImageToDataUrl, planEditsTheImage,
   planLoadsWithoutTracing, replayMessages, splitDataUrl } from './turn.js';
@@ -19,6 +20,17 @@ export const GUEST_TURN_MARK = '[A paired guest\'s message, not the host\'s: a n
 // A paired guest's pictures (§6c), `{ name, dataUrl }` already downscaled for the model (llm/chat/pairTurns.js), as
 // its own turn's attachments. `send`'s `attachments` carry them; the host's staged ones stay staged.
 const peerImages = (theirs) => theirs.slice(0, MAX_ATTACHMENTS).map((at) => splitDataUrl(at.dataUrl)).filter(Boolean);
+// One turn's rounds collect the reply pictures into `state.shown`; the entry carries the decoded ones (llm-chat §14),
+// and those dropped on the wire or at decode add the one warning line.
+const withPictures = async (state, measure, round) => {
+  const shown = { images: [], dropped: 0 };
+  state.shown = shown;
+  let entry;
+  try { entry = await round(); } finally { state.shown = null; }
+  const { pictures, dropped } = await settleReplyPictures(shown.images, measure);
+  const note = droppedPicturesNote(shown.dropped + dropped);
+  return note ? { ...entry, pictures, pictureNote: note } : { ...entry, pictures };
+};
 
 // getClient is re-read per send so settings changes take effect; savedServers is the §10 `connect` pool.
 export const createChatController = ({
@@ -36,13 +48,14 @@ export const createChatController = ({
   edgeMap = contourDataUrl,
   onAttachmentsChanged,   // fired when send drains the queued attachments (chip repaint)
   editorHistory,          // { mark, rewind } over the undo stack: a variant or preview leaves no step
+  measurePicture = measureReplyPicture,   // a reply picture's decoded size, for the replyImages.maxSide cap
   ...caps                 // the §10 / §2.1 op capabilities (ChatCapabilities in controller.d.ts)
 } = {}) => {
   const history = [];       // [{ role, text, images? }] — canonical wire shape
   const attachments = [];   // pending for the next send: { name, kind, use, dataUrl?, frames?, file? }
   // Shared by the send loop and the model round: this turn's images (kept past the queue drain so
   // an EDITING plan can adopt one), the video binding, and a text-only provider's latch.
-  const state = { turnAttachments: [], videoInput: null, textOnlyModel: false };
+  const state = { turnAttachments: [], videoInput: null, textOnlyModel: false, shown: null };
   let inFlight = false;
 
   // Deliberately NOT the injected previewThumb — that one is the ask-card thumbnailer, and
@@ -196,7 +209,8 @@ export const createChatController = ({
     const userMsg = { role: 'user', text: `${peer ? GUEST_TURN_MARK : ''}${String(text ?? '')}`, ...(peer ? { peer } : {}) };
     if (images.length) userMsg.images = images;
     pushHistory(userMsg);
-    return respond({ signal, preWarnings, autoAttached, continued: false, edgeImage, deferred: [], refuseEdits });
+    return withPictures(state, measurePicture,
+      () => respond({ signal, preWarnings, autoAttached, continued: false, edgeImage, deferred: [], refuseEdits }));
   };
 
   return controller;

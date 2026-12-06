@@ -1,16 +1,37 @@
 // Right-click menu on transcript rows: the pure model (chatRowMenu.js paints it).
 import { icon } from '../../icons.js';
+import { LOCAL_DESTINATION } from '../../../llm/generatedPictures.js';
+
+const DESTINATION_ICON = Object.freeze({ local: 'monitor', server: 'server', host: 'peers' });
+
+// llm-chat §14.2: the downloads first (a clip's video and current frame, §14.6), then the saves — plain local
+// ones while only Locally is live, else each a submenu of the live destinations. No separator.
+const DOWNLOADS = Object.freeze({
+  picture: [{ what: 'picture', label: 'Download picture' }],
+  clip: [{ what: 'video', label: 'Download video' }, { what: 'frame', label: 'Download current frame' }],
+});
+export const pictureMenuItems = (destinations = [], clip = false) => {
+  const live = destinations.length ? destinations : [LOCAL_DESTINATION];
+  const saves = [false, true].map((open) => {
+    const it = { id: 'save', label: open ? 'Save image as project and open' : 'Save image as project', icon: open ? 'external' : 'save', open };
+    if (live.length < 2) return { ...it, dest: live[0] };
+    return { ...it, items: live.map((dest) => ({ id: 'save', label: dest.label, icon: DESTINATION_ICON[dest.kind], dest, open })) };
+  });
+  const downloads = DOWNLOADS[clip ? 'clip' : 'picture'].map((d) => ({ id: 'download', icon: 'download', ...d }));
+  return [...downloads, ...saves];
+};
 
 // Styled as the projects modal's row menu (components/projects/projects.css aliases .chat-row-menu).
 // renderChatLog stamps each row element with its log row (el._chatRow); user rows add Resend.
-export const chatRowMenuItems = (row) => {
+// `clip`: the picture the menu acts on is a clip (§14.6).
+export const chatRowMenuItems = (row, { destinations = [], clip = false } = {}) => {
   if (!row || row.pending) return [];
   const items = [
     { id: 'copy', label: 'Copy message', icon: 'copy' },
     { id: 'insert', label: 'Insert into prompt', icon: 'pencil' },
   ];
   if (row.role === 'user') items.push({ id: 'resend', label: 'Resend', icon: 'send' });
-  return items;
+  return row.role === 'assistant' && row.pictures?.length ? [...pictureMenuItems(destinations, clip), ...items] : items;
 };
 
 // The hover "…" trigger sits on the bubble corner facing the panel centre.

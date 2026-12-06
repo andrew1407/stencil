@@ -32,6 +32,9 @@ public sealed class MockStencilCli : IStencilCli
     /// <summary>When set, <see cref="EditAsync"/> throws for any request this predicate matches.</summary>
     public Func<EditRequest, bool>? FailWhen { get; set; }
 
+    /// <summary>What a <see cref="FailWhen"/> match throws; the default stands in for any failure.</summary>
+    public Func<Exception> Failure { get; set; } = static () => new InvalidOperationException("canned CLI failure");
+
     /// <summary>When set, awaited inside every edit — a test can hold calls open to see them overlap.</summary>
     public Func<Task>? BeforeEdit { get; set; }
 
@@ -53,7 +56,7 @@ public sealed class MockStencilCli : IStencilCli
         }
         if (FailWhen?.Invoke(request) == true)
         {
-            throw new InvalidOperationException("canned CLI failure");
+            throw Failure();
         }
         await File.WriteAllBytesAsync(request.Output, new byte[] { 0x89, 0x50 }, ct);
         return new RenderResult(request.Output, CannedSize.Width, CannedSize.Height);

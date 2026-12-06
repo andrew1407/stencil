@@ -181,8 +181,7 @@ pub struct ProbeParams {
 /// configured LLM (`llm-contract.md`) and execute the op-plan it returns.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct PromptParams {
-    /// The user's instruction or question, e.g. "rotate it right and give me a sepia and
-    /// a b&w variant".
+    /// The user's instruction or question, e.g. "rotate it right and add a sepia variant".
     pub prompt: String,
 
     /// Working image: a local path or an `http(s)://` URL. A local file is also attached to
@@ -198,6 +197,10 @@ pub struct PromptParams {
     /// are NOT overridable — they are operator config, so a caller cannot redirect the key.
     #[serde(default)]
     pub model: Option<String>,
+
+    /// Also return each model picture (an MP4/WebM clip: its first frame) as a PNG thumbnail ≤ 512 px.
+    #[serde(default)]
+    pub preview: bool,
 }
 
 /// Parameters for the `stencil_projects` tool — list the projects on a collaboration server,

@@ -24,6 +24,21 @@ pub fn runPlan(session: *Session, io: std.Io, raw: []const u8, user_text: []cons
 /// refused or stopped with nothing more to do (`failed`, its message printed).
 pub const Outcome = enum { done, again, failed };
 
+/// A reply that is not text: truncated, refused or off-shape, said as a chat error and never a plan.
+pub fn reportStopped(extracted: llm.Extracted) void {
+    var b: inert.Buf = undefined;
+    switch (extracted) {
+        .truncated => logo.err("the LLM response was truncated (stopReason \"max_tokens\") and was not parsed as a plan\n", .{}),
+        .refusal => |t| if (t.len != 0) {
+            logo.err("the LLM refused to answer: {s}\n", .{inert.name(&b, t)});
+        } else {
+            logo.err("the LLM refused to answer (stopReason \"refusal\")\n", .{});
+        },
+        .bad_reply => |d| logo.err("unexpected LLM response: {s}\n", .{inert.name(&b, d)}),
+        .text => {},
+    }
+}
+
 pub fn runPlanOutcome(session: *Session, io: std.Io, raw: []const u8, user_text: []const u8) !Outcome {
     const gpa = session.gpa;
     switch (try llm.parsePlan(gpa, raw)) {

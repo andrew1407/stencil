@@ -39,8 +39,9 @@ type anthropicResponse struct {
 	Model      string `json:"model"`
 	StopReason string `json:"stop_reason"`
 	Content    []struct {
-		Type string `json:"type"`
-		Text string `json:"text"`
+		Type   string          `json:"type"`
+		Text   string          `json:"text"`
+		Source json.RawMessage `json:"source"` // a "base64" source is a picture; a "url" one is never fetched
 	} `json:"content"`
 }
 
@@ -97,14 +98,27 @@ func (anthropicMapping) chat(ctx context.Context, c *Client, req protocol.LlmCha
 		return protocol.LlmChatResponse{}, fmt.Errorf("llm: invalid response JSON: %w", err)
 	}
 	var text strings.Builder
+	var pictures []*protocol.LlmImage
 	for _, block := range parsed.Content {
-		if block.Type == "text" {
+		switch block.Type {
+		case "text":
 			text.WriteString(block.Text)
+		case "image":
+			pictures = append(pictures, c.anthropicPicture(block.Source))
 		}
 	}
 	outModel := parsed.Model
 	if outModel == "" {
 		outModel = model
 	}
-	return protocol.LlmChatResponse{Model: outModel, Text: text.String(), StopReason: parsed.StopReason}, nil
+	return protocol.LlmChatResponse{Model: outModel, Text: text.String(), StopReason: parsed.StopReason,
+		Images: c.wires.ReplyImages.keep(pictures)}, nil
+}
+
+func (c *Client) anthropicPicture(raw json.RawMessage) *protocol.LlmImage {
+	var src anthropicSource
+	if json.Unmarshal(raw, &src) != nil || src.Type != "base64" {
+		return nil
+	}
+	return c.wires.ReplyImages.of(src.MediaType, src.Data)
 }

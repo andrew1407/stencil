@@ -10,5 +10,6 @@ export declare const buildHandoff: (image: HandoffImage, opts?: { dataUrl?: stri
 
 export declare const MAX_PAYLOAD: number;
 
-export declare const openEditorTab: (payload: HandoffPayload) => Promise<chrome.tabs.Tab>;
+/** `active: false` opens the editor behind the current tab. */
+export declare const openEditorTab: (payload: Partial<HandoffPayload> & Record<string, unknown>, opts?: { active?: boolean; query?: Record<string, string> | null }) => Promise<chrome.tabs.Tab>;
 export declare const launchEditorModal: (payload: HandoffPayload & { tabId: number | null }) => Promise<chrome.tabs.Tab | void>;

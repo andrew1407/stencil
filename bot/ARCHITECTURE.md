@@ -47,22 +47,23 @@ forbids `Telegram.Bot`, `System.Net.Http`, `System.Diagnostics.Process` and
 |---|---|---|
 | `Domain/Editing/`, `Domain/Layout/` | `EditState`, `HistoryStack<T>`, crop resolution, `PageFits` (the embedded `PAGE_FIT` table), the render request and result; `StencilLayout`, the CLI `--layout` shape | value objects, no I/O |
 | `Domain/Project/`, `Domain/Projects/` | `StencilProject` (the `.stencil` bundle) and the server's project records | shaped by the `.stencil` format and `server/internal/protocol` |
-| `Domain/Llm/` (+ `Wire/`) | the op-plan and chat types; under `Wire/`, `ILlmClient` and the provider request and reply | the contract's types; no wire format |
+| `Domain/Llm/` (+ `Wire/`) | the op-plan and chat types; under `Wire/`, `ILlmClient`, the provider request and reply (its §6.6 `Images` and `DroppedImages`) and `ReplyImageCaps` (the embedded `providers.json` → `replyImages`, clips' `maxClipBytes`, `clipTypes` and `mp4Brands` included); `ProvidersAsset.ReplyReadCap` is §6.6's reply read cap, `reply.maxBytes` plus one clip as base64 | the contract's types; no wire format |
 | `Domain/Sessions/` | `UserSession`, its server connections and pending inputs | one JSON value per user; paths, never bytes |
 | `Domain/Abstractions/`, `Domain/Configuration/` | the ports (`IStencilCli`, `ISessionStore`, `IBotPolicy`, …) | `Infrastructure` implements them |
 | `Domain/Serialization/`, `Domain/Exceptions/` | `StencilJson`, `JsonRead`; the CLI and server exceptions | every typed (de)serialization runs under `StencilJson.Options` (or `Indented`); a DOM read (`JsonDocument`, `JsonNode`) parses on its own |
 | `Application/Editing/` | `EditingService`, project files, video frames, and `RemoteImageUrl`, the fetch guard over `AddressRanges` (the embedded `net/blockedRanges.json`) | every render replays the state through `IStencilCli` |
 | `Application/Servers/` | `ServerService`, the project layout mapper and writer, invite links | version-guarded writes |
+| `Application/Llm/Pictures/` | `ReplyPicture` (the decode-time `maxSide` drop), `ClipSize` (a GIF, MP4 or WebM frame size from its container header, port of mcp's `clip_size.rs`), `PictureNames` (§14.3 names, the dropped line), `ReplyPictureStore`, `PictureService` (Open & replace, Save a copy, Save as project, each on a still: the picture or a clip's first frame) | `llm-chat.md` §14.5–§14.6; pictures are never persisted or replayed, and a button holds a store id, never bytes |
 | `Application/Llm/` (+ `Plan/`, `Prompt/`) | the prompt and script turns; `Plan/` maps core's verdict onto typed actions; `Prompt/` holds the parts `PromptService` owns — the history, the turn builder, the plan executor and the action groups its handlers run on | no validator: the mapper only types core's verdict; the embedded `opRegistry.json` feeds the prompt and the skew fingerprint |
 | `Infrastructure/Cli/`, `Infrastructure/Processes/` | `ProcessStencilCli`, its argv builder and outcome parser, the CLI locator, `ChildEnvironment` | a child inherits only `ChildEnvironment`'s allowlist; output read up to a cap |
 | `Infrastructure/Server/` | `HttpStencilServerClient`, its factory (one `HttpClient` per TLS choice), `UrlNormalizer` | REST only; every non-2xx is a `ServerException`, redirects never followed |
 | `Infrastructure/Net/` | `GuardedConnect`, `CappedBody` | the dial-time half of the fetch guard, shared by `LayoutFetcher` and the server clients |
-| `Infrastructure/Llm/` | `HttpLlmClient` + one `IProviderMapping` per wire shape | the platform's `HttpClient`; endpoint from configuration only |
+| `Infrastructure/Llm/` | `HttpLlmClient` + one `IProviderMapping` per wire shape; `ReplyImages`, each wire's §6.6 picture and clip checks (port of `browser/js/llm/replyImages.js`: the MP4 brand check, `maxClipBytes`, openai `video_url`) | the platform's `HttpClient`; endpoint from configuration only; a picture is inline bytes, never a fetched URL |
 | `Infrastructure/Sessions/`, `Infrastructure/Workspace/` | the in-memory and Redis session stores; `UserWorkspace` | bytes live in the workspace, never in a session |
 | `Infrastructure/Configuration/`, `Links/`, `Media/` | `BotOptions`; deep and desktop links, `LayoutFetcher`; the ffmpeg downscaler (local files and still-image demuxers only) | operator environment in, never chat text |
 | `src/Stencil.TelegramBot.Bot/` | `Program` + `BotComposition` (the DI root), `UpdatePump`, `UpdateIntake` | `Program` registers nothing else; it builds the `UpdatePump` and the `UpdateIntake` in front of it itself, outside DI, and loads the dotenv files beside the app (`AppContext.BaseDirectory`), in the CWD, then in `bot/` of the CWD and its parents, real environment variables winning |
 | `Bot/Telegram/` (+ `Commands/`, `Intake/`, `Messaging/`, `Access/`, `Sync/`) | the routers, then a folder per step of an update's path | the only code that sees Telegram types |
-| `Bot/Telegram/Commands/` | `CommandHandlers`, the verb table, and one folder per command family (`Assistant/`, `Projects/`, `Draw/`, `Edits/`, `Script/`, `Sources/`, …), each an owned object built with only the dependencies it uses; `Results/ResultSender` sends every rendered result | a feature object never calls another's commands; what two share is an owned object handed to both |
+| `Bot/Telegram/Commands/` | `CommandHandlers`, the verb table, and one folder per command family (`Assistant/`, `Pictures/`, `Projects/`, `Draw/`, `Edits/`, `Script/`, `Sources/`, …), each an owned object built with only the dependencies it uses; `Results/ResultSender` sends every rendered result | a feature object never calls another's commands; what two share is an owned object handed to both |
 | `Bot/Telegram/Api/` | `TelegramBotClient`, the Bot API over the platform's `HttpClient`; one request class per method, the `BotApi` call-site helpers, the update and file types, `UpdatePoller` | every call is a request object through `ITelegramBotClient.SendRequest`; the token lives only in the request URI; a reply is read up to `MAX_REPLY_BYTES`, under the one `Timeout` that covers the call and its whole body |
 | `Bot/Assets/` | `botCommands.json`, `botStrings.json` | `<EmbeddedResource>`s; the dispatch table, the `/` menu and every reply |
 | `tests/` | xUnit, offline: `Doubles/` (mocks and `planChecks.json`, core's recorded verdicts), `Goldens/`, the shared `TempDirs` scratch fixture and `TestHandlers` (the handler graph, a button `Tap`) | no token, server, CLI or Redis unless `BOT_TEST_CLI` names a built CLI |
@@ -101,6 +102,7 @@ classDiagram
 | `PlanAction` | The op-plan action union, one record per `Op` | inside an `OpPlan` | dispatched through `OpRegistry.HandlerFor` |
 | `ScriptPlan` | One `.stc` as the CLI lowered it: diagnostics, the CLI's registry fingerprint and, without an error, one `ScriptBlock` per `@source` | parsed from the `--script-plan` envelope; one `/script` run | the envelope is `cli/CONTRACT.md` §4.3; fingerprint checked by `OpRegistryAsset.Matches` |
 | `ScriptBlock` | One block's source, its kind and core's verdict on each chunk | inside a `ScriptPlan` | each check mapped by `OpPlanParser.MapScriptChunk` |
+| `ReplyPictureStore.Entry` | One reply's kept pictures and clips (a clip's bytes as it came), the §14.3 source name and the open project's server, under an 8-hex id the picture buttons carry | `ReplyPictureStore`, in memory; evicted after an hour, past 4 per user, 256 in all or 128 MiB, oldest first | `ReplyPicture`; acted on by `PictureService` |
 | `LlmChatRequest` | The system prompt, the replayed history, the server URL/token and the picked `LlmOptions` | built by `PromptService.BuildTurn`; one per model round | mapped by an `IProviderMapping`; persisted as a `ChatDocument` |
 
 ## Patterns
@@ -147,6 +149,26 @@ classDiagram
   `openUrl` user-echo guard), then applies each action through `OpRegistry.HandlerFor` onto
   `PlanActions`' groups, which fold onto the `EditingService` methods the slash commands use, `PlanFrameMapper` re-mapping coordinates. An
   `AskCard` becomes an inline keyboard.
+- **Reply pictures.** Each mapping reads its wire's pictures by `llm-providers.md` §6.6 —
+  inline base64 or a `data:` URL only, checked against `replyImages`, the rest dropped and
+  counted; `PromptService` drops one whose header does not read or passes `maxSide`, adds the
+  dropped line to the warnings, and skips the plan check for a reply of pictures alone.
+  `PictureCommands` sends them under the text — one photo with its keyboard, or one media group
+  (which carries no keyboard) followed by a `Picture n of m` keyboard message each — after
+  remembering them in `ReplyPictureStore`. A reply holding a clip (§14.6) sends each item alone with
+  its keyboard, the clip as it came: a GIF by `sendAnimation`, an MP4 by `sendVideo`, a WebM by
+  `sendDocument`, since Telegram's clients play no WebM as a video. A clip's size is read from its
+  container header; an MP4 or WebM whose header does not say skips `maxSide`. The menu's Download
+  entries (§14.2) have no bot button: Telegram already offers every sent file for download. A `pic:` tap names the entry and the picture: **Open
+  & replace** adopts it as the working image as an upload does; **Save a copy** saves at the open
+  project's server while still connected, else locally; **Save as project ›** swaps in the
+  destinations keyboard (Locally, each connected server by host, Back). Locally is the bot's
+  store, the chat: a `.stencil` bundle sent as a document; a server save creates a new project
+  named free among that server's, leaving the session untouched. On a clip each acts on its first
+  frame, taken through the CLI's video path (`EditingService.ClipFrameAsync`, `-i clip -f 0`, the
+  clip and the frame scratch files discarded on every path; the CLI reads a GIF as a video too);
+  where the CLI yields none — no `ffmpeg` on the bot's host — the tap answers with `ClipNoFrame`
+  saying why and changes nothing.
 - **A script turn.** `/script <text>` or an uploaded `.stc` is written to a temp file in the
   workspace and lowered by `--script-plan` with `--plan-surface bot`, so every chunk arrives
   judged; the planner treats it as a chat user's script (no local `@layout`, no loopback
@@ -214,6 +236,7 @@ and every semaphore below hold for one process only, whichever session store is 
 | CLI spawns (`Infrastructure/Cli/ProcessStencilCli.cs`) | the calling handler | the process budget | `STENCIL_BOT_MAX_CONCURRENT_CLI` (one per CPU) awaited slots; a per-run deadline | a run past its deadline is killed |
 | ffmpeg (`Infrastructure/Media/FfmpegImageDownscaler.cs`) | the calling handler, outside the CLI semaphore | — | the CLI's per-run deadline | a failure keeps the original image |
 | `AccessGate` (`Telegram/Access/AccessGate.cs`) | the polling loop; the refusal send runs unawaited | the last refusal per unlisted id, the window's reply count | a lock over both | a refused id is answered once per `STENCIL_BOT_REFUSAL_WINDOW_SECONDS` (300), and at most 100 ids per window in all; past 1024 ids the expired ones, else the oldest, are evicted; a failed send is logged, never thrown |
+| `ReplyPictureStore` (`Application/Llm/Pictures/`) | prompt turns and picture taps | the kept reply pictures | one lock over the list and the id map | an hour's TTL, 4 entries per user, 256 entries or 128 MiB in all, oldest evicted first; nothing survives a restart |
 | `LlmGate` (`Domain/Llm/LlmGate.cs`) | prompt and chat turns | in-flight model calls | `STENCIL_BOT_MAX_CONCURRENT_LLM` (8) slots, taken without waiting | over the cap the turn is refused at once |
 | `SyncWatcher` | a hosted loop | synced users' sessions | `UserGate.TryAcquire` per pull; a busy user waits for the next tick | a user's failure is logged and the tick goes on; SIGTERM cancels and awaits it |
 | `WorkspaceJanitor` | a hosted loop | the workspace files | prunes only files older than `WorkspaceTtl` that no session references, so a render in flight survives | SIGTERM cancels and awaits it |

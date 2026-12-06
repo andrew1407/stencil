@@ -46,7 +46,7 @@ private alias or import nothing reads.
 | `build/pair.zig` | the `-Dpair` build: libdatachannel, its pinned libjuice, usrsctp and plog, and mbedTLS as static libraries | every source is a lazy, hash-pinned `build.zig.zon` dependency; data channels only; on wherever the console runs |
 | `src/main.zig`, `help.txt`, `app/` | the entry point, `--help`, the presentation ring and the source lints | the console's strings and skins are named in `app/messages.zig` and `app/skin/`, pinned in `tests/pins/` |
 | `src/report/` | the report sink every layer below the console prints through | a one-shot line is spelled at its call and pinned by `CONTRACT.md` and `common/fixtures/cli/` |
-| `src/imageHeader/` | `sniff.zig`, the one image-header size sniff (PNG/GIF/BMP/JPEG/WebP) the scraper's filter, `--probe` and the pairing host's chat pictures read | pure bytes in, no I/O; walks `common/fixtures/imageHeader/` |
+| `src/imageHeader/` | `sniff.zig`, the one image-header size sniff (PNG/GIF/BMP/JPEG/WebP) the scraper's filter, `--probe` and the pairing host's chat pictures read, and `clipSize.zig`, a reply clip's frame size from its container (GIF screen, MP4 `tkhd`, WebM `PixelWidth`/`PixelHeight`) | pure bytes in, no I/O; walks `common/fixtures/imageHeader/` |
 | `src/json/` | the one guarded reader for JSON another program wrote, the integral-number writer, and `constants.zig`, the shared caps of `common/config/constants.json` read at compile time | a number is clamped to its type before any cast; nothing else keeps a member getter of its own |
 | `src/args.zig` + `params/` | `Options` + `Mode` and the argv loop; `params/uri.zig` reads a launch URI (`contracts/launch/launch-uri.md`) over the words of `params/uriKeys.zig`, its values read in `params/uri/` as `query.js` reads them (JS `Number()`, the WHATWG UTF-8 decode), and `params/uriExpand.zig` turns one into the flags it stands for | the flag surface is `CONTRACT.md`; `tests/help_flags_test.zig` scans every parser file; the words are pinned to `common/config/launchQuery.json` and the parser to `common/fixtures/deepLink/launchQuery.json` |
 | `src/pipeline.zig` + `pipeline/` | the one-shot orchestration | headless; reports through `report.zig` |
@@ -55,9 +55,10 @@ private alias or import nothing reads.
 | `src/net.zig` + `net/` | the **one fetch guard** over the embedded `common/config/net/blockedRanges.json`, the pinned server dial, the bounded fan-out, the watched call | every outbound URL passes `net.zig`; nothing keeps its own address list or waits on a host without a deadline |
 | `src/safety/` | output-path confinement, the one capped reader for a report mode's document, the one sanitizer for untrusted text, child spawning without `STENCIL_LLM_*` or server tokens — a helper under a deadline and output caps, an app launched and left to run | `..` always refused; absolute or symlinked escapes refused under `--confine-output`; every helper is killed at its deadline; a URL or name a page, server or peer chose reaches a stderr line only through `sanitize.shownUrl` or `shownLine`, on one line |
 | `src/console.zig` + `console/` | the REPL: session, `commands` (+ `commands/verbs.zig`), `handlers/` (`handlers/apps/` opens the other apps), `remoteEvents/` (the server feed and the linked `.stencil` file), `render/`, `screen/` (the TUI) | grammar is parsed in `commands.zig` and executed in `handlers/`; a model's or server's text prints through `render/inert.zig`; an app is started through `safety/child.zig`'s detached launch |
+| `src/console/llm/` | the console's assistant: a `/prompt` turn (`run.zig`), its plan (`plan.zig`), the reply's pictures and clips written free-named in the working directory (`pictures.zig`) and `/picture` (`picture.zig`) | a picture is never fetched, written through a link or over a file; the files' names are `llm-chat.md` §14.3's; a clip is written as it came and opened or saved by its first frame through the ffmpeg frame grab |
 | `src/console/line_edit/` | the raw-mode line editor and the hidden secret read, over `screen/` | TTY only; piped stdin takes the plain reader; nothing below the console imports it |
 | `src/clipboard.zig` + `clipboard/` | `/paste` + `/copy` over the per-OS shell helpers | |
-| `src/llm.zig` + `llm/` | the provider `Config`, the embedded `providers.json`, `wire/` (one mapping per provider), the transport, `plan/` and `--plan-check` | the validator is core's; nothing here re-checks a key; a key is never printed and is zeroed when dropped |
+| `src/llm.zig` + `llm/` | the provider `Config`, the embedded `providers.json`, `wire/` (one mapping per provider, and `replyImages.zig` over `replySniff.zig`, a reply's §6.6 pictures and clips checked against `replyImages`), the transport (a reply buffered up to `providers.reply_read_cap`: `reply.maxBytes` plus one `maxClipBytes` clip as base64), `plan/` and `--plan-check` | the validator is core's; nothing here re-checks a key; a key is never printed and is zeroed when dropped |
 | `src/scrape.zig` + `scrape/` | `--source-site` and `regex_shim.c` for `--source-name` | adapter-only, no `core/` involvement |
 | `src/project.zig` + `project/` | the `.stencil` codec and session bridge; the one-shot front, `--prompt` included | |
 | `src/server/` | the collaboration-server client and `tokens.zig`, which credential a URL is dialled with | follows `server/internal/protocol`; a token is never printed; a pair address goes to its tunnel (`http.zig`, `edit.zig`) |
@@ -155,7 +156,9 @@ classDiagram
   blank page or a server download) and runs the Pipeline; the `wrote …` line goes through
   `report.print`, the one exit below the presentation layer.
 - **A video frame.** A path whose extension `looksLikeVideo` accepts goes to ffmpeg (`--probe`:
-  ffprobe first). A URL is first fetched by `net.fetch` under the image policy (the guard, no
+  ffprobe first). That set is `mediaTypes.json` `surfaces.cli.video` plus `surfaces.cli.animated`:
+  a `.gif` is read as a video, its frames through ffmpeg's gif demuxer, because stb's GIF reader is
+  compiled out; `--probe` still reads a GIF's header. A URL is first fetched by `net.fetch` under the image policy (the guard, no
   redirects, the 64 MiB cap) into an owner-only temp file deleted after the call, and the tool
   runs with `-protocol_whitelist file` on that path, so it never dials a host, and `-format_whitelist` naming
   the container demuxers alone, so a playlist or concat script posing as a clip reads no other file.
@@ -368,7 +371,9 @@ the cli covers its typed mapping and messages, pinned over the whole corpus by
 `tests/pins/opplan_oracle.json`. `tests/pins/` holds every console screen's rendering and each
 effect's frames on a fake terminal and clock. Every network or disk seam takes an in-memory
 fake, so the suite runs offline; `--prompt` runs end to end against a loopback mock. The
-video path takes a spawn seam, so a refused host is proved never to reach ffmpeg; a child's
+video path takes a spawn seam, so a refused host is proved never to reach ffmpeg and a GIF is
+proved to reach it with the gif demuxer allowed (`tests/media/gif_video_test.zig` also decodes a real
+GIF's frame where ffmpeg is on PATH, else expects the missing-ffmpeg error); a child's
 deadline is proved on a real `sleep`. The clipboard is the one live seam: `tests/console/clipboard_live_test.zig`
 copies an image and a text through the real tools and back, compiled in only under the
 `clipboard-live` build option, which CI sets under X11 and a headless Wayland. `test`

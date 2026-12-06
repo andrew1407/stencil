@@ -16,6 +16,7 @@
 
 using namespace stencil::llm;
 void walkWireFile(const char* rel, int& walked, int& overridden);
+void walkReplyImages(int& walked);
 
 int main(int argc, char** argv) {
   QCoreApplication app(argc, argv);
@@ -27,6 +28,9 @@ int main(int argc, char** argv) {
   walkWireFile("llm/providerWire/httpErrors.json", walked, overridden);
   walkWireFile("llm/providerWire/anthropic.json", walked, overridden);
   std::printf("providerWire: walked %d cases, %d local overrides\n", walked, overridden);
+  int pictured = 0;
+  walkReplyImages(pictured);
+  std::printf("replyImages: walked %d cases\n", pictured);
 
   // Sanitizer vectors: `expect` is the BROWSER's output, and a measured desktop difference is pinned in
   // the override map. Three invariants hold for EVERY case: no URL, no 24+ token-shaped run, ≤200 QChars.

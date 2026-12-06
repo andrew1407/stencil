@@ -31,6 +31,11 @@ export type Fetch = typeof fetch;
 export declare const connect: (rawUrl: string, token?: string, f?: Fetch) => Promise<Connection>;
 export declare const createProject: (conn: Connection, project: { name: string; source?: string;
   resource?: string }, f?: Fetch) => Promise<ServerProject>;
+/** A project for bytes the extension holds; its original follows by uploadOriginal. */
+export declare const createImageProject: (conn: Connection, project: { name: string; description?: string;
+  w?: number; h?: number }, f?: Fetch) => Promise<ServerProject>;
+export declare const uploadOriginal: (conn: Connection, projectId: string, file: { bytes: Uint8Array | Blob;
+  ext: string; w?: number; h?: number }, f?: Fetch) => Promise<unknown>;
 export declare const fetchProjectImage: (conn: Connection, projectId: string,
   kind?: 'original' | 'result', f?: Fetch) => Promise<Blob>;
 export declare const listProjects: (conn: Connection, f?: Fetch) => Promise<ServerProject[]>;

@@ -1,9 +1,11 @@
 // The real provider transport (llm/client/QtLlmTransport) against a local socket: a reply cut off
 // mid-body is no answer, never a short success, and one past maxLlmReplyBytes() is aborted unread.
 #include "QtLlmTransport.hpp"
+#include "llmSettings.hpp"
 
 #include <QCoreApplication>
 #include <QDeadlineTimer>
+#include <QJsonObject>
 #include <QHostAddress>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -56,7 +58,11 @@ int main(int argc, char** argv) {
         "a reply cut off mid-body is no answer, never a short 200");
 
   const qint64 cap = stencil::llm::maxLlmReplyBytes();
-  check(cap > 0, "the reply cap is providers.json reply.maxBytes");
+  const QJsonObject canon = stencil::llm::providersCanon();
+  const qint64 clip = canon.value("replyImages").toObject().value("maxClipBytes").toInteger();
+  check(clip > 0 && cap == canon.value("reply").toObject().value("maxBytes").toInteger() + 4 * ((clip + 2) / 3),
+        "the reply cap is reply.maxBytes plus one maxClipBytes clip as base64 (§6.6)");
+  check(cap == 40 * 1024 * 1024, "40 MiB with today's numbers");
   const Got huge = postTo(QByteArray("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ") +
                               QByteArray::number(cap + 1024 * 1024) + "\r\n",
                           QByteArray(64 * 1024, 'x'), true);

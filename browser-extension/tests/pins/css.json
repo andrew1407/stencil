@@ -777,6 +777,12 @@
     "@keyframes icmPressDown|45%": {
      "transform": "translateY(6.67%)"
     },
+    "@keyframes icmRiseIn|from": {
+     "transform": "translateY(25%)"
+    },
+    "@keyframes icmRiseIn|to": {
+     "transform": "none"
+    },
     "@keyframes icmRock|0%, 100%": {
      "transform": "rotate(0)"
     },
@@ -893,6 +899,14 @@
     "|.ic-download .ic-arrow": {
      "transform": "translateY(calc(var(--ic-on) * 2.2px))"
     },
+    "|.ic-duplicate .ic-back": {
+     "transform": "translate(calc(var(--ic-on) * -1px), calc(var(--ic-on) * -1px))"
+    },
+    "|.ic-duplicate .ic-plus": {
+     "--ic-ms": "0.3s",
+     "transform-origin": "15.5px 15.5px",
+     "transform": "rotate(calc(var(--ic-on) * 90deg))"
+    },
     "|.ic-external .ic-arrow": {
      "transform": "translate(calc(var(--ic-on) * 1.4px), calc(var(--ic-on) * -1.4px))"
     },
@@ -946,6 +960,9 @@
      "--ic-ease": "cubic-bezier(0.4, 0, 0.2, 1)",
      "--ic-play": "icmRock"
     },
+    "|.ic-pause": {
+     "transform": "scale(calc(1 - var(--ic-on) * 0.15))"
+    },
     "|.ic-pencil": {
      "--ic-ms": "0.3s",
      "--ic-play": "icmPencilStroke"
@@ -953,6 +970,9 @@
     "|.ic-pin": {
      "--ic-ms": "0.3s",
      "--ic-play": "icmPressDown"
+    },
+    "|.ic-play": {
+     "transform": "translateX(calc(var(--ic-on) * 6.67%))"
     },
     "|.ic-refresh": {
      "--ic-ms": "0.42s",
@@ -972,6 +992,11 @@
      "--ic-ms": "0.413s",
      "--ic-ease": "cubic-bezier(0.33, 1, 0.68, 1)",
      "--ic-play": "icmTurnCw"
+    },
+    "|.ic-save": {
+     "--ic-ms": "0.42s",
+     "--ic-ease": "cubic-bezier(0.33, 1, 0.68, 1)",
+     "--ic-play": "icmRiseIn"
     },
     "|.ic-send": {
      "transform": "translate(calc(var(--ic-on) * 7.5%), calc(var(--ic-on) * -7.5%))"
@@ -1047,11 +1072,13 @@
     "|.ic-swap .ic-arrow-top",
     "|.ic-swap .ic-arrow-bot",
     "|.ic-chevron-right",
+    "|.ic-play",
     "|.ic-send",
     "|.ic-gear",
     "|.ic-sun",
     "|.ic-refresh",
     "|.ic-stop",
+    "|.ic-pause",
     "|.ic-trash .ic-lid",
     "|.ic-download .ic-arrow",
     "|.ic-external .ic-arrow",
@@ -1061,6 +1088,8 @@
     "|.ic-crop .ic-crop-tr",
     "|.ic-copy .ic-front",
     "|.ic-copy .ic-back",
+    "|.ic-duplicate .ic-back",
+    "|.ic-duplicate .ic-plus",
     "|.ic-incognito .ic-brim",
     "|.ic-incognito .ic-glasses",
     "@keyframes icmTick|from",
@@ -1099,6 +1128,9 @@
     "@keyframes icmNodePulse|45%",
     "@keyframes icmLiftOff|0%, 100%",
     "@keyframes icmLiftOff|45%",
+    "@keyframes icmRiseIn|from",
+    "@keyframes icmRiseIn|to",
+    "|.ic-save",
     "|.ic-rotate-ccw",
     "|.ic-rotate-cw",
     "|.ic-refresh-cw",
@@ -3029,6 +3061,9 @@
      "border-radius": "999px",
      "box-shadow": "var(--aq-gel-ring)"
     },
+    "|:root[data-skin=\"aqua\"] :is(.chat-msg-menu, #sec-assistant .chat-msg-menu)": {
+     "overflow": "visible"
+    },
     "|:root[data-skin=\"aqua\"] :is(.dialog, .confirm-box, #section-peek, .panel, .card)": {
      "background": "var(--aq-pinstripe)",
      "color": "var(--aq-ink)",
@@ -3137,6 +3172,7 @@
     "|:root[data-skin=\"aqua\"] .logo-wrap .logo",
     "|:root[data-skin=\"aqua\"] .logo-wrap:hover .logo",
     "|:root[data-skin=\"aqua\"] :is(.accent-dd-menu, .action-menu, .action-menu .flyout, #sec-assistant .chat-more-menu)",
+    "|:root[data-skin=\"aqua\"] :is(.chat-msg-menu, #sec-assistant .chat-msg-menu)",
     "|:root[data-skin=\"aqua\"] #sec-assistant .chat-config-cta:is(*, :hover)",
     "|:root[data-skin=\"aqua\"] #sec-assistant .chat-retry",
     "|:where(:root[data-skin=\"aqua\"]) .accent-dd-trigger",
@@ -8698,6 +8734,31 @@
     "|#sec-assistant #chat-jump-top": {
      "right": "48px"
     },
+    "|#sec-assistant .chat-clip-bar": {
+     "display": "flex",
+     "align-items": "center",
+     "gap": "6px",
+     "margin-top": "4px"
+    },
+    "|#sec-assistant .chat-clip-frame": {
+     "display": "flex",
+     "align-items": "center",
+     "gap": "6px",
+     "margin-top": "2px",
+     "font-size": "12px",
+     "color": "var(--muted)"
+    },
+    "|#sec-assistant .chat-clip-media": {
+     "cursor": "pointer"
+    },
+    "|#sec-assistant .chat-clip-play": {
+     "flex": "0 0 auto"
+    },
+    "|#sec-assistant .chat-clip-scrub": {
+     "flex": "1 1 auto",
+     "min-width": "0",
+     "margin": "0"
+    },
     "|#sec-assistant .chat-jump-btn": {
      "position": "absolute",
      "bottom": "8px",
@@ -8730,6 +8791,28 @@
     },
     "|#sec-assistant .chat-jumps.can-down #chat-jump-bottom, #sec-assistant .chat-jumps.can-up #chat-jump-top": {
      "display": "inline-flex"
+    },
+    "|#sec-assistant .chat-picture-actions": {
+     "display": "flex",
+     "flex-wrap": "wrap",
+     "gap": "4px",
+     "margin-top": "4px",
+     "user-select": "none"
+    },
+    "|#sec-assistant .chat-picture-img": {
+     "display": "block",
+     "width": "100%",
+     "height": "auto",
+     "border-radius": "6px",
+     "border": "1px solid var(--msg-border, var(--line))",
+     "background": "var(--panel)"
+    },
+    "|#sec-assistant .chat-pictures": {
+     "display": "flex",
+     "flex-direction": "column",
+     "gap": "8px",
+     "margin-top": "6px",
+     "white-space": "normal"
     },
     "|#sec-assistant .chat-transcript.chat-swapped .msg-menu-btn.left": {
      "left": "auto",
@@ -8820,6 +8903,9 @@
      "left": "-10px",
      "border-width": "9px 9px 0 0",
      "border-color": "transparent var(--msg-border) transparent transparent"
+    },
+    "|.chat-clip-scrub": {
+     "accent-color": "var(--accent)"
     },
     "|.chat-msg-menu": {
      "user-select": "none",
@@ -8922,7 +9008,16 @@
     "|#sec-assistant .chat-transcript.chat-swapped .msg.assistant, #sec-assistant .chat-transcript.chat-swapped .msg.error",
     "|#sec-assistant .chat-transcript.chat-swapped .msg-menu-btn.left",
     "|#sec-assistant .chat-transcript.chat-swapped .msg-menu-btn.right",
-    "@container chat-transcript (max-width: 300px)|#sec-assistant .msg.assistant, #sec-assistant .msg.error, #sec-assistant .msg.user"
+    "@container chat-transcript (max-width: 300px)|#sec-assistant .msg.assistant, #sec-assistant .msg.error, #sec-assistant .msg.user",
+    "|#sec-assistant .chat-pictures",
+    "|#sec-assistant .chat-picture-img",
+    "|#sec-assistant .chat-picture-actions",
+    "|#sec-assistant .chat-clip-media",
+    "|#sec-assistant .chat-clip-bar",
+    "|#sec-assistant .chat-clip-play",
+    "|#sec-assistant .chat-clip-scrub",
+    "|.chat-clip-scrub",
+    "|#sec-assistant .chat-clip-frame"
    ]
   },
   "src/popup/editor/mode.css": {

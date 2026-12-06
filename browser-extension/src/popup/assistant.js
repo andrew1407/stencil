@@ -11,6 +11,9 @@ import { createCapabilities } from './assistant/capabilities.js';
 import { createResults } from './assistant/results.js';
 import { createTurnRunner } from './assistant/turnRunner.js';
 import { createBoot } from './assistant/boot.js';
+import { preparePictures } from './assistant/pictures/view.js';
+import { createPictureActions } from './assistant/pictures/actions.js';
+import { createPictureBubbles, turnOrigin } from './assistant/pictures/bubble.js';
 
 // A hidden section is not a collapsed one (the drag spring skips it).
 export const applyAssistantVisibility = (enabled, { section, button } = {}) => {
@@ -23,7 +26,8 @@ export const applyAssistantVisibility = (enabled, { section, button } = {}) => {
 // The injected accessors are live, per call; an absent §8 op means "not supported here".
 export const createAssistant = ({ getItems, getTabId, getPageUrl, openHere = () => false,
                                  pinImage: pinEntry, unpinImage: unpinEntry,
-                                 rescan: rescanPage, setTheme, setFilters, setAccent }) => {
+                                 rescan: rescanPage, setTheme, setFilters, setAccent,
+                                 getConnections = () => [], getEditorTabId = () => null, serverNames = () => [] }) => {
   const sectionEl = document.getElementById('sec-assistant');
   const transcriptEl = document.getElementById('chat-transcript');
   const inputEl = document.getElementById('chat-input');
@@ -64,8 +68,18 @@ export const createAssistant = ({ getItems, getTabId, getPageUrl, openHere = () 
                                    addWarn: (text) => view.addWarn(text),
                                    attachImage: ops.attachImage, isBusy: () => state.busy });
   const view = createTranscript({ sectionEl, transcriptEl, inputEl, tray, state });
-  const { renderResult } = createResults({ view, getItems, state });
-  const { send } = createTurnRunner({ sendBtn, inputEl, view, tray, renderResult, state });
+  const actions = createPictureActions({ getConnections, getEditorTabId, serverNames,
+                                         getPage: async () => (await cachedSettings()).page });
+  const pictures = createPictureBubbles({ view, actions, getConnections });
+  state.pictureMenuLead = pictures.menuLead;
+  state.disposePictures = pictures.dispose;
+  const { renderResult } = createResults({ view, getItems, state, showPictures: pictures.show });
+  // Every round of a turn shares what the turn was about (llm-chat.md §14.3).
+  const prepareResult = async (result, attachments) => {
+    const origin = turnOrigin(attachments, result, state.workingScan ? state.workingScan.items : (getItems() || []));
+    for (let r = await preparePictures(result); r; r = r.continuation) r.origin = origin;
+  };
+  const { send } = createTurnRunner({ sendBtn, inputEl, view, tray, renderResult, state, prepareResult });
   state.send = send;
   const boot = createBoot({ sectionEl, transcriptEl, inputEl, sendBtn, clearBtn,
                             view, tray, send, state });

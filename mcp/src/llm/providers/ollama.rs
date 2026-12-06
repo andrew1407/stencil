@@ -42,8 +42,12 @@ impl ProviderMapping for Ollama {
         )
     }
 
+    fn wire(&self) -> &'static str {
+        "ollama"
+    }
+
     /// Reply text = `message.content`.
-    fn reply(&self, value: &Value, raw: &str) -> Result<String, ChatError> {
+    fn reply(&self, value: &Value, raw: &str, _pictured: bool) -> Result<String, ChatError> {
         value["message"]["content"]
             .as_str()
             .map(str::to_string)

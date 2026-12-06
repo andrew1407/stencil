@@ -53,6 +53,47 @@ export const replayMessages = (history) => {
   return out;
 };
 
+// The §7 replay rule can never send an older turn's images again, so they are trimmed in
+// place rather than kept as base64 forever: only the latest prior image survives.
+const trimPriorImages = (history) => {
+  let keptPrior = false;
+  for (let i = history.length - 1; i >= 0; i--) {
+    const m = history[i];
+    if (!(m.images && m.images.length)) continue;
+    if (!keptPrior) { m.images = [m.images[m.images.length - 1]]; keptPrior = true; }
+    else delete m.images;
+  }
+};
+
+// The user turns that say why the context changed: the system suffix changes silently, so the
+// replayed history names it; attached images ride a user message so every provider replays them.
+const contextNotes = ({ attached, attachedIndices, scannedTab, rescanned }) => {
+  const notes = [];
+  if (attached.length) {
+    notes.push({
+      role: 'user',
+      text: `Attached image${attachedIndices.length > 1 ? 's' : ''} ${attachedIndices.join(', ')} from the listing.`,
+      images: attached,
+    });
+  }
+  if (scannedTab) {
+    notes.push({
+      role: 'user',
+      text: `[Scanned open tab ${scannedTab.index}${scannedTab.title ? ` ("${scannedTab.title}")` : ''} — the image listing now shows that tab's ${scannedTab.count} image${scannedTab.count === 1 ? '' : 's'}.]`,
+    });
+  }
+  if (rescanned) {
+    notes.push({
+      role: 'user',
+      text: `[Re-scanned the current page — the image listing now shows its ${rescanned.count} image${rescanned.count === 1 ? '' : 's'}.]`,
+    });
+  }
+  return notes;
+};
+
+// A client without chatReply (a test stub) answers text alone.
+const askModel = async (client, turn) => (client.chatReply ? client.chatReply(turn) : { text: await client.chat(turn) });
+
 // ── The controller ──────────────────────────────────────────────────────────
 
 export const createChatController = ({
@@ -80,17 +121,7 @@ export const createChatController = ({
   let clearAsked = false;
 
   const pushHistory = (msg) => {
-    // The §7 replay rule can never send an older turn's images again, so trim them here
-    // rather than retain the base64 forever.
-    if (msg.images && msg.images.length) {
-      let keptPrior = false;
-      for (let i = history.length - 1; i >= 0; i--) {
-        const m = history[i];
-        if (!(m.images && m.images.length)) continue;
-        if (!keptPrior) { m.images = [m.images[m.images.length - 1]]; keptPrior = true; }
-        else delete m.images;
-      }
-    }
+    if (msg.images && msg.images.length) trimPriorImages(history);
     history.push(msg);
     if (history.length > HISTORY_LIMIT) history.splice(0, history.length - HISTORY_LIMIT);
   };
@@ -127,9 +158,9 @@ export const createChatController = ({
   // The listing is re-read each round; the tabs snapshot stays fixed (index stability).
   const round = async (client, tabs, continued, signal) => {
     const listing = getListing() || [];
-    const raw = await client.chat({ system: buildSystem(listing, tabs), messages: replayMessages(history), signal });
-    // Replay the RAW model text as the assistant turn so the model keeps answering
-    // in pure-JSON form; the parsed `reply` is what the user sees.
+    const turn = { system: buildSystem(listing, tabs), messages: replayMessages(history), signal };
+    const { text: raw, images = [], dropped = 0 } = await askModel(client, turn);
+    // The RAW text alone is replayed (§7, llm-chat §14.4): pictures never ride the history.
     pushHistory({ role: 'assistant', text: raw });
 
     const plan = parseOpPlan(raw, { listingLength: listing.length, tabsLength: tabs.length });
@@ -137,30 +168,8 @@ export const createChatController = ({
 
     // §11: the plan may also ASK. The card rides back with the turn; assistant.js renders it
     // and sends the answer as the next user message.
-    const result = { reply: plan.reply, warnings, cards, ask: plan.ask || null, chatOnly: plan.chatOnly };
-    if (attached.length) {
-      // Attached images ride a user message so every provider replays them (§7).
-      pushHistory({
-        role: 'user',
-        text: `Attached image${attachedIndices.length > 1 ? 's' : ''} ${attachedIndices.join(', ')} from the listing.`,
-        images: attached,
-      });
-    }
-    if (scannedTab) {
-      // The context switch must be visible in the replayed history too — the
-      // system suffix silently changes, but the model needs to know WHY.
-      pushHistory({
-        role: 'user',
-        text: `[Scanned open tab ${scannedTab.index}${scannedTab.title ? ` ("${scannedTab.title}")` : ''} — the image listing now shows that tab's ${scannedTab.count} image${scannedTab.count === 1 ? '' : 's'}.]`,
-      });
-    }
-    if (rescanned) {
-      // Same rule as scanTab: the listing silently refreshed, so say why.
-      pushHistory({
-        role: 'user',
-        text: `[Re-scanned the current page — the image listing now shows its ${rescanned.count} image${rescanned.count === 1 ? '' : 's'}.]`,
-      });
-    }
+    const result = { reply: plan.reply, warnings, cards, ask: plan.ask || null, chatOnly: plan.chatOnly, images, dropped };
+    for (const note of contextNotes({ attached, attachedIndices, scannedTab, rescanned })) pushHistory(note);
     if ((attached.length || scannedTab || rescanned) && continuationOnly(plan)) {
       // Auto-continuation: every action only GATHERED context (attach / scanTab /
       // rescan), so re-send the turn with it in place — ONCE (contract §8).

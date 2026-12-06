@@ -4,12 +4,20 @@ import { loadMediaCors, canReadPixels } from '../canvas/mediaCors.js';
 import { fetchUrlToFile } from '../../net/mediaFetch.js';
 import { isAlbumOrientation } from '../../core/parse/cropGeometry.js';
 import { onWindowResize } from '../../utils.js';
+import { isGifFile, isGifUrl } from '../../core/export/gifFrames.js';
 
 // The picture never grows past this share of the window (desktop previewFitBox), nor past the
 // modal's ceiling (modalShell.css .app-modal max-height) less its chrome at full height.
 const PREVIEW_MAX_SHARE = 0.6;
 const PREVIEW_MIN_H = 160;
 const MODAL_CEILING_PX = 760, MODAL_CEILING_SHARE = 0.82, MODAL_CHROME_PX = 380;
+
+// A GIF player takes the bytes, a <video> the URL; a GIF whose bytes never came has nothing to play.
+const loadClip = (el, url, sameOrigin, blob) => {
+  if (!el.loadBlob) loadMediaCors(el, url, sameOrigin);
+  else if (blob) el.loadBlob(blob);
+  else el.dispatchEvent(new Event('error'));
+};
 
 // A remote clip fetched once to scrub locally; the tab's next source, a reset or the close aborts it (mediaPairs.js).
 const downloadClip = (st, key, video) => {
@@ -20,9 +28,9 @@ const downloadClip = (st, key, video) => {
       if (!current()) return;
       st.download = null;
       st.objectUrl = URL.createObjectURL(f);
-      loadMediaCors(video, st.objectUrl, true);
+      loadClip(video, st.objectUrl, true, f);
     })
-    .catch(() => { if (current()) loadMediaCors(video, st.src, false); });
+    .catch(() => { if (current()) loadClip(video, st.src, false, null); });
 };
 
 export function createPreviewFlow(ctx) {
@@ -73,14 +81,13 @@ export function createPreviewFlow(ctx) {
     // ONE stage, holding whichever media this source is: nothing appears or leaves, so nothing has
     // an arrival to play (desktop twin: syncCropStage).
     if (willShow) {
-      pairs.video().style.display = video ? 'block' : 'none';
-      pairs.img().style.display = video ? 'none' : 'block';
+      pairs.show(video);
       cropStage.style.display = '';
       fitPreviewCap();
     }
     if (!show) { crop.hide(); cropRows.hideDims(); return; }
     const cropping = cropToggle.checked;
-    scrubEl.style.display = video ? 'block' : 'none';
+    scrubEl.parentElement.style.display = video ? 'flex' : 'none';   // the play/pause + scrub row
     if (video) frame.syncScrub();
     if (!cropping) {
       crop.hide();
@@ -115,6 +122,7 @@ export function createPreviewFlow(ctx) {
     // The pair already holds this very source: nothing to fetch, nothing to re-decode.
     if (st.loading === key && memo.seen[tab()] === key) { syncPreview(); return; }
     pairs.revoke(st);
+    pairs.stopClips(tab());
     cropState.iw = cropState.ih = 0;
     setReady(false);
     crop.hide();
@@ -123,24 +131,22 @@ export function createPreviewFlow(ctx) {
     st.pending = false;
     st.isVideo = isVideoSource();
     const file = tab() === 'file' ? src.chosenFile() : null;
+    st.isGif = st.isVideo && (file ? isGifFile(file) : isGifUrl(src.urlVal()));
     st.src = file ? (st.objectUrl = URL.createObjectURL(file)) : src.urlVal();
-    dust.preVeilIfNew(st.isVideo ? pair.video : pair.img);
+    const clip = pairs.clipFor(tab());
+    dust.preVeilIfNew(st.isVideo ? clip : pair.img);
     if (st.isVideo && !file) {
       // A REMOTE video answers every seek with a range request, about a second per frame off a CDN,
       // so the clip is fetched once and scrubbed locally, as the desktop's MediaLoader does.
       pair.img.removeAttribute('src');
-      downloadClip(st, key, pair.video);
+      downloadClip(st, key, clip);
       syncPreview();
       return;
     }
     if (st.isVideo) {
-      loadMediaCors(pair.video, st.src, !!file);
+      loadClip(clip, st.src, !!file, file);
       pair.img.removeAttribute('src');
-    } else {
-      loadMediaCors(pair.img, st.src, !!file);
-      pair.video.pause();
-      pair.video.removeAttribute('src');
-    }
+    } else loadMediaCors(pair.img, st.src, !!file);
     syncPreview();
   };
 

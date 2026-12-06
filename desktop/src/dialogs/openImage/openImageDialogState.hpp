@@ -9,6 +9,7 @@ class QMediaPlayer;
 class QPushButton;
 class QScrollArea;
 class QSpinBox;
+class QTimer;
 class QToolButton;
 class QVariantAnimation;
 class QVideoSink;
@@ -16,11 +17,20 @@ class QWidget;
 
 namespace stencil::gui {
 
+  namespace clip {
+    class GifPlayback;
+  }
+  class PlayButton;
+
   // The persistent player a video is scrubbed with, loaded once per source.
   struct ScrubPlayer {
     QMediaPlayer* player = nullptr;
     QAudioOutput* audio = nullptr;
     QVideoSink* sink = nullptr;
+    clip::GifPlayback* gif = nullptr;   // a GIF scrubs through its own frames (llm-chat.md §14.6), no player
+    bool playing = false;             // played (muted, looping) rather than paused on a frame
+    PlayButton* play = nullptr;       // play/pause, left of the bar (llm-chat.md §14.6)
+    QWidget* row = nullptr;           // the two, exactly as wide as the frame
     double fps = 30.0;
     qint64 durationMs = 0;
     qint64 targetMs = 0;

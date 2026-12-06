@@ -33,7 +33,7 @@ pub const RequestOptions = struct {
     /// ms, 0 = wait forever. The LLM path passes its own, longer budget
     /// (llm.request_timeout_ms = providers.json timeouts.perSurface.cli.chatSeconds).
     timeout_ms: u32 = DEFAULT_TIMEOUT_MS,
-    /// The most bytes the body may hold; a provider's reply passes providers.json reply.maxBytes.
+    /// The most bytes the body may hold; a provider's reply passes llm/providers.zig's reply_read_cap.
     max_bytes: usize = MAX_FETCH_BYTES,
 };
 

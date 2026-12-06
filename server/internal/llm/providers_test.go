@@ -103,7 +103,7 @@ func TestResolveKeyKeepsTheAnthropicKeyAwayFromOtherProviders(t *testing.T) {
 
 func TestEveryProviderRejectsOversizedResponses(t *testing.T) {
 	// The heap guard is in the shared reader, so it must hold for all mappings.
-	huge := strings.Repeat("x", testWires.Reply.MaxBytes+1)
+	huge := strings.Repeat("x", testWires.ReplyReadCap()+1)
 	for _, p := range []string{ProviderOllama, ProviderOpenAI} {
 		mock := &mockDoer{status: 200, resp: huge}
 		if _, err := providerClient(p, "", mock).Chat(context.Background(), turnWithImage); err == nil ||

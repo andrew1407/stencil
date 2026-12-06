@@ -37,6 +37,9 @@ namespace stencil::llm {
     QString error;
     // Expired only: the server whose session lapsed, for the "Reconnect to <host>" action.
     QString expiredHost;
+    // §6.6: the pictures kept (base64, sniffed type) and how many candidates were dropped.
+    QVector<ChatImage> images;
+    int dropped = 0;
   };
 
   struct LlmProbeResult {

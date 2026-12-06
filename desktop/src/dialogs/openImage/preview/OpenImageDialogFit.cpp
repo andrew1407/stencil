@@ -32,7 +32,7 @@ namespace stencil::gui {
           box.width(), box.height(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
     if (cropStage) {
       cropStage->setFitBox(box);
-      if (previewIsVideo) frameSlider->setFixedWidth(cropStage->paintedRect().width());
+      if (previewIsVideo) scrub.row->setFixedWidth(cropStage->paintedRect().width());
     }
   }
 

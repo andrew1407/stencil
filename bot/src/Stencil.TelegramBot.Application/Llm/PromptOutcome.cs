@@ -1,4 +1,5 @@
 using Stencil.TelegramBot.Domain.Editing;
+using Stencil.TelegramBot.Application.Llm.Pictures;
 using Stencil.TelegramBot.Domain.Llm;
 
 namespace Stencil.TelegramBot.Application.Llm;
@@ -21,4 +22,7 @@ public sealed record PromptOutcome(
     bool Applied = false)
 {
     public IReadOnlyList<PromptExport> Exports { get; init; } = Exports ?? [];
+
+    // The reply's pictures (llm-chat.md §14.5), sent under its text; the dropped line rides Warnings.
+    public IReadOnlyList<ReplyPicture> Pictures { get; init; } = [];
 }

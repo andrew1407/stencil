@@ -43,8 +43,9 @@ stencil_headless_test(stencil_opplanoracle_headless
 # The shared §6 wire and sanitizer vectors through the real LlmClient over a mock transport.
 # LlmClient.cpp is #included by the test TU, not compiled here; its sibling TUs are.
 stencil_headless_test(stencil_llmwirefixtures_headless
-  SOURCES tests/llm/client/llmWireFixtures.headless.cpp tests/llm/client/llmWireFixturesWalk.headless.cpp src/llm/client/LlmClientProbe.cpp
-    src/llm/client/LlmClientChat.cpp src/llm/client/LlmClientAnthropic.cpp ${STENCIL_OPPLAN_SOURCES} ${STENCIL_OPREGISTRY_SOURCES}
+  SOURCES tests/llm/client/llmWireFixtures.headless.cpp tests/llm/client/llmWireFixturesWalk.headless.cpp
+    tests/llm/client/llmReplyImagesWalk.headless.cpp src/llm/client/LlmClientProbe.cpp
+    src/llm/client/LlmClientChat.cpp src/llm/client/LlmClientAnthropic.cpp src/llm/client/replyImages.cpp ${STENCIL_OPPLAN_SOURCES} ${STENCIL_OPREGISTRY_SOURCES}
     ${STENCIL_OPSCHEMA_SOURCES} ${STENCIL_SERVERCLIENT_SOURCES} src/net/connectionStore.cpp
     ${STENCIL_FILESTORE_SOURCES}
     src/io/deferredWrite.cpp resources/app.qrc
@@ -58,12 +59,17 @@ stencil_headless_test(stencil_llmclient_headless
     tests/llm/client/LlmClientModels.headless.cpp tests/llm/client/LlmClientRegistry.headless.cpp
     tests/llm/client/LlmClientAssembly.headless.cpp tests/llm/client/LlmClientPrompt.headless.cpp
     tests/llm/client/LlmClientAnthropic.headless.cpp src/llm/client/LlmClient.cpp src/llm/client/LlmClientProbe.cpp
-    src/llm/client/LlmClientChat.cpp src/llm/client/LlmClientAnthropic.cpp ${STENCIL_OPPLAN_SOURCES}
+    src/llm/client/LlmClientChat.cpp src/llm/client/LlmClientAnthropic.cpp src/llm/client/replyImages.cpp ${STENCIL_OPPLAN_SOURCES}
     ${STENCIL_OPREGISTRY_SOURCES} ${STENCIL_OPSCHEMA_SOURCES} ${STENCIL_SERVERCLIENT_SOURCES}
     src/net/connectionStore.cpp
     ${STENCIL_FILESTORE_SOURCES}
     src/io/deferredWrite.cpp resources/app.qrc
   LIBS stencil_core Qt6::Network)
+
+# A reply's pictures in the chat (llm-chat.md §14): the decode under maxSide, the dropped line, the names, the places.
+stencil_headless_test(stencil_replypictures_headless
+  SOURCES tests/llm/client/replyPictures.headless.cpp src/llm/client/generatedPictures.cpp
+  LIBS Qt6::Gui)
 
 # The anthropic session key's holder: the canon TTL, the expiry timer, forget and the quit wipe.
 stencil_headless_test(stencil_sessionkey_headless

@@ -96,18 +96,18 @@ fn canned_server(response: &'static str) -> String {
     format!("http://{addr}")
 }
 
-/// The cap matches the collaboration server's `maxResponseBytes` (8 MiB), and a declared
-/// `Content-Length` over it is refused before a single body byte is read.
+/// The cap matches the collaboration server's `ReplyReadCap` (40 MiB: `reply.maxBytes` plus one
+/// `maxClipBytes` clip as base64); a declared `Content-Length` over it is refused unread.
 #[test]
-fn a_declared_body_over_8_mib_is_refused_without_being_read() {
+fn a_declared_body_over_40_mib_is_refused_without_being_read() {
     let base = canned_server(
-        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 8388609\r\n\r\n",
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 41943041\r\n\r\n",
     );
     let err = PlainHttpTransport::with_timeout(Duration::from_secs(5))
         .post_json(&base, &[], "{}")
         .expect_err("an oversize body must not be accepted");
     match &err {
-        LlmError::BadResponse(message) => assert_eq!(message, "response body exceeds 8 MiB"),
+        LlmError::BadResponse(message) => assert_eq!(message, "response body exceeds 40 MiB"),
         other => panic!("expected BadResponse, got {other:?}"),
     }
 }

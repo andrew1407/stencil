@@ -19,11 +19,17 @@ public static class ProvidersAsset
     // reply.maxBytes — the most one provider reply buffers, every surface's cap.
     public static long ReplyMaxBytes => _parsed.Value.ReplyMaxBytes;
 
+    // §6.6: reply.maxBytes plus one maxClipBytes clip as base64 (4 × ⌈maxClipBytes / 3⌉), what a reply read buffers.
+    public static long ReplyReadCap => ReplyMaxBytes + 4 * ((ReplyImages.MaxClipBytes + 2) / 3);
+
     // attachments.mediaTypes (§7) — each attachable extension, lowercase without its dot, to its media type.
     public static IReadOnlyDictionary<string, string> AttachmentMediaTypes => _parsed.Value.AttachmentMediaTypes;
 
+    // replyImages (§6.6) — the pictures one reply may keep.
+    public static ReplyImageCaps ReplyImages => _parsed.Value.ReplyImages;
+
     private sealed record Parsed(string Ollama, string OpenAiCompat, int ChatSeconds, long ReplyMaxBytes,
-        IReadOnlyDictionary<string, string> AttachmentMediaTypes);
+        IReadOnlyDictionary<string, string> AttachmentMediaTypes, ReplyImageCaps ReplyImages);
 
     private static Parsed load()
     {
@@ -37,6 +43,19 @@ public static class ProvidersAsset
             doc.RootElement.GetProperty("timeouts").GetProperty("chatSeconds").GetInt32(),
             doc.RootElement.GetProperty("reply").GetProperty("maxBytes").GetInt64(),
             doc.RootElement.GetProperty("attachments").GetProperty("mediaTypes").EnumerateObject()
-                .ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal));
+                .ToDictionary(static p => p.Name, static p => p.Value.GetString()!, StringComparer.Ordinal),
+            replyImages(doc.RootElement.GetProperty("replyImages")));
     }
+
+    private static ReplyImageCaps replyImages(JsonElement caps) => new(
+        caps.GetProperty("maxCount").GetInt32(),
+        caps.GetProperty("maxBytes").GetInt64(),
+        caps.GetProperty("maxSide").GetInt32(),
+        strings(caps, "mediaTypes"),
+        caps.GetProperty("maxClipBytes").GetInt64(),
+        strings(caps, "clipTypes"),
+        strings(caps, "mp4Brands"));
+
+    private static string[] strings(JsonElement parent, string name) =>
+        [.. parent.GetProperty(name).EnumerateArray().Select(static t => t.GetString()!)];
 }

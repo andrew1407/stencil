@@ -44,6 +44,7 @@ namespace stencil::gui {
     if (src != previewedSource) scatterPreviewDust();   // out with the old picture
     setHint("Loading…");
     previewedSource = src;
+    preview->setGifAsVideo(true);   // a GIF file or link is a video source here (llm-chat.md §14.6)
     preview->load(src, frame->value());
   }
 
@@ -94,7 +95,7 @@ namespace stencil::gui {
   void OpenImageDialog::clearPreviewImage() {
     previewLabel->clear();
     previewLabel->setVisible(false);
-    frameSlider->setVisible(false);
+    scrub.row->setVisible(false);
     fitTabsToCurrentPage();
   }
 
@@ -115,9 +116,9 @@ namespace stencil::gui {
     previewLabel->setPixmap(shot);
     // While cropping, the STAGE is the picture — showing the label too would show it twice.
     previewLabel->setVisible(!cropStage);
-    frameSlider->setVisible(previewIsVideo);   // a player's bar, exactly as wide as the frame
+    scrub.row->setVisible(previewIsVideo);   // a player's bar, exactly as wide as the frame
     if (previewIsVideo)
-      frameSlider->setFixedWidth(cropStage ? cropStage->paintedRect().width() : shot.width());
+      scrub.row->setFixedWidth(cropStage ? cropStage->paintedRect().width() : shot.width());
     setHint(hint);
     if (isNew) {
       motion.animatedSources.insert(key);

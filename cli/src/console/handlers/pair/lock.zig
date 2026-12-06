@@ -40,6 +40,7 @@ fn edits(verb: commands.Verb, arg: []const u8) bool {
         .exec, .script, .script_run, .formula, .format, .fit, .rename, .project_color, .blank_color, .expire => !bare,
         .desktopsync => !bare and !std.ascii.eqlIgnoreCase(arg, "off"),
         .save => bare,
+        .picture => std.ascii.startsWithIgnoreCase(std.mem.trimStart(u8, arg, " \t"), "open"),
         // By name on any connected server, not the shown project: the host's own 403 answers these.
         .keywords, .keywords_search, .keywords_add, .keywords_del => false,
         .browser, .desktop, .pair, .delete, .layout, .drop, .clear, .copy, .images, .theme, .mouse, .reveal_speed, .status, .help, .quit => false,

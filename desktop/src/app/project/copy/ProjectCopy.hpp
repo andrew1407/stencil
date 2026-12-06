@@ -19,6 +19,7 @@
 #include <vector>
 
 namespace stencil::net { class ServerClient; }
+namespace stencil::llm { struct ReplyPicture; }
 
 namespace stencil::gui {
 
@@ -71,6 +72,10 @@ namespace stencil::gui {
     static CopyRequest settle(CopyRequest req, bool serverSource, QString* note);
     // `done(ok, newId, note)`: newId is empty for an incognito copy, `note` names what was dropped.
     void run(const CopyRequest& req, std::function<void(bool ok, QString newId, QString note)> done = {});
+    // ProjectCopyPicture.cpp — a reply picture as a new project (llm-chat.md §14): `wanted` made free at `server`
+    // ('' = here), opened where it was saved when `open`; `done` hears the name it took.
+    void savePicture(const llm::ReplyPicture& pic, const QString& wanted, const QString& description,
+                     const QString& server, bool open, std::function<void(bool ok, QString name)> done);
     // Enters incognito on this window with `img` under `layout` (a copy opened unsaved).
     void enterIncognito(const QImage& img, const QJsonObject& layout, const core::ProjectMeta& meta);
     // ProjectCopyShare.cpp — "Copy ›" (browser ui/share/projectMenu.js): `text`, a name or a stencil://

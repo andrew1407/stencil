@@ -39,7 +39,7 @@
 .ctx-assist .chat-attached { gap: 4px; }
 .ctx-assist .chat-attached-thumb { width: 44px; height: 44px; }
 .ctx-assist .chat-config-cta, .ctx-assist .chat-retry-cta,
-.ctx-assist .chat-reconnect-cta { font-size: 12px; padding: 3px 8px; }
+.ctx-assist .chat-reconnect-cta, .ctx-assist .chat-picture-cta { font-size: 12px; padding: 3px 8px; }
 /* display:flex, NOT none: the renderer hides the row with an inline display:none and shows it
    by clearing that value, which must fall back to a visible one. */
 .ctx-assist-attachments { display: flex; flex-wrap: wrap; gap: 5px; --chip-gap: 5px; padding: 6px 0 0; }

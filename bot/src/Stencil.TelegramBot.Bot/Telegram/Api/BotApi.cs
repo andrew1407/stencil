@@ -44,6 +44,18 @@ public static class BotApi
             new SendDocumentRequest { ChatId = chatId, File = document, Caption = caption, ReplyMarkup = replyMarkup },
             cancellationToken);
 
+    public static Task<Message> SendAnimation(this ITelegramBotClient bot, long chatId, InputFile animation,
+        string? caption = null, InlineKeyboardMarkup? replyMarkup = null, CancellationToken cancellationToken = default) =>
+        bot.SendRequest(
+            new SendAnimationRequest { ChatId = chatId, File = animation, Caption = caption, ReplyMarkup = replyMarkup },
+            cancellationToken);
+
+    public static Task<Message> SendVideo(this ITelegramBotClient bot, long chatId, InputFile video,
+        string? caption = null, InlineKeyboardMarkup? replyMarkup = null, CancellationToken cancellationToken = default) =>
+        bot.SendRequest(
+            new SendVideoRequest { ChatId = chatId, File = video, Caption = caption, ReplyMarkup = replyMarkup },
+            cancellationToken);
+
     public static Task<Message[]> SendMediaGroup(this ITelegramBotClient bot, long chatId,
         IEnumerable<InputMediaPhoto> media, CancellationToken cancellationToken = default) =>
         bot.SendRequest(new SendMediaGroupRequest { ChatId = chatId, Media = media.ToArray() }, cancellationToken);

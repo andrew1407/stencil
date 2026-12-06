@@ -11,7 +11,7 @@ import { subscribe } from '../../eventBus/appBus.js';
 import {
   renderChatLog, chatAttachmentChips, wireInputSizer, wireChatSuggestions,
   syncComposerControls, wireChatComposer, wireChatMoreMenu, wireComposerVoice,
-  notifyAttachmentsChanged, CHAT_ATTACHMENTS_EVENT, wireChatRowMenu, wireChatSideToggle, clearTranscript,
+  notifyAttachmentsChanged, CHAT_ATTACHMENTS_EVENT, wireChatRowMenu, wireChatSideToggle, clearTranscript, replyPictureActions,
 } from './view.js';
 import { createChatStatusTip } from './statusTip.js';
 import { chatPanelInner } from './panel/markup.js';
@@ -56,7 +56,7 @@ export class StencilChatPanel extends StencilElement {
     const ctrl = () => sharedChatController(app);
 
 // A view of the shared row log, so both surfaces show the same messages.
-    const paint = () => renderChatLog(transcript, chatLog(), {
+    const paint = () => renderChatLog(transcript, chatLog(), { pictures: replyPictureActions(app),
 // An expired collaboration-server session is fixed in Connections, not provider settings.
       onReconnect: () => document.getElementById('connect-btn')?.click(),
 // §11: a choice card's answer is the user's next turn, through the same path as typing.
@@ -156,7 +156,7 @@ export class StencilChatPanel extends StencilElement {
     voiceCtl = wireComposerVoice({ prefix: 'chat', input, sendBtn, app, send, sync: updateControls });
 // The shared row menu: Insert appends into this composer; Resend re-queues the row's
 // attachments and goes through runTurn.
-    wireChatRowMenu(transcript, {
+    wireChatRowMenu(transcript, { pictures: replyPictureActions(app),
       onInsert: (text) => {
         input.value = input.value ? `${input.value}\n${text}` : text;
         updateControls();

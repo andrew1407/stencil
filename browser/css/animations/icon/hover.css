@@ -57,6 +57,7 @@
 .ic-sun           { --ic-ms: 0.42s; transform: rotate(calc(var(--ic-on) * 45deg)); }
 .ic-refresh       { --ic-ms: 0.42s; transform: rotate(calc(var(--ic-on) * 180deg)); }
 .ic-stop          { transform: scale(calc(1 - var(--ic-on) * 0.15)); }
+.ic-pause         { transform: scale(calc(1 - var(--ic-on) * 0.15)); }
 .ic-folder {
     transform-origin: 50% 100%;
     transform: perspective(60px) rotateX(calc(var(--ic-on) * -22deg))

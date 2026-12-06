@@ -157,3 +157,31 @@ async fn a_load_only_continuation_answer_does_not_loop() {
     // Round 2 rewrote the same base path — reported once, not twice.
     assert_eq!(payload["results"].as_array().unwrap().len(), 1);
 }
+
+/// §14.5: a pictured chat-only reply writes each kept picture under its §14.3 name, free against
+/// the files already there, and lists it with the dropped count.
+#[tokio::test]
+async fn a_pictured_reply_writes_its_pictures_into_output_dir() {
+    if !cli_present() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("sample (generated).png"), b"mine").unwrap();
+    let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    let transport = SequenceTransport::bodies(&[serde_json::json!({
+        "message": { "content": "Here it is.", "images": [png, "not base64!"] }
+    })]);
+    let mut params = prompt_params("draw a cat", &dir.path().to_string_lossy());
+    params.input = Some(FIXTURE.to_string());
+
+    let result = run_prompt(&Config::default(), transport, params).await.unwrap();
+
+    let (summary, payload) = summary_and_payload(&result);
+    let path = payload["pictures"][0]["path"].as_str().expect("one picture listed");
+    assert!(path.ends_with("sample (generated) 2.png"), "{path}");
+    assert_eq!(payload["pictures"][0]["mediaType"], "image/png");
+    assert_eq!((payload["pictures"][0]["width"].as_u64(), payload["pictures"][0]["height"].as_u64()), (Some(1), Some(1)));
+    assert_eq!(payload["pictures_dropped"], 1);
+    assert!(summary.contains("1 picture from the model was dropped"), "{summary}");
+    assert_eq!(std::fs::read(dir.path().join("sample (generated).png")).unwrap(), b"mine");
+}

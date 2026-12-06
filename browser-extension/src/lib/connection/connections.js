@@ -13,7 +13,8 @@ export {
   dropConnection, filterConnections, isAdminConnection, loadConnections, upsertConnection,
 } from './store.js';
 export {
-  checkSession, connect, createProject, fetchProjectImage, listProjects, listProjectsIfChanged, SHARED_LIST_LIMIT,
+  checkSession, connect, createImageProject, createProject, fetchProjectImage, listProjects, listProjectsIfChanged,
+  SHARED_LIST_LIMIT, uploadOriginal,
 } from './rest.js';
 
 // 'none' (local only) | 'one' (a "store on server" checkbox) | 'many' (a server picker).

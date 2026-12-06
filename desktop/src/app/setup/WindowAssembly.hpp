@@ -25,6 +25,7 @@ namespace stencil::gui {
     void setupPageAndZoomControls();
     void setupSyncControllers();
     void setupChatShare();
+    void setupChatPictures();
     void setupChatFullscreen();
     void wireSignals();
     void wireLineRows();

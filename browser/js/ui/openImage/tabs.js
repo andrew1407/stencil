@@ -47,6 +47,7 @@ export function createOpenImageTabs({ els, src, cropState, crop, cropRows, dust,
     onDecode: (el, px) => flow.mediaDecoded(el, px),
     onFrameBounds: () => frame.syncFrameBounds(),
     onSeeked: (video) => frame.showLandedFrame(video),
+    onPlayState: () => frame.syncPlay(),
   });
   const flow = createPreviewFlow({
     els, src, cropState, crop, cropRows, dust, frame, pairs, memo, refresh,

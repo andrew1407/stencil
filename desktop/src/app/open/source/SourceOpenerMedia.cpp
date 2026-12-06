@@ -48,6 +48,7 @@ namespace stencil::gui {
                                    const QStringList& fallbacks, bool strict) {
     ensureMediaLoader();
     (*hooks.mediaLoader)->setStrictFetch(strict);
+    (*hooks.mediaLoader)->setGifAsVideo(frame > 0);   // a GIF frame the Open Image dialog chose; frame 0 is its still
     hooks.projectHost->docSource.mediaLoad = hooks.canvas()->beginPictureLoad();
     if (fallbacks.isEmpty()) (*hooks.mediaLoader)->load(src, frame);
     else (*hooks.mediaLoader)->loadFirstOf(QStringList{src} + fallbacks, frame);

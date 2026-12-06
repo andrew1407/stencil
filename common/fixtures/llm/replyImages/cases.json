@@ -1,0 +1,717 @@
+[
+ {
+  "name": "ollama: message.images are sniffed into typed pictures",
+  "provider": "ollama",
+  "settings": {
+   "baseUrl": "http://ollama.test:11434",
+   "model": "img"
+  },
+  "chat": {
+   "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "draw a cat"
+    }
+   ]
+  },
+  "expectUrl": "http://ollama.test:11434/api/chat",
+  "expectBody": {
+   "model": "img",
+   "stream": false,
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are the Stencil image-editing assistant. Answer with a v1 op-plan."
+    },
+    {
+     "role": "user",
+     "content": "draw a cat"
+    }
+   ]
+  },
+  "response": {
+   "message": {
+    "role": "assistant",
+    "content": "here",
+    "images": [
+     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+     "/9j/4AAQSkZJRgABAQAAAQAB"
+    ]
+   }
+  },
+  "expectReply": "here",
+  "expectImages": [
+   {
+    "mediaType": "image/png",
+    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+   },
+   {
+    "mediaType": "image/jpeg",
+    "data": "/9j/4AAQSkZJRgABAQAAAQAB"
+   }
+  ]
+ },
+ {
+  "name": "ollama: a GIF is a clip, kept; a non-base64 entry is dropped and counted",
+  "provider": "ollama",
+  "settings": {
+   "baseUrl": "http://ollama.test:11434",
+   "model": "img"
+  },
+  "chat": {
+   "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "draw a cat"
+    }
+   ]
+  },
+  "expectUrl": "http://ollama.test:11434/api/chat",
+  "expectBody": {
+   "model": "img",
+   "stream": false,
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are the Stencil image-editing assistant. Answer with a v1 op-plan."
+    },
+    {
+     "role": "user",
+     "content": "draw a cat"
+    }
+   ]
+  },
+  "response": {
+   "message": {
+    "content": "",
+    "images": [
+     "R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==",
+     "not base64!",
+     "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAA"
+    ]
+   }
+  },
+  "expectReply": "",
+  "expectImages": [
+   {
+    "mediaType": "image/gif",
+    "data": "R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw=="
+   },
+   {
+    "mediaType": "image/webp",
+    "data": "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAA"
+   }
+  ],
+  "expectDropped": 1
+ },
+ {
+  "name": "openai: content parts give their text joined and their data-URL pictures",
+  "provider": "openai",
+  "settings": {
+   "baseUrl": "http://lmstudio.test:1234/v1",
+   "model": "img"
+  },
+  "chat": {
+   "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "draw a cat"
+    }
+   ]
+  },
+  "expectUrl": "http://lmstudio.test:1234/v1/chat/completions",
+  "expectBody": {
+   "model": "img",
+   "stream": false,
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are the Stencil image-editing assistant. Answer with a v1 op-plan."
+    },
+    {
+     "role": "user",
+     "content": "draw a cat"
+    }
+   ]
+  },
+  "response": {
+   "choices": [
+    {
+     "message": {
+      "content": [
+       {
+        "type": "text",
+        "text": "a "
+       },
+       {
+        "type": "image_url",
+        "image_url": {
+         "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+        }
+       },
+       {
+        "type": "text",
+        "text": "cat"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "expectReply": "a cat",
+  "expectImages": [
+   {
+    "mediaType": "image/png",
+    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+   }
+  ]
+ },
+ {
+  "name": "openai: message.images (the OpenRouter shape) with null content is a pictured blank reply",
+  "provider": "openai",
+  "settings": {
+   "baseUrl": "http://lmstudio.test:1234/v1",
+   "model": "img"
+  },
+  "chat": {
+   "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "draw a cat"
+    }
+   ]
+  },
+  "expectUrl": "http://lmstudio.test:1234/v1/chat/completions",
+  "expectBody": {
+   "model": "img",
+   "stream": false,
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are the Stencil image-editing assistant. Answer with a v1 op-plan."
+    },
+    {
+     "role": "user",
+     "content": "draw a cat"
+    }
+   ]
+  },
+  "response": {
+   "choices": [
+    {
+     "message": {
+      "content": null,
+      "images": [
+       {
+        "type": "image_url",
+        "image_url": {
+         "url": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQAB"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "expectReply": "",
+  "expectImages": [
+   {
+    "mediaType": "image/jpeg",
+    "data": "/9j/4AAQSkZJRgABAQAAAQAB"
+   }
+  ]
+ },
+ {
+  "name": "openai: an http image URL is never fetched — dropped and counted",
+  "provider": "openai",
+  "settings": {
+   "baseUrl": "http://lmstudio.test:1234/v1",
+   "model": "img"
+  },
+  "chat": {
+   "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "draw a cat"
+    }
+   ]
+  },
+  "expectUrl": "http://lmstudio.test:1234/v1/chat/completions",
+  "expectBody": {
+   "model": "img",
+   "stream": false,
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are the Stencil image-editing assistant. Answer with a v1 op-plan."
+    },
+    {
+     "role": "user",
+     "content": "draw a cat"
+    }
+   ]
+  },
+  "response": {
+   "choices": [
+    {
+     "message": {
+      "content": "look",
+      "images": [
+       {
+        "type": "image_url",
+        "image_url": {
+         "url": "https://evil.test/cat.png"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "expectReply": "look",
+  "expectDropped": 1
+ },
+ {
+  "name": "openai: a declared type that disagrees with the bytes is dropped",
+  "provider": "openai",
+  "settings": {
+   "baseUrl": "http://lmstudio.test:1234/v1",
+   "model": "img"
+  },
+  "chat": {
+   "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "draw a cat"
+    }
+   ]
+  },
+  "expectUrl": "http://lmstudio.test:1234/v1/chat/completions",
+  "expectBody": {
+   "model": "img",
+   "stream": false,
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are the Stencil image-editing assistant. Answer with a v1 op-plan."
+    },
+    {
+     "role": "user",
+     "content": "draw a cat"
+    }
+   ]
+  },
+  "response": {
+   "choices": [
+    {
+     "message": {
+      "content": "x",
+      "images": [
+       {
+        "type": "image_url",
+        "image_url": {
+         "url": "data:image/jpeg;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "expectReply": "x",
+  "expectDropped": 1
+ },
+ {
+  "name": "openai: null content with no picture stays a bad reply",
+  "provider": "openai",
+  "settings": {
+   "baseUrl": "http://lmstudio.test:1234/v1",
+   "model": "img"
+  },
+  "chat": {
+   "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "draw a cat"
+    }
+   ]
+  },
+  "expectUrl": "http://lmstudio.test:1234/v1/chat/completions",
+  "expectBody": {
+   "model": "img",
+   "stream": false,
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are the Stencil image-editing assistant. Answer with a v1 op-plan."
+    },
+    {
+     "role": "user",
+     "content": "draw a cat"
+    }
+   ]
+  },
+  "response": {
+   "choices": [
+    {
+     "message": {
+      "content": null,
+      "images": [
+       {
+        "type": "image_url",
+        "image_url": {
+         "url": "https://evil.test/a.png"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "expectError": {
+   "kind": "badReply",
+   "message": "malformed response (no choices[0].message.content)"
+  }
+ },
+ {
+  "name": "server: images[] past maxCount keep the first four and count the rest",
+  "provider": "server",
+  "settings": {
+   "serverUrl": "https://stencil.test"
+  },
+  "token": "tok-1",
+  "chat": {
+   "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "draw a cat"
+    }
+   ]
+  },
+  "expectUrl": "https://stencil.test/llm/chat",
+  "expectAuthorization": "Bearer tok-1",
+  "expectBody": {
+   "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "draw a cat"
+    }
+   ]
+  },
+  "response": {
+   "model": "m",
+   "text": "five cats",
+   "stopReason": "end_turn",
+   "images": [
+    {
+     "mediaType": "image/png",
+     "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    },
+    {
+     "mediaType": "image/png",
+     "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    },
+    {
+     "mediaType": "image/png",
+     "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    },
+    {
+     "mediaType": "image/png",
+     "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    },
+    {
+     "mediaType": "image/png",
+     "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    }
+   ]
+  },
+  "expectReply": "five cats",
+  "expectImages": [
+   {
+    "mediaType": "image/png",
+    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+   },
+   {
+    "mediaType": "image/png",
+    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+   },
+   {
+    "mediaType": "image/png",
+    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+   },
+   {
+    "mediaType": "image/png",
+    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+   }
+  ],
+  "expectDropped": 1
+ },
+ {
+  "name": "server: an off-list media type is dropped",
+  "provider": "server",
+  "settings": {
+   "serverUrl": "https://stencil.test"
+  },
+  "token": "tok-1",
+  "chat": {
+   "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "draw a cat"
+    }
+   ]
+  },
+  "expectUrl": "https://stencil.test/llm/chat",
+  "expectAuthorization": "Bearer tok-1",
+  "expectBody": {
+   "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "draw a cat"
+    }
+   ]
+  },
+  "response": {
+   "model": "m",
+   "text": "t",
+   "stopReason": "end_turn",
+   "images": [
+    {
+     "mediaType": "image/bmp",
+     "data": "Qk0eAAAAAAAAABoAAAAMAAAAAQABAAEAGAAAAP8A"
+    },
+    {
+     "mediaType": "image/webp",
+     "data": "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAA"
+    }
+   ]
+  },
+  "expectReply": "t",
+  "expectImages": [
+   {
+    "mediaType": "image/webp",
+    "data": "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAA"
+   }
+  ],
+  "expectDropped": 1
+ },
+ {
+  "name": "anthropic: base64 image blocks come back beside the text blocks",
+  "provider": "anthropic",
+  "settings": {
+   "baseUrl": "https://api.anthropic.test",
+   "model": "claude-x",
+   "apiKey": "sk-test-key"
+  },
+  "chat": {
+   "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "draw a cat"
+    }
+   ]
+  },
+  "expectUrl": "https://api.anthropic.test/v1/messages",
+  "expectHeaders": {
+   "x-api-key": "sk-test-key",
+   "anthropic-version": "2023-06-01"
+  },
+  "expectBody": {
+   "model": "claude-x",
+   "max_tokens": 32768,
+   "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "draw a cat"
+      }
+     ]
+    }
+   ]
+  },
+  "response": {
+   "content": [
+    {
+     "type": "text",
+     "text": "cat:"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+     }
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "url",
+      "url": "https://evil.test/x.png"
+     }
+    }
+   ],
+   "stop_reason": "end_turn"
+  },
+  "expectReply": "cat:",
+  "expectImages": [
+   {
+    "mediaType": "image/png",
+    "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+   }
+  ],
+  "expectDropped": 1
+ },
+ {
+  "name": "openai: video_url parts carry MP4 and WebM clips; an HEIC still and a QuickTime file in ftyp are dropped",
+  "provider": "openai",
+  "settings": {
+   "baseUrl": "http://lmstudio.test:1234/v1",
+   "model": "img"
+  },
+  "chat": {
+   "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "draw a cat"
+    }
+   ]
+  },
+  "expectUrl": "http://lmstudio.test:1234/v1/chat/completions",
+  "expectBody": {
+   "model": "img",
+   "stream": false,
+   "messages": [
+    {
+     "role": "system",
+     "content": "You are the Stencil image-editing assistant. Answer with a v1 op-plan."
+    },
+    {
+     "role": "user",
+     "content": "draw a cat"
+    }
+   ]
+  },
+  "response": {
+   "choices": [
+    {
+     "message": {
+      "content": [
+       {
+        "type": "text",
+        "text": "Here are the clips."
+       },
+       {
+        "type": "video_url",
+        "video_url": {
+         "url": "data:video/mp4;base64,AAAAGGZ0eXBpc29tAAACAGlzb21pc28yAAAACGZyZWU="
+        }
+       },
+       {
+        "type": "video_url",
+        "video_url": "data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibQ=="
+       },
+       {
+        "type": "video_url",
+        "video_url": {
+         "url": "data:video/mp4;base64,AAAAGGZ0eXBoZWljAAAAAG1pZjFoZWljAAAACGZyZWU="
+        }
+       },
+       {
+        "type": "video_url",
+        "video_url": {
+         "url": "data:video/mp4;base64,AAAAFGZ0eXBxdCAgAAACAHF0ICAAAAAId2lkZQ=="
+        }
+       },
+       {
+        "type": "video_url",
+        "video_url": {
+         "url": "https://cdn.example/clip.mp4"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "expectReply": "Here are the clips.",
+  "expectImages": [
+   {
+    "mediaType": "video/mp4",
+    "data": "AAAAGGZ0eXBpc29tAAACAGlzb21pc28yAAAACGZyZWU="
+   },
+   {
+    "mediaType": "video/webm",
+    "data": "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibQ=="
+   }
+  ],
+  "expectDropped": 3
+ },
+ {
+  "name": "server: a clip whose declared type disagrees with its bytes is dropped; a declared GIF is kept",
+  "provider": "server",
+  "settings": {
+   "serverUrl": "https://stencil.test"
+  },
+  "token": "tok-1",
+  "chat": {
+   "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "draw a cat"
+    }
+   ]
+  },
+  "expectUrl": "https://stencil.test/llm/chat",
+  "expectAuthorization": "Bearer tok-1",
+  "expectBody": {
+   "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+   "messages": [
+    {
+     "role": "user",
+     "text": "draw a cat"
+    }
+   ]
+  },
+  "response": {
+   "model": "m",
+   "text": "t",
+   "stopReason": "end_turn",
+   "images": [
+    {
+     "mediaType": "video/webm",
+     "data": "AAAAGGZ0eXBpc29tAAACAGlzb21pc28yAAAACGZyZWU="
+    },
+    {
+     "mediaType": "image/gif",
+     "data": "R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw=="
+    }
+   ]
+  },
+  "expectReply": "t",
+  "expectImages": [
+   {
+    "mediaType": "image/gif",
+    "data": "R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw=="
+   }
+  ],
+  "expectDropped": 1
+ }
+]

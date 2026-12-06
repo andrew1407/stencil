@@ -38,6 +38,7 @@ namespace stencil::gui {
 
     parts.assembly.setupSyncControllers();
     parts.assembly.setupChatShare();
+    parts.assembly.setupChatPictures();
 
     parts.actionsBuilder.buildActions();
     parts.canvasMenu.buildContextActions();  // nested context-menu submenu actions

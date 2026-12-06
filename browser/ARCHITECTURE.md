@@ -66,7 +66,7 @@ feed a ui area subscribes to (`core/app/changes.js`) and the app's view seam (`V
 | `js/eventBus/` | `appBus.js`, the app-wide event channel | channel names come from `config/events.json` |
 | `js/net/` | the fetch guard, abortable fetch, the capped body read, the connection store + manager, the upload reply and the saved-credential delete (`remoteSync.js`), a named or dragged media URL into a File (`mediaFetch.js`) | a URL the user or a page names goes through `guardedFetch` (`fetchGuard.js`: http(s)/data:/blob: only, the 30 s `NETWORK.fetchTimeoutMs` deadline); the launch `src` image and a dragged image URL are CORS fetches under the same deadline. `ServerConnection` wraps `globalThis.fetch` itself (`redirect: 'manual'`, the same deadline), and so does the LLM client (`llm/http.js`: `redirect: 'error'`, a turn ended by its Stop signal, a probe by the `providers.json` probe timeout). Every server, provider or fetched-image body is read through `cappedBody.js` (64 MiB; a provider reply 8 MiB) |
 | `js/net/pair/` | direct pairing (`contracts/pair/pair-contract.md`): the frames and links, the guest's tunnel, the host's store and responder (`host/`), the WebRTC body, codes and tab relay (`rtc/`), the session, the §6c chat entries (`chat.js`) and the app's `PairController` | a peer's bytes are capped and validated by `frames.js` before anything acts; the guest is an unchanged `ServerConnection` over the tunnel's `fetchImpl` / `WebSocketImpl`; a pairing's address (`isPairAddress`) is never saved, linked, invited or offered to the assistant |
-| `js/llm/` | provider client, op-plan parser/executor, chat controller, the session key, and the pairing's shared chat over the app's transcript (`chat/pairChat.js`, contract §6c) | every plan is validated against `config/llm/opRegistry.json` before anything runs |
+| `js/llm/` | provider client, op-plan parser/executor, chat controller, the session key, the pairing's shared chat over the app's transcript (`chat/pairChat.js`, contract §6c), and a reply's pictures (`replyImages.js` on the wire, `generatedPictures.js` for the decode, names and destinations, llm-chat §14) | every plan is validated against `config/llm/opRegistry.json` before anything runs; a reply picture is never persisted, replayed or relayed |
 | `js/console/` | the `window.stencil` facade, one module per concern | frozen; it calls what the toolbar calls, and reaches the view only through the `ui` capabilities `createStencil` is handed |
 | `js/console/shell/` | the console interpreter over the facade: the line grammar, the command table (`config/console/commands.json`), the handlers, the help and status lines, and the CLI-mode gate | a handler calls the facade first and reaches an app collaborator only for what the facade has no verb for (the project store, the transfers, the sync flag); the one reader of the table is `table.js`; the gate is the one module the desktop's `app/console/ConsoleHost` mirrors |
 | `js/core/format/` | the console logo banner rows (`logoBanner.js`, ports `core/format/logoBanner.cpp`) | wasm-backed with the JS fallback, like every core twin |
@@ -293,6 +293,22 @@ classDiagram
   `projectTransfer.copyProject` (`core/project/copy/`): it reads the source, names it with
   `copySuffixName`, saves it locally or on the source's server, then opens it. An incognito copy
   writes nothing and a server copy is never incognito.
+- **A reply's pictures** (llm-chat §14). `llm/client.js` `chatReply` keeps the §6.6 pictures beside the
+  text; the controller decodes them (`generatedPictures.js`, the `maxSide` drop and its one warning line)
+  onto the turn's entry and the `ChatRow`, never into history. `ui/chat/row/replyPictures.js` draws them
+  in the bubble with Open & replace and Save a copy, `chatRowMenuModel.js` adds Save as project / and open
+  (a submenu of the live destinations once one is connected), and `ui/chat/row/pictureActions.js` runs
+  them: the replace-image path, or `projectTransfer.savePicture` (`core/project/copy/picture.js`), a new
+  project locally, on a server or on the paired host; Download picture goes out through `app.export.downloadBlob`.
+  A **clip** (a GIF, MP4 or WebM, §14.6) is measured by playing it (`llm/replyClips.js`, a GIF through
+  `core/export/gifFrames.js`' ImageDecoder, a video through a `<video>`; one that does not play is dropped and
+  counted) and drawn by `ui/chat/row/replyClip.js`: a `<video>` or a GIF player (`ui/clip/gifPlayer.js`, a
+  canvas answering the `<video>` calls), paused on its first frame, with the play/pause button, scrub bar and
+  Frame field the Open-Image dialog uses too (`ui/clip/frameScrub.js`; play runs it muted and looping).
+  Its buttons, saves and Download current frame take the current frame as a PNG; Download video the bytes. A
+  clip lets its player and object URL go when its box is replaced or its row leaves. The Open-Image dialog —
+  that dialog alone — takes a GIF as a video source on the same player (`ui/openImage/mediaPairs.js`), capturing
+  the picked frame with `gifFrameFile`.
 - **Copy and share.** A project row's "Copy ›" (name, links, layout, project) and "Copy image ›"
   (Current / No lines / Original) come from `ui/share/projectMenu.js`; the share button's menu and the
   name chip's from the same items. A link is the running page's URL plus one launch pair

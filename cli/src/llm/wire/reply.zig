@@ -6,6 +6,7 @@ const config = @import("../config.zig");
 const transport = @import("../transport.zig");
 const json = @import("json.zig");
 const anthropic = @import("anthropic.zig");
+const replyImages = @import("replyImages.zig");
 
 const Provider = config.Provider;
 const ClipBuf = transport.ClipBuf;
@@ -28,12 +29,28 @@ pub const Extracted = union(enum) {
 };
 
 pub fn extractReply(gpa: std.mem.Allocator, provider: Provider, body: []const u8) error{OutOfMemory}!Extracted {
+    return extractReplyWith(gpa, provider, body, null);
+}
+
+/// `extractReply`, and the reply's §6.6 pictures into `pictures` (owned) on a `.text` outcome.
+pub fn extractReplyWith(gpa: std.mem.Allocator, provider: Provider, body: []const u8, pictures: ?*replyImages.Pictures) error{OutOfMemory}!Extracted {
     var parsed = std.json.parseFromSlice(std.json.Value, gpa, body, .{}) catch
         return badReply(gpa, body);
     defer parsed.deinit();
     const root = parsed.value;
     if (root != .object) return badReply(gpa, body);
+    var got: replyImages.Pictures = .{};
+    defer got.deinit(gpa);
+    try replyImages.collect(gpa, provider, root, &got);
+    const out = try extractFrom(gpa, provider, root, body, got.images.items.len != 0);
+    if (out == .text) if (pictures) |p| {
+        p.* = got;
+        got = .{};
+    };
+    return out;
+}
 
+fn extractFrom(gpa: std.mem.Allocator, provider: Provider, root: std.json.Value, body: []const u8, pictured: bool) error{OutOfMemory}!Extracted {
     switch (provider) {
         // Reply text = `message.content`.
         .ollama => {
@@ -42,14 +59,16 @@ pub fn extractReply(gpa: std.mem.Allocator, provider: Provider, body: []const u8
             }
             return badReply(gpa, body);
         },
-        // Reply text = `choices[0].message.content`.
+        // Reply text = `choices[0].message.content`: a string, its text parts joined, or (§6.6)
+        // blank when it is null and the reply kept a picture.
         .openai_compat => {
-            if (member(root, "choices")) |ch| {
-                if (ch == .array and ch.array.items.len != 0) {
-                    if (member(ch.array.items[0], "message")) |m| {
-                        if (memberStr(m, "content")) |c| return .{ .text = try gpa.dupe(u8, c) };
-                    }
-                }
+            const m = replyImages.firstMessage(root) orelse return badReply(gpa, body);
+            const c = member(m, "content") orelse return badReply(gpa, body);
+            switch (c) {
+                .string => |t| return .{ .text = try gpa.dupe(u8, t) },
+                .array => |parts| return .{ .text = try textParts(gpa, parts.items) },
+                .null => if (pictured) return .{ .text = try gpa.dupe(u8, "") },
+                else => {},
             }
             return badReply(gpa, body);
         },
@@ -69,6 +88,16 @@ pub fn extractReply(gpa: std.mem.Allocator, provider: Provider, body: []const u8
             return .{ .text = try gpa.dupe(u8, t) };
         },
     }
+}
+
+fn textParts(gpa: std.mem.Allocator, parts: []const std.json.Value) error{OutOfMemory}![]u8 {
+    var out: std.ArrayList(u8) = .empty;
+    errdefer out.deinit(gpa);
+    for (parts) |p| {
+        if (!std.mem.eql(u8, memberStr(p, "type") orelse "", "text")) continue;
+        try out.appendSlice(gpa, memberStr(p, "text") orelse "");
+    }
+    return out.toOwnedSlice(gpa);
 }
 
 fn badReply(gpa: std.mem.Allocator, body: []const u8) error{OutOfMemory}!Extracted {

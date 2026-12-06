@@ -129,6 +129,7 @@ namespace stencil::llm {
             done(failReply(LlmFailure::BAD_RESPONSE, QStringLiteral("malformed response (no content[] text)")));
             return;
           }
+          keepReplyImages(replyImageParts(QStringLiteral("anthropic"), o), r);
           r.ok = true;
           done(r);
         });

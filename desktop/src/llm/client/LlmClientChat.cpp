@@ -29,7 +29,7 @@ namespace stencil::llm {
         QUrl(trimSlash(cfg.baseUrl) + chatPathOf(cfg.provider)), {},
         QJsonDocument(body).toJson(QJsonDocument::Compact),
         textReplyHandler(
-            endpointTag(cfg.provider, trimSlash(cfg.baseUrl)), std::move(done),
+            endpointTag(cfg.provider, trimSlash(cfg.baseUrl)), QStringLiteral("ollama"), std::move(done),
             [](const QJsonObject& o) { return o.value("message").toObject().value("content"); },
             "malformed ollama response (no message.content)"));
   }
@@ -66,7 +66,7 @@ namespace stencil::llm {
         QUrl(trimSlash(cfg.baseUrl) + chatPathOf(cfg.provider)), headers,
         QJsonDocument(body).toJson(QJsonDocument::Compact),
         textReplyHandler(
-            endpointTag(cfg.provider, trimSlash(cfg.baseUrl)), std::move(done),
+            endpointTag(cfg.provider, trimSlash(cfg.baseUrl)), QStringLiteral("openai"), std::move(done),
             [](const QJsonObject& o) {
               return o.value("choices").toArray().at(0).toObject()
                   .value("message").toObject().value("content");
@@ -119,7 +119,8 @@ namespace stencil::llm {
           r.model = o.value("model").toString();
           r.stopReason = o.value("stopReason").toString();
           if (settledByStopReason(r, done)) return;
-          if (r.text.isEmpty()) {
+          keepReplyImages(replyImageParts(QStringLiteral("server"), o), r);
+          if (r.text.isEmpty() && r.images.isEmpty()) {
             done(failReply(LlmFailure::BAD_RESPONSE,
                            QStringLiteral("malformed server response (no text)")));
             return;

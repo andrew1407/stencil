@@ -375,3 +375,7 @@ platform difference also belongs in the registry's `divergence` notes when it af
 
 **Follow-ups.** CLI `--variants`: render the base once and cut every variant from the decoded
 intermediate (one layout list in, N files out) — a CLI contract change; adapters re-decode the source per variant until then.
+
+## 14. Reply pictures
+
+**In [`llm-providers.md` §6.6](llm-providers.md#66-reply-pictures)** (each wire's picture parts, the caps) **and [`llm-chat.md` §14](llm-chat.md#14-reply-pictures)** (the bubble, its buttons, the save-as-project menu, names).

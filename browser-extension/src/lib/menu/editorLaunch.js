@@ -63,9 +63,12 @@ const fitLaunchPayload = async (editorUrl, payload) => {
   return { payload, url };
 };
 
-const buildEditorLaunchUrl = async (payload) => {
+// `query`: launch-URI pairs the editor applies once the picture is in (contracts/launch).
+const buildEditorLaunchUrl = async (payload, query = null) => {
   const { editorUrl } = await getSettings();
-  const fitted = await fitLaunchPayload(editorUrl, payload);
+  const base = new URL(editorUrl);
+  for (const [k, v] of Object.entries(query || {})) base.searchParams.set(k, v);
+  const fitted = await fitLaunchPayload(base.href, payload);
   if (fitted.url.length > MAX_PAYLOAD)
     console.warn(`[stencil] launch URL is ${fitted.url.length} bytes — image may be too large.`);
   return fitted.url;
@@ -78,8 +81,9 @@ const noteOpened = async (payload) => {
   await recordOpened({ source: payload.source, resource: payload.resource, name: payload.name, editorUrl });
 };
 
-export const openEditorTab = async (payload) => {
-  const tab = await chrome.tabs.create({ url: await buildEditorLaunchUrl(payload) });
+// `active: false` opens it behind the current tab (a reply picture's Save as project).
+export const openEditorTab = async (payload, { active = true, query = null } = {}) => {
+  const tab = await chrome.tabs.create({ url: await buildEditorLaunchUrl(payload, query), active });
   await noteOpened(payload);
   return tab;
 };

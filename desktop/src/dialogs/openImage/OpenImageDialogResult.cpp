@@ -35,7 +35,7 @@ namespace stencil::gui {
     return QString();  // blank tab has no source
   }
   bool OpenImageDialog::isUrl() const { return tabs->currentIndex() == TabUrl; }
-  bool OpenImageDialog::isVideo() const { return looksLikeVideo(source()); }
+  bool OpenImageDialog::isVideo() const { return looksLikeVideo(source()) || (previewIsVideo && previewedSource == source()); }
   int OpenImageDialog::getFrame() const { return frame->value(); }
   bool OpenImageDialog::getIncognito() const { return incognito->isChecked(); }
   bool OpenImageDialog::getRename() const { return rename && rename->isChecked(); }

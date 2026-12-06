@@ -101,6 +101,7 @@ namespace stencil::support::runes {
                             part(all({diamond(12, 3, 1, 1.9), diamond(12, 9, 1, 1.9), diamond(12, 15, 1, 1.9), diamond(12, 21, 1, 1.9)}))};
     t["play"] = {part(poly({{5.5, 3}, {21, 12}, {5.5, 21}, {8.5, 12}}), {}, {}, {{{8.5, 12}, {17.5, 12}}})};
     t["stop"] = {part(plate(5, 5, 14, 14, 3.5), {}, diamond(12, 12, 2.6))};
+    t["pause"] = {part(plate(5.5, 4.5, 5, 15, 1.6)), part(plate(13.5, 4.5, 5, 15, 1.6))};
     t["line"] = line;
     t["rect"] = rect;
     t["rect-filled"] = {part(plate(3.5, 6, 17, 12, 3), {}, diamond(12, 12, 2.4))};

@@ -1,0 +1,47 @@
+#pragma once
+// A GIF played as a clip (llm-chat.md §14.6): its bytes, a frame-caching QMovie and its timeline, each frame
+// standing for its own delay. Shared by the chat's reply clip and the Open Image dialog's scrub.
+// Browser twin: browser/js/ui/clip/gifPlayer.js.
+#include "gifFrames.hpp"
+
+#include <QByteArray>
+#include <QImage>
+#include <QObject>
+
+class QBuffer;
+class QMovie;
+class QTimer;
+
+namespace stencil::gui::clip {
+
+  class GifPlayback : public QObject {
+    Q_OBJECT
+   public:
+    GifPlayback(const QByteArray& gif, QObject* parent);
+    ~GifPlayback() override;
+    // The movie reads and the timeline holds at least one frame.
+    bool isValid() const;
+    const GifTimeline& timeline() const { return line; }
+    QByteArray bytes() const;
+    QImage currentImage() const;
+    // Pause on the frame on screen `ms` into the clip (held inside its last frame); false when it cannot jump.
+    bool seekMs(qint64 ms);
+    bool jumpTo(int index);
+    // Runs from the frame on show, or stops there; a one-frame GIF never steps.
+    void setPlaying(bool on);
+
+   signals:
+    // A played frame and the ms its frame starts at.
+    void stepped(const QImage& image, qint64 startMs);
+
+   private:
+    void step();
+
+    QBuffer* buffer;
+    QMovie* movie;
+    QTimer* timer;
+    GifTimeline line;
+    int index = 0;
+  };
+
+}  // namespace stencil::gui::clip

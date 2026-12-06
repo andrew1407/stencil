@@ -27,5 +27,7 @@ export declare function createTranscript(opts: {
   transcriptEl: HTMLElement;
   inputEl: HTMLTextAreaElement;
   tray: { pending: Attachment[]; renderTray(): void; syncClearBtn(): void };
-  state: { busy: boolean; controller: { clearConversation(): void }; workingScan: unknown; addMsgMenuBtn(el: Element): void };
+  state: { busy: boolean; controller: { clearConversation(): void }; workingScan: unknown; addMsgMenuBtn(el: Element): void;
+    /** Stops every reply clip (llm-chat.md §14.6) as the transcript clears. */
+    disposePictures?(): void };
 }): TranscriptView;

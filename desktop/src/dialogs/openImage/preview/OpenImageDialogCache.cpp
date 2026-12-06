@@ -8,6 +8,7 @@
 #include <QScreen>
 #include <QVariantAnimation>
 #include <QScrollArea>
+#include "gifPlayback.hpp"
 #include <QWidget>
 
 namespace stencil::gui {
@@ -182,6 +183,7 @@ namespace stencil::gui {
     c.scrubFps = scrub.fps;
     c.scrubDurationMs = scrub.durationMs;
     c.resolvedUrl = preview->resolvedUrl();
+    c.gif = scrub.gif ? scrub.gif->bytes() : QByteArray();
   }
 
   // Re-adopts a cached decode instantly - no fetch, no "Loading...". The scrub player alone re-inits
@@ -198,7 +200,7 @@ namespace stencil::gui {
     if (previewIsVideo) {
       frameRow->setVisible(true);
       updateVideoPreview();
-      setupScrubPlayer(cache.resolvedUrl);
+      setupScrubPlayer(cache.resolvedUrl, cache.gif);
     } else {
       // The OTHER tab may have left this visible (a video's own Frame field) - an image tab has none,
       // and restoring one must not keep it.

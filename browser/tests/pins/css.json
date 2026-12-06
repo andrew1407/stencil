@@ -4148,7 +4148,7 @@
    "|.chat-config-btn, .ctx-assist-config": {
     "position": "relative"
    },
-   "|.chat-config-cta, .chat-reconnect-cta": {
+   "|.chat-config-cta, .chat-picture-cta, .chat-reconnect-cta": {
     "padding": "7px 10px",
     "gap": "8px"
    },
@@ -4156,7 +4156,7 @@
     "align-self": "flex-start",
     "margin-top": "6px"
    },
-   "|.chat-config-cta:hover:not(:disabled), .chat-reconnect-cta:hover:not(:disabled)": {
+   "|.chat-config-cta:hover:not(:disabled), .chat-picture-cta:hover:not(:disabled), .chat-reconnect-cta:hover:not(:disabled)": {
     "background": "var(--accent)"
    },
    "|.chat-cors-note": {
@@ -4646,6 +4646,45 @@
     "border-style": "dashed",
     "background": "transparent"
    },
+   "|.chat-reply-clip-frame input": {
+    "width": "5rem"
+   },
+   "|.chat-reply-clip-frame label": {
+    "display": "inline-flex",
+    "align-items": "center",
+    "gap": "8px",
+    "font-size": "12px",
+    "color": "var(--text-muted)"
+   },
+   "|.chat-reply-clip-media": {
+    "cursor": "pointer"
+   },
+   "|.chat-reply-picture": {
+    "margin": "0",
+    "display": "flex",
+    "flex-direction": "column",
+    "gap": "6px"
+   },
+   "|.chat-reply-picture-actions": {
+    "display": "flex",
+    "flex-wrap": "wrap",
+    "gap": "6px"
+   },
+   "|.chat-reply-picture-img": {
+    "display": "block",
+    "max-width": "100%",
+    "height": "auto",
+    "border-radius": "6px",
+    "border": "1px solid var(--border-main)",
+    "cursor": "default"
+   },
+   "|.chat-reply-pictures": {
+    "display": "flex",
+    "flex-direction": "column",
+    "gap": "10px",
+    "margin-top": "6px",
+    "white-space": "normal"
+   },
    "|.chat-resizer": {
     "position": "absolute",
     "background": "transparent",
@@ -4757,6 +4796,11 @@
    "|.chat-row-menu-item .ic, .project-menu-item .ic": {
     "flex": "0 0 auto",
     "color": "var(--text-muted)"
+   },
+   "|.chat-row-menu-item .project-menu-arrow": {
+    "display": "inline-flex",
+    "margin-left": "auto",
+    "padding-left": "12px"
    },
    "|.chat-row-menu-item, .project-menu-item": {
     "display": "flex",
@@ -5222,6 +5266,24 @@
     "background": "var(--cli-title-bg)",
     "color": "var(--cli-title-fg)",
     "padding": "0 1ch"
+   },
+   "|.clip-play": {
+    "width": "28px",
+    "height": "28px",
+    "padding": "0",
+    "flex": "0 0 auto",
+    "border-radius": "6px"
+   },
+   "|.clip-scrub-row": {
+    "display": "flex",
+    "align-items": "center",
+    "gap": "6px",
+    "max-width": "100%",
+    "box-sizing": "border-box"
+   },
+   "|.clip-scrub-row .oi-scrub": {
+    "flex": "1 1 auto",
+    "min-width": "0"
    },
    "|.color-drag-chip": {
     "position": "fixed",
@@ -5904,7 +5966,7 @@
     "width": "44px",
     "height": "44px"
    },
-   "|.ctx-assist .chat-config-cta, .ctx-assist .chat-reconnect-cta, .ctx-assist .chat-retry-cta": {
+   "|.ctx-assist .chat-config-cta, .ctx-assist .chat-picture-cta, .ctx-assist .chat-reconnect-cta, .ctx-assist .chat-retry-cta": {
     "font-size": "12px",
     "padding": "3px 8px"
    },
@@ -7010,6 +7072,9 @@
    },
    "|.ic-paste .ic-arrow": {
     "transform": "translateY(calc(var(--ic-on) * 1.6px))"
+   },
+   "|.ic-pause": {
+    "transform": "scale(calc(1 - var(--ic-on) * 0.15))"
    },
    "|.ic-peers .ic-arrow": {
     "--ic-ms": "0.6s",
@@ -14440,7 +14505,7 @@
     "border": "0",
     "box-shadow": "var(--wc-well)"
    },
-   "|:root[data-skin=\"webcore\"] .chat-ask-submit, :root[data-skin=\"webcore\"] .chat-config-cta, :root[data-skin=\"webcore\"] .chat-reconnect-cta, :root[data-skin=\"webcore\"] .chat-retry-cta, :root[data-skin=\"webcore\"] .chat-suggest": {
+   "|:root[data-skin=\"webcore\"] .chat-ask-submit, :root[data-skin=\"webcore\"] .chat-config-cta, :root[data-skin=\"webcore\"] .chat-picture-cta, :root[data-skin=\"webcore\"] .chat-reconnect-cta, :root[data-skin=\"webcore\"] .chat-retry-cta, :root[data-skin=\"webcore\"] .chat-suggest": {
     "background": "var(--wc-face)",
     "color": "var(--wc-ink)",
     "border": "0",
@@ -16265,7 +16330,7 @@
    "|.ctx-assist .chat-result-label",
    "|.ctx-assist .chat-attached",
    "|.ctx-assist .chat-attached-thumb",
-   "|.ctx-assist .chat-config-cta, .ctx-assist .chat-reconnect-cta, .ctx-assist .chat-retry-cta",
+   "|.ctx-assist .chat-config-cta, .ctx-assist .chat-picture-cta, .ctx-assist .chat-reconnect-cta, .ctx-assist .chat-retry-cta",
    "|.ctx-assist-attachments",
    "|.ctx-assist-attachments .chat-attach-name",
    "|.ctx-assist-sizer",
@@ -16657,6 +16722,9 @@
    "|stencil-open-in-modal .vs-row.oi-row > label",
    "|stencil-open-in-modal .oi-slot",
    "|.oi-fallback",
+   "|.clip-scrub-row",
+   "|.clip-scrub-row .oi-scrub",
+   "|.clip-play",
    "|.oi-scrub, .vs-range",
    "|.oi-scrub::-webkit-slider-runnable-track, .vs-range::-webkit-slider-runnable-track",
    "|.oi-scrub:hover::-webkit-slider-runnable-track",
@@ -17128,8 +17196,8 @@
    "|.chat-suggest:hover",
    "|.chat-error-card",
    "|.chat-config-cta, .chat-reconnect-cta, .chat-retry-cta",
-   "|.chat-config-cta, .chat-reconnect-cta",
-   "|.chat-config-cta:hover:not(:disabled), .chat-reconnect-cta:hover:not(:disabled)",
+   "|.chat-config-cta, .chat-picture-cta, .chat-reconnect-cta",
+   "|.chat-config-cta:hover:not(:disabled), .chat-picture-cta:hover:not(:disabled), .chat-reconnect-cta:hover:not(:disabled)",
    "|.chat-msg-cta",
    "|.chat-msg",
    "|.chat-msg-text",
@@ -17137,6 +17205,14 @@
    "|.chat-msg-assistant",
    "|.chat-msg-error",
    "|.chat-msg-by",
+   "|.chat-reply-pictures",
+   "|.chat-reply-picture",
+   "|.chat-reply-picture-img",
+   "|.chat-reply-picture-actions",
+   "|.chat-reply-clip-media",
+   "|.chat-reply-clip-frame label",
+   "|.chat-reply-clip-frame input",
+   "|.chat-row-menu-item .project-menu-arrow",
    "|.chat-msg-assistant::after, .chat-msg-assistant::before, .chat-msg-error::after, .chat-msg-error::before, .chat-msg-user::after, .chat-msg-user::before",
    "|.chat-msg-user::before",
    "|.chat-msg-user::after",
@@ -17357,6 +17433,7 @@
    "|.ic-sun",
    "|.ic-refresh",
    "|.ic-stop",
+   "|.ic-pause",
    "|.ic-folder",
    "|.ic-trash .ic-lid",
    "|.ic-project-delete .ic-lid",
@@ -18319,7 +18396,7 @@
    "|:root[data-skin=\"webcore\"] .chat-msg-user",
    "|:root[data-skin=\"webcore\"] :is(.chat-msg-error, .chat-error-card)",
    "|:root[data-skin=\"webcore\"] .chat-msg::after, :root[data-skin=\"webcore\"] .chat-msg::before",
-   "|:root[data-skin=\"webcore\"] .chat-ask-submit, :root[data-skin=\"webcore\"] .chat-config-cta, :root[data-skin=\"webcore\"] .chat-reconnect-cta, :root[data-skin=\"webcore\"] .chat-retry-cta, :root[data-skin=\"webcore\"] .chat-suggest",
+   "|:root[data-skin=\"webcore\"] .chat-ask-submit, :root[data-skin=\"webcore\"] .chat-config-cta, :root[data-skin=\"webcore\"] .chat-picture-cta, :root[data-skin=\"webcore\"] .chat-reconnect-cta, :root[data-skin=\"webcore\"] .chat-retry-cta, :root[data-skin=\"webcore\"] .chat-suggest",
    "|:root[data-skin=\"webcore\"] .chat-float-handle::before",
    "|:root[data-skin=\"webcore\"] .chat-float-handle.dragging::before, :root[data-skin=\"webcore\"] stencil-chat-panel:not(.chat-gesturing) .chat-float-handle:hover::before",
    "|:root[data-skin=\"webcore\"] .chat-dock-float .chat-resizer::before, :root[data-skin=\"webcore\"] :is(.chat-float-handle-nw, .chat-float-handle-ne, .chat-float-handle-sw)::before",

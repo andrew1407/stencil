@@ -7,6 +7,7 @@ import type { LlmSettings } from '../settings.js';
 import type { AskPreview, PlanAsk, VariantResult } from '../plan/opPlan.js';
 import type { ChatController, ChatControllerOptions, PeerAttachment, PeerTurn, TurnRefusal, TurnResult } from './controller.js';
 import type { ChatErrorDescription } from './reply.js';
+import type { ReplyPicture } from '../generatedPictures.js';
 export { uniqueProjectName, resolveProjectByName } from '../projectNames.js';
 export { replyWithWarnings, EMPTY_REPLY_TEXT, settledReplyText, unreachableText, describeChatError, CHAT_TOAST_CHARS,
   SPOKEN_ECHO_CHARS, truncateForToast, spokenEcho, closedTurnToast } from './reply.js';
@@ -31,6 +32,8 @@ export interface ChatRow {
   reconnect?: string | null;
   attachments?: AttachmentPreview[];
   results?: VariantResult[];
+  /** The reply's pictures (llm-chat §14), in this tab's memory only. */
+  pictures?: ReplyPicture[];
   ask?: PlanAsk | null;
   askPreviews?: AskPreview[];
 }

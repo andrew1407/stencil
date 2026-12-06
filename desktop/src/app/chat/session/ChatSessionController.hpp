@@ -1,6 +1,7 @@
 #pragma once
 #include "ChatDock.hpp"
 #include "LlmClient.hpp"
+#include "replyPictures.hpp"
 
 #include <QImage>
 #include <QJsonObject>
@@ -122,6 +123,8 @@ namespace stencil::gui {
     QWidgetAction* chatMenuAction = nullptr;
     QWidget* chatMenuPanel = nullptr;
     QWidget* chatMenuInput = nullptr;
+    // llm-chat.md §14: what a reply picture's buttons and its bubble's menu do; the window's to fill.
+    ReplyPictureActions pictureActions;
 
    signals:
     // A row recorded, the pending dots shown or hidden, or the log cleared.
@@ -211,6 +214,11 @@ namespace stencil::gui {
     std::function<Judged()> turnJudge;    // a guest's turn, asked again as its answer lands
     bool turnPicture = true;              // the editor's picture may ride this turn
     bool pendingOn = false;
+    // This turn's reply pictures (ChatSessionPictures.cpp): shown on its one bubble, never in history (§14.4).
+    llm::SettledPictures turnPictures;
+    void takeReplyPictures(const llm::LlmReply& reply);
+    QStringList withPicturesNote(const QStringList& warnings) const;
+    void showTurnPictures(QWidget* card);
   };
 
 }  // namespace stencil::gui

@@ -207,7 +207,16 @@
     "descriptionNone": "No description set yet.",
     "descriptionCurrent": "Current description:\n{0}",
     "descriptionAsk": "{0}\n\nSend a new description (or \"-\" to clear it).",
-    "thisImage": "this image"
+    "thisImage": "this image",
+    "pictureCaption": "Picture {0} of {1}",
+    "pictureGone": "That picture is no longer kept — ask the assistant again.",
+    "pictureOpened": "Opened “{0}” as the working image.",
+    "pictureSavedLocal": "Saved “{0}” locally — open the .stencil file in any Stencil editor.",
+    "pictureSavedServer": "Saved “{0}” on {1}.",
+    "pictureSaveFailed": "Could not save the picture: {0}",
+    "pictureServerGone": "That server is no longer connected — pick another destination.",
+    "clipNoFrameGif": "No frame can be taken from this GIF here — the bot's host could not extract one (it needs ffmpeg).",
+    "clipNoFrameVideo": "No frame can be taken from this video here — the bot's host could not extract one (it needs ffmpeg)."
   },
   "buttons": {
     "askSend": [
@@ -453,6 +462,26 @@
     "back": [
       "« Back",
       "m:main"
+    ],
+    "pictureOpen": [
+      "🖼 Open & replace",
+      "pic:o"
+    ],
+    "pictureCopy": [
+      "📄 Save a copy",
+      "pic:c"
+    ],
+    "pictureSaveAs": [
+      "💾 Save as project ›",
+      "pic:p"
+    ],
+    "pictureLocal": [
+      "📥 Locally",
+      "pic:l"
+    ],
+    "pictureBack": [
+      "« Back",
+      "pic:b"
     ]
   },
   "marks": {

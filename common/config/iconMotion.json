@@ -307,6 +307,19 @@
         }
       ]
     },
+    "pause": {
+      "action": "pause the clip",
+      "mode": "hold",
+      "note": "restrained: the bars press together — a pause holds where it is",
+      "parts": [
+        {
+          "hook": null,
+          "to": {
+            "scale": 0.85
+          }
+        }
+      ]
+    },
     "line": {
       "action": "line draw mode — the sibling of `rect`; both anchor the same two drag handles, only what joins them changes",
       "mode": "settle",

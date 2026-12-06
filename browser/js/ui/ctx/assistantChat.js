@@ -15,7 +15,7 @@ import { cacheProbe, cachedProbe, probeStatusClass } from '../../llm/chat/probeC
 import {
   renderChatLog, chatAttachmentChips, wireInputSizer, wireChatSuggestions, wireChatMoreMenu,
   wireChatSideToggle, syncComposerControls, wireChatComposer, wireComposerVoice,
-  notifyAttachmentsChanged, CHAT_ATTACHMENTS_EVENT, wireChatRowMenu, chatRowMenuOpen, clearTranscript,
+  notifyAttachmentsChanged, CHAT_ATTACHMENTS_EVENT, wireChatRowMenu, chatRowMenuOpen, clearTranscript, replyPictureActions,
 } from '../chat/view.js';
 import { subscribe } from '../../eventBus/appBus.js';
 import { wireStatusTip, paintStatusRow } from '../chat/statusTip.js';
@@ -87,7 +87,7 @@ export const wireCtxAssistantChat = (app, host, openChatPanel) => {
   });
 
   // The shared row log, exactly like the panel's.
-  const paint = () => renderChatLog(transcript, chatLog(), {
+  const paint = () => renderChatLog(transcript, chatLog(), { pictures: replyPictureActions(app),
     onConfigure: host.closeMenu,
     // An expired collaboration-server session is fixed in Connections; the menu closes for it too.
     onReconnect: () => { host.closeMenu(); document.getElementById('connect-btn')?.click(); },
@@ -191,7 +191,7 @@ export const wireCtxAssistantChat = (app, host, openChatPanel) => {
   });
   // The shared row menu (panel parity): Insert appends into this composer, Resend re-queues
   // the row's attachments and goes through runTurn.
-  wireChatRowMenu(transcript, {
+  wireChatRowMenu(transcript, { pictures: replyPictureActions(app),
     onInsert: (text) => {
       input.value = input.value ? `${input.value}\n${text}` : text;
       updateControls();

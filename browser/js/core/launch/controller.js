@@ -118,8 +118,8 @@ export const applyExternalLaunch = (app) => {
   }
 
   return importInlineImage(app, launch)
-// The decode is asynchronous: a script sent with a picture must not run against the page behind it.
-    .then(() => (app.pendingLaunchScript ? waitForImage(app) : undefined))
+// The decode is asynchronous: a script or the link's own pairs must not land on the page behind it.
+    .then(() => (app.pendingLaunchScript || location.search ? waitForImage(app) : undefined))
     .catch(() => notify('Stencil: failed to load the shared image', 'fail'));
 };
 

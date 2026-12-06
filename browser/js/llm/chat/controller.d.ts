@@ -7,6 +7,7 @@ import type { ChatMessage, LlmClient } from '../client.js';
 import type { AskPreview, PlanAsk, SavedServerEntry, VariantResult } from '../plan/opPlan.js';
 import type { EditorHistory } from '../plan/sandbox.js';
 import type { CopyProjectRequest } from '../../core/project/copy/options.js';
+import type { ReplyPicture } from '../generatedPictures.js';
 export { CHAT_ATTACHMENTS_EVENT, EDGE_MAP_SENTENCE, HISTORY_LIMIT, MAX_ATTACHMENTS, MAX_IMAGE_EDGE,
   VIDEO_FRAME_COUNT, contourDataUrl, downscaleImageToDataUrl, planEditsTheImage,
   planLoadsWithoutTracing, replayMessages, splitDataUrl } from './turn.js';
@@ -38,6 +39,10 @@ export interface TurnResult {
   /** The §11 option previews, thumbnail-sized. */
   askPreviews: AskPreview[];
   chatOnly: boolean;
+  /** The reply's decoded §6.6 pictures (llm-chat §14): shown, never persisted or replayed. */
+  pictures?: ReplyPicture[];
+  /** The one dropped-pictures line (llm-chat §14), absent when none was dropped. */
+  pictureNote?: string;
 }
 
 /** A note string when nothing happened (unknown / ambiguous / declined), null when the work was done. */
@@ -82,6 +87,8 @@ export interface ChatControllerOptions extends ChatCapabilities {
   /** Renders a snapshot with the core contour filter (§7 edge map); best-effort. */
   edgeMap?: (dataUrl: string) => Promise<string>;
   onAttachmentsChanged?: () => void;
+  /** A reply picture's decoded size; one that throws or passes replyImages.maxSide is dropped. */
+  measurePicture?: (img: import('../client.js').ChatImage) => Promise<{ width: number; height: number }>;
 }
 
 export interface ChatController {

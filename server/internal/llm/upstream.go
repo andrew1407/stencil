@@ -162,3 +162,8 @@ func (c *Client) transportErr(err error) *UpstreamError {
 		Kind: classifyTransport(err), Provider: c.provider, Err: err, secret: c.key,
 	}
 }
+
+// badReply is a 2xx body outside the documented shape: a typed failure, never a silent empty reply.
+func (c *Client) badReply(status int, detail string) *UpstreamError {
+	return &UpstreamError{Kind: KindUnknown, Provider: c.provider, Status: status, Detail: detail, secret: c.key}
+}

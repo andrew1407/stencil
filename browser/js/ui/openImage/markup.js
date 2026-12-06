@@ -45,10 +45,13 @@ ${StencilOiBlankTab.template()}
                             <span class="crop-handle" data-corner="3" style="position:absolute;width:14px;height:14px;background:var(--accent-2);border:2px solid #fff;border-radius:50%;left:-8px;bottom:-8px;cursor:nesw-resize;"></span>
                         </div>
                     </div>
-                    <!-- The frame scrub, a player's own progress bar: the video carries no
-                         native controls, so the bar is ours on both surfaces (desktop twin
-                         QSlider#oiFrameScrub). JS sizes it to the picture above it. -->
-                    <input type="range" id="open-image-frame-scrub" class="oi-scrub" min="0" max="0" value="0" step="1" aria-label="Video frame" style="display:none">
+                    <!-- Play/pause and the frame scrub, a player's own controls: the video carries no
+                         native ones, so they are ours on both surfaces (desktop twin
+                         QSlider#oiFrameScrub). JS sizes the row to the picture above it. -->
+                    <div class="clip-scrub-row" style="display:none">
+                        <button type="button" id="open-image-frame-play" class="btn-icon clip-play" aria-label="Play" data-title="Play">${icon('play', { size: 14 })}</button>
+                        <input type="range" id="open-image-frame-scrub" class="oi-scrub" min="0" max="0" value="0" step="1" aria-label="Video frame">
+                    </div>
                     <div id="open-image-crop-dims" style="font-size:13px;color:var(--text-muted);display:none;"></div>
                 </div>
 

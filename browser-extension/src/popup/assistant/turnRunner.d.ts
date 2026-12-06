@@ -14,6 +14,8 @@ export declare function createTurnRunner(opts: {
   view: unknown;
   tray: { pending: Attachment[]; renderTray(): void; syncClearBtn(): void };
   renderResult(result: TurnResult): void;
+  /** Readies a finished turn before it renders; never rejects. */
+  prepareResult?(result: TurnResult, attachments: Attachment[]): Promise<void>;
   state: {
     busy: boolean; turnAbort: AbortController | null; llmSettings: unknown;
     controller: { send(text: string, opts: { attachments: Attachment[]; signal?: AbortSignal }): Promise<TurnResult> };

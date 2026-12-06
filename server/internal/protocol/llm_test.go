@@ -47,3 +47,14 @@ func TestLlmInfoResponseAlwaysCarriesEnabled(t *testing.T) {
 		t.Errorf("LlmInfoResponse{} emitted %v, want enabled+model always present", got)
 	}
 }
+
+// A text-only reply keeps its pre-picture bytes: images is absent, never null or [] (llm-providers.md §6.6).
+func TestLlmChatResponseImagesOnlyWhenPictured(t *testing.T) {
+	raw, err := json.Marshal(LlmChatResponse{Model: "m", Text: "t", StopReason: "end_turn"})
+	if err != nil || string(raw) != `{"model":"m","text":"t","stopReason":"end_turn"}` {
+		t.Fatalf("text-only reply: %s (%v)", raw, err)
+	}
+	if !keys(t, LlmChatResponse{Images: []LlmImage{{MediaType: "image/png", Data: "AAAA"}}})["images"] {
+		t.Error("a pictured reply must carry images")
+	}
+}

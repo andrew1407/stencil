@@ -14,6 +14,7 @@ from .commands.chat import _ChatCommands
 from .commands.edit import _EditCommands
 from .commands.llm import _LlmCommands
 from .commands.page import _PageCommands
+from .commands.picture import _PictureCommands
 from .commands.prompt import _PromptCommands
 from .commands.script import _ScriptCommands
 from .commands.server import _ServerCommands
@@ -41,6 +42,7 @@ class _Repl(
   _ScriptCommands,
   _ServerCommands,
   _PromptCommands,
+  _PictureCommands,
   _LlmCommands,
   _ChatCommands,
   _PlanHooks,
@@ -73,6 +75,9 @@ class _Repl(
     # server-side `chat` file. Cleared whenever the working image is replaced.
     self._remote: (tuple | NoneType) = None
     self._clear_chat_pending: bool = False
+    # llm-chat §14.5: the last reply's written pictures, and the base name they came from.
+    self._pictures: list = list()
+    self._picture_from = ""
     # None until run() starts, which reads a clearChat confirm as declined.
     self._in: (TextIO | NoneType) = None
 

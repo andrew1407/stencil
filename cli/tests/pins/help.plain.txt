@@ -55,6 +55,7 @@ Apps
 Assistant
   /prompt <text>          ask the LLM assistant; it plans + runs edits and renders variant-<label>.png files (alias /p)
   /llm [key]              show or set the LLM provider config (provider | url | model | key [forget] | server; env STENCIL_LLM_*)
+  /picture [open|save n]  the last reply's generated pictures and clips: list | open n (becomes the working image; a clip's first frame) | save n [local|server|host] (a new project; default its home)
   /chat [on|off|clear]    opt-in: save the /prompt conversation with the project + replay it (bare /chat shows; default off)
 
 System

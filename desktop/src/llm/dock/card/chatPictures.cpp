@@ -13,15 +13,14 @@ namespace stencil::gui {
 
   namespace {
     constexpr int PLACE_EDGE = 64;   // px, a place still waiting on its bytes
-
-    // The card's transcript re-measured, as an append does: a wrapped label clips itself otherwise.
-    void remeasure(QWidget* place) {
-      QWidget* card = place ? place->parentWidget() : nullptr;
-      QWidget* transcript = card ? card->parentWidget() : nullptr;
-      QWidget* viewport = transcript ? transcript->parentWidget() : nullptr;
-      if (transcript) applyChatBubbleWidths(transcript, qobject_cast<QScrollArea*>(viewport ? viewport->parentWidget() : nullptr));
-    }
   }  // namespace
+
+  void remeasureChatCard(QWidget* inCard) {
+    QWidget* card = inCard ? inCard->parentWidget() : nullptr;
+    QWidget* transcript = card ? card->parentWidget() : nullptr;
+    QWidget* viewport = transcript ? transcript->parentWidget() : nullptr;
+    if (transcript) applyChatBubbleWidths(transcript, qobject_cast<QScrollArea*>(viewport ? viewport->parentWidget() : nullptr));
+  }
 
   QList<QPointer<QLabel>> addPicturePlaces(QWidget* card, int count, bool above) {
     QList<QPointer<QLabel>> out;
@@ -42,7 +41,7 @@ namespace stencil::gui {
     if (!above) row->addStretch(1);
     if (above) lay->insertLayout(0, row);
     else lay->addLayout(row);
-    if (!out.isEmpty()) remeasure(out.first());
+    if (!out.isEmpty()) remeasureChatCard(out.first());
     return out;
   }
 
@@ -55,7 +54,7 @@ namespace stencil::gui {
         img.scaled(chatdock::THUMB_EDGE, chatdock::THUMB_EDGE, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
     place->setProperty("chatPicture", true);
     new HoverPreview(place, img, QString());
-    remeasure(place);
+    remeasureChatCard(place);
   }
 
   void emptyPicturePlace(QLabel* place, const QString& why) {
@@ -66,7 +65,7 @@ namespace stencil::gui {
     place->setText(why);
     place->setToolTip(why);
     place->setProperty("chatPictureGone", true);
-    remeasure(place);
+    remeasureChatCard(place);
   }
 
 }  // namespace stencil::gui

@@ -24,8 +24,9 @@
 .chat-config-cta, .chat-retry-cta, .chat-reconnect-cta { align-self: flex-start; margin-top: 6px; }
 /* The labelled CTAs are small pills, 8px glyph gap (6px crowded "Configure", user report); hover
    stays the solid accent, as lightening it washed out the shimmer sweep. */
-.chat-config-cta, .chat-reconnect-cta { padding: 7px 10px; gap: 8px; }
-.chat-config-cta:hover:not(:disabled), .chat-reconnect-cta:hover:not(:disabled) { background: var(--accent); }
+.chat-config-cta, .chat-reconnect-cta, .chat-picture-cta { padding: 7px 10px; gap: 8px; }
+.chat-config-cta:hover:not(:disabled), .chat-reconnect-cta:hover:not(:disabled),
+.chat-picture-cta:hover:not(:disabled) { background: var(--accent); }
 /* An error bubble carrying a call-to-action becomes a column, so the button
    sits under the text instead of dangling inline after it (.chat-msg alone is
    a plain pre-wrap block). */
@@ -80,3 +81,17 @@
 }
 /* A paired guest's message in a host's shared chat: its sender above its words (contracts/pair §6c). */
 .chat-msg-by { font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 2px; }
+/* A reply's pictures (llm-chat §14): below its text, each as wide as the bubble allows, aspect kept,
+   its two buttons the CTAs' pills. */
+.chat-reply-pictures { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; white-space: normal; }
+.chat-reply-picture { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.chat-reply-picture-img {
+    display: block; max-width: 100%; height: auto;
+    border-radius: 6px; border: 1px solid var(--border-main); cursor: default;
+}
+.chat-reply-picture-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+/* A clip (llm-chat §14.6): the dialog's play/pause and scrub row (openImage.css) under it, then its Frame field. */
+.chat-reply-clip-media { cursor: pointer; }
+.chat-reply-clip-frame label { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); }
+.chat-reply-clip-frame input { width: 5rem; }
+.chat-row-menu-item .project-menu-arrow { display: inline-flex; margin-left: auto; padding-left: 12px; }

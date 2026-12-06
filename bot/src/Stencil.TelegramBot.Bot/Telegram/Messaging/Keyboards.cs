@@ -150,4 +150,30 @@ public static partial class Keyboards
                 BotStrings.Button(saveChats ? "chatSaveOn" : "chatSaveOff"),
             },
         });
+
+    // llm-chat.md §14.5: a picture's buttons carry the store entry's id and the picture's number, never bytes.
+    public static InlineKeyboardMarkup PictureMenu(string id, int n) =>
+        new(new[]
+        {
+            new[] { picture("pictureOpen", id, n), picture("pictureCopy", id, n) },
+            new[] { picture("pictureSaveAs", id, n) },
+        });
+
+    // The live destinations in §14.2's order: Locally, then each connected server by its host.
+    public static InlineKeyboardMarkup PictureDestinations(string id, int n, IReadOnlyList<string> servers)
+    {
+        List<InlineKeyboardButton[]> rows = [[picture("pictureLocal", id, n)]];
+        for (int k = 0; k < servers.Count; k++)
+        {
+            rows.Add([InlineKeyboardButton.WithCallbackData(trim(Replies.Host(servers[k])), $"pic:s:{id}:{n}:{k}")]);
+        }
+        rows.Add([picture("pictureBack", id, n)]);
+        return new InlineKeyboardMarkup(rows);
+    }
+
+    private static InlineKeyboardButton picture(string button, string id, int n)
+    {
+        InlineKeyboardButton b = BotStrings.Button(button);
+        return InlineKeyboardButton.WithCallbackData(b.Text, $"{b.CallbackData}:{id}:{n}");
+    }
 }

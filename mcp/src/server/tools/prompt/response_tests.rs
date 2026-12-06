@@ -58,7 +58,7 @@ fn prompt_ask_reports_the_question_and_labels_only() {
 
 #[test]
 fn a_chat_only_turn_is_just_the_reply() {
-    let result = prompt_response(&plan("Rotated already, nothing to do."), &[], &[]).unwrap();
+    let result = prompt_response(&plan("Rotated already, nothing to do."), &[], &[], Pictures::default()).unwrap();
 
     assert_eq!(summary_of(&result), "Rotated already, nothing to do.");
     assert_eq!(
@@ -75,7 +75,7 @@ fn a_chat_only_turn_is_just_the_reply() {
 #[test]
 fn notes_are_appended_to_the_summary_and_carried_structurally() {
     let notes = vec!["skipped unknown op \"warp\"".to_string(), "used a fallback".to_string()];
-    let result = prompt_response(&plan("Done."), &notes, &[]).unwrap();
+    let result = prompt_response(&plan("Done."), &notes, &[], Pictures::default()).unwrap();
 
     assert_eq!(
         summary_of(&result),
@@ -102,7 +102,7 @@ fn each_written_result_adds_the_cli_wrote_line() {
             height: Some(600),
         },
     ];
-    let result = prompt_response(&plan("Two takes."), &[], &results).unwrap();
+    let result = prompt_response(&plan("Two takes."), &[], &results, Pictures::default()).unwrap();
 
     assert_eq!(
         summary_of(&result),
@@ -120,7 +120,7 @@ fn each_written_result_adds_the_cli_wrote_line() {
 fn an_ask_card_rides_out_last_on_the_summary_and_as_data() {
     let mut p = plan("Two ways to crop this.");
     p.ask = Some(card());
-    let result = prompt_response(&p, &[], &[]).unwrap();
+    let result = prompt_response(&p, &[], &[], Pictures::default()).unwrap();
 
     let summary = summary_of(&result);
     assert!(summary.starts_with("Two ways to crop this."));
@@ -154,7 +154,7 @@ fn a_saved_project_reports_the_cli_project_line() {
             height: None,
         },
     ];
-    let result = prompt_response(&plan("Saved it."), &[], &results).unwrap();
+    let result = prompt_response(&plan("Saved it."), &[], &results, Pictures::default()).unwrap();
 
     assert_eq!(
         summary_of(&result),
@@ -176,7 +176,7 @@ fn a_plan_that_edits_and_asks_reports_both_in_order() {
         width: Some(10),
         height: Some(20),
     }];
-    let result = prompt_response(&p, &["a note".to_string()], &results).unwrap();
+    let result = prompt_response(&p, &["a note".to_string()], &results, Pictures::default()).unwrap();
 
     let summary = summary_of(&result);
     let lines: Vec<&str> = summary.lines().collect();

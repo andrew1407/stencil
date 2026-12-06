@@ -101,6 +101,7 @@ const clearerFor = ({ state, transcriptEl, inputEl, tray, showSuggestions }) => 
   if (state.busy) return;
   state.controller.clearConversation();
   state.workingScan = null;   // back to chatting about the panel's own scan
+  state.disposePictures?.();   // a reply clip stops and gives back its media
   // Entries are removed individually, NOT by wiping textContent: the scatter's particle layer is
   // itself a child of the transcript.
   const going = [...transcriptEl.children].filter((el) => !el.classList.contains('disintegrate-host'));

@@ -83,6 +83,7 @@ set(STENCIL_GUI_SOURCES
   src/app/remote/StencilFileSyncWatch.cpp
   src/app/chat/session/ChatSessionController.cpp
   src/app/chat/session/ChatSessionReply.cpp
+  src/app/chat/session/ChatSessionPictures.cpp
   src/app/chat/session/ChatSessionCards.cpp
   src/app/chat/session/ChatSessionClient.cpp
   src/app/chat/session/ChatSessionMirror.cpp
@@ -171,6 +172,7 @@ set(STENCIL_GUI_SOURCES
   src/app/setup/DropHintFold.cpp
   src/app/setup/WindowAssembly.cpp
   src/app/setup/WindowAssemblyChat.cpp
+  src/app/setup/WindowAssemblyPictures.cpp
   src/app/setup/WindowAssemblyState.cpp
   src/app/setup/WindowAssemblyWidgets.cpp
   src/app/setup/WindowAssemblyNarrow.cpp
@@ -183,6 +185,7 @@ set(STENCIL_GUI_SOURCES
   src/app/project/copy/ProjectCopySave.cpp
   src/app/project/copy/ProjectCopyShare.cpp
   src/app/project/copy/ProjectCopyOpen.cpp
+  src/app/project/copy/ProjectCopyPicture.cpp
   src/app/project/copy/ProjectCopyFlow.cpp
   src/app/meta/MainWindowSettings.cpp
   src/app/meta/SharedState.cpp

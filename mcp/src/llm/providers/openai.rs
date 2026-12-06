@@ -5,7 +5,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::{bearer, to_json, ChatBody, ChatError, ChatMessage, LlmConfig, ProviderMapping, Request};
-use crate::llm::Provider;
+use crate::llm::{openai_text, Provider};
 use crate::llmtransport::{clip, SNIPPET_LEN};
 
 #[derive(Serialize)]
@@ -69,11 +69,16 @@ impl ProviderMapping for OpenaiCompat {
         )
     }
 
-    /// Reply text = `choices[0].message.content`.
-    fn reply(&self, value: &Value, raw: &str) -> Result<String, ChatError> {
-        value["choices"][0]["message"]["content"]
-            .as_str()
-            .map(str::to_string)
+    fn wire(&self) -> &'static str {
+        "openai"
+    }
+
+    /// Reply text = `choices[0].message.content`, a string or its text parts joined; a null
+    /// content is a blank reply only beside a kept picture (§6.6).
+    fn reply(&self, value: &Value, raw: &str, pictured: bool) -> Result<String, ChatError> {
+        let content = &value["choices"][0]["message"]["content"];
+        openai_text(content)
+            .or_else(|| (pictured && content.is_null()).then(String::new))
             .ok_or_else(|| {
                 ChatError::BadReply(format!(
                     "no choices[0].message.content string in the response: {}",

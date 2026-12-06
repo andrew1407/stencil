@@ -98,6 +98,16 @@ Left center => pf:leftCenter  |  Center => pf:center  |  Right center => pf:righ
 Bottom left => pf:bottomLeft  |  Bottom center => pf:bottomCenter  |  Bottom right => pf:bottomRight
 « Back => m:edit
 
+== PictureMenu("0a1b2c3d", 2)
+🖼 Open & replace => pic:o:0a1b2c3d:2  |  📄 Save a copy => pic:c:0a1b2c3d:2
+💾 Save as project › => pic:p:0a1b2c3d:2
+
+== PictureDestinations("0a1b2c3d", 2, [two servers])
+📥 Locally => pic:l:0a1b2c3d:2
+stencil.example => pic:s:0a1b2c3d:2:0
+localhost:8090 => pic:s:0a1b2c3d:2:1
+« Back => pic:b:0a1b2c3d:2
+
 == RetryPrompt()
 🔄 Retry => retry:prompt
 

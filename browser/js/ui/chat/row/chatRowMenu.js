@@ -4,6 +4,8 @@ import { SURFACE_MENU_IN_MS, SURFACE_MENU_OUT_MS } from '../../motion/surface/mo
 import { surfaceIn, surfaceOut } from '../../motion/surface/surfaces.js';
 import { menuIn, menuAway, pointBox } from '../../motion/genie/window.js';
 import { chatRowMenuItems, selectionCoversRow } from './chatRowMenuModel.js';
+import { pictureHandleAt } from './replyPictures.js';
+import { createRowSubmenu } from '../../projects/window/rowSubmenu.js';
 import { copyText } from '../../clipboard/text.js';
 import { icon } from '../../icons.js';
 import { notify } from '../../../utils.js';
@@ -29,21 +31,49 @@ export const announcePopup = () => {
   publish(CHAT_POPUP_EVENT);
 };
 
-// `trigger` is the ⋯ that opened it: pressing it again closes the menu, never reopens it.
+// One entry: a plain action, or (with `items`) a §14.2 destination list flown out beside it.
+const menuEntry = (it, run, subs) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = `chat-row-menu-item${it.items ? ' project-menu-item has-sub' : ''}`;
+  b.innerHTML = icon(it.icon, { size: 15 });
+  const label = document.createElement('span');
+  label.textContent = it.label;
+  b.appendChild(label);
+  if (it.items) {
+    const arrow = Object.assign(document.createElement('span'), { className: 'project-menu-arrow' });
+    arrow.innerHTML = icon('chevron-right', { size: 13 });
+    b.appendChild(arrow);
+    subs.push(createRowSubmenu(b, it.items, (d) => run(d), () => subs));
+    return b;
+  }
+  b.addEventListener('mouseenter', () => { for (const s of subs) s.hide(); });
+  b.addEventListener('click', (e) => { e.stopPropagation(); run(it); });
+  return b;
+};
+
+// `trigger` is the ⋯ that opened it: pressing it again closes the menu, never reopens it. `target` is what
+// was pressed: a pictured reply saves the picture under it.
 let rowMenuTrigger = null;
-const openChatRowMenu = (row, x, y, hooks, trigger = null) => {
+const openChatRowMenu = (row, x, y, hooks, trigger = null, target = null) => {
   const again = !!rowMenuEl && !!trigger && rowMenuTrigger === trigger;
   closeChatRowMenu();
   if (again) return;
   rowMenuTrigger = trigger;
   const menu = document.createElement('div');
   menu.className = 'chat-row-menu';
-// Must not bubble to the ctx-menu's document mousedown closer.
+  const subs = [];
+  const inSub = (t) => subs.some((s) => s.contains(t));
+// Must not bubble to the ctx-menu's document mousedown closer; nor may a press in a flyout, which lives on <body>.
   menu.addEventListener('mousedown', (e) => e.stopPropagation());
+  const keepSub = (e) => { if (inSub(e.target)) e.stopPropagation(); };
+  document.body.addEventListener?.('mousedown', keepSub);
   const close = () => {
     if (rowMenuEl !== menu) return;
     rowMenuEl = null;
     rowMenuClose = null;
+    for (const s of subs.splice(0)) s.hide();
+    document.body.removeEventListener?.('mousedown', keepSub);
 // Back into the point it grew out of: its picture or its copy fly on their own, so the node still goes now.
     if (!menuAway(menu, pointBox({ x, y }))) surfaceOut(menu, { x, y }, { ms: SURFACE_MENU_OUT_MS });
     menu.remove();
@@ -53,24 +83,19 @@ const openChatRowMenu = (row, x, y, hooks, trigger = null) => {
   };
   let undismiss = () => {};
   const escape = escapeLayer(() => close());
+  const pic = pictureHandleAt(row, target);
   const act = {
     copy: async () => {
       if (!(await copyText(row.text))) notify('Could not copy the message', 'fail');
     },
     insert: () => hooks.onInsert?.(row.text),
     resend: () => hooks.onResend?.(row.text, row.attachments || []),
+    save: (it) => { if (pic) hooks.pictures?.saveAs(pic.still(), it.dest, it.open); },
+    download: (it) => { if (pic) hooks.pictures?.download(it.what === 'frame' ? pic.still() : pic.pic); },
   };
-  for (const it of chatRowMenuItems(row)) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'chat-row-menu-item';
-    b.innerHTML = icon(it.icon, { size: 15 });
-    const label = document.createElement('span');
-    label.textContent = it.label;
-    b.appendChild(label);
-    b.addEventListener('click', (e) => { e.stopPropagation(); close(); act[it.id](); });
-    menu.appendChild(b);
-  }
+  const run = (it) => { close(); act[it.id](it); };
+  const destinations = pic ? hooks.pictures?.destinations?.() : [];
+  for (const it of chatRowMenuItems(row, { destinations, clip: !!pic?.clip })) menu.appendChild(menuEntry(it, run, subs));
   document.body.appendChild(menu);
   const { left, top, width: mw, height: mh } = placePopup(menu, (size, view) => flipAt({ x, y }, size, view));
 // The entry pop (animations/overlay/overlays.css menuPop) grows out of the open point; the plain
@@ -81,7 +106,7 @@ const openChatRowMenu = (row, x, y, hooks, trigger = null) => {
   rowMenuClose = close;
   escape.on();   // at once: no Escape rides the opening right-click, and the context menu under it must not take one
   announcePopup();
-  undismiss = dismissOn({ close, inside: (t) => menu.contains(t) || !!trigger?.contains?.(t), scroll: true, blur: true });
+  undismiss = dismissOn({ close, inside: (t) => menu.contains(t) || inSub(t) || !!trigger?.contains?.(t), scroll: true, blur: true });
 };
 
 // Touch has no hover: a long-press or a double-tap on a bubble opens the menu. Pure
@@ -131,7 +156,7 @@ export const wireChatRowMenu = (transcript, hooks = {}) => {
     if (selectionCoversRow(rowEl)) return;
     e.preventDefault();
     e.stopPropagation();
-    openChatRowMenu(row, e.clientX ?? 0, e.clientY ?? 0, hooks);
+    openChatRowMenu(row, e.clientX ?? 0, e.clientY ?? 0, hooks, null, e.target);
   });
   transcript.addEventListener('click', (e) => {
     const btn = e.target?.closest?.('.chat-row-menu-btn');
@@ -142,11 +167,11 @@ export const wireChatRowMenu = (transcript, hooks = {}) => {
     e.preventDefault();
     e.stopPropagation();
     const r = btn.getBoundingClientRect?.();
-    openChatRowMenu(row, r ? r.left : 0, r ? r.bottom + 4 : 0, hooks, btn);
+    openChatRowMenu(row, r ? r.left : 0, r ? r.bottom + 4 : 0, hooks, btn, btn);
   });
-  let touchRow = null;
+  let touchRow = null, touchTarget = null;
   const gesture = touchMenuGesture((x, y) => {
-    if (touchRow) openChatRowMenu(touchRow, x, y, hooks);
+    if (touchRow) openChatRowMenu(touchRow, x, y, hooks, null, touchTarget);
   });
   transcript.addEventListener('touchstart', (e) => {
     const t = e.touches?.[0];
@@ -154,10 +179,11 @@ export const wireChatRowMenu = (transcript, hooks = {}) => {
     const row = rowEl?._chatRow;
     if (!t || e.touches.length > 1 || !row || row.pending || !transcript.contains(rowEl)) {
       gesture.cancel();
-      touchRow = null;
+      touchRow = touchTarget = null;
       return;
     }
     touchRow = row;
+    touchTarget = e.target;
     gesture.start(rowEl, t.clientX, t.clientY);
   }, { passive: true });
   transcript.addEventListener('touchmove', (e) => {

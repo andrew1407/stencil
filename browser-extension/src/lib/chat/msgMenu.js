@@ -73,6 +73,46 @@ export const menuTransformOrigin = ({ x, y, left, top, size }) => {
   return `${ox}px ${oy}px`;
 };
 
+// The menu's rows: an action closes the menu then runs; a lead entry with `children` is a hover
+// flyout (the row menu's .submenu). A label is data, so it is set as text only.
+const menuNodes = ({ doc, renderIcon, close }) => {
+  const button = (item, run, cls = '') => {
+    const btn = doc.createElement('button');
+    btn.type = 'button';
+    if (cls) btn.className = cls;
+    const ic = doc.createElement('span');
+    ic.className = 'ic';
+    ic.innerHTML = renderIcon(item.icon);   // fixed glyph, never user data
+    let label = doc.createTextNode(item.label);
+    if (cls) {
+      label = doc.createElement('span');
+      label.className = 'submenu-label';
+      label.textContent = item.label;
+    }
+    btn.append(ic, label);
+    if (run) btn.addEventListener('click', () => { close(); run(); });
+    return btn;
+  };
+
+  const leadNode = (entry, flip) => {
+    if (!entry.children) return button(entry, entry.run);
+    const wrap = doc.createElement('div');
+    wrap.className = flip ? 'submenu open-left' : 'submenu';
+    const head = button(entry, null, 'submenu-head');
+    const caret = doc.createElement('span');
+    caret.className = 'caret';
+    caret.innerHTML = renderIcon('chevron-right');
+    head.appendChild(caret);
+    const fly = doc.createElement('div');
+    fly.className = 'flyout';
+    for (const child of entry.children) fly.appendChild(button(child, child.run));
+    wrap.append(head, fly);
+    return wrap;
+  };
+
+  return { button, leadNode };
+};
+
 // The caller appends `el` and owns outside-click / scroll dismissal; Escape is owned
 // here. `actions` is a handler per item id, each receiving openFor's `target`.
 export const createMsgMenu = ({ doc, renderIcon = () => '', actions = {} }) => {
@@ -100,18 +140,14 @@ export const createMsgMenu = ({ doc, renderIcon = () => '', actions = {} }) => {
     doc.removeEventListener?.('keydown', onEscape, true);
   };
 
-  const openFor = (target, { x, y, viewport }) => {
+  const { button, leadNode } = menuNodes({ doc, renderIcon, close });
+
+  // `lead` entries go above the message's own (a pictured reply's saves).
+  const openFor = (target, { x, y, viewport, lead = [] }) => {
     el.innerHTML = '';
-    for (const item of msgMenuItems(target.role)) {
-      const btn = doc.createElement('button');
-      btn.type = 'button';
-      const ic = doc.createElement('span');
-      ic.className = 'ic';
-      ic.innerHTML = renderIcon(item.icon);   // fixed glyph, never user data
-      btn.append(ic, doc.createTextNode(item.label));
-      btn.addEventListener('click', () => { close(); actions[item.id]?.(target); });
-      el.appendChild(btn);
-    }
+    const flip = x > viewport.width / 2;
+    for (const entry of lead) el.appendChild(leadNode(entry, flip));
+    for (const item of msgMenuItems(target.role)) el.appendChild(button(item, () => actions[item.id]?.(target)));
     el.hidden = false;
     const size = { width: el.offsetWidth || 0, height: el.offsetHeight || 0 };
     const { left, top } = clampMenuPosition({ x, y, size, viewport });

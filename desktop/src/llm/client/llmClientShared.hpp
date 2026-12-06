@@ -3,6 +3,7 @@
 #include "LlmClient.hpp"
 #include "ServerClient.hpp"
 #include "httpStatus.hpp"
+#include "replyImages.hpp"
 
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -139,22 +140,30 @@ namespace stencil::llm {
     return true;
   }
 
-  // Shared handler for the ollama / openai-compat chat POSTs: HTTP triage,
-  // then `pick` extracts the reply text (BadResponse when it isn't a string).
+  // Shared handler for the ollama / openai-compat chat POSTs: HTTP triage, the §6.6 pictures, then
+  // `pick` extracts the reply text (BadResponse when it isn't one). openai reads a parts array as its
+  // text parts, and a null content as a blank reply when a picture was kept.
   inline std::function<void(int, QByteArray, QString)> textReplyHandler(
-      QString endpoint, std::function<void(LlmReply)> done,
+      QString endpoint, QString wire, std::function<void(LlmReply)> done,
       QJsonValue (*pick)(const QJsonObject&), const char* malformedMsg) {
-    return [endpoint = std::move(endpoint), done = std::move(done), pick,
+    return [endpoint = std::move(endpoint), wire = std::move(wire), done = std::move(done), pick,
             malformedMsg](int status, QByteArray resp, QString err) mutable {
       if (httpFailed(endpoint, status, resp, err, done)) return;
-      const QJsonValue content = pick(QJsonDocument::fromJson(resp).object());
-      if (!content.isString()) {
+      const QJsonObject o = QJsonDocument::fromJson(resp).object();
+      LlmReply r;
+      keepReplyImages(replyImageParts(wire, o), r);
+      const QJsonValue content = pick(o);
+      const bool widened = wire == QLatin1String("openai");
+      std::optional<QString> text = widened ? openaiText(content)
+                                            : content.isString() ? std::optional<QString>(content.toString())
+                                                                 : std::nullopt;
+      if (!text && widened && !r.images.isEmpty() && (content.isNull() || content.isUndefined())) text = QString();
+      if (!text) {
         done(failReply(LlmFailure::BAD_RESPONSE, QString::fromUtf8(malformedMsg)));
         return;
       }
-      LlmReply r;
       r.ok = true;
-      r.text = content.toString();
+      r.text = *text;
       done(r);
     };
   }

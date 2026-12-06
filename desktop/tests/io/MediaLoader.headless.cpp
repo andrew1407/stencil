@@ -28,6 +28,7 @@ void checkDecodeRouting(const QString& dir);    // mediaLoaderRouting.headless.c
 void checkGuardedRemote();                      // mediaLoaderGuard.headless.cpp
 void checkRemoteClip();                         // mediaLoaderGuard.headless.cpp
 void checkDecodeCap();                          // mediaLoaderGuard.headless.cpp
+void checkGifClip(const QString& dir);          // gifClip.headless.cpp
 
 // Blocked in loose mode too (private / link-local / TEST-NET), so resolve() refuses them
 // without a socket.
@@ -169,6 +170,7 @@ int main(int argc, char** argv) {
   checkGuardedRemote();
   checkRemoteClip();
   checkDecodeCap();
+  checkGifClip(dir.path());
   checkImageHeaderCorpus();
 
   std::printf(failures ? "\nFAILED (%d)\n" : "\nOK\n", failures);

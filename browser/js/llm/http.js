@@ -17,8 +17,9 @@ export class LlmError extends Error {
   static disabled(message) { return new LlmError(message, 'disabled'); }
 }
 
-// The most a provider's reply buffers (bytes), on every surface.
-export const MAX_REPLY_BYTES = PROVIDERS.reply.maxBytes;
+// The most a provider's reply buffers (bytes), on every surface: the text's cap plus one clip as base64
+// (llm-providers.md §6.6).
+export const MAX_REPLY_BYTES = PROVIDERS.reply.maxBytes + 4 * Math.ceil(PROVIDERS.replyImages.maxClipBytes / 3);
 export const readReply = (resp) => readJsonCapped(resp, MAX_REPLY_BYTES);
 
 // How much of a provider's own prose an error may quote (server upstream.go parity).

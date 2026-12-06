@@ -49,6 +49,10 @@ list(APPEND STENCIL_GUI_SOURCES
   src/llm/dock/card/ChatDockVariants.cpp
   src/llm/dock/card/chatCardMotion.cpp
   src/llm/dock/card/chatPictures.cpp
+  src/llm/dock/card/replyPictures.cpp
+  src/llm/dock/card/replyPictureRows.cpp
+  src/llm/dock/card/replyPictureView.cpp
+  src/llm/dock/card/replyClip.cpp
   src/llm/dock/ChatDockState.cpp
   src/llm/panel/chatWidgets.cpp
   src/llm/panel/chatBubbleTail.cpp
@@ -71,6 +75,8 @@ list(APPEND STENCIL_GUI_SOURCES
   src/llm/client/LlmClient.cpp
   src/llm/client/LlmClientProbe.cpp
   src/llm/client/LlmClientChat.cpp
+  src/llm/client/replyImages.cpp
+  src/llm/client/generatedPictures.cpp
   src/llm/client/LlmClientAnthropic.cpp
   src/llm/client/SessionKey.cpp
   ${STENCIL_PLANEXECUTOR_SOURCES}

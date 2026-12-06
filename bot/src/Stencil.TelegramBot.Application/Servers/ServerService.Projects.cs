@@ -1,3 +1,4 @@
+using Stencil.TelegramBot.Application.Llm.Pictures;
 using Stencil.TelegramBot.Domain.Abstractions;
 using Stencil.TelegramBot.Domain.Exceptions;
 using Stencil.TelegramBot.Domain.Projects;
@@ -85,6 +86,24 @@ public sealed partial class ServerService
         await keepTokenAsync(userId, client, ct);
         return record with { Version = version };
     }
+    public async Task<ProjectRecord> CreatePictureProjectAsync(long userId, string url, PictureProject picture, CancellationToken ct = default)
+    {
+        var session = await _store.GetAsync(userId, ct);
+        var client = clientFor(resolveConnection(session, url));
+        var taken = await client.ListProjectsAsync(ct);
+        var record = await client.CreateProjectAsync(new CreateProjectRequest
+        {
+            Name = PictureNames.Free(picture.Name, taken.Select(static p => p.Name)),
+            Description = picture.Description.Length == 0 ? null : picture.Description,
+            HasImage = true,
+            ImageW = picture.Width,
+            ImageH = picture.Height,
+        }, ct);
+        await client.PutFileAsync(record.Id, ProjectFileKind.ORIGINAL, picture.Bytes, picture.Ext, picture.Width, picture.Height, ct);
+        await keepTokenAsync(userId, client, ct);
+        return record;
+    }
+
     public async Task<string> DeleteActiveProjectAsync(long userId, CancellationToken ct = default)
     {
         var (session, projectId) = await requireActiveSessionAsync(userId, ct);

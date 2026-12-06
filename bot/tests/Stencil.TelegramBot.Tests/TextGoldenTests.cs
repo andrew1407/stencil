@@ -72,6 +72,15 @@ public sealed class TextGoldenTests
             section(sb, $"DescriptionHeld(\"{value}\")", Replies.DescriptionHeld(value));
             section(sb, $"DescriptionAsk(\"{value}\")", Replies.DescriptionAsk(value));
         }
+        section(sb, "PictureCaption(2, 3)", Replies.PictureCaption(2, 3));
+        section(sb, "PictureOpened(\"Poster (generated)\")", Replies.PictureOpened("Poster (generated)"));
+        section(sb, "PictureSavedLocal(\"Generated image\")", Replies.PictureSavedLocal("Generated image"));
+        section(sb, "PictureSavedLocal(\"Poster (generated)\", described)", Replies.PictureSavedLocal("Poster (generated)", "Generated from \"Poster\""));
+        section(sb, "PictureSavedServer(\"Poster (generated) 2\", \"https://stencil.example\")",
+            Replies.PictureSavedServer("Poster (generated) 2", "https://stencil.example"));
+        section(sb, "PictureSaveFailed(\"Connect to a server first.\")", Replies.PictureSaveFailed("Connect to a server first."));
+        section(sb, "ClipNoFrame(\"image/gif\")", Replies.ClipNoFrame("image/gif"));
+        section(sb, "ClipNoFrame(\"video/mp4\")", Replies.ClipNoFrame("video/mp4"));
         section(sb, "ExpirySet(0, \"\")", Replies.ExpirySet(0, ""));
         section(sb, "ExpirySet(1767225600000, \"3 days\")", Replies.ExpirySet(1767225600000, "3 days"));
         return sb.ToString();
@@ -107,6 +116,9 @@ public sealed class TextGoldenTests
         keyboard(sb, "MainMenu()", Keyboards.MainMenu());
         keyboard(sb, "PageFitSubmenu(crop)", Keyboards.PageFitSubmenu(null, null));
         keyboard(sb, "PageFitSubmenu(placePortrait, topLeft)", Keyboards.PageFitSubmenu("placePortrait", "topLeft"));
+        keyboard(sb, "PictureMenu(\"0a1b2c3d\", 2)", Keyboards.PictureMenu("0a1b2c3d", 2));
+        keyboard(sb, "PictureDestinations(\"0a1b2c3d\", 2, [two servers])",
+            Keyboards.PictureDestinations("0a1b2c3d", 2, ["https://stencil.example", "http://localhost:8090"]));
         keyboard(sb, "RetryPrompt()", Keyboards.RetryPrompt());
         keyboard(sb, "StatusMenu(hasActiveProject: false)", Keyboards.StatusMenu(false));
         keyboard(sb, "StatusMenu(hasActiveProject: true)", Keyboards.StatusMenu(true));

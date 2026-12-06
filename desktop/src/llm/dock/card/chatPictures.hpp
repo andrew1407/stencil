@@ -16,5 +16,7 @@ namespace stencil::gui {
   QList<QPointer<QLabel>> addPicturePlaces(QWidget* card, int count, bool above);
   void fillPicturePlace(QLabel* place, const QImage& img);
   void emptyPicturePlace(QLabel* place, const QString& why);
+  // The transcript holding `inCard`'s card re-measured, as an append does: a wrapped label clips itself otherwise.
+  void remeasureChatCard(QWidget* inCard);
 
 }  // namespace stencil::gui

@@ -12,7 +12,7 @@ const CORPUS_FLOOR: usize = 80;
 
 /// The fixture corpora the `harness = false` walkers expand into one reported case each —
 /// the generated bulk of the suite, which no scan of the sources can see.
-const CORPORA: [&str; 9] = [
+const CORPORA: [&str; 10] = [
     "common/fixtures/cli/outcome.json",
     "common/fixtures/imageHeader/cases.json",
     "common/fixtures/llm/sanitizer/cases.json",
@@ -22,6 +22,7 @@ const CORPORA: [&str; 9] = [
     "common/fixtures/llm/providerWire/openai.json",
     "common/fixtures/llm/providerWire/server.json",
     "common/fixtures/llm/providerWire/httpErrors.json",
+    "common/fixtures/llm/replyImages/cases.json",
 ];
 
 fn crate_dir() -> &'static Path {

@@ -35,12 +35,14 @@ button:not(.is-loading):not(.swapping):not(:disabled):not([aria-disabled="true"]
 .ic-swap .ic-arrow-top { transform: translateX(calc(var(--ic-on) * 1.4px)); }
 .ic-swap .ic-arrow-bot { transform: translateX(calc(var(--ic-on) * -1.4px)); }
 .ic-chevron-right { transform: translateX(calc(var(--ic-on) * 8.33%)); }
+.ic-play          { transform: translateX(calc(var(--ic-on) * 6.67%)); }
 .ic-send          { transform: translate(calc(var(--ic-on) * 7.5%), calc(var(--ic-on) * -7.5%)); }
 /* One tooth, half a revolution, one of eight rays: each rests looking untouched. */
 .ic-gear          { --ic-ms: 0.3s; transform: rotate(calc(var(--ic-on) * 45deg)); }
 .ic-sun           { --ic-ms: 0.42s; transform: rotate(calc(var(--ic-on) * 45deg)); }
 .ic-refresh       { --ic-ms: 0.42s; transform: rotate(calc(var(--ic-on) * 180deg)); }
 .ic-stop          { transform: scale(calc(1 - var(--ic-on) * 0.15)); }   /* clamps down */
+.ic-pause         { transform: scale(calc(1 - var(--ic-on) * 0.15)); }
 .ic-trash .ic-lid {
     --ic-ms: 0.24s;
     transform-origin: 5px 6px;
@@ -55,6 +57,8 @@ button:not(.is-loading):not(.swapping):not(:disabled):not([aria-disabled="true"]
 .ic-crop .ic-crop-tr { transform: translate(calc(var(--ic-on) * -1px), calc(var(--ic-on) * 1px)); }
 .ic-copy .ic-front { transform: translate(calc(var(--ic-on) * 1px), calc(var(--ic-on) * 1px)); }
 .ic-copy .ic-back  { transform: translate(calc(var(--ic-on) * -0.8px), calc(var(--ic-on) * -0.8px)); }
+.ic-duplicate .ic-back { transform: translate(calc(var(--ic-on) * -1px), calc(var(--ic-on) * -1px)); }
+.ic-duplicate .ic-plus { --ic-ms: 0.3s; transform-origin: 15.5px 15.5px; transform: rotate(calc(var(--ic-on) * 90deg)); }
 .ic-incognito .ic-brim    { transform: translateY(calc(var(--ic-on) * -1px)); }
 .ic-incognito .ic-glasses { transform: translateY(calc(var(--ic-on) * 1px)); }
 
@@ -75,7 +79,9 @@ button:not(.is-loading):not(.swapping):not(:disabled):not([aria-disabled="true"]
 @keyframes icmRock        { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-11deg); } 55% { transform: rotate(8deg); } 80% { transform: rotate(-4deg); } }
 @keyframes icmNodePulse   { 0%, 100% { transform: scale(1); }  45% { transform: scale(1.45); } }
 @keyframes icmLiftOff     { 0%, 100% { transform: none; }      45% { transform: translateY(-2.6px); } }
+@keyframes icmRiseIn      { from { transform: translateY(25%); }              to { transform: none; } }
 
+.ic-save              { --ic-ms: 0.42s; --ic-ease: cubic-bezier(0.33, 1, 0.68, 1); --ic-play: icmRiseIn; }
 /* Whole revolutions, the way each button turns the image, so each rests where it started. */
 .ic-rotate-ccw        { --ic-ms: 0.413s; --ic-ease: cubic-bezier(0.33, 1, 0.68, 1); --ic-play: icmTurnCcw; }
 .ic-rotate-cw         { --ic-ms: 0.413s; --ic-ease: cubic-bezier(0.33, 1, 0.68, 1); --ic-play: icmTurnCw; }

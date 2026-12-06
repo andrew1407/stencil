@@ -47,12 +47,12 @@ guard, and the other `_`-prefixed helpers sit with `_native` at the bottom.
 | `pystencil/_net.py`, `_raster/parallel.py` | the one fetch guard and the redirect-refusing opener; the one bounded fan-out | fan-out results land in submission order |
 | `pystencil/_script.py`, `_scripttypes.py`, `scriptpaths.py`, `script.py` | the `.stc` handle and its value types; what a `@source` names and where a `@save` writes | the core lowers, the adapter opens — path expansion and save naming live outside `core/`, each spelled once |
 | `pystencil/_data/` | the generated copies of `common/config/llm/`, `net/blockedRanges.json` and `launchQuery.json` | regenerated on import; `tests/test_canonical_drift.py` holds that a sync writes each and restores a drifted one |
-| `pystencil/image.py`, `layout.py`, `codecs/` | the RGBA8 buffer, the layout dataclasses, stb decode (`stblib.py`), the pure-Python fallbacks, the PNG and BMP encoders | a decoder refuses a side past `MAX_SIDE`; only `_ffi/stb.py` touches `ctypes` for stb |
+| `pystencil/image.py`, `layout.py`, `codecs/` | the RGBA8 buffer, the layout dataclasses, stb decode (`stblib.py`), the pure-Python fallbacks, the PNG and BMP encoders, `clipsize.py` (a reply clip's frame size from its GIF, MP4 or WebM header) | a decoder refuses a side past `MAX_SIDE`; only `_ffi/stb.py` touches `ctypes` for stb |
 | `pystencil/editor/` | the chainable `Editor`, one class over per-feature mixins | the view is derived on demand, memoised on `revision`; history never evicts the pristine state |
-| `pystencil/llm/` (+ `plan/`) | config · wire · client · chat; under `plan/` the core-result mapping, the registry and execution | core validates every plan; execution calls `Editor` methods, never pixels; a provider's shapes are one `wire.py` row |
+| `pystencil/llm/` (+ `plan/`) | config · wire · client · chat · pictures (a reply's §6.6 pictures and clips, written as they came under their §14.3 name); a provider reply read up to `reply.maxBytes` plus one `maxClipBytes` clip as base64; under `plan/` the core-result mapping, the registry and execution | core validates every plan; execution calls `Editor` methods, never pixels; a provider's shapes are one `wire.py` row |
 | `pystencil/server/` | `ServerConnection` + `ConnectionManager` (urllib REST) | speaks `server/internal/protocol`; REST only, changes are polled |
 | `pystencil/sitesource/` | scraping: format · scan · filter · download · net | prints the shared stderr grammar (`cli/CONTRACT.md` §3) |
-| `pystencil/cli/` | `python -m pystencil`: one-shot, script run and plan, the console, `commands/`; `launch/uri.py` reads a launch link and `launch/link.py` applies it through the console's own commands or expands it into the one-shot flags | the console follows `cli/CONTRACT.md`; the link grammar is `contracts/launch/launch-uri.md`, its words the package's copy of `common/config/launchQuery.json` |
+| `pystencil/cli/` | `python -m pystencil`: one-shot, script run and plan, the console, `commands/` (`picture.py` is `/picture`, `llm-chat.md` §14.5–§14.6); `launch/uri.py` reads a launch link and `launch/link.py` applies it through the console's own commands or expands it into the one-shot flags | the console follows `cli/CONTRACT.md`; the link grammar is `contracts/launch/launch-uri.md`, its words the package's copy of `common/config/launchQuery.json` |
 | `tests/` | one suite per subject, mirrored by folder; the opt-in `bench/` | hermetic — no server, no network |
 
 ## Entities
@@ -231,7 +231,7 @@ missing `$STENCIL_CORE_LIB` or an unbuilt library with building off), `CodecErro
 4. **The console follows `cli/CONTRACT.md`** — command names, grammar, path semantics, the
    `error:` / `note:` prefixes — save the deviations the contract names.
 5. **Contract deviations are named, not silent.** With no video decoding, the `frame` op and
-   `@frame` raise; with no resampling, attachments are not downscaled; a `@source` directory or
+   `@frame` raise, and `/picture open` and `save` on a reply clip say so (the clip stays written and listed); with no resampling, attachments are not downscaled; a `@source` directory or
    glob takes only what `codecs` decodes.
 6. **Every content fetch** goes through `_net.py`; the REST and LLM clients, which reach only
    user-configured endpoints, share `server/http.py`'s `_http_open`.

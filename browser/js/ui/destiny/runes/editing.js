@@ -77,6 +77,7 @@ export const EDITING_RUNES = Object.freeze({
   ],
   play: [part(poly([5.5, 3], [21, 12], [5.5, 21], [8.5, 12]), { k: [[[8.5, 12], [17.5, 12]]] })],
   stop: [part(plate(5, 5, 14, 14, 3.5), { i: diamond(12, 12, 2.6) })],
+  pause: [part(plate(5.5, 4.5, 5, 15, 1.6)), part(plate(13.5, 4.5, 5, 15, 1.6))],
   line,
   rect,
   'rect-filled': [part(plate(3.5, 6, 17, 12, 3), { i: diamond(12, 12, 2.4) })],

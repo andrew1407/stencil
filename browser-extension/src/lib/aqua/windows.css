@@ -147,6 +147,8 @@
 }
 /* A list never scrolls sideways under the skin's classic bars (browser css/aqua/menus.css). */
 :root[data-skin="aqua"] :is(.accent-dd-menu, .action-menu, .action-menu .flyout, #sec-assistant .chat-more-menu) { overflow-x: hidden; }
+/* A chat message menu is a short max-content list: its destination flyout (llm-chat §14.2) hangs outside it. */
+:root[data-skin="aqua"] :is(.chat-msg-menu, #sec-assistant .chat-msg-menu) { overflow: visible; }
 /* The provider CTA is a plain glass capsule in the word's own weight (browser css/aqua: .chat-config-cta
    is a bare button); the id outranks popup/chat/composer.css's accent fill. */
 :root[data-skin="aqua"] #sec-assistant .chat-config-cta:is(*, :hover) {

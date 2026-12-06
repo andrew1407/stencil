@@ -104,9 +104,12 @@ def _ollama_reply(payload: Any) -> Any:
 
 
 def _openai_reply(payload: Any) -> Any:
+  """A string ``content``, or its ``text`` parts joined (§6.6); None otherwise."""
   choices = _field(payload, "choices")
   first = choices[0] if isinstance(choices, list) and choices else None
-  return _field(_field(first, "message"), "content")
+  content = _field(_field(first, "message"), "content")
+  if not isinstance(content, list): return content
+  return "".join(p["text"] for p in content if _field(p, "type") == "text" and isinstance(p.get("text"), str))
 
 
 def _server_reply(payload: Any) -> Any:

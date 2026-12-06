@@ -20,11 +20,12 @@ type Wires struct {
 	AnthropicUpstream struct {
 		Version string `json:"version"`
 	} `json:"anthropicUpstream"`
-	// Reply.MaxBytes caps an upstream body: LLM_BASE_URL is configurable, so a hostile upstream must not
-	// grow the heap per in-flight request. Every client reads its provider's reply to the same cap.
+	// Reply.MaxBytes caps an upstream body's text and JSON: LLM_BASE_URL is configurable, so a hostile
+	// upstream must not grow the heap per in-flight request. ReplyReadCap adds one clip's base64 to it.
 	Reply struct {
 		MaxBytes int `json:"maxBytes"`
 	} `json:"reply"`
+	ReplyImages ReplyImageCaps `json:"replyImages"`
 }
 
 // ParseWires reads providers.json, refusing one that leaves a proxied provider without its endpoint.
@@ -44,6 +45,9 @@ func ParseWires(raw []byte) (Wires, error) {
 	if w.Reply.MaxBytes <= 0 {
 		return Wires{}, fmt.Errorf("llm: providers.json gives no reply.maxBytes")
 	}
+	if err := w.ReplyImages.validate(); err != nil {
+		return Wires{}, err
+	}
 	return w, nil
 }
 
@@ -57,3 +61,9 @@ func (w Wires) of(provider string) Wire {
 
 // BaseURL is the endpoint used when LLM_BASE_URL is unset — the defaults table every client ships.
 func (w Wires) BaseURL(provider string) string { return w.of(provider).DefaultBaseURL }
+
+// ReplyReadCap is the most an upstream body buffers: reply.maxBytes plus one maxClipBytes clip as base64
+// (4 characters per 3 bytes), so the largest clip §6.6 keeps can arrive at all.
+func (w Wires) ReplyReadCap() int {
+	return w.Reply.MaxBytes + (w.ReplyImages.MaxClipBytes+2)/3*4
+}

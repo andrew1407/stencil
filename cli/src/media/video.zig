@@ -20,10 +20,12 @@ const frame_cap: usize = 256 << 20;
 const probe_cap: usize = 1 << 20;
 
 pub const looksLikeVideo = mediaTypes.looksLikeVideo;
+pub const looksAnimated = mediaTypes.looksAnimated;
 
-/// The demuxers a video extension the CLI takes can need; a playlist or concat script posing as a
-/// clip (hls, concat), which would read other local files, is refused.
-const demuxers = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,mpeg,mpegts,asf,flv";
+/// The demuxers a video extension the CLI takes can need (gif: an animated image is read here, never
+/// by stb); a playlist or concat script posing as a clip (hls, concat), which would read other local
+/// files, is refused.
+pub const demuxers = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,mpeg,mpegts,asf,flv,gif";
 
 /// Grab frame `frame` of `src` (a local path, or a user-named http(s) URL) as PNG bytes.
 /// Caller owns the returned slice.

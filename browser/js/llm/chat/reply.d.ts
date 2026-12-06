@@ -14,10 +14,10 @@ export interface ChatErrorDescription {
   serverUrl?: string;
 }
 
-/** The reply plus any warnings appended in parentheses (contract §1). */
-export declare const replyWithWarnings: (entry: Pick<TurnResult, 'reply' | 'warnings'> | null | undefined) => string;
+/** The reply plus any warnings appended in parentheses (contract §1), then the dropped-pictures line. */
+export declare const replyWithWarnings: (entry: (Pick<TurnResult, 'reply' | 'warnings'> & Partial<Pick<TurnResult, 'pictureNote'>>) | null | undefined) => string;
 export declare const EMPTY_REPLY_TEXT: string;
-export declare const settledReplyText: (entry: Pick<TurnResult, 'reply' | 'warnings'> | null | undefined) => string;
+export declare const settledReplyText: (entry: (Pick<TurnResult, 'reply' | 'warnings'> & Partial<Pick<TurnResult, 'pictures'>>) | null | undefined) => string;
 /** "Couldn't reach <provider> at <host> (<why>)", or the endpoint's own words when it answered. */
 export declare const unreachableText: (settings: Partial<LlmSettings> | null | undefined, err: unknown) => string;
 /** Map a failed turn to what the user sees; pure — the DOM decisions live in the views. */

@@ -45,7 +45,12 @@ internal sealed class OllamaMapping : IProviderMapping
         {
             throw ProviderReply.Truncated();
         }
-        return new LlmReply(ProviderReply.MessageContent(root)
+        LlmReply reply = new(ProviderReply.MessageContent(root)
             ?? throw new LlmException("malformed ollama response (no message.content)"));
+        // §6.6: message.images are bare base64, their type sniffed.
+        ReplyImageCaps caps = ProvidersAsset.ReplyImages;
+        JsonElement message = root.TryGetProperty("message", out JsonElement m) ? m : default;
+        return ReplyImages.Keep(reply, [.. ReplyImages.ListOf(message, "images")
+            .Select(e => ReplyImages.Of(null, e.ValueKind == JsonValueKind.String ? e.GetString() : null, caps))], caps);
     }
 }

@@ -2,6 +2,7 @@
 #include "OpenImageDialog.hpp"
 #include "dialogSheets.hpp"
 #include "openImageDialogParts.hpp"
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QSlider>
 #include <QSpinBox>
@@ -22,8 +23,17 @@ namespace stencil::gui {
     frameSlider = new QSlider(Qt::Horizontal, this);
     makeScrubBar(frameSlider);
     frameSlider->setRange(0, 0);
-    frameSlider->setContentsMargins(0, 0, 0, PREVIEW_COL_GAP);
-    frameSlider->setVisible(false);
+    // Play/pause rides left of the bar; the two together span the frame.
+    scrub.row = new QWidget(this);
+    auto* scrubLine = new QHBoxLayout(scrub.row);
+    scrubLine->setContentsMargins(0, 0, 0, PREVIEW_COL_GAP);
+    scrubLine->setSpacing(6);
+    scrub.play = new PlayButton(scrub.row);
+    frameSlider->setParent(scrub.row);
+    scrubLine->addWidget(scrub.play);
+    scrubLine->addWidget(frameSlider, 1);
+    scrub.row->setVisible(false);
+    connect(scrub.play, &QToolButton::clicked, this, [this] { setScrubPlaying(!scrub.playing); });
     auto* previewCol = new QVBoxLayout;
     previewCol->setContentsMargins(0, 0, 0, 0);
     // No layout spacing: each row carries the gap BELOW it as its own margin, so a row arriving or
@@ -40,7 +50,7 @@ namespace stencil::gui {
     cropStageHost->setContentsMargins(0, PREVIEW_COL_GAP, 0, PREVIEW_COL_GAP);
     cropStageHost->setVisible(false);
     previewCol->addWidget(cropStageHost, 0, Qt::AlignHCenter);
-    previewCol->addWidget(frameSlider, 0, Qt::AlignHCenter);
+    previewCol->addWidget(scrub.row, 0, Qt::AlignHCenter);
     cropDims = new QLabel(this);
     cropDims->setStyleSheet(support::openImageMutedSheet());
     cropDims->setVisible(false);

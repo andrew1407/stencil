@@ -115,4 +115,25 @@ public static partial class Replies
     public static string DescriptionAsk(string? current) => BotStrings.Reply("descriptionAsk", string.IsNullOrEmpty(current) ? BotStrings.Reply("descriptionNone") : BotStrings.Reply("descriptionCurrent", current));
 
     public static string ThisImage() => BotStrings.Reply("thisImage");
+
+    public static string PictureCaption(int n, int count) => BotStrings.Reply("pictureCaption", n, count);
+
+    public static string PictureGone() => Tag(Tone.NOTICE, BotStrings.Reply("pictureGone"));
+
+    public static string PictureServerGone() => Tag(Tone.NOTICE, BotStrings.Reply("pictureServerGone"));
+
+    public static string PictureOpened(string name) => Tag(Tone.SUCCESS, BotStrings.Reply("pictureOpened", name));
+
+    // A .stencil bundle has no description field, so a local save says it in the caption (llm-chat §14.5).
+    public static string PictureSavedLocal(string name, string description = "") =>
+        Tag(Tone.SUCCESS, BotStrings.Reply("pictureSavedLocal", name)) + (description.Length > 0 ? "\n" + description : "");
+
+    public static string PictureSavedServer(string name, string url) =>
+        Tag(Tone.SUCCESS, BotStrings.Reply("pictureSavedServer", name, Host(url)));
+
+    // llm-chat.md §14.6: why a clip's button has no frame to act on — the CLI's frame grab needs ffmpeg.
+    public static string ClipNoFrame(string mediaType) =>
+        Tag(Tone.NOTICE, BotStrings.Reply(mediaType == "image/gif" ? "clipNoFrameGif" : "clipNoFrameVideo"));
+
+    public static string PictureSaveFailed(string reason) => Tag(Tone.ERROR, BotStrings.Reply("pictureSaveFailed", reason));
 }

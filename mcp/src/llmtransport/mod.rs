@@ -32,15 +32,18 @@ pub static DEFAULT_TIMEOUT: LazyLock<Duration> = LazyLock::new(|| {
 });
 
 /// Response guards so a misbehaving endpoint can't balloon memory. The body cap is providers.json
-/// `reply.maxBytes`, every surface's and the collaboration server's upstream read.
+/// `reply.maxBytes` plus one `replyImages.maxClipBytes` clip as base64 (4 chars per 3 bytes), the
+/// collaboration server's upstream read too, so the largest clip §6.6 keeps can arrive at all.
 const MAX_HEADER_BYTES: usize = 64 * 1024;
 pub(crate) static MAX_BODY_BYTES: LazyLock<usize> = LazyLock::new(|| {
     let asset: serde_json::Value =
         serde_json::from_str(include_str!("../../../common/config/llm/providers.json"))
             .expect("canonical common/config/llm/providers.json is not valid JSON");
-    asset["reply"]["maxBytes"]
-        .as_u64()
-        .expect("providers.json: reply.maxBytes must be a number") as usize
+    let number = |v: &serde_json::Value, what: &str| {
+        v.as_u64().unwrap_or_else(|| panic!("providers.json: {what} must be a number")) as usize
+    };
+    let clip = number(&asset["replyImages"]["maxClipBytes"], "replyImages.maxClipBytes");
+    number(&asset["reply"]["maxBytes"], "reply.maxBytes") + clip.div_ceil(3) * 4
 });
 
 /// Everything a transport `post_json` can fail with. Hand-written (no `thiserror`), like

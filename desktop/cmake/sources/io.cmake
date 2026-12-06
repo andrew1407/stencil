@@ -64,4 +64,6 @@ list(APPEND STENCIL_GUI_SOURCES
   src/io/deferredWrite.cpp
   src/io/MediaLoader.cpp
   src/io/MediaLoaderVideo.cpp
+  src/io/clip/gifFrames.cpp
+  src/io/clip/gifPlayback.cpp
   src/io/mediaTypes.cpp)

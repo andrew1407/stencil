@@ -14,3 +14,4 @@ export { chatAskCard, chatAttachmentStrip, chatConfigureButton, chatReconnectBut
 export { CHAT_ATTACHMENTS_EVENT, chatAttachmentChips, notifyAttachmentsChanged } from './composer/chatAttachmentChips.js';
 export { CHAT_ROW_MENU_JUMP_GAP, chatRowMenuButton, chatRowMenuItems, rowMenuLiftFits, rowMenuLiftPx } from './row/chatRowMenuModel.js';
 export { CHAT_POPUP_EVENT, chatPopupOpen, chatRowMenuOpen, touchMenuGesture, wireChatRowMenu } from './row/chatRowMenu.js';
+export { replyPictureActions } from './row/pictureActions.js';

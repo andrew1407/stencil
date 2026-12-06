@@ -32,8 +32,11 @@ export const docCss = (htmlRel) => {
 };
 
 const assistantDir = fileURLToPath(new URL('../../src/popup/assistant/', import.meta.url));
+const jsUnder = (dir) => readdirSync(dir, { withFileTypes: true })
+  .sort((a, b) => a.name.localeCompare(b.name))
+  .flatMap((e) => (e.isDirectory() ? jsUnder(`${dir}${e.name}/`) : e.name.endsWith('.js') ? [dir + e.name] : []));
 export const assistantSrc = () => [read('../../src/popup/assistant.js')]
-  .concat(readdirSync(assistantDir).sort().map((f) => readFileSync(assistantDir + f, 'utf8'))).join('\n');
+  .concat(jsUnder(assistantDir).map((f) => readFileSync(f, 'utf8'))).join('\n');
 
 const motionDir = fileURLToPath(new URL('../../src/lib/motion/', import.meta.url));
 export const motionSrc = () => [read('../../src/lib/prefs/motionPrefs.js')]

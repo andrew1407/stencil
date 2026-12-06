@@ -31,6 +31,14 @@ const refuse = (plan, raw, history, preWarnings) => {
 };
 const refusedTurn = (plan, preWarnings, why) => ({ reply: plan.reply, warnings: preWarnings.concat(plan.warnings, [why]),
   results: [], ask: null, askPreviews: [], chatOnly: false });
+// The reply's text; its §6.6 pictures go to the turn's `shown`, never to history (llm-chat §14.4). A client
+// without chatReply answers text alone.
+const replyText = async (client, turn, shown) => {
+  if (!client.chatReply) return client.chat(turn);
+  const { text, images = [], dropped = 0 } = await client.chatReply(turn);
+  if (shown) { shown.images.push(...images); shown.dropped += dropped; }
+  return text;
+};
 // §11 on a paired guest's turn: a question the host's assistant asks there is the host's alone to answer.
 export const GUEST_ASK_NOTE = 'The assistant asked a question only the host can answer, so no choice was offered.';
 // An answer's words as a plan that does nothing. A refused turn replays its words and why, none of its plan — else the
@@ -106,7 +114,7 @@ export const createResponder = ({ stencil, state, history, pushHistory, edgeOf, 
 
     let raw;
     try {
-      raw = await client.chat({ system: buildSystem(withEdgeMap, peer), messages, signal });
+      raw = await replyText(client, { system: buildSystem(withEdgeMap, peer), messages, signal }, state.shown);
     } catch (err) {
       // A text-only model rejects the auto-attached snapshot: stop attaching it for the session,
       // strip the images out of the replayed history, and retry ONCE.
@@ -114,7 +122,7 @@ export const createResponder = ({ stencil, state, history, pushHistory, edgeOf, 
       state.textOnlyModel = true;
       for (const m of history) delete m.images;
       preWarnings.push('this model is text-only, so the picture was not sent — pick a vision model to ask about the image itself');
-      raw = await client.chat({ system: buildSystem(false, peer), messages: replayFor(history, refuseEdits), signal });
+      raw = await replyText(client, { system: buildSystem(false, peer), messages: replayFor(history, refuseEdits), signal }, state.shown);
     }
     // Replay the RAW model text as the assistant turn so the model keeps answering
     // in pure-JSON form; the parsed `reply` is what the user sees.

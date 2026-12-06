@@ -78,7 +78,7 @@ namespace stencil::gui {
       cropSizeCustomDust(false);
       // The rows' room comes back to the picture, if the stage had to give any up.
       if (size.previewCapH > 0) { size.previewCapH = 0; applyPreviewFit(); }
-      if (previewIsVideo) frameSlider->setFixedWidth(previewLabel->pixmap().width());
+      if (previewIsVideo) scrub.row->setFixedWidth(previewLabel->pixmap().width());
       refitWindowHeight();
       return;
     }
@@ -117,7 +117,7 @@ namespace stencil::gui {
     connect(cropStage, &CropPreview::cropChanged, this, &OpenImageDialog::refreshCropDims);
     connect(cropStage, &CropPreview::cropChanged, this, &OpenImageDialog::persistCropRect);
     // The scrub bar keeps the picture's width, which is now the STAGE's painted picture.
-    if (previewIsVideo) frameSlider->setFixedWidth(cropStage->paintedRect().width());
+    if (previewIsVideo) scrub.row->setFixedWidth(cropStage->paintedRect().width());
     refreshCropDims();     // the words first: the cloud is a photograph of them
     cropDimsDust(true);    // …the line takes its final place in the column, then slides in
     refitWindowHeight();   // …so the window is measured against the shape this lands on

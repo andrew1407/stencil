@@ -180,8 +180,9 @@ namespace stencil::gui {
   void ChatSessionController::flushHeldChatReply() {
     if (!chatReplyHeld) return;
     chatReplyHeld = false;
-    chatDock->appendAssistant(chatHeldReply, chatHeldWarnings, chatHeldNotes);
-    chatMirror(QStringLiteral("Assistant"), withChatWarnings(chatHeldReply, chatHeldWarnings),
+    const QStringList warnings = withPicturesNote(chatHeldWarnings);
+    showTurnPictures(chatDock->appendAssistant(chatHeldReply, warnings, chatHeldNotes));
+    chatMirror(QStringLiteral("Assistant"), withChatWarnings(chatHeldReply, warnings),
                false, QString(), chatHeldNotes);
     if (!holdOwnChat) h.persist();
     chatHeldReply.clear();

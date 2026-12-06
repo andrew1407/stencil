@@ -81,6 +81,11 @@ namespace stencil::gui {
     // A source a link named is fetched strict (fetchGuard: loopback refused too); a typed one is not.
     // Applies from the next load() on.
     void setStrictFetch(bool on) { strictFetch = on; }
+    // A GIF read as a clip (llm-chat.md §14.6): `frame` counts at 30 a second over its delays, and the loader
+    // reports a video. Off, a GIF is a still (its first frame). Applies from the next load() on.
+    void setGifAsVideo(bool on) { gifAsVideo = on; }
+    // The GIF's own bytes when loaded() fired for one read as a clip, else empty.
+    QByteArray getGifBytes() const { return gif; }
 
     // SEQUENTIAL seeks reusing load()'s pipeline; the first failure aborts. No other load() until `done`.
     void extractFrames(const QString& src, const QList<int>& indices,
@@ -107,6 +112,8 @@ namespace stencil::gui {
     void tryStartVideoSeek();
     void captureThumbnail();  // read embedded preview/cover art from the player's metadata
     void fail(const QString& message);
+    // A GIF read as a clip: the requested frame decoded on the pool, then loaded() as a video's frame.
+    void startGif(const QByteArray& bytes);
     void cleanupVideo();
     // `work` decodes on the pool; `then` runs here, and only if no newer load() began meanwhile.
     void decodeThen(std::function<QImage()> work, std::function<void(const QImage&)> then);
@@ -119,6 +126,8 @@ namespace stencil::gui {
     QString localPath;  // non-empty only for an existing local file
     int frame = 0;
     bool strictFetch = false;
+    bool gifAsVideo = false;
+    QByteArray gif;          // the GIF a clip load holds, for a scrub over it
     bool done = false;     // guards single-shot loaded()/failed()
     quint64 loadSerial = 0;  // bumped per load, so a decode finishing late cannot answer a newer one
     bool isVideo = false;  // set once the source is resolved as a video

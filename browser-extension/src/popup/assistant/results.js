@@ -168,7 +168,8 @@ const renderAsk = (ask, { getItems, state, appendEntry }) => {
   appendEntry(wrap);
 };
 
-export const createResults = ({ view, getItems, state }) => {
+// `showPictures(bubble, result)` draws a reply's §14 pictures and its dropped-picture line.
+export const createResults = ({ view, getItems, state, showPictures = () => {} }) => {
   const { addCard, addMsg, addWarn, appendEntry } = view;
   const cardRenderers = cardRenderersFor(addCard);
 
@@ -178,7 +179,7 @@ export const createResults = ({ view, getItems, state }) => {
 
   const renderResult = (result) => {
     renderCards(result.cards);
-    addMsg('assistant', result.reply);
+    showPictures(addMsg('assistant', result.reply), result);
     // A "chat-only" reply that LOOKS like a plan is the model mangling its JSON (§1 extraction
     // found no parseable object); the raw text is the reply — data, never executed.
     if (result.chatOnly && /^\s*[{`]/.test(result.reply || '') && /"(op|actions|version)"/.test(result.reply || '')) {

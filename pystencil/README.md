@@ -213,7 +213,7 @@ python3 -m pystencil --repl
 REPL commands mirror the CLI console: `/upload`, `/source-upload` (alias `/scrape`),
 `/blank`, `/format`, `/fit`, `/crop`, `/rotate`, `/flip`, `/filter`, `/apply`, `/undo`, `/redo`, `/reset`,
 `/save`, `/layout`, `/script`, `/script-run`, `/connect`, `/connections`, `/fetch`,
-`/prompt` (alias `/p`), `/llm` and `/chat on|off|clear`. A bare command that needs
+`/prompt` (alias `/p`), `/picture [open|save n]`, `/llm` and `/chat on|off|clear`. A bare command that needs
 arguments lists its options. `/layout [path]` has the same path semantics as
 `Editor.save_layout` and the Zig CLI. `/upload` (and `--input`) also take a launch link — the
 browser app's URL with `?source=…&frame=…`, `?blank=…&width=…&height=…` or

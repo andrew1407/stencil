@@ -34,8 +34,12 @@ export declare class LlmError extends Error {
   static disabled(message: string): LlmError;
 }
 
+/** A reply with its §6.6 pictures; `dropped` counts the image parts that failed the replyImages caps. */
+export interface ChatReply { text: string; images: ChatImage[]; dropped: number; }
+
 export interface LlmClient {
   chat(turn: { system: string; messages: ChatMessage[]; signal?: AbortSignal }): Promise<string>;
+  chatReply(turn: { system: string; messages: ChatMessage[]; signal?: AbortSignal }): Promise<ChatReply>;
 }
 
 export interface ProbeResult {

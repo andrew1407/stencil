@@ -32,6 +32,7 @@
 :root[data-skin="webcore"] .chat-config-cta,
 :root[data-skin="webcore"] .chat-retry-cta,
 :root[data-skin="webcore"] .chat-reconnect-cta,
+:root[data-skin="webcore"] .chat-picture-cta,
 :root[data-skin="webcore"] .chat-ask-submit {
     background: var(--wc-face);
     color: var(--wc-ink);

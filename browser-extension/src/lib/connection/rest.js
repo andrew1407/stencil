@@ -142,3 +142,16 @@ export const fetchProjectImage = async (conn, projectId, kind = 'original', f = 
   return readBlobCapped(resp);
 };
 
+
+// A project for bytes the extension holds (a reply picture): its record first, then its original.
+export const createImageProject = async (conn, { name, description = '', w = 0, h = 0 }, f = fetchImpl()) =>
+  req(conn, 'POST', '/projects', {
+    body: { name, ...(description ? { description } : {}), hasImage: true, ...(w > 0 && h > 0 ? { imageW: w, imageH: h } : {}) },
+    fetch: f,
+  });
+
+export const uploadOriginal = async (conn, projectId, { bytes, ext, w = 0, h = 0 }, f = fetchImpl()) =>
+  readJsonCapped(await req(conn, 'POST', `/projects/${encodeURIComponent(projectId)}/files/original`, {
+    body: bytes, raw: true, fetch: f,
+    query: { ext, ...(w > 0 && h > 0 ? { w: String(w), h: String(h) } : {}) },
+  }));

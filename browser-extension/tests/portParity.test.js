@@ -85,6 +85,7 @@ const MANIFEST = [
   ['llmClient', '../../browser/js/llm/client.js', '../src/llm/client.js'],
   // The typed LlmError and the one JSON POST every provider goes through.
   ['llmHttp', '../../browser/js/llm/http.js', '../src/llm/http.js'],
+  ['llmReplyImages', '../../browser/js/llm/replyImages.js', '../src/llm/replyImages.js'],
   // The capped body read a server's and a provider's reply go through: pure, the whole file.
   ['cappedBody', '../../browser/js/net/cappedBody.js', '../src/lib/connection/cappedBody.js'],
   // The registry-driven validation engine: pure, registry-in/verdict-out, so the copy
@@ -141,6 +142,7 @@ const MANIFEST = [
   ['tipKeysDts', '../../browser/js/ui/tip/keys.d.ts', '../src/lib/tip/keys.d.ts'],
   ['tipHoldDts', '../../browser/js/ui/tip/tipHold.d.ts', '../src/lib/tip/tipHold.d.ts'],
   ['llmHttpDts', '../../browser/js/llm/http.d.ts', '../src/llm/http.d.ts'],
+  ['llmReplyImagesDts', '../../browser/js/llm/replyImages.d.ts', '../src/llm/replyImages.d.ts'],
   ['opSchemaBaseDts', '../../browser/js/llm/plan/opSchemaBase.d.ts', '../src/llm/plan/opSchemaBase.d.ts'],
 ];
 

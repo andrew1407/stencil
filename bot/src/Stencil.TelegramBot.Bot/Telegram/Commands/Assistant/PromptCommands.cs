@@ -6,6 +6,7 @@ using Stencil.TelegramBot.Domain.Llm;
 using Stencil.TelegramBot.Domain.Sessions;
 using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Access;
+using Stencil.TelegramBot.Bot.Telegram.Commands.Pictures;
 using Stencil.TelegramBot.Bot.Telegram.Commands.Results;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
 using Stencil.TelegramBot.Domain.Llm.Wire;
@@ -25,10 +26,11 @@ public sealed class PromptCommands
     private readonly ILogger _logger;
     private readonly ResultSender _results;
     private readonly ChatPersistence _chats;
+    private readonly PictureCommands _pictures;
 
     public PromptCommands(ISessionStore store, ITelegramBotClient bot, IBotPolicy options, PromptService prompts,
         LlmAttachmentLoader attachments, PromptCancellations cancellations, ILogger logger,
-        ResultSender results, ChatPersistence chats)
+        ResultSender results, ChatPersistence chats, PictureCommands pictures)
     {
         _store = store;
         _bot = bot;
@@ -39,6 +41,7 @@ public sealed class PromptCommands
         _logger = logger;
         _results = results;
         _chats = chats;
+        _pictures = pictures;
     }
 
     // Re-reads the session first: the turn may have written it (chat history, a partly-applied
@@ -114,13 +117,7 @@ public sealed class PromptCommands
             UserSession answered = await _store.GetAsync(userId, ct);
             await _store.SaveAsync(answered with { LastRetryablePrompt = null }, ct);
         }
-        string reply = outcome.Reply;
-        if (outcome.Warnings.Count > 0)
-        {
-            reply += "\n\n" + string.Join("\n",
-                outcome.Warnings.Select(w => Replies.Tag(Replies.Tone.WARNING, w)));
-        }
-        await _bot.SendMessage(chatId, reply, cancellationToken: ct);
+        await sendReplyAsync(userId, chatId, outcome, ct);
         // The SAME render-and-send path every slash command uses, so a synced project auto-uploads.
         if (outcome.Mutated)
         {
@@ -164,6 +161,22 @@ public sealed class PromptCommands
                 replyMarkup: Keyboards.ClearChatConfirmMenu(),
                 cancellationToken: ct);
         }
+    }
+
+    // §14.5: a reply of pictures alone sends no empty text; the pictures go under the text.
+    private async Task sendReplyAsync(long userId, long chatId, PromptOutcome outcome, CancellationToken ct)
+    {
+        string reply = outcome.Reply;
+        if (outcome.Warnings.Count > 0)
+        {
+            reply += (reply.Length > 0 ? "\n\n" : "") + string.Join("\n",
+                outcome.Warnings.Select(w => Replies.Tag(Replies.Tone.WARNING, w)));
+        }
+        if (reply.Length > 0)
+        {
+            await _bot.SendMessage(chatId, reply, cancellationToken: ct);
+        }
+        await _pictures.SendAsync(userId, chatId, outcome.Pictures, ct);
     }
 
     // §11.4: labels only — nothing here fetches on the model's behalf — stored on the session.

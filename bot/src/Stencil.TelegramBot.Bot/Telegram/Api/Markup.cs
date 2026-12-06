@@ -33,6 +33,8 @@ public enum ChatAction
     UPLOAD_PHOTO,
     [JsonStringEnumMemberName("upload_document")]
     UPLOAD_DOCUMENT,
+    [JsonStringEnumMemberName("upload_video")]
+    UPLOAD_VIDEO,
 }
 
 // Command is lowercase letters, digits and underscores, 1–32 characters; Description 1–256.

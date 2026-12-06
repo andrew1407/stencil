@@ -289,6 +289,12 @@ Usage: /style <solid|dashed|dotted>, e.g. /style dashed
 == PenThicknessUsage()
 Usage: /thickness <n> (pixels, e.g. 4)
 
+== PictureGone()
+ℹ️ That picture is no longer kept — ask the assistant again.
+
+== PictureServerGone()
+ℹ️ That server is no longer connected — pick another destination.
+
 == ProjectColorUsage()
 Usage: /project-color <#hex|name|clear>, e.g. /project-color #ff5623
 
@@ -489,6 +495,31 @@ Current description:
 Poster draft
 
 Send a new description (or "-" to clear it).
+
+== PictureCaption(2, 3)
+Picture 2 of 3
+
+== PictureOpened("Poster (generated)")
+✅ Opened “Poster (generated)” as the working image.
+
+== PictureSavedLocal("Generated image")
+✅ Saved “Generated image” locally — open the .stencil file in any Stencil editor.
+
+== PictureSavedLocal("Poster (generated)", described)
+✅ Saved “Poster (generated)” locally — open the .stencil file in any Stencil editor.
+Generated from "Poster"
+
+== PictureSavedServer("Poster (generated) 2", "https://stencil.example")
+✅ Saved “Poster (generated) 2” on stencil.example.
+
+== PictureSaveFailed("Connect to a server first.")
+🔴 Could not save the picture: Connect to a server first.
+
+== ClipNoFrame("image/gif")
+ℹ️ No frame can be taken from this GIF here — the bot's host could not extract one (it needs ffmpeg).
+
+== ClipNoFrame("video/mp4")
+ℹ️ No frame can be taken from this video here — the bot's host could not extract one (it needs ffmpeg).
 
 == ExpirySet(0, "")
 Expiry cleared — this project is kept forever.

@@ -23,6 +23,8 @@ export interface EditorHandoffPayload {
   incognito?: boolean;
   open?: 'resume' | 'copy';
   crop?: { x: number; y: number; width: number; height: number };
+  /** A server project the editor opens as that remote project. */
+  server?: { url: string; id: string; version?: number };
 }
 export declare function buildHandoff(
   image: { name?: string; source?: string; shared?: boolean; resource?: string },
@@ -30,7 +32,7 @@ export declare function buildHandoff(
 ): EditorHandoffPayload;
 export declare function buildLaunchUrl(editorUrl: string, payload: EditorHandoffPayload): string;
 export declare function launchEditorModal(payload: EditorHandoffPayload & { tabId?: number | null }): Promise<unknown>;
-export declare function openEditorTab(payload: EditorHandoffPayload): Promise<unknown>;
+export declare function openEditorTab(payload: EditorHandoffPayload, opts?: { active?: boolean; query?: Record<string, string> | null }): Promise<unknown>;
 
 export declare function focusTab(tab: { id: number; windowId?: number }): Promise<void>;
 /** False = no open editor tab took it; the caller opens a fresh tab. */

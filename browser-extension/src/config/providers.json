@@ -96,5 +96,37 @@
       "gif": "image/gif"
     },
     "note": "§7: the image attachments a chat turn may carry, by file extension; the server's allowlist is the set of media types"
+  },
+  "replyImages": {
+    "maxCount": 4,
+    "maxBytes": 6291456,
+    "maxClipBytes": 25165824,
+    "maxSide": 8192,
+    "mediaTypes": [
+      "image/png",
+      "image/jpeg",
+      "image/webp",
+      "image/gif",
+      "video/mp4",
+      "video/webm"
+    ],
+    "clipTypes": [
+      "image/gif",
+      "video/mp4",
+      "video/webm"
+    ],
+    "mp4Brands": [
+      "isom",
+      "iso2",
+      "iso4",
+      "iso5",
+      "iso6",
+      "mp41",
+      "mp42",
+      "avc1",
+      "dash",
+      "M4V "
+    ],
+    "note": "llm-providers.md §6.6: the pictures and clips one reply may carry, each base64 inline (never a URL, never fetched); a clip (clipTypes) is capped by maxClipBytes, a picture by maxBytes; an MP4 counts only with an ftyp major brand in mp4Brands; one past a cap, off-type or off-signature is dropped and counted"
   }
 }

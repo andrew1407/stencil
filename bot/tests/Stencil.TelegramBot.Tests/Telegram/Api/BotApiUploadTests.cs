@@ -48,6 +48,23 @@ public sealed class BotApiUploadTests : IDisposable
     }
 
     [Fact]
+    public async Task Should_Upload_An_Animation_And_A_Video_Under_Their_Own_Part_Names()
+    {
+        using MemoryStream gif = bytes("GIF89a");
+        using MemoryStream mp4 = bytes("MP4");
+        InlineKeyboardMarkup markup = new([[InlineKeyboardButton.WithCallbackData("Open", "pic:o:0a1b2c3d:1")]]);
+
+        await _rig.Client.SendAnimation(7, InputFile.FromStream(gif, "picture-1.gif"), replyMarkup: markup);
+        await _rig.Client.SendVideo(7, InputFile.FromStream(mp4, "picture-2.mp4"), caption: "Picture 2 of 2");
+
+        Assert.Equal([$"/bot{BotApiRig.TOKEN}/sendAnimation", $"/bot{BotApiRig.TOKEN}/sendVideo"], _rig.Seen.Select(static s => s.Path));
+        Assert.Equal(["animation", "chat_id", "reply_markup"], _rig.Seen[0].Parts().Keys.Order());
+        Assert.Equal(("picture-1.gif", "GIF89a"), _rig.Seen[0].Parts()["animation"]);
+        Assert.Equal(("picture-2.mp4", "MP4"), _rig.Seen[1].Parts()["video"]);
+        Assert.Equal("Picture 2 of 2", _rig.Seen[1].Parts()["caption"].Value);
+    }
+
+    [Fact]
     public async Task Should_Name_A_File_In_Raw_Utf8_As_Telegram_Reads_It()
     {
         using MemoryStream project = bytes("STC");

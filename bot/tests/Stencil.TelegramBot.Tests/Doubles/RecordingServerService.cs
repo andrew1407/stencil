@@ -120,6 +120,13 @@ public sealed class RecordingServerService : IServerService
             : Task.FromResult<IReadOnlyList<ServerConnectionInfo>>(Connections);
     public Task<UserSession> FetchAsync(long userId, string nameOrId, string? url, CancellationToken ct = default) => fail<Task<UserSession>>();
     public Task<ProjectRecord> CreateProjectAsync(long userId, string? name, string? url, CancellationToken ct = default) => fail<Task<ProjectRecord>>();
+    /// <summary>Every <see cref="CreatePictureProjectAsync"/> call: the server URL and the picture project.</summary>
+    public List<(string Url, PictureProject Picture)> PictureProjects { get; } = new();
+    public Task<ProjectRecord> CreatePictureProjectAsync(long userId, string url, PictureProject picture, CancellationToken ct = default)
+    {
+        PictureProjects.Add((url, picture));
+        return Task.FromResult(new ProjectRecord { Id = $"pic-{PictureProjects.Count}", Name = picture.Name, Version = 1 });
+    }
     public Task<string> GetProjectBlankColorAsync(long userId, CancellationToken ct = default) => fail<Task<string>>();
     public Task<long> SetProjectExpiryAsync(long userId, long expiresAtMs, CancellationToken ct = default) => fail<Task<long>>();
     public Task<string> DeleteActiveProjectAsync(long userId, CancellationToken ct = default) => fail<Task<string>>();

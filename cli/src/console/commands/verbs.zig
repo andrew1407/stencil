@@ -3,7 +3,7 @@
 //! help text to this list and `tests/console/ui_test.zig` the Tab-completions.
 const std = @import("std");
 
-pub const Verb = enum { browser, desktop, desktopsync, pair, script, script_run, upload, source_upload, blank, save, delete, layout, formula, format, fit, exec, undo, redo, reset, drop, clear, copy, paste, unpaste, images, theme, mouse, reveal_speed, status, help, quit, connect, disconnect, reconnect, connections, projects, project_color, blank_color, project_description, rename, expire, fetch, sync, keywords, keywords_search, keywords_add, keywords_del, prompt, llm, chat };
+pub const Verb = enum { browser, desktop, desktopsync, pair, script, script_run, upload, source_upload, blank, save, delete, layout, formula, format, fit, exec, undo, redo, reset, drop, clear, copy, paste, unpaste, images, theme, mouse, reveal_speed, status, help, quit, connect, disconnect, reconnect, connections, projects, project_color, blank_color, project_description, rename, expire, fetch, sync, keywords, keywords_search, keywords_add, keywords_del, prompt, llm, chat, picture };
 
 // Session-level verbs (everything that is not an image transform). Returns null for words
 // that name a transform (crop/rotate/flip/filter/apply) or are unknown.
@@ -59,6 +59,8 @@ pub fn verbOf(w: []const u8) ?Verb {
     if (eq(w, "llm")) return .llm;
     // Opt-in per-project chat persistence (llm-contract.md §12).
     if (eq(w, "chat")) return .chat;
+    // The last reply's generated pictures (llm-chat.md §14.5).
+    if (eq(w, "picture") or eq(w, "pictures") or eq(w, "pic")) return .picture;
     if (eq(w, "expire") or eq(w, "expiry") or eq(w, "ttl")) return .expire;
     if (eq(w, "fetch") or eq(w, "pull")) return .fetch;
     if (eq(w, "sync")) return .sync;

@@ -15,6 +15,7 @@ from ...llm import (
   parse_op_plan,
   variant_slugs,
 )
+from ...llm.pictures import base_name
 from ..registry import command
 from .llm import KEY_HINT
 
@@ -55,10 +56,11 @@ class _PromptCommands:
       arg = answer
     # §7 auto-continuation: a plan that made a picture and drew no layout re-sends the turn
     # ONCE with the new image. Whatever happens, this turn owns the /upload set (§2.1).
+    self._picture_from = base_name(self._editor.name) if self._editor.has_image() else ""
     try:
       text = arg
       for round_no in range(2):
-        if self._prompt_round(text) is not True: return
+        if self._prompt_round(text, round_no == 0) is not True: return
         # The note is CONTINUATION_NOTE so this writer and the §12.1 gate that
         # refuses it in the persisted document can never drift apart.
         text = "%s\n\n%s" % (arg, CONTINUATION_NOTE)
@@ -100,7 +102,7 @@ class _PromptCommands:
     system = "%s\n\n%s" % (CONSOLE_SYSTEM_PROMPT, "\n\n".join(suffix_parts))
     return images, transient, system
 
-  def _prompt_round(self, arg: str):
+  def _prompt_round(self, arg: str, first_round: bool = True):
     """One model round. True = the plan only LOADED an image, so the caller should
     re-send once with it attached; anything else = the turn is finished."""
     images, transient, system = self._round_inputs()
@@ -131,6 +133,7 @@ class _PromptCommands:
           'openUrl blocked: "%s" is not a URL you gave in this '
           "conversation" % blocked
         )
+        self._keep_pictures(client, first_round)
         return False
       outputs = execute_op_plan(
         plan, self._editor, attachments=self._attachments, console=self
@@ -143,7 +146,8 @@ class _PromptCommands:
       if disabled and self._llm.provider == "anthropic" and not self._llm.session_key():
         self._note(KEY_HINT)
       return False
-    self._say(plan.reply)
+    if plan.reply or not getattr(client, "last_images", None): self._say(plan.reply)
+    self._keep_pictures(client, first_round)
     variant_outputs = outputs
     # §2.1: each `save` action wrote a project beside the output — report it like
     # /save does, so a multi-image turn says what it kept.

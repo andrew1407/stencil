@@ -2,8 +2,8 @@
 //! Each reports its failure as a ready-made detail string; the caller decides whether that
 //! ends the turn or folds into round 1's results.
 
-use crate::llm::{self, ChatMessage, ImageAttachment, LlmConfig, Role};
-use crate::llmtransport::LlmTransport;
+use crate::llm::{self, ChatMessage, ChatReply, ImageAttachment, LlmConfig, Role};
+use crate::llmtransport::{clip, LlmTransport, SNIPPET_LEN};
 use crate::pipeline::progress;
 use crate::{pipeline, plan};
 
@@ -52,7 +52,7 @@ pub(super) async fn chat_once(
     text: &str,
     images: Vec<ImageAttachment>,
     system_suffix: String,
-) -> Result<String, String> {
+) -> Result<ChatReply, String> {
     let messages = vec![ChatMessage {
         role: Role::User,
         text: text.to_string(),
@@ -63,7 +63,7 @@ pub(super) async fn chat_once(
     // A cancelled call drops this future mid-await, and with it the armed guard.
     let guard = AbortOnDrop(Some(transport.clone()));
     let chat = tokio::task::spawn_blocking(move || {
-        llm::chat(
+        llm::chat_reply(
             chat_transport.as_ref(),
             &chat_settings,
             &messages,
@@ -76,6 +76,21 @@ pub(super) async fn chat_once(
         // The error already says the reason once (§6.3) — no preamble around it.
         Ok(result) => result.map_err(|error| error.to_string()),
         Err(join_error) => Err(format!("the LLM request could not be run: {join_error}")),
+    }
+}
+
+/// Core checks the reply's op-plan (contract §1–§3) through the CLI; unknown ops become notes.
+pub(super) async fn judge(
+    reply: Result<ChatReply, String>,
+) -> Result<(plan::OpPlan, ChatReply), String> {
+    let reply = reply?;
+    match plan::parse_op_plan(&reply.text).await {
+        Ok(plan) => Ok((plan, reply)),
+        Err(error @ plan::OpPlanError::Checker(_)) => Err(error.to_string()),
+        Err(error) => Err(format!(
+            "the LLM returned an invalid op-plan: {error}\nraw reply:\n{}",
+            clip(&reply.text, SNIPPET_LEN)
+        )),
     }
 }
 

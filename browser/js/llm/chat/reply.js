@@ -5,17 +5,18 @@ import { LlmError, NO_KEY_TEXT, PROVIDER_LABELS, providerUrl } from '../client.j
 import { isAuthStatus } from '../../core/connection/urlRules.js';
 
 // The visible answer for a finished turn: the reply plus any unknown-op skips
-// appended in parentheses (contract §1). Pure.
+// appended in parentheses (contract §1), then the dropped-pictures line of its own (llm-chat §14). Pure.
 export const replyWithWarnings = (entry) => {
   const reply = entry?.reply ?? '';
   const warnings = entry?.warnings || [];
-  return warnings.length ? `${reply}\n(${warnings.join('; ')})` : reply;
+  const text = warnings.length ? `${reply}\n(${warnings.join('; ')})` : reply;
+  return entry?.pictureNote ? `${text}\n⚠ ${entry.pictureNote}` : text;
 };
 
 // A blank completion (a local model whose context the prompt overran) parses as a chat-only
-// turn with an empty reply — say so instead of rendering a blank bubble.
+// turn with an empty reply — say so instead of rendering a blank bubble. A reply of pictures alone is no blank one.
 export const EMPTY_REPLY_TEXT = 'The model returned an empty answer — nothing was changed. Retry, or switch to a larger model.';
-export const settledReplyText = (entry) => replyWithWarnings(entry).trim() || EMPTY_REPLY_TEXT;
+export const settledReplyText = (entry) => replyWithWarnings(entry).trim() || (entry?.pictures?.length ? '' : EMPTY_REPLY_TEXT);
 
 // An endpoint that ANSWERED with an error (err.answered) is quoted in its own words: the
 // endpoint is a label on that reason, not a second sentence (§6.3 "Say the reason once").
@@ -79,7 +80,7 @@ export const closedTurnToast = (res) => {
   if (!res || res.kind === 'abort' || res.kind === 'shared') return null;
   if (res.kind === 'busy') return { text: res.text, type: 'info' };
   if (!res.ok) return { text: truncateForToast(`Assistant failed — ${res.error?.message ?? res.text ?? ''}`), type: 'fail' };
-  const made = res.entry?.results?.length || 0;
+  const made = (res.entry?.results?.length || 0) + (res.entry?.pictures?.length || 0);
   const images = made ? ` (${made} image${made === 1 ? '' : 's'})` : '';
   // The reply as the transcript shows it, so a wordless turn says something here too.
   return { text: truncateForToast(`Assistant finished${images} — ${settledReplyText(res.entry)}`), type: 'ok' };

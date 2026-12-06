@@ -61,6 +61,8 @@ namespace stencil::gui {
     // Global-coords furniture the "…" must not sit under; re-asked on every placement.
     std::function<QRect()> avoidRect;
     QColor text, chip, border, accent, muted;
+    // The menu glyphs' ink now on, asked at each open: a theme or skin change since the card was built recolours them.
+    std::function<QColor()> ink;
   };
   void installChatCardMenu(QFrame* card, const ChatCardMenuHooks& hooks);
   // Every row "…" under `root` re-takes its chrome from the palette now on (a theme or skin change).

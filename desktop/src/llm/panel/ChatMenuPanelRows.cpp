@@ -35,6 +35,7 @@ namespace stencil::gui {
     };
     h.resend = [this](QFrame*, const QString& t) { if (onSend) onSend(t); };
     h.text = text;
+    h.ink = [this] { return text; };
     h.chip = chip;
     h.border = border;
     h.accent = accent;

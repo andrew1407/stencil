@@ -6,10 +6,12 @@ const config = @import("llm/config.zig");
 const run = @import("llm/run.zig");
 const plan = @import("llm/plan.zig");
 const fixture = @import("llm/fixture.zig");
+const picture = @import("llm/picture.zig");
 
 pub const doLlm = config.doLlm;
 pub const doPrompt = run.doPrompt;
 pub const promptTurn = run.promptTurn;
+pub const doPicture = picture.doPicture;
 pub const applyPlanAction = plan.applyPlanAction;
 
 // Test fixtures (llm/fixture.zig), reached through this name by the console's own suites.
@@ -28,4 +30,6 @@ test {
     _ = @import("llm/planOps.zig");
     _ = @import("llm/variants.zig");
     _ = @import("llm/key.zig");
+    _ = picture;
+    _ = @import("llm/pictures.zig");
 }
