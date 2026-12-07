@@ -1,13 +1,9 @@
-//! One file per tool: the whole body of each `#[tool]` method, as a free function the
-//! method delegates to — plus the result wrappers and the output-schema helper they share.
+//! One file per tool: the whole body of each row of the tool table, as a free function the
+//! router runs — plus the result wrappers they share.
 
-use std::sync::Arc;
-
-use rmcp::handler::server::tool::schema_for_output;
-use rmcp::model::{CallToolResult, Content, JsonObject};
-use rmcp::ErrorData as McpError;
-use schemars::JsonSchema;
 use serde::Serialize;
+
+use super::wire::{CallToolResult, Content, McpError};
 
 pub mod edit;
 pub mod preview;
@@ -23,7 +19,7 @@ pub mod source_site;
 /// that predate structured output, and the same payload as `structuredContent`.
 fn ok_result(summary: String, payload: impl Serialize) -> Result<CallToolResult, McpError> {
     let structured = serde_json::to_value(&payload)
-        .map_err(|e| McpError::internal_error(format!("unserializable result: {e}"), None))?;
+        .map_err(|e| McpError::internal_error(format!("unserializable result: {e}")))?;
     let blocks = vec![Content::text(summary), Content::json(&payload)?];
     let mut result = CallToolResult::success(blocks);
     result.structured_content = Some(structured);
@@ -61,17 +57,12 @@ impl<T, E: std::fmt::Display> Refuse<T> for Result<T, E> {
     }
 }
 
-/// A tool body's step as the `#[tool]` method answers it.
+/// A tool body's step as the router answers it.
 pub(super) fn settle(step: Step<CallToolResult>) -> Result<CallToolResult, McpError> {
     match step {
         Ok(result) | Err(Stop::Refused(result)) => Ok(result),
         Err(Stop::Failed(error)) => Err(error),
     }
-}
-
-/// The `outputSchema` a payload type publishes.
-pub(super) fn schema<T: JsonSchema + 'static>() -> Arc<JsonObject> {
-    schema_for_output::<T>().unwrap_or_else(|e| panic!("an invalid output schema: {e}"))
 }
 
 #[cfg(test)]

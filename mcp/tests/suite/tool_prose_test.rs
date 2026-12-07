@@ -1,7 +1,7 @@
 //! The drift test for `toolDescriptions.json`, this surface's one home for user-facing prose.
 //!
 //! Two generated, committed consumers are byte-compared here: the `toolDescriptions/*.txt`
-//! shards the `#[tool]` descriptions `include_str!`, and README.md's Tools table.
+//! shards the tool table's descriptions `include_str!`, and README.md's Tools table.
 //! `MCP_UPDATE_PROSE=1 cargo test` rewrites them.
 
 use serde_json::Value;

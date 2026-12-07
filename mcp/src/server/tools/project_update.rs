@@ -2,7 +2,6 @@
 //! server through the CLI's `--project-update`, the operator's token in the child's environment,
 //! and hand back the project as the server now holds it.
 
-use rmcp::model::CallToolResult;
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -11,6 +10,7 @@ use super::{ok_result, Refuse, Step};
 use crate::args::{self, ProjectUpdateParams};
 use crate::config::Servers;
 use crate::pipeline;
+use crate::server::wire::CallToolResult;
 
 /// The `stencil_project_update` payload: the server asked and the project after the write.
 #[derive(Serialize, JsonSchema)]

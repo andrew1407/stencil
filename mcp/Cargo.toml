@@ -12,9 +12,6 @@ path = "src/main.rs"
 [dependencies]
 # Exact pins, not caret ranges: Cargo.lock pins the transitive tree, this pins the direct
 # one. Resolve a bump with `cargo tree --depth 0` and write THAT version.
-# Official Rust MCP SDK. `server` brings ServerHandler/ToolRouter, `transport-io`
-# brings the stdio transport, `macros` brings the #[tool_router]/#[tool] attributes.
-rmcp = { version = "=1.8.0", features = ["server", "transport-io", "macros"] }
 tokio = { version = "=1.52.3", features = ["macros", "rt-multi-thread", "process", "io-std", "io-util", "sync", "time"] }
 serde = { version = "=1.0.228", features = ["derive"] }
 serde_json = "=1.0.150"

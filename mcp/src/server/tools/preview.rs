@@ -3,11 +3,11 @@
 //! that cannot be rendered never fails the call; the summary says why instead.
 
 use base64::Engine;
-use rmcp::model::{CallToolResult, Content};
 use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::pipeline;
+use crate::server::wire::{CallToolResult, Content};
 
 /// Images one script call previews at most; a preview is a few hundred KiB of context.
 pub const MAX_SCRIPT_PREVIEWS: usize = 4;

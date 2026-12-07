@@ -1,7 +1,6 @@
 //! `stencil_script_emit`: the script rewritten as a runnable file for another surface, its
 //! target picked by the output's extension (`cli/CONTRACT.md` §4.4).
 
-use rmcp::model::CallToolResult;
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -10,6 +9,7 @@ use crate::args::{self, ScriptEmitParams};
 use crate::confine::Roots;
 use crate::pipeline::{self, ProcessRunner};
 use crate::server::tools::{ok_result, Refuse, Step};
+use crate::server::wire::CallToolResult;
 
 /// The `stencil_script_emit` payload: the written file and its target (`python` or
 /// `javascript`).

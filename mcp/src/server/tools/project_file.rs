@@ -2,7 +2,6 @@
 //! server into the call's roots, through the CLI's `--project-file` spawned confined like an
 //! edit, `--no-clobber` unless the caller asks to overwrite.
 
-use rmcp::model::CallToolResult;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -12,6 +11,7 @@ use crate::args::{self, ProjectFileParams};
 use crate::config::Servers;
 use crate::confine::Roots;
 use crate::pipeline;
+use crate::server::wire::CallToolResult;
 
 /// The `stencil_project_file` payload: what was fetched and where it now lies.
 #[derive(Serialize, Deserialize, JsonSchema)]

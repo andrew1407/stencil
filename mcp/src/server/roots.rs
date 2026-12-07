@@ -4,23 +4,27 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use rmcp::{Peer, RoleServer};
+use serde_json::json;
 
+use super::wire::Peer;
 use crate::confine::Roots;
 
 /// A client that offers roots but never answers must not stall every call.
 const ROOTS_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// The roots for one call, asked of the client afresh so a changed workspace is honoured.
-pub async fn resolve(peer: &Peer<RoleServer>, fallback: &Roots) -> Roots {
-    let offers = peer.peer_info().is_some_and(|info| info.capabilities.roots.is_some());
-    if !offers {
+pub async fn resolve(peer: &Peer, fallback: &Roots) -> Roots {
+    if !peer.offers("roots") {
         return fallback.clone();
     }
-    #[allow(deprecated)]
-    let listed = tokio::time::timeout(ROOTS_TIMEOUT, peer.list_roots()).await;
+    let listed = tokio::time::timeout(ROOTS_TIMEOUT, peer.request("roots/list", json!({}))).await;
     let dirs: Vec<PathBuf> = match listed {
-        Ok(Ok(result)) => result.roots.iter().filter_map(|root| file_path(&root.uri)).collect(),
+        Ok(Ok(result)) => result["roots"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|root| file_path(root["uri"].as_str()?))
+            .collect(),
         _ => Vec::new(),
     };
     Roots::new(dirs).unwrap_or_else(|| fallback.clone())

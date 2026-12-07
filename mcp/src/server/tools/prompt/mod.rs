@@ -7,9 +7,6 @@ mod merge;
 mod pictures;
 mod response;
 
-use rmcp::model::CallToolResult;
-use rmcp::ErrorData as McpError;
-
 use crate::args::PromptParams;
 use crate::config::Config;
 use crate::confine::Roots;
@@ -18,6 +15,7 @@ use crate::llmtransport::{LlmTransport, PlainHttpTransport};
 use crate::plan;
 use crate::pipeline::progress;
 use crate::server::tools::err_result;
+use crate::server::wire::{CallToolResult, McpError};
 
 pub use execute::execute_plan;
 use execute::{attach, chat_once, execute_concurrently, judge, prepare_outputs};

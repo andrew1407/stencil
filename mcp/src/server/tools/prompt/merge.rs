@@ -1,10 +1,8 @@
 //! The §7 round merges: how a round-2 outcome folds onto what round 1 already wrote.
 
-use rmcp::model::CallToolResult;
-use rmcp::ErrorData as McpError;
-
 use crate::plan;
 use crate::server::tools::err_result;
+use crate::server::wire::{CallToolResult, McpError};
 
 use super::pictures::Pictures;
 use super::response::{prompt_response, PromptResult};

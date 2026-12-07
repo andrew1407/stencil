@@ -4,13 +4,9 @@
 
 use std::borrow::Cow;
 
-use rmcp::model::{
-    AnnotateAble, GetPromptResult, JsonObject, Prompt, PromptArgument, PromptMessage,
-    PromptMessageRole, RawResource, ReadResourceResult, Resource, ResourceContents,
-};
-use rmcp::ErrorData as McpError;
 use serde_json::{json, Value};
 
+use super::wire::McpError;
 use super::PROSE;
 use crate::registry::REGISTRY_JSON as OP_REGISTRY;
 
@@ -26,23 +22,23 @@ fn text<'a>(entry: &'a Value, key: &str) -> &'a str {
     entry[key].as_str().unwrap_or_default()
 }
 
-pub fn resources() -> Vec<Resource> {
+pub fn resources() -> Vec<Value> {
     let listed = entries("resources").iter().map(|entry| {
-        RawResource::new(text(entry, "uri"), text(entry, "name"))
-            .with_description(text(entry, "description"))
-            .with_mime_type(text(entry, "mimeType"))
-            .no_annotation()
+        let field = |key| text(entry, key);
+        json!({ "uri": field("uri"), "name": field("name"), "description": field("description"),
+                "mimeType": field("mimeType") })
     });
     listed.collect()
 }
 
-pub fn read(uri: &str) -> Result<ReadResourceResult, McpError> {
+/// A `resources/read` result: the one text body behind `uri`.
+pub fn read(uri: &str) -> Result<Value, McpError> {
     let entry = entries("resources").iter().find(|entry| text(entry, "uri") == uri);
     let (Some(entry), Some(body)) = (entry, content(uri)) else {
-        return Err(McpError::resource_not_found(format!("no resource '{uri}'"), None));
+        return Err(McpError::resource_not_found(format!("no resource '{uri}'")));
     };
-    let contents = ResourceContents::text(body, uri).with_mime_type(text(entry, "mimeType"));
-    Ok(ReadResourceResult::new(vec![contents]))
+    let mime_type = text(entry, "mimeType");
+    Ok(json!({ "contents": [{ "uri": uri, "mimeType": mime_type, "text": body }] }))
 }
 
 /// The body behind each resource URI.
@@ -83,30 +79,31 @@ fn pretty(value: Value) -> String {
     serde_json::to_string_pretty(&value).unwrap_or_default()
 }
 
-pub fn prompts() -> Vec<Prompt> {
+pub fn prompts() -> Vec<Value> {
     let listed = entries("prompts").iter().map(|entry| {
-        let arguments = entry["arguments"].as_array().map(|args| {
-            let argument = |arg: &Value| {
-                PromptArgument::new(text(arg, "name"))
-                    .with_description(text(arg, "description"))
-                    .with_required(arg["required"].as_bool().unwrap_or(false))
-            };
-            args.iter().map(argument).collect()
-        });
-        Prompt::new(text(entry, "name"), Some(text(entry, "description")), arguments)
-            .with_title(text(entry, "title"))
+        let argument = |arg: &Value| {
+            json!({ "name": text(arg, "name"), "description": text(arg, "description"),
+                    "required": arg["required"].as_bool().unwrap_or(false) })
+        };
+        let arguments: Vec<Value> = arguments_of(entry).iter().map(argument).collect();
+        json!({ "name": text(entry, "name"), "title": text(entry, "title"),
+                "description": text(entry, "description"), "arguments": arguments })
     });
     listed.collect()
 }
 
+fn arguments_of(prompt: &Value) -> &[Value] {
+    prompt["arguments"].as_array().map(Vec::as_slice).unwrap_or_default()
+}
+
 /// The prompt's template with every `{argument}` filled: the caller's value, else the
 /// argument's default. A missing required argument is an invalid request.
-pub fn prompt(name: &str, given: Option<&JsonObject>) -> Result<GetPromptResult, McpError> {
+pub fn prompt(name: &str, given: Option<&Value>) -> Result<Value, McpError> {
     let Some(entry) = entries("prompts").iter().find(|entry| text(entry, "name") == name) else {
-        return Err(McpError::invalid_params(format!("no prompt '{name}'"), None));
+        return Err(McpError::invalid_params(format!("no prompt '{name}'")));
     };
     let mut body = text(entry, "template").to_string();
-    for arg in entry["arguments"].as_array().map(Vec::as_slice).unwrap_or_default() {
+    for arg in arguments_of(entry) {
         let key = text(arg, "name");
         let value = given.and_then(|g| g.get(key)).and_then(Value::as_str);
         let value = value.filter(|v| !v.is_empty());
@@ -114,13 +111,11 @@ pub fn prompt(name: &str, given: Option<&JsonObject>) -> Result<GetPromptResult,
             (Some(value), _) => value,
             (None, false) => text(arg, "default"),
             (None, true) => {
-                return Err(McpError::invalid_params(format!("prompt '{name}' needs `{key}`"), None))
+                return Err(McpError::invalid_params(format!("prompt '{name}' needs `{key}`")))
             }
         };
         body = body.replace(&format!("{{{key}}}"), value);
     }
-    let message = PromptMessage::new_text(PromptMessageRole::User, body);
-    let mut result = GetPromptResult::new(vec![message]);
-    result.description = Some(text(entry, "description").to_string());
-    Ok(result)
+    let message = json!({ "role": "user", "content": { "type": "text", "text": body } });
+    Ok(json!({ "description": text(entry, "description"), "messages": [message] }))
 }

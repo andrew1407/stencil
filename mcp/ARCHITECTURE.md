@@ -45,10 +45,11 @@ job.
 
 | Path | Holds | Rule |
 |---|---|---|
-| `Cargo.toml`, `Cargo.lock` | exactly pinned crates | the lock is committed; CI builds `--locked` |
-| `toolDescriptions.json` + `toolDescriptions/` | tool, `get_info`, resource and prompt prose, and the generated shards the `#[tool]` attributes `include_str!` | the one home of wire prose and the README's Tools table |
+| `Cargo.toml`, `Cargo.lock` | exactly pinned crates: tokio, serde, schemars and three small ones; no MCP SDK | the lock is committed; CI builds `--locked` |
+| `toolDescriptions.json` + `toolDescriptions/` | tool, `initialize`, resource and prompt prose, and the generated shards the tool table `include_str!`s | the one home of wire prose and the README's Tools table |
 | `src/main.rs` | entry: config before the runtime, then stdio serve | **stdout is the JSON-RPC channel** — all logging is `eprintln!` |
-| `src/server/` | `StencilServer`, the `#[tool]` methods, the call wrapper, resources, prompts; `tools/` one body per tool | a `#[tool]` delegates to `tools/`, which fences the call (roots, allowlist) before the pipeline sees it |
+| `src/server/` | `StencilServer` as the session's handler, the tool table (`router.rs`), the call wrapper, resources, prompts; `tools/` one body per tool | a table row delegates to `tools/`, which fences the call (roots, allowlist) before the pipeline sees it |
+| `src/server/wire/` | the hand-written MCP session: newline-delimited JSON-RPC over stdio, the client `Peer`, per-request `CancelToken`s, the result and error shapes, the 2020-12 schemas | knows no tool; a request never blocks the reader, and every line out goes through the one writer |
 | `src/config/` | the operator configuration: defaults ← dotenv file ← env ← `--surface` | the dotenv file is the one beside the executable, else the one in `mcp/` of the checkout the executable sits in; never the CWD's |
 | `src/args/` | the published DTOs, the CLI option strings, each tool's params, guards and argv | the CLI's flags, single-sourced |
 | `src/pipeline/` | locate → spawn → parse; `CliRunner` in `runner.rs`, the one place a CLI child is spawned or fed stdin | generic over `CliRunner` so tests record; an edit run with no root is refused |
@@ -64,6 +65,8 @@ job.
 classDiagram
     StencilServer "1" *-- "1" Config : config
     StencilServer "1" --> "0..*" Sink : one per call with a progress token
+    StencilServer "1" --> "0..*" RequestContext : one per request
+    RequestContext "0..*" --> "1" Peer : the session's client
     Config "1" *-- "1" Roots : fallback roots
     Config "1" *-- "1" Servers : allowlist
     Config "1" --> "0..*" LlmConfig : resolve(llm, model)
@@ -84,7 +87,9 @@ classDiagram
 
 | Entity | What it is | Owned by / lifetime | Relates to |
 |---|---|---|---|
-| `StencilServer` | the rmcp handler exposing the tools, resources and prompts | one per process, cloned per request | holds `Config` |
+| `StencilServer` | the session's `Handler`: the tools, resources and prompts | one per process, shared by every request | holds `Config` |
+| `Peer` | the client: the outgoing line queue, the capabilities it offered at `initialize`, our requests awaiting its answer | one per session | `roots/list` and `notifications/progress` go through it |
+| `RequestContext` | one request's `Peer`, `CancelToken` and progress token | per request, from receipt to answer | the `CancelToken` is the session's in-flight entry for its request id |
 | `Config` | the operator configuration: surfaces, desktop binary, browser URL, `LlmEnv`, fallback `Roots`, `Servers` | built once at startup | resolved per prompt call into `LlmConfig` |
 | `Roots` | the directories a call may write inside; the first anchors every relative path | per call: the client's `roots/list`, else `STENCIL_MCP_ROOTS`, else the CWD | `place` gives an output its `confine_root` |
 | `Servers` / `ServerEntry` | the collaboration-server allowlist, each origin with its token | once, from `STENCIL_MCP_SERVERS` + `STENCIL_MCP_SERVER_TOKENS` | `find` maps a caller's URL to an allowed origin |
@@ -107,6 +112,7 @@ classDiagram
 | Pattern | Where | Notes |
 |---|---|---|
 | Decorator | `server/call.rs` `decorate` | around every call: `Roots` resolved, a progress `Sink` scoped, the future dropped on cancel — taking the CLI child and the LLM request with it |
+| Table-driven dispatch | `server/router.rs` `tools!` | one row per tool gives both its listed entry (prose shard, hints, input and output schema) and its dispatch arm |
 | Adapter | `ArgvBuilder` + one `build_*_argv` per CLI mode; `outcome::parse_*`; `plan::result::map` | typed request in, documented flags out; output lines or core's plan document in, typed results out |
 | Strategy | `ProviderMapping` (`llm/providers/`) | one wire mapping per file; `llm::chat` never branches on the provider |
 | Chain of Responsibility | URL → header bytes → per-address credential guard; `Roots::place` + `Servers::find` → no-root refusal → `--no-clobber` → `confine` | each guard refuses or passes on; a socket or a child opens only after the last one |
@@ -157,6 +163,13 @@ classDiagram
 - **A preview.** `preview: true` renders the written file through `--thumbnail` into a confined
   temp PNG and attaches it as an image block; a failed render is one summary line, never a
   failed call.
+- **The session.** `initialize` stores the client's capabilities and answers with the version
+  it asked for when that is one of `KNOWN_VERSIONS`, else `LATEST`; `ping` is answered at any
+  time. Every other request becomes a task with its own `CancelToken`; `notifications/cancelled`
+  sets it, and a cancelled request is never answered. A reply to one of our requests resolves
+  it through the `Peer`. An unknown method is `-32601`, an unknown tool `-32602`, and arguments
+  that do not fit a tool's input a tool error (`failed to deserialize parameters: …`). A panic
+  fails its own call with `-32603`; the end of stdin cancels every running request.
 - **Resources and prompts.** Each resource is an embedded canonical file or a table read out
   of one; a prompt fills its template's `{argument}`s.
 - **Tool result schema.** A success is three views of one payload — text summary, JSON text
@@ -180,9 +193,11 @@ classDiagram
 
 ## Concurrency
 
-One multi-threaded tokio runtime serves the stdio session; rmcp runs each request as its own
-future, and `server/call.rs` `decorate` wraps every tool call in one: it races the call against
-the client's cancel token, and a cancel drops the call future and everything it owns. A CLI
+One multi-threaded tokio runtime serves the stdio session: one reader loop parses each line and
+spawns every request but `initialize` and `ping` into the session's `JoinSet`, and one writer task
+owns stdout, draining the `Peer`'s queue, so responses and notifications never interleave inside
+a line. `server/call.rs` `decorate` wraps every tool call: it races the call against its
+`CancelToken`, and a cancel drops the call future and everything it owns. A CLI
 child lives inside that future from spawn to exit, its pipes read concurrently with the stdin
 feed and joined before the wait. A prompt turn's blocking LLM socket runs on the blocking pool,
 and a plan's runs on a `JoinSet` the call owns. Process-wide state is two lazily set statics:
@@ -190,12 +205,16 @@ and a plan's runs on a `JoinSet` the call owns. Process-wide state is two lazily
 
 | Owner | Runs on | Shares | Guard | On overflow or teardown |
 |---|---|---|---|---|
+| session reader (`server/wire/session.rs`) | the `serve` future | the in-flight map of `CancelToken`s by request id | a `Mutex`; each entry removed by a drop guard however its task ends | the end of stdin cancels every entry, waits 2 s for the tasks, aborts the rest |
+| request task (`server/wire/session.rs`) | the session's `JoinSet`, reaped as it finishes | the handler and the `Peer` | its panic caught at the poll, answered as `-32603` | aborted when the session ends |
+| session writer (`server/wire/session.rs`) | one task per session | stdout | an unbounded mpsc of whole lines | ends once every `Peer` clone is dropped; the session waits 2 s for it to flush |
+| pending requests (`server/wire/peer.rs`) | the caller of `Peer::request` | a map of oneshot senders by our request id | a `Mutex`; an entry removed by a drop guard, answered or not | a timed-out `roots/list` leaves no entry; a late answer is dropped |
 | `decorate` (`server/call.rs`) | one future per tool call | the call's `Roots` and progress `Sink` | `tokio::select!`, cancel first | a cancel drops the call, killing its children and aborting its LLM socket |
 | `SLOTS` (`pipeline/runner.rs`) | every CLI spawn in the process, a plan's fan-out included | the CLI child budget | a `Semaphore` of `STENCIL_MCP_MAX_CONCURRENT_CLI` (default 2), held from spawn to exit | a spawn past it waits and reports `waiting for a free stencil CLI slot` |
 | CLI child (`pipeline/runner.rs`) | another process; its pipes read on the call's future | stdout, stderr, stdin | `kill_on_drop`; the stdin feed and both readers joined before `wait`; `STENCIL_CLI_TIMEOUT_SECONDS` (120 s) | the deadline drops and kills it; stderr keeps a 1 MiB tail; stdout past 16 MiB is read to its end, discarded and refused |
 | plan fan-out (`server/tools/prompt/execute.rs`) | a `JoinSet` per prompt turn, each task re-entering the call's progress scope | the runner | results in request order | dropping the set (a cancel or the first failure) aborts every run it holds |
 | LLM request (`llmtransport/client.rs`) | `spawn_blocking`, one per model round | the socket in flight | `AbortOnDrop` armed around the await; the `aborted` atomic and the `live` mutex | a dropped call shuts the socket, which wakes the blocked read; one deadline bounds the exchange |
-| progress forwarder (`server/call.rs`) | one task per call with a progress token | an unbounded channel from the `Sink` | in order, numbered | the call waits at most 1 s for it after the result, so a late notification may follow the result |
+| progress `Sink` (`server/call.rs`) | whichever task reports, a plan's fan-out included | the step counter | a `Mutex` held while numbering and queueing | queued before the call's result on the same writer, so every notification precedes it |
 | `RESOLVED` (`locate.rs`) | the first spawn | the CLI path | `OnceLock` | set once per process, never re-resolved |
 
 ## Rules
@@ -231,7 +250,10 @@ and a plan's runs on a `JoinSet` the call owns. Process-wide state is two lazily
 ## Tests
 
 Module, fake-`CliRunner` pipeline and request-handler suites cover everything up to the spawn
-without a binary; the `e2e_*` and projects suites drive the real CLI and self-skip without it. A
+without a binary. The session's own suite drives it as raw JSON-RPC over an in-process pipe
+against a toy handler: ping before `initialize`, version fallback, parse and method errors, a
+cancelled request left unanswered, a panicking call failing alone, a request of ours answered, and
+the end of input ending the session; a timed-out request of ours leaves nothing pending; the `e2e_*` and projects suites drive the real CLI and self-skip without it. A
 stub CLI over a raw JSON-RPC session proves that `roots/list` fences writes, that progress
 precedes the result, and that a cancelled call's child is killed, saw no secrets and stayed under
 the concurrency cap; stub launchers prove a GUI launch sees no secrets either. The op-plan walker

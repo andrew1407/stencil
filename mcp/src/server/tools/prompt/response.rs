@@ -1,14 +1,13 @@
 //! What a `stencil_prompt` turn reports back: the payload types and the single
 //! success exit. The §7 round merges are in `merge.rs`.
 
-use rmcp::model::CallToolResult;
-use rmcp::ErrorData as McpError;
 use schemars::JsonSchema;
 use serde::Serialize;
 
 use super::pictures::{Pictures, PromptPicture};
 use crate::plan;
 use crate::server::tools::ok_result;
+use crate::server::wire::{CallToolResult, McpError};
 
 /// One written result of a `stencil_prompt` plan: the base result (`label` null), a variant
 /// (its sanitized label), or a §2.1 `save`'s `.stencil` — a document, so no dimensions.

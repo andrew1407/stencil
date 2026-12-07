@@ -1,12 +1,12 @@
 //! Entry point: serve the Stencil MCP server over stdio. stdout is the JSON-RPC channel, so all
 //! logging goes to **stderr** through plain `eprintln!`; a log line on stdout corrupts the stream.
 
-use rmcp::transport::stdio;
-use rmcp::ServiceExt;
+use std::sync::Arc;
+
 use stencil_mcp::config::Config;
 use stencil_mcp::plan;
 use stencil_mcp::pipeline::ProcessRunner;
-use stencil_mcp::server::StencilServer;
+use stencil_mcp::server::{wire, StencilServer};
 
 /// Synchronous on purpose: `Config::load` reads the dotenv file with `setenv`, and `setenv`
 /// races any other thread's `getenv`. The runtime — and its workers — start after it.
@@ -30,11 +30,9 @@ async fn serve(config: Config) -> Result<(), Box<dyn std::error::Error>> {
             eprintln!("stencil-mcp: warning: {warning}");
         }
     });
-    let service = StencilServer::new(config)
-        .serve(stdio())
+    let server = Arc::new(StencilServer::new(config));
+    wire::serve(server, tokio::io::stdin(), tokio::io::stdout())
         .await
-        .map_err(|e| format!("failed to start the MCP stdio transport: {e}"))?;
-
-    service.waiting().await?;
+        .map_err(|e| format!("the MCP stdio session failed: {e}"))?;
     Ok(())
 }

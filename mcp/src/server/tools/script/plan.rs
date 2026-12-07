@@ -1,7 +1,6 @@
 //! `stencil_script_plan`: the script lowered to op-plans (`cli/CONTRACT.md` §4.3) — what a
 //! run would do, with nothing fetched and nothing written.
 
-use rmcp::model::CallToolResult;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -11,6 +10,7 @@ use crate::args::{self, ScriptPlanParams};
 use crate::confine::Roots;
 use crate::pipeline::{self, ProcessRunner};
 use crate::server::tools::{ok_result, Refuse, Step};
+use crate::server::wire::CallToolResult;
 
 /// The CLI's plan envelope: its version, the script, every diagnostic, and one entry per
 /// `@source` block with its inputs, op-plans and concrete saves.

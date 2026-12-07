@@ -7,7 +7,6 @@ pub mod plan;
 
 use std::io::Write;
 
-use rmcp::model::CallToolResult;
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -17,6 +16,7 @@ use crate::args::{ScriptParams, ScriptSource};
 use crate::confine::Roots;
 use crate::outcome::Wrote;
 use crate::pipeline;
+use crate::server::wire::CallToolResult;
 
 /// The `stencil_script` structured payload: every image the script's `@save` ops wrote (as
 /// `Wrote`'s own `Serialize` shapes it), every `.stencil` project, and the `note:` lines;

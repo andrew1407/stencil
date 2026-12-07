@@ -1,5 +1,5 @@
 {
-  "_doc": "Canonical user-facing prose for the MCP surface, embedded by src/server/ with include_str!: each tool's wire `description` (what an MCP client lists), the `instructions` ServerHandler::get_info() returns, the resources' names and descriptions, and the prompts' descriptions and templates (`{argument}` filled from the call, else the argument's `default`). `readmePurpose`/`readmeParams` render README.md's generated Tools table, so the prose has one home. Array order is the README table's order. tests/suite/text_golden_test.rs byte-pins the descriptions and the instructions; tests/suite/tool_prose_test.rs the shards and the table.",
+  "_doc": "Canonical user-facing prose for the MCP surface, embedded by src/server/ with include_str!: each tool's wire `description` (what an MCP client lists), the `instructions` the `initialize` result carries, the resources' names and descriptions, and the prompts' descriptions and templates (`{argument}` filled from the call, else the argument's `default`). `readmePurpose`/`readmeParams` render README.md's generated Tools table, so the prose has one home. Array order is the README table's order. tests/suite/text_golden_test.rs byte-pins the descriptions and the instructions; tests/suite/tool_prose_test.rs the shards and the table.",
   "tools": [
     {
       "name": "stencil_edit",

@@ -1,25 +1,18 @@
 //! `tools/call` dispatch: a real MCP call reaches the tool's own body. Every other suite
-//! starts inside a tool; this drives the public `ServerHandler::call_tool`, so the generated
-//! router, the parameter deserialization and the delegation to `server::tools::*` are all on
-//! the path.
+//! starts inside a tool; this drives the public `StencilServer::call_tool`, so the tool table,
+//! the parameter deserialization and the delegation to `server::tools::*` are all on the path.
 
 use crate::common;
 use common::dispatch::{text_of, Harness};
 
-use rmcp::model::PaginatedRequestParams;
-use rmcp::ServerHandler;
 use serde_json::json;
 
-/// The router advertises exactly the tools `server/mod.rs` declares.
+/// The table advertises exactly the tools `server/router.rs` declares.
 #[tokio::test]
 async fn tools_list_reports_every_declared_tool() {
     let h = Harness::new();
-    let listed = h
-        .server
-        .list_tools(Some(PaginatedRequestParams::default()), h.context())
-        .await
-        .expect("the router lists its tools");
-    let mut names: Vec<&str> = listed.tools.iter().map(|t| t.name.as_ref()).collect();
+    let listed = h.server.list_tools();
+    let mut names: Vec<&str> = listed.iter().map(|t| t.name).collect();
     names.sort_unstable();
     assert_eq!(
         names,
@@ -76,12 +69,8 @@ async fn a_cancelled_call_answers_as_cancelled() {
     let context = h.context();
     context.ct.cancel();
     let png = concat!(env!("CARGO_MANIFEST_DIR"), "/../common/samples/sample.png");
-    let request = serde_json::from_value(json!({
-        "name": "stencil_probe",
-        "arguments": { "input": png },
-    }))
-    .unwrap();
-    let result = h.server.call_tool(request, context).await.expect("a tool result");
+    let arguments = json!({ "input": png });
+    let result = h.server.call_tool("stencil_probe", arguments, context).await.expect("a tool result");
 
     assert_eq!(serde_json::to_value(&result).unwrap()["isError"], true);
     assert!(text_of(&result).contains("cancelled"), "got: {}", text_of(&result));

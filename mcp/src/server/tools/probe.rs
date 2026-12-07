@@ -1,13 +1,13 @@
 //! `stencil_probe`: what the CLI's `--probe` reads of an image or video without decoding it,
 //! or — only when no CLI binary can be found — what a local header says on its own.
 
-use rmcp::model::CallToolResult;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::{ok_result, Refuse, Step};
 use crate::args::{self, ProbeParams};
 use crate::confine::Roots;
+use crate::server::wire::CallToolResult;
 use crate::{imagesize, locate, pipeline};
 
 /// The `stencil_probe` payload, as the CLI's `--probe` reports it (`cli/CONTRACT.md` §6).

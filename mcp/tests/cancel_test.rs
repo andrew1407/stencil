@@ -10,7 +10,6 @@ use std::io::Read;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use rmcp::ServerHandler;
 use serde_json::json;
 use stencil_mcp::config::{Config, LlmEnv};
 use stencil_mcp::confine::Roots;
@@ -38,15 +37,11 @@ async fn a_cancelled_call_kills_its_cli_child_which_never_saw_the_secrets() {
     let h = Harness::rooted(dir.path());
     let context = h.context();
     let cancel = context.ct.clone();
-    let request = serde_json::from_value(json!({
-        "name": "stencil_script",
-        "arguments": { "script_text": "@save x\n", "output_dir": dir.path() },
-    }))
-    .unwrap();
+    let arguments = json!({ "script_text": "@save x\n", "output_dir": dir.path() });
     // Cancel once the stub has started (a loaded machine can take far longer than a fixed
     // delay to spawn it), then time the return from the cancel, not from the call.
     let env_file = dir.path().join("env.txt");
-    let (result, cancelled_at) = tokio::join!(h.server.call_tool(request, context), async {
+    let (result, cancelled_at) = tokio::join!(h.server.call_tool("stencil_script", arguments, context), async {
         let deadline = Instant::now() + Duration::from_secs(20);
         while !env_file.exists() && Instant::now() < deadline {
             tokio::time::sleep(Duration::from_millis(20)).await;
@@ -89,12 +84,8 @@ async fn a_cancelled_prompt_closes_its_llm_request_at_once() {
     let h = common::dispatch::Harness::with_config(Config { roots, llm, ..Config::default() });
     let context = h.context();
     let cancel = context.ct.clone();
-    let request = serde_json::from_value(json!({
-        "name": "stencil_prompt",
-        "arguments": { "prompt": "hi", "output_dir": dir.path() },
-    }))
-    .unwrap();
-    let (result, cancelled_at) = tokio::join!(h.server.call_tool(request, context), async {
+    let arguments = json!({ "prompt": "hi", "output_dir": dir.path() });
+    let (result, cancelled_at) = tokio::join!(h.server.call_tool("stencil_prompt", arguments, context), async {
         let deadline = Instant::now() + Duration::from_secs(20);
         while stamps.try_recv().is_err() && Instant::now() < deadline {
             tokio::time::sleep(Duration::from_millis(20)).await;

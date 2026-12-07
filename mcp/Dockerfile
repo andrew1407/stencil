@@ -61,7 +61,7 @@ COPY mcp/ ./
 # (src/../../common/config/…) and the .stc contract it serves, so this stage copies both.
 COPY common/config/ /src/common/config/
 COPY contracts/stc/ /src/contracts/stc/
-# cargo fetches the rmcp SDK and other crates on demand (needs network).
+# cargo fetches the pinned crates on demand (needs network).
 RUN cargo build --release
 
 # ---- Stage 3: a static ffmpeg + ffprobe holding only what video frames need ----

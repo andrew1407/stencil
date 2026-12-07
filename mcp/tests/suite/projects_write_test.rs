@@ -123,7 +123,7 @@ async fn a_download_lands_inside_the_root_and_never_clobbers_unasked() {
 async fn the_project_writes_refuse_what_they_cannot_mean_unasked() {
     let root = tempfile::tempdir().unwrap();
     let h = rooted("http://127.0.0.1:9", None, root.path());
-    let text = |result: rmcp::model::CallToolResult| text_of(&result);
+    let text = |result: stencil_mcp::server::wire::CallToolResult| text_of(&result);
     let file = |extra: serde_json::Value| {
         let mut args = json!({ "id": "p_a_b", "kind": "original", "output": "o.png" });
         args.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());

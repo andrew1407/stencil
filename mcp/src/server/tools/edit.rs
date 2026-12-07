@@ -1,6 +1,5 @@
 //! `stencil_edit`: one transform of one image/video to one file, then delivery.
 
-use rmcp::model::CallToolResult;
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -12,6 +11,7 @@ use crate::confine::Roots;
 use crate::deliver::{self, DeliveryNote};
 use crate::outcome::Remote;
 use crate::pipeline::{self, EditResult};
+use crate::server::wire::CallToolResult;
 
 /// The `stencil_edit` structured payload, serialized as the tool's JSON content. Borrows the
 /// result/notes, so `DeliveryNote`/`Remote`'s own `Serialize` shapes the nested objects.

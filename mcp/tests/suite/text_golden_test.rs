@@ -1,8 +1,8 @@
-//! The MCP server's user-facing prose, as a client receives it: every `#[tool]` description is
-//! its `toolDescriptions/*.txt` source verbatim, and the `ServerHandler::get_info()` instructions
-//! match their golden (rewrite with `MCP_UPDATE_GOLDENS=1 cargo test`).
+//! The MCP server's user-facing prose, as a client receives it: every listed tool description is
+//! its `toolDescriptions/*.txt` source verbatim, and the `initialize` instructions match their
+//! golden (rewrite with `MCP_UPDATE_GOLDENS=1 cargo test`).
 
-use rmcp::ServerHandler;
+use stencil_mcp::server::wire::Handler;
 use stencil_mcp::server::StencilServer;
 
 const GOLDENS_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/goldens");
@@ -28,7 +28,7 @@ fn check(name: &str, actual: &str) {
     );
 }
 
-/// The registered description is the file its `#[doc = include_str!]` names, unaltered.
+/// The listed description is the file the tool table `include_str!`s, unaltered.
 fn same_as_source(name: &str, actual: &str) {
     let path = format!("{SOURCES_DIR}/{name}");
     let expected = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("cannot read {path}: {e}"));
@@ -59,66 +59,19 @@ fn diff(expected: &str, actual: &str) -> String {
     out
 }
 
-/// The description the `#[tool]` attribute registered, as an MCP client sees it.
-fn description(tool: rmcp::model::Tool) -> String {
-    tool.description
-        .unwrap_or_else(|| panic!("tool \"{}\" has no description", tool.name))
-        .to_string()
-}
-
 #[test]
 fn the_tool_descriptions_are_their_sources() {
-    same_as_source(
-        "stencil_edit.txt",
-        &description(StencilServer::stencil_edit_tool_attr()),
-    );
-    same_as_source(
-        "stencil_probe.txt",
-        &description(StencilServer::stencil_probe_tool_attr()),
-    );
-    same_as_source(
-        "stencil_prompt.txt",
-        &description(StencilServer::stencil_prompt_tool_attr()),
-    );
-    same_as_source(
-        "stencil_script.txt",
-        &description(StencilServer::stencil_script_tool_attr()),
-    );
-    same_as_source(
-        "source_site.txt",
-        &description(StencilServer::source_site_tool_attr()),
-    );
-    same_as_source(
-        "stencil_script_check.txt",
-        &description(StencilServer::stencil_script_check_tool_attr()),
-    );
-    same_as_source(
-        "stencil_script_plan.txt",
-        &description(StencilServer::stencil_script_plan_tool_attr()),
-    );
-    same_as_source(
-        "stencil_script_emit.txt",
-        &description(StencilServer::stencil_script_emit_tool_attr()),
-    );
-    same_as_source(
-        "stencil_projects.txt",
-        &description(StencilServer::stencil_projects_tool_attr()),
-    );
-    same_as_source(
-        "stencil_project_update.txt",
-        &description(StencilServer::stencil_project_update_tool_attr()),
-    );
-    same_as_source(
-        "stencil_project_file.txt",
-        &description(StencilServer::stencil_project_file_tool_attr()),
-    );
+    let tools = StencilServer::default().list_tools();
+    let sources = std::fs::read_dir(SOURCES_DIR).expect("the shards").count();
+    assert_eq!(tools.len(), sources, "one listed tool per toolDescriptions/*.txt");
+    for tool in tools {
+        same_as_source(&format!("{}.txt", tool.name), tool.description);
+    }
 }
 
 #[test]
 fn the_server_instructions_match_their_golden() {
-    let info = StencilServer::default().get_info();
-    check(
-        "instructions.txt",
-        &info.instructions.expect("get_info() carries instructions"),
-    );
+    let info = StencilServer::default().info();
+    let instructions = info["instructions"].as_str().expect("initialize carries instructions");
+    check("instructions.txt", instructions);
 }

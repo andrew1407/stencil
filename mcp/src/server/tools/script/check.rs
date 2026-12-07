@@ -1,6 +1,5 @@
 //! `stencil_script_check`: a script's diagnostics, nothing run and nothing written.
 
-use rmcp::model::CallToolResult;
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -10,6 +9,7 @@ use crate::confine::Roots;
 use crate::outcome::Diagnostic;
 use crate::pipeline::{self, ProcessRunner};
 use crate::server::tools::{ok_result, Refuse, Step};
+use crate::server::wire::CallToolResult;
 
 /// The `stencil_script_check` payload: `valid` is false when any diagnostic is an error.
 #[derive(Serialize, JsonSchema)]

@@ -15,6 +15,9 @@ Shipped in Stencil 1.1.0.
 
 - The Docker image bundles the CLI 1.1.0, built without direct pairing (`-Dpair=false`): the mcp server drives the
   CLI headless, so the WebRTC libraries are neither fetched nor linked.
+- Speaks MCP through its own stdio session over tokio and serde, in place of the rmcp SDK: the same tools,
+  schemas, resources, prompts and replies, and half the crates in the build. A call's progress notifications now
+  always reach the client before its result.
 
 ## [1.0.0]
 

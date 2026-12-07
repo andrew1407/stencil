@@ -158,7 +158,7 @@ pub fn prompt_params(prompt: &str, output_dir: &str) -> PromptParams {
 }
 
 /// The tool result's text summary and parsed JSON payload.
-pub fn summary_and_payload(result: &rmcp::model::CallToolResult) -> (String, Value) {
+pub fn summary_and_payload(result: &stencil_mcp::server::wire::CallToolResult) -> (String, Value) {
     let wire = serde_json::to_value(result).expect("a tool result serializes");
     assert_eq!(wire["isError"], false, "{wire}");
     let summary = wire["content"][0]["text"].as_str().unwrap().to_string();

@@ -4,14 +4,16 @@
 use crate::common;
 use common::dispatch::Harness;
 
-use rmcp::model::{GetPromptRequestParams, PaginatedRequestParams, ReadResourceRequestParams};
-use rmcp::ServerHandler;
 use serde_json::{json, Value};
+use stencil_mcp::server::wire::{Handler, McpError};
 
 async fn tools(h: &Harness) -> Vec<Value> {
-    let listed = h.server.list_tools(Some(PaginatedRequestParams::default()), h.context()).await;
-    let listed = listed.expect("the router lists its tools");
-    listed.tools.iter().map(|t| serde_json::to_value(t).unwrap()).collect()
+    h.server.list_tools().iter().map(|t| serde_json::to_value(t).unwrap()).collect()
+}
+
+/// One request through the server's handler, as the session would make it.
+async fn handle(h: &Harness, method: &str, params: Value) -> Result<Value, McpError> {
+    h.server.handle(method, params, h.context()).await
 }
 
 #[tokio::test]
@@ -74,17 +76,13 @@ async fn preview_is_an_optional_input_and_output_of_edit_and_script() {
 #[tokio::test]
 async fn the_resources_are_the_canonical_files() {
     let h = Harness::new();
-    let listed = h.server.list_resources(None, h.context()).await.expect("resources");
-    let uris: Vec<String> = listed.resources.iter().map(|r| r.raw.uri.clone()).collect();
+    let listed = handle(&h, "resources/list", Value::Null).await.expect("resources");
+    let uris: Vec<&str> =
+        listed["resources"].as_array().unwrap().iter().map(|r| r["uri"].as_str().unwrap()).collect();
     assert_eq!(uris.len(), 5, "{uris:?}");
 
-    let read = |uri: &str| {
-        let request = ReadResourceRequestParams::new(uri);
-        h.server.read_resource(request, h.context())
-    };
-    let text_of = |result: rmcp::model::ReadResourceResult| {
-        serde_json::to_value(&result.contents[0]).unwrap()["text"].as_str().unwrap().to_string()
-    };
+    let read = |uri: &str| handle(&h, "resources/read", json!({ "uri": uri }));
+    let text_of = |result: Value| result["contents"][0]["text"].as_str().unwrap().to_string();
     let registry = text_of(read("stencil://config/opRegistry.json").await.unwrap());
     let canonical = include_str!("../../../common/config/llm/opRegistry.json");
     assert_eq!(registry, canonical);
@@ -102,17 +100,16 @@ async fn the_resources_are_the_canonical_files() {
 #[tokio::test]
 async fn a_prompt_fills_its_template_and_needs_its_required_arguments() {
     let h = Harness::new();
-    let listed = h.server.list_prompts(None, h.context()).await.expect("prompts");
-    let names: Vec<&str> = listed.prompts.iter().map(|p| p.name.as_str()).collect();
+    let listed = handle(&h, "prompts/list", Value::Null).await.expect("prompts");
+    let names: Vec<&str> =
+        listed["prompts"].as_array().unwrap().iter().map(|p| p["name"].as_str().unwrap()).collect();
     assert_eq!(names, ["write_stc_script", "print_page_layout"]);
 
     let get = |name: &str, arguments: Value| {
-        let request: GetPromptRequestParams =
-            serde_json::from_value(json!({ "name": name, "arguments": arguments })).unwrap();
-        h.server.get_prompt(request, h.context())
+        handle(&h, "prompts/get", json!({ "name": name, "arguments": arguments }))
     };
     let page = get("print_page_layout", json!({ "content": "a 3x4 grid" })).await.unwrap();
-    let text = serde_json::to_value(&page.messages[0]).unwrap()["content"]["text"].to_string();
+    let text = page["messages"][0]["content"]["text"].to_string();
     assert!(text.contains("a 3x4 grid on one page — format A4, portrait"), "{text}");
     assert!(!text.contains("{page}") && !text.contains("{content}"), "{text}");
 

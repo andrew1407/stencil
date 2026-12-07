@@ -11,7 +11,7 @@ use std::time::Duration;
 use serde_json::{json, Value};
 use stencil_mcp::config::Config;
 use stencil_mcp::confine::Roots;
-use stencil_mcp::server::StencilServer;
+use stencil_mcp::server::{wire, StencilServer};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, DuplexStream, Lines, ReadHalf, WriteHalf};
 
 /// Two `wrote` lines, as a script with two `@save`s prints them, and the directory it ran in.
@@ -42,11 +42,8 @@ impl Client {
         let roots_config = Roots::new([operator_root.to_path_buf()]).unwrap();
         let server = StencilServer::new(Config { roots: roots_config, ..Config::default() });
         let (ours, theirs) = tokio::io::duplex(1 << 16);
-        tokio::spawn(async move {
-            if let Ok(running) = rmcp::serve_server(server, theirs).await {
-                let _ = running.waiting().await;
-            }
-        });
+        let (input, output) = tokio::io::split(theirs);
+        tokio::spawn(wire::serve(std::sync::Arc::new(server), input, output));
         let (read, write) = tokio::io::split(ours);
         let roots: Vec<PathBuf> = roots.iter().map(|r| r.to_path_buf()).collect();
         let offers = if roots.is_empty() { json!({}) } else { json!({ "roots": {} }) };

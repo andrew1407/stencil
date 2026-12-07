@@ -1,8 +1,9 @@
 //! Shared test helpers: read a `CallToolResult` back as the exact JSON an MCP client
 //! receives (`CallToolResult` serializes to the real wire shape).
 
-use rmcp::model::CallToolResult;
 use serde_json::Value;
+
+use super::wire::CallToolResult;
 
 /// The JSON an MCP client would see for a tool result.
 pub fn wire(result: &CallToolResult) -> Value {

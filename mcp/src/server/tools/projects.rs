@@ -2,7 +2,6 @@
 //! `stencil_edit`'s `server` + `input` fetch by — or one project's metadata (and the files it
 //! stores), read through the CLI's `--list-projects` / `--project-info` / `--project-files`.
 
-use rmcp::model::CallToolResult;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -11,6 +10,7 @@ use super::{ok_result, Refuse, Step};
 use crate::args::{self, ProjectsParams};
 use crate::config::{ServerEntry, Servers};
 use crate::pipeline;
+use crate::server::wire::CallToolResult;
 
 /// A project's public metadata, as the server's REST API spells it; the stored image and
 /// layout never ride along.

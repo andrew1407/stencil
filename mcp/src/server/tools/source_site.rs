@@ -1,6 +1,5 @@
 //! `source_site`: scrape a page and download the media matching the filters.
 
-use rmcp::model::CallToolResult;
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -9,6 +8,7 @@ use crate::args::ScrapeParams;
 use crate::confine::Roots;
 use crate::outcome::ScrapedFile;
 use crate::pipeline;
+use crate::server::wire::CallToolResult;
 
 /// The `source_site` structured payload: the destination directory, the scraped page's host,
 /// and every downloaded file — `ScrapedFile`'s `Serialize` shapes each `{path,width,height}`.
