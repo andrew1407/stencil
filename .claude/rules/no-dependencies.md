@@ -37,6 +37,16 @@ always the wrong move here. Match what each subproject already does:
 - **e2e/** — the one harness with real dev dependencies (`@playwright/test`, `ws`), because it
   drives the shipped artifacts from outside. Nothing it installs may leak into a surface.
 
+Removing a dependency follows the same bar as adding one:
+
+- **First-party platform packages count as the standard library** — `Microsoft.Extensions.*`,
+  `golang.org/x/*`. They are not replaced by hand-written code.
+- A third-party package is replaced only when it is heavy, churns, or is used for a small slice
+  (Telegram.Bot, the Redis clients, the MCP SDK were).
+- **Never hand-write a parser for untrusted network input** — WebSocket framing, a database wire
+  protocol, TLS — unless it lands with fuzz targets; keep the library (`coder/websocket`, `pgx`).
+- Never trade a derive or generator for a hand-kept copy of what it derived (`schemars`).
+
 Every LLM client speaks HTTP with its platform's built-in facility. Adding an HTTP or JSON
 library to reach a provider is never the answer.
 
