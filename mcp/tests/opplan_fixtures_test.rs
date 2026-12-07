@@ -7,7 +7,6 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 use std::sync::LazyLock;
 
-use base64::Engine;
 use serde_json::Value;
 use stencil_mcp::plan::{from_result, OpPlanError};
 
@@ -159,7 +158,7 @@ fn text_of(fx: &Value) -> Vec<u8> {
         return parts.iter().map(chunk).collect::<String>().into_bytes();
     }
     if let Some(b64) = fx["inputBase64"].as_str() {
-        let raw = base64::engine::general_purpose::STANDARD.decode(b64).expect("base64 input");
+        let raw = stencil_mcp::base64::decode(b64).expect("base64 input");
         return String::from_utf8_lossy(&raw).into_owned().into_bytes();
     }
     match &fx["input"] {

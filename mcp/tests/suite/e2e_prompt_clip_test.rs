@@ -7,7 +7,6 @@ use crate::common;
 use common::e2e::cli_present;
 use common::llm::{prompt_params, summary_and_payload, SequenceTransport};
 
-use base64::Engine;
 use stencil_mcp::config::Config;
 use stencil_mcp::server::run_prompt;
 
@@ -27,7 +26,7 @@ fn make_mp4(dir: &std::path::Path) -> Option<Vec<u8>> {
 
 #[tokio::test]
 async fn a_clipped_reply_writes_its_clips_and_previews_each_first_frame() {
-    let scratch = tempfile::tempdir().unwrap();
+    let scratch = stencil_mcp::temp::tempdir().unwrap();
     if !cli_present() {
         return;
     }
@@ -35,8 +34,8 @@ async fn a_clipped_reply_writes_its_clips_and_previews_each_first_frame() {
         eprintln!("skipping: no ffmpeg to make a clip with");
         return;
     };
-    let dir = tempfile::tempdir().unwrap();
-    let mp4 = base64::engine::general_purpose::STANDARD.encode(mp4);
+    let dir = stencil_mcp::temp::tempdir().unwrap();
+    let mp4 = stencil_mcp::base64::encode(mp4);
     let transport = SequenceTransport::bodies(&[serde_json::json!({
         "message": { "content": "Two clips.", "images": [mp4, GIF_1X1] }
     })]);

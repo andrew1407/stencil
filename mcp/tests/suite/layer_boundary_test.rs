@@ -141,8 +141,8 @@ fn every_allowance_is_still_needed() {
 fn modules_outside_the_documented_row_are_the_known_helpers() {
     let (_, unranked) = violations(&scan(&src_dir()));
     let known: BTreeSet<String> = [
-        "config", "confine", "deliver", "imagesize", "layout", "llmtransport", "locate",
-        "outcome", "registry",
+        "base64", "config", "confine", "deliver", "imagesize", "layout", "llmtransport",
+        "locate", "outcome", "registry", "temp",
     ]
     .into_iter()
     .map(String::from)

@@ -107,7 +107,7 @@ fn unmeasurable_bytes_decline() {
 /// decline (they are the CLI's problem, not a sniff failure).
 #[tokio::test]
 async fn read_dimensions_reads_a_file_and_declines_anything_else() {
-    let dir = tempfile::tempdir().expect("temp dir");
+    let dir = stencil_mcp::temp::tempdir().expect("temp dir");
     let file = dir.path().join("sample.png");
     std::fs::write(&file, png(24, 9)).expect("write the fixture");
 

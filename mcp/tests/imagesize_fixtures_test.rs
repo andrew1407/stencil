@@ -4,7 +4,6 @@
 
 use std::sync::LazyLock;
 
-use base64::Engine;
 use serde_json::Value;
 use stencil_mcp::imagesize::sniff_info;
 
@@ -20,8 +19,7 @@ fn check(case: &Value) {
     let name = case["name"].as_str().expect("case name");
     let pinned = &common::overrides("imageHeader")[name];
     let expect = if pinned.is_null() { &case["expect"] } else { &pinned["expect"] };
-    let bytes = base64::engine::general_purpose::STANDARD
-        .decode(case["base64"].as_str().expect("base64"))
+    let bytes = stencil_mcp::base64::decode(case["base64"].as_str().expect("base64"))
         .expect("the header decodes");
     let measured = sniff_info(&bytes).map(|i| {
         serde_json::json!({ "format": i.format, "width": i.width, "height": i.height })

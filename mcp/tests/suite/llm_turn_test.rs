@@ -14,7 +14,7 @@ async fn a_load_only_plan_continues_once_with_the_loaded_image_attached() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let transport = SequenceTransport::replying(&[
         r##"{"version":1,"reply":"Blank ready — drawing next.","actions":[{"op":"blank","color":"#ffffff","format":"a6"}]}"##,
         r##"{"version":1,"reply":"Tinted.","actions":[{"op":"filter","mode":"sepia"}]}"##,
@@ -66,7 +66,7 @@ async fn a_layout_turn_is_exactly_one_model_round() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let transport = SequenceTransport::replying(&[
         r##"{"version":1,"reply":"Boxed.","actions":[{"op":"blank","color":"#ffffff","format":"a6"},
             {"op":"layout","lines":[{"points":[{"x":1,"y":2},{"x":3,"y":4}],"color":"#ff0000"}]}]}"##,
@@ -100,7 +100,7 @@ async fn a_layout_turn_over_an_input_image_still_costs_one_round() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let transport = SequenceTransport::replying(&[
         r##"{"version":1,"reply":"Outlined.","actions":[{"op":"layout","lines":[
             {"points":[{"x":1,"y":2},{"x":3,"y":4}],"color":"#ff0000"}]}]}"##,
@@ -135,7 +135,7 @@ async fn a_load_only_continuation_answer_does_not_loop() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     // Round 2 answers with ANOTHER load-only plan: it executes normally and the turn
     // ends — a third request would hit the exhausted queue and error the whole call.
     let transport = SequenceTransport::replying(&[
@@ -165,7 +165,7 @@ async fn a_pictured_reply_writes_its_pictures_into_output_dir() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     std::fs::write(dir.path().join("sample (generated).png"), b"mine").unwrap();
     let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
     let transport = SequenceTransport::bodies(&[serde_json::json!({

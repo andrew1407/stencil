@@ -29,7 +29,7 @@ fn stub(dir: &Path) -> std::path::PathBuf {
 
 #[tokio::test]
 async fn a_cancelled_call_kills_its_cli_child_which_never_saw_the_secrets() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     std::env::set_var("STENCIL_CLI", stub(dir.path()));
     std::env::set_var("STENCIL_LLM_API_KEY", "sk-must-not-leak");
     std::env::set_var("STENCIL_MCP_SERVER_TOKENS", "http://h=must-not-leak");
@@ -65,7 +65,7 @@ async fn a_cancelled_call_kills_its_cli_child_which_never_saw_the_secrets() {
 /// which only the abort does before the request's own deadline.
 #[tokio::test]
 async fn a_cancelled_prompt_closes_its_llm_request_at_once() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let base_url = format!("http://{}", listener.local_addr().unwrap());
     let (stamp, stamps) = std::sync::mpsc::channel();

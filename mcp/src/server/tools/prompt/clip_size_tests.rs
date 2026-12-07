@@ -1,7 +1,6 @@
 //! Clip frame sizes from synthetic containers: an MP4 whose audio track comes first, a version-1
 //! `tkhd`, a WebM with an unknown-size Segment, and headers that say nothing.
 
-use base64::Engine;
 
 use super::*;
 
@@ -81,6 +80,6 @@ fn pixel_sizes_outside_the_video_element_are_not_read() {
 
 #[test]
 fn a_gif_answers_from_its_logical_screen() {
-    let gif = crate::llm::BASE64.decode("R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==").unwrap();
+    let gif = crate::base64::decode("R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==").unwrap();
     assert_eq!(frame_size("image/gif", &gif), Some((1, 1)));
 }

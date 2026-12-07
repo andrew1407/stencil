@@ -60,8 +60,7 @@ pub fn attach_local_image(input: &str) -> (Option<ImageAttachment>, Option<Strin
 
     match std::fs::read(path) {
         Ok(bytes) => {
-            use base64::Engine;
-            let data = base64::engine::general_purpose::STANDARD.encode(&bytes);
+            let data = crate::base64::encode(&bytes);
             (
                 Some(ImageAttachment {
                     media_type: media_type.to_string(),
@@ -85,10 +84,9 @@ pub fn edge_map_attachment(bytes: &[u8]) -> Option<ImageAttachment> {
     if bytes.len() as u64 > MAX_IMAGE_BYTES {
         return None;
     }
-    use base64::Engine;
     Some(ImageAttachment {
         media_type: "image/png".to_string(),
-        data: base64::engine::general_purpose::STANDARD.encode(bytes),
+        data: crate::base64::encode(bytes),
     })
 }
 

@@ -81,12 +81,9 @@ pub struct Point {
 
 /// Serialize an inline layout to a temp `*.json` file for `--layout`. The returned handle
 /// keeps the file on disk until it is dropped, so hold it until the CLI has run.
-pub fn write_temp(layout: &Layout) -> Result<tempfile::NamedTempFile, Box<dyn std::error::Error>> {
+pub fn write_temp(layout: &Layout) -> Result<crate::temp::NamedTempFile, Box<dyn std::error::Error>> {
     let json = serde_json::to_vec_pretty(layout)?;
-    let mut file = tempfile::Builder::new()
-        .prefix("stencil-layout-")
-        .suffix(".json")
-        .tempfile()?;
+    let mut file = crate::temp::tempfile("stencil-layout-", ".json")?;
     file.write_all(&json)?;
     file.flush()?;
     Ok(file)

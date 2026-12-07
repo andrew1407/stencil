@@ -100,7 +100,7 @@ async fn prompt_flow_against_a_canned_llm_and_the_real_cli() {
     // 2. Parse and map the plan.
     let plan = plan::parse_op_plan(&reply).await.expect("plan should validate");
     assert_eq!(plan.reply, "Rotated it; the sepia take is separate.");
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let out_dir = dir.path().to_string_lossy().into_owned();
     let requests = plan::to_edit_requests(
         &plan,

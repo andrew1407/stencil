@@ -36,16 +36,16 @@ graph TD
 may use everything to its left. `tests/suite/layer_boundary_test.rs` scans every `crate::` reference
 in `src/` and fails one that points right, beyond the frozen allowance in that file: the
 `pipeline → args` crossing of `pipeline/mod.rs` and `pipeline/run.rs`, where the runner takes
-`args::EditParams` and builds its argv, an upward reference. The helper modules (`config`,
-`confine`, `deliver`, `imagesize`, `layout`, `llmtransport`, `locate`, `outcome`, `registry`)
-sit outside the row, pinned by name. A module becomes a directory once it holds more than one
-job.
+`args::EditParams` and builds its argv, an upward reference. The helper modules (`base64`,
+`config`, `confine`, `deliver`, `imagesize`, `layout`, `llmtransport`, `locate`, `outcome`,
+`registry`, `temp`) sit outside the row, pinned by name. A module becomes a directory once it
+holds more than one job.
 
 ## Where things go
 
 | Path | Holds | Rule |
 |---|---|---|
-| `Cargo.toml`, `Cargo.lock` | exactly pinned crates: tokio, serde, schemars and three small ones; no MCP SDK | the lock is committed; CI builds `--locked` |
+| `Cargo.toml`, `Cargo.lock` | exactly pinned crates: tokio, serde, serde_json, schemars; no MCP SDK, base64 or temp-file crate | the lock is committed; CI builds `--locked` |
 | `toolDescriptions.json` + `toolDescriptions/` | tool, `initialize`, resource and prompt prose, and the generated shards the tool table `include_str!`s | the one home of wire prose and the README's Tools table |
 | `src/main.rs` | entry: config before the runtime, then stdio serve | **stdout is the JSON-RPC channel** — all logging is `eprintln!` |
 | `src/server/` | `StencilServer` as the session's handler, the tool table (`router.rs`), the call wrapper, resources, prompts; `tools/` one body per tool | a table row delegates to `tools/`, which fences the call (roots, allowlist) before the pipeline sees it |

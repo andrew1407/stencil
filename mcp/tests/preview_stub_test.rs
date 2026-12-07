@@ -22,9 +22,9 @@ esac
 "#;
 
 /// The stub, written once for every test here; its directory lives as long as the binary.
-static CLI: LazyLock<(tempfile::TempDir, PathBuf)> = LazyLock::new(|| {
+static CLI: LazyLock<(stencil_mcp::temp::TempDir, PathBuf)> = LazyLock::new(|| {
     use std::os::unix::fs::PermissionsExt;
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let path = dir.path().join("stencil-stub");
     std::fs::write(&path, STUB).expect("write the stub");
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).expect("chmod +x");
@@ -46,7 +46,7 @@ fn names(dir: &Path) -> Vec<String> {
 
 #[tokio::test]
 async fn an_edit_preview_is_one_png_block_named_in_the_payload() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let call = json!({ "input": "in.png", "output": "out.png", "preview": true });
     let result = rooted(dir.path()).call("stencil_edit", call).await.unwrap();
 
@@ -65,7 +65,7 @@ async fn an_edit_preview_is_one_png_block_named_in_the_payload() {
 
 #[tokio::test]
 async fn without_preview_the_result_is_unchanged() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let h = rooted(dir.path());
     let call = json!({ "input": "in.png", "output": "out.png", "overwrite": true });
     let omitted = wire(&h.call("stencil_edit", call.clone()).await.unwrap());
@@ -82,7 +82,7 @@ async fn without_preview_the_result_is_unchanged() {
 
 #[tokio::test]
 async fn a_project_has_no_preview_and_says_so() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let call = json!({ "input": "in.png", "output": "p.stencil", "preview": true });
     let result = rooted(dir.path()).call("stencil_edit", call).await.unwrap();
 
@@ -93,7 +93,7 @@ async fn a_project_has_no_preview_and_says_so() {
 
 #[tokio::test]
 async fn a_script_previews_its_first_images_up_to_the_cap() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let call = json!({ "script_text": "@save x\n", "output_dir": dir.path(), "preview": true });
     let result = rooted(dir.path()).call("stencil_script", call).await.unwrap();
 

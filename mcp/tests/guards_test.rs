@@ -36,7 +36,7 @@ fn sleeping_cli(dir: &Path, marker: &Path) -> PathBuf {
 #[tokio::test]
 async fn a_hung_cli_is_killed_at_the_deadline_and_reported_in_the_clis_error_shape() {
     let _env = cli_env();
-    let dir = tempfile::tempdir().expect("a temp dir");
+    let dir = stencil_mcp::temp::tempdir().expect("a temp dir");
     let marker = dir.path().join("survived");
     let stub = sleeping_cli(dir.path(), &marker);
     std::env::set_var("STENCIL_CLI", &stub);
@@ -141,7 +141,7 @@ fn a_reply_from_a_server_that_already_closed_is_still_read() {
 /// fails and the run is refused in the CLI's own `error:` shape.
 #[tokio::test]
 async fn an_output_outside_the_confinement_root_is_refused_before_the_cli_runs() {
-    let dir = tempfile::tempdir().expect("a temp dir");
+    let dir = stencil_mcp::temp::tempdir().expect("a temp dir");
     let root = dir.path().join("sandbox");
     std::fs::create_dir_all(&root).unwrap();
     let escaped = dir.path().join("escaped.png");
@@ -171,7 +171,7 @@ async fn the_cli_refuses_an_absolute_output_under_the_flag() {
         eprintln!("skipping: stencil CLI not found (build it in cli/ or set STENCIL_CLI)");
         return;
     };
-    let dir = tempfile::tempdir().expect("a temp dir");
+    let dir = stencil_mcp::temp::tempdir().expect("a temp dir");
     let out = dir.path().join("absolute.png");
     let mut command = tokio::process::Command::new(&bin);
     command.args(["--confine-output", "--blank", "4", "4"]).arg(&out);

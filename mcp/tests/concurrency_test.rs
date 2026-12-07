@@ -22,7 +22,7 @@ fn stub(dir: &Path) -> std::path::PathBuf {
 #[tokio::test]
 async fn no_more_than_the_cap_of_cli_children_run_at_once() {
     assert_eq!(max_concurrent_cli(), 2, "the default");
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     std::env::set_var("STENCIL_CLI", stub(dir.path()));
 
     // Each probe is one CLI run; the stub prints no document, so each fails, which is fine.

@@ -7,7 +7,6 @@
 use std::path::Path;
 use std::process::Stdio;
 
-use base64::Engine;
 
 use crate::pipeline::gui_env;
 
@@ -47,7 +46,7 @@ pub(super) async fn build_launch_url(
     let path = output_path.to_string();
     let read = tokio::task::spawn_blocking(move || {
         std::fs::read(&path)
-            .map(|bytes| base64::engine::general_purpose::STANDARD.encode(bytes))
+            .map(crate::base64::encode)
             .map_err(|e| format!("reading '{path}': {e}"))
     });
     let encoded = read.await.map_err(|e| e.to_string())??;
@@ -166,7 +165,7 @@ mod tests {
 
     #[tokio::test]
     async fn build_launch_url_carries_a_data_url_fragment() {
-        let mut file = tempfile::Builder::new().suffix(".png").tempfile().unwrap();
+        let mut file = crate::temp::tempfile(".tmp", ".png").unwrap();
         file.write_all(b"\x89PNG\r\n").unwrap();
         let path = file.path().to_string_lossy().into_owned();
 
@@ -178,7 +177,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_result_past_the_cap_gets_no_url_but_the_path_to_open() {
-        let mut file = tempfile::Builder::new().suffix(".png").tempfile().unwrap();
+        let mut file = crate::temp::tempfile(".tmp", ".png").unwrap();
         file.write_all(&vec![7u8; 4096]).unwrap();
         let path = file.path().to_string_lossy().into_owned();
 

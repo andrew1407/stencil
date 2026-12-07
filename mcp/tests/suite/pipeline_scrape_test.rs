@@ -16,7 +16,7 @@ fn params(value: serde_json::Value) -> ScrapeParams {
 /// that root, and every path the CLI reports comes back absolute.
 #[tokio::test]
 async fn a_scrape_is_confined_to_its_root_and_reports_every_file() {
-    let root = tempfile::tempdir().unwrap();
+    let root = stencil_mcp::temp::tempdir().unwrap();
     let out = root.path().join("shots");
     let cli = FakeCli::ok(
         "scraping http://x.test…\n\
@@ -42,7 +42,7 @@ async fn a_scrape_is_confined_to_its_root_and_reports_every_file() {
 /// The root itself is a valid destination: it rides as `.`.
 #[tokio::test]
 async fn a_scrape_into_the_root_itself_rides_as_the_current_directory() {
-    let root = tempfile::tempdir().unwrap();
+    let root = stencil_mcp::temp::tempdir().unwrap();
     let cli = FakeCli::ok("wrote a.png (1x1 px · source x.test)\n");
     let p = params(json!({ "source_site": "http://x.test", "output": root.path() }));
 
@@ -54,7 +54,7 @@ async fn a_scrape_into_the_root_itself_rides_as_the_current_directory() {
 /// A destination outside the root never reaches the CLI.
 #[tokio::test]
 async fn a_scrape_outside_its_root_is_refused_before_the_cli_runs() {
-    let root = tempfile::tempdir().unwrap();
+    let root = stencil_mcp::temp::tempdir().unwrap();
     let cli = FakeCli::ok("wrote a.png (1x1)\n");
     let p = params(json!({ "source_site": "http://x.test", "output": "/elsewhere/shots" }));
 
@@ -66,7 +66,7 @@ async fn a_scrape_outside_its_root_is_refused_before_the_cli_runs() {
 /// A scrape that matched nothing must not report an empty success.
 #[tokio::test]
 async fn a_scrape_that_wrote_no_files_is_an_error() {
-    let root = tempfile::tempdir().unwrap();
+    let root = stencil_mcp::temp::tempdir().unwrap();
     let cli = FakeCli::ok("scraped 0 file(s) from example.com\n");
     let p = params(json!({ "source_site": "http://example.com", "output": root.path() }));
 

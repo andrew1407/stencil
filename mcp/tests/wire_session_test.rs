@@ -19,7 +19,7 @@ fn install_stub() {
     static STUB: OnceLock<PathBuf> = OnceLock::new();
     STUB.get_or_init(|| {
         use std::os::unix::fs::PermissionsExt;
-        let path = tempfile::tempdir().unwrap().keep().join("stencil-stub");
+        let path = stencil_mcp::temp::tempdir().unwrap().keep().join("stencil-stub");
         let script = "#!/bin/sh\npwd > spawned-in.txt\n\
                       echo 'wrote a.png (2x2)' >&2\necho 'wrote b.png (3x3)' >&2\n";
         std::fs::write(&path, script).expect("write the stub");
@@ -114,7 +114,7 @@ fn same_dir(a: &Path, b: &Path) -> bool {
 #[tokio::test]
 async fn a_client_that_offers_roots_has_its_writes_fenced_into_them() {
     install_stub();
-    let (operator, client_root) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let (operator, client_root) = (stencil_mcp::temp::tempdir().unwrap(), stencil_mcp::temp::tempdir().unwrap());
     let mut client = Client::start(operator.path(), &[client_root.path()]).await;
 
     let (result, _) = client.call(1, script("out"), None).await;
@@ -144,7 +144,7 @@ async fn a_client_that_offers_roots_has_its_writes_fenced_into_them() {
 #[tokio::test]
 async fn a_call_with_a_progress_token_hears_each_step_before_its_result() {
     install_stub();
-    let root = tempfile::tempdir().unwrap();
+    let root = stencil_mcp::temp::tempdir().unwrap();
     let mut client = Client::start(root.path(), &[root.path()]).await;
 
     let (result, progress) = client.call(7, script("out"), Some("tok-7")).await;

@@ -17,7 +17,7 @@ fn check_params() -> ScriptCheckParams {
 
 #[tokio::test]
 async fn a_check_reports_its_diagnostics_and_whether_the_script_is_valid() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let stdout = "tour.stc:2:3: error: unknown directive '@crp' [E_UNKNOWN_DIRECTIVE]\n";
     let cli = FakeCli::printing(false, stdout, "");
     let argv = build_check_argv(&check_params(), "/abs/tour.stc").unwrap();
@@ -31,7 +31,7 @@ async fn a_check_reports_its_diagnostics_and_whether_the_script_is_valid() {
 /// A failure with no error diagnostic is not a verdict on the script: it is the CLI's error.
 #[tokio::test]
 async fn an_unreadable_script_is_the_clis_own_error() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let cli = FakeCli::printing(false, "", "error: could not read tour.stc (FileNotFound)\n");
     let argv = build_check_argv(&check_params(), "/abs/tour.stc").unwrap();
     let error = script::check(&cli, &argv, dir.path()).await.unwrap_err();
@@ -52,7 +52,7 @@ fn own_registry() -> serde_json::Value {
 
 #[tokio::test]
 async fn a_plan_is_the_envelope_the_cli_printed() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let cli = FakeCli::printing(true, &envelope(own_registry()), "");
     let params: ScriptPlanParams =
         serde_json::from_value(json!({ "script_text": "@crop 10%", "input": "a.png" })).unwrap();
@@ -70,7 +70,7 @@ async fn a_plan_is_the_envelope_the_cli_printed() {
 /// `--plan-check` is.
 #[tokio::test]
 async fn a_plan_from_a_skewed_cli_is_refused() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let params: ScriptPlanParams = serde_json::from_value(json!({ "script_path": "t.stc" })).unwrap();
     let argv = build_plan_argv(&params, "/abs/t.stc").unwrap();
     let (bytes, _) = stencil_mcp::registry::fingerprint();
@@ -87,7 +87,7 @@ async fn a_plan_from_a_skewed_cli_is_refused() {
 /// CLI's own `(python)` / `(javascript)` line.
 #[tokio::test]
 async fn an_emit_is_confined_and_reports_its_target() {
-    let root = tempfile::tempdir().unwrap();
+    let root = stencil_mcp::temp::tempdir().unwrap();
     let out = root.path().join("tour.pystc");
     let params: ScriptEmitParams =
         serde_json::from_value(json!({ "script_path": "tour.stc", "output": out })).unwrap();
@@ -114,7 +114,7 @@ async fn an_emit_is_confined_and_reports_its_target() {
     let argv = build_emit_argv(&replace, "/abs/tour.stc").unwrap();
     assert!(!argv.iter().any(|a| a == "--no-clobber"), "{argv:?}");
 
-    let elsewhere = tempfile::tempdir().unwrap();
+    let elsewhere = stencil_mcp::temp::tempdir().unwrap();
     let error = script::emit(&cli, &argv, elsewhere.path()).await.unwrap_err();
     assert!(error.contains("refusing to write outside"), "{error}");
 }

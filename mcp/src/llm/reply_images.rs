@@ -4,7 +4,6 @@
 
 use std::sync::LazyLock;
 
-use base64::Engine;
 use serde_json::Value;
 
 use super::ImageAttachment;
@@ -72,12 +71,6 @@ fn signed(media_type: &str, sig: &[Option<u8>], head: &[u8]) -> bool {
         && (media_type != "image/gif" || matches!(head[4], b'7' | b'9'))
 }
 
-/// Padded standard base64 that tolerates non-zero trailing bits, as `atob` does.
-pub const BASE64: base64::engine::GeneralPurpose = base64::engine::GeneralPurpose::new(
-    &base64::alphabet::STANDARD,
-    base64::engine::GeneralPurposeConfig::new().with_decode_allow_trailing_bits(true),
-);
-
 fn is_padded_base64(b64: &str) -> bool {
     let body = b64.trim_end_matches('=');
     let pad = b64.len() - body.len();
@@ -88,7 +81,7 @@ fn is_padded_base64(b64: &str) -> bool {
 
 /// The allowed type whose signature the payload starts with, if any.
 fn sniff(b64: &str) -> Option<&'static str> {
-    let head = BASE64.decode(b64.get(..16)?).ok()?;
+    let head = crate::base64::decode(b64.get(..16)?).ok()?;
     SIGNATURES
         .iter()
         .find(|(t, sig)| REPLY_IMAGES.media_types.iter().any(|m| m == t) && signed(t, sig, &head))

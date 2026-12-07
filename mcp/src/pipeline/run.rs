@@ -72,7 +72,7 @@ async fn run_cli<R: CliRunner>(runner: &R, params: &EditParams) -> Result<String
     };
 
     // Materialize an inline layout to a temp file; keep the handle alive across the spawn.
-    let mut layout_temp: Option<tempfile::NamedTempFile> = None;
+    let mut layout_temp: Option<crate::temp::NamedTempFile> = None;
     let layout_path: Option<String> = match &params.layout {
         None => None,
         Some(LayoutArg::Path(text)) if !text.trim_start().starts_with('{') => Some(text.clone()),
@@ -187,7 +187,7 @@ pub async fn script<R: CliRunner>(
 /// Render `input` through the contour filter and return the PNG bytes — the §7 edge map,
 /// written confined inside a private temp directory that is gone once they are read.
 pub async fn edge_map<R: CliRunner>(runner: &R, input: &str) -> Option<Vec<u8>> {
-    let dir = tempfile::Builder::new().prefix("stencil-edgemap-").tempdir().ok()?;
+    let dir = crate::temp::tempdir_in(std::env::temp_dir(), "stencil-edgemap-").ok()?;
     let out = dir.path().join("edge-map.png");
     let argv = [
         Cow::Borrowed("-i"),

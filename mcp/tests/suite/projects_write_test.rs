@@ -98,7 +98,7 @@ async fn a_download_lands_inside_the_root_and_never_clobbers_unasked() {
     if !cli_present() {
         return;
     }
-    let root = tempfile::tempdir().unwrap();
+    let root = stencil_mcp::temp::tempdir().unwrap();
     let bytes = "GIF89a\u{1}\u{0}\u{1}\u{0};";
     let (origin, requests) = scripted(vec![session(), reply(200, bytes)]);
     let h = rooted(&origin, Some("tok"), root.path());
@@ -121,7 +121,7 @@ async fn a_download_lands_inside_the_root_and_never_clobbers_unasked() {
 
 #[tokio::test]
 async fn the_project_writes_refuse_what_they_cannot_mean_unasked() {
-    let root = tempfile::tempdir().unwrap();
+    let root = stencil_mcp::temp::tempdir().unwrap();
     let h = rooted("http://127.0.0.1:9", None, root.path());
     let text = |result: stencil_mcp::server::wire::CallToolResult| text_of(&result);
     let file = |extra: serde_json::Value| {

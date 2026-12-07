@@ -16,7 +16,7 @@ fn leftovers(dir: &std::path::Path, keep: &str) -> Vec<String> {
 
 #[tokio::test]
 async fn a_preview_is_a_confined_thumbnail_run_read_back_and_removed() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let image = dir.path().join("out.png");
     std::fs::write(&image, b"the edit").unwrap();
     let wrote = "wrote .stencil-preview.png (512x384 px · A4 29.7×21cm)\n";
@@ -40,7 +40,7 @@ async fn a_preview_is_a_confined_thumbnail_run_read_back_and_removed() {
 
 #[tokio::test]
 async fn a_failed_preview_reports_the_clis_error_and_leaves_nothing() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let cli = FakeCli::failing("error: could not decode an image from 'out.png' (BadImage)\n");
 
     let root = dir.path().to_string_lossy();
@@ -53,7 +53,7 @@ async fn a_failed_preview_reports_the_clis_error_and_leaves_nothing() {
 
 #[tokio::test]
 async fn a_run_that_names_no_size_is_not_a_preview() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let cli = FakeCli::rendering("nothing to report\n", b"PNG!");
 
     let root = dir.path().to_string_lossy();

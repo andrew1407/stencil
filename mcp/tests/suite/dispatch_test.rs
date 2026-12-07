@@ -164,7 +164,7 @@ async fn an_unknown_tool_name_is_refused_by_the_router() {
 /// An unknown surface refuses the whole call before the CLI writes anything.
 #[tokio::test]
 async fn a_bad_surface_refuses_before_the_output_is_written() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let h = Harness::rooted(dir.path());
     let output = dir.path().join("never.png");
     let result = h

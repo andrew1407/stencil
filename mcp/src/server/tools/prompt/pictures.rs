@@ -6,7 +6,6 @@ use std::fmt::Write;
 use std::io::Write as _;
 use std::path::Path;
 
-use base64::Engine;
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -112,7 +111,7 @@ impl Pictures {
         }
         let max = REPLY_IMAGES.max_side;
         for image in images {
-            let Ok(bytes) = crate::llm::BASE64.decode(&image.data) else {
+            let Ok(bytes) = crate::base64::decode(&image.data) else {
                 self.dropped += 1;
                 continue;
             };

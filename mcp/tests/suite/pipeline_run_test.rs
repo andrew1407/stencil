@@ -23,7 +23,7 @@ fn confined(root: &Path, mut value: serde_json::Value) -> EditParams {
 
 #[tokio::test]
 async fn a_successful_run_becomes_the_wrote_line_and_its_dimensions() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let cli = FakeCli::ok("wrote out.png (800x600)\n");
     let p = confined(dir.path(), serde_json::json!({ "input": "a.png", "output": "out.png" }));
     let result = run::edit(&cli, &p).await.expect("the run succeeds");
@@ -49,7 +49,7 @@ async fn an_unconfined_run_is_refused_without_running_the_cli() {
 /// The CLI's own `error:` lines are what the caller sees — never the whole stderr.
 #[tokio::test]
 async fn a_failing_run_reports_the_clis_own_error_lines() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let cli = FakeCli::failing("reading a.png\nerror: no such file 'a.png'\n");
     let p = confined(dir.path(), serde_json::json!({ "input": "a.png" }));
     let error = run::edit(&cli, &p).await.expect_err("the run fails");
@@ -60,7 +60,7 @@ async fn a_failing_run_reports_the_clis_own_error_lines() {
 /// Exit 0 with no `wrote` line is a contract breach, not a silent success.
 #[tokio::test]
 async fn success_without_a_wrote_line_is_an_error() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let cli = FakeCli::ok("nothing to report\n");
     let p = confined(dir.path(), serde_json::json!({ "input": "a.png" }));
     let error = run::edit(&cli, &p).await.expect_err("a success with no wrote line fails");
@@ -72,7 +72,7 @@ async fn success_without_a_wrote_line_is_an_error() {
 /// it will write, extension filled in. Its refusal comes back with the way out.
 #[tokio::test]
 async fn without_overwrite_the_cli_is_asked_not_to_clobber() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let cli = FakeCli::failing("error: --no-clobber: 'out.jpg' already exists\n");
     let p = confined(dir.path(), serde_json::json!({ "input": "shot.jpg", "output": "out" }));
     let error = run::edit(&cli, &p).await.expect_err("the CLI refused");
@@ -86,7 +86,7 @@ async fn without_overwrite_the_cli_is_asked_not_to_clobber() {
 
 #[tokio::test]
 async fn with_overwrite_the_flag_is_left_off() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let cli = FakeCli::ok("wrote out.png (1x1)\n");
     let value = serde_json::json!({ "input": "a.png", "output": "out.png", "overwrite": true });
     run::edit(&cli, &confined(dir.path(), value)).await.expect("the run succeeds");
@@ -96,7 +96,7 @@ async fn with_overwrite_the_flag_is_left_off() {
 /// The operator's tokens ride the child's environment, one `origin=token` pair per server.
 #[tokio::test]
 async fn the_server_tokens_ride_the_childs_environment_not_argv() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let cli = FakeCli::ok("wrote out.png (1x1)\n");
     let value = serde_json::json!({ "input": "a.png", "remote": "http://b.test", "output": "out.png" });
     let mut p = confined(dir.path(), value);
@@ -113,7 +113,7 @@ async fn the_server_tokens_ride_the_childs_environment_not_argv() {
 /// while the CLI runs — the handle outlives the spawn. A JSON string is the same object.
 #[tokio::test]
 async fn an_inline_or_stringified_layout_rides_argv_as_a_temp_file() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     for layout in [serde_json::json!({ "lines": [] }), serde_json::json!("{\"lines\":[]}")] {
         let cli = FakeCli::ok("wrote out.png (2x2)\n");
         let value = serde_json::json!({ "input": "a.png", "layout": layout, "overwrite": true });
@@ -127,7 +127,7 @@ async fn an_inline_or_stringified_layout_rides_argv_as_a_temp_file() {
 
 #[tokio::test]
 async fn a_stringified_layout_that_is_not_a_layout_is_refused() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let cli = FakeCli::ok("wrote out.png (2x2)\n");
     let value = serde_json::json!({ "input": "a.png", "layout": "{\"lines\": 7}" });
     let error = run::edit(&cli, &confined(dir.path(), value)).await.expect_err("a bad layout");
@@ -139,7 +139,7 @@ async fn a_stringified_layout_that_is_not_a_layout_is_refused() {
 /// A §2.1 `save` reports its project line, which carries no dimensions.
 #[tokio::test]
 async fn a_project_run_parses_the_clis_project_line() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let cli = FakeCli::ok("wrote shot.stencil (project)\n");
     let p = confined(dir.path(), serde_json::json!({ "input": "a.png", "output": "shot.stencil" }));
     let path = run::project(&cli, &p).await.expect("the project run succeeds");
@@ -150,7 +150,7 @@ async fn a_project_run_parses_the_clis_project_line() {
 /// A `stencil_edit` to a `.stencil` output is a success with no size, not a missing line.
 #[tokio::test]
 async fn an_edit_to_a_stencil_output_is_a_project_result() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let cli = FakeCli::ok("wrote shot.stencil (project)\n");
     let p = confined(dir.path(), serde_json::json!({ "input": "a.png", "output": "shot.stencil" }));
     let result = run::edit(&cli, &p).await.expect("a project is a success");
@@ -164,7 +164,7 @@ async fn an_edit_to_a_stencil_output_is_a_project_result() {
 /// `--confine-output`, and the reported path is joined back to the absolute one.
 #[tokio::test]
 async fn a_confined_run_spawns_in_the_root_and_rejoins_the_reported_path() {
-    let dir = tempfile::tempdir().expect("a temp dir");
+    let dir = stencil_mcp::temp::tempdir().expect("a temp dir");
     let p = confined(dir.path(), serde_json::json!({ "input": "a.png", "output": "shot.png" }));
 
     let cli = FakeCli::ok("wrote shot.png (4x4)\n");

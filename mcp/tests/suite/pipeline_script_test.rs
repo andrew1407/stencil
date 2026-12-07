@@ -13,8 +13,8 @@ fn params(value: serde_json::Value) -> ScriptParams {
 }
 
 /// A temp directory that exists, so the run's `create_dir_all` has something to confine to.
-fn root() -> tempfile::TempDir {
-    tempfile::Builder::new().prefix("stencil-script-run-").tempdir().expect("a temp root")
+fn root() -> stencil_mcp::temp::TempDir {
+    stencil_mcp::temp::tempdir_in(std::env::temp_dir(), "stencil-script-run-").expect("a temp root")
 }
 
 #[tokio::test]

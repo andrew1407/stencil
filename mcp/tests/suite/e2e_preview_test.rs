@@ -4,13 +4,12 @@ use crate::common;
 use common::dispatch::{payload_of, text_of, wire, Harness};
 use common::e2e::{cli_present, FIXTURE};
 
-use base64::Engine;
 use serde_json::{json, Value};
 
 /// The width and height a base64 PNG block declares in its IHDR chunk.
 fn png_size(block: &Value) -> (u32, u32) {
     let data = block["data"].as_str().expect("an image block's data");
-    let png = base64::engine::general_purpose::STANDARD.decode(data).expect("base64");
+    let png = stencil_mcp::base64::decode(data).expect("base64");
     assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n", "a PNG signature");
     let be = |at: usize| u32::from_be_bytes(png[at..at + 4].try_into().unwrap());
     (be(16), be(20))
@@ -21,7 +20,7 @@ async fn an_edit_preview_is_the_result_fitted_into_512_px() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let blank = json!({ "width": 1024, "height": 600, "color": "teal" });
     let call = json!({ "blank": blank, "output": "page.png", "preview": true });
     let result = Harness::rooted(dir.path()).call("stencil_edit", call).await.unwrap();
@@ -46,7 +45,7 @@ async fn a_script_preview_keeps_a_small_image_at_its_own_size() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let call = json!({
         "script_text": "@save shot.png\n", "input": FIXTURE, "output_dir": dir.path(), "preview": true,
     });

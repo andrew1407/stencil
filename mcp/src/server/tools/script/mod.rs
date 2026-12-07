@@ -95,7 +95,7 @@ async fn preview(files: &[Wrote], root: &str) -> Previews {
 pub(super) struct ScriptFile {
     pub path: String,
     pub inline: bool,
-    _temp: Option<tempfile::NamedTempFile>,
+    _temp: Option<crate::temp::NamedTempFile>,
 }
 
 impl ScriptFile {
@@ -120,11 +120,8 @@ impl ScriptFile {
 }
 
 /// Write inline script text to a temp `.stc` the CLI can open by path.
-fn write_temp(text: &str) -> Result<tempfile::NamedTempFile, String> {
-    let mut handle = tempfile::Builder::new()
-        .prefix("stencil-script-")
-        .suffix(".stc")
-        .tempfile()
+fn write_temp(text: &str) -> Result<crate::temp::NamedTempFile, String> {
+    let mut handle = crate::temp::tempfile("stencil-script-", ".stc")
         .map_err(|e| format!("could not create a temp file for the script: {e}"))?;
     handle
         .write_all(text.as_bytes())

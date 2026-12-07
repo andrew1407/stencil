@@ -63,8 +63,8 @@ fn an_output_directory_confines_relative_to_its_root() {
 #[test]
 fn a_symbolic_link_out_of_the_root_is_refused() {
     use std::os::unix::fs::symlink;
-    let root = tempfile::tempdir().unwrap();
-    let away = tempfile::tempdir().unwrap();
+    let root = stencil_mcp::temp::tempdir().unwrap();
+    let away = stencil_mcp::temp::tempdir().unwrap();
     std::fs::create_dir(root.path().join("sub")).unwrap();
     symlink(away.path(), root.path().join("out")).unwrap();
     symlink(root.path().join("sub"), root.path().join("inner")).unwrap();

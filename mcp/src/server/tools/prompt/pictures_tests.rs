@@ -15,9 +15,9 @@ fn png(data: &str) -> ImageAttachment {
 
 /// A PNG header claiming `width` x 1, enough for the header read.
 fn png_of_width(width: u32) -> ImageAttachment {
-    let mut bytes = crate::llm::BASE64.decode(PNG_1X1).unwrap();
+    let mut bytes = crate::base64::decode(PNG_1X1).unwrap();
     bytes[16..20].copy_from_slice(&width.to_be_bytes());
-    png(&crate::llm::BASE64.encode(bytes))
+    png(&crate::base64::encode(bytes))
 }
 
 #[test]
@@ -45,7 +45,7 @@ fn the_dropped_line_spells_its_count() {
 
 #[test]
 fn pictures_land_under_free_names_and_never_replace_a_file() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = crate::temp::tempdir().unwrap();
     let taken = dir.path().join("cat (generated).png");
     std::fs::write(&taken, b"mine").unwrap();
     let mut pictures = Pictures::default();
@@ -66,12 +66,12 @@ fn pictures_land_under_free_names_and_never_replace_a_file() {
     assert_eq!(pictures.written[0].kind, "picture");
     assert_eq!(pictures.dropped, 1);
     let bytes = std::fs::read(&pictures.written[0].path).unwrap();
-    assert_eq!(bytes, crate::llm::BASE64.decode(PNG_1X1).unwrap());
+    assert_eq!(bytes, crate::base64::decode(PNG_1X1).unwrap());
 }
 
 #[test]
 fn an_unmeasurable_or_oversized_picture_is_dropped_at_decode() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = crate::temp::tempdir().unwrap();
     let mut pictures = Pictures::default();
     let stub_jpeg = ImageAttachment { media_type: "image/jpeg".into(), data: "/9j/4AAQSkZJRgABAQAAAQAB".into() };
     let max = REPLY_IMAGES.max_side;
@@ -86,7 +86,7 @@ fn an_unmeasurable_or_oversized_picture_is_dropped_at_decode() {
 
 #[test]
 fn the_payload_lists_each_picture_and_the_dropped_count() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = crate::temp::tempdir().unwrap();
     let mut pictures = Pictures::default();
     pictures.write(dir.path(), GENERATED_IMAGE, vec![png(PNG_1X1)], 2);
     let path = pictures.written[0].path.clone();
@@ -118,7 +118,7 @@ fn the_payload_lists_each_picture_and_the_dropped_count() {
 
 #[test]
 fn nothing_kept_writes_nothing_and_creates_no_directory() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = crate::temp::tempdir().unwrap();
     let out = dir.path().join("never");
     let mut pictures = Pictures::default();
     pictures.write(&out, GENERATED_IMAGE, vec![], 1);
@@ -128,14 +128,14 @@ fn nothing_kept_writes_nothing_and_creates_no_directory() {
 
 /// A GIF's base64 with its logical screen set to `width` x 1.
 fn gif_of_width(width: u16) -> ImageAttachment {
-    let mut bytes = crate::llm::BASE64.decode("R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==").unwrap();
+    let mut bytes = crate::base64::decode("R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==").unwrap();
     bytes[6..8].copy_from_slice(&width.to_le_bytes());
-    ImageAttachment { media_type: "image/gif".into(), data: crate::llm::BASE64.encode(bytes) }
+    ImageAttachment { media_type: "image/gif".into(), data: crate::base64::encode(bytes) }
 }
 
 #[test]
 fn clips_are_written_as_they_came_and_listed_as_clips() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = crate::temp::tempdir().unwrap();
     let mut pictures = Pictures::default();
     let mp4 = ImageAttachment { media_type: "video/mp4".into(), data: "AAAAGGZ0eXBpc29tAAACAGlzb20=".into() };
     let max = u16::try_from(REPLY_IMAGES.max_side).unwrap();
@@ -146,7 +146,7 @@ fn clips_are_written_as_they_came_and_listed_as_clips() {
     assert_eq!(listed, [("clip", "image/gif", Some(3)), ("clip", "video/mp4", None)]);
     assert!(pictures.written[1].path.ends_with("cat (generated).mp4"));
     let bytes = std::fs::read(&pictures.written[1].path).unwrap();
-    assert_eq!(bytes, crate::llm::BASE64.decode("AAAAGGZ0eXBpc29tAAACAGlzb20=").unwrap());
+    assert_eq!(bytes, crate::base64::decode("AAAAGGZ0eXBpc29tAAACAGlzb20=").unwrap());
 
     let mut summary = String::new();
     pictures.summary(&mut summary);

@@ -18,6 +18,7 @@ Shipped in Stencil 1.1.0.
 - Speaks MCP through its own stdio session over tokio and serde, in place of the rmcp SDK: the same tools,
   schemas, resources, prompts and replies, and half the crates in the build. A call's progress notifications now
   always reach the client before its result.
+- Carries its own base64 and temp-file code, in place of the base64 and tempfile crates.
 
 ## [1.0.0]
 

@@ -43,6 +43,7 @@ mod projects_test;
 mod projects_write_test;
 mod prompt_assembly_test;
 mod registry_test;
+mod temp_test;
 mod text_golden_test;
 mod timing_test;
 mod tool_prose_test;

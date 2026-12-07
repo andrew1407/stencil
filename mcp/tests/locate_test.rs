@@ -53,7 +53,7 @@ impl Drop for StencilCliEnv {
 /// An explicit override wins outright, whether or not a repo build or a PATH binary exists.
 #[test]
 fn stencil_cli_env_var_takes_precedence() {
-    let file = tempfile::NamedTempFile::new().expect("temp file");
+    let file = stencil_mcp::temp::tempfile(".tmp", "").expect("temp file");
     let _env = StencilCliEnv::set(Some(file.path()));
 
     let found = find_cli().expect("an existing STENCIL_CLI file resolves");
@@ -82,7 +82,7 @@ fn a_missing_stencil_cli_path_is_an_error_not_a_fallback() {
 /// path the spawn would fail on with a much less obvious message.
 #[test]
 fn a_directory_is_rejected_as_the_stencil_cli_path() {
-    let dir = tempfile::tempdir().expect("temp dir");
+    let dir = stencil_mcp::temp::tempdir().expect("temp dir");
     let _env = StencilCliEnv::set(Some(dir.path()));
 
     let err = find_cli().expect_err("a directory must not resolve as the CLI binary");
@@ -129,7 +129,7 @@ fn repo_root_starts_at_the_executable_not_the_working_directory() {
     let exe = std::env::current_exe().expect("the test binary");
     assert_eq!(repo_root(), repo_root_from(exe.parent().expect("its directory")));
 
-    let elsewhere = tempfile::tempdir().expect("temp dir");
+    let elsewhere = stencil_mcp::temp::tempdir().expect("temp dir");
     std::fs::create_dir_all(elsewhere.path().join("cli")).unwrap();
     std::fs::write(elsewhere.path().join("cli/build.zig"), "").unwrap();
     assert_eq!(repo_root_from(elsewhere.path()).as_deref(), Some(elsewhere.path()));
@@ -153,10 +153,10 @@ fn missing_message_names_every_way_out() {
 /// search skips it — `.` and the empty entry included — and still finds an absolute one.
 #[test]
 fn a_relative_path_entry_never_resolves_the_cli() {
-    let planted = tempfile::tempdir_in(".").expect("a dir under the CWD");
+    let planted = stencil_mcp::temp::tempdir_in(".", ".tmp").expect("a dir under the CWD");
     std::fs::write(planted.path().join("stencil"), "").unwrap();
     let relative = planted.path().file_name().unwrap().to_os_string();
-    let installed = tempfile::tempdir().expect("temp dir");
+    let installed = stencil_mcp::temp::tempdir().expect("temp dir");
     std::fs::write(installed.path().join("stencil"), "").unwrap();
 
     for entries in [vec![relative.clone()], vec![".".into(), "".into(), relative.clone()]] {

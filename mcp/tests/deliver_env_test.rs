@@ -32,7 +32,7 @@ fn read_when_written(path: &Path) -> String {
 
 #[tokio::test]
 async fn a_gui_launch_never_sees_the_secrets() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
     stub(dir.path(), opener);
     let desktop = stub(dir.path(), "stencil-desktop");

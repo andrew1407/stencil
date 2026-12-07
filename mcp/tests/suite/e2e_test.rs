@@ -27,7 +27,7 @@ async fn refuses_to_clobber_the_auto_extended_name() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     std::fs::write(dir.path().join("out.png"), b"placeholder").unwrap();
     let call = json!({ "input": FIXTURE, "output": dir.path().join("out").to_string_lossy() });
     let err = pipeline::run_edit(&confined_params(call, dir.path())).await.unwrap_err().to_string();
@@ -41,7 +41,7 @@ async fn edit_rotate_swaps_dimensions() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let out = dir.path().join("rotated.png");
     let params = confined_params(
         json!({ "input": FIXTURE, "rotate": 1, "output": out.to_string_lossy() }),
@@ -60,7 +60,7 @@ async fn edit_crop_and_filter_with_inline_layout() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let out = dir.path().join("edited.png");
     let params = confined_params(
         json!({
@@ -91,7 +91,7 @@ async fn refuses_to_clobber_without_overwrite() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let out = dir.path().join("exists.png");
     std::fs::write(&out, b"placeholder").unwrap();
 
@@ -108,7 +108,7 @@ async fn widened_blank_and_page_cm_dims_run_and_formula_clear_is_noted() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let out_dir = dir.path().to_string_lossy().into_owned();
 
     // blank with explicit cm dims (fixture 016's form): 10cm x 15cm → 378 x 567 px.
@@ -150,7 +150,7 @@ async fn a_save_path_writes_the_project_inside_output_dir_via_the_real_cli() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let out_dir = dir.path().to_string_lossy().into_owned();
 
     let plan = plan::parse_op_plan(
@@ -181,7 +181,7 @@ async fn a_non_object_layout_file_is_named_in_the_error() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let layout = dir.path().join("bad.json");
     std::fs::write(&layout, b"[]").unwrap();
     let call = json!({

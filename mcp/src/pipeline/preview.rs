@@ -21,10 +21,7 @@ pub struct Preview {
 /// Render `image` (an absolute path inside `root`) to a preview, spawned inside `root` with
 /// `--confine-output` like every write.
 pub async fn render<R: CliRunner>(runner: &R, image: &str, root: &str) -> Result<Preview, String> {
-    let temp = tempfile::Builder::new()
-        .prefix(".stencil-preview-")
-        .suffix(".png")
-        .tempfile_in(root)
+    let temp = crate::temp::tempfile_in(root, ".stencil-preview-", ".png")
         .map_err(|e| format!("could not create a preview file in '{root}': {e}"))?;
     let argv = [
         Cow::Borrowed("-i"),

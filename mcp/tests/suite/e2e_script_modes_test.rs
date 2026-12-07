@@ -12,7 +12,7 @@ async fn a_check_reports_structured_diagnostics_without_running_anything() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let h = Harness::rooted(dir.path());
     let bad = h.call("stencil_script_check", json!({ "script_text": "@crp 10%\n" })).await.unwrap();
 
@@ -33,7 +33,7 @@ async fn a_plan_lists_the_actions_and_saves_a_run_would_make() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let call = json!({ "script_text": "@crop 25%\n@save small\n", "input": FIXTURE });
     let result = Harness::rooted(dir.path()).call("stencil_script_plan", call).await.unwrap();
 
@@ -51,7 +51,7 @@ async fn an_emit_writes_the_browser_script_inside_the_root() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let call = json!({ "script_text": "@crop 25%\n@save small\n", "output": "tour.stcjs" });
     let result = Harness::rooted(dir.path()).call("stencil_script_emit", call).await.unwrap();
 
@@ -68,7 +68,7 @@ async fn an_edit_to_a_stencil_output_bundles_a_project() {
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let call = json!({ "input": FIXTURE, "rotate": 1, "output": "shot.stencil" });
     let result = Harness::rooted(dir.path()).call("stencil_edit", call).await.unwrap();
 

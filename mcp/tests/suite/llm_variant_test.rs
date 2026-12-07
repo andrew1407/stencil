@@ -18,7 +18,7 @@ async fn a_variant_with_a_misplaced_op_is_dropped_and_the_rest_of_the_turn_is_de
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let transport = SequenceTransport::replying(&[
         r##"{"version":1,"reply":"Two takes.","actions":[{"op":"blank","color":"#ffffff","format":"a6"}],
             "variants":[{"label":"kept","actions":[{"op":"save","name":"p"}]},
@@ -52,7 +52,7 @@ async fn a_plan_that_was_only_a_misplaced_variant_answers_with_a_reply_and_a_war
     if !cli_present() {
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let transport = SequenceTransport::replying(&[
         r##"{"version":1,"reply":"Saved it.","variants":[
             {"label":"saved","actions":[{"op":"save","name":"p"}]}]}"##,
@@ -78,7 +78,7 @@ async fn a_plan_that_was_only_a_misplaced_variant_answers_with_a_reply_and_a_war
 // ── the fan-out ──
 
 /// One run of the plan, confined to and writing into the test's own directory.
-fn request(label: Option<&str>, dir: &tempfile::TempDir, name: &str) -> EditRequest {
+fn request(label: Option<&str>, dir: &stencil_mcp::temp::TempDir, name: &str) -> EditRequest {
     let output = dir.path().join(name).to_string_lossy().into_owned();
     let mut params: stencil_mcp::args::EditParams =
         serde_json::from_value(serde_json::json!({"input": FIXTURE, "output": output}))
@@ -92,7 +92,7 @@ fn request(label: Option<&str>, dir: &tempfile::TempDir, name: &str) -> EditRequ
 #[tokio::test]
 async fn the_plan_runs_overlap_and_keep_their_request_order() {
     let runner = SlowCli::with_delays(&[90, 60, 30]);
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let requests = vec![
         request(None, &dir, "base.png"),
         request(Some("sepia"), &dir, "sepia.png"),
@@ -114,7 +114,7 @@ async fn the_plan_runs_overlap_and_keep_their_request_order() {
 #[tokio::test]
 async fn a_dropped_call_aborts_the_runs_instead_of_detaching_them() {
     let runner = SlowCli::with_delays(&[400, 400]);
-    let dir = tempfile::tempdir().unwrap();
+    let dir = stencil_mcp::temp::tempdir().unwrap();
     let requests = vec![request(None, &dir, "base.png"), request(Some("sepia"), &dir, "sepia.png")];
 
     let call = execute_plan(runner.clone(), requests);

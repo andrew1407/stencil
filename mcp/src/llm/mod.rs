@@ -21,7 +21,7 @@ pub use config::{LlmConfig, Provider};
 pub use error::ChatError;
 pub use message::{ChatMessage, ImageAttachment, Role};
 use providers::{build_request, extract_reply};
-pub use reply_images::{is_clip_type, openai_text, reply_image_of, reply_images, BASE64, REPLY_IMAGES};
+pub use reply_images::{is_clip_type, openai_text, reply_image_of, reply_images, REPLY_IMAGES};
 
 /// The canonical cross-surface prompt asset (see `common/config/llm/README.md`),
 /// embedded at compile time — every shared sentence this surface speaks comes from it.

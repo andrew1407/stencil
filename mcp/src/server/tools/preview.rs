@@ -2,7 +2,6 @@
 //! block after the summary and the JSON payload, and named in the payload by its size. A preview
 //! that cannot be rendered never fails the call; the summary says why instead.
 
-use base64::Engine;
 use schemars::JsonSchema;
 use serde::Serialize;
 
@@ -36,7 +35,7 @@ impl Previews {
         for path in paths {
             match pipeline::render_preview(path, root).await {
                 Ok(p) => {
-                    let data = base64::engine::general_purpose::STANDARD.encode(&p.png);
+                    let data = crate::base64::encode(&p.png);
                     out.blocks.push(Content::image(data, "image/png"));
                     out.lines.push(format!("preview: {path} ({}x{}) attached", p.width, p.height));
                     let (path, width, height) = (path.to_string(), p.width, p.height);
