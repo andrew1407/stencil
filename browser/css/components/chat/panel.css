@@ -21,6 +21,10 @@ stencil-chat-panel.chat-dock-right  { top: 0; right: 0; bottom: 0; width: calc(v
 stencil-chat-panel.chat-dock-top    { top: 0; left: 0;  right: 0;  height: var(--chat-size, 300px); border-radius: 0 0 10px 10px; }
 stencil-chat-panel.chat-dock-bottom { bottom: 0; left: 0; right: 0; height: var(--chat-size, 300px); border-radius: 10px 10px 0 0; }
 stencil-chat-panel.chat-dock-float  { border-radius: 10px; }
+/* The corner that sits in the window's own bottom corner rounds with it (16px, a macOS window's), or the window
+   clips its rim square; an id outranks every skin's flat corners (user report). */
+:root stencil-chat-panel#chat-panel:is(.chat-dock-left, .chat-dock-bottom) { border-bottom-left-radius: 16px; }
+:root stencil-chat-panel#chat-panel:is(.chat-dock-right, .chat-dock-bottom) { border-bottom-right-radius: 16px; }
 
 /* The whole header strip is the drag handle (grab → grabbing while dragging);
    the compact buttons keep their own pointer cursor. */

@@ -12,6 +12,8 @@ namespace stencil::support {
   // Out of sRGB's gamut the colour is ExtendedRgb, its channels past 0–1 kept for mixing (retrowaveTokens clips the
   // trio it hands out), as CSS mixes the true colour and clips only to paint.
   QColor fromOklch(const Oklch& o);
+  // The colour clipped to sRGB as it paints, at `alpha`.
+  QColor fromOklchClipped(const Oklch& o, double alpha = 1);
 
   struct RetrowaveTokens {
     QColor a, b, d, inkLine;                  // the neon trio, and the day face's dark rim
@@ -33,5 +35,7 @@ namespace stencil::support {
   QColor rwMix(const QColor& a, double k, const QColor& b);
   // color-mix(in srgb, c k, transparent): `c` at alpha k.
   QColor rwAlpha(const QColor& c, double k);
+  // Translucent `top` laid over `under`: one solid colour.
+  QColor rwOver(const QColor& top, const QColor& under);
 
 }  // namespace stencil::support

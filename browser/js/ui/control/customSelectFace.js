@@ -34,6 +34,22 @@ const refitOnSkin = (wrap, refit) => {
   skinWatch.observe(document.documentElement, { attributes: true, attributeFilter: [SKIN_STAMP] });
 };
 
+// Selects sharing a data-cs-group (the Edit row's filter and page fit) floor at the widest box of the group, so a
+// row of them reads as one set; each label's floor grows by its box's shortfall. Desktop twin: MainWindowToolbarEdit.
+const groupFloors = new WeakMap();       // cur → its own widest-option floor, px
+export function fitSelectGroup(selectEl) {
+  const group = selectEl?.dataset?.csGroup;
+  if (!group || typeof document === 'undefined') return;
+  const members = [...document.querySelectorAll(`.cs-dd > select[data-cs-group="${group}"]`)]
+    .map((s) => ({ wrap: s.parentElement, cur: s.parentElement.querySelector('.cs-cur') }))
+    .filter((m) => groupFloors.has(m.cur));
+  for (const m of members) m.cur.style.minWidth = `${groupFloors.get(m.cur)}px`;
+  const widths = members.map((m) => m.wrap.getBoundingClientRect().width);
+  const widest = Math.max(0, ...widths);
+  // A member with no layout (a folded toolbar) keeps its own floor: its 0 is no shortfall.
+  members.forEach((m, i) => { if (widths[i] > 0) m.cur.style.minWidth = `${groupFloors.get(m.cur) + Math.ceil(widest - widths[i])}px`; });
+}
+
 // Whether `options` still read as the `labels` the box was sized to.
 const sameLabels = (labels, options) => {
   if (labels?.length !== options.length) return false;
@@ -88,8 +104,15 @@ export function buildSelectFace(selectEl) {
     const faces = [labels.map(escapeHtml).join('<br>')];
     // Only a measurement that MEANT something counts as done: a select enhanced inside a
     // window that is still display:none measures zero, and must fit again once it is up.
-    if (pinWidestFace(cur, faces, { force: true, prop: 'minWidth', max: MAX_FIT_PX }) > 0) {
+    const floor = pinWidestFace(cur, faces, { force: true, prop: 'minWidth', max: MAX_FIT_PX });
+    if (floor > 0) {
       fitted = labels;
+      if (selectEl.dataset.csGroup && !groupFloors.has(cur)) {
+        // pinWidestFace re-pins its own floor once the fonts land (queued first, so it runs first): the group follows.
+        document.fonts?.ready?.then?.(() => { groupFloors.set(cur, parseFloat(cur.style.minWidth) || floor); fitSelectGroup(selectEl); });
+      }
+      groupFloors.set(cur, floor);
+      fitSelectGroup(selectEl);
       unfitted.delete(fitToWidestOption);
       unlaid?.disconnect();
       unlaid = null;

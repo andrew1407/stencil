@@ -78,6 +78,7 @@
 .info-item.shimmer::after { border-radius: 0; }
 /* The term's key combos wear the tooltips' keycaps; they wrap inside the column. */
 .info-key .tip-key { font-size: 12px; padding: 2px 5px; }
+.info-key .tip-key.tip-key-one { min-width: calc(1em + 7px); padding-inline: 1px; }   /* its 4px of padding, 3px of border */
 .info-key .tip-plus { font-size: 12px; }
 .info-key {
     display: inline-flex;

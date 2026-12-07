@@ -119,8 +119,6 @@
 }
 
 :root[data-skin="vice"] *::-webkit-scrollbar { width: 8px; height: 8px; }
-:root[data-skin="vice"] *::-webkit-scrollbar-track,
-:root[data-skin="vice"] *::-webkit-scrollbar-corner { background: transparent; }
 :root[data-skin="vice"] *::-webkit-scrollbar-thumb { background: var(--vc-pink) padding-box; border-radius: 0; border: 2px solid transparent; }
 :root[data-skin="vice"] *::-webkit-scrollbar-thumb:hover { background: var(--vc-ink) padding-box; }
 :root[data-skin="vice"] .coordinates-panel.coord-collapsed { background: none; border: 0 !important; box-shadow: none; overflow: visible; }

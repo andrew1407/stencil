@@ -11,7 +11,7 @@ namespace stencil::support {
 
   QString statusHintSheet();
   // `pt` = the 9.5px section caption in points at the label's dpi.
-  QString sectionLabelSheet(double pt);
+  QString sectionLabelSheet(double pt, int weight = 700);
   QString viceSectionLabelSheet(double pt);
   QString logoButtonSheet();
   QString formulaErrorSheet();
@@ -24,6 +24,8 @@ namespace stencil::support {
   QString projectNameRestingSheet(const QString& fg, const QColor& accent);
   // `labelled`: a captioned chip keeps 6px side padding; `skin` squares its corners.
   QString colorSwatchSheet(const gui::Palette& pal, bool labelled, bool skin);
+  QString colorSwatchSheet(const QString& well, const QString& rim, const QString& hover, const QString& ink, bool labelled,
+                           int radius);
   QString faceLeftPadSheet(int px);
 
 }  // namespace stencil::support

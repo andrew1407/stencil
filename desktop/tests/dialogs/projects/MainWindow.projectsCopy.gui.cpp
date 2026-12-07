@@ -126,7 +126,7 @@ class MainWindowGuiTest : public QObject {
       }
       if (!menu) return;
       for (QAction* a : menu->actions())
-        if (a->text() == QLatin1String("Make a copy") && a->menu())
+        if (a->text() == QLatin1String("Make a Copy") && a->menu())
           for (QAction* row : a->menu()->actions()) rows << row->text();
       menu->close();
     });

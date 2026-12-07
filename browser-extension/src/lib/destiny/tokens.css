@@ -1,0 +1,120 @@
+/* The destiny skin's tokens: the accent on screen is the page's main colour (Crimson, as the word sets it), its
+   ground and panels sunk in it, every control a slot lit in it, a hovered row its bar fading right; any pick re-tints
+   all, and lib/theme/palette.css is re-pointed at them. Browser twin: css/destiny/tokens.css, token for token. */
+@property --ds-glow { syntax: '<color>'; inherits: true; initial-value: transparent; }
+:root[data-skin="destiny"] {
+    --ds-glow:   oklch(from var(--accent) max(l, 0.78) c h);
+    --ds-label:  #a58c6e;   /* section titles and read-outs: the game's tan prompt words, never the accent */
+    --ds-flare:  oklch(from var(--accent) max(l, 0.78) c h);   /* a burning slot's heart, either face */
+    --ds-lit:    oklch(from var(--accent) clamp(0.5, l, 0.6) c h);
+    --ds-slot:   oklch(from var(--accent) clamp(0.36, l, 0.42) c h);
+    --ds-deep:   oklch(from var(--accent) calc(0.2 + (l - 0.2) * 0.3 * max(0, 1 - c * 10)) c h);
+    --ds-black:  #040604;
+    --ds-ground: oklch(from var(--accent) calc(0.13 + (l - 0.13) * 0.5 * max(0, 1 - c * 10)) min(c * 0.3, 0.03) h);
+    --ds-panel:  oklch(from var(--accent) calc(0.16 + (l - 0.16) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) h / 0.95);
+    --ds-well:   oklch(from var(--accent) calc(0.11 + (l - 0.11) * 0.5 * max(0, 1 - c * 10)) min(c * 0.3, 0.03) h);
+    --ds-tile:   oklch(from var(--accent) calc(0.22 + (l - 0.22) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) h);
+    --ds-tile-2: oklch(from var(--accent) calc(0.16 + (l - 0.16) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.03) h);
+    --ds-rule:   color-mix(in oklch, var(--ds-lit) 55%, #262a25);
+    --ds-rule-hi: color-mix(in oklch, var(--ds-glow) 60%, #9a9e96);
+    --ds-frame:  #c9ccc4;   /* the selected row's thin pale frame */
+    --ds-ink:    #ebe9e1;
+    --ds-muted:  #c9c8c0;   /* a neutral pale grey: the glow tinted secondary words pink */
+    --ds-dim:    #6c6e68;
+    --ds-gold:   #e2c164;
+    --ds-head:   "Roboto Condensed", "Arial Narrow", "Helvetica Neue", "Liberation Sans Narrow", sans-serif;
+    --ds-drop:   0 1px 2px rgba(0, 0, 0, 0.9);
+    --ds-slot-ink:  #f3efe8;   /* words on a lit slot, either face */
+    --ds-slot-drop: 0 1px 2px rgba(0, 0, 0, 0.9);
+    --ds-bar-ink:   #ffffff;   /* words on a hovered or chosen row's bar */
+    --ds-sheet:  oklch(from var(--accent) calc(0.13 + (l - 0.13) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.02) h / 0.93);
+    --ds-menu:   oklch(from var(--accent) calc(0.14 + (l - 0.14) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.02) h / 0.98);
+    --ds-note:   oklch(from var(--accent) calc(0.18 + (l - 0.18) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.02) h / 0.97);
+    --ds-strip:  oklch(from var(--accent) calc(0.1 + (l - 0.1) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.02) h / 0.75);
+    --ds-scrim:  rgba(2, 3, 2, 0.72);
+    --ds-key:    radial-gradient(circle at 50% 35%, #2a2c2a, #0d0e0d);
+    --ds-track-rule: #262926;
+    --ds-vignette: rgba(0, 0, 0, 0.72);
+    /* A slot: the accent pooled in the middle, sinking to its deep at the rim; hot under the pointer, burning chosen. */
+    --ds-slot-fill: radial-gradient(circle at 50% 42%, var(--ds-lit) 0%, var(--ds-slot) 58%, var(--ds-deep) 100%);
+    --ds-slot-hot:  radial-gradient(circle at 50% 42%, color-mix(in oklch, var(--ds-flare) 55%, var(--ds-lit)) 0%, var(--ds-lit) 50%, var(--ds-slot) 100%);
+    --ds-slot-burn: radial-gradient(circle at 50% 42%, var(--ds-flare) 0%, var(--ds-lit) 45%, var(--ds-slot) 100%);
+    /* A hovered row: the accent bar fading out to the right. */
+    --ds-bar: linear-gradient(90deg, color-mix(in srgb, var(--ds-slot) 92%, transparent) 0%,
+        color-mix(in srgb, var(--ds-slot) 55%, transparent) 55%, transparent 100%);
+    /* The ground's smoke: fractal noise in pale grey at a low alpha, tiled seamlessly. */
+    --ds-smoke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='s' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.66 0 0 0 0 0.58 0 0 0 0 0.57 0.6 0 0 0 -0.16'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
+    /* A panel's corner ticks: a short pale L at each corner over the thin rule. */
+    --ds-ticks: linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) top left / 10px 1px,
+        linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) top left / 1px 10px,
+        linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) top right / 10px 1px,
+        linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) top right / 1px 10px,
+        linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) bottom left / 10px 1px,
+        linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) bottom left / 1px 10px,
+        linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) bottom right / 10px 1px,
+        linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) bottom right / 1px 10px;
+    /* A window's panel over the smoke. */
+    --ds-pane: linear-gradient(var(--ds-sheet), var(--ds-sheet)), var(--ds-smoke), var(--ds-ground);
+    /* A radio or checkbox slot (skin/checks.css): its rim, its well, its corner and its hover halo in the glow. */
+    --box-rim: var(--ds-rule-hi); --box-well: var(--ds-well); --box-corner: 0;
+    --box-halo: 0 0 6px color-mix(in srgb, var(--ds-glow) 50%, transparent);
+
+    color-scheme: dark;
+    --accent-2:         var(--ds-lit);
+    --on-accent:        var(--ds-slot-ink);
+    --dust-ink:         var(--ds-ink);
+    --dust-accent:      var(--ds-glow);
+    --dust-accent-alt:  var(--ds-lit);
+    --shadow:           0 12px 32px rgba(0, 0, 0, 0.75);
+    --danger:           #b8322c;
+    --sb-thumb:         var(--ds-lit);
+    --sb-thumb-hover:   var(--ds-glow);
+    --sb-thumb-active:  var(--ds-frame);
+    --bg:               var(--ds-ground);
+    --panel:            var(--ds-panel);
+    --panel-2:          var(--ds-tile-2);
+    --line:             var(--ds-rule);
+    --text:             var(--ds-ink);
+    --muted:            var(--ds-muted);
+    --btn-ink:          var(--ds-slot-ink);
+    --yellow:           var(--ds-gold);
+    --ok:               var(--ds-glow);
+    --check-a:          var(--ds-tile);
+    --check-b:          var(--ds-tile-2);
+    --drag-accent:      var(--ds-glow);
+}
+
+/* The light face: the same skill tree by day, a pale neutral ground and panels, dark words, the
+   smoke a grey haze; the slots still burn in the accent with pale words, a hovered row's bar paler under dark ones. */
+:root[data-skin="destiny"][data-theme="light"] {
+    color-scheme: light;
+    --ds-glow:   oklch(from var(--accent) clamp(0.42, l, 0.5) c h);
+    --ds-label:  #6b5640;
+    --ds-ground: oklch(from var(--accent) calc(0.93 + (l - 0.93) * 0.5 * max(0, 1 - c * 10)) min(c * 0.05, 0.006) h);
+    --ds-panel:  oklch(from var(--accent) calc(0.985 + (l - 0.985) * 0.3 * max(0, 1 - c * 10)) min(c * 0.05, 0.005) h / 0.9);
+    --ds-well:   oklch(from var(--accent) calc(0.995 + (l - 0.995) * 0.5 * max(0, 1 - c * 10)) min(c * 0.1, 0.005) h);
+    --ds-tile:   oklch(from var(--accent) calc(0.92 + (l - 0.92) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.03) h);
+    --ds-tile-2: oklch(from var(--accent) calc(0.89 + (l - 0.89) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.025) h);
+    --ds-rule:   color-mix(in oklch, var(--ds-lit) 40%, #d3cbcb);
+    --ds-rule-hi: color-mix(in oklch, var(--ds-lit) 70%, #5e5354);
+    --ds-frame:  #3b2d2f;
+    --ds-ink:    #2a1f20;
+    --ds-muted:  #5c5455;
+    --ds-dim:    #9a9192;
+    --ds-drop:   0 1px 0 rgba(255, 255, 255, 0.65);
+    --ds-bar-ink: var(--ds-ink);
+    --ds-bar: linear-gradient(90deg, color-mix(in srgb, var(--ds-lit) 32%, transparent) 0%,
+        color-mix(in srgb, var(--ds-lit) 14%, transparent) 55%, transparent 100%);
+    --ds-sheet:  oklch(from var(--accent) calc(0.985 + (l - 0.985) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.01) h / 0.9);
+    --ds-menu:   oklch(from var(--accent) calc(0.99 + (l - 0.99) * 0.2 * max(0, 1 - c * 10)) min(c * 0.1, 0.008) h / 0.98);
+    --ds-note:   oklch(from var(--accent) calc(0.97 + (l - 0.97) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.015) h / 0.98);
+    --ds-strip:  oklch(from var(--accent) calc(0.97 + (l - 0.97) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.015) h / 0.85);
+    --ds-scrim:  color-mix(in srgb, var(--ds-deep) 30%, rgba(255, 255, 255, 0.45));
+    --ds-key:    radial-gradient(circle at 50% 35%, #ffffff, #e5dfdf);
+    --ds-track-rule: #c9c1c1;
+    --ds-vignette: rgba(40, 36, 36, 0.22);
+    --ds-smoke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='s' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24 0 0 0 0 0.23 0 0 0 0 0.23 0.85 0 0 0 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
+    --shadow:        0 12px 32px rgba(70, 20, 28, 0.22);
+    --danger:        #b3261e;
+    --yellow:           #9a6b00;
+}

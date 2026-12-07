@@ -1,7 +1,7 @@
 // What a copy carries, by scope: the original image always, with its blank colour and
 // provenance; the layout from `layout` up; the project's own colour, words, expiry and chat
 // for `project`. A copy is always a detached, fresh row — never a server link.
-import { addPeriod, DEFAULT_PERIOD } from '../store/projectsStore.js';
+import { DEFAULT_PERIOD } from '../store/projectsStore.js';
 import { layoutLineLengthCm } from '../../settings/units.js';
 
 const PROVENANCE = Object.freeze(['imageBaseName', 'imageExt', 'imageSource', 'imageResource']);
@@ -35,7 +35,7 @@ export const copyPayload = (src, what, { id, name, now = Date.now() }) => {
   const m = src.meta || {};
   const meta = {
     id, name, color: '', description: '', keywords: [], thumbnail: null, createdAt: now,
-    expiresAt: addPeriod(now, DEFAULT_PERIOD), refreshPeriod: DEFAULT_PERIOD, autoRefresh: true,
+    expiresAt: 0, refreshPeriod: DEFAULT_PERIOD, autoRefresh: true,
     hasImage: !!src.payload.image,
     imageW: sized ? (m.imageW || layout.imageWidth || 0) : 0,
     imageH: sized ? (m.imageH || layout.imageHeight || 0) : 0,

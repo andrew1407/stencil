@@ -15,13 +15,43 @@
 
 namespace stencil::support {
 
+  // `icon` with its resting glyph re-inked; the hovered and dead ones kept.
+  inline QIcon inkedRest(const QIcon& icon, const QColor& ink, int px = 16) {
+    QIcon out;
+    for (const QIcon::Mode mode : {QIcon::Active, QIcon::Selected, QIcon::Disabled})
+      for (const qreal dpr : {1.0, 2.0}) out.addPixmap(icon.pixmap(QSize(px, px), dpr, mode), mode);
+    for (const qreal dpr : {1.0, 2.0}) {
+      QPixmap rest = icon.pixmap(QSize(px, px), dpr);
+      QPainter p(&rest);
+      p.setCompositionMode(QPainter::CompositionMode_SourceIn);
+      p.fillRect(QRect(QPoint(0, 0), QSize(px, px)), ink);
+      p.end();
+      out.addPixmap(rest, QIcon::Normal);
+    }
+    return out;
+  }
+
   // Call AFTER any helper that replaces the menu's stylesheet — this appends to it.
   inline void markDangerRow(QMenu& menu, QAction* action, const QColor& danger) {
     if (!action) return;
     menu.setDefaultAction(action);
     // Aqua: the row's word in the menu's ink, the gel bar under the pointer (browser css/aqua/menus.css).
+    bool inkGlyph = false;
+    if (const QColor ink = skinLook().dangerRowInk(&inkGlyph); ink.isValid()) {
+      if (inkGlyph && !action->icon().isNull()) action->setIcon(inkedRest(action->icon(), ink));
+      menu.setStyleSheet(menu.styleSheet() + QStringLiteral("\nQMenu::item:default{font-weight:normal;color:%1;}").arg(ink.name()));
+      return;
+    }
     if (skinTraits().hasPlainDangerRow) {
-      menu.setStyleSheet(menu.styleSheet() + QStringLiteral("\nQMenu::item:default{font-weight:normal;}"));
+      QString sheet = QStringLiteral("\nQMenu::item:default{font-weight:normal;}");
+      if (const int pct = skinTraits().dangerRowWashPct) {   // windows.css .is-danger:hover: color-mix(danger pct%) to clear
+        QColor wash = danger;
+        wash.setAlphaF(pct / 100.0f);
+        sheet += QStringLiteral("\nQMenu::item:default:selected{color:#ffffff;background:qlineargradient(x1:0,y1:0,x2:1,y2:0,"
+                                "stop:0 rgba(%1,%2,%3,%4),stop:1 rgba(%1,%2,%3,0));}")
+                     .arg(wash.red()).arg(wash.green()).arg(wash.blue()).arg(wash.alphaF());
+      }
+      menu.setStyleSheet(menu.styleSheet() + sheet);
       return;
     }
     menu.setStyleSheet(

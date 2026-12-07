@@ -77,6 +77,16 @@
       "test": "browser-extension/tests/dataParity.test.js"
     },
     {
+      "from": "common/config/destiny.json",
+      "to": "browser-extension/src/lib/destiny/destiny.json",
+      "test": "browser-extension/tests/dataParity.test.js"
+    },
+    {
+      "from": "common/config/creed.json",
+      "to": "browser-extension/src/lib/creed/creed.json",
+      "test": "browser-extension/tests/dataParity.test.js"
+    },
+    {
       "from": "common/icons/favicon.svg",
       "to": "vscode-extension/icons/stencil.svg",
       "test": "browser/tests/config/svgArt.test.js"
@@ -376,6 +386,71 @@
       "name": "retrowaveLampsDts",
       "from": "browser/js/ui/retrowave/lamps.d.ts",
       "to": "browser-extension/src/lib/retrowave/lamps.d.ts"
+    },
+    {
+      "name": "destinyShapes",
+      "from": "browser/js/ui/destiny/runes/shapes.js",
+      "to": "browser-extension/src/lib/destiny/runes/shapes.js"
+    },
+    {
+      "name": "destinyShapesDts",
+      "from": "browser/js/ui/destiny/runes/shapes.d.ts",
+      "to": "browser-extension/src/lib/destiny/runes/shapes.d.ts"
+    },
+    {
+      "name": "destinyEditing",
+      "from": "browser/js/ui/destiny/runes/editing.js",
+      "to": "browser-extension/src/lib/destiny/runes/editing.js"
+    },
+    {
+      "name": "destinyEditingDts",
+      "from": "browser/js/ui/destiny/runes/editing.d.ts",
+      "to": "browser-extension/src/lib/destiny/runes/editing.d.ts"
+    },
+    {
+      "name": "destinyDocuments",
+      "from": "browser/js/ui/destiny/runes/documents.js",
+      "to": "browser-extension/src/lib/destiny/runes/documents.js"
+    },
+    {
+      "name": "destinyDocumentsDts",
+      "from": "browser/js/ui/destiny/runes/documents.d.ts",
+      "to": "browser-extension/src/lib/destiny/runes/documents.d.ts"
+    },
+    {
+      "name": "destinyChrome",
+      "from": "browser/js/ui/destiny/runes/chrome.js",
+      "to": "browser-extension/src/lib/destiny/runes/chrome.js"
+    },
+    {
+      "name": "destinyChromeDts",
+      "from": "browser/js/ui/destiny/runes/chrome.d.ts",
+      "to": "browser-extension/src/lib/destiny/runes/chrome.d.ts"
+    },
+    {
+      "name": "creedField",
+      "from": "browser/js/ui/creed/field.js",
+      "to": "browser-extension/src/lib/creed/field.js"
+    },
+    {
+      "name": "creedFieldDts",
+      "from": "browser/js/ui/creed/field.d.ts",
+      "to": "browser-extension/src/lib/creed/field.d.ts"
+    },
+    {
+      "name": "creedSky",
+      "from": "browser/js/ui/creed/sky.js",
+      "to": "browser-extension/src/lib/creed/sky.js"
+    },
+    {
+      "name": "creedSkyDts",
+      "from": "browser/js/ui/creed/sky.d.ts",
+      "to": "browser-extension/src/lib/creed/sky.d.ts"
+    },
+    {
+      "name": "creedSeaDts",
+      "from": "browser/js/ui/creed/sea.d.ts",
+      "to": "browser-extension/src/lib/creed/sea.d.ts"
     },
     {
       "name": "llmClient",
@@ -795,6 +870,75 @@
       "names": [
         "viceLogoArt",
         "viceFavicon"
+      ]
+    },
+    {
+      "name": "destinyIcons",
+      "from": "browser/js/ui/destiny/icons.js",
+      "to": "browser-extension/src/lib/destiny/rules.js",
+      "names": [
+        "LOOK",
+        "DESTINY_RUNES",
+        "sheen",
+        "INK",
+        "paintPart",
+        "destinyIconArt"
+      ]
+    },
+    {
+      "name": "destinyLogo",
+      "from": "browser/js/ui/destiny/logo.js",
+      "to": "browser-extension/src/lib/destiny/rules.js",
+      "names": [
+        "destinyLogoArt",
+        "destinyFavicon"
+      ]
+    },
+    {
+      "name": "creedRules",
+      "from": "browser/js/ui/creed/rules.js",
+      "to": "browser-extension/src/lib/creed/rules.js",
+      "names": [
+        "noise",
+        "lerp",
+        "span",
+        "sheetDiscs",
+        "sheetSvg",
+        "svgUrl",
+        "sheetUrl"
+      ]
+    },
+    {
+      "name": "creedSkinRules",
+      "from": "browser/js/ui/skin/rules.js",
+      "to": "browser-extension/src/lib/creed/rules.js",
+      "names": [
+        "round2",
+        "colorAt"
+      ]
+    },
+    {
+      "name": "creedLogo",
+      "from": "browser/js/ui/creed/logo.js",
+      "to": "browser-extension/src/lib/creed/rules.js",
+      "names": [
+        "CREST_PATHS",
+        "creedLogoArt",
+        "creedFavicon"
+      ]
+    },
+    {
+      "name": "creedSea",
+      "from": "browser/js/ui/creed/sea.js",
+      "to": "browser-extension/src/lib/creed/sea.js",
+      "names": [
+        "SPRITE_PX",
+        "POSED",
+        "sprite",
+        "paintSea",
+        "hexOf",
+        "themedStops",
+        "startSea"
       ]
     },
     {

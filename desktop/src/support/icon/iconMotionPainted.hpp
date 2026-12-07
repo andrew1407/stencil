@@ -5,6 +5,7 @@
 #include "iconMotion.hpp"
 
 #include <QHash>
+#include <QIcon>
 #include <QPixmap>
 #include <QPointer>
 #include <QWidget>
@@ -18,7 +19,9 @@ namespace stencil::gui {
     // The slot under the pointer (-1: none). A settle plays once per hover, a hold eases back on leave.
     void hover(int slot, const QString& glyph, bool enabled);
 
-    QPixmap pixmap(int slot, const QString& glyph, const QColor& color, int size) const;
+    // At rest a skin with its own glyph states (creed) ignores `color`: `mode` and `state` pick its art.
+    QPixmap pixmap(int slot, const QString& glyph, const QColor& color, int size, QIcon::Mode mode = QIcon::Normal,
+                   QIcon::State state = QIcon::Off) const;
 
     bool posed(int slot) const { return tracks.value(slot).elapsed > 0; }
 

@@ -41,7 +41,8 @@ const cursorsFor = async (over) => {
   DrawingApp.prototype.updateButtons.call(app);
   return {
     canvas: cursorFor(bodyClasses, 'canvas'),
-    viewport: cursorFor(bodyClasses, '.canvas-viewport'),
+    // The ground round the image has no aim rule at all: the arrow in every state (user report).
+    viewport: /\.canvas-viewport[^{]*\{[^}]*cursor:\s*crosshair/.test(css) || css.includes(') .canvas-viewport') ? 'crosshair' : 'default',
     classes: bodyClasses,
     app,
   };
@@ -57,10 +58,10 @@ test('empty editor: the ordinary pointer — there is nothing to draw on', async
   assert.ok(classes.has('canvas-empty'));
 });
 
-test('image loaded: the aim comes back', async () => {
+test('image loaded: the aim comes back over the image, the ground beside it keeps the arrow', async () => {
   const { canvas, viewport, classes } = await cursorsFor({ image: IMAGE });
   assert.equal(canvas, 'crosshair');
-  assert.equal(viewport, 'crosshair');
+  assert.equal(viewport, 'default');
   assert.ok(!classes.has('canvas-empty') && !classes.has('canvas-readonly'));
 });
 

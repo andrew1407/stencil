@@ -122,6 +122,8 @@
    14px); the hidden native <select> stays in the DOM as the value source. */
 .cs-native { display: none; }
 .cs-dd .accent-dd-trigger { min-width: 0; gap: 6px; padding: 8px 12px; border-radius: 4px; font-size: 14px; }
+/* The toolbar's selectors stand one height, as the settings rows' do: a leading glyph's box outgrew its words'. */
+#controls-body .cs-dd .accent-dd-trigger { box-sizing: border-box; height: 34px; padding-block: 0; }
 .cs-dd .accent-dd-menu { left: 0; right: auto; min-width: 100%; }
 /* Searchable dropdowns: a search input pinned above the rows, and a "no match" row. */
 .accent-dd-search-row {

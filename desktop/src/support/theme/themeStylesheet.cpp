@@ -52,7 +52,9 @@ namespace stencil::gui {
                      "scrollbars", "notices"}},
         {"aqua", {"chrome", "fields", "menus", "windows", "scrollbars"}},
         {"retrowave", {"chrome", "tiles", "fields", "windows", "scrollbars"}},
-        {"vice", {"chrome", "tiles", "fields", "windows", "scrollbars"}}};
+        {"vice", {"chrome", "tiles", "fields", "windows", "scrollbars"}},
+        {"destiny", {"chrome", "tiles", "fields", "windows", "scrollbars"}},
+        {"creed", {"chrome", "tiles", "fields", "windows", "scrollbars"}}};
     return order.value(sheet);
   }
 

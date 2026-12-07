@@ -25,9 +25,9 @@ export const EXT = section(animationsCss(),
 export const APP = section(browserAnimationsCss(),
   'Icon hover: every glyph mimes its own action', 'App logo hover');
 
-// Glyphs lib/icons.js carries that the browser has no twin for (dataParity.test.js
-// holds the same list): they have no canonical design and must stay still.
-export const EXTENSION_ONLY = ['sidebar', 'type'];
+// The glyph lib/icons.js carries that the browser has no twin for (dataParity.test.js
+// holds the same list): it has no canonical design and must stay still.
+export const EXTENSION_ONLY = ['sidebar'];
 export const DESIGNED = Object.keys(ICONS).filter((n) => !EXTENSION_ONLY.includes(n));
 
 // Enough for this section: plain rules, @keyframes (a leaf — its body compared whole) and one

@@ -61,9 +61,8 @@ test('the hover trigger excludes the controls that already own their glyph', () 
   assert.ok(trigger, 'a hover rule flips the latch');
   for (const not of [':not(.is-loading)', ':not(.swapping)'])
     assert.ok(trigger.prelude.includes(not), `the trigger should carry ${not}`);
-  // A DISABLED control is not one of them (browser iconMotion.json trigger.disabled): it
-  // is still hovered and still explains itself, and a frozen glyph read as a dead strip.
-  assert.ok(!trigger.prelude.includes(':not(:disabled)'), 'a greyed control animates too');
+  // A DISABLED control holds still too (browser iconMotion.json trigger.disabled).
+  assert.ok(trigger.prelude.includes(':not(:disabled)'), 'a greyed control holds still');
   assert.match(trigger.prelude, /:is\(\.ic, \.ic \*\)/, 'the glyph and its parts both latch');
 });
 

@@ -11,6 +11,8 @@ import { notifyShine } from './toast.js';
 import { AQUA } from '../../lib/aqua/rules.js';
 import { OFF_TOAST as RETROWAVE_OFF } from '../../lib/retrowave/rules.js';
 import { OFF_TOAST as VICE_OFF } from '../../lib/vice/rules.js';
+import { OFF_TOAST as DESTINY_OFF } from '../../lib/destiny/rules.js';
+import { OFF_TOAST as CREED_OFF } from '../../lib/creed/rules.js';
 import { skinOn, toggleSkin, hasSkinSwitch } from '../../lib/skin/switch.js';
 import { heldShow as heldShowOn } from '../../lib/skin/hold.js';
 
@@ -19,8 +21,10 @@ export const OFF_TOAST = 'Webcore off — your own look is back';
 export const AQUA_OFF_TOAST = AQUA.strings.off;
 export const RETROWAVE_OFF_TOAST = RETROWAVE_OFF;
 export const VICE_OFF_TOAST = VICE_OFF;
+export const DESTINY_OFF_TOAST = DESTINY_OFF;
+export const CREED_OFF_TOAST = CREED_OFF;
 const OFF_TOASTS = Object.freeze({ webcore: OFF_TOAST, aqua: AQUA_OFF_TOAST, retrowave: RETROWAVE_OFF_TOAST,
-  vice: VICE_OFF_TOAST });
+  vice: VICE_OFF_TOAST, destiny: DESTINY_OFF_TOAST, creed: CREED_OFF_TOAST });
 // The pink show paints an image and a skin without a switch here is the editor's alone: neither runs on a page.
 export const PAGE_SHOWS = Object.freeze(SHOW_NAMES.filter((n) => effectOf(n) !== 'pink'
   && (!SKINS.has(effectOf(n)) || hasSkinSwitch(effectOf(n)))));

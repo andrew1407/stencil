@@ -27,7 +27,7 @@ test('layout: the whole layout, deep-copied; the project meta stays fresh', () =
   assert.deepEqual(payload.layout, LAYOUT);
   assert.notEqual(payload.layout.lines, s.payload.layout.lines, 'the lines are a copy, not the source array');
   assert.equal(meta.color, '');
-  assert.ok(meta.expiresAt > 1000, 'a fresh default expiry');
+  assert.equal(meta.expiresAt, 0, 'a copy never expires');
   assert.equal(meta.imageW, 40);
 });
 

@@ -57,7 +57,7 @@ test('browser: what a Settings-row button looks like says what it DOES', () => {
   assert.match(fs, /background:\s*var\(--accent\)/, 'fullscreen is filled at rest too');
   assert.match(fs, /color:\s*var\(--on-accent\)/, '…with the glyph in the accent\'s own ink');
   // Incognito is the one real TOGGLE left in the row: a ghost until it is on.
-  const ghostHover = components.match(/#incognito-toggle:not\(\.active\):not\(:disabled\):hover[\s\S]*?\}/)?.[0] || '';
+  const ghostHover = components.match(/#incognito-toggle:not\(\.active\):not\(:disabled\):hover \{[^}]*\}/)?.[0] || '';
   assert.match(ghostHover, /border-color:\s*var\(--accent\)\s*!important/,
     'its resting border is itself !important, so the hover must be');
   const inset = components.match(/#chat-btn:not\(\.active\):not\(:disabled\):hover,[\s\S]*?\}/)?.[0] || '';

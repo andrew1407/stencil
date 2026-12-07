@@ -1,6 +1,9 @@
 #pragma once
 // The points table's columns, chevron metrics and row delegate, private to the SelectionPanel*.cpp TUs.
+#include <QResizeEvent>
+#include <QScrollBar>
 #include <QHBoxLayout>
+#include <QTimer>
 #include <QHeaderView>
 #include <QSignalBlocker>
 #include <QTableWidget>
@@ -79,6 +82,29 @@ namespace stencil::gui {
       const QSize base = QTableWidget::minimumSizeHint();
       return {base.width(), qMin(base.height(), sizeHint().height())};
     }
+
+   protected:
+    // A new row outruns the panel's relayout: the bar waits until the table has its room (or, capped, 150 ms),
+    // else it flashes on a list that fits.
+    void updateGeometries() override {
+      const bool grew = rowCount() > rowsSeen;
+      rowsSeen = rowCount();
+      if (grew && isVisible() && !verticalScrollBar()->isVisible() && verticalScrollBarPolicy() == Qt::ScrollBarAsNeeded) {
+        setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        QTimer::singleShot(150, this, [this] { releaseBar(); });
+      }
+      QTableWidget::updateGeometries();
+    }
+    void resizeEvent(QResizeEvent* e) override {
+      QTableWidget::resizeEvent(e);
+      if (height() >= sizeHint().height()) releaseBar();
+    }
+
+   private:
+    void releaseBar() {
+      if (verticalScrollBarPolicy() == Qt::ScrollBarAlwaysOff) setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    }
+    int rowsSeen = 0;
   };
 
   // Every row out, its cell widgets through removeCellWidget: rows removed under them leave the

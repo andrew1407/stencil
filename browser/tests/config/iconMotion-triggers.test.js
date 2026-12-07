@@ -64,15 +64,15 @@ test('the trash lid opens on a hinge, and the folder tips open', () => {
   assert.ok(MOTION.icons.folder.parts[0].qtFallback, 'with a flat fallback for Qt');
 });
 
-test('a greyed control still reacts: the trigger does not exclude :disabled', () => {
-  // It is still hovered, still shows its tooltip and its disabled reason (layout.css
-  // keeps pointer-events on it for that), and the glyph is what the pointer is on.
+test('a greyed control holds still: the trigger excludes :disabled (user report)', () => {
+  // It still shows its tooltip and its disabled reason (layout.css keeps pointer-events on it for that), but a
+  // glyph miming an act the control cannot do read as a broken promise.
   const trigger = SECTION.slice(SECTION.indexOf(':is(button, .btn-icon'));
   const rule = trigger.slice(0, trigger.indexOf('{'));
-  assert.doesNotMatch(rule, /:not\(:disabled\)/, 'a disabled control animates like any other');
-  assert.match(rule, /:not\(\.is-loading\):not\(\.swapping\)/, 'the real opt-outs stay');
-  assert.match(MOTION.trigger.disabled, /^INCLUDED\./);
-  assert.ok(!MOTION.trigger.excluded.some((e) => /:disabled/.test(e)));
+  // On the control itself, no space before it: a line break there made it a descendant test the glyph always passed.
+  assert.match(rule, /\):not\(:disabled\):not\(\[aria-disabled="true"\]\):hover/, 'a disabled control holds still');
+  assert.match(rule, /:not\(\.is-loading\):not\(\.swapping\)/, 'the other opt-outs stay');
+  assert.match(MOTION.trigger.disabled, /^EXCLUDED\./);
   // …and the desktop port is told the same thing, since Qt gates on isEnabled() by hand.
   assert.match(MOTION.trigger.disabled, /isEnabled/);
 });

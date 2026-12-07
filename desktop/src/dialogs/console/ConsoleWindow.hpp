@@ -12,8 +12,9 @@
 #include <functional>
 
 class QLabel;
+class QTextBlockFormat;
 class QLineEdit;
-class QPlainTextEdit;
+class QTextEdit;
 
 namespace stencil::support { class TypewriterReveal; }
 
@@ -67,12 +68,13 @@ namespace stencil::gui {
     // The unsettled tail rewritten on every reveal tick.
     void repaintTail();
     void resetDocument();
+    QTextBlockFormat rowFormat(bool blank) const;
     QColor inkFor(support::ConsoleKind kind) const;
 
     Hooks hooks;
     ModalChrome chrome;
     bool webcore = false;
-    QPlainTextEdit* output = nullptr;
+    QTextEdit* output = nullptr;
     QLineEdit* prompt = nullptr;
     QLabel* banner = nullptr;
     support::TypewriterReveal* reveal = nullptr;

@@ -5,6 +5,8 @@
 #include <QFont>
 #include <QFontDatabase>
 #include <QStringList>
+#include <QVariant>
+#include <QWidget>
 
 namespace stencil::support {
 
@@ -37,6 +39,23 @@ namespace stencil::support {
     if (!detail::fontHeldState()) return;
     QApplication::setFont(detail::priorFontState());
     detail::fontHeldState() = false;
+  }
+
+  // A title in capitals while `on`, `spacingPct` apart (0 keeps its spacing); the property `mark` gives its case back.
+  inline void setCapsTitle(QWidget* w, bool on, const char* mark, int spacingPct = 0) {
+    // A sheet's font rule re-set on a repolish drops the capitals under a standing mark (user report).
+    if (on == w->property(mark).toBool() && on == (w->font().capitalization() == QFont::AllUppercase)) return;
+    QFont f = w->font();
+    f.setCapitalization(on ? QFont::AllUppercase : QFont::MixedCase);
+    if (spacingPct) f.setLetterSpacing(QFont::PercentageSpacing, on ? spacingPct : 100);
+    w->setProperty(mark, on ? QVariant(true) : QVariant());   // before the font: its FontChange comes back here
+    w->setFont(f);
+  }
+
+  // Every title still marked `mark` given its case back, as the skin leaves.
+  inline void dropCapsTitles(const char* mark, int spacingPct = 0) {
+    for (QWidget* w : QApplication::allWidgets())
+      if (w->property(mark).toBool()) setCapsTitle(w, false, mark, spacingPct);
   }
 
 }  // namespace stencil::support

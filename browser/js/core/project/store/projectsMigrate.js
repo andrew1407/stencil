@@ -1,6 +1,6 @@
 // The one-shot migration of the legacy single-project keys into the registry. Guarded by
 // MIGRATED_FLAG, so repeated calls no-op; the legacy keys themselves are never deleted.
-import { addPeriod, DEFAULT_PERIOD } from '../meta/projectPeriods.js';
+import { DEFAULT_PERIOD } from '../meta/projectPeriods.js';
 import { readJSON } from './projectRegistryIo.js';
 
 const LEGACY_IMAGE_KEY = 'drawingApp_image';
@@ -28,7 +28,7 @@ export const migrateLegacyProject = (store, storage, migratedFlag, now) => {
     thumbnail: null,
     createdAt: now,
     updatedAt: now,
-    expiresAt: addPeriod(now, DEFAULT_PERIOD),
+    expiresAt: 0,
     refreshPeriod: DEFAULT_PERIOD,
     autoRefresh: true,
     hasImage: !!image,

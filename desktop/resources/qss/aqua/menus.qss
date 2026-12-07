@@ -49,4 +49,5 @@
       QToolTip, QFrame#stencilAppTooltip {
         background: %AQ_TIP_BG%; color: %AQ_TIP_INK%; border: 1px solid %AQ_EDGE%; border-radius: 0; padding: 2px 4px;
       }
+      QFrame#stencilAppTooltip { padding: 0px; }   /* the body's 2px 4px shake slack is its 2px 4px */
       QLabel#stencilAppTooltipBody { color: %AQ_TIP_INK%; }

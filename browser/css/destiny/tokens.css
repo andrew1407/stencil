@@ -5,6 +5,7 @@
 @property --ds-glow { syntax: '<color>'; inherits: true; initial-value: transparent; }
 :root[data-skin="destiny"] {
     --ds-glow:   oklch(from var(--accent) max(l, 0.78) c h);
+    --ds-label:  #a58c6e;   /* section titles and read-outs: the game's tan prompt words, never the accent */
     --ds-flare:  oklch(from var(--accent) max(l, 0.78) c h);   /* a burning slot's heart, either face */
     --ds-lit:    oklch(from var(--accent) clamp(0.5, l, 0.6) c h);
     --ds-slot:   oklch(from var(--accent) clamp(0.36, l, 0.42) c h);
@@ -19,7 +20,7 @@
     --ds-rule-hi: color-mix(in oklch, var(--ds-glow) 60%, #9a9e96);
     --ds-frame:  #c9ccc4;   /* the selected row's thin pale frame */
     --ds-ink:    #ebe9e1;
-    --ds-muted:  color-mix(in oklch, var(--ds-glow) 45%, #b9bab2);
+    --ds-muted:  #c9c8c0;   /* a neutral pale grey: the glow tinted secondary words pink */
     --ds-dim:    #6c6e68;
     --ds-gold:   #e2c164;
     --ds-head:   "Roboto Condensed", "Arial Narrow", "Helvetica Neue", "Liberation Sans Narrow", sans-serif;
@@ -53,6 +54,11 @@
         linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) bottom left / 1px 10px,
         linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) bottom right / 10px 1px,
         linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) bottom right / 1px 10px;
+    /* A window's panel over the smoke. */
+    --ds-pane: linear-gradient(var(--ds-sheet), var(--ds-sheet)), var(--ds-smoke), var(--ds-ground);
+    /* A radio or checkbox slot (skin/checks.css): its rim, its well, its corner and its hover halo in the glow. */
+    --box-rim: var(--ds-rule-hi); --box-well: var(--ds-well); --box-corner: 0;
+    --box-halo: 0 0 6px color-mix(in srgb, var(--ds-glow) 50%, transparent);
 
     color-scheme: dark;
     --accent-2:         var(--ds-lit);
@@ -87,19 +93,19 @@
     --text-main:        var(--ds-ink);
     --text-label:       var(--ds-ink);
     --text-muted:       var(--ds-muted);
-    --section-title:    var(--ds-glow);
-    --settings-title:   var(--ds-glow);
+    --section-title:    var(--ds-label);
+    --settings-title:   var(--ds-label);
     --settings-label:   var(--ds-muted);
     --text-info:        var(--ds-muted);
-    --text-coord-h3:    var(--ds-glow);
+    --text-coord-h3:    var(--ds-label);
     --text-sel-label:   var(--ds-muted);
     --text-shortcut:    var(--ds-muted);
-    --text-key:         var(--ds-glow);
+    --text-key:         var(--ds-label);
     --text-empty:       var(--ds-muted);
     --project-name-fg:  var(--ds-ink);
     --project-name-shadow: var(--ds-drop);
     --text-tooltip:     var(--ds-ink);
-    --text-tt-header:   var(--ds-glow);
+    --text-tt-header:   var(--ds-label);
     --input-bg:         var(--ds-well);
     --input-text:       var(--ds-ink);
     --shadow:           0 12px 32px rgba(0, 0, 0, 0.75);
@@ -120,6 +126,7 @@
 :root[data-skin="destiny"][data-theme="light"] {
     color-scheme: light;
     --ds-glow:   oklch(from var(--accent) clamp(0.42, l, 0.5) c h);
+    --ds-label:  #6b5640;
     --ds-ground: oklch(from var(--accent) calc(0.93 + (l - 0.93) * 0.5 * max(0, 1 - c * 10)) min(c * 0.05, 0.006) h);
     --ds-panel:  oklch(from var(--accent) calc(0.985 + (l - 0.985) * 0.3 * max(0, 1 - c * 10)) min(c * 0.05, 0.005) h / 0.9);
     --ds-well:   oklch(from var(--accent) calc(0.995 + (l - 0.995) * 0.5 * max(0, 1 - c * 10)) min(c * 0.1, 0.005) h);
@@ -129,7 +136,7 @@
     --ds-rule-hi: color-mix(in oklch, var(--ds-lit) 70%, #5e5354);
     --ds-frame:  #3b2d2f;
     --ds-ink:    #2a1f20;
-    --ds-muted:  color-mix(in oklch, var(--ds-glow) 35%, #5c5455);
+    --ds-muted:  #5c5455;
     --ds-dim:    #9a9192;
     --ds-drop:   0 1px 0 rgba(255, 255, 255, 0.65);
     --ds-bar-ink: var(--ds-ink);

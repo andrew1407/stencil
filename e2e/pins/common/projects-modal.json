@@ -510,7 +510,7 @@
         "font-family": "Arial, sans-serif",
         "text-align": "left"
       },
-      "text": "Projects auto-save · unopened projects expire after 7 days"
+      "text": "Projects auto-save · none expires unless you set an expiry"
     },
     {
       "path": ":root/div[1]/div[6]/button[1]",

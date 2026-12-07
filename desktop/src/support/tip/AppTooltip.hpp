@@ -45,6 +45,8 @@ namespace stencil::gui {
     static constexpr double STOP_T[STOPS] = {0.0, 0.15, 0.38, 0.62, 0.84, 1.0};
     static constexpr double STOP_X[STOPS] = {0.0, -3.0, 3.0, -2.0, 2.0, 0.0};
     static constexpr double STOP_DEG[STOPS] = {0.0, -3.0, 3.0, -2.0, 1.5, 0.0};
+    // Room round the caps for the flick (3px and 3deg each way): a cap at the label's edge was clipped (user report).
+    static constexpr int SHAKE_SLACK_X = 4, SHAKE_SLACK_Y = 2;
 
     explicit TipBody(QWidget* parent = nullptr) : QLabel(parent) {}
 

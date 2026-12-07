@@ -73,7 +73,6 @@
     background: color-mix(in srgb, var(--rw-a) 8%, transparent);
 }
 :root[data-skin="retrowave"] #console-overlay .console-prompt-row .console-input:is(*, :hover, :focus, :focus-visible) {
-    border: 0; outline: none; background: transparent; box-shadow: none !important;
     color: var(--rw-ink);
     text-shadow: 0 0 calc(5px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 55%, transparent);
 }

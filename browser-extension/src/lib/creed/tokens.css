@@ -1,0 +1,103 @@
+/* The creed skin's tokens: the sea is the accent's own hue (Blue turned 60 degrees to land on teal), every panel dark
+   glass over it in a thin gold frame, the chosen thing a gold bar flaring at its head; any pick re-tints the sea, and
+   lib/theme/palette.css is re-pointed at them. Browser twin: css/creed/tokens.css, token for token. */
+:root[data-skin="creed"] {
+    --cr-turn: 0;
+    --cr-src: var(--accent);
+    --cr-sea:    oklch(from var(--cr-src) calc(0.47 + (l - 0.47) * 0.6 * max(0, 1 - c * 10)) min(c * 0.4, 0.07) calc(h + var(--cr-turn)));
+    --cr-sea-hi: oklch(from var(--cr-src) calc(0.66 + (l - 0.66) * 0.5 * max(0, 1 - c * 10)) min(c * 0.4, 0.08) calc(h + var(--cr-turn)));
+    --cr-deep:   oklch(from var(--cr-src) calc(0.27 + (l - 0.27) * 0.6 * max(0, 1 - c * 10)) min(c * 0.35, 0.05) calc(h + var(--cr-turn)));
+    --cr-abyss:  oklch(from var(--cr-src) calc(0.19 + (l - 0.19) * 0.6 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)));
+    --cr-mote-near: oklch(from var(--cr-src) calc(0.6 + (l - 0.6) * 0.4 * max(0, 1 - c * 10)) min(c * 0.6, 0.1) calc(h + var(--cr-turn)));
+    --cr-mote:   oklch(from var(--cr-src) 0.93 min(c * 0.35, 0.09) calc(h + var(--cr-turn)));
+    --cr-mote-far: oklch(from var(--cr-src) 0.98 min(c * 0.15, 0.04) calc(h + var(--cr-turn)));
+    --cr-glass:  oklch(from var(--cr-src) calc(0.22 + (l - 0.22) * 0.25 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.55);
+    --cr-glass-hi: oklch(from var(--cr-src) calc(0.32 + (l - 0.32) * 0.25 * max(0, 1 - c * 10)) min(c * 0.3, 0.05) calc(h + var(--cr-turn)) / 0.6);
+    --cr-sheet:  oklch(from var(--cr-src) calc(0.2 + (l - 0.2) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.82);
+    --cr-menu:   oklch(from var(--cr-src) calc(0.2 + (l - 0.2) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.94);
+    --cr-well:   rgba(4, 16, 18, 0.45);
+    --cr-rule:   rgba(220, 240, 236, 0.26);
+    --cr-rule-hi: rgba(236, 248, 245, 0.62);
+    --cr-gold:   #e3d07a;
+    --cr-gold-hi: #f6eebd;
+    --cr-gold-deep: #6d6531;
+    --cr-frame:  rgba(222, 204, 118, 0.78);
+    --cr-ink:    #f1f7f6;
+    --cr-muted:  rgba(228, 240, 238, 0.74);
+    --cr-dim:    rgba(204, 218, 216, 0.42);
+    --cr-gold-ink: #fbf4cf;
+    /* A key prompt: a near-black cap in a gold rim, lit along its top edge and shaded at its foot. */
+    --cr-cap:     linear-gradient(180deg, rgba(22, 34, 34, 0.92), rgba(4, 10, 11, 0.92));
+    --cr-cap-hot: linear-gradient(180deg, rgba(40, 52, 46, 0.95), rgba(10, 16, 14, 0.95));
+    /* A HUD lens: a dark round glass in a cream ring, warmer under the pointer; a danger glyph's pale red. */
+    --cr-lens:     radial-gradient(circle, rgba(16, 26, 26, 0.5) 55%, rgba(2, 6, 7, 0.78));
+    --cr-lens-hot: radial-gradient(circle, rgba(44, 52, 40, 0.62) 55%, rgba(6, 10, 9, 0.82));
+    --cr-ring-rest: rgba(240, 232, 192, 0.88);
+    --cr-ring-lit: #fff6d2;
+    --cr-cream:   #f3ebc6;
+    --cr-red:     #f2b0a2;
+    /* A window's glass over the fog. */
+    --cr-pane:    linear-gradient(var(--cr-sheet), var(--cr-sheet)), var(--cr-fog), var(--cr-deep);
+    /* A radio or checkbox key box (skin/checks.css): its rim, its well, its corner and its hover halo in gold. */
+    --box-rim: var(--cr-rule-hi); --box-well: var(--cr-well); --box-corner: 2px; --box-halo: 0 0 6px rgba(233, 215, 122, 0.5);
+    --cr-rim:     #bfa95a;
+    --cr-rim-hot: #efdc8c;
+    --cr-bevel:   inset 0 1px 0 rgba(255, 244, 196, 0.32), inset 0 -1px 0 rgba(0, 0, 0, 0.7), 0 1px 3px rgba(0, 0, 0, 0.55);
+    --cr-face:   "Myriad Pro", "Segoe UI", "Gill Sans", "Gill Sans MT", "Helvetica Neue", sans-serif;
+    --cr-drop:   0 1px 3px rgba(0, 0, 0, 0.55);
+    --cr-scrim:  oklch(from var(--cr-src) calc(0.16 + (l - 0.16) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.55);
+    --cr-shadow: 0 14px 34px rgba(0, 12, 14, 0.45);
+    /* The chosen bar: dark under its words, ripening to gold at its far end, a white-gold flare on its head's edge. */
+    --cr-bar: radial-gradient(ellipse 9px 70% at 0 50%, rgba(255, 246, 206, 0.85), rgba(242, 222, 140, 0.3) 55%, transparent 100%),
+        linear-gradient(90deg, rgba(8, 22, 24, 0.9) 0%, rgba(40, 44, 26, 0.9) 45%,
+        color-mix(in srgb, var(--cr-gold-deep) 92%, transparent) 75%, #a8994a 100%);
+    --cr-bar-drop: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.6);
+    /* A menu's hovered row: dark under its words, ripening to gold, a white-gold flare at its far end. */
+    --cr-row-hot: linear-gradient(90deg, rgba(8, 22, 24, 0.9) 0%, rgba(40, 44, 26, 0.9) 45%,
+        color-mix(in srgb, var(--cr-gold-deep) 92%, transparent) 78%, #c9b75c 90%, rgba(255, 246, 206, 0.9) 98%, rgba(255, 246, 206, 0.6) 100%);
+    /* A hovered row: a pale haze fading right. */
+    --cr-haze: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 65%, transparent);
+    /* The ground's fog: fractal noise in pale teal at a low alpha, tiled seamlessly. */
+    --cr-fog: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.005' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.78 0 0 0 0 0.93 0 0 0 0 0.91 0.75 0 0 0 -0.22'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+
+    color-scheme: dark;
+    --accent-2:         var(--cr-sea-hi);
+    --on-accent:        var(--cr-ink);
+    --dust-ink:         var(--cr-ink);
+    --dust-accent:      var(--cr-mote);
+    --dust-accent-alt:  var(--cr-gold);
+    /* The pale tick of theme.css .dark: creed's light face sits on the dark sea, where the black one vanished. */
+    --menu-tick:      url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Cpath%20d='M3.5%208.5L6.4%2011.4L12.5%204.5'%20fill='none'%20stroke='%23e0e0e0'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E");
+    --shadow:           var(--cr-shadow);
+    --danger:           #e0604f;
+    --sb-thumb:         var(--cr-rule-hi);
+    --sb-thumb-hover:   var(--cr-ink);
+    --sb-thumb-active:  var(--cr-gold);
+    --bg:               var(--cr-sea);
+    --panel:            var(--cr-glass);
+    --panel-2:          var(--cr-glass-hi);
+    --line:             var(--cr-rule);
+    --text:             var(--cr-ink);
+    --muted:            var(--cr-muted);
+    --btn-ink:          #ffffff;
+    --yellow:           var(--cr-gold);
+    --ok:               var(--cr-mote);
+    --check-a:          var(--cr-deep);
+    --check-b:          var(--cr-abyss);
+    --drag-accent:      var(--cr-gold);
+}
+
+/* Aqua, the accent the word sets, seas as Blue turned 60 degrees to teal, the controls wearing aqua; Blue itself seas
+   blue, so the two picks differ (user report). */
+:root[data-skin="creed"][data-accent="aqua"] { --cr-src: #2563eb; --cr-turn: -60; }
+/* The dark face: the same sea by night, deeper and stiller, the glass darker; the gold unchanged. */
+:root[data-skin="creed"][data-theme="dark"] {
+    --cr-sea:    oklch(from var(--cr-src) calc(0.33 + (l - 0.33) * 0.6 * max(0, 1 - c * 10)) min(c * 0.4, 0.06) calc(h + var(--cr-turn)));
+    --cr-sea-hi: oklch(from var(--cr-src) calc(0.52 + (l - 0.52) * 0.5 * max(0, 1 - c * 10)) min(c * 0.4, 0.08) calc(h + var(--cr-turn)));
+    --cr-deep:   oklch(from var(--cr-src) calc(0.19 + (l - 0.19) * 0.6 * max(0, 1 - c * 10)) min(c * 0.35, 0.045) calc(h + var(--cr-turn)));
+    --cr-abyss:  oklch(from var(--cr-src) calc(0.12 + (l - 0.12) * 0.6 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)));
+    --cr-glass:  oklch(from var(--cr-src) calc(0.15 + (l - 0.15) * 0.25 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)) / 0.62);
+    --cr-sheet:  oklch(from var(--cr-src) calc(0.14 + (l - 0.14) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)) / 0.86);
+    --cr-menu:   oklch(from var(--cr-src) calc(0.14 + (l - 0.14) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)) / 0.96);
+    --cr-shadow: 0 14px 34px rgba(0, 0, 0, 0.6);
+}

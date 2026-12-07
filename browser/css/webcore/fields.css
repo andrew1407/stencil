@@ -140,9 +140,6 @@
 :root[data-skin="webcore"] .console-modal .console-prompt-row .console-input:focus,
 :root[data-skin="webcore"] .console-modal .console-prompt-row .console-input:hover {
     color: #c0c0c0 !important;
-    background: transparent !important;
-    border: 0 !important;
-    box-shadow: none !important;
     padding: 0 !important;
     min-height: 0 !important;
     height: auto !important;

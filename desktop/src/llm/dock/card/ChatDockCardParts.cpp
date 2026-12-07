@@ -59,9 +59,10 @@ namespace stencil::gui {
     static constexpr int RETRY_EDGE = 30;
     // vice tiles.css .chat-hbtn: a compact 34 x 23 tile, its glyph the header's 14px.
     const bool vice = support::skinTraits().hasCompactHeaderTiles;
-    const int retryIcon = vice ? 14 : RETRY_ICON;
+    const int edge = support::skinTraits().chatRetryEdgePx;
+    const int retryIcon = vice || edge ? 14 : RETRY_ICON;
     retry->setIconSize(QSize(retryIcon, retryIcon));
-    support::pinSize(retry, vice ? QSize(34, 23) : QSize(RETRY_EDGE, RETRY_EDGE));
+    support::pinSize(retry, vice ? QSize(34, 23) : edge ? QSize(edge, edge) : QSize(RETRY_EDGE, RETRY_EDGE));
     // Neutral glyph on EVERY card, error ones included: the browser's retry is a .chat-hbtn, which
     // sets its own --text-muted and never inherits --danger. The red belongs to the card's ground.
     retry->setIcon(themedIcon("refresh", cardGlyph(glyph), retryIcon));   // icon-only: no label gap to push it aside

@@ -57,7 +57,7 @@ export function projectsModalInner() {
             </div>
             <div class="settings-body" id="projects-list"><!-- filled by JS --></div>
             <div class="settings-footer">
-                <span class="footer-hint">Projects auto-save · unopened projects expire after 7 days</span>
+                <span class="footer-hint">Projects auto-save · none expires unless you set an expiry</span>
                 <button id="projects-blank-image" class="btn-icon-text" data-title="Create a blank image to draw on">${icon('image')}<span>Blank image</span></button>
                 <button id="projects-new-editor" class="btn-icon-text" data-title="Open a new empty editor in another tab">${icon('plus-circle')}<span>New editor</span></button>
                 <button id="projects-clear-all" class="danger btn-icon-text" data-title="Delete every saved project">${icon('trash')}<span>Clear All</span></button>

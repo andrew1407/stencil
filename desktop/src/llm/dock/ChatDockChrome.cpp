@@ -25,6 +25,7 @@ namespace stencil::gui {
   QToolButton* makeChatAccentButton(QWidget* parent, const QString& tooltip) {
     QToolButton* b = makeGhostButton(parent, tooltip);
     b->setProperty("chatAccent", true);
+    b->setProperty("chatAction", true);   // browser .chat-abtn: a skin may round the composer's keys
     support::pinSize(b, QSize(ACCENT_EDGE, ACCENT_EDGE));
     b->setIconSize(QSize(ACCENT_ICON, ACCENT_ICON));  // fill the button like the browser's
     return b;

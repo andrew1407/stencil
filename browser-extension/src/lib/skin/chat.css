@@ -1,0 +1,19 @@
+/* The assistant (popup/chat/panel.css) under a skin that frames it as a window: the section the window's pane under a
+   rule, each message in the skin's face and ink with no tail, the composer a sunk well round a bare textarea. Each
+   skin's chat.css sets the --chat-* it reads and colours its own messages. Browser twins: css/creed/windows.css and
+   css/destiny/windows.css. */
+:root:is([data-skin="creed"], [data-skin="destiny"]) #sec-assistant { background: var(--chat-pane); border-top: 1px solid var(--chat-pane-rule); }
+:root:is([data-skin="creed"], [data-skin="destiny"]) #sec-assistant .msg:is(.user, .assistant, .error) {
+  border-radius: var(--chat-corner);
+  font-family: var(--chat-face);
+  color: var(--chat-ink);
+}
+:root:is([data-skin="creed"], [data-skin="destiny"]) #sec-assistant .msg:is(.user, .assistant, .error)::before,
+:root:is([data-skin="creed"], [data-skin="destiny"]) #sec-assistant .msg:is(.user, .assistant, .error)::after { display: none; }
+:root:is([data-skin="creed"], [data-skin="destiny"]) .chat-composer {
+  background: var(--chat-well);
+  border: 1px solid var(--chat-rule);
+  border-radius: var(--chat-corner);
+}
+:root:is([data-skin="creed"], [data-skin="destiny"]) .chat-composer textarea { background: transparent; border: 0; box-shadow: none; }
+:root:is([data-skin="creed"], [data-skin="destiny"]) .chat-composer textarea:focus { box-shadow: none !important; }

@@ -31,14 +31,18 @@ namespace stencil::gui {
   QIcon detail::withGap(const QIcon& base, int size, int gap) {
     if (base.isNull() || gap <= 0) return base;
     const qreal dpr = qApp ? qApp->devicePixelRatio() : qreal(1);
-    const QPixmap src = base.pixmap(QSize(size, size), dpr);
-    QPixmap out(QSize(int(std::lround((size + gap) * dpr)), int(std::lround(size * dpr))));
-    out.setDevicePixelRatio(dpr);
-    out.fill(Qt::transparent);
-    QPainter p(&out);
-    p.drawPixmap(QPointF(0, 0), src);
-    p.end();
-    return QIcon(out);
+    QIcon padded;   // every mode and state, so a skin's hover glyph survives the gap
+    for (const QIcon::Mode mode : {QIcon::Normal, QIcon::Active, QIcon::Selected, QIcon::Disabled})
+      for (const QIcon::State state : {QIcon::Off, QIcon::On}) {
+        QPixmap out(QSize(int(std::lround((size + gap) * dpr)), int(std::lround(size * dpr))));
+        out.setDevicePixelRatio(dpr);
+        out.fill(Qt::transparent);
+        QPainter p(&out);
+        p.drawPixmap(QPointF(0, 0), base.pixmap(QSize(size, size), dpr, mode, state));
+        p.end();
+        padded.addPixmap(out, mode, state);
+      }
+    return padded;
   }
 
   // rotatedIcon bakes the colour into the SVG and QColor::name() drops alpha, so the
@@ -52,8 +56,10 @@ namespace stencil::gui {
     if (fr.alpha >= 0.999 && fr.scale >= 0.999) return withGap(base, size, f.gapPx);
     const qreal dpr = qApp ? qApp->devicePixelRatio() : qreal(1);
     const QPixmap src = base.pixmap(QSize(size, size), dpr);
-    QPixmap out(src.size());
-    out.setDevicePixelRatio(src.devicePixelRatio());
+    // A frame has one face, so the gap is painted in here: withGap's every mode and state cost 8 rasters a tick.
+    const int gap = std::max(0, f.gapPx);
+    QPixmap out(gap > 0 ? QSize(int(std::lround((size + gap) * dpr)), int(std::lround(size * dpr))) : src.size());
+    out.setDevicePixelRatio(gap > 0 ? dpr : src.devicePixelRatio());
     out.fill(Qt::transparent);
     {
       QPainter p(&out);
@@ -65,7 +71,7 @@ namespace stencil::gui {
       p.translate(-c);
       p.drawPixmap(QPointF(0, 0), src);
     }
-    return QIcon(out);
+    return QIcon(out);   // the rest face's rect: the word never slides into the gap mid-swap
   }
 
   void repolish(QWidget* w, bool styleChange) {

@@ -4,9 +4,8 @@ canvas {
     transition: width 0.18s cubic-bezier(0.25, 0.46, 0.45, 0.94),
                 height 0.18s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
-/* The aim only where a click draws: an empty editor and a compare view are not (classes from
-   DrawingApp.updateButtons; the per-modifier cursors stay inline in canvasMouseMove). */
-body:not(.canvas-empty):not(.canvas-readonly) .canvas-viewport,
+/* The aim only over the image, and only where a click draws: the ground round it, an empty editor and a
+   compare view keep the arrow (classes from DrawingApp.updateButtons; modifier cursors inline in canvasMouseMove). */
 body:not(.canvas-empty):not(.canvas-readonly) canvas { cursor: crosshair; }
 /* Focusable only to pull focus off the chat; never a Tab stop, so no ring. */
 canvas:focus,

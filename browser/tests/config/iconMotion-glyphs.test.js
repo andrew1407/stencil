@@ -167,10 +167,10 @@ test('the close cross is struck out one stroke at a time', () => {
 });
 
 
-test('whenDisabled "still": only the tick holds its rest glyph on a greyed control', () => {
-  assert.deepEqual(Object.keys(MOTION.icons).filter((n) => MOTION.icons[n].whenDisabled), ['check']);
-  // A greyed Select all draws no tick it cannot give.
-  assert.match(SECTION, /:is\(:disabled, \[aria-disabled="true"\]\) \.ic-check \.ic-tick \{ --ic-play: none; \}/);
+test('a greyed control holds every glyph still: no design opts back in', () => {
+  assert.deepEqual(Object.keys(MOTION.icons).filter((n) => 'whenDisabled' in MOTION.icons[n]), []);
+  assert.match(MOTION.trigger.disabled, /^EXCLUDED\./);
+  assert.match(SECTION, /\):not\(:disabled\):not\(\[aria-disabled="true"\]\):hover/, 'the hover trigger skips a greyed control');
 });
 
 test('pairing: nodes in opposite corners, curved arrows round them; on hover the nodes swell and the arrows draw', () => {

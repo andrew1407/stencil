@@ -19,7 +19,7 @@ const element = (tag) => {
   return node;
 };
 installDom({ createElement: element });
-const { buildSelectFace } = await import('../../../js/ui/control/customSelectFace.js');
+const { buildSelectFace, fitSelectGroup } = await import('../../../js/ui/control/customSelectFace.js');
 
 // The stub face is 8px a character, as wide as its longest line.
 const widest = (el) => Math.max(...String(el.innerHTML).split('<br>').map((l) => l.length));
@@ -66,6 +66,29 @@ test('a hidden select fits the moment its window opens, in the turn its flight p
   laid = true;
   document.dispatch(EVENTS.windowOpened);   // what ui/modal/drag.js showBox publishes
   assert.equal(face.cur.style.minWidth, `${'Recently opened'.length * 8}px`, 'fitted before any observer reports');
+});
+
+test('selects sharing a data-cs-group floor at the group\'s widest box; one with no layout keeps its own', () => {
+  const member = (labels, extra) => {
+    const el = select(labels);
+    el.dataset.csGroup = 'edit';
+    const face = buildSelectFace(el);
+    face.cur.getBoundingClientRect = () => ({ width: widest(face.cur) * 8 });
+    face.wrap.querySelector = () => face.cur;
+    face.wrap.getBoundingClientRect = () => ({ width: face.wrap.laid === false ? 0 : parseFloat(face.cur.style.minWidth) + extra });
+    return { el, face };
+  };
+  const a = member(['No Filter', 'Sepia'], 30);
+  const b = member(['Crop', 'Fit'], 50);
+  document.querySelectorAll = () => [a.el, b.el];
+  a.face.fitToWidestOption();
+  b.face.fitToWidestOption();
+  assert.equal(a.face.cur.style.minWidth, '72px', 'the widest box keeps its own floor');
+  assert.equal(b.face.cur.style.minWidth, '52px', 'the narrower label grows by its box\'s 20px shortfall');
+  b.face.wrap.laid = false;
+  fitSelectGroup(a.el);
+  assert.equal(b.face.cur.style.minWidth, '32px', 'a box with no layout is no shortfall');
+  document.querySelectorAll = () => [];
 });
 
 test('a relabel with the same option count fits again, to the new widest label', () => {

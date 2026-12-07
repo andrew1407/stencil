@@ -28,16 +28,23 @@
 }
 :root[data-skin="destiny"] .container { background: transparent; border-color: transparent; box-shadow: none; }
 :root[data-skin="destiny"] :is(.controls-wrapper, .canvas-section > .canvas-viewport, .coordinates-panel:not(.coord-collapsed)) {
-    background: var(--ds-ticks), var(--ds-panel);
+    /* The rule is painted as four strips under a clear border, so the ticks lie ON it and clear of the inset shade, as the
+       desktop's paintDestinyPanel draws them. */
+    background: var(--ds-ticks),
+        linear-gradient(var(--ds-rule), var(--ds-rule)) top / 100% 1px, linear-gradient(var(--ds-rule), var(--ds-rule)) bottom / 100% 1px,
+        linear-gradient(var(--ds-rule), var(--ds-rule)) left / 1px 100%, linear-gradient(var(--ds-rule), var(--ds-rule)) right / 1px 100%,
+        linear-gradient(var(--ds-panel), var(--ds-panel));
     background-repeat: no-repeat;
-    border: 1px solid var(--ds-rule) !important;
+    background-origin: border-box;
+    background-clip: border-box;
+    border: 1px solid transparent !important;
     border-radius: 0;
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 24px color-mix(in srgb, var(--ds-slot) 18%, transparent), 0 10px 26px rgba(0, 0, 0, 0.55);
 }
 :root[data-skin="destiny"] .controls { background: transparent; }
 :root[data-skin="destiny"] .controls .ctrl-section-label,
 :root[data-skin="destiny"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3) {
-    color: var(--ds-glow);
+    color: var(--ds-label);
     font-family: var(--ds-head);
     font-weight: 600;
     text-transform: uppercase;
@@ -45,7 +52,7 @@
     text-shadow: var(--ds-drop);
 }
 :root[data-skin="destiny"] :is(.vs-section, .info-group-title, .coordinates-panel h3) {
-    color: var(--ds-glow);
+    color: var(--ds-label);
     padding-bottom: 3px;
     border-bottom: 1px solid transparent;
     border-image: linear-gradient(90deg, var(--ds-lit), transparent 80%) 1;
@@ -57,13 +64,13 @@
 }
 :root[data-skin="destiny"] :is(.coord-status, .drop-hint) { background: transparent; border: 0 !important; }
 :root[data-skin="destiny"] #image-info, :root[data-skin="destiny"] .coord-status {
-    color: var(--ds-glow);
+    color: var(--ds-label);
     font-family: var(--ds-head);
     letter-spacing: 0.06em;
     text-shadow: var(--ds-drop);
 }
 :root[data-skin="destiny"] .drop-hint {
-    color: var(--ds-muted);
+    color: var(--ds-label);
     font-family: var(--ds-head);
     letter-spacing: 0.05em;
     text-shadow: var(--ds-drop);
@@ -99,14 +106,20 @@
 :root[data-skin="destiny"] .incognito-frame .ig-edge { display: none; }
 :root[data-skin="destiny"] body.incognito-mode .canvas-section > .canvas-viewport {
     border-color: transparent !important;
+    background: var(--ds-ticks), linear-gradient(var(--ds-panel), var(--ds-panel));
+    background-repeat: no-repeat;
+    background-origin: border-box;
     outline: 3px dashed var(--ds-glow);
     outline-offset: -3px;
 }
-:root[data-skin="destiny"] .info-incognito { color: var(--ds-glow); font-family: var(--ds-head); }
+:root[data-skin="destiny"] .info-incognito { color: var(--ds-label); font-family: var(--ds-head); }
 
 /* The mark: still at rest, its orb breathing its glow under the pointer. */
 /* Drawn off the panel's ticked corner up to the Controls slot, on its centre line; `translate` leaves the layout. */
 :root[data-skin="destiny"] .app-logo-wrap { translate: 4px 0; }
+/* The chevron rune's point hangs under its vee, so it reads 1.5px low beside "Controls": lifted along its own axis,
+   so the fold's half turn keeps it level. */
+:root[data-skin="destiny"] #toggle-controls .ic { transform: var(--fold-turn, rotate(0deg)) translateY(-1.5px); }
 :root[data-skin="destiny"] .app-logo { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8)); transition: transform 0.25s ease-out, filter 0.25s ease-out; }
 :root[data-skin="destiny"] .app-logo-wrap::before { content: none; }
 /* The mark and the fold stand clear of the panel's frame by the gap between them. */
@@ -123,20 +136,25 @@
     :root[data-skin="destiny"] .app-logo-wrap.logo-hover .app-logo { animation: none; filter: drop-shadow(0 0 8px var(--ds-glow)); }
 }
 
-/* The zoom read-out is a field like any other, its digits in the glow. */
+/* The zoom read-out is a field like any other, its digits in the prompt words' tan. */
 :root[data-skin="destiny"] #zoom-input {
-    color: var(--ds-glow);
+    color: var(--ds-label);
     font-family: var(--ds-head);
     background: var(--ds-well);
     border: 1px solid var(--ds-rule) !important;
     border-radius: 0;
 }
 :root[data-skin="destiny"] *::-webkit-scrollbar { width: 6px; height: 6px; }
-:root[data-skin="destiny"] *::-webkit-scrollbar-track,
-:root[data-skin="destiny"] *::-webkit-scrollbar-corner { background: transparent; }
 :root[data-skin="destiny"] *::-webkit-scrollbar-thumb { background: var(--ds-rule-hi); border-radius: 0; }
 :root[data-skin="destiny"] *::-webkit-scrollbar-thumb:hover { background: var(--ds-frame); }
 :root[data-skin="destiny"] .coordinates-panel.coord-collapsed { background: none; border: 0 !important; box-shadow: none; overflow: visible; }
 :root[data-skin="destiny"] ::selection { background: var(--ds-slot); color: var(--ds-ink); }
 :root[data-skin="destiny"] a { color: var(--ds-glow); }
 :root[data-skin="destiny"] .ctrl-section + .ctrl-section::before { background: linear-gradient(transparent, var(--ds-glow), transparent); }
+/* The chat's jump-to-top / bottom pills are dark slots in the pale rule, the glow's rim under the pointer: never the
+   accent's ring or a lit fill that hides the arrow. */
+:root[data-skin="destiny"] :is(#chat-jump-top, #chat-jump-bottom), :root[data-skin="destiny"] :is(#chat-jump-top, #chat-jump-bottom):hover {
+    border: 1px solid var(--ds-rule-hi) !important; background: var(--ds-well) !important; color: var(--ds-slot-ink) !important; outline: none;
+}
+:root[data-skin="destiny"] :is(#chat-jump-top, #chat-jump-bottom):hover { border-color: var(--ds-glow) !important; color: #ffffff !important; }
+:root[data-skin="destiny"] :is(#chat-jump-top, #chat-jump-bottom) .ic { color: inherit !important; }

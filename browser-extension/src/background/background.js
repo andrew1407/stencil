@@ -34,8 +34,8 @@ setUpScripts({ inject: ['bridge'] });
 lockSessionKeyArea();      // the anthropic session key stays out of every content script's reach
 lockContentAreas();        // …and so do local and sync, which content scripts reach through the worker
 watchPageStore();
-applyAccentActionIcon();   // tint the toolbar icon's outline to the saved accent
-watchAccentActionIcon();   // …and re-tint it whenever the accent changes
+applyAccentActionIcon();   // the skin's mark on the toolbar, or the badge in the saved accent
+watchAccentActionIcon();   // …redrawn whenever the accent or the skin's mark changes
 
 // One handler per message `type`: fire-and-forget ones return undefined (port closes);
 // request/response ones are wrapped in `answers()` and return true, which this propagates.

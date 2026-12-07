@@ -9,6 +9,7 @@
 #include "RemoteSession.hpp"
 #include "../../../support/modal/imageAnchor.hpp"
 
+#include <QCoreApplication>
 #include <QImageReader>
 
 // Local-file opens, blank-page creation and the crop dialog.
@@ -109,6 +110,8 @@ namespace stencil::gui {
     hooks.projectHost->docSource.blankColor = color.name();  // mark this session as a (recolourable) blank of this fill
     hooks.canvas()->setBlankPage(true); // compare views keep a blank's fill + tint
     hooks.refreshActions();
+    // The Blank swatch just showed: its toolbar row may wrap, so the view settles before the fit and the dust measure it.
+    for (int i = 0; i < 2; ++i) QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
     hooks.fitToWindow();   // BEFORE the dust measures it (browser settle.js), or a wide page's cloud fills the viewport
     hooks.playImageArrival();   // a blank is an image appearing, so it assembles like any other
     hooks.notify()->success(QString("Blank %1×%2 image created").arg(fw).arg(fh));

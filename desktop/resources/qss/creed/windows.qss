@@ -1,0 +1,66 @@
+      /* windows.css: a window is dark glass over the fog in the gold frame, its title light spaced capitals over a pale
+         rule; menus are the same glass, the row under the pointer and the chosen one ripening to gold. */
+      QDialog { background: %CR_SHEET%; color: %CR_INK%; }
+      QDialog QLabel, QDialog QCheckBox, QDialog QRadioButton { font-family: %CR_FACE%; }   /* the whole window in its face */
+      QWidget#modalShell, QWidget#searchComboPopup, QDialog#accentPopover { background: %CR_SHEET%; border: 1px solid %CR_FRAME%; border-radius: 2px; }
+      /* windows.css .settings-header: its rule fades out by 80%; the title light spaced capitals (.24em of 16px). */
+      QWidget#modalHeader {
+        background: transparent; border-bottom: 1px solid qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %CR_RULE_HI%, stop:0.8 transparent);
+      }
+      QLabel#modalTitle { color: %CR_INK%; font-family: %CR_FACE%; font-size: 16px; font-weight: 300; letter-spacing: 3.84px; }
+      QFrame#modalDivider { background: %CR_RULE%; }
+      /* ground.css .vs-section: light capitals .3em apart over a rule fading out by 85%. */
+      QLabel#modalSection {
+        color: %CR_INK%; font-family: %CR_FACE%; font-size: 12px; font-weight: normal; letter-spacing: 3.6px; padding-bottom: 3px;
+        border-bottom: 1px solid qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %CR_RULE_HI%, stop:0.85 transparent);
+      }
+      /* windows.css .vs-row: a faint rule, the haze under the pointer; its words the muted ink at 14px. */
+      QWidget[vsRow="true"] { border-bottom: 1px solid rgba(220, 240, 236, 0.1); }
+      QWidget[vsRow="true"]:hover { background: %CR_HAZE%; }
+      QWidget[vsRow="true"] > QLabel, QWidget[vsRow="true"] QCheckBox { color: %CR_MUTED%; font-family: %CR_FACE%; font-size: 14px; }
+      QLabel#modalFooterHint, QLabel#modalEmpty, QLabel#modalAbout { color: %CR_MUTED%; }
+      QWidget#modalBackdrop { background: %CR_SCRIM%; }
+      QMenuBar { background: %CR_DEEP%; color: %CR_INK%; }
+      QMenuBar::item:selected, QMenuBar::item:pressed { background: %CR_HAZE%; color: #ffffff; }
+      QMenu { background: %CR_MENU%; color: %CR_INK%; border: 1px solid %CR_FRAME%; border-radius: 2px; padding: 5px 4px; font-family: %CR_FACE%; font-size: 13.5px; }
+      QMenu::item { border: 0; border-radius: 0; margin: 0; padding: 6px %MENU_PAD_R%px 6px 14px; }   /* .ctx-item 7px pads, 6 under Qt's 14px type */
+      QMenu::icon { padding-left: 23px; }
+      QMenu::right-arrow { image: url(%CR_SUB_ARROW%); width: 12px; height: 12px; right: 14px; }
+      QMenu::item:selected, QMenu[accentRows="true"]::item:selected { background: %CR_ROW_HOT%; color: %CR_GOLD_INK%; border-radius: 0; }
+      QMenu::item:disabled { color: %CR_DIM%; }
+      QMenu::separator { background: %CR_RULE%; height: 1px; margin: 5px 10px; }
+      QDialog#accentPopover QPushButton { background: transparent; border: 0; border-radius: 0; color: %CR_INK%; }
+      QDialog#accentPopover QPushButton:hover { background: %CR_ROW_HOT%; color: %CR_GOLD_INK%; }
+      QDialog#accentPopover QPushButton[lit="true"] { background: %CR_BAR%; color: %CR_GOLD_INK%; }
+      QComboBox QAbstractItemView {
+        background: %CR_MENU%; color: %CR_INK%; border: 1px solid %CR_FRAME%; selection-background-color: %CR_GOLD_DEEP%; selection-color: %CR_GOLD_INK%;
+      }
+      QListView#searchComboList::item { border: 0; }
+      QListView#searchComboList::item:hover { background: %CR_ROW_HOT%; color: %CR_GOLD_INK%; border-radius: 0; }   /* windows.css: square */
+      QListView#searchComboList::item:selected { background: %CR_BAR%; color: %CR_GOLD_INK%; }
+      QToolTip, QFrame#stencilAppTooltip { background: %CR_MENU%; color: %CR_INK%; border: 1px solid %CR_FRAME%; border-radius: 2px; }
+      QLabel#stencilAppTooltipBody { color: %CR_INK%; font-family: %CR_FACE%; }
+      QStatusBar { background: %CR_DEEP%; color: %CR_INK%; border-top: 1px solid %CR_RULE%; }
+      QTabBar::tab { color: %CR_MUTED%; background: transparent; border: 0; border-radius: 0; font-family: %CR_FACE%; }
+      QTabBar::tab:hover { color: %CR_INK%; }
+      QTabBar::tab:selected { color: %CR_GOLD_INK%; background: qlineargradient(x1:0, y1:1, x2:0, y2:0, stop:0 rgba(233, 215, 122, 0.18), stop:1 transparent); border-bottom: 2px solid %CR_GOLD%; }
+      QTabBar::tab:disabled { color: %CR_DIM%; }
+      QHeaderView::section { color: %CR_MUTED%; background: %CR_SHEET%; border: 0; border-bottom: 1px solid %CR_RULE%; font-family: %CR_FACE%; font-weight: normal; }
+      /* tokens.css --bg-coord-*: the table clear over the glass, every other row a breath paler, cells in the pale rule. */
+      QTableWidget#pointsTable, QTableWidget#linesList {
+        background: transparent; alternate-background-color: rgba(255, 255, 255, 0.04); color: %CR_INK%;
+        gridline-color: %CR_RULE%; border: 1px solid %CR_RULE%; font-family: %CR_FACE%; font-size: 13px;
+      }
+      QTableWidget#pointsTable::item:selected, QTableWidget#linesList::item:selected { color: %CR_INK%; }
+      QTableWidget#pointsTable QHeaderView::section, QTableWidget#linesList QHeaderView::section {
+        color: %CR_MUTED%; background: %CR_SHEET%; border: 0; border-right: 1px solid %CR_RULE%; border-bottom: 1px solid %CR_RULE%;
+        font-family: %CR_FACE%; font-size: 12px; font-weight: normal;
+      }
+      QAbstractItemView { background: transparent; color: %CR_INK%; alternate-background-color: rgba(255, 255, 255, 0.04); }
+      QAbstractItemView::item:hover { background: %CR_HAZE%; color: #ffffff; }
+      QListWidget#projectsList::item { background: %CR_GLASS%; border: 1px solid %CR_RULE%; border-radius: 2px; }
+      QListWidget#projectsList::item:hover { background: %CR_HAZE%; }
+      QListWidget#projectsList::item:selected, QListWidget#projectsList::item:selected:hover { background: %CR_BAR%; border: 1px solid %CR_FRAME%; color: %CR_GOLD_INK%; }
+      QWidget#chatTitleBar { background: transparent; border: 0; border-bottom: 1px solid %CR_RULE_HI%; }
+      QLabel#chatHeaderTitle { color: %CR_INK%; font-family: %CR_FACE%; font-size: 13px; font-weight: 300; letter-spacing: 3px; }
+      QDialog#stencilConsoleDialog QLabel#modalTitle { font-family: %CR_FACE%; }   /* the window title is the skin's, the terminal mono below it */

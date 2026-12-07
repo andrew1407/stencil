@@ -53,7 +53,7 @@ export const toolbarImageSectionsHtml = () => `            <!-- ── Section: 
                     <button id="save-project-btn" class="btn-icon" data-hk-title="saveProject" data-title="Download Project (.stencil) — image + layout + settings in one file (Shift+click: without theme)" data-disabled-reason="Open an image first">${icon('save')}</button>
                     <button id="open-project-btn" class="btn-icon" data-hk-title="openProject" data-title="Open Project (.stencil)">${icon('folder')}</button>
                     <button id="live-sync-btn" class="btn-icon" data-hk-title="toggleLiveSync" data-title="Live sync this project to its .stencil file (auto-save + watch for changes)" data-disabled-reason="Open or save a .stencil file first" disabled>${icon('refresh-cw')}</button>
-                    <button id="delete-project-btn" class="btn-icon" data-hk-title="deleteProject" data-title="Delete the linked .stencil file from disk (the project stays open here)" data-disabled-reason="Open or save a .stencil file first" disabled>${icon('trash')}</button>
+                    <button id="delete-project-btn" class="btn-icon" data-hk-title="deleteProject" data-title="Delete the linked .stencil file from disk (the project stays open here)" data-disabled-reason="Open or save a .stencil file first" disabled>${icon('project-delete')}</button>
                 </div>
             </div>
 
@@ -72,7 +72,7 @@ export const toolbarImageSectionsHtml = () => `            <!-- ── Section: 
             <div class="ctrl-section">
                 <div class="ctrl-section-label">Edit</div>
                 <div class="ctrl-section-row">
-                    <select id="image-filter" data-hk-title="cycleFilter" data-title="Image Filter">
+                    <select id="image-filter" data-cs-group="edit" data-hk-title="cycleFilter" data-title="Image Filter">
                         <option value="none">No Filter</option>
                         <option value="bw">B&amp;W</option>
                         <option value="sepia">Sepia</option>
@@ -83,7 +83,7 @@ export const toolbarImageSectionsHtml = () => `            <!-- ── Section: 
                     <input type="color" id="filter-color" value="#7c3aed" data-title="Tint color" style="display:none;width:36px;height:30px;padding:2px;cursor:pointer;border-radius:4px;">
                     <!-- How the pixels map onto the page; Crop alone keeps the crop button, a Place mode
                          puts its anchor there. Enhanced with glyphs by bindings/controls/pageFit.js. -->
-                    <select id="page-fit" data-cs-skip data-title="Page fit — how the image maps onto the page">${optionsOf(PAGE_FIT.modes)}</select>
+                    <select id="page-fit" data-cs-skip data-cs-group="edit" data-title="Page fit — how the image maps onto the page">${optionsOf(PAGE_FIT.modes)}</select>
                     <button id="crop-image" class="btn-icon" data-hk-title="cropImage" data-title="Crop image" data-disabled-reason="Load an image to crop">${icon('crop')}</button>
                     <span id="page-anchor-group" style="display:none;align-items:center;">
                         <select id="page-anchor" data-cs-skip data-title="Page anchor — where a placed image rests on the page">${optionsOf(PAGE_FIT.anchorLabels)}</select>

@@ -101,7 +101,7 @@
   font-size: 11px;
 }
 :root[data-skin="aqua"] :is(.tip-title, .tip-term, .tip-desc, .tip-line, .tip-hint, .tip-note, .tip-bullets li) { color: var(--aq-tip-ink); }
-:root[data-skin="aqua"] .tip-key { background: var(--aq-glass); color: var(--aq-ink); border: 0; border-radius: 4px; box-shadow: var(--aq-glass-ring); }
+:root[data-skin="aqua"] .tip-key { background: var(--aq-glass); color: var(--aq-ink); border: 0; --tip-key-rim: 0px; border-radius: 4px; box-shadow: var(--aq-glass-ring); }
 :root[data-skin="aqua"] :is(.notify-toast, .notify-toast.notify-shine) {
   background: var(--aq-pinstripe);
   color: var(--aq-ink);
@@ -111,8 +111,7 @@
 }
 :root[data-skin="aqua"] .notify-toast .notify-icon { color: var(--aq-gel-bottom); }
 :root[data-skin="aqua"] .toast-glow { display: none; }
-/* Gel lozenges in a pinstripe track; width/color back to auto, else Chrome ignores the pseudo-elements. */
-:root[data-skin="aqua"] * { scrollbar-width: auto; scrollbar-color: auto; }
+/* Gel lozenges in a pinstripe track. */
 :root[data-skin="aqua"] *::-webkit-scrollbar { width: 15px; height: 15px; }
 :root[data-skin="aqua"] *::-webkit-scrollbar-track,
 :root[data-skin="aqua"] *::-webkit-scrollbar-corner {

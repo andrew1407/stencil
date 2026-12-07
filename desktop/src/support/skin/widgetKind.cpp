@@ -1,8 +1,11 @@
 #include "widgetKind.hpp"
+#include "SkinLookStrategy.hpp"
 
 #include <QAbstractButton>
 #include <QAbstractSpinBox>
 #include <QComboBox>
+#include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QMainWindow>
 #include <QMenu>
@@ -20,6 +23,8 @@ namespace stencil::support {
       return bar && bar->isVisible() && isWrapperPart(bar) ? bar : nullptr;
     }
   }  // namespace
+
+  bool isCapsTitle(const QWidget* w) { return qobject_cast<const QLabel*>(w) && isNamed(w, {"modalTitle", "chatHeaderTitle"}); }
 
   bool isGround(const QWidget* w) { return !w->isWindow() && qobject_cast<const QMainWindow*>(w); }
 
@@ -39,6 +44,19 @@ namespace stencil::support {
     if (box.isEmpty() || !parts.controls) return box;
     const int past = parts.header ? parts.controls->geometry().bottom() - parts.header->geometry().bottom() : WRAP_GAP;
     return box.adjusted(0, 0, 0, -std::clamp(past, 0, WRAP_GAP));
+  }
+
+  void clipToWrapperBox(QWidget* bar) {
+    if (!skinTraits().isWrapperClipped || !isWrapperPart(bar) || bar->objectName() != QLatin1String("mainToolbar")) return;
+    QWidget* ground = bar->parentWidget();
+    if (!ground || !isGround(ground)) return;
+    if (ground->layout()) ground->layout()->activate();   // the box from this frame's geometry, not the last one's
+    const QRect in = wrapperBox(ground).intersected(bar->geometry()).translated(-bar->pos());
+    bar->setMask(in.isEmpty() ? QRect(-1, -1, 1, 1) : in);   // an empty region would clear the mask
+  }
+
+  bool isInsetTile(const QWidget* w) {   // tiles.css :not(.app-modal-close, .kw-chip-x)
+    return widgetKindOf(w) == WidgetKind::TILE && !isNamed(w, {"modalClosePill"}) && !w->property("kwChip").toBool();
   }
 
   bool isLitOnHover(const QWidget* w) {

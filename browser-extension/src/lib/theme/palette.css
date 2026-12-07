@@ -58,6 +58,8 @@
   scrollbar-color: var(--sb-thumb) transparent;
 }
 .sb-hover { scrollbar-color: var(--sb-thumb-hover) transparent; }
+/* A session skin draws its own ::-webkit-scrollbar: width/color back to auto, else Chrome ignores those pseudos. */
+:root[data-skin] * { scrollbar-width: auto; scrollbar-color: auto; }
 /* Browser twin css/layout/shell.css; extension pages only, never the host page's selection. */
 ::selection {
   background: var(--accent);

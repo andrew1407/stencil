@@ -11,8 +11,9 @@ namespace stencil::support {
     // 14px × 11/14: the browser's aqua menu cap.
     constexpr qreal AQUA_MENU_CAP_SCALE = 11.0 / 14.0;
     // A row's "\t" earns 12px from the style (QStyleSheetStyle, as QCommonStyle) and an icon row 24px for a 16px icon
-    // column (aqua's 17px: its fixed-height rows draw the icon wider); the browser's label-to-key gap is 8.
-    constexpr int TAB_SPACING_PX = 12, ICON_COLUMN_SLACK_PX = 8, AQUA_ICON_COLUMN_SLACK_PX = 1, LABEL_KEY_GAP_PX = 8;
+    // column (aqua's 17px: its fixed-height rows draw the icon wider); the label-to-key gap is the skin's.
+    constexpr int TAB_SPACING_PX = 12, ICON_COLUMN_SLACK_PX = 8, AQUA_ICON_COLUMN_SLACK_PX = 1;
+    constexpr int SLACK_X = gui::TipBody::SHAKE_SLACK_X, SLACK_Y = gui::TipBody::SHAKE_SLACK_Y;
     QString labelOf(const QString& text) {   // a chipped row's label, its run of spaces dropped
       const int tab = text.indexOf('\t');
       QString label = tab >= 0 ? text.left(tab) : text;
@@ -27,7 +28,9 @@ namespace stencil::support {
     const QWidget* host = root && root->parentWidget() ? root->parentWidget() : QApplication::activeWindow();
     hideHints = widthStepOf(host) == WidthStep::SMALL;
     if (this->compact && root) root->setStyleSheet(gui::compactMenuQss(skinTraits().hasGlassMenus));
-    wire(root, gui::currentPalette());
+    gui::Palette pal = gui::currentPalette();
+    if (skinTraits().hasInkedMenuJoiners) pal.textMuted = pal.textMain;
+    wire(root, pal);
   }
 
   MenuHotkeyChips::~MenuHotkeyChips() {
@@ -95,6 +98,7 @@ namespace stencil::support {
       }
       row.chip = new gui::TipBody(menu);
       row.chip->setAttribute(Qt::WA_TransparentForMouseEvents);
+      row.chip->setContentsMargins(SLACK_X, SLACK_Y, SLACK_X, SLACK_Y);   // the shake's room: an edge cap was cut mid-flick (user report)
       // Aqua's 3px rows: an 11px cap (browser css/aqua/menus.css .ctx-hotkey .tip-key) clears the row above.
       row.chip->setTip(gui::comboKeycapsHtml(skinTraits().hasLowerCaseKeys ? combo.toLower() : combo, pal, gui::ON_MAC, skinTraits().hasGlassMenus ? AQUA_MENU_CAP_SCALE : 1.0));
       row.chip->show();
@@ -104,8 +108,8 @@ namespace stencil::support {
       row.chip->capCount();
       // A run of spaces the nearest to the chip's width less the style's slack, measured: a space's advance is rounded.
       const QFontMetrics fm = menu->fontMetrics();
-      const int slack = TAB_SPACING_PX - LABEL_KEY_GAP_PX + (a->icon().isNull() ? 0 : skinTraits().hasGlassMenus ? AQUA_ICON_COLUMN_SLACK_PX : ICON_COLUMN_SLACK_PX);
-      const int need = std::max(0, row.chip->width() - slack);
+      const int slack = TAB_SPACING_PX - skinTraits().menuKeyGapPx + (a->icon().isNull() ? 0 : skinTraits().hasGlassMenus ? AQUA_ICON_COLUMN_SLACK_PX : ICON_COLUMN_SLACK_PX);
+      const int need = std::max(0, row.chip->width() - 2 * SLACK_X - slack);
       const int space = fm.horizontalAdvance(QLatin1Char(' '));
       QString run(space > 0 ? need / space : 0, QLatin1Char(' '));   // near the fit: the two loops settle the rounding
       while (!run.isEmpty() && fm.horizontalAdvance(run) > need) run.chop(1);
@@ -154,7 +158,7 @@ namespace stencil::support {
       // Under the skin the hovered row's caps step 3px right and stay (browser overlays.css
       // .ctx-item:hover padding 14 → 17px) instead of shaking.
       const int nudge = current.value(menu) == row.action ? skinTraits().menuCurrentNudgePx : 0;
-      const int x = r.right() - MENU_RIGHT_PAD - row.chip->width() + nudge;
+      const int x = r.right() - MENU_RIGHT_PAD - row.chip->width() + SLACK_X + nudge;
       const int drop = skinTraits().menuKeyDropPx;
       const QPoint at(qMax(r.left(), x), r.top() + (r.height() - row.chip->height()) / 2 + drop);
       if (row.chip->pos() != at) row.chip->move(at);

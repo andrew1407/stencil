@@ -35,7 +35,7 @@ export const DEFAULTS = Object.freeze({
   'open-image-crop-toggle': () => false, 'open-image-crop-size': () => 'page',
   'projects-filter': () => 'all', 'projects-sort': () => DEFAULT_SORT_MODE, 'projects-search-mode': () => 'common',
   'connect-autoconnect': () => true, 'connect-sync': () => true, 'connect-filter': () => 'all',
-  'expiration-period': () => DEFAULT_PERIOD, 'expiration-auto': () => true, 'expiration-keep': () => false,
+  'expiration-period': () => DEFAULT_PERIOD, 'expiration-auto': () => true, 'expiration-keep': () => true,
   'sel-style': () => 'solid', 'fs-sel-style': () => 'solid', 'open-in-incognito': () => false,
   'ctx-tt-enabled': editor('tooltipEnabled'), 'ctx-tt-page': editor('tooltipShowPage'),
   'ctx-tt-screen': editor('tooltipShowScreen'), 'ctx-tt-coords': editor('tooltipShowCoords'),

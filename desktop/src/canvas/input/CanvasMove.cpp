@@ -59,7 +59,7 @@ namespace stencil::gui {
       update(rings);
     }
 
-    applyHoverCursor(ip, event->modifiers());
+    applyHoverCursor(ip, event->modifiers(), event->pos());
 
     emit hovered(ip.x, ip.y);
     emit hoverDetail(ip.x, ip.y, event->globalPosition().toPoint(),

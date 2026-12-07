@@ -10,7 +10,7 @@ export const toolbarPageSectionsHtml = () => `            <!-- ── Section: P
                     <!-- Custom first, then every named ISO format from PAGE_SIZES with its
                          physical size (re-rendered in the active unit by applyUnitToUI). -->
                     <select id="page-size" data-title="Page size">
-                        <option value="custom">Custom</option>
+                        <option value="custom">Custom…</option>
                         ${pageFormatOptions()}
                     </select>
                     <select id="unit-select" data-title="Display units (cm / mm / inches)">
@@ -18,11 +18,13 @@ export const toolbarPageSectionsHtml = () => `            <!-- ── Section: P
                         <option value="mm">mm</option>
                         <option value="in">in</option>
                     </select>
+                    <!-- W width × H height, as the desktop's (ToolbarBuilderPage.cpp). -->
                     <span id="custom-size-group" style="display:none;align-items:center;gap:6px;">
-                        <label style="font-weight:normal;font-size:12px;color:var(--text-muted);">W</label>
-                        <input type="number" id="custom-page-width" value="21" min="0.1" max="500" step="0.1" style="width:96px">
-                        <label style="font-weight:normal;font-size:12px;color:var(--text-muted);">H</label>
-                        <input type="number" id="custom-page-height" value="29.7" min="0.1" max="500" step="0.1" style="width:96px">
+                        <label for="custom-page-width" class="page-dim" style="font-weight:normal;font-size:12px;color:var(--text-muted);">W</label>
+                        <input type="number" id="custom-page-width" value="21" min="0.1" max="500" step="0.1" style="width:96px" data-title="Custom page width in the selected units" aria-label="Custom page width">
+                        <span class="page-times" aria-hidden="true" style="font-size:12px;color:var(--text-muted);">×</span>
+                        <label for="custom-page-height" class="page-dim" style="font-weight:normal;font-size:12px;color:var(--text-muted);">H</label>
+                        <input type="number" id="custom-page-height" value="29.7" min="0.1" max="500" step="0.1" style="width:96px" data-title="Custom page height in the selected units" aria-label="Custom page height">
                     </span>
                 </div>
             </div>

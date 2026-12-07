@@ -1,4 +1,5 @@
-// MainWindow GUI e2e — Geometry: one centre line per section, a centred label, the swatches and ZOOM.
+// MainWindow GUI e2e — Geometry: one centre line per section, a centred label, the swatches, ZOOM and the
+// custom page fields.
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindowPaint.gui.hpp"
 
@@ -127,6 +128,24 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY(win.acts.fit->isEnabled());
     QVERIFY(win.acts.zoomIn->isEnabled() && win.acts.zoomOut->isEnabled());
     QVERIFY2(win.zoom->isEnabled(), "the % field stayed dead with an image loaded");
+  }
+
+  // The custom page's width × height both sit whole inside their group: a growing × pushed the height field
+  // past its edge, where the group clipped its right rim (user report).
+  void customPageFieldsFitTheirGroup() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    win.resize(1500, 900);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    openLoaded(win);
+    QComboBox* size = win.units.pageSize;
+    for (int i = 0; i < size->count(); ++i)
+      if (size->itemData(i).toString().contains(QLatin1String("custom"), Qt::CaseInsensitive)) size->setCurrentIndex(i);
+    QWidget* group = win.units.customW->parentWidget();
+    QTRY_VERIFY(group->isVisible());
+    QTRY_VERIFY2(win.units.customH->geometry().right() < group->width(),
+                 qPrintable(QStringLiteral("height field ends at %1, its group is %2 wide")
+                                .arg(win.units.customH->geometry().right()).arg(group->width())));
   }
 };
 

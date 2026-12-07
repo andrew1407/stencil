@@ -1,0 +1,45 @@
+      /* tiles.css: a field is a dark well in the rule, the glow's edge on focus. */
+      QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox:editable, QPlainTextEdit, QTextEdit {
+        background: %DS_WELL%; color: %DS_INK%; border: 1px solid %DS_RULE%; border-radius: 0; font-family: %DS_HEAD%;
+        selection-background-color: %DS_SELECTION%; selection-color: %DS_INK%;
+      }
+      QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:editable:focus, QPlainTextEdit:focus,
+      QTextEdit:focus { border: 1px solid %DS_GLOW%; }
+      /* The search field is a field like the rest: its 1px rule held on hover and focus (app/dialogs.qss widens it). */
+      QLineEdit#modalSearch, QLineEdit#modalSearch:hover:enabled { padding: 8px 10px; border: 1px solid %DS_RULE%; border-radius: 0; }
+      QLineEdit#modalSearch:focus { padding: 8px 10px; border: 1px solid %DS_GLOW%; }
+      QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled { color: %DS_DIM%; background: %DS_TILE2%; border-color: %DS_DEAD_EDGE%; }
+      QLineEdit#projectNameField:read-only, QLineEdit#projectNameField:disabled { background: transparent; border-color: transparent; }
+      QSpinBox QLineEdit, QDoubleSpinBox QLineEdit, QComboBox QLineEdit { border: 0; background: transparent; }
+      QCheckBox, QRadioButton { color: %DS_INK%; }
+      QCheckBox::indicator, QListWidget#projectsList::indicator, QListWidget#pairShareList::indicator { width: 13px; height: 13px; border: 1px solid %DS_RULE_HI%; border-radius: 0; background: %DS_WELL%; }
+      QCheckBox::indicator:checked, QListWidget#projectsList::indicator:checked, QListWidget#pairShareList::indicator:checked { border-color: %DS_GLOW%; background: %DS_FILL%; }
+      QListWidget#projectsList::indicator:hover, QListWidget#pairShareList::indicator:hover { border-color: %DS_RULE_HI%; }
+      QListWidget#projectsList::indicator:checked:hover, QListWidget#pairShareList::indicator:checked:hover { border-color: %DS_GLOW%; }
+      QCheckBox::indicator:disabled { border-color: %DS_DEAD_EDGE%; background: %DS_TILE2%; }
+      /* tiles.css input[type=radio]: the checkbox's round slot, lit round an ivory pearl when chosen (user report). */
+      QRadioButton::indicator, QMenu::indicator:exclusive { width: 13px; height: 13px; border: 1px solid %DS_RULE_HI%; border-radius: 7px; background: %DS_WELL%; image: none; }
+      QRadioButton::indicator:checked, QMenu::indicator:exclusive:checked {
+        border-color: %DS_GLOW%; image: none;
+        background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 #f2f0e6, stop:0.36 #f2f0e6, stop:0.46 %DS_LIT%, stop:1 %DS_SLOT%);
+      }
+      QRadioButton::indicator:hover, QMenu::indicator:exclusive:selected { border-color: %DS_GLOW%; }
+      /* tiles.css input[type="range"]: every slider, the named ones too (app/fields.qss) — no lit run. */
+      QSlider::groove:horizontal, QSlider#oiFrameScrub::groove:horizontal, QSlider#motionSpeedSlider::groove:horizontal, QSlider#consoleSpeedSlider::groove:horizontal { height: 6px; background: %DS_WELL%; border: 1px solid %DS_TRACK_RULE%; border-radius: 0; }
+      QSlider#oiFrameScrub::groove:horizontal:hover { background: %DS_WELL%; }
+      QSlider::sub-page:horizontal, QSlider#oiFrameScrub::sub-page:horizontal, QSlider#motionSpeedSlider::sub-page:horizontal, QSlider#consoleSpeedSlider::sub-page:horizontal { background: transparent; border: 0; }
+      QSlider::handle:horizontal, QSlider#oiFrameScrub::handle:horizontal, QSlider#motionSpeedSlider::handle:horizontal, QSlider#consoleSpeedSlider::handle:horizontal { width: 26px; height: 6px; margin: 0; border: 0; border-radius: 1px; background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #f1f0ea, stop:1 #bdbdb6); }
+      QTextEdit#consoleOutput, QLineEdit#consolePrompt, QLineEdit#consolePrompt:focus { background: transparent; color: %DS_INK%; border: 0; }
+      QLineEdit#consolePrompt[word="cmd"], QLabel#consolePromptMark { color: %DS_LABEL%; }
+      QFrame#consoleBox { background: %DS_SHEET%; border: 1px solid %DS_RULE_HI%; border-radius: 0; }
+      /* The code editor's text is a layer inside its frame, never a field of its own (browser textarea:not(.script-input)):
+         a field's rim on it drew a second border inside the frame on focus (user report). */
+      QFrame#scriptEditorWrap, QFrame#scriptMenuWrap { background: %DS_WELL%; border: 1px solid %DS_RULE%; border-radius: 0; }
+      QFrame#scriptEditorWrap[focused="true"], QFrame#scriptMenuWrap[focused="true"] { border-color: %DS_GLOW%; }
+      QFrame#scriptEditorGlow, QFrame#scriptMenuGlow { border-radius: 0; }
+      QFrame#scriptEditorGlow[hovered="true"], QFrame#scriptMenuGlow[hovered="true"] { border-color: transparent; }
+      QFrame#scriptEditorGlow[focused="true"], QFrame#scriptMenuGlow[focused="true"] { border-color: transparent; }
+      QPlainTextEdit#scriptText, QPlainTextEdit#scriptMenuText, QPlainTextEdit#scriptText:focus, QPlainTextEdit#scriptMenuText:focus,
+      QPlainTextEdit#scriptText:hover, QPlainTextEdit#scriptMenuText:hover {
+        background: transparent; border: 1px solid transparent; font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+      }

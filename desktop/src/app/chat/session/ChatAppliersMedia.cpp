@@ -106,8 +106,7 @@ namespace stencil::gui {
     }
     pr.meta.name = name.toStdString();
     pr.meta.createdAt = pr.meta.updatedAt = nowMs();
-    pr.meta.expiresAt = core::ProjectsStore::addPeriod(pr.meta.updatedAt,
-                                                       core::ProjectsStore::DEFAULT_PERIOD);
+    pr.meta.expiresAt = 0;   // a new project never expires
     const QString imgDir = fileStore::stateDir() + "/images";
     QDir().mkpath(imgDir);
     const QString path = imgDir + "/" + QString::fromStdString(pr.meta.id) + ".png";

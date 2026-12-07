@@ -1,5 +1,5 @@
 // What a session skin touches on a page: the glyphs and marks it swaps and the favicon it repaints.
-// Shared by lib/webcore/, lib/aqua/, lib/retrowave/ and lib/vice/, which only supply the art. Browser twin: js/ui/skin/glyphs.js.
+// Shared by each skin's lib/<skin>/skin.js, which only supplies the art. Browser twin: js/ui/skin/glyphs.js.
 export const GLYPHS = 'svg.ic, svg.logo, img.logo';
 export const MARKS = 'svg.logo, img.logo';
 const NAME_RE = /^ic-([a-z0-9-]+)$/;

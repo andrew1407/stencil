@@ -6,7 +6,7 @@ import { installDom, createStubElement } from './dom.js';
 
 // One stub node per <kbd class="tip-key">, grouped under the .tip-combo it sits in.
 const capsOf = (html) => html.split('<span class="tip-combo">').slice(1).map((part) => {
-  const caps = (part.match(/class="tip-key"/g) || []).map(() => createStubElement('kbd'));
+  const caps = (part.match(/class="tip-key[ "]/g) || []).map(() => createStubElement('kbd'));
   return createStubElement('span', { querySelectorAll: (sel) => (sel === '.tip-key' ? caps : []) });
 });
 

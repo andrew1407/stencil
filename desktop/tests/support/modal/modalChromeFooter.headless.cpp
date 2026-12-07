@@ -165,7 +165,7 @@ namespace modalchrome {
     pumpFor(40);
     QEvent enter(QEvent::Enter);
     QCoreApplication::sendEvent(c.close, &enter);
-    pumpFor(120);
+    pumpFor(stencil::support::motionMs(stencil::gui::SHIMMER_MS) * 3 / 10);   // `ease` has the band mid-pill by 30% of its clock
     auto* ov = c.close->findChild<QWidget*>(QStringLiteral("shimmerOverlay"));
     check(ov && ov->property("sweepProgress").toDouble() > 0, "the pill is mid-sweep");
     QImage shot(c.close->size(), QImage::Format_ARGB32_Premultiplied);

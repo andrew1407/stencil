@@ -94,9 +94,7 @@ namespace stencil::support {
       const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
       c.sceneVersion = root.value("sceneVersion").toInt(c.sceneVersion);
       c.image = imageOf(root.value("image").toObject());
-      const QJsonObject w = root.value("word").toObject();
-      c.word = WordStyle{w.value("widthShare").toDouble(0.6), w.value("centerYShare").toDouble(0.12),
-                         jsonStrings(w.value("colors").toArray()), w.value("stroke").toString(), w.value("thickness").toDouble(3)};
+      c.word = jsonWordStyle(root.value("word").toObject(), 0.6, 0.12, 3);
       c.logoInner = root.value("logo").toObject().value("inner").toString();
       const QJsonObject icons = root.value("icons").toObject();
       const QJsonArray halo = icons.value("halo").toArray(), core = icons.value("core").toArray();
@@ -105,10 +103,7 @@ namespace stencil::support {
       c.tubeWidth = icons.value("tube").toDouble(c.tubeWidth);
       c.coreWidth = core.at(0).toDouble(c.coreWidth);
       c.coreAlpha = core.at(1).toDouble(c.coreAlpha);
-      const QJsonObject s = root.value("strings").toObject();
-      c.offToast = s.value("off").toString();
-      c.projectName = s.value("project").toString();
-      c.imageName = s.value("imageName").toString();
+      readSkinStrings(root, c.offToast, c.projectName, c.imageName);
       return c;
     }
   }  // namespace

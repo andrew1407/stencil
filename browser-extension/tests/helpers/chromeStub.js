@@ -62,6 +62,10 @@ export const installChromeStub = ({
           await Promise.resolve();
           Object.assign(localStore, obj);
         },
+        remove: async (key) => {
+          if (storageThrows) throw new Error('no storage');
+          for (const k of Array.isArray(key) ? key : [key]) delete localStore[k];
+        },
       },
       session: {
         get: async (key) => {

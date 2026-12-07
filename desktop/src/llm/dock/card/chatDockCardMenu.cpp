@@ -34,7 +34,8 @@ namespace stencil::gui {
       switch (support::skin()) {
         case support::Skin::AQUA: return support::skinGlass().ink;
         case support::Skin::WEBCORE: return support::skinBevel().ink;
-        case support::Skin::DEFAULT: case support::Skin::RETROWAVE: case support::Skin::VICE: break;
+        case support::Skin::DEFAULT: case support::Skin::RETROWAVE: case support::Skin::VICE:
+        case support::Skin::DESTINY: case support::Skin::CREED: break;
       }
       return blendColors(muted, chip, GHOST_REST_OPACITY);
     }
@@ -108,6 +109,12 @@ namespace stencil::gui {
       if (auto* glow = qobject_cast<QGraphicsDropShadowEffect*>(more->graphicsEffect())) glow->setColor(accent);
       const bool neon = support::skinTraits().hasNeonGlyphs;   // tiles.css: a neon skin's glyph is its neon
       more->setIcon(themedIcon("more", neon ? support::skinLook().iconInk(Palette{}, support::skinDark()) : moreInk(muted, chip), 16));
+      if (const QColor hot = support::skinLook().hotControlGlyph(); hot.isValid()) {   // ground.css: creed's "…" in gold
+        const QIcon lit = themedIcon("more", hot, 16);
+        QIcon gold;
+        for (const qreal dpr : {1.0, 2.0}) gold.addPixmap(lit.pixmap(QSize(16, 16), dpr, QIcon::Active));
+        more->setIcon(gold);
+      }
     }
   }  // namespace
 

@@ -10,6 +10,7 @@
 #include "../../support/motion/DisintegrateOverlay.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include "ControlsPill.hpp"
+#include "iconSet.hpp"
 #include "ChatDock.hpp"
 #include "ChatSessionController.hpp"
 #include "Notifications.hpp"
@@ -137,7 +138,10 @@ namespace stencil::gui {
       // ONE glyph, turned: 0° is ↑, 180° is ↓; the pill paints it in the label's left padding so the button shrink-wraps the word.
       // A neon skin lights it in the sheet's own colour (tiles.css #toggle-controls), the pill's ButtonText.
       const QColor ic = support::skinTraits().hasNeonGlyphs ? QColor() : palette().color(QPalette::WindowText);
-      static_cast<ControlsPill*>(tools.controlsPill)->setChevron(tools.pillChevronDeg, ic, PILL_CHEVRON);
+      auto* pill = static_cast<ControlsPill*>(tools.controlsPill);
+      if (const double lift = support::skinTraits().pillGlyphLift; lift > 0)
+        pill->setGlyph(tools.pillChevronDeg, themedIcon(QStringLiteral("chevron-up"), ic, 16), ic, 16, lift);
+      else pill->setChevron(tools.pillChevronDeg, ic, PILL_CHEVRON);
     }
     parts.dockChrome.updatePanelReopenButton();
   }

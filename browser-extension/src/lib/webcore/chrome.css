@@ -151,9 +151,7 @@
 :root[data-skin="webcore"] input[type="color"] { box-shadow: var(--wc-raised); background: var(--wc-face); border: 0; padding: 3px; }
 :root[data-skin="webcore"] input[type="color"]::-webkit-color-swatch { border: 1px solid var(--wc-dark); }
 
-/* ── Scrollbars: the checkered track, a raised thumb that takes the accent under the pointer ──
-   scrollbar-width/-color back to auto: set, Chrome ignores every pseudo-element below. */
-:root[data-skin="webcore"] * { scrollbar-width: auto; scrollbar-color: auto; }
+/* ── Scrollbars: the checkered track, a raised thumb that takes the accent under the pointer ── */
 :root[data-skin="webcore"] *::-webkit-scrollbar { width: 16px; height: 16px; }
 :root[data-skin="webcore"] *::-webkit-scrollbar-track,
 :root[data-skin="webcore"] *::-webkit-scrollbar-corner {

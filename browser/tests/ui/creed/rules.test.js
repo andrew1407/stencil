@@ -9,11 +9,11 @@ import { installDom, createStubElement } from '../../helpers/dom.js';
 import { paintCreedImage } from '../../../js/ui/creed/image.js';
 import { SHOW_NAMES, SKINS, TYPED_WORDS, effectOf, resolveShow, showStyle } from '../../../js/ui/logo/stageRules.js';
 
-test('the word is stencilcreed and sets Blue, Water motion, Particles drawing and the light face', () => {
+test('the word is stencilcreed and sets Aqua, Water motion, Particles drawing and the light face', () => {
   assert.equal(SKIN_NAME, 'creed');
   assert.equal(PROJECT_NAME, 'Stencil Creed');
   assert.ok(TYPED_WORDS.includes('stencilcreed'));
-  assert.deepEqual(CREED.look, { motion: { mode: 'water', drawing: 'particles' }, accent: 'blue', theme: 'light' });
+  assert.deepEqual(CREED.look, { motion: { mode: 'water', drawing: 'particles' }, accent: 'aqua', theme: 'light' });
   assert.equal(effectOf('stencilCreed'), 'creed');
   assert.ok(SKINS.has('creed'));
   assert.equal(showStyle('stencilCreed', 'dust'), null, 'a skin opens no stage');
@@ -21,10 +21,10 @@ test('the word is stencilcreed and sets Blue, Water motion, Particles drawing an
 
 test('the hold needs all four; anything less is still the water show or aqua', () => {
   assert.ok(SHOW_NAMES.indexOf('stencilCreed') < SHOW_NAMES.indexOf('waterShow'), 'the narrower row first');
-  assert.equal(resolveShow('blue', null, 'water', 'light', 'particles'), 'stencilCreed');
-  assert.equal(resolveShow('blue', null, 'water', 'dark', 'particles'), 'waterShow', 'the dark face');
-  assert.equal(resolveShow('blue', null, 'water', 'light', 'neon'), 'waterShow', 'another line drawing');
-  assert.equal(resolveShow('sky', null, 'water', 'light', 'particles'), 'waterShow', 'another blue');
+  assert.equal(resolveShow('aqua', null, 'water', 'light', 'particles'), 'stencilCreed');
+  assert.equal(resolveShow('aqua', null, 'water', 'dark', 'particles'), 'waterShow', 'the dark face');
+  assert.equal(resolveShow('aqua', null, 'water', 'light', 'neon'), 'waterShow', 'another line drawing');
+  assert.equal(resolveShow('blue', null, 'water', 'light', 'particles'), 'waterShow', 'another blue');
   assert.equal(resolveShow('blue', null, 'slide', 'light', 'particles'), 'someFruitCompany', 'sliding is aqua');
 });
 

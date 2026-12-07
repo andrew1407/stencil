@@ -65,11 +65,7 @@ namespace stencil::gui {
     pr.meta.name = o.value("name").toString().toStdString();
     pr.meta.createdAt = o.value("createdAt").toVariant().toLongLong();
     pr.meta.updatedAt = o.value("updatedAt").toVariant().toLongLong();
-    // Legacy projects default to the old derived rule (updatedAt + one week); browser #normalizeMeta twin.
-    if (o.contains("expiresAt"))
-      pr.meta.expiresAt = o.value("expiresAt").toVariant().toLongLong();
-    else
-      pr.meta.expiresAt = pr.meta.updatedAt + core::ProjectsStore::EXPIRY_MS;
+    pr.meta.expiresAt = o.value("expiresAt").toVariant().toLongLong();   // absent = 0, never (browser normalizeMeta)
     pr.meta.refreshPeriod = o.contains("refreshPeriod")
       ? o.value("refreshPeriod").toString().toStdString()
       : std::string(core::ProjectsStore::DEFAULT_PERIOD);

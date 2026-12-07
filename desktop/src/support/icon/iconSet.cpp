@@ -78,6 +78,13 @@ namespace stencil::gui {
   QString lineArtMarkup(const QString& name) { return iconTable().value(name); }
   QString iconSvgDocument(const QString& inner, const QColor& color) { return svgDoc(inner, color.name()); }
 
+  void traceIcon(const QIcon& icon, const IconRequest& req) { requestIndex().insert(icon.cacheKey(), req); }
+
+  QIcon posedIcon(const QString& inner, const IconRequest& req, const QColor& ink, bool withDisabled) {
+    const QIcon own = support::skinLook().posedIcon(inner, req.size, req.dpr, req.gap, req.tool);
+    return own.isNull() ? iconFromMarkup(inner, ink, req.size, req.dpr, withDisabled, req.gap) : own;
+  }
+
   bool iconRequestForKey(qint64 cacheKey, IconRequest* out) {
     const IconRequest* req = requestIndex().find(cacheKey);
     if (!req) return false;
@@ -128,7 +135,13 @@ namespace stencil::gui {
     QPixmap art = pm;
     art.setDevicePixelRatio(1.0);
     const int devPx = qMax(1, qRound(dpr));
-    if (baked && support::skinTraits().isDisabledIconGreyed) {   // greyed 85% and faded, as the browser's grayscale(0.85) opacity(0.45)
+    // Line art in the muted ink; a baked glyph in its skin's own dead art where it has one.
+    if (const QString dead = baked ? support::skinLook().deadIconSvg(inner) : svgDoc(inner, mutedInk().name()); !dead.isEmpty()) {
+      QSvgRenderer own(dead.toUtf8());
+      QPainter dp(&off);
+      dp.setRenderHint(QPainter::Antialiasing, true);
+      own.render(&dp, glyphBox);
+    } else if (baked && support::skinTraits().isDisabledIconGreyed) {   // greyed 85% and faded, as the browser's grayscale(0.85) opacity(0.45)
       QImage grey = art.toImage().convertToFormat(QImage::Format_ARGB32);
       for (int y = 0; y < grey.height(); ++y)
         for (QRgb *c = reinterpret_cast<QRgb*>(grey.scanLine(y)), *end = c + grey.width(); c < end; ++c) {
@@ -138,17 +151,12 @@ namespace stencil::gui {
       QPainter dp(&off);
       dp.setOpacity(0.45);
       dp.drawImage(QPoint(0, 0), grey);
-    } else if (baked) {
+    } else {
       // A baked colour cannot be re-inked, so a dead glyph takes Win95's relief: a white cast
       // under a grey silhouette. A faded blit of it read as a smudge.
       QPainter dp(&off);
       dp.drawPixmap(QPoint(devPx, devPx), support::silhouetteOf(art, QColor(Qt::white)));   // `art` is at device pixels
       dp.drawPixmap(QPoint(0, 0), support::silhouetteOf(art, mutedInk()));
-    } else {
-      QSvgRenderer dim(svgDoc(inner, mutedInk().name()).toUtf8());
-      QPainter dp(&off);
-      dp.setRenderHint(QPainter::Antialiasing, true);
-      dim.render(&dp, glyphBox);
     }
     off.setDevicePixelRatio(dpr);
     icon.addPixmap(off, QIcon::Disabled);

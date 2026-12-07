@@ -58,7 +58,8 @@ namespace stencil::gui {
         const auto name = hooks.painted->iconNames.constFind(a);
         if (name != hooks.painted->iconNames.constEnd()) {
           const QColor ink = hooks.toolButtonIconColor(a, hooks.painted->iconColor, b);
-          b->setIcon(themedIcon(name.value(), ink, TOOL_ICON));
+          const QIcon ring = support::skinLook().toolIcon(name.value(), hooks.tools->dangerIcons.contains(a), TOOL_ICON, b->devicePixelRatioF());
+          b->setIcon(ring.isNull() ? themedIcon(name.value(), ink, TOOL_ICON) : ring);
         }
         // The compound [toolFill="danger"]:disabled selector needs a re-polish on every enabled
         // flip, or a disabled Clear keeps its red.

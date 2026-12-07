@@ -4,7 +4,7 @@
       QDialog { background: url(%VC_WINDOW_IMG%); color: %VC_INK%; }
       QWidget#modalShell { background: url(%VC_WINDOW_IMG%); border: 0; border-radius: 0; }
       QWidget#modalHeader { background: transparent; border-bottom: 2px solid %VC_BLACK%; }
-      QLabel#modalTitle { color: %VC_PINK%; font-family: "Arial Black", "Arial Bold", Impact, sans-serif; font-size: 18px; text-transform: lowercase; }
+      QLabel#modalTitle { color: %VC_PINK%; font-family: "Arial Black", "Arial Bold", Impact, sans-serif; font-size: 16px; text-transform: lowercase; }   /* windows.css: the h2's 16px */
       QFrame#modalDivider { background: %VC_BLACK%; }
       QLabel#modalSection { color: %VC_PINK%; font-family: "Arial Black", "Arial Bold", Impact, sans-serif; text-transform: lowercase; }
       QLabel#modalFooterHint, QLabel#modalEmpty, QLabel#modalAbout { color: %VC_MUTED%; }
@@ -79,3 +79,4 @@
       QDockWidget#llmChatDock, QWidget#chatBody, QWidget#chatInputArea { background: url(%VC_WINDOW_IMG%); border: 0; }
       QWidget#chatBody QScrollArea, QWidget#chatBody QScrollArea > QWidget > QWidget { background: transparent; border: 0; }
       QPushButton#chatSuggestChip { font-size: 12px; padding: 5px 10px; text-transform: none; }   /* chat.css: at the transcript's size, as written */
+      QDialog#stencilConsoleDialog QLabel#modalTitle { font-family: "Arial Black", "Arial Bold", Impact, sans-serif; }   /* the window title is the skin's, the terminal mono below it */

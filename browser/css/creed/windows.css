@@ -4,7 +4,7 @@
 :root[data-skin="creed"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) {
     border: 1px solid var(--cr-frame) !important;
     border-radius: 2px;
-    background: linear-gradient(var(--cr-sheet), var(--cr-sheet)), var(--cr-fog), var(--cr-deep);
+    background: var(--cr-pane);
     background-repeat: no-repeat, repeat, no-repeat;
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), var(--shadow) !important;
     color: var(--cr-ink);    font-family: var(--cr-face);
@@ -27,12 +27,28 @@
     text-shadow: var(--cr-drop);
 }
 :root[data-skin="creed"] :is(.app-modal-close, #settings-close, #chat-close) { cursor: pointer; color: var(--cr-muted); border-radius: 50%; }
+/* The chat header's keys are round, as its close: the HUD's buttons, not the menu's keycaps. */
+:root[data-skin="creed"] #chat-header.chat-header .chat-hbtn { border-radius: 50%; }   /* the id: over tiles.css's chosen cap */
+/* Its glyphs are gold, the chosen place's ink aside, and brighten under the pointer (user report). */
+:root[data-skin="creed"] #chat-header.chat-header :is(.chat-hbtn:not(.chat-dock-btn-active), #chat-close) .ic { color: var(--cr-gold) !important; }
+:root[data-skin="creed"] #chat-header.chat-header :is(.chat-hbtn:not(.chat-dock-btn-active), #chat-close):hover .ic { color: var(--cr-gold-hi) !important; }
 :root[data-skin="creed"] :is(.app-modal-close, #settings-close, #chat-close):hover {
     background: transparent !important;
     color: #ffffff !important;
     box-shadow: inset 0 0 0 1px var(--cr-rule-hi);
 }
 :root[data-skin="creed"] :is(.app-modal-close, #settings-close, #chat-close):hover .ic { color: #ffffff; }
+/* A window's Close is a keycap in the chosen Points tab's pale gold rim, 2px, not a capsule; hovered, its glyph and
+   words go gold and the rim glows (user report). */
+:root[data-skin="creed"] :is(.app-modal-close, #settings-close):not(#_) {
+    color: #ffffff; padding: 6px 12px; border-radius: 5px; box-shadow: inset 0 0 0 2px var(--cr-rim-hot);
+}
+:root[data-skin="creed"] :is(.app-modal-close, #settings-close):not(#_) .ic { color: #ffffff; }
+:root[data-skin="creed"] :is(.app-modal-close, #settings-close):not(#_):hover {
+    color: var(--cr-gold) !important;
+    box-shadow: inset 0 0 0 2px #fff3c4, inset 0 0 8px rgba(255, 236, 160, 0.4), 0 0 12px rgba(255, 236, 160, 0.6);
+}
+:root[data-skin="creed"] :is(.app-modal-close, #settings-close):not(#_):hover .ic { color: var(--cr-gold); }
 :root[data-skin="creed"] :is(#settings-modal, .app-modal) .vs-row { border-bottom: 1px solid rgba(220, 240, 236, 0.1); }
 :root[data-skin="creed"] :is(select, .accent-dd-trigger, .accent-dd-opt, option) { white-space: nowrap; }
 :root[data-skin="creed"] :is(#settings-modal, .app-modal) .vs-row:hover { background: var(--cr-haze); }
@@ -53,8 +69,9 @@
 .accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover,
 .chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, [role="option"]:hover,
 [role="menuitem"]:hover) {
-    background: var(--cr-haze) !important;
-    color: #ffffff !important;
+    background: var(--cr-row-hot) !important;
+    color: var(--cr-gold-ink) !important;
+    text-shadow: var(--cr-bar-drop);
     border-radius: 0;
 }
 :root[data-skin="creed"] [role="option"][aria-selected="true"] {
@@ -62,11 +79,22 @@
     color: var(--cr-gold-ink) !important;
     text-shadow: var(--cr-bar-drop);
 }
-:root[data-skin="creed"] :is(.ctx-check, .ctx-checkbox-item input[type=checkbox]) { border: 1px solid var(--cr-rule-hi); background: var(--cr-well); border-radius: 2px; }
-:root[data-skin="creed"] :is(.ctx-check:not(:empty), .ctx-checkbox-item input[type=checkbox]:checked) { border-color: var(--cr-frame); color: var(--cr-gold-hi); }
-:root[data-skin="creed"] .project-menu .project-menu-item.is-danger:hover {
-    background: linear-gradient(90deg, color-mix(in srgb, var(--danger) 75%, transparent), transparent) !important;
+:root[data-skin="creed"] :is(.ctx-check, .ctx-checkbox-item input[type=checkbox]) { border: 1px solid var(--cr-rule-hi); background-color: var(--cr-well); border-radius: 2px; }
+:root[data-skin="creed"] :is(.ctx-check:not(:empty), .ctx-checkbox-item input[type=checkbox]:checked) {
+    border-color: rgba(241, 247, 246, 0.7); background: var(--cr-well) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f1f7f6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat;
 }
+/* Its row under the pointer: the box takes the gold frame and a gold tick, as the row's words do. */
+:root[data-skin="creed"] :is(.ctx-item, .ctx-checkbox-item):hover :is(.ctx-check, input[type=checkbox]) { border-color: var(--cr-frame); }
+:root[data-skin="creed"] :is(.ctx-item, .ctx-checkbox-item):hover :is(.ctx-check:not(:empty), input[type=checkbox]:checked) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23e9d77a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+/* A radio (css/skin/checks.css) chosen is a gold rim round a gold pearl, the rim gold under the pointer too (user report). */
+:root[data-skin="creed"] input[type="radio"]:checked:not(#_) {
+    border-color: var(--cr-frame); background: radial-gradient(circle, var(--cr-gold-hi) 0 2px, var(--cr-gold) 3px, transparent 3.6px), var(--cr-well);
+}
+:root[data-skin="creed"] :is(input[type="radio"]:hover, label:hover > input[type="radio"]):not(:disabled, #_) {
+    border-color: var(--cr-frame);
+}
+/* A remove row reads pale red at rest; hovered, it takes the menu's own hovered row as every other row does. */
+:root[data-skin="creed"] :is(.project-menu-item.is-danger, .chat-row-menu-item.is-danger, .chat-more-item.danger):not(:hover, :disabled) { color: var(--cr-red) !important; }
 :root[data-skin="creed"] .accent-dd-search-row { background: var(--cr-menu); border-bottom: 1px solid var(--cr-rule); }
 
 /* A message: a glass box in a gold rule. A secret's notice keeps its own gold. */
@@ -78,20 +106,20 @@
     color: var(--cr-ink) !important;
     font-family: var(--cr-face);
 }
-:root[data-skin="creed"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) { box-shadow: inset 3px 0 0 var(--cr-gold), var(--shadow) !important; }
 :root[data-skin="creed"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) .notify-icon { color: var(--cr-gold); }
 :root[data-skin="creed"] .notify-toast.notify-fail .notify-icon { color: var(--danger); }
 :root[data-skin="creed"] .app-modal-overlay:not(.modal-popover),
 :root[data-skin="creed"] #chat-backdrop { background: var(--cr-scrim); }
 :root[data-skin="creed"] .settings-footer { border-top: 1px solid var(--cr-rule); }
 :root[data-skin="creed"] .about-scroll .info-list > .info-item:last-child { border-bottom: 1px solid var(--cr-rule); }
-/* A shortcut key: a small dark box in a gold rim, as the menu's key prompts, the key in pale type. */
+/* A shortcut key: a small dark box in a gold rim, as the menu's key prompts, the key in gold. */
 :root[data-skin="creed"] .tip-key {
     background: rgba(4, 14, 16, 0.75) !important;
     border: 1px solid var(--cr-frame) !important;
+    --tip-key-rim: 2px;
     border-radius: 4px;
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5) !important;
-    color: var(--cr-ink);
+    color: var(--cr-gold) !important;
     font-family: var(--cr-face);
 }
 :root[data-skin="creed"] .tip-plus { color: var(--cr-muted); }
@@ -100,14 +128,26 @@
 :root[data-skin="creed"] .chat-msg { border-radius: 2px; font-family: var(--cr-face); color: var(--cr-ink); }
 :root[data-skin="creed"] .chat-msg-user { background: var(--cr-glass-hi); border: 1px solid var(--cr-rule); }
 :root[data-skin="creed"] .chat-msg-assistant { background: var(--cr-glass); border: 1px solid var(--cr-rule); box-shadow: inset 2px 0 0 var(--cr-rule-hi); }
-:root[data-skin="creed"] .chat-msg.chat-msg-error { background: rgba(48, 14, 12, 0.8); border: 1px solid var(--danger); box-shadow: none; }
-:root[data-skin="creed"] .chat-msg::before { display: none; }
+:root[data-skin="creed"] .chat-msg.chat-msg-error { background: rgba(48, 14, 12, 0.8); border: 1px solid var(--danger); box-shadow: inset 2px 0 0 var(--danger); }
+:root[data-skin="creed"] .chat-swapped .chat-msg.chat-msg-error { box-shadow: inset -2px 0 0 var(--danger); }
+:root[data-skin="creed"] .chat-msg::before, :root[data-skin="creed"] .chat-msg::after { display: none; }
 
 /* The console: the window's glass, pale type, the caret in gold. */
 :root[data-skin="creed"] #console-overlay .console-modal { --console-caret-ink: var(--cr-gold); --console-caret-under: var(--cr-abyss); }
 :root[data-skin="creed"] #console-overlay .console-body {
     border: 1px solid var(--cr-frame) !important;
     border-radius: 2px;
-    background: linear-gradient(var(--cr-sheet), var(--cr-sheet)), var(--cr-fog), var(--cr-deep);
+    background: var(--cr-pane);
 }
-:root[data-skin="creed"] #console-overlay .console-prompt-row { border-top: 1px solid var(--cr-rule); }
+/* The prompt, its rule and its caret in gold, whatever the accent (user report). */
+:root[data-skin="creed"] #console-overlay .console-modal .console-prompt-row { border-top: 1px solid var(--cr-frame) !important; }
+:root[data-skin="creed"] #console-overlay .console-modal :is(.console-prompt, .console-line-cmd, .console-line-section) { color: var(--cr-gold) !important; }
+:root[data-skin="creed"] #console-overlay .console-modal .console-caret:not([hidden]) { background: var(--cr-gold) !important; color: var(--cr-abyss) !important; }
+
+/* The links window's keys: the open key's glyph gold; the remove key a dark cap in the gold rim with a pale red cross, as
+   the points panel's row bin, gold under the pointer (user report). */
+:root[data-skin="creed"] #links-modal-overlay .links-open:not(:disabled) .ic { color: var(--cr-gold); }
+:root[data-skin="creed"] #links-modal-overlay .links-clear.danger:not(:disabled) { background: var(--cr-cap) !important; border-color: var(--cr-rim) !important; }
+:root[data-skin="creed"] #links-modal-overlay .links-clear.danger:not(:disabled) .ic { color: var(--cr-red); }
+:root[data-skin="creed"] #links-modal-overlay .links-clear.danger:hover:not(:disabled) { background: var(--cr-cap-hot) !important; border-color: var(--cr-rim-hot) !important; }
+:root[data-skin="creed"] #links-modal-overlay .links-clear.danger:hover:not(:disabled) .ic { color: var(--cr-gold); filter: drop-shadow(0 0 3px rgba(240, 214, 110, 0.75)); }

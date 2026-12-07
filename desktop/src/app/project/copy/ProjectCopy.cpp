@@ -18,7 +18,7 @@ namespace stencil::gui {
     pr.meta.id = id;
     pr.meta.name = name.toStdString();
     pr.meta.createdAt = pr.meta.updatedAt = now;
-    pr.meta.expiresAt = core::ProjectsStore::addPeriod(now, core::ProjectsStore::DEFAULT_PERIOD);
+    pr.meta.expiresAt = 0;   // a copy never expires (browser copy/scope.js)
     pr.meta.hasImage = true;
     pr.meta.source = m.source;
     pr.meta.resource = m.resource;

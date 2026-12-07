@@ -46,7 +46,7 @@ namespace {
       "support/tip/tipContentKeys.cpp",
   };
 
-  // isWebcore() / isAqua() / isRetrowave() / isVice() calls outside support/{skin,webcore,aqua,retrowave,vice}/
+  // isWebcore() … isCreed() calls outside support/{skin,webcore,aqua,retrowave,vice,destiny,creed}/
   // and skinPrefs.hpp, which defines them: per file, at most this many — none; a decision is a trait or a look's method.
   const QHash<QString, int> SKIN_CALL_ALLOWANCE = {};
 
@@ -76,8 +76,8 @@ int main(int argc, char** argv) {
   static const QRegularExpression INCLUDE(QStringLiteral("^\\s*#\\s*include\\s+\"([^\"]+)\""));
   // A fallback: the else of a ternary on a screen, or `if (!s) s = …primaryScreen()`.
   static const QRegularExpression FALLBACK(QStringLiteral("(\\?[^;]*:\\s*|^\\s*:\\s*|if \\(!\\w+\\)\\s*\\w+\\s*=\\s*)Q\\w*::primaryScreen\\(\\)"));
-  static const QRegularExpression SKIN_CALL(QStringLiteral("\\bis(Webcore|Aqua|Retrowave|Vice)\\(\\)"));
-  static const QRegularExpression SKIN_HOME(QStringLiteral("^support/(skin|webcore|aqua|retrowave|vice)/|^support/skinPrefs\\.hpp$"));
+  static const QRegularExpression SKIN_CALL(QStringLiteral("\\bis(Webcore|Aqua|Retrowave|Vice|Destiny|Creed)\\(\\)"));
+  static const QRegularExpression SKIN_HOME(QStringLiteral("^support/(skin|webcore|aqua|retrowave|vice|destiny|creed)/|^support/skinPrefs\\.hpp$"));
   QHash<QString, int> skinCalls;
   QStringList upward, bareScreen;
   QSet<QString> sawRank, sawScreen;

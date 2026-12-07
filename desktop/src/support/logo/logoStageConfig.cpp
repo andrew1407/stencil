@@ -30,6 +30,8 @@ namespace stencil::support {
       if (k == "aqua") return StageEffect::AQUA;
       if (k == "retrowave") return StageEffect::RETROWAVE;
       if (k == "vice") return StageEffect::VICE;
+      if (k == "destiny") return StageEffect::DESTINY;
+      if (k == "creed") return StageEffect::CREED;
       return std::nullopt;
     }
 

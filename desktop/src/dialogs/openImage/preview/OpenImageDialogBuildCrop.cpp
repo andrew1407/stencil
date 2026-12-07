@@ -54,7 +54,7 @@ namespace stencil::gui {
       cropPageSize->addItem(tr("Page — Default"), QStringLiteral("page"));
       cropPageSize->addItem(tr("1:1 (Square)"), QStringLiteral("1:1"));
       cropPageSize->addItem(tr("2:3"), QStringLiteral("2:3"));
-      cropPageSize->addItem(tr("Custom"), QStringLiteral("custom"));
+      cropPageSize->addItem(tr("Custom…"), QStringLiteral("custom"));
       cropPageSize->setCurrentIndex(0);   // starts on the project's own page
       cropPageSize->setToolTip("The crop's own aspect ratio");
       sc->addWidget(cropPageSize);   // its own content width (browser twin: .oi-crop-size, never stretched)

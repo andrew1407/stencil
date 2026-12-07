@@ -149,6 +149,7 @@ namespace stencil::gui {
     search->setObjectName(QStringLiteral("modalSearch"));
     search->setPlaceholderText(placeholder);
     search->setClearButtonEnabled(true);
+    search->setFocus();   // the window opens typing into it, as the browser's does, never on Close
     auto* bar = new QHBoxLayout;
     bar->setContentsMargins(modalPads(shell).x, 12, modalPads(shell).x, 6);
     bar->addWidget(search, 1);

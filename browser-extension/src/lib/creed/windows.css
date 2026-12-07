@@ -1,0 +1,142 @@
+/* The creed skin's frames: the header, an options card and a list are dark glass over the sea in a thin gold frame,
+   section labels light spaced capitals over a pale rule; every dialog a sheet of that glass over the fog, its title
+   light spaced capitals; every menu the same glass, the row under the pointer a pale haze and the chosen one the gold
+   bar; a tip or a notice a glass box in a gold rule. Browser twins: css/creed/ground.css, tiles.css and windows.css. */
+:root[data-skin="creed"] :is(header, .filters) {
+  background: var(--cr-glass);
+  border-bottom: 1px solid var(--cr-frame);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+:root[data-skin="creed"] :is(.card, .list, .ed-list, .src-list) {
+  background: var(--cr-glass);
+  border: 1px solid var(--cr-frame) !important;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18), var(--cr-shadow);
+}
+:root[data-skin="creed"] .list.drag-over { box-shadow: 0 0 0 1px var(--cr-gold), 0 0 10px rgba(233, 215, 122, 0.45); }
+:root[data-skin="creed"] :is(header h1, .brand h1, .card h1) {
+  color: var(--cr-ink);
+  font-family: var(--cr-face);
+  font-weight: 300;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  text-shadow: var(--cr-drop);
+}
+:root[data-skin="creed"] .count { color: var(--cr-muted); font-family: var(--cr-face); text-shadow: var(--cr-drop); }
+:root[data-skin="creed"] :is(.dlbl, .peek-title) {
+  color: var(--cr-ink);
+  font-family: var(--cr-face);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  text-shadow: var(--cr-drop);
+}
+:root[data-skin="creed"] .section-head {
+  padding-bottom: 3px;
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, var(--cr-rule-hi), transparent 85%) 1;
+}
+:root[data-skin="creed"] :is(label.f, .lbl, .zlabel) { color: var(--cr-muted); font-family: var(--cr-face); }
+:root[data-skin="creed"] :is(.help, .status, p.sub, .dialog-note, .pin-sub, .pin-empty, .src-note, .hint) {
+  color: var(--cr-muted);
+  font-family: var(--cr-face);
+  text-shadow: var(--cr-drop);
+}
+
+/* Rows: a strip of glass; hovered, a pale haze fading right; chosen, the gold bar in the gold frame. */
+:root[data-skin="creed"] :is(.row, .ed-row, .src-row, .pin-row) { border: 1px solid var(--cr-rule); border-radius: 2px; background: var(--cr-glass); }
+:root[data-skin="creed"] :is(.row, .ed-row, .src-row, .pin-row):hover:not(.current, .picked, .list-hl) { background: var(--cr-haze) !important; }
+:root[data-skin="creed"] :is(.ed-row.current, .src-row.picked, .row.list-hl) {
+  background: var(--cr-bar) !important;
+  text-shadow: var(--cr-bar-drop);
+  outline: 1px solid var(--cr-frame);
+  outline-offset: -1px;
+}
+:root[data-skin="creed"] :is(.ed-row.current, .src-row.picked, .row.list-hl) :is(.name, .sub, .dim, span, small, b, strong, div) { color: var(--cr-gold-ink); }
+:root[data-skin="creed"] :is(.thumb, .ed-thumb, .pin-thumb) { border: 1px solid var(--cr-rule-hi); border-radius: 2px; background-color: var(--cr-well); }
+:root[data-skin="creed"] :is(.row, .ed-row, .src-row, .pin-row):is(:hover, .current, .picked, .list-hl) :is(.thumb, .ed-thumb, .pin-thumb) { border-color: var(--cr-frame); }
+:root[data-skin="creed"] :is(.badge, .pin-kw, .pin-kind, #sec-assistant .chip) {
+  background: var(--cr-glass-hi); border: 1px solid var(--cr-rule); border-radius: 2px;
+  color: var(--cr-ink); font-family: var(--cr-face);
+}
+:root[data-skin="creed"] .chip-x { background: transparent; border: 0; color: var(--cr-muted); }
+:root[data-skin="creed"] .chip-x:hover { background: var(--danger); color: var(--cr-ink); }
+
+:root[data-skin="creed"] :is(.dialog, .confirm-box, #section-peek, .panel) {
+  border: 1px solid var(--cr-frame) !important;
+  border-radius: 2px;
+  background: var(--cr-pane);
+  background-repeat: no-repeat, repeat, no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), var(--shadow) !important;
+  color: var(--cr-ink);
+  font-family: var(--cr-face);
+}
+:root[data-skin="creed"] :is(.dialog, .confirm-box, #section-peek, .panel) label { color: var(--cr-muted); font-family: var(--cr-face); }
+:root[data-skin="creed"] :is(.dialog-back:not(.dialog-popover), .confirm-overlay) { background: var(--cr-scrim); }
+:root[data-skin="creed"] .dialog-title {
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, var(--cr-rule-hi), transparent 80%) 1;
+  background: transparent;
+  color: var(--cr-ink);
+  font-family: var(--cr-face);
+  font-weight: 300;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  text-shadow: var(--cr-drop);
+}
+:root[data-skin="creed"] :is(select, .accent-dd-trigger, .accent-dd-opt, option) { white-space: nowrap; }
+
+/* Every menu and list: the glass in a gold rule; the row under the pointer the haze, a chosen one the bar. */
+:root[data-skin="creed"] :is(.accent-dd-menu, .action-menu, .action-menu .flyout, .chat-more-menu, [role="listbox"], [role="menu"]) {
+  border: 1px solid var(--cr-frame) !important;
+  border-radius: 2px;
+  background: var(--cr-menu) !important;
+  box-shadow: var(--shadow) !important;
+  color: var(--cr-ink);
+  font-family: var(--cr-face);
+}
+:root[data-skin="creed"] :is(.accent-dd-opt, .action-menu button, .action-menu .drag-item, .chat-more-item) {
+  background: transparent; border: 0 !important; box-shadow: none; color: inherit; font: inherit; text-shadow: none;
+}
+:root[data-skin="creed"] :is(.accent-dd-menu, .action-menu, .chat-more-menu, [role="listbox"], [role="menu"]) :is(*, .ic) { color: inherit; }
+:root[data-skin="creed"] :is(.accent-dd-opt:hover, .accent-dd-opt.dd-hover, .action-menu button:hover, .action-menu .drag-item:hover,
+.action-menu .drag-item.over, .action-menu .submenu:hover > .submenu-head, .chat-more-item:hover:not(:disabled), [role="option"]:hover,
+[role="menuitem"]:hover) {
+  background: var(--cr-row-hot) !important;
+  color: var(--cr-gold-ink) !important;
+  text-shadow: var(--cr-bar-drop);
+  border-radius: 0;
+}
+:root[data-skin="creed"] [role="option"][aria-selected="true"] {
+  background: var(--cr-bar) !important;
+  color: var(--cr-gold-ink) !important;
+  text-shadow: var(--cr-bar-drop);
+}
+/* A remove row reads pale red at rest; hovered, it takes the menu's own hovered row as every other row does. */
+:root[data-skin="creed"] :is(.action-menu button.danger, .chat-more-item.danger):not(:hover, :disabled) { color: var(--cr-red) !important; }
+:root[data-skin="creed"] .action-menu .label { color: var(--cr-muted) !important; text-transform: uppercase; letter-spacing: 0.3em; }
+:root[data-skin="creed"] .action-menu .sep { background: var(--cr-rule); }
+:root[data-skin="creed"] .accent-dd-search-row { background: var(--cr-menu); border-bottom: 1px solid var(--cr-rule); }
+
+/* A message: a glass box in a gold rule. A secret's notice keeps its own gold. */
+:root[data-skin="creed"] :is(#app-tooltip, .notify-toast:not(.notify-shine), .chat-status-tip) {
+  border: 1px solid var(--cr-frame) !important;
+  border-radius: 2px !important;
+  background: var(--cr-menu) !important;
+  box-shadow: var(--shadow) !important;
+  color: var(--cr-ink) !important;
+  font-family: var(--cr-face);
+}
+:root[data-skin="creed"] .notify-toast.notify-ok:not(.notify-shine) { box-shadow: inset 3px 0 0 var(--cr-gold), var(--shadow) !important; }
+:root[data-skin="creed"] .notify-toast:not(.notify-shine) .notify-icon { color: var(--cr-gold); }
+/* A shortcut key: a small dark box in a gold rim, as the menu's key prompts, the key in gold. */
+:root[data-skin="creed"] .tip-key {
+  background: rgba(4, 14, 16, 0.75) !important;
+  border: 1px solid var(--cr-frame) !important;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5) !important;
+  color: var(--cr-gold) !important;
+  font-family: var(--cr-face);
+}
+:root[data-skin="creed"] .tip-plus { color: var(--cr-muted); }
+:root[data-skin="creed"] :is(.tip-title, .tip-term) { color: var(--cr-gold); }

@@ -44,12 +44,12 @@ namespace stencil::gui {
     }
     const QString path = hooks.fileSync()->linkedPath();
     const QString shown = QFileInfo(path).fileName();
-    // The browser's styled confirm (export/service.js confirmIcon): a bin, red.
+    // The browser's styled confirm (project/filePicker.js confirmIcon): the project's bin, red.
     ConfirmSpec spec;
     spec.title = QObject::tr("Delete project file");
     spec.message = QObject::tr("Delete “%1” from disk? This can’t be undone. The project stays open here.").arg(shown);
     spec.confirmLabel = QObject::tr("Delete");
-    spec.confirmIcon = QStringLiteral("trash");
+    spec.confirmIcon = QStringLiteral("project-delete");
     spec.danger = true;
     if (!confirmModal(hooks.window, spec)) { hooks.notify()->info("Delete canceled"); return; }
 

@@ -1,5 +1,6 @@
 #include "IdleCard.hpp"
 #include "idleCardAqua.hpp"
+#include "idleCardFace.hpp"
 #include "idleCardFit.hpp"
 #include "idleCardMotion.hpp"
 
@@ -75,22 +76,22 @@ namespace stencil::gui {
     if (fit.stage == IdleCardStage::NONE) { cardBox = QRectF(); host->unsetCursor(); return; }
     const int ICON_PX = fit.iconPx;
     const qreal GAP = fit.gap, PAD_X = fit.padX, PAD_Y = fit.padY;
-
     QFont cardFont = p.font();
     cardFont.setPixelSize(13);
+    const auto face = support::skinLook().idleFace(hoverT > 0.5, ICON_PX, p.device() ? p.device()->devicePixelRatioF() : 1.0);
+    if (face && !face->families.isEmpty()) cardFont.setFamilies(face->families);
     const QFontMetricsF fm(cardFont);
-    const qreal textW = fm.horizontalAdvance(label);
     const qreal textH = fm.height();
-    QRectF box(0, 0, std::max<qreal>(ICON_PX, textW) + PAD_X * 2,
-               ICON_PX + GAP + textH + PAD_Y * 2);
+    QRectF box(0, 0, std::max<qreal>(ICON_PX, fm.horizontalAdvance(label)) + PAD_X * 2, ICON_PX + GAP + textH + PAD_Y * 2);
     box.moveCenter(wr.center());
     QColor accent = accentPrimary(accentKey);
     if (!accent.isValid()) accent = pal.textMuted;
     // A skin's card still arrives in the motion mode; only its hover stays still (browser css/skin/still.css).
-    if (const support::SkinTraits& skin = support::skinTraits(); skin.hasBevelChrome || skin.hasGlassChrome) {
+    if (const support::SkinTraits& skin = support::skinTraits(); face || skin.hasBevelChrome || skin.hasGlassChrome) {
       p.save();
       wearArrival(p, box);
-      cardBox = skin.hasBevelChrome ? paintSkinCard(p, wr, label, cardFont, fit)
+      cardBox = face ? paintFaceCard(p, box, label, cardFont, ICON_PX, GAP, PAD_Y, *face)
+                : skin.hasBevelChrome ? paintSkinCard(p, wr, label, cardFont, fit)
                 : paintAquaCard(p, box, label, cardFont, {ICON_PX, GAP, PAD_Y}, armed);
       p.restore();
       paintArrivalLight(p, cardBox, accent);

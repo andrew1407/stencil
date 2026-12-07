@@ -130,6 +130,7 @@
 .console-prompt, .console-line-cmd, .console-line-section, .console-line-title) {
     color: var(--vc-c64-ink) !important;
     font-family: "C64 Pro Mono", "PetMe64", "Courier New", Menlo, monospace;
+    font-size: 16px; line-height: normal;   /* the boot screen's large type (fields.qss consoleOutput) */
     font-weight: 700;
     letter-spacing: 0.04em;
     text-shadow: none;
@@ -137,10 +138,7 @@
 :root[data-skin="vice"] #console-overlay .console-line-error-prefix {
     color: var(--vc-c64-screen) !important; background: var(--vc-c64-ink); padding: 0 2px;
 }
-:root[data-skin="vice"] #console-overlay .console-prompt-row { border-top: 0; background: transparent; }
-:root[data-skin="vice"] #console-overlay .console-prompt-row .console-input:is(*, :hover, :focus, :focus-visible) {
-    border: 0; outline: none; background: transparent; box-shadow: none !important;
-}
+:root[data-skin="vice"] #console-overlay .console-prompt-row { border-top: 1px solid var(--vc-c64-ink); background: transparent; }   /* a rule over the prompt (user report) */
 :root[data-skin="vice"] #console-overlay .console-prompt-row .console-input[data-word="secret"] { color: var(--console-gold) !important; }
 /* A window's scrolled list ends on a black rule over its footer: the settings' reset row, the about line. */
 :root[data-skin="vice"] .settings-footer { border-top: 2px solid var(--vc-black); }
@@ -153,6 +151,7 @@
     padding: 0 1px; color: var(--vc-pink); font-family: var(--vc-head); font-weight: 900; text-shadow: var(--vc-menu-drop);
 }
 /* Boxless, a key is a word of its sentence: its size, on its baseline (a box's own 14px, centred, sat it low and big). */
+:root[data-skin="vice"] .tip-key.tip-key-one { box-sizing: content-box; min-width: 12px; padding-inline: 1px; }
 :root[data-skin="vice"] :is(.tip-key, .tip-plus) { font-size: 1em; line-height: inherit; vertical-align: baseline; }
 :root[data-skin="vice"] .tip-plus { color: var(--vc-ink); font-family: var(--vc-head); font-weight: 900; text-shadow: var(--vc-menu-drop); }
 /* Everything a window holds, its rules included, stands on the grey card inside the rim (tokens.css --vc-frame-size). */
@@ -161,6 +160,7 @@
 :root[data-skin="vice"] .app-modal-overlay:not(.modal-popover) .app-modal:not(.tl-modal) { width: 602px; }
 :root[data-skin="vice"] .app-modal-overlay:not(.modal-popover) .app-modal.script-modal { width: 642px; }
 :root[data-skin="vice"] .app-modal-overlay:not(.modal-popover) .app-modal.exp-modal { width: 442px; }
+:root[data-skin="vice"] .app-modal-overlay:not(.modal-popover) .app-modal.console-modal { width: 640px; }   /* the desktop's console: its 640, the rim inside it */
 :root[data-skin="vice"] #projects-modal-overlay:not(.modal-popover) .app-modal { width: 618px; }
 :root[data-skin="vice"] #settings-modal-overlay:not(.modal-popover) #settings-modal { width: 662px; }
 :root[data-skin="vice"] :is(.modal-popover .app-modal, #settings-modal-overlay.modal-popover #settings-modal) { width: 462px; }

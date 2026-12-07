@@ -606,7 +606,7 @@
     {
       "path": ":root/div[2]/div[1]/div[3]/div[2]/button[5]/svg[1]",
       "tag": "svg",
-      "classes": "ic ic-trash",
+      "classes": "ic ic-project-delete",
       "style": {
         "display": "block",
         "color": "rgb(154, 160, 168)",
@@ -1380,7 +1380,7 @@
     {
       "path": ":root/div[2]/div[1]/div[7]",
       "tag": "div",
-      "classes": "ctrl-section",
+      "classes": "ctrl-section ctrl-sep-wrapped",
       "style": {
         "display": "flex",
         "position": "relative",
@@ -1477,7 +1477,7 @@
     {
       "path": ":root/div[2]/div[1]/div[8]",
       "tag": "div",
-      "classes": "ctrl-section ctrl-sep-wrapped",
+      "classes": "ctrl-section",
       "style": {
         "display": "flex",
         "position": "relative",
@@ -2019,7 +2019,7 @@
     {
       "path": ":root/div[2]/div[1]/div[11]",
       "tag": "div",
-      "classes": "ctrl-section",
+      "classes": "ctrl-section ctrl-sep-wrapped",
       "style": {
         "display": "flex",
         "position": "relative",
@@ -2281,7 +2281,7 @@
     {
       "path": ":root/div[2]/div[1]/div[13]",
       "tag": "div",
-      "classes": "ctrl-section ctrl-sep-wrapped",
+      "classes": "ctrl-section",
       "style": {
         "display": "flex",
         "position": "relative",

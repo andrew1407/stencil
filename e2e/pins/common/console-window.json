@@ -148,7 +148,7 @@
         "color": "rgb(0, 0, 0)",
         "border-color": "rgb(0, 0, 0)",
         "font-size": "13px",
-        "font-family": "monospace"
+        "font-family": "Menlo, Consolas, \"DejaVu Sans Mono\", monospace"
       }
     },
     {
@@ -160,7 +160,7 @@
         "color": "rgb(0, 0, 0)",
         "border-color": "rgb(0, 0, 0)",
         "font-size": "13px",
-        "font-family": "monospace"
+        "font-family": "Menlo, Consolas, \"DejaVu Sans Mono\", monospace"
       },
       "text": "Console — '/command <args>' (the '/' is optional). '/help' lists commands, Tab completes, Up/Down recall."
     },
@@ -186,7 +186,7 @@
         "display": "block",
         "color": "rgb(124, 58, 237)",
         "border-color": "rgb(124, 58, 237)",
-        "font-size": "16px",
+        "font-size": "13px",
         "font-family": "Menlo, Consolas, \"DejaVu Sans Mono\", monospace"
       },
       "text": ">"
@@ -197,8 +197,8 @@
       "classes": "console-input",
       "style": {
         "display": "block",
-        "font-size": "14px",
-        "font-family": "Arial",
+        "font-size": "13px",
+        "font-family": "Menlo, Consolas, \"DejaVu Sans Mono\", monospace",
         "overflow": "clip"
       }
     }

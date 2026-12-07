@@ -1,5 +1,6 @@
 // The destiny glyphs' geometry on the line-art's 24 grid: blades, diamonds, crescents and frames as polygons, a
-// solid wound one way and a hole the other, so a part's pieces fuse under nonzero fill. DOM-free; browser only.
+// solid wound one way and a hole the other, so a part's pieces fuse under nonzero fill. DOM-free.
+// Twins: the extension's whole-file port and desktop support/destiny/runes/shapes.hpp.
 const R = (v) => Math.round(v * 100) / 100;
 const rad = (deg) => (deg * Math.PI) / 180;
 

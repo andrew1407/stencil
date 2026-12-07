@@ -54,7 +54,7 @@ namespace stencil::gui {
       Project p;
       p.meta.id = id.toStdString();
       p.meta.createdAt = static_cast<long long>(rec.value("createdAt").toDouble());
-      p.meta.expiresAt = core::ProjectsStore::addPeriod(nowMs(), core::ProjectsStore::DEFAULT_PERIOD);
+      p.meta.expiresAt = 0;   // a new project never expires
       adoptRecord(p, rec);
       int w = 0, h = 0;
       if (layout.isObject())

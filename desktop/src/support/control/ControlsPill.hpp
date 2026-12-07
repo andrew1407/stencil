@@ -7,6 +7,7 @@
 #include <QColor>
 #include <QFontMetrics>
 #include <QPalette>
+#include <QIcon>
 
 // The "Controls" show/hide pill. A stock icon+text QToolButton reserves ~36px for the icon
 // slot however small the chevron, leaving a wide gap beside the label. This
@@ -27,12 +28,20 @@ namespace stencil::gui {
     // `deg` 0 = chevron-up (rows shown), 180 = down; `ink` the label + chevron colour;
     // `px` the chevron glyph size (PILL_CHEVRON).
     void setChevron(qreal deg, const QColor& ink, int px) {
-      chevronDeg = deg; this->ink = ink; chevronPx = px; update();
+      chevronDeg = deg; this->ink = ink; chevronPx = px; glyph = QIcon(); update();
+    }
+    // A skin's own chevron-up glyph instead (browser #toggle-controls .ic, 16px), turned the same way and drawn
+    // `lift` px up its own axis so its weight sits level with the word; the browser's 10px pad and 6px gap round it.
+    void setGlyph(qreal deg, const QIcon& icon, const QColor& ink, int px, qreal lift) {
+      const bool resized = px != chevronPx || glyph.isNull();
+      chevronDeg = deg; glyph = icon; this->ink = ink; chevronPx = px; this->lift = lift;
+      if (resized) updateGeometry();
+      update();
     }
 
     QSize sizeHint() const override {
       const QFontMetrics fm(font());
-      return QSize(PAD_X * 2 + chevronPx + GAP + fm.horizontalAdvance(label),
+      return QSize(padX() * 2 + chevronPx + gap() + fm.horizontalAdvance(label),
                    fm.height() + PAD_Y * 2);
     }
     QSize minimumSizeHint() const override { return sizeHint(); }
@@ -45,10 +54,17 @@ namespace stencil::gui {
       const QColor ink = this->ink.isValid() ? this->ink : palette().color(QPalette::ButtonText);
       const QFontMetrics fm(font());
       const int tw = fm.horizontalAdvance(label);
-      const qreal groupW = chevronPx + GAP + tw;
+      const qreal groupW = chevronPx + gap() + tw;
       const qreal x0 = (width() - groupW) / 2.0;   // chevron + label centred as ONE group
       const qreal cy = height() / 2.0;
-      if (chevronPx > 0) {
+      if (!glyph.isNull()) {
+        p.save();
+        p.translate(x0 + chevronPx / 2.0, cy);
+        p.rotate(chevronDeg);
+        p.drawPixmap(QRectF(-chevronPx / 2.0, -chevronPx / 2.0 - lift, chevronPx, chevronPx),
+                     glyph.pixmap(QSize(chevronPx, chevronPx), devicePixelRatioF()), QRectF());
+        p.restore();
+      } else if (chevronPx > 0) {
         p.save();
         p.translate(x0 + chevronPx / 2.0, cy);
         p.rotate(chevronDeg);
@@ -61,7 +77,7 @@ namespace stencil::gui {
       }
       p.setPen(ink);
       p.setFont(font());
-      p.drawText(QRectF(x0 + chevronPx + GAP, 0, tw, height()),
+      p.drawText(QRectF(x0 + chevronPx + gap(), 0, tw, height()),
                  Qt::AlignLeft | Qt::AlignVCenter, label);
     }
 
@@ -69,6 +85,10 @@ namespace stencil::gui {
     static constexpr int PAD_X = 12;   // horizontal breathing room each side of the group
     static constexpr int PAD_Y = 3;
     static constexpr int GAP = 7;     // chevron → label
+    int padX() const { return glyph.isNull() ? PAD_X : 10; }
+    int gap() const { return glyph.isNull() ? GAP : 6; }
+    QIcon glyph;
+    qreal lift = 0;
     QString label;
     qreal chevronDeg = 0.0;
     QColor ink;

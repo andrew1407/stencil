@@ -166,7 +166,6 @@
     "desktop/src/app/theme/ThemePainterIcons.cpp#ThemePainter::styleActionIcons": 143,
     "desktop/src/app/toolbar/ToolbarBuilderHeader.cpp#ToolbarBuilder::buildHeaderRow": 89,
     "desktop/src/app/toolbar/ToolbarBuilderName.cpp#ToolbarBuilder::buildProjectNameGroup": 108,
-    "desktop/src/app/toolbar/ToolbarBuilderPage.cpp#ToolbarBuilder::buildPageFormulaToolbar": 82,
     "desktop/src/app/toolbar/ToolbarBuilderRows.cpp#ToolbarBuilder::buildToolSectionsRow": 112,
     "desktop/src/app/toolbar/ToolbarBuilderSections.cpp#ToolbarBuilder::makeToolSection": 112,
     "desktop/src/app/toolbar/ToolbarBuilderStyle.cpp#ToolbarBuilder::buildStyleToolbar": 136,

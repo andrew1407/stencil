@@ -1,6 +1,7 @@
 // The creed skin's table (config/creed.json) and the pure rules over it: the page's rising mote sheet as a
 // seamless SVG tile, the picture's sea of motes in perspective, its haze and bokeh in pixels, and the word's lines
-// over the glyphs of webcore.json. DOM-free; browser only.
+// over the glyphs of webcore.json. DOM-free; desktop twin:
+// support/creed/rules.hpp.
 import CREED_DATA from '../../../../common/config/creed.json' with { type: 'json' };
 import { WEBCORE } from '../webcore/rules.js';
 import { round2, wordLinesOf, colorAt } from '../skin/rules.js';

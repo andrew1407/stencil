@@ -1,7 +1,9 @@
 // MainWindow GUI e2e — the bubble's role style: the #chatCard* rule reaches a card named after
-// its entrance laid it out, and the painted tail follows a theme switch with the bubble's fill.
+// its entrance laid it out, the painted tail follows a theme switch with the bubble's fill, and
+// the body's frame runs round the composer.
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
@@ -72,6 +74,31 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(QColor(most) == fill, qPrintable(QStringLiteral("tail fill %1 != bubble fill %2")
                                                   .arg(QColor(most).name(), fill.name())));
     beat();
+  }
+
+  // The frame runs round the composer too, its corner in the window's own bottom corner rounded with the window's
+  // (browser panel.css): the composer's strip covered the sides and foot, and a square corner was clipped (user report).
+  void chatFrameWrapsTheComposerAndRoundsWithTheWindow() {
+    const auto still = withoutMotion();
+    MainWindow win(nullptr, false);
+    win.resize(1000, 760);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    win.parts.theme.toggleCreed();
+    win.acts.chat->setChecked(true);
+    openTranscript(win);
+    QWidget* body = win.chatDock->widget();
+    QWidget* input = win.chatDock->findChild<QWidget*>(QStringLiteral("chatInputArea"));
+    QVERIFY(body && input);
+    QTRY_COMPARE(body->property("windowCorner").toString(), QStringLiteral("l"));
+    const QImage shot = body->grab().toImage();
+    const int y = input->mapTo(body, QPoint(0, input->height() / 2)).y();
+    const QColor rim = shot.pixelColor(shot.width() / 2, shot.height() - 1);
+    QVERIFY2(rim != shot.pixelColor(shot.width() / 2, shot.height() - 4), "the foot is a drawn rule");
+    QCOMPARE(shot.pixelColor(0, y).name(), rim.name());
+    QCOMPARE(shot.pixelColor(shot.width() - 1, y).name(), rim.name());
+    QVERIFY2(shot.pixelColor(0, shot.height() - 1) != rim, "the window-side corner is rounded, not square");
+    win.parts.theme.toggleCreed();
   }
 };
 

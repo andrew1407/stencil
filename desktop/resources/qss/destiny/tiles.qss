@@ -1,0 +1,61 @@
+      /* tiles.css: every button and selector a square slot, the accent pooled in its middle; hot under the pointer,
+         burning in the pale frame when chosen; dead, an unlit dark slot. */
+      QToolButton, QToolButton:pressed, QToolButton[zoomFit="true"], QToolButton#controlsPill, QToolButton#drawFaceBtn,
+      QToolButton[nameAffordance="true"], QToolButton[chatAccent="true"], QToolButton[toolFill="accent"],
+      QToolButton[drawToggle="idle"], QToolButton[toolGhostBox="true"], QPushButton, QPushButton:pressed,
+      QPushButton[modalDangerGhost="true"], QPushButton[accentCta="true"], QPushButton[successCta="true"], QPushButton#chatSuggestChip, QPushButton#oiChooseBtn, QPushButton#cropAlbumBtn,
+      QWidget#selectedLineCard QPushButton#selectedLineDeselect,
+      QComboBox:!editable, QCheckBox#formulaPill {
+        color: %DS_SLOT_INK%; background: %DS_FILL%; border: 1px solid %DS_SLOT_EDGE%; border-radius: 1px; font-family: %DS_HEAD%;
+      }
+      QToolButton:hover, QToolButton[toolGhostBox="true"]:hover, QToolButton[nameAffordance="true"]:hover, QToolButton[toolFill="accent"]:hover,
+      QToolButton[chatAccent="true"]:hover, QToolButton[drawToggle="idle"]:hover, QPushButton:hover,
+      QPushButton[accentCta="true"]:hover, QPushButton[successCta="true"]:hover, QWidget#selectedLineCard QPushButton#selectedLineDeselect:hover,
+      QComboBox:!editable:hover, QCheckBox#formulaPill:hover, QToolButton#controlsPill:hover, QToolButton#controlsPill:pressed {
+        color: #ffffff; background: %DS_HOT%; border: 1px solid %DS_RULE_HI%;
+      }
+      QToolButton:checked, QToolButton[drawToggle="on"], QToolButton[toolGhostBox="true"]:checked, QCheckBox#formulaPill:checked,
+      QPushButton[primaryCta="true"] {
+        color: #ffffff; background: %DS_BURN%; border: 1px solid %DS_FRAME%;
+      }
+      QPushButton[primaryCta="true"] { font-weight: bold; }
+      QPushButton#dangerButton, QPushButton[dangerCta="true"], QToolButton[toolFill="danger"] {
+        color: %DS_SLOT_INK%; background: %DS_RED%; border: 1px solid #d0574c; border-radius: 1px;
+      }
+      QToolButton:disabled, QToolButton:checked:disabled, QToolButton[toolFill="accent"]:disabled, QToolButton[toolFill="danger"]:disabled,
+      QToolButton[drawToggle="idle"]:disabled, QToolButton[drawToggle="on"]:disabled, QToolButton[toolGhostBox="true"]:disabled,
+      QToolButton[nameAffordance="true"]:disabled, QToolButton[chatAccent="true"]:disabled, QPushButton:disabled,
+      QPushButton[accentCta="true"]:disabled, QPushButton[successCta="true"]:disabled, QPushButton#dangerButton:disabled,
+      QPushButton[dangerCta="true"]:disabled, QComboBox:!editable:disabled {
+        color: %DS_DIM%; background: %DS_TILE2%; border: 1px solid %DS_DEAD_EDGE%;
+      }
+      QComboBox:!editable { padding: 4px 22px 4px 10px; }
+      QComboBox::drop-down { border: 0; background: transparent; width: 18px; }
+      QDialog QPushButton#modalClosePill, QPushButton#modalClosePill {
+        color: %DS_MUTED%; background: transparent; border: 1px solid %DS_RULE%; border-radius: 0; padding: 3px 10px; min-height: 13px; max-height: 13px;
+      }
+      QPushButton#modalClosePill:hover { color: %DS_BAR_INK%; background: transparent; border: 1px solid %DS_RULE_HI%; }
+      QFrame[kwChip="true"] { background: %DS_FILL%; border: 1px solid %DS_RULE%; border-radius: 0; }
+      QFrame[kwChip="true"] QLabel { color: %DS_SLOT_INK%; font-family: %DS_HEAD%; }
+      QPushButton[kwChipX="true"] { background: transparent; border: 0; color: %DS_MUTED%; }
+      QPushButton[kwChipX="true"]:hover { background: %DS_DANGER%; color: %DS_SLOT_INK%; }
+      QWidget#keywordsChips { background: %DS_WELL%; border: 1px solid %DS_RULE%; border-radius: 0; }
+      QToolButton#chatCardMore, QToolButton#chatCardMore:hover { padding: 0; background: transparent; border: 1px solid transparent; }
+      /* A row's trash and the panel's chevron are slots too (tiles.css: every button). */
+      QPushButton#pointDelBtn, QToolButton#panelCollapseBtn, QToolButton#panelReopenBtn {
+        color: %DS_SLOT_INK%; background: %DS_FILL%; border: 1px solid %DS_SLOT_EDGE%; border-radius: 1px;
+      }
+      QPushButton#pointDelBtn { padding: 0 3px; min-width: 14px; max-width: 14px; min-height: 14px; max-height: 14px; }
+      QToolButton#panelCollapseBtn, QToolButton#panelReopenBtn { padding: 0; min-width: 26px; max-width: 26px; min-height: 26px; max-height: 26px; }
+      QPushButton#pointDelBtn:hover, QToolButton#panelCollapseBtn:hover, QToolButton#panelReopenBtn:hover {
+        color: #ffffff; background: %DS_HOT%; border: 1px solid %DS_RULE_HI%;
+      }
+      QToolBar QComboBox:!editable { font-size: 14px; }
+      QPushButton#chatSuggestChip { padding: 4px 9px; font-size: 12px; color: %DS_INK%; }
+      /* cards.css .chat-config-cta is a plain button, not a call to act: a slot, not burning. */
+      QPushButton#chatConfigureCta { color: %DS_SLOT_INK%; background: %DS_FILL%; border: 1px solid %DS_SLOT_EDGE%; font-weight: normal; }
+      QPushButton#chatConfigureCta:hover { color: #ffffff; background: %DS_HOT%; border: 1px solid %DS_RULE_HI%; }
+      /* panel.css .chat-hbtn: a 23px slot with no padding, or its glyph shrinks. */
+      QToolButton#chatRetry { padding: 0; }
+      /* tiles.css: the worded draw keys light under the pointer as every slot does (Qt reaches them only by name here). */
+      QToolBar#mainToolbar QToolButton#drawFaceBtn:hover { color: #ffffff; background: %DS_HOT%; border: 1px solid %DS_RULE_HI%; }

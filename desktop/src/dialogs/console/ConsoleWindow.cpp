@@ -13,7 +13,9 @@
 #include <QVBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
-#include <QPlainTextEdit>
+#include <QScreen>
+#include <QTextEdit>
+#include <algorithm>
 #include <QSizeGrip>
 #include <QStyle>
 
@@ -22,9 +24,9 @@ namespace stencil::gui {
   namespace {
     constexpr int MIN_W = 420;
     constexpr int MIN_H = 260;
-    // Browser .console-modal: 640 wide, under 560 tall.
+    // Browser .console-modal: 640 wide, min(70vh, 560) tall.
     constexpr int OPEN_W = 640;
-    constexpr int OPEN_H = 420;
+    constexpr int OPEN_H = 560;
   }  // namespace
 
   ConsoleWindow::ConsoleWindow(QWidget* parent, Hooks hooks) : QDialog(parent), hooks(std::move(hooks)), webcore(support::skinLook().consoleLook().framed) {
@@ -35,7 +37,9 @@ namespace stencil::gui {
     setProperty(support::NO_OUTSIDE_DISMISS_PROPERTY, true);
     setProperty(support::NO_DIALOG_REVEAL_PROPERTY, true);
     setMinimumSize(MIN_W, MIN_H);
-    resize(OPEN_W, OPEN_H);
+    const QWidget* over = parent ? parent->window() : nullptr;
+    const int room = over ? over->height() : (screen() ? screen()->availableGeometry().height() : OPEN_H);
+    resize(OPEN_W, std::max(MIN_H, std::min(OPEN_H, room * 7 / 10)));
 
     chrome = installModalChrome(this, QStringLiteral("terminal"), tr("Console"));
     const QFont mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
@@ -51,11 +55,13 @@ namespace stencil::gui {
     banner->setAlignment(Qt::AlignHCenter);
     banner->setVisible(support::skinTraits().hasConsoleBanner);
     col->addWidget(banner);
-    output = new QPlainTextEdit(box);
+    output = new QTextEdit(box);   // not a QPlainTextEdit: its layout drops a block's line height (window.css 1.45)
     output->setObjectName(QStringLiteral("consoleOutput"));
     output->setReadOnly(true);
     output->setFont(mono);
-    output->setLineWrapMode(QPlainTextEdit::WidgetWidth);   // long lines wrap, as the Zig scrollback does
+    output->setAcceptRichText(false);
+    output->setUndoRedoEnabled(false);
+    output->setLineWrapMode(QTextEdit::WidgetWidth);   // long lines wrap, as the Zig scrollback does
     output->setFocusPolicy(Qt::NoFocus);
     output->setFrameShape(QFrame::NoFrame);
     col->addWidget(output, 1);

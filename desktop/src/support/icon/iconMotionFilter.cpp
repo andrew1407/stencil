@@ -13,8 +13,7 @@ namespace stencil::gui {
   }
 
   bool icm::eligible(QAbstractButton* btn) {
-    // A DISABLED control is deliberately eligible (iconMotion.json trigger.disabled): the
-    // motion says what it WOULD do, the grey says it cannot yet.
+    // A disabled control is gated at the enter, by heldStill (iconMotion.json trigger.disabled).
     if (!btn || support::motionReduced() || !support::skinTraits().hasIconMotion) return false;
     if (btn->property(NO_ICON_MOTION_PROPERTY).toBool()) return false;
     if (faceSwapping(btn)) return false;
@@ -47,11 +46,7 @@ namespace stencil::gui {
     return active && !spec.activeParts.isEmpty() ? &spec.activeParts : &spec.parts;
   }
 
-  bool icm::heldStill(bool enabled, const QString& glyph) {
-    if (enabled || glyph.isEmpty()) return false;
-    const IconMotionSpec* s = iconMotionFor(glyph);
-    return s && s->stillWhenDisabled;
-  }
+  bool icm::heldStill(bool enabled) { return !enabled; }
 
   IconMotionFilter::IconMotionFilter(QObject* parent) : QObject(parent) {
     setObjectName(QString::fromLatin1(ICON_MOTION_FILTER_NAME));
@@ -100,8 +95,7 @@ namespace stencil::gui {
       IconMotionRunner* live = icm::runnerOf(btn);
       IconRequest req;
       const bool traced = iconRequestForKey(btn->icon().cacheKey(), &req);
-      if (icm::heldStill(btn->isEnabled(), traced ? req.name : live ? live->request().name : QString()))
-        return QObject::eventFilter(o, e);
+      if (icm::heldStill(btn->isEnabled())) return QObject::eventFilter(o, e);
       // A theme flip or face swap replaces the QIcon, so a runner for a DIFFERENT glyph is retired.
       if (!traced) {
         if (live) live->enter();   // mid-motion re-enter: the icon is our own posed one
@@ -140,7 +134,7 @@ namespace stencil::gui {
     // Same re-trace as the button path.
     const bool traced = iconRequestForKey(a->icon().cacheKey(), &req);
     ActionIconMotionRunner* posed = icm::runnerOfAction(a);
-    if (icm::heldStill(a->isEnabled(), traced ? req.name : posed ? posed->request().name : QString())) return;
+    if (icm::heldStill(a->isEnabled())) return;
     if (!traced) {
       if (posed) posed->enter();
       return;

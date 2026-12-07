@@ -59,6 +59,10 @@
          :focus); the keywords well keeps its 8px corner and the accent's ring (browser .kw-chips). */
       QFrame#metaFieldRing { border-radius: 0px; }
       QFrame#metaFieldRing[ringOn="true"] { border: 3px solid %AQ_FOCUS_HALO%; }
+      /* fields.css: the script editor's frame takes the chat's blue halo in focus, as every field does (user report). */
+      QFrame#scriptEditorWrap[focused="true"], QFrame#scriptMenuWrap[focused="true"] { border-color: %AQ_FOCUS%; }
+      QFrame#scriptEditorGlow, QFrame#scriptMenuGlow { border-radius: 0; }
+      QFrame#scriptEditorGlow[focused="true"], QFrame#scriptMenuGlow[focused="true"] { border-color: %AQ_FOCUS_HALO%; }
       QFrame#metaFieldRing[well="true"] { border-radius: 11px; border: 3px solid %AQ_SELECT_HALO%; }
       QFrame#metaFieldRing QLineEdit:focus, QFrame#metaFieldRing QPlainTextEdit:focus { border: 1px solid %AQ_GEL_EDGE%; }
       /* A keyword is a gel capsule, its ✕ a round glass button (browser aqua/fields.css .kw-chip, chrome.css button). */
@@ -71,12 +75,12 @@
       /* The console window: Terminal's own field, ink on the window's white (graphite on dark) in
          Monaco, its prompt bare on the last row, never the desktop blue or a well (browser aqua/fields.css). */
       QFrame#consoleBox { background: %AQ_WINDOW%; border: 1px solid %AQ_EDGE%; border-top-color: %AQ_TILE_EDGE%; border-radius: 0; }
-      QPlainTextEdit#consoleOutput, QLineEdit#consolePrompt, QLineEdit#consolePrompt:focus {
+      QTextEdit#consoleOutput, QLineEdit#consolePrompt, QLineEdit#consolePrompt:focus {
         background: transparent; color: %AQ_INK%; border: 0; padding: 0;
         selection-background-color: %AQ_GEL_HI%; selection-color: #000000;
       }
-      QPlainTextEdit#consoleOutput { padding: 6px 8px; }
-      QPlainTextEdit#consoleOutput, QLineEdit#consolePrompt, QLabel#consolePromptMark {
+      QTextEdit#consoleOutput { padding: 8px 10px; }
+      QTextEdit#consoleOutput, QLineEdit#consolePrompt, QLabel#consolePromptMark {
         font-family: Monaco, Menlo, "DejaVu Sans Mono", monospace; font-size: 12px;
       }
       QLineEdit#consolePrompt[word="cmd"], QLineEdit#consolePrompt[word="cmd"]:focus { color: %AQ_SELECT%; }
@@ -88,3 +92,8 @@
         border-radius: 0px; padding: 1px 4px;
       }
       QLabel#zoomPctLabel { color: %AQ_MUTED%; }
+      /* The code editor's text is a layer inside its frame, never a field of its own (browser textarea:not(.script-input)):
+         a field's rim on it drew a second border inside the frame on focus (user report). */
+      QPlainTextEdit#scriptText, QPlainTextEdit#scriptMenuText, QPlainTextEdit#scriptText:focus, QPlainTextEdit#scriptMenuText:focus {
+        background: transparent; border: 1px solid transparent; font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+      }

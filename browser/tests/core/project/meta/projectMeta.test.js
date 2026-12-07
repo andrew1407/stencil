@@ -71,6 +71,8 @@ test('a first save (no prev row) starts from the app, not from nothing', () => {
   assert.equal(meta.imageW, 800);
   assert.equal(meta.imageH, 600);
   assert.equal(meta.thumbnail, 'thumb');
+  assert.equal(meta.expiresAt, 0, 'a new project never expires');
+  assert.equal(meta.refreshPeriod, 'week', 'the period an expiry would use, once one is set');
 });
 
 test('app-owned fields are re-read from the app, never carried over', () => {

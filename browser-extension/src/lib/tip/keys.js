@@ -42,7 +42,10 @@ export const isKeyCombo = s =>
 // three <kbd>s joined by "+"; the Mac glyph form "⇧⌘Z" → one <kbd> per glyph.
 export const keysHtml = (combo, mac = isMacPlatform()) => {
   const s = String(combo).trim();
-  const cap = k => `<kbd class="tip-key">${escapeHtml(mac && MAC_GLYPH[k] ? MAC_GLYPH[k] : k)}</kbd>`;
+  const cap = (k) => {
+    const face = mac && MAC_GLYPH[k] ? MAC_GLYPH[k] : k;
+    return `<kbd class="tip-key${[...face].length === 1 ? ' tip-key-one' : ''}">${escapeHtml(face)}</kbd>`;
+  };
   const plus = '<span class="tip-plus">+</span>';
   // Apple prints ⇧⌘S with no joiner, but a run of bare glyphs reads as one symbol at a glance —
   // so every key is separated by "+", whichever form the combo arrived in.

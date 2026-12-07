@@ -122,7 +122,7 @@
     {
       "path": ":root/div[1]/span[3]/kbd[2]",
       "tag": "kbd",
-      "classes": "tip-key",
+      "classes": "tip-key tip-key-one",
       "style": {
         "display": "inline-block",
         "color": "color(srgb 0.418196 0.195608 0.799294)",
@@ -530,7 +530,7 @@
     {
       "path": ":root/div[5]/span[3]/kbd[3]",
       "tag": "kbd",
-      "classes": "tip-key",
+      "classes": "tip-key tip-key-one",
       "style": {
         "display": "inline-block",
         "color": "color(srgb 0.418196 0.195608 0.799294)",
@@ -674,7 +674,7 @@
     {
       "path": ":root/div[7]/span[3]/kbd[2]",
       "tag": "kbd",
-      "classes": "tip-key",
+      "classes": "tip-key tip-key-one",
       "style": {
         "display": "inline-block",
         "color": "color(srgb 0.418196 0.195608 0.799294)",
@@ -848,7 +848,7 @@
     {
       "path": ":root/div[8]/span[3]/kbd[3]",
       "tag": "kbd",
-      "classes": "tip-key",
+      "classes": "tip-key tip-key-one",
       "style": {
         "display": "inline-block",
         "color": "color(srgb 0.418196 0.195608 0.799294)",
@@ -991,7 +991,7 @@
     {
       "path": ":root/div[9]/span[3]/kbd[2]",
       "tag": "kbd",
-      "classes": "tip-key",
+      "classes": "tip-key tip-key-one",
       "style": {
         "display": "inline-block",
         "color": "color(srgb 0.418196 0.195608 0.799294)",
@@ -1263,7 +1263,7 @@
     {
       "path": ":root/div[13]/span[3]/kbd[2]",
       "tag": "kbd",
-      "classes": "tip-key",
+      "classes": "tip-key tip-key-one",
       "style": {
         "display": "inline-block",
         "color": "color(srgb 0.418196 0.195608 0.799294)",
@@ -1382,7 +1382,7 @@
     {
       "path": ":root/div[14]/span[3]/kbd[2]",
       "tag": "kbd",
-      "classes": "tip-key",
+      "classes": "tip-key tip-key-one",
       "style": {
         "display": "inline-block",
         "color": "color(srgb 0.418196 0.195608 0.799294)",
@@ -1608,7 +1608,7 @@
     {
       "path": ":root/div[18]/span[3]/kbd[2]",
       "tag": "kbd",
-      "classes": "tip-key",
+      "classes": "tip-key tip-key-one",
       "style": {
         "display": "inline-block",
         "color": "color(srgb 0.418196 0.195608 0.799294)",

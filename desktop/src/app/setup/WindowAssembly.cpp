@@ -14,6 +14,7 @@
 #include "SelectedLineBar.hpp"
 #include "../../support/control/swap/controlSwap.hpp"
 #include "../../support/icon/iconMotion.hpp"
+#include "../../support/skin/skinMetrics.hpp"
 #include "../../support/modal/hoverResync.hpp"
 #include "../../support/menu/comboAltPeek.hpp"
 #include "../../support/tip/altPeek.hpp"
@@ -90,7 +91,7 @@ namespace stencil::gui {
     w.centralLayout = new QVBoxLayout(central);
     // The Image Size dock owns the top gap; only the canvas gets a left inset (wrapper below);
     // right clears the panel chevron.
-    w.centralLayout->setContentsMargins(0, 0, CENTRAL_SIDE_MARGIN, 14);
+    w.centralLayout->setContentsMargins(0, 0, CENTRAL_SIDE_MARGIN, support::canvasFootGap());
     w.centralLayout->setSpacing(10);
     auto* scrollRow = new QHBoxLayout();
     scrollRow->setContentsMargins(6, 0, 0, 0);

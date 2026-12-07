@@ -1,0 +1,10 @@
+/* The destiny skin's assistant (lib/skin/chat.css): the section is a window's panel over the smoke, the user's
+   message a dark tile, the assistant's the panel in the accent's rule at its left, a failure a dark red box; square
+   corners. Browser twin: css/destiny/windows.css. */
+:root[data-skin="destiny"] {
+  --chat-pane: var(--ds-pane); --chat-pane-rule: var(--ds-rule-hi); --chat-corner: 0; --chat-face: var(--ds-head);
+  --chat-ink: var(--ds-ink); --chat-well: var(--ds-well); --chat-rule: var(--ds-rule);
+}
+:root[data-skin="destiny"] #sec-assistant .msg.user { background: linear-gradient(180deg, var(--ds-tile), var(--ds-tile-2)); border: 1px solid var(--ds-rule); }
+:root[data-skin="destiny"] #sec-assistant .msg.assistant { background: var(--ds-strip); border: 1px solid var(--ds-rule); box-shadow: inset 2px 0 0 var(--ds-lit); }
+:root[data-skin="destiny"] #sec-assistant .msg.error { background: rgba(40, 10, 9, 0.9); border: 1px solid var(--danger); }

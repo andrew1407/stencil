@@ -104,7 +104,7 @@
         "font-family": "Arial",
         "padding": "3px 10px",
         "gap": "6px",
-        "width": "75.3px",
+        "width": "72.3px",
         "height": "23px",
         "text-align": "center",
         "align-items": "center",
@@ -121,6 +121,7 @@
         "border-color": "rgb(0, 0, 0)",
         "font-size": "13px",
         "font-family": "Arial",
+        "margin": "0px 0px 0px -3px",
         "width": "14px",
         "height": "14px",
         "text-align": "center"
@@ -171,10 +172,10 @@
         "color": "rgb(0, 0, 0)",
         "border-color": "rgb(0, 0, 0)",
         "font-size": "13px",
-        "font-family": "monospace",
+        "font-family": "Menlo, Consolas, \"DejaVu Sans Mono\", monospace",
         "padding": "8px 10px",
         "width": "608px",
-        "height": "392px"
+        "height": "392.2px"
       }
     },
     {
@@ -186,9 +187,9 @@
         "color": "rgb(0, 0, 0)",
         "border-color": "rgb(0, 0, 0)",
         "font-size": "13px",
-        "font-family": "monospace",
+        "font-family": "Menlo, Consolas, \"DejaVu Sans Mono\", monospace",
         "width": "588px",
-        "height": "30px"
+        "height": "37.7px"
       },
       "text": "Console — '/command <args>' (the '/' is optional). '/help' lists commands, Tab completes, Up/Down recall."
     },
@@ -206,7 +207,7 @@
         "padding": "6px 10px 8px",
         "gap": "8px",
         "width": "608px",
-        "height": "34px",
+        "height": "33.8px",
         "align-items": "center"
       }
     },
@@ -218,10 +219,10 @@
         "display": "block",
         "color": "rgb(124, 58, 237)",
         "border-color": "rgb(124, 58, 237)",
-        "font-size": "16px",
+        "font-size": "13px",
         "font-family": "Menlo, Consolas, \"DejaVu Sans Mono\", monospace",
-        "width": "9.6px",
-        "height": "19px"
+        "width": "7.8px",
+        "height": "18.8px"
       },
       "text": ">"
     },
@@ -233,10 +234,10 @@
         "display": "block",
         "color": "rgb(0, 0, 0)",
         "border-color": "rgb(0, 0, 0)",
-        "font-size": "14px",
-        "font-family": "Arial",
-        "width": "570.4px",
-        "height": "16px",
+        "font-size": "13px",
+        "font-family": "Menlo, Consolas, \"DejaVu Sans Mono\", monospace",
+        "width": "572.2px",
+        "height": "18.8px",
         "overflow": "clip"
       }
     }

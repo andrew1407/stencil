@@ -1,0 +1,99 @@
+      /* tiles.css: every button and selector a dark keycap in a gold rim; under the pointer the rim brightens, chosen
+         the cap is the gold bar flaring at its head; dead, an unlit cap. */
+      QToolButton, QToolButton:pressed, QToolButton[zoomFit="true"], QToolButton#controlsPill, QToolButton#drawFaceBtn,
+      QToolButton[nameAffordance="true"], QToolButton[chatAccent="true"], QToolButton[toolFill="accent"],
+      QToolButton[drawToggle="idle"], QToolButton[toolGhostBox="true"], QPushButton, QPushButton:pressed,
+      QPushButton[modalDangerGhost="true"], QPushButton[accentCta="true"], QPushButton[successCta="true"], QPushButton#chatSuggestChip, QPushButton#oiChooseBtn, QPushButton#cropAlbumBtn,
+      QWidget#selectedLineCard QPushButton#selectedLineDeselect,
+      QComboBox:!editable, QCheckBox#formulaPill {
+        color: #ffffff; background: %CR_CAP%; border: 2px solid %CR_RIM%; border-radius: 5px; font-family: %CR_FACE%;
+      }
+      QToolButton:hover, QToolButton[toolGhostBox="true"]:hover, QToolButton[nameAffordance="true"]:hover,
+      QToolButton[chatAccent="true"]:hover, QToolButton[drawToggle="idle"]:hover, QPushButton:hover,
+      QPushButton[accentCta="true"]:hover, QPushButton[successCta="true"]:hover, QWidget#selectedLineCard QPushButton#selectedLineDeselect:hover,
+      QComboBox:!editable:hover, QCheckBox#formulaPill:hover, QToolButton#controlsPill:hover, QToolButton#controlsPill:pressed {
+        color: %CR_GOLD%; background: %CR_CAP_HOT%; border: 2px solid %CR_RIM_HOT%;
+      }
+      QToolButton:checked, QToolButton[drawToggle="on"], QToolButton[toolGhostBox="true"]:checked, QCheckBox#formulaPill:checked,
+      QPushButton[primaryCta="true"] {
+        color: %CR_GOLD_INK%; background: %CR_BAR%; border: 2px solid %CR_RIM_HOT%;
+      }
+      QPushButton#dangerButton, QPushButton[dangerCta="true"], QToolButton[toolFill="danger"] {
+        color: %CR_INK%; background: %CR_RED%; border: 2px solid #e07a6c; border-radius: 5px;
+      }
+      QToolButton:disabled, QToolButton:checked:disabled, QToolButton[toolFill="accent"]:disabled, QToolButton[toolFill="danger"]:disabled,
+      QToolButton[drawToggle="idle"]:disabled, QToolButton[drawToggle="on"]:disabled, QToolButton[toolGhostBox="true"]:disabled,
+      QToolButton[nameAffordance="true"]:disabled, QToolButton[chatAccent="true"]:disabled, QPushButton:disabled,
+      QPushButton[accentCta="true"]:disabled, QPushButton[successCta="true"]:disabled, QPushButton#dangerButton:disabled,
+      QPushButton[dangerCta="true"]:disabled, QComboBox:!editable:disabled {
+        color: %CR_DIM%; background: %CR_DEAD_BG%; border: 2px solid rgba(204, 218, 216, 0.24);
+      }
+      QComboBox:!editable { padding: 4px 22px 4px 10px; }
+      QComboBox::drop-down { border: 0; background: transparent; width: 18px; }
+      QDialog QPushButton#modalClosePill, QPushButton#modalClosePill {
+        color: #ffffff; background: transparent; border: 2px solid %CR_RIM_HOT%; border-radius: 5px; padding: 5px 12px; min-height: 16px; max-height: 16px;   /* windows.css: the chosen Points tab's rim, white words with room above and below (user report) */
+      }
+      QPushButton#modalClosePill:hover { color: %CR_GOLD%; background: transparent; border: 2px solid #fff3c4; }   /* the rim lit pale; litGlyphs.cpp glows it */
+      QFrame[kwChip="true"] { background: %CR_GLASS_HI%; border: 1px solid %CR_RULE%; border-radius: 2px; }
+      QFrame[kwChip="true"] QLabel { color: %CR_INK%; font-family: %CR_FACE%; }
+      QPushButton[kwChipX="true"] { background: transparent; border: 0; color: %CR_MUTED%; }
+      QPushButton[kwChipX="true"]:hover { background: %CR_DANGER%; color: %CR_INK%; }
+      QWidget#keywordsChips { background: %CR_WELL%; border: 1px solid %CR_RULE%; border-radius: 2px; }
+      QToolButton#chatCardMore, QToolButton#chatCardMore:hover { padding: 0; background: transparent; border: 1px solid transparent; }
+      /* ground.css .chat-abtn: the composer's keys are round caps in a 1px gold ring, half their 30px box; dead (nothing
+         typed), the cap a faint well in the grey ring (opaque: a translucent one darkens at its joins), the glyph grey. */
+      QToolButton[chatAction="true"] { border: 1px solid %CR_RIM%; border-radius: 15px; background: %CR_CAP%; color: #ffffff; }
+      QToolButton[chatAction="true"]:hover { border: 1px solid %CR_RIM_HOT%; background: %CR_CAP_HOT%; }
+      QToolButton[chatAction="true"]:disabled { border: 1px solid #344a4c; background: %CR_DEAD_BG%; color: %CR_DIM%; }
+      /* tiles.css #controls-body .btn-icon: a 38 px dark lens (18 px glyph, 13 px pad + 3, 2 px ring) whose ring CreedFrames strokes
+         once, as a translucent QSS border darkens at its joins; a button with words keeps its keycap. */
+      QToolBar#mainToolbar QToolButton, QToolBar#mainToolbar QToolButton[zoomFit="true"], QToolBar#mainToolbar QToolButton[toolFill="danger"] {
+        padding: 7px 6px 6px 7px; border: 2px solid transparent; border-radius: 19px; color: #f3ebc6;
+        background: qradialgradient(cx:0.5, cy:0.5, radius:0.71, fx:0.5, fy:0.5, stop:0 rgba(16, 26, 26, 0.5), stop:0.55 rgba(16, 26, 26, 0.5), stop:1 rgba(2, 6, 7, 0.78));
+      }
+      QToolBar#mainToolbar QToolButton:hover {
+        border: 2px solid transparent;
+        background: qradialgradient(cx:0.5, cy:0.5, radius:0.71, fx:0.5, fy:0.5, stop:0 rgba(44, 52, 40, 0.62), stop:0.55 rgba(44, 52, 40, 0.62), stop:1 rgba(6, 10, 9, 0.82));
+      }
+      QToolBar#mainToolbar QToolButton:checked {
+        border: 2px solid transparent; color: %CR_GOLD_INK%;
+        background: qradialgradient(cx:0.5, cy:0.5, radius:0.71, fx:0.5, fy:0.5, stop:0 rgba(168, 150, 74, 0.75), stop:0.75 rgba(40, 38, 18, 0.9), stop:1 rgba(40, 38, 18, 0.9));
+      }
+      QToolBar#mainToolbar QToolButton:disabled, QToolBar#mainToolbar QToolButton[toolFill="danger"]:disabled {
+        border: 2px solid transparent; background: rgba(4, 10, 11, 0.4); color: %CR_DIM%;
+      }
+      QToolBar#mainToolbar QToolButton#drawFaceBtn, QToolBar#mainToolbar QToolButton#openImageBtn {
+        padding: 5px 7px; color: #ffffff; background: %CR_CAP%; border: 2px solid %CR_RIM%; border-radius: 5px;
+      }
+      QToolBar#mainToolbar QToolButton#drawFaceBtn:hover, QToolBar#mainToolbar QToolButton#openImageBtn:hover {
+        color: %CR_GOLD%; background: %CR_CAP_HOT%; border: 2px solid %CR_RIM_HOT%;
+      }
+      QToolBar#mainToolbar QToolButton#drawFaceBtn:checked, QToolBar#mainToolbar QToolButton#drawFaceBtn[drawToggle="on"] {
+        color: %CR_GOLD_INK%; background: %CR_BAR%; border: 2px solid %CR_RIM_HOT%;
+      }
+      QToolBar#mainToolbar QToolButton#drawFaceBtn:disabled, QToolBar#mainToolbar QToolButton#openImageBtn:disabled {
+        color: %CR_DIM%; background: %CR_DEAD_BG%; border: 2px solid rgba(204, 218, 216, 0.24);
+      }
+      /* ground.css .del-pt-btn: a round HUD lens in a cream ring (opaque: a translucent ring darkens at its joins); a
+         radius past half its box, Qt squares the fill. */
+      QPushButton#pointDelBtn {
+        color: #ffffff; border: 2px solid #d6cfae; padding: 0; icon-size: 13px;
+        background: qradialgradient(cx:0.5, cy:0.5, radius:0.71, fx:0.5, fy:0.5, stop:0 #0d1819, stop:0.55 #0d1819, stop:1 #030809);
+        min-width: 20px; max-width: 20px; min-height: 20px; max-height: 20px; border-radius: 12px;
+      }
+      QPushButton#pointDelBtn:hover {
+        border-color: #fff6d2; background: qradialgradient(cx:0.5, cy:0.5, radius:0.71, fx:0.5, fy:0.5, stop:0 #232a20, stop:0.55 #232a20, stop:1 #050908);
+      }
+      /* tiles.css #toggle-coord-panel: the round keycap, gold hovered; the lens's black edge read as a dark disc (user report). */
+      QToolButton#panelCollapseBtn, QToolButton#panelReopenBtn {
+        color: #ffffff; background: %CR_CAP%; border: 2px solid %CR_RIM%; padding: 0;
+        min-width: 24px; max-width: 24px; min-height: 24px; max-height: 24px; border-radius: 14px;
+      }
+      QToolButton#panelCollapseBtn:hover, QToolButton#panelReopenBtn:hover { color: %CR_GOLD%; background: %CR_CAP_HOT%; border-color: %CR_RIM_HOT%; }
+      QToolBar QComboBox:!editable { font-size: 14px; min-height: 22px; max-height: 22px; }   /* one height, a glyph or none (tiles.css 34px) */
+      QPushButton#chatSuggestChip { padding: 4px 9px; font-size: 12px; color: %CR_INK%; border-width: 1px; }
+      /* cards.css .chat-config-cta is a plain button, not a call to act: a keycap, not the gold bar. */
+      QPushButton#chatConfigureCta { color: #ffffff; background: %CR_CAP%; border: 2px solid %CR_RIM%; font-weight: normal; }
+      QPushButton#chatConfigureCta:hover { background: %CR_CAP_HOT%; border: 2px solid %CR_RIM_HOT%; }
+      /* panel.css .chat-hbtn: a 23px keycap with no padding, or the rim squeezes its glyph to a dot. */
+      QToolButton#chatRetry { padding: 0; }

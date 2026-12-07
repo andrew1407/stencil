@@ -3,6 +3,7 @@
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include "ChatDock.hpp"
 #include "chatDockShared.hpp"
+#include "windowCorners.hpp"
 #include "iconSet.hpp"
 #include "theme.hpp"
 #include "../../support/sheets/chatSheets.hpp"
@@ -95,12 +96,15 @@ namespace stencil::gui {
     restyleChatMoreMenu(moreRows, glyphInk.isValid() ? glyphInk : pal.textMain);
     restyleChatCardMores(this, chipCache, borderCache, accentCache, mutedCache);
     // Aqua's close is a red light with no glyph on it.
-    const QColor headInk = pal.neon.isValid() ? pal.neon : pal.textMain;   // tiles.css: a neon skin's header glyphs are its neon
+    const QColor skinHead = support::skinLook().chatHeaderGlyph();
+    const QColor headInk = pal.neon.isValid() ? pal.neon : skinHead.isValid() ? skinHead : pal.textMain;   // tiles.css: a neon skin's header glyphs are its neon
     chrome.closeBtn->setIcon(support::skinTraits().hasCloseLight ? QIcon() : themedIcon("x", headInk, 14));
     arrangeChatTitleBar(chrome, support::skinTraits().hasCloseLight);
     // A layout does not see a QSS border: qss/webcore/chat.qss's raised chatBody sides stay uncovered.
-    if (QWidget* body = widget(); body && body->layout())
+    if (QWidget* body = widget(); body && body->layout()) {
       body->layout()->setContentsMargins(support::skinLook().chatBodyMargins());
+      fitWindowCorners(body);
+    }
     updatePlacementState();
     chrome.headerIcon->setPixmap(themedIcon("sparkle", headInk, 16).pixmap(16, 16));
     // browser .chat-drop-cue

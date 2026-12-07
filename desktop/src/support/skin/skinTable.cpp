@@ -1,5 +1,6 @@
 #include "skinTable.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace stencil::support {
@@ -14,7 +15,48 @@ namespace stencil::support {
     for (auto it = o.begin(); it != o.end(); ++it) into.insert(it.key(), QColor(it.value().toString()));
   }
 
+  void readRange(const QJsonObject& o, const char* key, double (&into)[2]) {
+    const QJsonArray a = o.value(QLatin1String(key)).toArray();
+    into[0] = a.at(0).toDouble();
+    into[1] = a.at(1).toDouble();
+  }
+
+  WordStyle jsonWordStyle(const QJsonObject& w, double widthShare, double centerYShare, double thickness) {
+    return WordStyle{w.value("widthShare").toDouble(widthShare), w.value("centerYShare").toDouble(centerYShare),
+                     jsonStrings(w.value("colors").toArray()), w.value("stroke").toString(), w.value("thickness").toDouble(thickness)};
+  }
+
+  void readSkinStrings(const QJsonObject& root, QString& offToast, QString& projectName, QString& imageName) {
+    const QJsonObject s = root.value("strings").toObject();
+    offToast = s.value("off").toString();
+    projectName = s.value("project").toString();
+    imageName = s.value("imageName").toString();
+  }
+
   double round2(double v) { return std::round(v * 100) / 100; }
+
+  ColorStops jsonColorStops(const QJsonArray& a) {
+    ColorStops out;
+    for (const QJsonValue& v : a) {
+      const QJsonArray pair = v.toArray();
+      const bool hexFirst = pair.at(0).isString();
+      out.push_back({pair.at(hexFirst ? 0 : 1).toString(), pair.at(hexFirst ? 1 : 0).toDouble()});
+    }
+    return out;
+  }
+
+  QString colorAt(const ColorStops& stops, double t) {
+    if (stops.isEmpty()) return QString();
+    const int last = int(stops.size()) - 1;
+    int k = 0;
+    while (k < last && stops[k + 1].second < t) ++k;
+    const auto& [c0, s0] = stops[k];
+    const auto& [c1, s1] = stops[std::min(k + 1, last)];
+    const double u = s1 > s0 ? std::clamp((t - s0) / (s1 - s0), 0.0, 1.0) : 0;
+    const QColor a(c0), b(c1);
+    const auto ch = [u](int x, int y) { return int(std::floor(x + (y - x) * u + 0.5)); };
+    return QColor(ch(a.red(), b.red()), ch(a.green(), b.green()), ch(a.blue(), b.blue())).name();
+  }
 
   QVector<CellRun> runsOf(int cols, int rows, const std::function<QString(int, int)>& colorAt) {
     QVector<CellRun> runs;

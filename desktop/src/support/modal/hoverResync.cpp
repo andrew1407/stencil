@@ -1,6 +1,7 @@
 #include "hoverResync.hpp"
 #include "modalReveal.hpp"
 
+#include <QAbstractButton>
 #include <QApplication>
 #include <QCursor>
 #include <QDialog>
@@ -68,6 +69,13 @@ namespace stencil::support {
      protected:
       bool eventFilter(QObject* o, QEvent* e) override {
         const QEvent::Type t = e->type();
+        // Entering a button: a sibling still lit from a window it opened, whose Leave never came, goes dark (user report:
+        // five toolbar lenses glowing at once).
+        if (t == QEvent::Enter && qobject_cast<QAbstractButton*>(o) && static_cast<QWidget*>(o)->parentWidget()) {
+          for (QWidget* sib : static_cast<QWidget*>(o)->parentWidget()->findChildren<QAbstractButton*>(Qt::FindDirectChildrenOnly))
+            if (sib != o) dropStaleHover(sib);
+          return QObject::eventFilter(o, e);
+        }
         if (t != QEvent::Hide && t != QEvent::WindowActivate && t != QEvent::WindowDeactivate && t != QEvent::WindowStateChange)
           return QObject::eventFilter(o, e);
         auto* w = qobject_cast<QWidget*>(o);

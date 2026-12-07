@@ -19,6 +19,8 @@
     <file alias="aqua.json">../../common/config/aqua.json</file>
     <file alias="retrowave.json">../../common/config/retrowave.json</file>
     <file alias="vice.json">../../common/config/vice.json</file>
+    <file alias="destiny.json">../../common/config/destiny.json</file>
+    <file alias="creed.json">../../common/config/creed.json</file>
     <file alias="iconsVice.json">../../common/config/iconsVice.json</file>
     <file alias="iconsWebcore.json">../../common/config/iconsWebcore.json</file>
     <file alias="iconsAqua.json">../../common/config/iconsAqua.json</file>
@@ -82,6 +84,18 @@
     <file alias="vice/fields.qss">qss/vice/fields.qss</file>
     <file alias="vice/windows.qss">qss/vice/windows.qss</file>
     <file alias="vice/scrollbars.qss">qss/vice/scrollbars.qss</file>
+    <!-- The destiny skin's overlay, appended after the app sheet while its word is on (support/destiny). -->
+    <file alias="destiny/chrome.qss">qss/destiny/chrome.qss</file>
+    <file alias="destiny/tiles.qss">qss/destiny/tiles.qss</file>
+    <file alias="destiny/fields.qss">qss/destiny/fields.qss</file>
+    <file alias="destiny/windows.qss">qss/destiny/windows.qss</file>
+    <file alias="destiny/scrollbars.qss">qss/destiny/scrollbars.qss</file>
+    <!-- The creed skin's overlay, appended after the app sheet while its word is on (support/creed). -->
+    <file alias="creed/chrome.qss">qss/creed/chrome.qss</file>
+    <file alias="creed/tiles.qss">qss/creed/tiles.qss</file>
+    <file alias="creed/fields.qss">qss/creed/fields.qss</file>
+    <file alias="creed/windows.qss">qss/creed/windows.qss</file>
+    <file alias="creed/scrollbars.qss">qss/creed/scrollbars.qss</file>
   </qresource>
   <!-- The picture the vice word opens on an empty canvas (support/vice/map.cpp paintViceImage). -->
   <qresource prefix="/vice">

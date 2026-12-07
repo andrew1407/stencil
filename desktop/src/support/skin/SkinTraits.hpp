@@ -4,6 +4,9 @@
 // defaults; each skin states only what it changes, by name.
 namespace stencil::support {
 
+  // windows.css .ctx-item: 14px padding past the 12px arrow slot and its 8px gap.
+  inline constexpr int CTX_ROW_RIGHT_PAD_PX = 34;
+
   struct SkinTraits {
     bool hasRowHoverStep = true;       // a hovered row nudges 2px (HoverSlide, RowHoverSlide)
     bool hasHoverLift = true;          // a hovered control lifts 1px under its glow
@@ -47,6 +50,7 @@ namespace stencil::support {
     bool hasHaloedGlyphs = false;      // the skin's baked glyphs carry their own light halo on a highlighted row
     bool isMenuColumnTight = true;     // a menu's icon column is tightened to the label (the skin keeps Qt's)
     bool hasPlainDangerRow = false;    // a danger row keeps the menu's ink; the gel bar marks it under the pointer
+    int dangerRowWashPct = 0;          // > 0: a plain danger row hovers in the danger at this %, fading out to the right
     bool hasGlyphClose = false;        // a window's close is a bare ✕ glyph, no word
     bool hasBandToast = false;         // a notice is a sheer black band
     bool hasWholeRowPick = false;      // a picked point row is marked whole, its # cell and bin included
@@ -54,7 +58,11 @@ namespace stencil::support {
     bool isEmptyRowWashed = false;     // the empty list's row wears the hovered row's wash
     bool hasHeavyEmptyMessage = false; // the empty list's message in heavy lower case
     bool hasCompactHeaderTiles = false;   // a card's retry is the chat header's compact 34 x 23 tile
+    double pillGlyphLift = 0;          // > 0: the Controls pill shows the skin's chevron-up glyph, lifted this many px
+    int chatRetryEdgePx = 0;           // a card's retry as the browser's .chat-hbtn square, its glyph 14; 0 = the desktop's 30
     bool isMarkArtClipped = false;     // the mark's art is clipped to its tile (its floor's rays run past Qt's SVG)
+    bool isWrapperClipped = false;     // the folding toolbar is clipped to the framed box (the browser's overflow: hidden)
+    bool hasForgedDrawOn = false;      // a draw-on part of a filled emblem is wiped into view, not dashed
     double hintLetterSpacingPx = 0;    // the drop hint's letter spacing
     int menuCurrentNudgePx = 0;        // a hovered menu row's caps step right and stay, instead of shaking
     int menuRightPadPx = 0;            // a menu row's right padding; 0: the theme's (gui::MENU_ITEM_RIGHT_PAD_PX)
@@ -69,6 +77,8 @@ namespace stencil::support {
     int fieldTextMarginPx = 11;        // a spin box's left text margin: with the border, the browser's 12px padding
     int accentMenuInsetPx = 8;         // the accent popover's padding (browser .logo-accent-menu)
     int menuIconPadPx = 6;             // a menu label's inset past its icon column
+    int menuKeyGapPx = 8;              // a menu label's ink to its first key
+    bool hasInkedMenuJoiners = false;  // a menu key's "+" in the menu's ink, a tip's muted
     int menuKeyDropPx = 0;             // a menu row's caps sit this far below its middle
     int chatCtaGapPx = 0;              // air over the chat card's call to action, past the card's gap
     char16_t bullet = u'●';            // the connection lamp
@@ -184,7 +194,7 @@ namespace stencil::support {
     t.pagePadPx = 12;                // round the trapezoid cards, their slants clear of the window's edge
     t.controlsPadX = 18;             // the card's leans (16 and 9) and its 8px
     t.controlsPadBottom = 30;        // the foot's 30px rise (--vc-cut-b) under the controls
-    t.menuRightPadPx = 34;           // windows.css .ctx-item: 14px padding past the 12px arrow slot and its 8px gap
+    t.menuRightPadPx = CTX_ROW_RIGHT_PAD_PX;
     t.markRiseMs = 180;              // ground.css: transform 0.18s ease-out
     t.toastRadiusPx = 0;             // windows.css: the help box's band has no corner
     t.hasBandToast = true;
@@ -192,6 +202,7 @@ namespace stencil::support {
     t.hasHeavyEmptyMessage = true;
     t.hasCompactHeaderTiles = true;
     t.hintLetterSpacingPx = 0.78;    // ground.css: letter-spacing .06em of 13px
+    t.isWrapperClipped = true;
     return t;
   }
 

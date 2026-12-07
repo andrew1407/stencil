@@ -5,11 +5,15 @@ import { makeWebcoreSkin } from '../webcore/skin.js';
 import { makeAquaSkin } from '../aqua/skin.js';
 import { makeRetrowaveSkin } from '../retrowave/skin.js';
 import { makeViceSkin } from '../vice/skin.js';
+import { makeDestinySkin } from '../destiny/skin.js';
+import { makeCreedSkin } from '../creed/skin.js';
 import { faviconSvg, pageApp, pageAccentHex, pageDark } from '../logo/accents.js';
 import { setFavicon } from './page.js';
+import { syncSkinActionIcon } from './actionIcon.js';
 import { skinOn } from './switch.js';
 
-const MAKERS = Object.freeze({ webcore: makeWebcoreSkin, aqua: makeAquaSkin, retrowave: makeRetrowaveSkin, vice: makeViceSkin });
+const MAKERS = Object.freeze({ webcore: makeWebcoreSkin, aqua: makeAquaSkin, retrowave: makeRetrowaveSkin, vice: makeViceSkin,
+  destiny: makeDestinySkin, creed: makeCreedSkin });
 const installed = new WeakMap();   // document → dispose
 
 // The look a skin paints in: the accent hex on screen and the face.
@@ -41,7 +45,11 @@ export const installSkins = (doc = document, win = globalThis) => {
     else if (name) skins[name].tint(look);
     painted = { key: keyOf(name, look), name, dark: look.dark };
     bodyWatch.takeRecords?.();   // the skin's own glyph writes are not additions to dress
-    if (name || prev.name) setFavicon(doc, faviconSvg(look.accent));
+    if (name || prev.name) {
+      const mark = faviconSvg(look.accent);
+      setFavicon(doc, mark);
+      syncSkinActionIcon(doc, name ? mark : null);   // the toolbar wears the skin's mark too
+    }
   };
   const rootWatch = new win.MutationObserver(paint);
   const bodyWatch = new win.MutationObserver((records) => {
@@ -52,6 +60,7 @@ export const installSkins = (doc = document, win = globalThis) => {
   rootWatch.observe(root, { attributes: true, attributeFilter: ['data-skin', 'data-theme', 'data-accent', 'style'] });
   bodyWatch.observe(doc.body, { childList: true, subtree: true });
   paint();
+  if (!painted.name) syncSkinActionIcon(doc, null);   // a skin left on no page: the toolbar's badge back
   const dispose = () => {
     rootWatch.disconnect();
     bodyWatch.disconnect();

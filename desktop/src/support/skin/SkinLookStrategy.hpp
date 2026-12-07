@@ -5,7 +5,9 @@
 #include "SkinTraits.hpp"
 #include "theme.hpp"
 
+#include <QBrush>
 #include <QColor>
+#include <QStringList>
 #include <QFont>
 #include <QMargins>
 #include <QPalette>
@@ -46,7 +48,7 @@ namespace stencil::support {
     // The panel grip's ink at rest and lit.
     struct GripInk { QColor rest; QColor lit; };
     // The chat's surfaces a skin may write its own sheet for (browser each skin's chat.css and windows.css).
-    enum class ChatSheet { DOCK, DOCK_LIGHTS, CARDS, CARDS_SWAPPED, SUGGEST_CHIP, ROW_MENU_BUTTON, PLACEMENT_ACTIVE };
+    enum class ChatSheet { DOCK, DOCK_LIGHTS, CARDS, CARDS_SWAPPED, SUGGEST_CHIP, ROW_MENU_BUTTON, PLACEMENT_ACTIVE, JUMP_BUTTON };
     // The console's screen (browser each skin's windows.css .console-out): its echo, its ink, a muted line and its
     // ground, each invalid where the theme's own stands; `framed`: the shell is built round a bevelled black field.
     struct ConsoleLook { QColor accent, ink, muted, screen; bool framed = false; };
@@ -64,6 +66,16 @@ namespace stencil::support {
     virtual QString iconSvg(const QString& name) const = 0;
     // The same glyph as a raster, `scale` device pixels a 1/16 of its side; null for an unknown name.
     virtual QImage iconImage(const QString& name, bool dark, int scale) const = 0;
+    // A baked glyph document (posed or at rest) in the skin's own dead art; empty where the generic disabled glyph stands.
+    virtual QString deadIconSvg(const QString&) const { return QString(); }
+    // A hovered menu row's glyph ink, its moving frames too; invalid where the row keeps the rest ink.
+    virtual QColor hotRowGlyph() const { return QColor(); }
+    // The chat header's glyphs and an unchosen dock key's (creed panel.css: gold keys); invalid where the window's ink stands.
+    virtual QColor chatHeaderGlyph() const { return QColor(); }
+    // A hovered selector's glyph ink (tiles.css :hover .ic); invalid where it keeps its rest ink.
+    virtual QColor hotControlGlyph() const { return QColor(); }
+    // A remove row's resting ink, its hover the menu's own row; `glyph` says the row's line art takes it too.
+    virtual QColor dangerRowInk(bool* glyph) const { *glyph = false; return QColor(); }
     // The app sheet in this look; empty where the theme's own (gui::buildStylesheet) stands.
     virtual QString stylesheet(bool dark, const QString& accentKey) const = 0;
     // A chat surface's sheet in this look, from the theme's palette; nullopt where the theme's own stands, empty
@@ -79,12 +91,23 @@ namespace stencil::support {
     // Every mode and state of a glyph as the skin draws them, into an empty icon: false, adding none, leaves the icon
     // set to bake it. And what they depend on beyond the request, for the icon cache's key.
     virtual bool addIconStates(QIcon*, const QString&, int, qreal, int) const { return false; }
+    // A toolbar tool's glyph (name, danger, px, dpr) where the skin draws it apart from other buttons; null for the usual.
+    virtual QIcon toolIcon(const QString&, bool, int, qreal) const { return QIcon(); }
+    // A hover-motion frame of posed line-art markup in the skin's own glyph art (tool: -1 not a toolbar tool, 0 a
+    // tool, 1 a danger tool); null for the usual line art.
+    virtual QIcon posedIcon(const QString&, int, qreal, int, int) const { return QIcon(); }
     virtual QString iconKey() const { return QString(); }
     // A control's glyph as the skin draws it, where the control's state is more than Qt's (a chosen tile that is
     // not checked); false leaves it to the style.
     virtual bool drawItemPixmap(QPainter*, const QRect&, int, const QPixmap&) const { return false; }
     virtual ConsoleLook consoleLook() const { return {}; }
     virtual TabLook tabLook() const { return TabLook::UNDERLINE; }
+    // The skin's .oi-tab on the UNDERLINE strip: no hover pill, the chosen tab washed from below over a square line.
+    struct TabInks { QColor idle, hover, hoverGlyph, chosen, wash, line; QStringList families; qreal spacingEm = 0; };
+    virtual std::optional<TabInks> tabInks() const { return std::nullopt; }
+    // The skin's .notify-toast: its face, ink and rim; a kept or info notice's glyph in `glyph`, a failed one's in `failGlyph`.
+    struct ToastInks { QColor face, ink, rim, glyph, failGlyph; int radius = 0; };
+    virtual std::optional<ToastInks> toastInks() const { return std::nullopt; }
     // The skin's .tooltip rule laid on the theme's box (browser each skin's notices.css / windows.css).
     virtual void restyleTip(TipFrame&, bool) const {}
     // The skin's own light on that box: `over` false under it (a glow), true over the finished table (a tube).
@@ -97,7 +120,11 @@ namespace stencil::support {
     virtual std::optional<bool> bubbleColors(const QString&, QColor&, QColor&) const { return std::nullopt; }
 
     // The words and marks a skin inks itself (browser each skin's tiles.css, ground.css); invalid where the theme's stand.
-    enum class Ink { PICKED_ROW_WORDS, EMPTY_WORDS, PROJECT_NAME, IMAGE_INFO, TILE_WORDS, TILE_WORDS_LIT, GLYPH, DROP_GLOW };
+    // HOT_ROW_WORDS: a pop-up list row's words hovered or chosen, which its glyph follows (searchComboList::item:hover);
+    // FIELD_FOCUS: a focused field's frame where the skin's is not the accent (creed's gold); OPEN_KEY / REMOVE_KEY: the glyph
+    // on a row's open and remove keys (creed windows.css #links-modal-overlay: gold, and a pale red cross).
+    enum class Ink { PICKED_ROW_WORDS, EMPTY_WORDS, PROJECT_NAME, IMAGE_INFO, TILE_WORDS, TILE_WORDS_LIT, GLYPH, DROP_GLOW, HOT_ROW_WORDS,
+                     FIELD_FOCUS, OPEN_KEY, REMOVE_KEY };
     virtual QColor ink(Ink, bool) const { return QColor(); }
     // A point row's wash, picked or under the pointer; invalid where the theme's accent wash stands.
     virtual QColor rowWash(bool, const QPalette&) const { return QColor(); }
@@ -105,20 +132,32 @@ namespace stencil::support {
     struct ThumbInk { QColor rest, hot, tubeGround, tubeRing; };
     virtual ThumbInk thumbInk() const { return {}; }
     // A section caption: capitals, its px, its letter spacing, and whether the heavy face's sheet wears it.
-    struct CaptionLook { bool upper = true; double px = 9.5; double spacing = 0.8; bool heavy = false; };
+    struct CaptionLook { bool upper = true; double px = 9.5; double spacing = 0.8; bool heavy = false; int weight = 700; };
     virtual CaptionLook captionLook() const { return {}; }
+    // A colour swatch's well, its rim (alpha carried) and corner radius in px; nullopt where the theme's input stands.
+    struct SwatchLook { QColor well, rim; int radius = 0; };
+    virtual std::optional<SwatchLook> swatchLook() const { return std::nullopt; }
+    // The empty canvas's card as a tile (tiles.css .idle-create-btn): its face, 1px rim, corner, words, face and
+    // `iconPx` glyph at `dpr`; nullopt where the theme's dashed card stands.
+    // glow: a 9px light round the rim (creed tiles.css :hover box-shadow); invalid = none.
+    struct IdleFace { QBrush fill; QColor rim, ink; qreal radius = 0; QImage glyph; QStringList families; QColor glow = QColor(); };
+    virtual std::optional<IdleFace> idleFace(bool, int, qreal) const { return std::nullopt; }
     // The chat body's inset in its dock: a QSS border a layout cannot see, or a rim its bubbles keep inside.
-    virtual QMargins chatBodyMargins() const { return QMargins(); }
+    virtual QMargins chatBodyMargins() const { return QMargins(1, 0, 1, 1); }   // #chatBody's 1px sides and foot (chatSheets.cpp)
     // A modal's title strip padding; nullopt where the dialog's own pads stand.
     virtual std::optional<QMargins> modalHeaderMargins() const { return std::nullopt; }
     // The drop hint's 14px lamp; null where the theme's muted glyph stands.
     virtual QPixmap hintBulb(qreal) const { return QPixmap(); }
-    // A keycap as the skin's art, `px` its type; null where the theme paints its own cap.
+    // A keycap as the skin's art, `px` its type, `ink` the key's ink (a joiner's own); null where the theme paints its cap.
     virtual std::pair<QImage, QSize> keycapImage(const QString&, bool, qreal, qreal, const QColor&) const { return {}; }
     // The hovered mark, `rise` 0..1, painted whole by the skin; false leaves the theme's beat.
     virtual bool paintMarkHover(QPainter&, const QPixmap&, const QPointF&, const QSizeF&, qreal) const { return false; }
     // A menu row's check box as the skin draws it; false draws the theme's.
-    virtual bool paintCheckBox(QPainter&, const QRectF&, bool) const { return false; }
+    virtual bool paintCheckBox(QPainter&, const QRectF&, bool /*on*/, bool /*hot: its row under the pointer*/) const { return false; }
+    // A list row ruled by the sheet alone (tiles.css .project-row), the open one marked by this 3px left bar; invalid = the theme's edge.
+    virtual QColor rowOpenBar() const { return QColor(); }
+    // A row's "…" as the skin's key, `hot` under the pointer; the dots' ink, invalid = the theme's chip.
+    virtual QColor paintRowKey(QPainter&, const QRectF&, bool) const { return QColor(); }
     // A keyword chip's neon for `accent`.
     virtual QColor chipNeon(const QColor& accent, bool) const { return accent; }
   };

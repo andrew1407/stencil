@@ -9,6 +9,7 @@
 #include "Notifications.hpp"
 #include "OverlayScrollArea.hpp"
 #include "../../support/control/WrapRow.hpp"
+#include "../../support/skin/widgetKind.hpp"
 #include "controlReveal.hpp"
 #include "imageAnchor.hpp"   // TOOLBAR_FOLDING_PROPERTY
 
@@ -93,7 +94,7 @@ namespace stencil::gui {
     if (barsAnim) { barsAnim->stop(); barsAnim->deleteLater(); barsAnim = nullptr; }
     for (QToolBar* b : bars) b->setProperty(TOOLBAR_FOLDING_PROPERTY, !show);
     auto release = [bars] {
-      for (QToolBar* b : bars) { b->setMinimumHeight(0); b->setMaximumHeight(QWIDGETSIZE_MAX); }
+      for (QToolBar* b : bars) { b->setMinimumHeight(0); b->setMaximumHeight(QWIDGETSIZE_MAX); b->clearMask(); }
     };
     // A hidden bar's sizeHint carries the height pinned at the old width, so the show path lets
     // the layout run before measuring.
@@ -131,7 +132,7 @@ namespace stencil::gui {
         &w, from, to, space.ms,
         pinAndRaiseDust(
             [bars, this](int v) {
-              for (QToolBar* b : bars) b->setFixedHeight(v);  // pin min==max on every row
+              for (QToolBar* b : bars) { b->setFixedHeight(v); support::clipToWrapperBox(b); }  // pin min==max on every row
               hooks.positionOverlayArrows();
             },
             dustFx),

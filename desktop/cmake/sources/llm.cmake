@@ -31,6 +31,7 @@ list(APPEND STENCIL_GUI_SOURCES
   src/llm/dock/compose/ChatDockComposer.cpp
   src/llm/dock/ChatDockChrome.cpp
   src/llm/dock/chatDockShared.cpp
+  src/llm/dock/windowCorners.cpp
   src/llm/panel/chatMoreMenu.cpp
   src/llm/dock/ChatDockEvents.cpp
   src/llm/dock/compose/ChatDockDrag.cpp

@@ -111,18 +111,21 @@ namespace stencil::gui {
         row->setProperty("infoRow", true);
         row->setAttribute(Qt::WA_StyledBackground, true);
         auto* h = new QHBoxLayout(row);
-        h->setContentsMargins(4, 5, 4, 5);   // .info-item padding
-        h->setSpacing(10);
+        // .info-item padding (4px 5px) and gap 10, the key's shake slack taken out of them so nothing moves.
+        constexpr int SX = KeycapChip::SHAKE_SLACK_X, SY = KeycapChip::SHAKE_SLACK_Y;
+        h->setContentsMargins(4 - SX, 5 - SY, 4, 5 - SY);
+        h->setSpacing(10 - SX);
         // The term, its key combos as caps that shake on hover (support/icon/KeycapChip.hpp).
         auto* key = new KeycapChip(row);
         key->setObjectName(QStringLiteral("infoKey"));
         key->setWordWrap(true);
-        key->setFixedWidth(KEY_COL_W);
+        key->setFixedWidth(KEY_COL_W + 2 * SX);
         key->setAlignment(Qt::AlignLeft | Qt::AlignTop);
         key->setCaps(keyTermHtml(r.left, pal));
         auto* desc = new QLabel(r.right, row);
         desc->setObjectName(QStringLiteral("infoDesc"));
         desc->setWordWrap(true);
+        desc->setContentsMargins(0, SY, 0, SY);
         desc->setAlignment(Qt::AlignLeft | Qt::AlignTop);
         desc->setTextInteractionFlags(Qt::TextSelectableByMouse);
         h->addWidget(key, 0, Qt::AlignTop);

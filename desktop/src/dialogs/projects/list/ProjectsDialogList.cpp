@@ -148,7 +148,7 @@ namespace stencil::gui {
   void ProjectsDialog::buildFooter(ModalChrome& chrome) {
     // Browser settings-footer; Close lives in the header pill.
     QHBoxLayout* row = addModalFooter(
-        chrome, tr("Projects auto-save · unopened projects expire after 7 days"));
+        chrome, tr("Projects auto-save · none expires unless you set an expiry"));
     auto* blankBtn = new QPushButton("Blank image", this);
     makeModalCta(blankBtn, "image");
     blankBtn->setToolTip("Create a blank image (white, black, or any color) to draw on");

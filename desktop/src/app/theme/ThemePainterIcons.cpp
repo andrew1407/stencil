@@ -21,21 +21,24 @@ namespace stencil::gui {
     // tick inside it when on.
     QIcon menuCheckBox(bool on, const QColor& ink, int size) {
       QIcon out;
-      for (const qreal dpr : {1.0, 2.0}) {
-        QPixmap pm(QSize(size, size) * dpr);
-        pm.setDevicePixelRatio(dpr);
-        pm.fill(Qt::transparent);
-        QPainter p(&pm);
-        p.setRenderHint(QPainter::Antialiasing, true);
-        const double side = size - 2;
-        const QRectF box((size - side) / 2.0, (size - side) / 2.0, side, side);
-        if (!support::skinLook().paintCheckBox(p, box, on)) {
-          p.setPen(QPen(ink, 1.25));
-          p.drawRoundedRect(box.adjusted(0.6, 0.6, -0.6, -0.6), 3.5, 3.5);
-          if (on) ctl::paintCheckTick(p, box, ctl::menuTickArt(ink));
+      for (const qreal dpr : {1.0, 2.0})
+        for (const bool hot : {false, true}) {
+          QPixmap pm(QSize(size, size) * dpr);
+          pm.setDevicePixelRatio(dpr);
+          pm.fill(Qt::transparent);
+          QPainter p(&pm);
+          p.setRenderHint(QPainter::Antialiasing, true);
+          const double side = size - 2;
+          const QRectF box((size - side) / 2.0, (size - side) / 2.0, side, side);
+          if (!support::skinLook().paintCheckBox(p, box, on, hot)) {
+            p.setPen(QPen(ink, 1.25));
+            p.drawRoundedRect(box.adjusted(0.6, 0.6, -0.6, -0.6), 3.5, 3.5);
+            if (on) ctl::paintCheckTick(p, box, ctl::menuTickArt(ink));
+          }
+          // A highlighted row asks for Active or Selected; Qt's generated ones washed the box in the highlight.
+          for (const QIcon::Mode m : hot ? std::initializer_list<QIcon::Mode>{QIcon::Active, QIcon::Selected} : std::initializer_list<QIcon::Mode>{QIcon::Normal})
+            for (const QIcon::State st : {QIcon::Off, QIcon::On}) out.addPixmap(pm, m, st);
         }
-        out.addPixmap(pm);
-      }
       return out;
     }
   }  // namespace
@@ -137,7 +140,7 @@ namespace stencil::gui {
     set(hooks.acts->openProjectFile, "folder");   // Projects toolbar: Open Project (.stencil)
     set(hooks.acts->stencilLiveSync, "refresh-cw");  // Projects toolbar: live sync to file
     // The two destructive ones keep the danger tint; a plain set() here would repaint them neutral.
-    setDanger(hooks.acts->deleteProjectFile, "trash");
+    setDanger(hooks.acts->deleteProjectFile, "project-delete");
     setDanger(hooks.acts->clearProject, "trash");
     set(hooks.acts->closeProject, "x");           // closes, removes nothing: no danger tint
     set(hooks.acts->saveSession, "clipboard");

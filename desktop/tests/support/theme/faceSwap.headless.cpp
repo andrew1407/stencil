@@ -85,6 +85,20 @@ int main(int argc, char** argv) {
 
   // ── the driver ────────────────────────────────────────────────────────────────
   const QColor accent("#7b5cff");
+  {   // A mid-swap frame keeps the rest face's glyph-plus-gap rect: a bare square slid the word left (user report).
+    FaceSpec gapped = face("line", "Line", accent);
+    gapped.iconSize = 16, gapped.gapPx = 3;
+    const QSize rest = stencil::gui::detail::faceIcon(gapped, faceSwapFrame(1.0)).availableSizes().value(0);
+    const QSize mid = stencil::gui::detail::faceIcon(gapped, faceSwapFrame(0.2)).availableSizes().value(0);
+    check(rest.isValid() && mid == rest, "a fading frame is as wide as the face at rest, its gap kept");
+    FaceSpec bare = gapped;
+    bare.gapPx = 0;
+    const QIcon padded = stencil::gui::detail::withGap(stencil::gui::detail::faceIcon(bare, faceSwapFrame(0.2)), 16, 3);
+    const QIcon frame = stencil::gui::detail::faceIcon(gapped, faceSwapFrame(0.2));
+    for (const QIcon::Mode m : {QIcon::Normal, QIcon::Disabled})
+      check(frame.pixmap(QSize(19, 16), 1.0, m).toImage() == padded.pixmap(QSize(19, 16), 1.0, m).toImage(),
+            "a mid-swap frame's gap is the frame padded, pixel for pixel");
+  }
   auto* btn = new QToolButton;
   btn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
   btn->setIconSize(QSize(18, 18));

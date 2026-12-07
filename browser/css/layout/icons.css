@@ -13,6 +13,9 @@
     white-space: nowrap;
 }
 .btn-icon-text .ic { vertical-align: 0; }
+/* A plus or a cross sits 5-6 of its 24 units in from its left: led by one, the button's left pad read 3px wider than
+   its right. (The desktop centres its label in a min-width box, so it never showed.) */
+.btn-icon-text > :is(.ic-plus, .ic-x):first-child { margin-left: -3px; }
 /* A face-swapping toggle is pinned to the wider of its two faces (ui/motion.js pinWidestFace writes an
    inline width), so toggling never shoves the row; this is the pre-measure floor. */
 .btn-draw-fixed {

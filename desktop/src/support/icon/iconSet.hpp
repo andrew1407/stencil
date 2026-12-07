@@ -43,7 +43,12 @@ namespace stencil::gui {
     int size = 18;
     qreal dpr = 1;
     int gap = 0;
+    int tool = -1;   // a skin's own toolbar art: -1 not one, 0 a tool, 1 a danger tool
   };
   bool iconRequestForKey(qint64 cacheKey, IconRequest* out);
+  // Lets the hover motion trace an icon a skin built itself back to its glyph.
+  void traceIcon(const QIcon& icon, const IconRequest& req);
+  // One posed frame: the skin's own art for the markup where it draws it, else the line art in the request's ink.
+  QIcon posedIcon(const QString& inner, const IconRequest& req, const QColor& ink, bool withDisabled);
 
 }

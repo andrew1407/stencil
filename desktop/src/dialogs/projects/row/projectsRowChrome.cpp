@@ -169,6 +169,10 @@ namespace stencil::gui {
   }
 
   RowEdge paintSkinRowEdge(QPainter& p, const QRect& rect, RowEdge base, bool current, bool plain, const QColor& accent) {
+    if (const QColor bar = support::skinLook().rowOpenBar(); bar.isValid()) {   // the sheet's rule; the open row's inset bar
+      if (current) p.fillRect(QRect(rect.left() + 1, rect.top() + 1, 3, rect.height() - 2), bar);
+      return plain ? RowEdge{} : base;
+    }
     if (support::skinTraits().hasNeonTiles && plain) {
       const support::RetrowaveTokens& t = support::retrowaveTokensNow();
       support::paintShadows(p, rect.adjusted(1, 1, -1, -1), 8, {{(current ? 14 : 8) * t.glowBase, support::rwAlpha(t.a, current ? 0.9 : 0.35)}});

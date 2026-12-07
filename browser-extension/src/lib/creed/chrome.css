@@ -1,0 +1,178 @@
+/* The creed skin's chrome: every button and selector a dark keycap in a bevelled gold rim, its glyph crisp white in
+   its own line-art; under the pointer the rim and glyph brighten in a gold glow, chosen the cap is the gold bar
+   flaring at its head. A header icon button is the game's HUD ring. Fields are dark wells, sliders an upgrade meter.
+   Browser twins: css/creed/ground.css and tiles.css. */
+:root[data-skin="creed"] ::selection { background: var(--cr-gold-deep); color: var(--cr-gold-ink); }
+:root[data-skin="creed"] a { color: var(--cr-gold); }
+:root[data-skin="creed"] :focus-visible { outline: 1px solid var(--cr-frame); outline-offset: 2px; }
+
+:root[data-skin="creed"] :is(button, .icon-btn, .mini, .btn, .zbtn, .more-btn, .pin-btn, .pin-clear, .confirm-btn,
+.chat-send, .chat-retry, .chat-config-cta, .chat-suggest, .chat-ask-submit, .chat-jump-btn, .chat-clear, .msg-menu-btn,
+.x-dismiss, .chk, select, .page-select, .dialog-select, .accent-dd-trigger):not(:where(.accent-dd-opt, .action-menu button,
+.chat-more-item, .chip-x, .accent-swatch)) {
+  background: var(--cr-cap) !important;
+  color: #ffffff;
+  border: 1.5px solid var(--cr-rim) !important;
+  border-radius: 5px;
+  box-shadow: var(--cr-bevel);
+  font-family: var(--cr-face);
+  text-shadow: var(--cr-drop);
+}
+:root[data-skin="creed"] .chk:not(:has(> input:checked)) { color: #ffffff; }
+/* The glyph drawn as the prompts' are: white, a touch finer than the line-art, with a dark halo to lift it. */
+:root[data-skin="creed"] :is(button, .icon-btn, .mini, .btn-icon-text, select) .ic {
+  color: #ffffff; stroke-width: 1.7px; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9));
+}
+:root[data-skin="creed"] :is(button, .icon-btn, .mini, .btn, .zbtn, .more-btn, .pin-btn, .pin-clear, .confirm-btn,
+.chat-send, .chat-suggest, .chat-clear, .chat-jump-btn, .msg-menu-btn, .x-dismiss, .chk, select, .page-select,
+.dialog-select, .accent-dd-trigger):hover:not(:disabled):not(.active, :has(> input:checked)):not(:where(.accent-dd-opt,
+.action-menu button, .chat-more-item, .chip-x, .accent-swatch)) {
+  background: var(--cr-cap-hot) !important;
+  border-color: var(--cr-rim-hot) !important;
+  box-shadow: var(--cr-bevel), 0 0 9px rgba(240, 222, 130, 0.5) !important;
+  color: var(--cr-gold) !important;
+}
+/* Hovered, the words and the glyph turn gold and glows, as a prompt under the cursor does. */
+:root[data-skin="creed"] :is(button, .icon-btn, .mini, .btn-icon-text):hover:not(:disabled):not(.active, .primary, .danger) .ic {
+  color: var(--cr-gold); filter: drop-shadow(0 0 3px rgba(240, 214, 110, 0.75));
+}
+:root[data-skin="creed"] button:hover:not(:disabled) { transform: none; }
+/* Chosen: the gold bar, its flare at the head, in the gold frame. */
+:root[data-skin="creed"] :is(button.active, .more-btn.active, .pin-btn.active, .seg button.active, .chk:has(> input:checked)) {
+  background: var(--cr-bar) !important;
+  color: var(--cr-gold-ink) !important;
+  border: 1.5px solid var(--cr-rim-hot) !important;
+  border-radius: 5px;
+  box-shadow: var(--cr-bevel), 0 0 10px rgba(233, 215, 122, 0.45) !important;
+  text-shadow: var(--cr-bar-drop);
+}
+:root[data-skin="creed"] :is(button.primary, .btn.primary, .dialog-actions button.primary, .chat-send, button[type="submit"]):not(:disabled) {
+  background: var(--cr-bar) !important;
+  color: var(--cr-gold-ink) !important;
+  border: 1.5px solid var(--cr-rim-hot) !important;
+}
+:root[data-skin="creed"] :is(button.primary, .btn.primary, .chat-send, button[type="submit"]):hover:not(:disabled) { filter: brightness(1.12); }
+:root[data-skin="creed"] :is(button.danger, .pin-btn.danger, .pin-clear, .confirm-btn.danger):not(:disabled) {
+  background: linear-gradient(90deg, rgba(40, 12, 10, 0.8), #a5392c 85%, #d0574c) !important;
+  border-color: #e07a6c !important;
+  color: var(--cr-ink) !important;
+}
+:root[data-skin="creed"] :is(button, select, input, textarea, .icon-btn, .mini, .chk):disabled,
+:root[data-skin="creed"] :is([aria-disabled="true"], .is-disabled) {
+  background: rgba(10, 24, 26, 0.35) !important;
+  color: var(--cr-dim) !important;
+  border-color: rgba(204, 218, 216, 0.24) !important;
+  box-shadow: none !important;
+  text-shadow: none;
+  opacity: 1 !important;
+}
+/* A dead control is grey throughout: no gold rim, no white glyph. */
+:root[data-skin="creed"] :is(button, .icon-btn, .mini, select):disabled :is(.ic, span) { color: var(--cr-dim) !important; filter: none; }
+/* No glass sweep under the pointer: a cap only brightens. */
+:root[data-skin="creed"] :is(button, .icon-btn, .mini, .btn-icon-text, .chk, .thumb, .accent-dd-trigger, .accent-dd-opt,
+.row, .ed-row, .src-row, .pin-row, .shimmer)::after { animation-name: none; }
+
+/* A header icon button is the game's HUD ring: a round dark lens in a cream ring, the glyph bold cream. */
+:root[data-skin="creed"] .icon-btn:not(.btn-icon-text) {
+  --cr-ring: var(--cr-ring-rest);
+  --cr-glyph: var(--cr-cream);
+  padding: 0;
+  justify-content: center;
+  border-radius: 50% !important;
+}
+:root[data-skin="creed"] .icon-btn:not(.btn-icon-text):not(:disabled) {
+  background: var(--cr-lens) !important;
+  border: 2px solid var(--cr-ring) !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.5) !important;
+  color: var(--cr-glyph) !important;
+}
+:root[data-skin="creed"] .icon-btn:not(.btn-icon-text) .ic {
+  color: var(--cr-glyph); stroke-width: 2.3px; filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.85));
+}
+:root[data-skin="creed"] .icon-btn.danger:not(.btn-icon-text) { --cr-glyph: var(--cr-red); }
+:root[data-skin="creed"] .icon-btn:not(.btn-icon-text):hover:not(:disabled):not(.active) {
+  --cr-ring: var(--cr-ring-lit);
+  --cr-glyph: #ffffff;
+  background: var(--cr-lens-hot) !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 10px rgba(246, 232, 160, 0.55) !important;
+}
+:root[data-skin="creed"] .icon-btn:not(.btn-icon-text):hover:not(:disabled):not(.active) .ic {
+  color: var(--cr-glyph); filter: drop-shadow(0 0 3px rgba(246, 232, 160, 0.8));
+}
+/* Chosen: the lens fills with a gold glow and the ring flares. */
+:root[data-skin="creed"] .icon-btn.active:not(.btn-icon-text):not(:disabled) {
+  --cr-ring: var(--cr-rim-hot);
+  --cr-glyph: var(--cr-gold-ink);
+  background: radial-gradient(circle, rgba(168, 150, 74, 0.75), rgba(40, 38, 18, 0.9) 75%) !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 12px rgba(233, 215, 122, 0.6) !important;
+}
+:root[data-skin="creed"] .icon-btn:not(.btn-icon-text):disabled {
+  border: 2px solid rgba(204, 218, 216, 0.22) !important;
+  background: rgba(4, 10, 11, 0.4) !important;
+}
+:root[data-skin="creed"] .icon-btn:not(.btn-icon-text):disabled .ic { color: var(--cr-dim) !important; stroke-width: 2px; }
+
+:root[data-skin="creed"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+:root[data-skin="creed"] :is(textarea, .search, .num, .accent-dd-search, .pin-kw-input) {
+  background: var(--cr-well);
+  border: 1px solid var(--cr-rule);
+  border-radius: 2px;
+  color: var(--cr-ink);
+  font-family: var(--cr-face);
+}
+:root[data-skin="creed"] :is(input, textarea)::placeholder { color: var(--cr-dim); }
+:root[data-skin="creed"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+textarea):focus, :root[data-skin="creed"] .chat-composer:focus-within {
+  outline: none;
+  border-color: var(--cr-frame);
+  box-shadow: 0 0 0 1px rgba(233, 215, 122, 0.3);
+}
+:root[data-skin="creed"] input[type="radio"] { accent-color: var(--cr-gold); }
+/* A slider is an upgrade meter: a thin pale track and a short bright bar riding it. */
+:root[data-skin="creed"] input[type="range"] { appearance: none; height: 8px; background: transparent; cursor: pointer; }
+:root[data-skin="creed"] input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px; background: var(--cr-well); border: 1px solid var(--cr-rule); border-radius: 1px;
+}
+:root[data-skin="creed"] input[type="range"]::-webkit-slider-thumb {
+  appearance: none; width: 22px; height: 6px; margin-top: -2px; border: 0; border-radius: 1px;
+  background: linear-gradient(180deg, #ffffff, #cfe3df); box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
+}
+:root[data-skin="creed"] input[type="range"]:hover::-webkit-slider-thumb { background: linear-gradient(180deg, var(--cr-gold-hi), var(--cr-gold)); box-shadow: 0 0 8px rgba(233, 215, 122, 0.6); }
+/* A radio (lib/skin/checks.css) chosen is a gold rim round a gold pearl, the rim gold under the pointer too (user report). */
+:root[data-skin="creed"] input[type="radio"]:checked:not(#_) {
+    border-color: var(--cr-frame); background: radial-gradient(circle, var(--cr-gold-hi) 0 2px, var(--cr-gold) 3px, transparent 3.6px), var(--cr-well);
+}
+:root[data-skin="creed"] :is(input[type="radio"]:hover, label:hover > input[type="radio"]):not(:disabled, #_) {
+    border-color: var(--cr-frame);
+}
+/* A checkbox (lib/skin/checks.css) is a small key box; ticked, a gold tick in a gold rim. */
+:root[data-skin="creed"] input[type="checkbox"]:checked {
+  border-color: var(--cr-frame);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f6eebd' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+:root[data-skin="creed"] input[type="checkbox"]:disabled { border-color: var(--cr-rule-hi); filter: grayscale(1); }
+:root[data-skin="creed"] input[type="color"] { border: 1px solid var(--cr-rule-hi); border-radius: 2px; }
+:root[data-skin="creed"] .ic { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)); }
+
+/* The mark: still at rest, a gold glow breathing round it under the pointer; no beat and no rays. */
+:root[data-skin="creed"] .logo-wrap::before { content: none; }
+:root[data-skin="creed"] .logo-wrap .logo { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5)); transition: transform 0.25s ease-out, filter 0.25s ease-out; }
+:root[data-skin="creed"] .logo-wrap:hover .logo {
+  animation: cr-sync-breathe 2s ease-in-out infinite;
+  transform: scale(1.06);
+}
+@keyframes cr-sync-breathe {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(233, 215, 122, 0.45)); }
+  50%      { filter: drop-shadow(0 0 11px rgba(246, 230, 150, 0.95)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-skin="creed"] .logo-wrap:hover .logo { animation: none; filter: drop-shadow(0 0 8px var(--cr-gold)); }
+}
+
+/* The scrollbar is a thin pale line, as the menus' own. */
+:root[data-skin="creed"] *::-webkit-scrollbar { width: 5px; height: 5px; }
+:root[data-skin="creed"] *::-webkit-scrollbar-track,
+:root[data-skin="creed"] *::-webkit-scrollbar-corner { background: transparent; }
+:root[data-skin="creed"] *::-webkit-scrollbar-thumb { background: linear-gradient(90deg, transparent 2px, var(--cr-rule-hi) 2px, var(--cr-rule-hi) 3px, transparent 3px); border-radius: 0; }
+:root[data-skin="creed"] *::-webkit-scrollbar-thumb:horizontal { background: linear-gradient(180deg, transparent 2px, var(--cr-rule-hi) 2px, var(--cr-rule-hi) 3px, transparent 3px); }
+:root[data-skin="creed"] *::-webkit-scrollbar-thumb:hover { background: var(--cr-ink); }

@@ -138,6 +138,14 @@ test('animations.css: reduced motion cancels the icon hover but not the chevrons
     'nothing here outranks the fold chevrons’ own rotation');
 });
 
+test('animations.css: the None motion mode holds every glyph at rest, as reduce and the desktop do', () => {
+  const block = ANIMATIONS_CSS.match(/:root\[data-motion="none"\] :is\(\.ic, \.draw-mode-icon, \.ic \*, \.draw-mode-icon \*\) \{[^}]*\}/);
+  assert.ok(block, 'a hover under None no longer snaps the glyph into its pose');
+  assert.match(block[0], /--ic-on: 0 !important;/);
+  assert.match(block[0], /animation-name: none !important;/);
+  assert.ok(!/transform: none !important/.test(block[0]), 'the fold chevrons keep their state rotation');
+});
+
 test('animations.css: the canvas waits behind its own dust, both directions', () => {
   const css = ANIMATIONS_CSS;
   // Both layers: the picture and the lines stacked over it hide and return together.

@@ -7,6 +7,8 @@ import { onWindowResize } from '../../utils/frameSync.js';
 import { motionReduced } from '../motion/motionPrefs.js';
 
 const SPRITE_PX = 64;
+// The one posed mote a frame writes each mote into in turn: no allocation per mote per frame.
+const POSED = { x: 0, y: 0, r: 0, alpha: 0, far: 0 };
 
 // A disc of light `SPRITE_PX` wide: a bright core in a halo (`soft` = an even, out-of-focus disc).
 const sprite = (doc, color, soft) => {
@@ -27,7 +29,7 @@ export const paintSea = (ctx, motes, sprites, t, w, h, spec = FIELD) => {
   ctx.clearRect(0, 0, w, h);
   ctx.globalCompositeOperation = 'lighter';
   for (const m of motes) {
-    const p = projectMote(m, t, w, h, spec);
+    const p = projectMote(m, t, w, h, spec, POSED);
     if (!p || p.alpha <= 0.01) continue;
     const soft = p.r > spec.softPx;
     const d = (soft ? 2 : 4) * Math.max(p.r, 0.6);

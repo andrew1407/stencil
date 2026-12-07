@@ -91,7 +91,7 @@ export const deleteProjectFile = async (svc) => {
   const name = sync.name || 'this project file';
   if (!(await app.confirm(
     `Delete “${name}” from disk? This can’t be undone. The project stays open here.`,
-    { title: 'Delete project file', confirmLabel: 'Delete file', confirmIcon: 'trash', cancelLabel: 'Cancel' }))) {
+    { title: 'Delete project file', confirmLabel: 'Delete file', confirmIcon: 'project-delete', cancelLabel: 'Cancel' }))) {
     notify('Delete canceled', 'info');
     return;
   }

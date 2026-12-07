@@ -14,6 +14,7 @@
     background: var(--aq-glass);
     color: var(--aq-ink);
     border: 0;
+    --tip-key-rim: 0px;
     border-radius: 4px;
     box-shadow: var(--aq-glass-ring);
 }

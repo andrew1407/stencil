@@ -48,6 +48,17 @@ const FUNCTIONS = [
     'tubeShine', 'bodies', 'viceIconArt']],
   ['viceRound', '../../browser/js/ui/skin/rules.js', '../src/lib/vice/rules.js', ['round2']],
   ['viceLogo', '../../browser/js/ui/vice/logo.js', '../src/lib/vice/rules.js', ['viceLogoArt', 'viceFavicon']],
+  // The destiny emblem every glyph becomes and its mark.
+  ['destinyIcons', '../../browser/js/ui/destiny/icons.js', '../src/lib/destiny/rules.js', ['LOOK', 'DESTINY_RUNES', 'sheen', 'INK',
+    'paintPart', 'destinyIconArt']],
+  ['destinyLogo', '../../browser/js/ui/destiny/logo.js', '../src/lib/destiny/rules.js', ['destinyLogoArt', 'destinyFavicon']],
+  // The creed mote sheet, the ramp and noise its sea is drawn with, its mark, and the sea's painter.
+  ['creedRules', '../../browser/js/ui/creed/rules.js', '../src/lib/creed/rules.js', ['noise', 'lerp', 'span', 'sheetDiscs',
+    'sheetSvg', 'svgUrl', 'sheetUrl']],
+  ['creedSkinRules', '../../browser/js/ui/skin/rules.js', '../src/lib/creed/rules.js', ['round2', 'colorAt']],
+  ['creedLogo', '../../browser/js/ui/creed/logo.js', '../src/lib/creed/rules.js', ['CREST_PATHS', 'creedLogoArt', 'creedFavicon']],
+  ['creedSea', '../../browser/js/ui/creed/sea.js', '../src/lib/creed/sea.js', ['SPRITE_PX', 'POSED', 'sprite', 'paintSea', 'hexOf',
+    'themedStops', 'startSea']],
   // A selector's list waits out the double-click window: the dblclick reset's other half.
   ['dblReset', '../../browser/js/ui/control/reset/dblReset.js', '../src/lib/control/dblReset.js', ['deferSelectOpens']],
   // The stage's lock and lifecycle; only the bare-window test and the mark's selector are the page's own.

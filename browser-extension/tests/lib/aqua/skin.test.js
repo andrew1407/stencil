@@ -145,7 +145,9 @@ const fakeWin = (accent, motion, theme = 'light') => {
 test('the hold resolves aqua only for blue, sliding, on the light face', () => {
   assert.equal(heldSkin(fakeWin('blue', 'slide')), 'aqua');
   assert.equal(heldSkin(fakeWin('blue', 'slide', 'dark')), null);
-  assert.equal(heldSkin(fakeWin('blue', 'water')), null, 'the water show is a stage, not a skin');
+  assert.equal(heldSkin(fakeWin('aqua', 'water')), 'creed', 'aqua water on the light face is creed\'s');
+  assert.equal(heldSkin(fakeWin('blue', 'water')), null, 'blue water is the water show, a stage');
+  assert.equal(heldSkin(fakeWin('blue', 'water', 'dark')), null, 'the water show is a stage, not a skin');
   assert.equal(heldSkin(fakeWin('sky', 'slide')), null);
   assert.equal(heldSkin(fakeWin('grey', 'none')), 'webcore');
   assert.equal(heldSkin(fakeWin('pink', 'neon', 'dark')), 'vice', 'vice has its switch here too');

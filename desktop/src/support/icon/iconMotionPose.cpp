@@ -1,4 +1,10 @@
 #include "iconMotion.hpp"
+#include "iconSet.hpp"
+#include "../skin/SkinLookStrategy.hpp"
+
+#include <QHash>
+#include <QRegularExpression>
+#include <QSvgRenderer>
 
 namespace stencil::gui {
 
@@ -71,6 +77,54 @@ namespace stencil::gui {
   }
 
 
+  namespace {
+    // A hook's box in the line art (destiny's emblems sit on its 24 grid), measured once by Qt's renderer.
+    QRectF hookBox(const QString& glyph, const QString& hook) {
+      static QHash<QString, QRectF> cache;
+      const QString key = glyph + QLatin1Char('|') + hook;
+      if (const auto it = cache.constFind(key); it != cache.constEnd()) return *it;
+      QString art = lineArtMarkup(glyph);
+      const QVector<icm::Tag> tags = icm::scanTags(art);
+      QStringList ids;
+      for (int i = int(tags.size()) - 1; i >= 0; --i)
+        if (icm::hasHook(tags.at(i), hook)) art.insert(tags.at(i).insertAt, QStringLiteral(" id=\"hk%1\"").arg(i)), ids << QStringLiteral("hk%1").arg(i);
+      QSvgRenderer r(iconSvgDocument(art, Qt::black).toUtf8());
+      QRectF box;
+      for (const QString& id : ids) box = box.united(r.boundsOnElement(id));
+      return cache.insert(key, box).value();
+    }
+
+    // Browser destiny/tiles.css ds-forge / ds-forge-back / ds-forge-pop / ds-rub: a draw-on part of a filled emblem is
+    // wiped into view along its run instead (a dash draws nothing on a fill), the undo/redo head pops, the eraser's rule rubs.
+    QString forgeAttrs(const QString& glyph, const IconMotionPart& part, double u, int n, QString& defs) {
+      if (u >= 1.0) return {};
+      const QRectF b = hookBox(glyph, part.hook);
+      if (b.width() <= 0 && b.height() <= 0) return {};
+      const bool arrow = glyph == QLatin1String("undo") || glyph == QLatin1String("redo");
+      if (arrow && part.hook == QLatin1String("ic-head")) {   // 0% scale .3 unseen, 70% scale 1.15 whole, 100% scale 1
+        const double k = u < 0.7 ? icm::ease(part.easing, u / 0.7) : icm::ease(part.easing, (u - 0.7) / 0.3);
+        const double sc = u < 0.7 ? 0.3 + 0.85 * k : 1.15 - 0.15 * k, op = u < 0.7 ? k : 1.0;
+        const QPointF c = b.center();
+        return QStringLiteral(" opacity=\"%1\" transform=\"translate(%2 %3) scale(%4) translate(%5 %6)\"")
+            .arg(op).arg(c.x()).arg(c.y()).arg(sc).arg(-c.x()).arg(-c.y());
+      }
+      const double padX = std::max(2.5, b.width() * 0.2), x0 = b.left() - padX, x1 = b.right() + padX, w = x1 - x0;
+      double from = x0, to = x1;
+      if (glyph == QLatin1String("eraser") && part.hook == QLatin1String("ic-baseline")) {
+        if (u <= 0.0) return {};
+        from = x0 + w * icm::ease(part.easing, u < 0.5 ? u / 0.5 : (1.0 - u) / 0.5);   // rubbed out from the left, then back
+      } else {
+        const double f = icm::ease(part.easing, u);
+        if (glyph == QLatin1String("undo") && part.hook == QLatin1String("ic-shaft")) from = x1 - w * f;   // from its far end
+        else to = x0 + w * f;
+      }
+      // A mask, not a clip-path: QSvgRenderer ignores clip-path.
+      defs += QStringLiteral("<mask id=\"dsf%1\"><rect x=\"%2\" y=\"-4\" width=\"%3\" height=\"32\" fill=\"#ffffff\"/></mask>")
+                  .arg(n).arg(from).arg(std::max(0.0, to - from));
+      return QStringLiteral(" mask=\"url(#dsf%1)\"").arg(n);
+    }
+  }  // namespace
+
   // Pure — what the headless test drives.
   QString iconMotionMarkup(const QString& glyph, const IconMotionSpec& spec,
                            const QVector<IconMotionPart>& parts, double elapsed) {
@@ -82,7 +136,8 @@ namespace stencil::gui {
     // Edits are applied from the END so the earlier insertion points stay valid.
     struct Edit { int at; QString attrs; };
     QVector<Edit> edits;
-    QString wrap;
+    QString wrap, defs;
+    const bool forging = support::skinTraits().hasForgedDrawOn && !spec.hold;
 
     for (const IconMotionPart& part : parts) {
       if (part.hook.isEmpty()) {
@@ -93,6 +148,13 @@ namespace stencil::gui {
       int index = 0;
       for (const icm::Tag& t : tags) {
         if (!icm::hasHook(t, part.hook)) continue;
+        if (forging && part.dashArray > 0) {
+          const double local = elapsed - part.delayMs - double(part.staggerMs) * index;
+          const double u = part.durationMs > 0 ? std::clamp(local / part.durationMs, 0.0, 1.0) : 1.0;
+          if (const QString f = forgeAttrs(glyph, part, u, int(edits.size()), defs); !f.isEmpty()) edits.push_back({t.insertAt, f});
+          ++index;
+          continue;
+        }
         const IconPose p = icm::poseAt(part, spec.hold, index, elapsed);
         QString attrs;
         // A landed draw-on mark carries no dash attributes: the rest pose is byte-for-byte the canon.
@@ -115,9 +177,19 @@ namespace stencil::gui {
     std::sort(edits.begin(), edits.end(),
               [](const Edit& a, const Edit& b) { return a.at > b.at; });
     for (const Edit& e : edits) out.insert(e.at, e.attrs);
-    if (!wrap.isEmpty())
-      out = QStringLiteral("<g transform=\"%1\">%2</g>").arg(wrap, out);
-    return out;
+    // A skin's whole document takes the <g> inside its root: an <svg> nested in a <g> draws nothing in Qt's renderer.
+    const int open = out.startsWith(QLatin1String("<svg")) ? out.indexOf(QLatin1Char('>')) + 1 : 0;
+    if (!defs.isEmpty()) out.insert(open, QStringLiteral("<defs>") + defs + QStringLiteral("</defs>"));
+    if (wrap.isEmpty()) return out;
+    const int close = open > 0 ? out.lastIndexOf(QLatin1String("</svg>")) : out.size();
+    if (open > 0 && close < open) return out;
+    // The pose is in the line art's 24 units: a 16-unit pixel sheet is posed through that scale and back.
+    static const QRegularExpression VIEW(QStringLiteral(R"re(viewBox="0 0 ([\d.]+) )re"));
+    const QRegularExpressionMatch box = open > 0 ? VIEW.match(out.left(open)) : QRegularExpressionMatch();
+    const double k = box.hasMatch() ? box.captured(1).toDouble() / 24.0 : 1.0;
+    if (k > 0 && std::abs(k - 1) > 1e-6) wrap = QStringLiteral("scale(%1) %2 scale(%3)").arg(k).arg(wrap).arg(1 / k);
+    return out.left(open) + QStringLiteral("<g transform=\"%1\">").arg(wrap) + out.mid(open, close - open) + QStringLiteral("</g>") +
+           out.mid(close);
   }
 
 

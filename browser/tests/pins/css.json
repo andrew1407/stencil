@@ -502,7 +502,7 @@
     "stroke-dashoffset": "0"
    },
    "@keyframes icmDrawBar|from": {
-    "stroke-dashoffset": "7"
+    "stroke-dashoffset": "10"
    },
    "@keyframes icmDrawBar|to": {
     "stroke-dashoffset": "0"
@@ -526,7 +526,7 @@
     "stroke-dashoffset": "0"
    },
    "@keyframes icmDrawCurve|from": {
-    "stroke-dashoffset": "17.5"
+    "stroke-dashoffset": "23"
    },
    "@keyframes icmDrawCurve|to": {
     "stroke-dashoffset": "0"
@@ -2002,6 +2002,10 @@
    "@media (max-width: 680px)|.settings-footer, .settings-header": {
     "padding": "10px 12px"
    },
+   "@media (max-width: 680px)|:is(.hotkey-cell, .hotkey-default) .tip-key.tip-key-one": {
+    "min-width": "calc(1em + 7px)",
+    "padding-inline": "1px"
+   },
    "@media (max-width: 680px)|body": {
     "padding": "8px"
    },
@@ -2473,7 +2477,7 @@
     "pointer-events": "none",
     "animation": "statusPulse 1.2s ease-in-out infinite"
    },
-   "|#chat-btn:not(.active):hover, #incognito-toggle:not(.active):hover": {
+   "|#chat-btn:not(.active):not(:disabled):hover, #incognito-toggle:not(.active):not(:disabled):hover": {
     "background": "var(--bg-info)"
    },
    "|#chat-btn:not(.active):not(:disabled):hover, #voice-chat-btn:not(.active):not(:disabled):hover": {
@@ -2524,9 +2528,18 @@
     "pointer-events": "auto"
    },
    "|#console-overlay .console-input:hover": {
-    "animation": "none",
-    "background-image": "none",
-    "box-shadow": "none !important"
+    "animation": "none"
+   },
+   "|#console-overlay .console-modal :is(.console-out, .console-input, .console-prompt)": {
+    "font-family": "Menlo, Consolas, \"DejaVu Sans Mono\", monospace",
+    "font-size": "13px",
+    "line-height": "1.45"
+   },
+   "|#console-overlay .console-prompt-row .console-input:is(*, :hover, :focus, :focus-visible)": {
+    "border": "0 !important",
+    "box-shadow": "none !important",
+    "outline": "none !important",
+    "background": "transparent !important"
    },
    "|#console-overlay, :root[data-modal-backdrop] #console-overlay.modal-closing, :root[data-modal-backdrop] #console-overlay.modal-open": {
     "background": "transparent",
@@ -2538,6 +2551,11 @@
     "display": "grid",
     "grid-template-rows": "1fr",
     "transition": "grid-template-rows var(--fold-ms) var(--fold-ease), opacity var(--fold-fade-ms) var(--fold-ease), visibility 0s"
+   },
+   "|#controls-body .cs-dd .accent-dd-trigger": {
+    "box-sizing": "border-box",
+    "height": "34px",
+    "padding-block": "0"
    },
    "|#controls-body > *": {
     "min-height": "0",
@@ -3799,6 +3817,9 @@
    },
    "|.btn-icon-text .ic": {
     "vertical-align": "0"
+   },
+   "|.btn-icon-text > :is(.ic-plus, .ic-x):first-child": {
+    "margin-left": "-3px"
    },
    "|.canvas-container": {
     "position": "relative",
@@ -5470,13 +5491,8 @@
    "|.console-modal .console-prompt-row .console-input, .console-modal .console-prompt-row .console-input:focus, .console-modal .console-prompt-row .console-input:hover": {
     "flex": "1 1 auto",
     "min-width": "0",
-    "border": "0",
     "border-radius": "0",
-    "box-shadow": "none",
-    "outline": "none",
-    "background": "transparent",
     "color": "var(--text-main)",
-    "font": "13px/1.45 inherit",
     "padding": "0",
     "margin": "0",
     "height": "auto",
@@ -5494,7 +5510,6 @@
     "margin": "0",
     "padding": "8px 10px",
     "overflow": "auto",
-    "font": "13px/1.45 inherit",
     "white-space": "pre-wrap",
     "word-break": "break-word",
     "color": "var(--text-main)"
@@ -6063,7 +6078,7 @@
     "padding-left": "17px",
     "padding-right": "11px"
    },
-   "|.ctx-item:not(.is-loading):not(.swapping):not([id^=\"toggle-\"]).ctx-kb > :is(.ctx-icon, .ctx-check) :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *), .ctx-item:not(.is-loading):not(.swapping):not([id^=\"toggle-\"]):hover > :is(.ctx-icon, .ctx-check) :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *), .project-menu-item.is-drag-hover:not(.is-loading):not(.swapping) :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *), :is(button, .btn-icon, .btn-icon-text, .idle-create-btn, .coord-tab, .pill-toggle, .accent-dd-trigger, .accent-dd-opt, .name-edit-btn, .project-menu-item):not(.is-loading):not(.swapping):not([id^=\"toggle-\"]):hover :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *)": {
+   "|.ctx-item:not(.is-loading):not(.swapping):not([id^=\"toggle-\"]).ctx-kb > :is(.ctx-icon, .ctx-check) :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *), .ctx-item:not(.is-loading):not(.swapping):not([id^=\"toggle-\"]):hover > :is(.ctx-icon, .ctx-check) :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *), .project-menu-item.is-drag-hover:not(.is-loading):not(.swapping) :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *), :is(button, .btn-icon, .btn-icon-text, .idle-create-btn, .coord-tab, .pill-toggle, .accent-dd-trigger, .accent-dd-opt, .name-edit-btn, .project-menu-item):not(.is-loading):not(.swapping):not([id^=\"toggle-\"]):not(:disabled):not([aria-disabled=\"true\"]):hover :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *)": {
     "--ic-on": "1",
     "animation-name": "var(--ic-play, none)"
    },
@@ -6112,7 +6127,8 @@
     "font-size": "13px"
    },
    "|.ctx-radio-item input[type=radio]": {
-    "border-color": "var(--text-main)"
+    "border-color": "var(--text-main)",
+    "cursor": "pointer"
    },
    "|.ctx-radio-item input[type=radio]:checked": {
     "background-color": "transparent",
@@ -6804,13 +6820,13 @@
     "--ic-ms": "0.14s",
     "--ic-delay": "0.2s",
     "--ic-ease": "cubic-bezier(0.33, 1, 0.68, 1)",
-    "stroke-dasharray": "7",
+    "stroke-dasharray": "10",
     "--ic-play": "icmDrawBar"
    },
    "|.ic-function .ic-curve": {
     "--ic-ms": "0.28s",
     "--ic-ease": "cubic-bezier(0.33, 1, 0.68, 1)",
-    "stroke-dasharray": "17.5",
+    "stroke-dasharray": "23",
     "--ic-play": "icmDrawCurve"
    },
    "|.ic-gear": {
@@ -7039,6 +7055,15 @@
    },
    "|.ic-plus-circle .ic-stroke:nth-of-type(2)": {
     "--ic-delay": "0.2s"
+   },
+   "|.ic-project-delete .ic-layer-top": {
+    "--ic-ms": "0.26s",
+    "transform": "translate(calc(var(--ic-on) * 1.4px), calc(var(--ic-on) * 1.1px))"
+   },
+   "|.ic-project-delete .ic-lid": {
+    "--ic-ms": "0.26s",
+    "transform-origin": "13.5px 14.5px",
+    "transform": "rotate(calc(var(--ic-on) * -16deg)) translateY(calc(var(--ic-on) * -0.5px))"
    },
    "|.ic-rect .ic-box": {
     "--ic-ms": "0.34s",
@@ -7402,6 +7427,10 @@
    "|.info-key .tip-key": {
     "font-size": "12px",
     "padding": "2px 5px"
+   },
+   "|.info-key .tip-key.tip-key-one": {
+    "min-width": "calc(1em + 7px)",
+    "padding-inline": "1px"
    },
    "|.info-key .tip-plus": {
     "font-size": "12px"
@@ -8014,8 +8043,9 @@
    },
    "|.oi-replace": {
     "display": "flex",
-    "flex-wrap": "wrap",
-    "gap": "7px 18px"
+    "flex-direction": "column",
+    "align-items": "flex-start",
+    "gap": "7px"
    },
    "|.oi-scrub, .vs-range": {
     "-webkit-appearance": "none",
@@ -8976,7 +9006,7 @@
     "position": "relative",
     "flex": "1",
     "min-height": "160px",
-    "border": "1px solid var(--accent)",
+    "border": "1px solid var(--border-main)",
     "border-radius": "8px",
     "background": "var(--input-bg)",
     "overflow": "hidden",
@@ -8987,6 +9017,7 @@
     "box-shadow": "none !important"
    },
    "|.script-editor-wrap:focus-within": {
+    "border-color": "var(--accent)",
     "box-shadow": "0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent)"
    },
    "|.script-editor-wrap:hover": {
@@ -9255,6 +9286,11 @@
     "border-radius": "5px",
     "white-space": "nowrap",
     "vertical-align": "middle"
+   },
+   "|.tip-key-one": {
+    "box-sizing": "border-box",
+    "min-width": "calc(1em + 6px + var(--tip-key-rim, 3px))",
+    "padding-inline": "1px"
    },
    "|.tip-key.key-shake": {
     "animation": "keycapShake 0.32s cubic-bezier(0.36, 0.07, 0.19, 0.97) both"
@@ -9801,9 +9837,6 @@
    "|:is(.app-modal-overlay, #settings-modal-overlay):not(.modal-popover) .settings-header": {
     "cursor": "grab"
    },
-   "|:is(:disabled, [aria-disabled=\"true\"]) .ic-check .ic-tick": {
-    "--ic-play": "none"
-   },
    "|:root": {
     "--accent": "#7c3aed",
     "--accent-2": "color-mix(in srgb, var(--accent) 86%, black)",
@@ -9880,8 +9913,58 @@
     "border": "3px double var(--remote-gold)",
     "box-shadow": "none"
    },
+   "|:root .script-editor-wrap .script-highlight:not(#_)": {
+    "text-shadow": "none !important"
+   },
+   "|:root .script-editor-wrap textarea.script-input:not(#_)": {
+    "background": "transparent !important",
+    "color": "transparent !important",
+    "border": "0 !important",
+    "border-radius": "0 !important",
+    "box-shadow": "none !important",
+    "outline": "none !important",
+    "text-shadow": "none !important"
+   },
    "|:root body.canvas-empty .canvas-container": {
     "box-shadow": "none"
+   },
+   "|:root stencil-chat-panel#chat-panel:is(.chat-dock-left, .chat-dock-bottom)": {
+    "border-bottom-left-radius": "16px"
+   },
+   "|:root stencil-chat-panel#chat-panel:is(.chat-dock-right, .chat-dock-bottom)": {
+    "border-bottom-right-radius": "16px"
+   },
+   "|:root:is([data-skin=\"creed\"], [data-skin=\"destiny\"]) :is(input[type=\"checkbox\"]:hover:not(:disabled), label:hover > input[type=\"checkbox\"]:not(:disabled)), :root:is([data-skin=\"creed\"], [data-skin=\"destiny\"]) :is(input[type=\"radio\"]:hover, label:hover > input[type=\"radio\"]):not(:disabled, #_)": {
+    "box-shadow": "var(--box-halo)"
+   },
+   "|:root:is([data-skin=\"creed\"], [data-skin=\"destiny\"]) input[type=\"checkbox\"]": {
+    "appearance": "none",
+    "width": "15px",
+    "height": "15px",
+    "margin": "0 5px 0 0",
+    "flex": "none",
+    "vertical-align": "-3px",
+    "border": "1px solid var(--box-rim)",
+    "border-radius": "var(--box-corner)",
+    "background": "var(--box-well) no-repeat center / 15px 15px",
+    "transition": "none",
+    "cursor": "pointer"
+   },
+   "|:root:is([data-skin=\"creed\"], [data-skin=\"destiny\"]) input[type=\"checkbox\"]:disabled": {
+    "opacity": "0.45",
+    "cursor": "default"
+   },
+   "|:root:is([data-skin=\"creed\"], [data-skin=\"destiny\"]) input[type=\"radio\"]:not(#_)": {
+    "appearance": "none",
+    "width": "15px",
+    "height": "15px",
+    "margin": "0",
+    "flex": "none",
+    "border": "1px solid var(--box-rim)",
+    "border-radius": "50%",
+    "background": "var(--box-well)",
+    "cursor": "pointer",
+    "transition": "none"
    },
    "|:root:not([data-skin=\"creed\"]) .cr-sky": {
     "display": "none"
@@ -9979,6 +10062,11 @@
    },
    "|:root[data-motion=\"none\"] .app-logo-wrap::before": {
     "transition-duration": "0.25s !important"
+   },
+   "|:root[data-motion=\"none\"] :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *)": {
+    "--ic-on": "0 !important",
+    "animation-name": "none !important",
+    "transition": "none !important"
    },
    "|:root[data-motion=\"slide\"] .kw-chip.filter-entering": {
     "animation": "kwChipSlideIn 0.51s cubic-bezier(0.16, 1, 0.3, 1) both"
@@ -10179,17 +10267,13 @@
    },
    "|:root[data-skin=\"aqua\"] #console-overlay .console-prompt-row :is(.console-input, .console-input:focus, .console-input:hover)": {
     "color": "var(--aq-ink)",
-    "background": "transparent",
-    "border": "0",
-    "box-shadow": "none",
     "padding": "0"
    },
    "|:root[data-skin=\"aqua\"] #console-overlay :is(.console-out, .console-prompt)": {
     "color": "var(--aq-ink)"
    },
    "|:root[data-skin=\"aqua\"] #console-overlay :is(.console-out, .console-prompt, .console-input)": {
-    "font-size": "12px",
-    "line-height": "1.45"
+    "font-size": "12px"
    },
    "|:root[data-skin=\"aqua\"] #fs-controls-panel": {
     "background": "var(--aq-metal)",
@@ -10314,9 +10398,6 @@
     "border": "0",
     "border-radius": "999px",
     "box-shadow": "var(--aq-gel-ring)"
-   },
-   "|:root[data-skin=\"aqua\"] .chat-dock-btn-active :is(.ic, .ic *)": {
-    "color": "var(--aq-on-gel)"
    },
    "|:root[data-skin=\"aqua\"] .chat-dock-btns": {
     "order": "-1"
@@ -10520,7 +10601,7 @@
     "border-radius": "4px",
     "box-shadow": "0 1px 3px rgba(0, 0, 0, 0.35)"
    },
-   "|:root[data-skin=\"aqua\"] .script-editor-wrap:focus-within, :root[data-skin=\"aqua\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]), textarea):focus": {
+   "|:root[data-skin=\"aqua\"] .script-editor-wrap:focus-within:not(#_), :root[data-skin=\"aqua\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]), textarea):focus:not(#_)": {
     "outline": "none",
     "border-color": "var(--aq-gel-edge)",
     "box-shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.18), 0 0 0 3px color-mix(in srgb, var(--aq-focus) 60%, transparent)"
@@ -10667,6 +10748,9 @@
     "padding": "3px 18px",
     "border-radius": "999px"
    },
+   "|:root[data-skin=\"aqua\"] :is(.chat-dock-btn-active, .oi-tab.is-active, .coord-tab-active, button.primary, button[type=\"submit\"]) :is(.ic, .ic *)": {
+    "color": "var(--aq-on-gel)"
+   },
    "|:root[data-skin=\"aqua\"] :is(.coord-status, .drop-hint)": {
     "background": "var(--aq-pinstripe)",
     "color": "var(--aq-ink)",
@@ -10759,6 +10843,7 @@
     "background": "var(--aq-glass)",
     "color": "var(--aq-ink)",
     "border": "0",
+    "--tip-key-rim": "0px",
     "border-radius": "4px",
     "box-shadow": "var(--aq-glass-ring)"
    },
@@ -10962,17 +11047,18 @@
    },
    "|:root[data-skin=\"creed\"]": {
     "--cr-turn": "0",
-    "--cr-sea": "oklch(from var(--accent) calc(0.47 + (l - 0.47) * 0.6 * max(0, 1 - c * 10)) min(c * 0.4, 0.07) calc(h + var(--cr-turn)))",
-    "--cr-sea-hi": "oklch(from var(--accent) calc(0.66 + (l - 0.66) * 0.5 * max(0, 1 - c * 10)) min(c * 0.4, 0.08) calc(h + var(--cr-turn)))",
-    "--cr-deep": "oklch(from var(--accent) calc(0.27 + (l - 0.27) * 0.6 * max(0, 1 - c * 10)) min(c * 0.35, 0.05) calc(h + var(--cr-turn)))",
-    "--cr-abyss": "oklch(from var(--accent) calc(0.19 + (l - 0.19) * 0.6 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)))",
-    "--cr-mote-near": "oklch(from var(--accent) calc(0.6 + (l - 0.6) * 0.4 * max(0, 1 - c * 10)) min(c * 0.6, 0.1) calc(h + var(--cr-turn)))",
-    "--cr-mote": "oklch(from var(--accent) 0.93 min(c * 0.35, 0.09) calc(h + var(--cr-turn)))",
-    "--cr-mote-far": "oklch(from var(--accent) 0.98 min(c * 0.15, 0.04) calc(h + var(--cr-turn)))",
-    "--cr-glass": "oklch(from var(--accent) calc(0.22 + (l - 0.22) * 0.25 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.55)",
-    "--cr-glass-hi": "oklch(from var(--accent) calc(0.32 + (l - 0.32) * 0.25 * max(0, 1 - c * 10)) min(c * 0.3, 0.05) calc(h + var(--cr-turn)) / 0.6)",
-    "--cr-sheet": "oklch(from var(--accent) calc(0.2 + (l - 0.2) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.82)",
-    "--cr-menu": "oklch(from var(--accent) calc(0.2 + (l - 0.2) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.94)",
+    "--cr-src": "var(--accent)",
+    "--cr-sea": "oklch(from var(--cr-src) calc(0.47 + (l - 0.47) * 0.6 * max(0, 1 - c * 10)) min(c * 0.4, 0.07) calc(h + var(--cr-turn)))",
+    "--cr-sea-hi": "oklch(from var(--cr-src) calc(0.66 + (l - 0.66) * 0.5 * max(0, 1 - c * 10)) min(c * 0.4, 0.08) calc(h + var(--cr-turn)))",
+    "--cr-deep": "oklch(from var(--cr-src) calc(0.27 + (l - 0.27) * 0.6 * max(0, 1 - c * 10)) min(c * 0.35, 0.05) calc(h + var(--cr-turn)))",
+    "--cr-abyss": "oklch(from var(--cr-src) calc(0.19 + (l - 0.19) * 0.6 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)))",
+    "--cr-mote-near": "oklch(from var(--cr-src) calc(0.6 + (l - 0.6) * 0.4 * max(0, 1 - c * 10)) min(c * 0.6, 0.1) calc(h + var(--cr-turn)))",
+    "--cr-mote": "oklch(from var(--cr-src) 0.93 min(c * 0.35, 0.09) calc(h + var(--cr-turn)))",
+    "--cr-mote-far": "oklch(from var(--cr-src) 0.98 min(c * 0.15, 0.04) calc(h + var(--cr-turn)))",
+    "--cr-glass": "oklch(from var(--cr-src) calc(0.22 + (l - 0.22) * 0.25 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.55)",
+    "--cr-glass-hi": "oklch(from var(--cr-src) calc(0.32 + (l - 0.32) * 0.25 * max(0, 1 - c * 10)) min(c * 0.3, 0.05) calc(h + var(--cr-turn)) / 0.6)",
+    "--cr-sheet": "oklch(from var(--cr-src) calc(0.2 + (l - 0.2) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.82)",
+    "--cr-menu": "oklch(from var(--cr-src) calc(0.2 + (l - 0.2) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.94)",
     "--cr-well": "rgba(4, 16, 18, 0.45)",
     "--cr-rule": "rgba(220, 240, 236, 0.26)",
     "--cr-rule-hi": "rgba(236, 248, 245, 0.62)",
@@ -10986,15 +11072,27 @@
     "--cr-gold-ink": "#fbf4cf",
     "--cr-cap": "linear-gradient(180deg, rgba(22, 34, 34, 0.92), rgba(4, 10, 11, 0.92))",
     "--cr-cap-hot": "linear-gradient(180deg, rgba(40, 52, 46, 0.95), rgba(10, 16, 14, 0.95))",
+    "--cr-lens": "radial-gradient(circle, rgba(16, 26, 26, 0.5) 55%, rgba(2, 6, 7, 0.78))",
+    "--cr-lens-hot": "radial-gradient(circle, rgba(44, 52, 40, 0.62) 55%, rgba(6, 10, 9, 0.82))",
+    "--cr-ring-rest": "rgba(240, 232, 192, 0.88)",
+    "--cr-ring-lit": "#fff6d2",
+    "--cr-cream": "#f3ebc6",
+    "--cr-red": "#f2b0a2",
+    "--cr-pane": "linear-gradient(var(--cr-sheet), var(--cr-sheet)), var(--cr-fog), var(--cr-deep)",
+    "--box-rim": "var(--cr-rule-hi)",
+    "--box-well": "var(--cr-well)",
+    "--box-corner": "2px",
+    "--box-halo": "0 0 6px rgba(233, 215, 122, 0.5)",
     "--cr-rim": "#bfa95a",
     "--cr-rim-hot": "#efdc8c",
     "--cr-bevel": "inset 0 1px 0 rgba(255, 244, 196, 0.32), inset 0 -1px 0 rgba(0, 0, 0, 0.7), 0 1px 3px rgba(0, 0, 0, 0.55)",
     "--cr-face": "\"Myriad Pro\", \"Segoe UI\", \"Gill Sans\", \"Gill Sans MT\", \"Helvetica Neue\", sans-serif",
     "--cr-drop": "0 1px 3px rgba(0, 0, 0, 0.55)",
-    "--cr-scrim": "oklch(from var(--accent) calc(0.16 + (l - 0.16) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.55)",
+    "--cr-scrim": "oklch(from var(--cr-src) calc(0.16 + (l - 0.16) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) calc(h + var(--cr-turn)) / 0.55)",
     "--cr-shadow": "0 14px 34px rgba(0, 12, 14, 0.45)",
     "--cr-bar": "radial-gradient(ellipse 9px 70% at 0 50%, rgba(255, 246, 206, 0.85), rgba(242, 222, 140, 0.3) 55%, transparent 100%), linear-gradient(90deg, rgba(8, 22, 24, 0.9) 0%, rgba(40, 44, 26, 0.9) 45%, color-mix(in srgb, var(--cr-gold-deep) 92%, transparent) 75%, #a8994a 100%)",
     "--cr-bar-drop": "0 1px 2px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.6)",
+    "--cr-row-hot": "linear-gradient(90deg, rgba(8, 22, 24, 0.9) 0%, rgba(40, 44, 26, 0.9) 45%, color-mix(in srgb, var(--cr-gold-deep) 92%, transparent) 78%, #c9b75c 90%, rgba(255, 246, 206, 0.9) 98%, rgba(255, 246, 206, 0.6) 100%)",
     "--cr-haze": "linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 65%, transparent)",
     "--cr-fog": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.005' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.78 0 0 0 0 0.93 0 0 0 0 0.91 0.75 0 0 0 -0.22'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E\")",
     "color-scheme": "dark",
@@ -11037,6 +11135,7 @@
     "--text-coord-h3": "var(--cr-ink)",
     "--text-sel-label": "var(--cr-muted)",
     "--text-shortcut": "var(--cr-muted)",
+    "--menu-tick": "url(\"data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Cpath%20d='M3.5%208.5L6.4%2011.4L12.5%204.5'%20fill='none'%20stroke='%23e0e0e0'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E\")",
     "--text-key": "var(--cr-gold)",
     "--text-empty": "var(--cr-muted)",
     "--project-name-fg": "var(--cr-ink)",
@@ -11060,17 +11159,41 @@
    "|:root[data-skin=\"creed\"] #chat-backdrop, :root[data-skin=\"creed\"] .app-modal-overlay:not(.modal-popover)": {
     "background": "var(--cr-scrim)"
    },
+   "|:root[data-skin=\"creed\"] #chat-header.chat-header .chat-hbtn": {
+    "border-radius": "50%"
+   },
+   "|:root[data-skin=\"creed\"] #chat-header.chat-header :is(.chat-hbtn:not(.chat-dock-btn-active), #chat-close) .ic": {
+    "color": "var(--cr-gold) !important"
+   },
+   "|:root[data-skin=\"creed\"] #chat-header.chat-header :is(.chat-hbtn:not(.chat-dock-btn-active), #chat-close):hover .ic": {
+    "color": "var(--cr-gold-hi) !important"
+   },
+   "|:root[data-skin=\"creed\"] #chat-input": {
+    "border-radius": "2px"
+   },
+   "|:root[data-skin=\"creed\"] #chat-input:focus, :root[data-skin=\"creed\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"creed\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea:not(.script-input)):focus": {
+    "outline": "none",
+    "border-color": "var(--cr-frame)",
+    "box-shadow": "0 0 0 1px rgba(233, 215, 122, 0.3)"
+   },
    "|:root[data-skin=\"creed\"] #console-overlay .console-body": {
     "border": "1px solid var(--cr-frame) !important",
     "border-radius": "2px",
-    "background": "linear-gradient(var(--cr-sheet), var(--cr-sheet)), var(--cr-fog), var(--cr-deep)"
+    "background": "var(--cr-pane)"
    },
    "|:root[data-skin=\"creed\"] #console-overlay .console-modal": {
     "--console-caret-ink": "var(--cr-gold)",
     "--console-caret-under": "var(--cr-abyss)"
    },
-   "|:root[data-skin=\"creed\"] #console-overlay .console-prompt-row": {
-    "border-top": "1px solid var(--cr-rule)"
+   "|:root[data-skin=\"creed\"] #console-overlay .console-modal .console-caret:not([hidden])": {
+    "background": "var(--cr-gold) !important",
+    "color": "var(--cr-abyss) !important"
+   },
+   "|:root[data-skin=\"creed\"] #console-overlay .console-modal .console-prompt-row": {
+    "border-top": "1px solid var(--cr-frame) !important"
+   },
+   "|:root[data-skin=\"creed\"] #console-overlay .console-modal :is(.console-prompt, .console-line-cmd, .console-line-section)": {
+    "color": "var(--cr-gold) !important"
    },
    "|:root[data-skin=\"creed\"] #controls-body button.btn-icon.active:not(.btn-icon-text):not(:disabled)": {
     "--cr-ring": "var(--cr-rim-hot)",
@@ -11079,11 +11202,11 @@
     "box-shadow": "0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 12px rgba(233, 215, 122, 0.6) !important"
    },
    "|:root[data-skin=\"creed\"] #controls-body button.btn-icon.danger:not(.btn-icon-text)": {
-    "--cr-glyph": "#f2b0a2"
+    "--cr-glyph": "var(--cr-red)"
    },
    "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text)": {
-    "--cr-ring": "rgba(240, 232, 192, 0.88)",
-    "--cr-glyph": "#f3ebc6",
+    "--cr-ring": "var(--cr-ring-rest)",
+    "--cr-glyph": "var(--cr-cream)",
     "width": "38px",
     "height": "38px",
     "min-width": "38px",
@@ -11105,9 +11228,9 @@
     "stroke-width": "2px"
    },
    "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text):hover:not(:disabled):not(.active)": {
-    "--cr-ring": "#fff6d2",
-    "--cr-glyph": "#ffffff",
-    "background": "radial-gradient(circle, rgba(44, 52, 40, 0.62) 55%, rgba(6, 10, 9, 0.82)) !important",
+    "--cr-ring": "var(--cr-ring-lit)",
+    "--cr-glyph": "var(--cr-gold)",
+    "background": "var(--cr-lens-hot) !important",
     "box-shadow": "0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 10px rgba(246, 232, 160, 0.55) !important"
    },
    "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text):hover:not(:disabled):not(.active) .ic": {
@@ -11115,7 +11238,7 @@
     "filter": "drop-shadow(0 0 3px rgba(246, 232, 160, 0.8))"
    },
    "|:root[data-skin=\"creed\"] #controls-body button.btn-icon:not(.btn-icon-text):not(:disabled)": {
-    "background": "radial-gradient(circle, rgba(16, 26, 26, 0.5) 55%, rgba(2, 6, 7, 0.78)) !important",
+    "background": "var(--cr-lens) !important",
     "border": "2px solid var(--cr-ring) !important",
     "box-shadow": "0 0 0 1px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.5) !important",
     "color": "var(--cr-glyph) !important"
@@ -11123,6 +11246,24 @@
    "|:root[data-skin=\"creed\"] #draw-toggle:not(:disabled):not(.active)": {
     "background": "var(--cr-cap) !important",
     "color": "#ffffff"
+   },
+   "|:root[data-skin=\"creed\"] #links-modal-overlay .links-clear.danger:hover:not(:disabled)": {
+    "background": "var(--cr-cap-hot) !important",
+    "border-color": "var(--cr-rim-hot) !important"
+   },
+   "|:root[data-skin=\"creed\"] #links-modal-overlay .links-clear.danger:hover:not(:disabled) .ic": {
+    "color": "var(--cr-gold)",
+    "filter": "drop-shadow(0 0 3px rgba(240, 214, 110, 0.75))"
+   },
+   "|:root[data-skin=\"creed\"] #links-modal-overlay .links-clear.danger:not(:disabled)": {
+    "background": "var(--cr-cap) !important",
+    "border-color": "var(--cr-rim) !important"
+   },
+   "|:root[data-skin=\"creed\"] #links-modal-overlay .links-clear.danger:not(:disabled) .ic": {
+    "color": "var(--cr-red)"
+   },
+   "|:root[data-skin=\"creed\"] #links-modal-overlay .links-open:not(:disabled) .ic": {
+    "color": "var(--cr-gold)"
    },
    "|:root[data-skin=\"creed\"] #project-name-input": {
     "min-width": "6.5em !important",
@@ -11138,6 +11279,9 @@
     "background": "transparent",
     "border-color": "transparent"
    },
+   "|:root[data-skin=\"creed\"] #toggle-coord-panel, :root[data-skin=\"creed\"] #toggle-coord-panel:not(.active):not(:disabled)": {
+    "border-radius": "50%"
+   },
    "|:root[data-skin=\"creed\"] #zoom-fit:not(:disabled):not(:hover)": {
     "box-shadow": "var(--cr-bevel)"
    },
@@ -11151,9 +11295,6 @@
    "|:root[data-skin=\"creed\"] *::-webkit-scrollbar": {
     "width": "5px",
     "height": "5px"
-   },
-   "|:root[data-skin=\"creed\"] *::-webkit-scrollbar-corner, :root[data-skin=\"creed\"] *::-webkit-scrollbar-track": {
-    "background": "transparent"
    },
    "|:root[data-skin=\"creed\"] *::-webkit-scrollbar-thumb": {
     "background": "linear-gradient(90deg, transparent 2px, var(--cr-rule-hi) 2px, var(--cr-rule-hi) 3px, transparent 3px)",
@@ -11203,10 +11344,21 @@
    "|:root[data-skin=\"creed\"] .chat-msg.chat-msg-error": {
     "background": "rgba(48, 14, 12, 0.8)",
     "border": "1px solid var(--danger)",
-    "box-shadow": "none"
+    "box-shadow": "inset 2px 0 0 var(--danger)"
    },
-   "|:root[data-skin=\"creed\"] .chat-msg::before": {
+   "|:root[data-skin=\"creed\"] .chat-msg::after, :root[data-skin=\"creed\"] .chat-msg::before": {
     "display": "none"
+   },
+   "|:root[data-skin=\"creed\"] .chat-row-menu-btn": {
+    "border": "1.5px solid var(--cr-rim) !important",
+    "color": "var(--cr-gold) !important",
+    "background": "var(--cr-lens) !important"
+   },
+   "|:root[data-skin=\"creed\"] .chat-row-menu-btn .ic": {
+    "color": "var(--cr-gold) !important"
+   },
+   "|:root[data-skin=\"creed\"] .chat-swapped .chat-msg.chat-msg-error": {
+    "box-shadow": "inset -2px 0 0 var(--danger)"
    },
    "|:root[data-skin=\"creed\"] .container": {
     "background": "transparent",
@@ -11254,6 +11406,32 @@
    },
    "|:root[data-skin=\"creed\"] .ctrl-section + .ctrl-section::before": {
     "background": "linear-gradient(transparent, var(--cr-rule-hi), transparent)"
+   },
+   "|:root[data-skin=\"creed\"] .del-pt-btn.btn-icon": {
+    "width": "24px",
+    "height": "24px",
+    "min-width": "24px",
+    "padding": "0",
+    "justify-content": "center",
+    "opacity": "1",
+    "background": "var(--cr-lens) !important",
+    "border": "1.5px solid var(--cr-ring-rest) !important",
+    "border-radius": "50% !important",
+    "box-shadow": "0 0 0 1px rgba(0, 0, 0, 0.45), 0 1px 4px rgba(0, 0, 0, 0.5) !important"
+   },
+   "|:root[data-skin=\"creed\"] .del-pt-btn.btn-icon .ic": {
+    "color": "var(--cr-red) !important",
+    "stroke-width": "2.1px",
+    "filter": "drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.85))"
+   },
+   "|:root[data-skin=\"creed\"] .del-pt-btn.btn-icon:hover:not(:disabled)": {
+    "border-color": "var(--cr-ring-lit) !important",
+    "background": "var(--cr-lens-hot) !important",
+    "box-shadow": "0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 8px rgba(246, 232, 160, 0.55) !important"
+   },
+   "|:root[data-skin=\"creed\"] .del-pt-btn.btn-icon:hover:not(:disabled) .ic": {
+    "color": "var(--cr-gold) !important",
+    "filter": "drop-shadow(0 0 3px rgba(246, 232, 160, 0.8))"
    },
    "|:root[data-skin=\"creed\"] .empty-message": {
     "color": "var(--cr-muted)",
@@ -11307,9 +11485,6 @@
    "|:root[data-skin=\"creed\"] .notify-toast.notify-fail .notify-icon": {
     "color": "var(--danger)"
    },
-   "|:root[data-skin=\"creed\"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine)": {
-    "box-shadow": "inset 3px 0 0 var(--cr-gold), var(--shadow) !important"
-   },
    "|:root[data-skin=\"creed\"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) .notify-icon": {
     "color": "var(--cr-gold)"
    },
@@ -11338,16 +11513,25 @@
    "|:root[data-skin=\"creed\"] .oi-tabs": {
     "border-bottom-color": "var(--cr-rule)"
    },
-   "|:root[data-skin=\"creed\"] .project-menu .project-menu-item.is-danger:hover": {
-    "background": "linear-gradient(90deg, color-mix(in srgb, var(--danger) 75%, transparent), transparent) !important"
-   },
    "|:root[data-skin=\"creed\"] .project-row.project-active": {
     "box-shadow": "inset 3px 0 0 var(--cr-gold)"
+   },
+   "|:root[data-skin=\"creed\"] .project-row:focus-visible": {
+    "border-color": "var(--cr-frame)",
+    "box-shadow": "0 0 0 3px rgba(233, 215, 122, 0.25)"
    },
    "|:root[data-skin=\"creed\"] .project-thumb": {
     "border": "1px solid var(--cr-rule-hi)",
     "border-radius": "2px",
     "background": "var(--cr-well)"
+   },
+   "|:root[data-skin=\"creed\"] .script-editor-wrap": {
+    "border-color": "var(--cr-rule)",
+    "border-radius": "2px",
+    "background": "var(--cr-well)"
+   },
+   "|:root[data-skin=\"creed\"] .script-editor-wrap:hover:not(:focus-within)": {
+    "box-shadow": "0 0 8px rgba(233, 215, 122, 0.3)"
    },
    "|:root[data-skin=\"creed\"] .settings-footer": {
     "border-top": "1px solid var(--cr-rule)"
@@ -11355,9 +11539,10 @@
    "|:root[data-skin=\"creed\"] .tip-key": {
     "background": "rgba(4, 14, 16, 0.75) !important",
     "border": "1px solid var(--cr-frame) !important",
+    "--tip-key-rim": "2px",
     "border-radius": "4px",
     "box-shadow": "inset 0 0 0 1px rgba(0, 0, 0, 0.5) !important",
-    "color": "var(--cr-ink)",
+    "color": "var(--cr-gold) !important",
     "font-family": "var(--cr-face)"
    },
    "|:root[data-skin=\"creed\"] .tip-plus": {
@@ -11378,6 +11563,21 @@
     "box-shadow": "var(--shadow) !important",
     "color": "var(--cr-ink) !important",
     "font-family": "var(--cr-face)"
+   },
+   "|:root[data-skin=\"creed\"] :is(#chat-jump-top, #chat-jump-bottom) .ic": {
+    "color": "inherit !important"
+   },
+   "|:root[data-skin=\"creed\"] :is(#chat-jump-top, #chat-jump-bottom), :root[data-skin=\"creed\"] :is(#chat-jump-top, #chat-jump-bottom):hover": {
+    "border": "1.5px solid var(--cr-rim) !important",
+    "border-radius": "50% !important",
+    "color": "var(--cr-cream) !important",
+    "box-shadow": "0 2px 8px rgba(0, 0, 0, 0.5) !important",
+    "background": "radial-gradient(circle, rgba(16, 26, 26, 0.92) 55%, rgba(2, 6, 7, 0.96)) !important",
+    "outline": "none"
+   },
+   "|:root[data-skin=\"creed\"] :is(#chat-jump-top, #chat-jump-bottom):hover": {
+    "border-color": "var(--cr-ring-lit) !important",
+    "color": "var(--cr-gold) !important"
    },
    "|:root[data-skin=\"creed\"] :is(#crop-orientation, #open-image-crop-orientation)": {
     "justify-content": "center"
@@ -11408,7 +11608,7 @@
     "background": "var(--cr-cap-hot) !important",
     "border-color": "var(--cr-rim-hot) !important",
     "box-shadow": "var(--cr-bevel), 0 0 9px rgba(240, 222, 130, 0.5) !important",
-    "color": "#ffffff !important"
+    "color": "var(--cr-gold) !important"
    },
    "|:root[data-skin=\"creed\"] :is(#settings-modal, .app-modal) .vs-row": {
     "border-bottom": "1px solid rgba(220, 240, 236, 0.1)"
@@ -11416,10 +11616,13 @@
    "|:root[data-skin=\"creed\"] :is(#settings-modal, .app-modal) .vs-row:hover": {
     "background": "var(--cr-haze)"
    },
+   "|:root[data-skin=\"creed\"] :is(#zoom-input:focus, #selection-panel select:focus-visible, .oi-file:has(.oi-file-btn:focus-visible), .app-about-link:focus-visible, .app-about-copy:focus-visible)": {
+    "outline-color": "var(--cr-frame)"
+   },
    "|:root[data-skin=\"creed\"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel)": {
     "border": "1px solid var(--cr-frame) !important",
     "border-radius": "2px",
-    "background": "linear-gradient(var(--cr-sheet), var(--cr-sheet)), var(--cr-fog), var(--cr-deep)",
+    "background": "var(--cr-pane)",
     "background-repeat": "no-repeat, repeat, no-repeat",
     "box-shadow": "inset 0 0 0 1px rgba(0, 0, 0, 0.25), var(--shadow) !important",
     "color": "var(--cr-ink)",
@@ -11428,6 +11631,22 @@
    "|:root[data-skin=\"creed\"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) :is(label, .settings-label)": {
     "color": "var(--cr-muted)",
     "font-family": "var(--cr-face)"
+   },
+   "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close):not(#_)": {
+    "color": "#ffffff",
+    "padding": "6px 12px",
+    "border-radius": "5px",
+    "box-shadow": "inset 0 0 0 2px var(--cr-rim-hot)"
+   },
+   "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close):not(#_) .ic": {
+    "color": "#ffffff"
+   },
+   "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close):not(#_):hover": {
+    "color": "var(--cr-gold) !important",
+    "box-shadow": "inset 0 0 0 2px #fff3c4, inset 0 0 8px rgba(255, 236, 160, 0.4), 0 0 12px rgba(255, 236, 160, 0.6)"
+   },
+   "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close):not(#_):hover .ic": {
+    "color": "var(--cr-gold)"
    },
    "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close, #chat-close)": {
     "cursor": "pointer",
@@ -11442,9 +11661,17 @@
    "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close, #chat-close):hover .ic": {
     "color": "#ffffff"
    },
+   "|:root[data-skin=\"creed\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle .ic": {
+    "color": "var(--cr-dim) !important"
+   },
    "|:root[data-skin=\"creed\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle, :root[data-skin=\"creed\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle:hover": {
     "background": "var(--disabled-bg) !important",
-    "box-shadow": "none"
+    "box-shadow": "none",
+    "border-color": "rgba(204, 218, 216, 0.24) !important",
+    "color": "var(--cr-dim) !important"
+   },
+   "|:root[data-skin=\"creed\"] :is(.chat-abtn, .ctx-assist-abtn, .chat-row-menu-btn)": {
+    "border-radius": "50% !important"
    },
    "|:root[data-skin=\"creed\"] :is(.controls-wrapper, .canvas-section > .canvas-viewport, .coordinates-panel:not(.coord-collapsed))": {
     "background": "var(--cr-glass)",
@@ -11467,20 +11694,30 @@
    },
    "|:root[data-skin=\"creed\"] :is(.ctx-check, .ctx-checkbox-item input[type=checkbox])": {
     "border": "1px solid var(--cr-rule-hi)",
-    "background": "var(--cr-well)",
+    "background-color": "var(--cr-well)",
     "border-radius": "2px"
    },
    "|:root[data-skin=\"creed\"] :is(.ctx-check:not(:empty), .ctx-checkbox-item input[type=checkbox]:checked)": {
-    "border-color": "var(--cr-frame)",
-    "color": "var(--cr-gold-hi)"
+    "border-color": "rgba(241, 247, 246, 0.7)",
+    "background": "var(--cr-well) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f1f7f6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\") center / 12px no-repeat"
+   },
+   "|:root[data-skin=\"creed\"] :is(.ctx-item, .ctx-checkbox-item):hover :is(.ctx-check, input[type=checkbox])": {
+    "border-color": "var(--cr-frame)"
+   },
+   "|:root[data-skin=\"creed\"] :is(.ctx-item, .ctx-checkbox-item):hover :is(.ctx-check:not(:empty), input[type=checkbox]:checked)": {
+    "background-image": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23e9d77a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")"
    },
    "|:root[data-skin=\"creed\"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover, .accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover, .chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, [role=\"option\"]:hover, [role=\"menuitem\"]:hover)": {
-    "background": "var(--cr-haze) !important",
-    "color": "#ffffff !important",
+    "background": "var(--cr-row-hot) !important",
+    "color": "var(--cr-gold-ink) !important",
+    "text-shadow": "var(--cr-bar-drop)",
     "border-radius": "0"
    },
    "|:root[data-skin=\"creed\"] :is(.lines-row, .project-row, .connect-row, .coordinates-table tbody tr):hover:not(.lines-row-selected, .project-selected, .connect-selected, .row-focused)": {
     "background": "var(--cr-haze) !important"
+   },
+   "|:root[data-skin=\"creed\"] :is(.project-menu-item.is-danger, .chat-row-menu-item.is-danger, .chat-more-item.danger):not(:hover, :disabled)": {
+    "color": "var(--cr-red) !important"
    },
    "|:root[data-skin=\"creed\"] :is(.project-row, .connect-row)": {
     "border": "1px solid var(--cr-rule)",
@@ -11489,11 +11726,6 @@
    },
    "|:root[data-skin=\"creed\"] :is(.project-row:hover, .project-row.project-selected) .project-thumb": {
     "border-color": "var(--cr-frame)"
-   },
-   "|:root[data-skin=\"creed\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"creed\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea):focus": {
-    "outline": "none",
-    "border-color": "var(--cr-frame)",
-    "box-shadow": "0 0 0 1px rgba(233, 215, 122, 0.3)"
    },
    "|:root[data-skin=\"creed\"] :is(.settings-header h2, .chat-title, .chat-title-text)": {
     "color": "var(--cr-ink)",
@@ -11570,15 +11802,15 @@
    "|:root[data-skin=\"creed\"] :is(input, textarea)::placeholder": {
     "color": "var(--cr-dim)"
    },
-   "|:root[data-skin=\"creed\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea)": {
+   "|:root[data-skin=\"creed\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea:not(.script-input))": {
     "background": "var(--cr-well)",
     "border": "1px solid var(--cr-rule)",
     "border-radius": "2px",
     "color": "var(--cr-ink)",
     "font-family": "var(--cr-face)"
    },
-   "|:root[data-skin=\"creed\"] :is(input[type=\"checkbox\"]:hover:not(:disabled), label:hover > input[type=\"checkbox\"]:not(:disabled))": {
-    "box-shadow": "0 0 6px rgba(233, 215, 122, 0.5)"
+   "|:root[data-skin=\"creed\"] :is(input[type=\"radio\"]:hover, label:hover > input[type=\"radio\"]):not(:disabled, #_)": {
+    "border-color": "var(--cr-frame)"
    },
    "|:root[data-skin=\"creed\"] :is(select, .accent-dd-trigger, .accent-dd-opt, option)": {
     "white-space": "nowrap"
@@ -11605,26 +11837,11 @@
    "|:root[data-skin=\"creed\"] button:hover:not(:disabled)": {
     "transform": "none"
    },
-   "|:root[data-skin=\"creed\"] input[type=\"checkbox\"]": {
-    "appearance": "none",
-    "width": "15px",
-    "height": "15px",
-    "margin": "0 5px 0 0",
-    "flex": "none",
-    "vertical-align": "-3px",
-    "border": "1px solid var(--cr-rule-hi)",
-    "border-radius": "2px",
-    "background": "var(--cr-well) no-repeat center / 15px 15px",
-    "transition": "none",
-    "cursor": "pointer"
-   },
    "|:root[data-skin=\"creed\"] input[type=\"checkbox\"]:checked": {
     "border-color": "var(--cr-frame)",
     "background-image": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f6eebd' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")"
    },
    "|:root[data-skin=\"creed\"] input[type=\"checkbox\"]:disabled": {
-    "opacity": "0.45",
-    "cursor": "default",
     "border-color": "var(--cr-rule-hi)",
     "filter": "grayscale(1)"
    },
@@ -11632,8 +11849,9 @@
     "border": "1px solid var(--cr-rule-hi)",
     "border-radius": "2px"
    },
-   "|:root[data-skin=\"creed\"] input[type=\"radio\"]": {
-    "accent-color": "var(--cr-gold)"
+   "|:root[data-skin=\"creed\"] input[type=\"radio\"]:checked:not(#_)": {
+    "border-color": "var(--cr-frame)",
+    "background": "radial-gradient(circle, var(--cr-gold-hi) 0 2px, var(--cr-gold) 3px, transparent 3.6px), var(--cr-well)"
    },
    "|:root[data-skin=\"creed\"] input[type=\"range\"]": {
     "appearance": "none",
@@ -11673,21 +11891,23 @@
     "background": "linear-gradient(180deg, var(--cr-gold-hi), var(--cr-gold))",
     "box-shadow": "0 0 8px rgba(233, 215, 122, 0.6)"
    },
-   "|:root[data-skin=\"creed\"][data-accent=\"blue\"]": {
+   "|:root[data-skin=\"creed\"][data-accent=\"aqua\"]": {
+    "--cr-src": "#2563eb",
     "--cr-turn": "-60"
    },
    "|:root[data-skin=\"creed\"][data-theme=\"dark\"]": {
-    "--cr-sea": "oklch(from var(--accent) calc(0.33 + (l - 0.33) * 0.6 * max(0, 1 - c * 10)) min(c * 0.4, 0.06) calc(h + var(--cr-turn)))",
-    "--cr-sea-hi": "oklch(from var(--accent) calc(0.52 + (l - 0.52) * 0.5 * max(0, 1 - c * 10)) min(c * 0.4, 0.08) calc(h + var(--cr-turn)))",
-    "--cr-deep": "oklch(from var(--accent) calc(0.19 + (l - 0.19) * 0.6 * max(0, 1 - c * 10)) min(c * 0.35, 0.045) calc(h + var(--cr-turn)))",
-    "--cr-abyss": "oklch(from var(--accent) calc(0.12 + (l - 0.12) * 0.6 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)))",
-    "--cr-glass": "oklch(from var(--accent) calc(0.15 + (l - 0.15) * 0.25 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)) / 0.62)",
-    "--cr-sheet": "oklch(from var(--accent) calc(0.14 + (l - 0.14) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)) / 0.86)",
-    "--cr-menu": "oklch(from var(--accent) calc(0.14 + (l - 0.14) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)) / 0.96)",
+    "--cr-sea": "oklch(from var(--cr-src) calc(0.33 + (l - 0.33) * 0.6 * max(0, 1 - c * 10)) min(c * 0.4, 0.06) calc(h + var(--cr-turn)))",
+    "--cr-sea-hi": "oklch(from var(--cr-src) calc(0.52 + (l - 0.52) * 0.5 * max(0, 1 - c * 10)) min(c * 0.4, 0.08) calc(h + var(--cr-turn)))",
+    "--cr-deep": "oklch(from var(--cr-src) calc(0.19 + (l - 0.19) * 0.6 * max(0, 1 - c * 10)) min(c * 0.35, 0.045) calc(h + var(--cr-turn)))",
+    "--cr-abyss": "oklch(from var(--cr-src) calc(0.12 + (l - 0.12) * 0.6 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)))",
+    "--cr-glass": "oklch(from var(--cr-src) calc(0.15 + (l - 0.15) * 0.25 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)) / 0.62)",
+    "--cr-sheet": "oklch(from var(--cr-src) calc(0.14 + (l - 0.14) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)) / 0.86)",
+    "--cr-menu": "oklch(from var(--cr-src) calc(0.14 + (l - 0.14) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.035) calc(h + var(--cr-turn)) / 0.96)",
     "--cr-shadow": "0 14px 34px rgba(0, 0, 0, 0.6)"
    },
    "|:root[data-skin=\"destiny\"]": {
     "--ds-glow": "oklch(from var(--accent) max(l, 0.78) c h)",
+    "--ds-label": "#a58c6e",
     "--ds-flare": "oklch(from var(--accent) max(l, 0.78) c h)",
     "--ds-lit": "oklch(from var(--accent) clamp(0.5, l, 0.6) c h)",
     "--ds-slot": "oklch(from var(--accent) clamp(0.36, l, 0.42) c h)",
@@ -11702,7 +11922,7 @@
     "--ds-rule-hi": "color-mix(in oklch, var(--ds-glow) 60%, #9a9e96)",
     "--ds-frame": "#c9ccc4",
     "--ds-ink": "#ebe9e1",
-    "--ds-muted": "color-mix(in oklch, var(--ds-glow) 45%, #b9bab2)",
+    "--ds-muted": "#c9c8c0",
     "--ds-dim": "#6c6e68",
     "--ds-gold": "#e2c164",
     "--ds-head": "\"Roboto Condensed\", \"Arial Narrow\", \"Helvetica Neue\", \"Liberation Sans Narrow\", sans-serif",
@@ -11724,6 +11944,11 @@
     "--ds-bar": "linear-gradient(90deg, color-mix(in srgb, var(--ds-slot) 92%, transparent) 0%, color-mix(in srgb, var(--ds-slot) 55%, transparent) 55%, transparent 100%)",
     "--ds-smoke": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='s' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.66 0 0 0 0 0.58 0 0 0 0 0.57 0.6 0 0 0 -0.16'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E\")",
     "--ds-ticks": "linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) top left / 10px 1px, linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) top left / 1px 10px, linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) top right / 10px 1px, linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) top right / 1px 10px, linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) bottom left / 10px 1px, linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) bottom left / 1px 10px, linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) bottom right / 10px 1px, linear-gradient(var(--ds-rule-hi), var(--ds-rule-hi)) bottom right / 1px 10px",
+    "--ds-pane": "linear-gradient(var(--ds-sheet), var(--ds-sheet)), var(--ds-smoke), var(--ds-ground)",
+    "--box-rim": "var(--ds-rule-hi)",
+    "--box-well": "var(--ds-well)",
+    "--box-corner": "0",
+    "--box-halo": "0 0 6px color-mix(in srgb, var(--ds-glow) 50%, transparent)",
     "color-scheme": "dark",
     "--accent-2": "var(--ds-lit)",
     "--on-accent": "var(--ds-slot-ink)",
@@ -11757,19 +11982,19 @@
     "--text-main": "var(--ds-ink)",
     "--text-label": "var(--ds-ink)",
     "--text-muted": "var(--ds-muted)",
-    "--section-title": "var(--ds-glow)",
-    "--settings-title": "var(--ds-glow)",
+    "--section-title": "var(--ds-label)",
+    "--settings-title": "var(--ds-label)",
     "--settings-label": "var(--ds-muted)",
     "--text-info": "var(--ds-muted)",
-    "--text-coord-h3": "var(--ds-glow)",
+    "--text-coord-h3": "var(--ds-label)",
     "--text-sel-label": "var(--ds-muted)",
     "--text-shortcut": "var(--ds-muted)",
-    "--text-key": "var(--ds-glow)",
+    "--text-key": "var(--ds-label)",
     "--text-empty": "var(--ds-muted)",
     "--project-name-fg": "var(--ds-ink)",
     "--project-name-shadow": "var(--ds-drop)",
     "--text-tooltip": "var(--ds-ink)",
-    "--text-tt-header": "var(--ds-glow)",
+    "--text-tt-header": "var(--ds-label)",
     "--input-bg": "var(--ds-well)",
     "--input-text": "var(--ds-ink)",
     "--shadow": "0 12px 32px rgba(0, 0, 0, 0.75)",
@@ -11787,14 +12012,25 @@
    "|:root[data-skin=\"destiny\"] #chat-backdrop, :root[data-skin=\"destiny\"] .app-modal-overlay:not(.modal-popover)": {
     "background": "var(--ds-scrim)"
    },
+   "|:root[data-skin=\"destiny\"] #chat-input": {
+    "border-radius": "0"
+   },
+   "|:root[data-skin=\"destiny\"] #chat-input:focus, :root[data-skin=\"destiny\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"destiny\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea:not(.script-input)):focus": {
+    "outline": "none",
+    "border-color": "var(--ds-glow)",
+    "box-shadow": "0 0 0 1px color-mix(in srgb, var(--ds-glow) 30%, transparent)"
+   },
    "|:root[data-skin=\"destiny\"] #console-overlay .console-body": {
     "border": "1px solid var(--ds-rule-hi) !important",
     "border-radius": "0",
-    "background": "linear-gradient(var(--ds-sheet), var(--ds-sheet)), var(--ds-smoke), var(--ds-ground)"
+    "background": "var(--ds-pane)"
    },
    "|:root[data-skin=\"destiny\"] #console-overlay .console-modal": {
     "--console-caret-ink": "var(--ds-glow)",
     "--console-caret-under": "var(--ds-black)"
+   },
+   "|:root[data-skin=\"destiny\"] #console-overlay .console-modal :is(.console-prompt, .console-line-cmd, .console-line-section)": {
+    "color": "var(--ds-label) !important"
    },
    "|:root[data-skin=\"destiny\"] #console-overlay .console-prompt-row": {
     "border-top": "1px solid var(--ds-rule)"
@@ -11803,8 +12039,12 @@
     "background": "var(--ds-slot-fill) !important",
     "color": "var(--ds-slot-ink)"
    },
+   "|:root[data-skin=\"destiny\"] #draw-toggle:not(:disabled):not(.active):hover": {
+    "background": "var(--ds-slot-hot) !important",
+    "color": "#ffffff"
+   },
    "|:root[data-skin=\"destiny\"] #image-info, :root[data-skin=\"destiny\"] .coord-status": {
-    "color": "var(--ds-glow)",
+    "color": "var(--ds-label)",
     "font-family": "var(--ds-head)",
     "letter-spacing": "0.06em",
     "text-shadow": "var(--ds-drop)"
@@ -11824,8 +12064,11 @@
     "background": "transparent",
     "border-color": "transparent"
    },
+   "|:root[data-skin=\"destiny\"] #toggle-controls .ic": {
+    "transform": "var(--fold-turn, rotate(0deg)) translateY(-1.5px)"
+   },
    "|:root[data-skin=\"destiny\"] #zoom-input": {
-    "color": "var(--ds-glow)",
+    "color": "var(--ds-label)",
     "font-family": "var(--ds-head)",
     "background": "var(--ds-well)",
     "border": "1px solid var(--ds-rule) !important",
@@ -11834,9 +12077,6 @@
    "|:root[data-skin=\"destiny\"] *::-webkit-scrollbar": {
     "width": "6px",
     "height": "6px"
-   },
-   "|:root[data-skin=\"destiny\"] *::-webkit-scrollbar-corner, :root[data-skin=\"destiny\"] *::-webkit-scrollbar-track": {
-    "background": "transparent"
    },
    "|:root[data-skin=\"destiny\"] *::-webkit-scrollbar-thumb": {
     "background": "var(--ds-rule-hi)",
@@ -11881,14 +12121,25 @@
    },
    "|:root[data-skin=\"destiny\"] .chat-msg-user": {
     "background": "linear-gradient(180deg, var(--ds-tile), var(--ds-tile-2))",
-    "border": "1px solid var(--ds-rule)"
+    "border": "1px solid var(--ds-rule)",
+    "box-shadow": "inset -2px 0 0 var(--ds-lit)"
    },
    "|:root[data-skin=\"destiny\"] .chat-msg.chat-msg-error": {
     "background": "rgba(40, 10, 9, 0.9)",
-    "border": "1px solid var(--danger)"
+    "border": "1px solid var(--danger)",
+    "box-shadow": "inset 2px 0 0 var(--danger)"
    },
-   "|:root[data-skin=\"destiny\"] .chat-msg::before": {
+   "|:root[data-skin=\"destiny\"] .chat-msg::after, :root[data-skin=\"destiny\"] .chat-msg::before": {
     "display": "none"
+   },
+   "|:root[data-skin=\"destiny\"] .chat-swapped .chat-msg-assistant": {
+    "box-shadow": "inset -2px 0 0 var(--ds-lit)"
+   },
+   "|:root[data-skin=\"destiny\"] .chat-swapped .chat-msg-user": {
+    "box-shadow": "inset 2px 0 0 var(--ds-lit)"
+   },
+   "|:root[data-skin=\"destiny\"] .chat-swapped .chat-msg.chat-msg-error": {
+    "box-shadow": "inset -2px 0 0 var(--danger)"
    },
    "|:root[data-skin=\"destiny\"] .container": {
     "background": "transparent",
@@ -11907,7 +12158,7 @@
     "background": "transparent"
    },
    "|:root[data-skin=\"destiny\"] .controls .ctrl-section-label, :root[data-skin=\"destiny\"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3)": {
-    "color": "var(--ds-glow)",
+    "color": "var(--ds-label)",
     "font-family": "var(--ds-head)",
     "font-weight": "600",
     "text-transform": "uppercase",
@@ -11943,7 +12194,7 @@
     "background": "linear-gradient(transparent, var(--ds-glow), transparent)"
    },
    "|:root[data-skin=\"destiny\"] .drop-hint": {
-    "color": "var(--ds-muted)",
+    "color": "var(--ds-label)",
     "font-family": "var(--ds-head)",
     "letter-spacing": "0.05em",
     "text-shadow": "var(--ds-drop)"
@@ -11986,7 +12237,7 @@
     "display": "none"
    },
    "|:root[data-skin=\"destiny\"] .info-incognito": {
-    "color": "var(--ds-glow)",
+    "color": "var(--ds-label)",
     "font-family": "var(--ds-head)"
    },
    "|:root[data-skin=\"destiny\"] .kw-chip": {
@@ -12014,9 +12265,6 @@
    },
    "|:root[data-skin=\"destiny\"] .notify-toast.notify-fail .notify-icon": {
     "color": "var(--danger)"
-   },
-   "|:root[data-skin=\"destiny\"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine)": {
-    "box-shadow": "inset 3px 0 0 var(--ds-glow), 0 6px 18px rgba(0, 0, 0, 0.7) !important"
    },
    "|:root[data-skin=\"destiny\"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) .notify-icon": {
     "color": "var(--ds-glow)"
@@ -12047,9 +12295,6 @@
    "|:root[data-skin=\"destiny\"] .oi-tabs": {
     "border-bottom-color": "var(--ds-rule)"
    },
-   "|:root[data-skin=\"destiny\"] .project-menu .project-menu-item.is-danger:hover": {
-    "background": "linear-gradient(90deg, color-mix(in srgb, var(--danger) 80%, transparent), transparent) !important"
-   },
    "|:root[data-skin=\"destiny\"] .project-row.project-active": {
     "box-shadow": "inset 3px 0 0 var(--ds-glow)"
    },
@@ -12067,10 +12312,11 @@
    },
    "|:root[data-skin=\"destiny\"] .tip-key": {
     "background": "var(--ds-key) !important",
-    "border": "1px solid var(--ds-rule-hi) !important",
+    "border": "1px solid var(--ds-label) !important",
+    "--tip-key-rim": "2px",
     "border-radius": "3px",
     "box-shadow": "0 1px 2px rgba(0, 0, 0, 0.8) !important",
-    "color": "var(--ds-ink)",
+    "color": "var(--ds-label) !important",
     "font-family": "var(--ds-head)"
    },
    "|:root[data-skin=\"destiny\"] .tip-plus": {
@@ -12093,6 +12339,19 @@
     "font-family": "var(--ds-head)",
     "letter-spacing": "0.02em"
    },
+   "|:root[data-skin=\"destiny\"] :is(#chat-jump-top, #chat-jump-bottom) .ic": {
+    "color": "inherit !important"
+   },
+   "|:root[data-skin=\"destiny\"] :is(#chat-jump-top, #chat-jump-bottom), :root[data-skin=\"destiny\"] :is(#chat-jump-top, #chat-jump-bottom):hover": {
+    "border": "1px solid var(--ds-rule-hi) !important",
+    "background": "var(--ds-well) !important",
+    "color": "var(--ds-slot-ink) !important",
+    "outline": "none"
+   },
+   "|:root[data-skin=\"destiny\"] :is(#chat-jump-top, #chat-jump-bottom):hover": {
+    "border-color": "var(--ds-glow) !important",
+    "color": "#ffffff !important"
+   },
    "|:root[data-skin=\"destiny\"] :is(#crop-orientation, #open-image-crop-orientation)": {
     "justify-content": "center"
    },
@@ -12107,6 +12366,10 @@
    },
    "|:root[data-skin=\"destiny\"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu, .chat-more-menu, .logo-accent-menu, [role=\"listbox\"], [role=\"menu\"]) :is(*, .ic)": {
     "color": "inherit"
+   },
+   "|:root[data-skin=\"destiny\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle):disabled": {
+    "border": "1px solid color-mix(in oklch, var(--ds-rule) 45%, var(--ds-black)) !important",
+    "border-radius": "1px"
    },
    "|:root[data-skin=\"destiny\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(.active):not(:disabled)": {
     "background": "var(--ds-slot-fill) !important",
@@ -12133,7 +12396,7 @@
    "|:root[data-skin=\"destiny\"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel)": {
     "border": "1px solid var(--ds-rule-hi) !important",
     "border-radius": "0",
-    "background": "var(--ds-ticks), linear-gradient(var(--ds-sheet), var(--ds-sheet)), var(--ds-smoke), var(--ds-ground)",
+    "background": "var(--ds-ticks), var(--ds-pane)",
     "background-repeat": "no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat, no-repeat",
     "box-shadow": "inset 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 0 4px var(--ds-sheet), inset 0 0 0 5px color-mix(in srgb, var(--ds-rule) 70%, transparent), var(--shadow) !important",
     "color": "var(--ds-ink)"
@@ -12161,9 +12424,11 @@
     "box-shadow": "none"
    },
    "|:root[data-skin=\"destiny\"] :is(.controls-wrapper, .canvas-section > .canvas-viewport, .coordinates-panel:not(.coord-collapsed))": {
-    "background": "var(--ds-ticks), var(--ds-panel)",
+    "background": "var(--ds-ticks), linear-gradient(var(--ds-rule), var(--ds-rule)) top / 100% 1px, linear-gradient(var(--ds-rule), var(--ds-rule)) bottom / 100% 1px, linear-gradient(var(--ds-rule), var(--ds-rule)) left / 1px 100%, linear-gradient(var(--ds-rule), var(--ds-rule)) right / 1px 100%, linear-gradient(var(--ds-panel), var(--ds-panel))",
     "background-repeat": "no-repeat",
-    "border": "1px solid var(--ds-rule) !important",
+    "background-origin": "border-box",
+    "background-clip": "border-box",
+    "border": "1px solid transparent !important",
     "border-radius": "0",
     "box-shadow": "inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 24px color-mix(in srgb, var(--ds-slot) 18%, transparent), 0 10px 26px rgba(0, 0, 0, 0.55)"
    },
@@ -12185,7 +12450,7 @@
     "border-radius": "0"
    },
    "|:root[data-skin=\"destiny\"] :is(.ctx-check:not(:empty), .ctx-checkbox-item input[type=checkbox]:checked)": {
-    "background": "var(--ds-slot-fill)",
+    "background": "var(--menu-tick) center / 12px no-repeat, var(--ds-slot-fill)",
     "border-color": "var(--ds-glow)"
    },
    "|:root[data-skin=\"destiny\"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover, .accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover, .chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, [role=\"option\"]:hover, [role=\"menuitem\"]:hover)": {
@@ -12204,6 +12469,9 @@
    "|:root[data-skin=\"destiny\"] :is(.lines-row, .project-row, .connect-row, .coordinates-table tbody tr):hover:not(.lines-row-selected, .project-selected, .connect-selected, .row-focused)": {
     "background": "var(--ds-bar) !important"
    },
+   "|:root[data-skin=\"destiny\"] :is(.project-menu-item.is-danger, .chat-row-menu-item.is-danger, .chat-more-item.danger):not(:hover, :disabled)": {
+    "color": "color-mix(in srgb, var(--danger) 55%, #ffffff) !important"
+   },
    "|:root[data-skin=\"destiny\"] :is(.project-row, .connect-row)": {
     "border": "1px solid var(--ds-rule)",
     "border-radius": "0",
@@ -12211,11 +12479,6 @@
    },
    "|:root[data-skin=\"destiny\"] :is(.project-row:hover, .project-row.project-selected) .project-thumb": {
     "border-color": "var(--ds-frame)"
-   },
-   "|:root[data-skin=\"destiny\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"destiny\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea):focus": {
-    "outline": "none",
-    "border-color": "var(--ds-glow)",
-    "box-shadow": "0 0 0 1px color-mix(in srgb, var(--ds-glow) 30%, transparent)"
    },
    "|:root[data-skin=\"destiny\"] :is(.settings-header h2, .chat-title, .chat-title-text)": {
     "color": "var(--ds-ink)",
@@ -12231,7 +12494,7 @@
     "background": "linear-gradient(90deg, color-mix(in srgb, var(--ds-lit) 75%, transparent), color-mix(in srgb, var(--ds-slot) 40%, transparent) 55%, transparent 85%)"
    },
    "|:root[data-skin=\"destiny\"] :is(.vs-section, .info-group-title, .coordinates-panel h3)": {
-    "color": "var(--ds-glow)",
+    "color": "var(--ds-label)",
     "padding-bottom": "3px",
     "border-bottom": "1px solid transparent",
     "border-image": "linear-gradient(90deg, var(--ds-lit), transparent 80%) 1"
@@ -12284,15 +12547,12 @@
    "|:root[data-skin=\"destiny\"] :is(input, textarea)::placeholder": {
     "color": "var(--ds-dim)"
    },
-   "|:root[data-skin=\"destiny\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea)": {
+   "|:root[data-skin=\"destiny\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea:not(.script-input), .script-editor-wrap)": {
     "background": "var(--ds-well)",
     "border": "1px solid var(--ds-rule)",
     "border-radius": "0",
     "color": "var(--ds-ink)",
     "font-family": "var(--ds-head)"
-   },
-   "|:root[data-skin=\"destiny\"] :is(input[type=\"checkbox\"]:hover:not(:disabled), label:hover > input[type=\"checkbox\"]:not(:disabled))": {
-    "box-shadow": "0 0 6px color-mix(in srgb, var(--ds-glow) 50%, transparent)"
    },
    "|:root[data-skin=\"destiny\"] :is(select, .accent-dd-trigger):not(:disabled)": {
     "color": "var(--ds-slot-ink)"
@@ -12313,6 +12573,9 @@
    },
    "|:root[data-skin=\"destiny\"] body.incognito-mode .canvas-section > .canvas-viewport": {
     "border-color": "transparent !important",
+    "background": "var(--ds-ticks), linear-gradient(var(--ds-panel), var(--ds-panel))",
+    "background-repeat": "no-repeat",
+    "background-origin": "border-box",
     "outline": "3px dashed var(--ds-glow)",
     "outline-offset": "-3px"
    },
@@ -12338,34 +12601,18 @@
    "|:root[data-skin=\"destiny\"] button:hover:not(:disabled)": {
     "transform": "none"
    },
-   "|:root[data-skin=\"destiny\"] input[type=\"checkbox\"]": {
-    "appearance": "none",
-    "width": "15px",
-    "height": "15px",
-    "margin": "0 5px 0 0",
-    "flex": "none",
-    "vertical-align": "-3px",
-    "border": "1px solid var(--ds-rule-hi)",
-    "border-radius": "0",
-    "background": "var(--ds-well) no-repeat center / 15px 15px",
-    "transition": "none",
-    "cursor": "pointer"
-   },
    "|:root[data-skin=\"destiny\"] input[type=\"checkbox\"]:checked": {
     "border-color": "var(--ds-glow)",
     "background-image": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f2f0e6' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E\"), var(--ds-slot-fill)",
     "background-size": "15px 15px, auto"
    },
-   "|:root[data-skin=\"destiny\"] input[type=\"checkbox\"]:disabled": {
-    "opacity": "0.45",
-    "cursor": "default"
-   },
    "|:root[data-skin=\"destiny\"] input[type=\"color\"]": {
     "border": "1px solid var(--ds-rule-hi)",
     "border-radius": "0"
    },
-   "|:root[data-skin=\"destiny\"] input[type=\"radio\"]": {
-    "accent-color": "var(--ds-lit)"
+   "|:root[data-skin=\"destiny\"] input[type=\"radio\"]:checked:not(#_)": {
+    "border-color": "var(--ds-glow)",
+    "background": "radial-gradient(circle, #f2f0e6 0 2.4px, transparent 3px), var(--ds-slot-fill)"
    },
    "|:root[data-skin=\"destiny\"] input[type=\"range\"]": {
     "appearance": "none",
@@ -12407,6 +12654,7 @@
    "|:root[data-skin=\"destiny\"][data-theme=\"light\"]": {
     "color-scheme": "light",
     "--ds-glow": "oklch(from var(--accent) clamp(0.42, l, 0.5) c h)",
+    "--ds-label": "#6b5640",
     "--ds-ground": "oklch(from var(--accent) calc(0.93 + (l - 0.93) * 0.5 * max(0, 1 - c * 10)) min(c * 0.05, 0.006) h)",
     "--ds-panel": "oklch(from var(--accent) calc(0.985 + (l - 0.985) * 0.3 * max(0, 1 - c * 10)) min(c * 0.05, 0.005) h / 0.9)",
     "--ds-well": "oklch(from var(--accent) calc(0.995 + (l - 0.995) * 0.5 * max(0, 1 - c * 10)) min(c * 0.1, 0.005) h)",
@@ -12416,7 +12664,7 @@
     "--ds-rule-hi": "color-mix(in oklch, var(--ds-lit) 70%, #5e5354)",
     "--ds-frame": "#3b2d2f",
     "--ds-ink": "#2a1f20",
-    "--ds-muted": "color-mix(in oklch, var(--ds-glow) 35%, #5c5455)",
+    "--ds-muted": "#5c5455",
     "--ds-dim": "#9a9192",
     "--ds-drop": "0 1px 0 rgba(255, 255, 255, 0.65)",
     "--ds-bar-ink": "var(--ds-ink)",
@@ -12541,10 +12789,6 @@
     "background": "color-mix(in srgb, var(--rw-a) 8%, transparent)"
    },
    "|:root[data-skin=\"retrowave\"] #console-overlay .console-prompt-row .console-input:is(*, :hover, :focus, :focus-visible)": {
-    "border": "0",
-    "outline": "none",
-    "background": "transparent",
-    "box-shadow": "none !important",
     "color": "var(--rw-ink)",
     "text-shadow": "0 0 calc(5px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 55%, transparent)"
    },
@@ -13087,14 +13331,8 @@
     "--console-caret-under": "var(--vc-c64-screen)"
    },
    "|:root[data-skin=\"vice\"] #console-overlay .console-prompt-row": {
-    "border-top": "0",
+    "border-top": "1px solid var(--vc-c64-ink)",
     "background": "transparent"
-   },
-   "|:root[data-skin=\"vice\"] #console-overlay .console-prompt-row .console-input:is(*, :hover, :focus, :focus-visible)": {
-    "border": "0",
-    "outline": "none",
-    "background": "transparent",
-    "box-shadow": "none !important"
    },
    "|:root[data-skin=\"vice\"] #console-overlay .console-prompt-row .console-input[data-word=\"secret\"]": {
     "color": "var(--console-gold) !important"
@@ -13102,6 +13340,8 @@
    "|:root[data-skin=\"vice\"] #console-overlay :is(.console-body, .console-out, .console-input, .console-line, .console-prompt, .console-line-cmd, .console-line-section, .console-line-title)": {
     "color": "var(--vc-c64-ink) !important",
     "font-family": "\"C64 Pro Mono\", \"PetMe64\", \"Courier New\", Menlo, monospace",
+    "font-size": "16px",
+    "line-height": "normal",
     "font-weight": "700",
     "letter-spacing": "0.04em",
     "text-shadow": "none"
@@ -13148,9 +13388,6 @@
     "width": "8px",
     "height": "8px"
    },
-   "|:root[data-skin=\"vice\"] *::-webkit-scrollbar-corner, :root[data-skin=\"vice\"] *::-webkit-scrollbar-track": {
-    "background": "transparent"
-   },
    "|:root[data-skin=\"vice\"] *::-webkit-scrollbar-thumb": {
     "background": "var(--vc-pink) padding-box",
     "border-radius": "0",
@@ -13177,6 +13414,9 @@
    },
    "|:root[data-skin=\"vice\"] .app-logo-wrap::before": {
     "content": "none"
+   },
+   "|:root[data-skin=\"vice\"] .app-modal-overlay:not(.modal-popover) .app-modal.console-modal": {
+    "width": "640px"
    },
    "|:root[data-skin=\"vice\"] .app-modal-overlay:not(.modal-popover) .app-modal.exp-modal": {
     "width": "442px"
@@ -13477,6 +13717,11 @@
     "font-weight": "900",
     "text-shadow": "var(--vc-menu-drop)"
    },
+   "|:root[data-skin=\"vice\"] .tip-key.tip-key-one": {
+    "box-sizing": "content-box",
+    "min-width": "12px",
+    "padding-inline": "1px"
+   },
    "|:root[data-skin=\"vice\"] .tip-plus": {
     "color": "var(--vc-ink)",
     "font-family": "var(--vc-head)",
@@ -13685,7 +13930,7 @@
     "border": "2px solid var(--vc-black)",
     "background": "var(--vc-veil-deep)"
    },
-   "|:root[data-skin=\"vice\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"vice\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea):focus": {
+   "|:root[data-skin=\"vice\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"vice\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea:not(.script-input)):focus": {
     "outline": "none",
     "border-color": "var(--vc-pink)"
    },
@@ -13775,7 +14020,7 @@
     "background-image": "none !important",
     "animation": "none !important"
    },
-   "|:root[data-skin=\"vice\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea)": {
+   "|:root[data-skin=\"vice\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea:not(.script-input), .script-editor-wrap)": {
     "background": "var(--vc-legend)",
     "border": "2px solid var(--vc-field-rim)",
     "border-radius": "3px",
@@ -14321,9 +14566,6 @@
    },
    "|:root[data-skin=\"webcore\"] .console-modal .console-prompt-row .console-input, :root[data-skin=\"webcore\"] .console-modal .console-prompt-row .console-input:focus, :root[data-skin=\"webcore\"] .console-modal .console-prompt-row .console-input:hover": {
     "color": "#c0c0c0 !important",
-    "background": "transparent !important",
-    "border": "0 !important",
-    "box-shadow": "none !important",
     "padding": "0 !important",
     "min-height": "0 !important",
     "height": "auto !important"
@@ -14436,6 +14678,7 @@
     "background": "var(--wc-face)",
     "color": "var(--wc-ink)",
     "border": "0",
+    "--tip-key-rim": "0px",
     "box-shadow": "var(--wc-raised)"
    },
    "|:root[data-skin=\"webcore\"] .icm-spun :is(.ic, .draw-mode-icon)": {
@@ -15128,7 +15371,7 @@
    "|body:is(:has(#fs-panel-resizer.dragging), :has(stencil-chat-panel.chat-gesturing)) :is(#fs-points-panel, #fs-panel-resizer, #fs-controls-panel, #fs-selection-panel, .canvas-viewport)": {
     "transition": "none !important"
    },
-   "|body:not(.canvas-empty):not(.canvas-readonly) .canvas-viewport, body:not(.canvas-empty):not(.canvas-readonly) canvas": {
+   "|body:not(.canvas-empty):not(.canvas-readonly) canvas": {
     "cursor": "crosshair"
    },
    "|body:not(.controls-collapsed) .controls-topbar:has(+ #controls-body.genie-driven)": {
@@ -15697,6 +15940,7 @@
    "|.ic",
    "|.btn-icon-text",
    "|.btn-icon-text .ic",
+   "|.btn-icon-text > :is(.ic-plus, .ic-x):first-child",
    "|.btn-draw-fixed",
    "|#draw-toggle",
    "|#draw-toggle:not(:disabled)",
@@ -15772,7 +16016,7 @@
    "|.deselect-btn",
    "|.deselect-btn:hover",
    "|canvas",
-   "|body:not(.canvas-empty):not(.canvas-readonly) .canvas-viewport, body:not(.canvas-empty):not(.canvas-readonly) canvas",
+   "|body:not(.canvas-empty):not(.canvas-readonly) canvas",
    "|canvas:focus, canvas:focus-visible",
    "|canvas.zoom-no-transition",
    "|body.controls-collapsed .info",
@@ -16084,7 +16328,7 @@
    "|#zoom-fit:disabled",
    "|#info-btn, #settings-btn, #visuals-btn",
    "|#info-btn:not(:disabled):hover, #settings-btn:not(:disabled):hover, #visuals-btn:not(:disabled):hover",
-   "|#chat-btn:not(.active):hover, #incognito-toggle:not(.active):hover",
+   "|#chat-btn:not(.active):not(:disabled):hover, #incognito-toggle:not(.active):not(:disabled):hover",
    "|#zoom-fit:not(:disabled):hover",
    "|#incognito-toggle:not(.active):not(:disabled):hover",
    "|#chat-btn:not(.active):not(:disabled):hover, #voice-chat-btn:not(.active):not(:disabled):hover",
@@ -16213,6 +16457,7 @@
    "@media (max-width: 680px)|.hotkey-head > span, .hotkey-td",
    "@media (max-width: 680px)|.hotkey-cell",
    "@media (max-width: 680px)|.hotkey-cell .tip-key, .hotkey-default .tip-key",
+   "@media (max-width: 680px)|:is(.hotkey-cell, .hotkey-default) .tip-key.tip-key-one",
    "@media (max-width: 680px)|.hotkey-default",
    "|.hotkey-cell.capturing",
    "|.hotkey-default",
@@ -16287,6 +16532,8 @@
    "|.script-highlight, .script-input",
    "|.script-highlight",
    "|.script-input",
+   "|:root .script-editor-wrap textarea.script-input:not(#_)",
+   "|:root .script-editor-wrap .script-highlight:not(#_)",
    "|.script-input::placeholder",
    "|.script-input:focus",
    "|.script-editor-wrap .script-input:hover:not(:focus)",
@@ -16321,6 +16568,8 @@
    "|.console-modal .console-prompt-row .console-input[data-word=\"secret\"]",
    "|#console-overlay .console-input:hover",
    "|.console-modal .console-prompt-row .console-input, .console-modal .console-prompt-row .console-input:focus, .console-modal .console-prompt-row .console-input:hover",
+   "|#console-overlay .console-modal :is(.console-out, .console-input, .console-prompt)",
+   "|#console-overlay .console-prompt-row .console-input:is(*, :hover, :focus, :focus-visible)",
    "|.console-caret",
    "|:root[data-skin] #console-overlay .console-prompt-row",
    "|:root[data-skin] #console-overlay .console-prompt-row .console-input",
@@ -16441,6 +16690,7 @@
    "|.app-logo-wrap:has(.logo-accent-menu:not([hidden]))",
    "|.cs-native",
    "|.cs-dd .accent-dd-trigger",
+   "|#controls-body .cs-dd .accent-dd-trigger",
    "|.cs-dd .accent-dd-menu",
    "|.accent-dd-search-row",
    "|.accent-dd-search",
@@ -16464,6 +16714,7 @@
    "|.info-item:hover",
    "|.info-item.shimmer::after",
    "|.info-key .tip-key",
+   "|.info-key .tip-key.tip-key-one",
    "|.info-key .tip-plus",
    "|.info-key",
    "|.info-desc",
@@ -16779,6 +17030,7 @@
    "|.tip-title",
    "|.tip-keys",
    "|.tip-key",
+   "|.tip-key-one",
    "|.tip-plus",
    "@keyframes keycapShake|0%, 100%",
    "@keyframes keycapShake|15%",
@@ -16834,6 +17086,8 @@
    "|stencil-chat-panel.chat-dock-top",
    "|stencil-chat-panel.chat-dock-bottom",
    "|stencil-chat-panel.chat-dock-float",
+   "|:root stencil-chat-panel#chat-panel:is(.chat-dock-left, .chat-dock-bottom)",
+   "|:root stencil-chat-panel#chat-panel:is(.chat-dock-right, .chat-dock-bottom)",
    "|.chat-header",
    "|.chat-header.chat-dragging",
    "|.chat-title",
@@ -17086,7 +17340,7 @@
    "|.draw-mode-icon, .ic",
    "|.draw-mode-icon, .draw-mode-icon *, .ic, .ic *",
    "|.ic *",
-   "|.ctx-item:not(.is-loading):not(.swapping):not([id^=\"toggle-\"]).ctx-kb > :is(.ctx-icon, .ctx-check) :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *), .ctx-item:not(.is-loading):not(.swapping):not([id^=\"toggle-\"]):hover > :is(.ctx-icon, .ctx-check) :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *), .project-menu-item.is-drag-hover:not(.is-loading):not(.swapping) :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *), :is(button, .btn-icon, .btn-icon-text, .idle-create-btn, .coord-tab, .pill-toggle, .accent-dd-trigger, .accent-dd-opt, .name-edit-btn, .project-menu-item):not(.is-loading):not(.swapping):not([id^=\"toggle-\"]):hover :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *)",
+   "|.ctx-item:not(.is-loading):not(.swapping):not([id^=\"toggle-\"]).ctx-kb > :is(.ctx-icon, .ctx-check) :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *), .ctx-item:not(.is-loading):not(.swapping):not([id^=\"toggle-\"]):hover > :is(.ctx-icon, .ctx-check) :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *), .project-menu-item.is-drag-hover:not(.is-loading):not(.swapping) :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *), :is(button, .btn-icon, .btn-icon-text, .idle-create-btn, .coord-tab, .pill-toggle, .accent-dd-trigger, .accent-dd-opt, .name-edit-btn, .project-menu-item):not(.is-loading):not(.swapping):not([id^=\"toggle-\"]):not(:disabled):not([aria-disabled=\"true\"]):hover :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *)",
    "|.ic-chevron-up",
    "|.ic-chevron-down",
    "|.ic-chevron-right",
@@ -17105,6 +17359,8 @@
    "|.ic-stop",
    "|.ic-folder",
    "|.ic-trash .ic-lid",
+   "|.ic-project-delete .ic-lid",
+   "|.ic-project-delete .ic-layer-top",
    "|.ic-download .ic-arrow",
    "|.ic-upload .ic-arrow",
    "|.ic-file-down .ic-arrow",
@@ -17268,7 +17524,6 @@
    "|.ic-rotate-cw",
    "|.ic-refresh-cw",
    "|.ic-check .ic-tick",
-   "|:is(:disabled, [aria-disabled=\"true\"]) .ic-check .ic-tick",
    "|.ic-x .ic-stroke",
    "|.ic-x .ic-stroke:nth-of-type(2)",
    "|.ic-rect .ic-box",
@@ -17332,6 +17587,7 @@
    "|#theme-toggle",
    "|#theme-toggle:active",
    "@media (prefers-reduced-motion: reduce)|.draw-mode-icon, .draw-mode-icon *, .ic, .ic *",
+   "|:root[data-motion=\"none\"] :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *)",
    "@keyframes logoPulse|0%, 100%",
    "@keyframes logoPulse|50%",
    "|.app-logo-wrap.logo-hover .app-logo",
@@ -17922,6 +18178,10 @@
    "|:root[data-skin] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected, .project-row.project-selected, .connect-row.connect-selected)",
    "|:root[data-skin] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected, .project-row.project-selected, .connect-row.connect-selected) :is(td, th, span, small, b, strong, div)",
    "|:root[data-skin] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected, .project-row.project-selected, .connect-row.connect-selected) :is(input, select, button, .btn-icon)",
+   "|:root:is([data-skin=\"creed\"], [data-skin=\"destiny\"]) input[type=\"radio\"]:not(#_)",
+   "|:root:is([data-skin=\"creed\"], [data-skin=\"destiny\"]) input[type=\"checkbox\"]",
+   "|:root:is([data-skin=\"creed\"], [data-skin=\"destiny\"]) :is(input[type=\"checkbox\"]:hover:not(:disabled), label:hover > input[type=\"checkbox\"]:not(:disabled)), :root:is([data-skin=\"creed\"], [data-skin=\"destiny\"]) :is(input[type=\"radio\"]:hover, label:hover > input[type=\"radio\"]):not(:disabled, #_)",
+   "|:root:is([data-skin=\"creed\"], [data-skin=\"destiny\"]) input[type=\"checkbox\"]:disabled",
    "|:root[data-skin=\"webcore\"]",
    "|:root[data-skin=\"webcore\"][data-theme=\"dark\"]",
    "|:root[data-skin=\"webcore\"], :root[data-skin=\"webcore\"] body",
@@ -18145,7 +18405,7 @@
    "|:root[data-skin=\"aqua\"] #chat-input-wrap",
    "|:root[data-skin=\"aqua\"] #chat-input-wrap :is(textarea, textarea:focus)",
    "|:root[data-skin=\"aqua\"] #chat-input-wrap:focus-within",
-   "|:root[data-skin=\"aqua\"] .script-editor-wrap:focus-within, :root[data-skin=\"aqua\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]), textarea):focus",
+   "|:root[data-skin=\"aqua\"] .script-editor-wrap:focus-within:not(#_), :root[data-skin=\"aqua\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]), textarea):focus:not(#_)",
    "|:root[data-skin=\"aqua\"] select",
    "|:root[data-skin=\"aqua\"] select:focus",
    "|:root[data-skin=\"aqua\"] :is(input[type=\"checkbox\"], input[type=\"radio\"])",
@@ -18225,7 +18485,7 @@
    "|:root[data-skin=\"aqua\"] #chat-close",
    "|:root[data-skin=\"aqua\"] .chat-dock-btns",
    "|:root[data-skin=\"aqua\"] .chat-header .chat-title",
-   "|:root[data-skin=\"aqua\"] .chat-dock-btn-active :is(.ic, .ic *)",
+   "|:root[data-skin=\"aqua\"] :is(.chat-dock-btn-active, .oi-tab.is-active, .coord-tab-active, button.primary, button[type=\"submit\"]) :is(.ic, .ic *)",
    "|:root[data-skin=\"aqua\"] .chat-header .chat-hbtn:not(#chat-close)",
    "|:root[data-skin=\"aqua\"] .chat-header .chat-hbtn:not(#chat-close) .ic",
    "|:root[data-skin=\"aqua\"] .chat-header #chat-close",
@@ -18422,7 +18682,6 @@
    "|:root[data-skin=\"vice\"] #project-name-input",
    "|:root[data-skin=\"vice\"] #zoom-input",
    "|:root[data-skin=\"vice\"] *::-webkit-scrollbar",
-   "|:root[data-skin=\"vice\"] *::-webkit-scrollbar-corner, :root[data-skin=\"vice\"] *::-webkit-scrollbar-track",
    "|:root[data-skin=\"vice\"] *::-webkit-scrollbar-thumb",
    "|:root[data-skin=\"vice\"] *::-webkit-scrollbar-thumb:hover",
    "|:root[data-skin=\"vice\"] .coordinates-panel.coord-collapsed",
@@ -18447,9 +18706,9 @@
    "|:root[data-skin=\"vice\"] #draw-toggle:not(:disabled):not(.active)",
    "|:root[data-skin=\"vice\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle):disabled",
    "|:root[data-skin=\"vice\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle, :root[data-skin=\"vice\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle:hover",
-   "|:root[data-skin=\"vice\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea)",
+   "|:root[data-skin=\"vice\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea:not(.script-input), .script-editor-wrap)",
    "|:root[data-skin=\"vice\"] :is(input, textarea)::placeholder",
-   "|:root[data-skin=\"vice\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"vice\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea):focus",
+   "|:root[data-skin=\"vice\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"vice\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea:not(.script-input)):focus",
    "|:root[data-skin=\"vice\"] #project-name-input:is(:read-only, :disabled)",
    "|:root[data-skin=\"vice\"] :is(input[type=\"radio\"], input[type=\"range\"])",
    "|:root[data-skin=\"vice\"] input[type=\"checkbox\"]",
@@ -18513,18 +18772,19 @@
    "|:root[data-skin=\"vice\"] #console-overlay :is(.console-body, .console-out, .console-input, .console-line, .console-prompt, .console-line-cmd, .console-line-section, .console-line-title)",
    "|:root[data-skin=\"vice\"] #console-overlay .console-line-error-prefix",
    "|:root[data-skin=\"vice\"] #console-overlay .console-prompt-row",
-   "|:root[data-skin=\"vice\"] #console-overlay .console-prompt-row .console-input:is(*, :hover, :focus, :focus-visible)",
    "|:root[data-skin=\"vice\"] #console-overlay .console-prompt-row .console-input[data-word=\"secret\"]",
    "|:root[data-skin=\"vice\"] .settings-footer",
    "|:root[data-skin=\"vice\"] .about-scroll .info-list > .info-item:last-child",
    "|:root[data-skin=\"vice\"] .accent-dd-search-row",
    "|:root[data-skin=\"vice\"] .tip-key",
+   "|:root[data-skin=\"vice\"] .tip-key.tip-key-one",
    "|:root[data-skin=\"vice\"] :is(.tip-key, .tip-plus)",
    "|:root[data-skin=\"vice\"] .tip-plus",
    "|:root[data-skin=\"vice\"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal)",
    "|:root[data-skin=\"vice\"] .app-modal-overlay:not(.modal-popover) .app-modal:not(.tl-modal)",
    "|:root[data-skin=\"vice\"] .app-modal-overlay:not(.modal-popover) .app-modal.script-modal",
    "|:root[data-skin=\"vice\"] .app-modal-overlay:not(.modal-popover) .app-modal.exp-modal",
+   "|:root[data-skin=\"vice\"] .app-modal-overlay:not(.modal-popover) .app-modal.console-modal",
    "|:root[data-skin=\"vice\"] #projects-modal-overlay:not(.modal-popover) .app-modal",
    "|:root[data-skin=\"vice\"] #settings-modal-overlay:not(.modal-popover) #settings-modal",
    "|:root[data-skin=\"vice\"] :is(.modal-popover .app-modal, #settings-modal-overlay.modal-popover #settings-modal)",
@@ -18591,6 +18851,7 @@
    "|:root[data-skin=\"destiny\"] body.incognito-mode .canvas-section > .canvas-viewport",
    "|:root[data-skin=\"destiny\"] .info-incognito",
    "|:root[data-skin=\"destiny\"] .app-logo-wrap",
+   "|:root[data-skin=\"destiny\"] #toggle-controls .ic",
    "|:root[data-skin=\"destiny\"] .app-logo",
    "|:root[data-skin=\"destiny\"] .app-logo-wrap::before",
    "|:root[data-skin=\"destiny\"] .controls-topbar",
@@ -18600,13 +18861,15 @@
    "@media (prefers-reduced-motion: reduce)|:root[data-skin=\"destiny\"] .app-logo-wrap.logo-hover .app-logo",
    "|:root[data-skin=\"destiny\"] #zoom-input",
    "|:root[data-skin=\"destiny\"] *::-webkit-scrollbar",
-   "|:root[data-skin=\"destiny\"] *::-webkit-scrollbar-corner, :root[data-skin=\"destiny\"] *::-webkit-scrollbar-track",
    "|:root[data-skin=\"destiny\"] *::-webkit-scrollbar-thumb",
    "|:root[data-skin=\"destiny\"] *::-webkit-scrollbar-thumb:hover",
    "|:root[data-skin=\"destiny\"] .coordinates-panel.coord-collapsed",
    "|:root[data-skin=\"destiny\"] ::selection",
    "|:root[data-skin=\"destiny\"] a",
    "|:root[data-skin=\"destiny\"] .ctrl-section + .ctrl-section::before",
+   "|:root[data-skin=\"destiny\"] :is(#chat-jump-top, #chat-jump-bottom), :root[data-skin=\"destiny\"] :is(#chat-jump-top, #chat-jump-bottom):hover",
+   "|:root[data-skin=\"destiny\"] :is(#chat-jump-top, #chat-jump-bottom):hover",
+   "|:root[data-skin=\"destiny\"] :is(#chat-jump-top, #chat-jump-bottom) .ic",
    "|:root[data-skin=\"destiny\"] :is(button, .btn-icon, .btn-icon-text, .zoom-controls button, .name-edit-btn, .idle-create-btn, .pill-toggle, select, .accent-dd-trigger, .coord-tab):not(:where(.vs-color, .oi-color, .accent-swatch, #blank-color-btn, .app-modal-close, #settings-close, .oi-tab, .pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item, .kw-chip-x))",
    "|:root[data-skin=\"destiny\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(.active):not(:disabled)",
    "|:root[data-skin=\"destiny\"] :is(select, .accent-dd-trigger):not(:disabled)",
@@ -18619,23 +18882,23 @@
    "|:root[data-skin=\"destiny\"] :is(button.danger, #confirm-modal-confirm.danger):not(:disabled)",
    "|:root[data-skin=\"destiny\"] :is(button, select, input, textarea, .btn-icon):disabled",
    "|:root[data-skin=\"destiny\"] :is(button, .btn-icon, select):disabled .ic",
+   "|:root[data-skin=\"destiny\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle):disabled",
    "|:root[data-skin=\"destiny\"] #draw-toggle:not(:disabled):not(.active)",
+   "|:root[data-skin=\"destiny\"] #draw-toggle:not(:disabled):not(.active):hover",
    "|:root[data-skin=\"destiny\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle, :root[data-skin=\"destiny\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle:hover",
-   "|:root[data-skin=\"destiny\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea)",
+   "|:root[data-skin=\"destiny\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea:not(.script-input), .script-editor-wrap)",
+   "|:root[data-skin=\"destiny\"] #chat-input",
    "|:root[data-skin=\"destiny\"] :is(input, textarea)::placeholder",
-   "|:root[data-skin=\"destiny\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"destiny\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea):focus",
+   "|:root[data-skin=\"destiny\"] #chat-input:focus, :root[data-skin=\"destiny\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"destiny\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea:not(.script-input)):focus",
    "|:root[data-skin=\"destiny\"] #project-name-input:is(:read-only, :disabled)",
-   "|:root[data-skin=\"destiny\"] input[type=\"radio\"]",
+   "|:root[data-skin=\"destiny\"] input[type=\"radio\"]:checked:not(#_)",
    "|:root[data-skin=\"destiny\"] input[type=\"range\"]",
    "|:root[data-skin=\"destiny\"] input[type=\"range\"]::-webkit-slider-runnable-track",
    "|:root[data-skin=\"destiny\"] input[type=\"range\"]::-webkit-slider-thumb",
    "|:root[data-skin=\"destiny\"] input[type=\"range\"]:hover::-webkit-slider-thumb",
    "|:root[data-skin=\"destiny\"] input[type=\"range\"]::-moz-range-track",
    "|:root[data-skin=\"destiny\"] input[type=\"range\"]::-moz-range-thumb",
-   "|:root[data-skin=\"destiny\"] input[type=\"checkbox\"]",
    "|:root[data-skin=\"destiny\"] input[type=\"checkbox\"]:checked",
-   "|:root[data-skin=\"destiny\"] :is(input[type=\"checkbox\"]:hover:not(:disabled), label:hover > input[type=\"checkbox\"]:not(:disabled))",
-   "|:root[data-skin=\"destiny\"] input[type=\"checkbox\"]:disabled",
    "|:root[data-skin=\"destiny\"] input[type=\"color\"]",
    "|:root[data-skin=\"destiny\"] :focus-visible",
    "|:root[data-skin=\"destiny\"] :is(.project-row, .connect-row)",
@@ -18693,10 +18956,9 @@
    "|:root[data-skin=\"destiny\"] [role=\"option\"][aria-selected=\"true\"]",
    "|:root[data-skin=\"destiny\"] :is(.ctx-check, .ctx-checkbox-item input[type=checkbox])",
    "|:root[data-skin=\"destiny\"] :is(.ctx-check:not(:empty), .ctx-checkbox-item input[type=checkbox]:checked)",
-   "|:root[data-skin=\"destiny\"] .project-menu .project-menu-item.is-danger:hover",
+   "|:root[data-skin=\"destiny\"] :is(.project-menu-item.is-danger, .chat-row-menu-item.is-danger, .chat-more-item.danger):not(:hover, :disabled)",
    "|:root[data-skin=\"destiny\"] .accent-dd-search-row",
    "|:root[data-skin=\"destiny\"] :is(#app-tooltip, .tooltip, .notify-toast:not(.notify-shine), .chat-status-tip, .ctx-preview-tip)",
-   "|:root[data-skin=\"destiny\"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine)",
    "|:root[data-skin=\"destiny\"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) .notify-icon",
    "|:root[data-skin=\"destiny\"] .notify-toast.notify-fail .notify-icon",
    "|:root[data-skin=\"destiny\"] #chat-backdrop, :root[data-skin=\"destiny\"] .app-modal-overlay:not(.modal-popover)",
@@ -18707,13 +18969,17 @@
    "|:root[data-skin=\"destiny\"] .chat-msg",
    "|:root[data-skin=\"destiny\"] .chat-msg-user",
    "|:root[data-skin=\"destiny\"] .chat-msg-assistant",
+   "|:root[data-skin=\"destiny\"] .chat-swapped .chat-msg-user",
+   "|:root[data-skin=\"destiny\"] .chat-swapped .chat-msg-assistant",
    "|:root[data-skin=\"destiny\"] .chat-msg.chat-msg-error",
-   "|:root[data-skin=\"destiny\"] .chat-msg::before",
+   "|:root[data-skin=\"destiny\"] .chat-swapped .chat-msg.chat-msg-error",
+   "|:root[data-skin=\"destiny\"] .chat-msg::after, :root[data-skin=\"destiny\"] .chat-msg::before",
    "|:root[data-skin=\"destiny\"] #console-overlay .console-modal",
    "|:root[data-skin=\"destiny\"] #console-overlay .console-body",
    "|:root[data-skin=\"destiny\"] #console-overlay .console-prompt-row",
+   "|:root[data-skin=\"destiny\"] #console-overlay .console-modal :is(.console-prompt, .console-line-cmd, .console-line-section)",
    "|:root[data-skin=\"creed\"]",
-   "|:root[data-skin=\"creed\"][data-accent=\"blue\"]",
+   "|:root[data-skin=\"creed\"][data-accent=\"aqua\"]",
    "|:root[data-skin=\"creed\"][data-theme=\"dark\"]",
    "|:root[data-skin=\"creed\"] body",
    "|.cr-sky",
@@ -18765,7 +19031,6 @@
    "@media (prefers-reduced-motion: reduce)|:root[data-skin=\"creed\"] .app-logo-wrap.logo-hover .app-logo",
    "|:root[data-skin=\"creed\"] #zoom-input",
    "|:root[data-skin=\"creed\"] *::-webkit-scrollbar",
-   "|:root[data-skin=\"creed\"] *::-webkit-scrollbar-corner, :root[data-skin=\"creed\"] *::-webkit-scrollbar-track",
    "|:root[data-skin=\"creed\"] *::-webkit-scrollbar-thumb",
    "|:root[data-skin=\"creed\"] *::-webkit-scrollbar-thumb:horizontal",
    "|:root[data-skin=\"creed\"] *::-webkit-scrollbar-thumb:hover",
@@ -18773,8 +19038,21 @@
    "|:root[data-skin=\"creed\"] ::selection",
    "|:root[data-skin=\"creed\"] a",
    "|:root[data-skin=\"creed\"] .ctrl-section + .ctrl-section::before",
+   "|:root[data-skin=\"creed\"] .del-pt-btn.btn-icon",
+   "|:root[data-skin=\"creed\"] .del-pt-btn.btn-icon .ic",
+   "|:root[data-skin=\"creed\"] .del-pt-btn.btn-icon:hover:not(:disabled)",
+   "|:root[data-skin=\"creed\"] .del-pt-btn.btn-icon:hover:not(:disabled) .ic",
+   "|:root[data-skin=\"creed\"] .script-editor-wrap",
+   "|:root[data-skin=\"creed\"] .script-editor-wrap:hover:not(:focus-within)",
+   "|:root[data-skin=\"creed\"] :is(.chat-abtn, .ctx-assist-abtn, .chat-row-menu-btn)",
+   "|:root[data-skin=\"creed\"] .chat-row-menu-btn",
+   "|:root[data-skin=\"creed\"] .chat-row-menu-btn .ic",
+   "|:root[data-skin=\"creed\"] :is(#chat-jump-top, #chat-jump-bottom), :root[data-skin=\"creed\"] :is(#chat-jump-top, #chat-jump-bottom):hover",
+   "|:root[data-skin=\"creed\"] :is(#chat-jump-top, #chat-jump-bottom):hover",
+   "|:root[data-skin=\"creed\"] :is(#chat-jump-top, #chat-jump-bottom) .ic",
    "|:root[data-skin=\"creed\"] :is(button, .btn-icon, .btn-icon-text, .zoom-controls button, .name-edit-btn, .idle-create-btn, .pill-toggle, select, .accent-dd-trigger, .coord-tab):not(:where(.vs-color, .oi-color, .accent-swatch, #blank-color-btn, .app-modal-close, #settings-close, .oi-tab, .pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item, .kw-chip-x))",
    "|:root[data-skin=\"creed\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(.active):not(:disabled)",
+   "|:root[data-skin=\"creed\"] #toggle-coord-panel, :root[data-skin=\"creed\"] #toggle-coord-panel:not(.active):not(:disabled)",
    "|:root[data-skin=\"creed\"] :is(button, .btn-icon, .btn-icon-text, select) .ic",
    "|:root[data-skin=\"creed\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(:disabled):not(.active):hover, :root[data-skin=\"creed\"] :is(button, select, .btn-icon, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab, .accent-dd-trigger):hover:not(:disabled):not(.active, .on, [aria-selected=\"true\"]):not(:where(.pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item, .vs-color, .oi-color, .accent-swatch, #blank-color-btn, .app-modal-close, #settings-close, .kw-chip-x, .oi-tab))",
    "|:root[data-skin=\"creed\"] :is(button, .btn-icon, .btn-icon-text):hover:not(:disabled):not(.active, .on, .primary, .danger) .ic",
@@ -18790,23 +19068,24 @@
    "|:root[data-skin=\"creed\"] :is(button, .btn-icon, select):disabled :is(.ic, span)",
    "|:root[data-skin=\"creed\"] #draw-toggle:not(:disabled):not(.active)",
    "|:root[data-skin=\"creed\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle, :root[data-skin=\"creed\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle:hover",
-   "|:root[data-skin=\"creed\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea)",
+   "|:root[data-skin=\"creed\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle .ic",
+   "|:root[data-skin=\"creed\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea:not(.script-input))",
+   "|:root[data-skin=\"creed\"] #chat-input",
    "|:root[data-skin=\"creed\"] :is(input, textarea)::placeholder",
-   "|:root[data-skin=\"creed\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"creed\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea):focus",
+   "|:root[data-skin=\"creed\"] #chat-input:focus, :root[data-skin=\"creed\"] :is(.script-editor-wrap, #chat-input-wrap):focus-within, :root[data-skin=\"creed\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea:not(.script-input)):focus",
    "|:root[data-skin=\"creed\"] #project-name-input:is(:read-only, :disabled)",
-   "|:root[data-skin=\"creed\"] input[type=\"radio\"]",
    "|:root[data-skin=\"creed\"] input[type=\"range\"]",
    "|:root[data-skin=\"creed\"] input[type=\"range\"]::-webkit-slider-runnable-track",
    "|:root[data-skin=\"creed\"] input[type=\"range\"]::-webkit-slider-thumb",
    "|:root[data-skin=\"creed\"] input[type=\"range\"]:hover::-webkit-slider-thumb",
    "|:root[data-skin=\"creed\"] input[type=\"range\"]::-moz-range-track",
    "|:root[data-skin=\"creed\"] input[type=\"range\"]::-moz-range-thumb",
-   "|:root[data-skin=\"creed\"] input[type=\"checkbox\"]",
    "|:root[data-skin=\"creed\"] input[type=\"checkbox\"]:checked",
-   "|:root[data-skin=\"creed\"] :is(input[type=\"checkbox\"]:hover:not(:disabled), label:hover > input[type=\"checkbox\"]:not(:disabled))",
    "|:root[data-skin=\"creed\"] input[type=\"checkbox\"]:disabled",
    "|:root[data-skin=\"creed\"] input[type=\"color\"]",
    "|:root[data-skin=\"creed\"] :focus-visible",
+   "|:root[data-skin=\"creed\"] :is(#zoom-input:focus, #selection-panel select:focus-visible, .oi-file:has(.oi-file-btn:focus-visible), .app-about-link:focus-visible, .app-about-copy:focus-visible)",
+   "|:root[data-skin=\"creed\"] .project-row:focus-visible",
    "|:root[data-skin=\"creed\"] :is(.project-row, .connect-row)",
    "|:root[data-skin=\"creed\"] :is(.lines-row, .project-row, .connect-row, .coordinates-table tbody tr):hover:not(.lines-row-selected, .project-selected, .connect-selected, .row-focused)",
    "|:root[data-skin=\"creed\"] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected, .project-row.project-selected, .connect-row.connect-selected)",
@@ -18842,8 +19121,15 @@
    "|:root[data-skin=\"creed\"] :is(.settings-header, .chat-header)",
    "|:root[data-skin=\"creed\"] :is(.settings-header h2, .chat-title, .chat-title-text)",
    "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close, #chat-close)",
+   "|:root[data-skin=\"creed\"] #chat-header.chat-header .chat-hbtn",
+   "|:root[data-skin=\"creed\"] #chat-header.chat-header :is(.chat-hbtn:not(.chat-dock-btn-active), #chat-close) .ic",
+   "|:root[data-skin=\"creed\"] #chat-header.chat-header :is(.chat-hbtn:not(.chat-dock-btn-active), #chat-close):hover .ic",
    "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close, #chat-close):hover",
    "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close, #chat-close):hover .ic",
+   "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close):not(#_)",
+   "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close):not(#_) .ic",
+   "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close):not(#_):hover",
+   "|:root[data-skin=\"creed\"] :is(.app-modal-close, #settings-close):not(#_):hover .ic",
    "|:root[data-skin=\"creed\"] :is(#settings-modal, .app-modal) .vs-row",
    "|:root[data-skin=\"creed\"] :is(select, .accent-dd-trigger, .accent-dd-opt, option)",
    "|:root[data-skin=\"creed\"] :is(#settings-modal, .app-modal) .vs-row:hover",
@@ -18853,10 +19139,13 @@
    "|:root[data-skin=\"creed\"] [role=\"option\"][aria-selected=\"true\"]",
    "|:root[data-skin=\"creed\"] :is(.ctx-check, .ctx-checkbox-item input[type=checkbox])",
    "|:root[data-skin=\"creed\"] :is(.ctx-check:not(:empty), .ctx-checkbox-item input[type=checkbox]:checked)",
-   "|:root[data-skin=\"creed\"] .project-menu .project-menu-item.is-danger:hover",
+   "|:root[data-skin=\"creed\"] :is(.ctx-item, .ctx-checkbox-item):hover :is(.ctx-check, input[type=checkbox])",
+   "|:root[data-skin=\"creed\"] :is(.ctx-item, .ctx-checkbox-item):hover :is(.ctx-check:not(:empty), input[type=checkbox]:checked)",
+   "|:root[data-skin=\"creed\"] input[type=\"radio\"]:checked:not(#_)",
+   "|:root[data-skin=\"creed\"] :is(input[type=\"radio\"]:hover, label:hover > input[type=\"radio\"]):not(:disabled, #_)",
+   "|:root[data-skin=\"creed\"] :is(.project-menu-item.is-danger, .chat-row-menu-item.is-danger, .chat-more-item.danger):not(:hover, :disabled)",
    "|:root[data-skin=\"creed\"] .accent-dd-search-row",
    "|:root[data-skin=\"creed\"] :is(#app-tooltip, .tooltip, .notify-toast:not(.notify-shine), .chat-status-tip, .ctx-preview-tip)",
-   "|:root[data-skin=\"creed\"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine)",
    "|:root[data-skin=\"creed\"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) .notify-icon",
    "|:root[data-skin=\"creed\"] .notify-toast.notify-fail .notify-icon",
    "|:root[data-skin=\"creed\"] #chat-backdrop, :root[data-skin=\"creed\"] .app-modal-overlay:not(.modal-popover)",
@@ -18868,10 +19157,18 @@
    "|:root[data-skin=\"creed\"] .chat-msg-user",
    "|:root[data-skin=\"creed\"] .chat-msg-assistant",
    "|:root[data-skin=\"creed\"] .chat-msg.chat-msg-error",
-   "|:root[data-skin=\"creed\"] .chat-msg::before",
+   "|:root[data-skin=\"creed\"] .chat-swapped .chat-msg.chat-msg-error",
+   "|:root[data-skin=\"creed\"] .chat-msg::after, :root[data-skin=\"creed\"] .chat-msg::before",
    "|:root[data-skin=\"creed\"] #console-overlay .console-modal",
    "|:root[data-skin=\"creed\"] #console-overlay .console-body",
-   "|:root[data-skin=\"creed\"] #console-overlay .console-prompt-row"
+   "|:root[data-skin=\"creed\"] #console-overlay .console-modal .console-prompt-row",
+   "|:root[data-skin=\"creed\"] #console-overlay .console-modal :is(.console-prompt, .console-line-cmd, .console-line-section)",
+   "|:root[data-skin=\"creed\"] #console-overlay .console-modal .console-caret:not([hidden])",
+   "|:root[data-skin=\"creed\"] #links-modal-overlay .links-open:not(:disabled) .ic",
+   "|:root[data-skin=\"creed\"] #links-modal-overlay .links-clear.danger:not(:disabled)",
+   "|:root[data-skin=\"creed\"] #links-modal-overlay .links-clear.danger:not(:disabled) .ic",
+   "|:root[data-skin=\"creed\"] #links-modal-overlay .links-clear.danger:hover:not(:disabled)",
+   "|:root[data-skin=\"creed\"] #links-modal-overlay .links-clear.danger:hover:not(:disabled) .ic"
   ]
  }
 }

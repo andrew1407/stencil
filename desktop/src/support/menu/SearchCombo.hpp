@@ -1,5 +1,7 @@
 #pragma once
 #include <QComboBox>
+
+#include <algorithm>
 #include <QElapsedTimer>
 #include <QTimer>
 #include <functional>
@@ -31,12 +33,16 @@ namespace stencil::gui {
     void setPreview(std::function<void(const QString&)> fn);
     QListView* popupList();
     QWidget* popupWindow() const { return popup; }   // null until the first open
+    // A preferred-width floor (px) shared with its row's group, never a minimum: a narrow window still squeezes it.
+    void setWidthFloor(int px) { if (px != widthFloor) widthFloor = px, updateGeometry(); }
+    QSize sizeHint() const override { QSize s = QComboBox::sizeHint(); s.setWidth(std::max(s.width(), widthFloor)); return s; }
 
   protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
 
   private:
+    int widthFloor = 0;
     // Press, drag past the slop, release: on a row it picks it as a click does, off the list it
     // closes it (browser dropdownMenu.js wireDragPick). Qt's own combo list already does this.
     bool dragPick(QObject* watched, QEvent* event);

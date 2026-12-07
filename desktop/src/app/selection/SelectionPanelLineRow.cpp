@@ -83,7 +83,7 @@ namespace stencil::gui {
     rm->setFlat(true);
     rm->setCursor(Qt::PointingHandCursor);
     rm->setToolTip("Remove line");
-    rm->setIcon(themedIcon("trash", binColor, 14));
+    rm->setIcon(binIcon());
     connect(rm, &QPushButton::clicked, this, [this, i] {
       const QRect rowRect(0, this->lines->rowViewportPosition(i),
                           this->lines->viewport()->width(), this->lines->rowHeight(i));

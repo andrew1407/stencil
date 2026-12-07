@@ -121,8 +121,7 @@
   filter: drop-shadow(2px 2px 0 var(--vc-black)) drop-shadow(0 0 8px color-mix(in srgb, var(--vc-pink) 70%, transparent));
 }
 
-/* Square pink bars on a bare track; width/color back to auto, else Chrome ignores the pseudo-elements. */
-:root[data-skin="vice"] * { scrollbar-width: auto; scrollbar-color: auto; }
+/* Square pink bars on a bare track. */
 :root[data-skin="vice"] *::-webkit-scrollbar { width: 8px; height: 8px; }
 :root[data-skin="vice"] *::-webkit-scrollbar-track,
 :root[data-skin="vice"] *::-webkit-scrollbar-corner { background: transparent; }

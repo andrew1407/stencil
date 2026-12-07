@@ -87,6 +87,7 @@ namespace stencil::support {
         switch (which) {
           case Ink::IMAGE_INFO: return dark ? t.money : QColor(0x0b, 0x5a, 0x2c);   // darker on the sea
           case Ink::TILE_WORDS: return t.ink;
+          case Ink::FIELD_FOCUS: case Ink::OPEN_KEY: case Ink::REMOVE_KEY: return QColor();
           default: return t.pink;
         }
       }
@@ -102,7 +103,7 @@ namespace stencil::support {
         paintViceMark(p, pm, c, mark, rise, viceTokensNow().pink);
         return true;
       }
-      bool paintCheckBox(QPainter& p, const QRectF& box, bool on) const override {
+      bool paintCheckBox(QPainter& p, const QRectF& box, bool on, bool) const override {
         paintViceCheckBox(p, box, on);
         return true;
       }

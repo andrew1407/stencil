@@ -52,11 +52,11 @@ int main(int argc, char** argv) {
   std::printf("the camo:\n");
   {
     bool all = true;
-    for (const Turb& t : TURB) all = all && std::abs(viceTurbulence(0, t.x, t.y) - t.r) < 1e-9;
+    for (const Turb& t : TURB) all = all && std::abs(viceTurbulence(t.x, t.y) - t.r) < 1e-9;
     check(all, "the red channel's fractal noise at seven pixels, as the reference code computes it");
     bool wraps = true;   // the pixel past the last samples the noise the one before the first does
-    for (int i = 0; i < 240; i += 17) wraps = wraps && std::abs(viceTurbulence(0, 239, i) - viceTurbulence(0, -1, i)) < 1e-9 &&
-                                              std::abs(viceTurbulence(0, i, 239) - viceTurbulence(0, i, -1)) < 1e-9;
+    for (int i = 0; i < 240; i += 17) wraps = wraps && std::abs(viceTurbulence(239, i) - viceTurbulence(-1, i)) < 1e-9 &&
+                                              std::abs(viceTurbulence(i, 239) - viceTurbulence(i, -1)) < 1e-9;
     check(wraps, "stitchTiles: the tile repeats seamlessly both ways");
     check(viceFleckColor().rgb() == QColor(189, 186, 197).rgb(), "the fleck is the matrix's linearRGB .51 .49 .56 shown in sRGB");
     const QImage& tile = viceCamoTile();

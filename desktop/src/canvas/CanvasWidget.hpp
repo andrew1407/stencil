@@ -195,7 +195,7 @@ namespace stencil::gui {
     // closeGrabSize undoes the zoom on core::shouldCloseShape's slack so it is constant on screen.
     double closeGrabSize(const core::Line& line) const;
     bool updateHover(double imageX, double imageY);
-    void applyHoverCursor(const core::Point& ip, Qt::KeyboardModifiers mods);
+    void applyHoverCursor(const core::Point& ip, Qt::KeyboardModifiers mods, QPoint at);   // `at` in widget pixels
     void refreshHoverForModifiers(bool immediate = true);
     void adjustThicknessAtCursor(double imageX, double imageY, int dir);
     void scheduleEditCommit();  // debounced commitHistory for wheel edits

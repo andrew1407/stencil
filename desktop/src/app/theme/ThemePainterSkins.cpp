@@ -1,6 +1,7 @@
 // The skins' words (browser js/ui/skin/session.js + adopt.js): one skin at a time, on and off. The word stores its
 // look as the user's own (webcore: still and Gray, aqua: Sliding and Blue, retrowave: Neon, Neon-drawn, Violet and
-// dark, vice: Neon, Neon-drawn, Pink and dark); a SkinShow is what one skin differs in. The picture an empty editor gets is ThemePainterSkinScene.cpp's.
+// dark, vice: Neon, Neon-drawn, Pink and dark, destiny: Fire, Particles-drawn, Crimson and dark, creed: Water,
+// Particles-drawn, Blue and light); a SkinShow is what one skin differs in. The picture an empty editor gets is ThemePainterSkinScene.cpp's.
 #include "MainWindow.hpp"
 #include "ThemePainterParts.hpp"
 #include "ToolbarBuilder.hpp"
@@ -19,6 +20,8 @@
 #include "../../support/retrowave/scene.hpp"
 #include "../../support/retrowave/geometry.hpp"
 #include "../../support/vice/map.hpp"
+#include "../../support/destiny/sigil.hpp"
+#include "../../support/creed/horizon.hpp"
 #include "../../support/webcore/image.hpp"
 #include "../../support/webcore/rules.hpp"
 
@@ -67,7 +70,11 @@ namespace stencil::gui {
           show(support::Skin::RETROWAVE, "retrowave", &support::applyRetrowaveLook, [] { return support::retrowaveConfig().projectName; },
                &support::paintRetrowaveImage, &support::retrowaveWordLines, nullptr, support::retrowaveConfig().sceneVersion),
           show(support::Skin::VICE, "vice", &support::applyViceLook, [] { return support::viceConfig().projectName; },
-               &support::paintViceImage, &support::viceWordLines, nullptr, support::viceConfig().sceneVersion)};
+               &support::paintViceImage, &support::viceWordLines, nullptr, support::viceConfig().sceneVersion),
+          show(support::Skin::DESTINY, "destiny", &support::applyDestinyLook, [] { return support::destinyConfig().projectName; },
+               &support::paintDestinyImage, &support::destinyWordLines, nullptr, support::destinyConfig().sceneVersion),
+          show(support::Skin::CREED, "creed", &support::applyCreedLook, [] { return support::creedConfig().projectName; },
+               &support::paintCreedImage, &support::creedWordLines, nullptr, support::creedConfig().sceneVersion)};
     }();
     return shows;
   }
@@ -81,6 +88,8 @@ namespace stencil::gui {
   bool ThemePainter::toggleAqua(bool entered) { return toggleSkin(support::Skin::AQUA, entered); }
   bool ThemePainter::toggleRetrowave(bool entered) { return toggleSkin(support::Skin::RETROWAVE, entered); }
   bool ThemePainter::toggleVice(bool entered) { return toggleSkin(support::Skin::VICE, entered); }
+  bool ThemePainter::toggleDestiny(bool entered) { return toggleSkin(support::Skin::DESTINY, entered); }
+  bool ThemePainter::toggleCreed(bool entered) { return toggleSkin(support::Skin::CREED, entered); }
 
   void ThemePainter::restoreSkin() {
     if (std::exchange(support::skinRestored(), true)) return;   // a later window follows the process's skin

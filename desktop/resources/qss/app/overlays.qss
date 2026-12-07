@@ -17,7 +17,7 @@
       QFrame#stencilAppTooltip {
         /* --bg-info, like the browser's #app-tooltip. */
         background: %BG_INFO%; border: 1px solid %ACCENT_RING%;
-        border-radius: 6px; padding: 7px 10px;
+        border-radius: 6px; padding: 5px 6px;   /* + the body's 2px 4px shake slack */
       }
       /* The browser's #app-tooltip type (components/tooltip.css), not the platform tooltip font. */
       QLabel#stencilAppTooltipBody { background: transparent; color: %TEXT%; font-size: 12px; }

@@ -15,9 +15,17 @@ namespace stencil::support {
     }
   }  // namespace
 
+  // A corner in the window's own bottom corner rounds with it (16px, a macOS window's), or the window clips its rim
+  // square (browser panel.css, user report); the composer inside keeps 1px clear of the curve.
+  static const QString WINDOW_CORNERS = QStringLiteral(
+      "#chatBody[windowCorner=\"l\"],#chatBody[windowCorner=\"lr\"]{border-bottom-left-radius:16px;}"
+      "#chatBody[windowCorner=\"r\"],#chatBody[windowCorner=\"lr\"]{border-bottom-right-radius:16px;}"
+      "#chatInputArea[windowCorner=\"l\"],#chatInputArea[windowCorner=\"lr\"]{border-bottom-left-radius:15px;}"
+      "#chatInputArea[windowCorner=\"r\"],#chatInputArea[windowCorner=\"lr\"]{border-bottom-right-radius:15px;}");
+
   QString chatDockSheet(const gui::Palette& pal) {
-    if (const auto own = skinChatSheet(ChatSheet::DOCK, pal)) return *own;
-    return stillUnderAqua(QStringLiteral(
+    if (const auto own = skinChatSheet(ChatSheet::DOCK, pal)) return *own + WINDOW_CORNERS;
+    return WINDOW_CORNERS + stillUnderAqua(QStringLiteral(
                "#chatTitleBar{background:%1;border:1px solid %2;border-bottom:1px solid %2;}"
                // .chat-hbtn has no padding/border, so the 13 px glyph fills the 23 px chip.
                "#chatTitleBar QToolButton{padding:0;border:none;background:transparent;"
@@ -114,6 +122,7 @@ namespace stencil::support {
   // browser .chat-jump-btn: its hover fill comes from the app-wide generic `button:hover`
   // rule, which QSS has no equivalent of, so it is stated here. pal.textKey doubles as --accent-2.
   QString chatJumpButtonSheet(const gui::Palette& pal) {
+    if (const auto own = skinChatSheet(ChatSheet::JUMP_BUTTON, pal)) return *own;
     return stillUnderAqua(QStringLiteral(
                "QToolButton{border:1px solid %1;border-radius:14px;background:%2;}"
                "QToolButton:hover{border-color:%3;background:%4;}")

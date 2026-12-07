@@ -492,7 +492,7 @@
         "font-family": "Arial",
         "padding": "6px 12px",
         "gap": "6px",
-        "width": "93.6px",
+        "width": "90.6px",
         "height": "34px",
         "text-align": "center",
         "align-items": "center",
@@ -509,6 +509,7 @@
         "border-color": "rgb(255, 255, 255)",
         "font-size": "13px",
         "font-family": "Arial",
+        "margin": "0px 0px 0px -3px",
         "width": "13px",
         "height": "13px",
         "text-align": "center"

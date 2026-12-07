@@ -186,13 +186,10 @@ namespace stencil::gui {
                        : support::skinTraits().isInfoInkMuted ? QStringLiteral("#9aa0a8")
                        : skinInk.isValid() ? skinInk.name()
                        : themePalette(h.dark(), settings.accentColor).textMain.name();
-    if (editing) {
-      const QColor accent = accentPrimary(settings.accentColor);
-      nameBar.field->setStyleSheet(support::projectNameEditingSheet(fg, accent));
-    } else {
-      const QColor accent = accentPrimary(settings.accentColor);
-      nameBar.field->setStyleSheet(support::projectNameRestingSheet(fg, accent));
-    }
+    // This sheet outranks the skin's field rules, so a skin's own focus frame is carried in (creed's gold, user report).
+    const QColor frame = support::skinLook().ink(support::SkinLookStrategy::Ink::FIELD_FOCUS, h.dark());
+    const QColor accent = frame.isValid() ? frame : accentPrimary(settings.accentColor);
+    nameBar.field->setStyleSheet(editing ? support::projectNameEditingSheet(fg, accent) : support::projectNameRestingSheet(fg, accent));
   }
 
 }  // namespace stencil::gui

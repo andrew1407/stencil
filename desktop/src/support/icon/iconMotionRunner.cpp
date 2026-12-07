@@ -1,6 +1,9 @@
 #include "iconMotion.hpp"
 
+#include "../skin/SkinLookStrategy.hpp"
+
 #include <QIconEngine>
+#include <QMenu>
 #include <QPainter>
 
 namespace stencil::gui {
@@ -92,7 +95,8 @@ namespace stencil::gui {
     anim->stop();
     elapsed = 0;
     if (!btn || hasTakenOver()) return;   // a theme flip already put a proper glyph there
-    btn->setIcon(themedIcon(req.name, req.color, req.size, req.dpr, req.gap));
+    if (frames && btn->icon().cacheKey() != framesKey) return;   // a repaint put the rest glyph back already
+    btn->setIcon(restIcon.isNull() ? themedIcon(req.name, req.color, req.size, req.dpr, req.gap) : restIcon);
   }
 
   void ActionIconMotionRunner::restPaint() {
@@ -147,16 +151,28 @@ namespace stencil::gui {
     if (faceSwapping(btn) || hasTakenOver()) { anim->stop(); return; }
     const QString posed = iconMotionMarkup(req.name, *spec, *parts, elapsed);
     // A disabled control renders the Disabled variant, so only then is it built.
-    const QIcon frame = iconFromMarkup(posed, req.color, req.size, req.dpr, /*withDisabled=*/!btn->isEnabled(), req.gap);
+    const QIcon frame = posedIcon(posed, req, req.color, /*withDisabled=*/!btn->isEnabled());
     if (frames && btn->icon().cacheKey() == framesKey) {
       frames->frame = frame;
       btn->update();
       return;
     }
+    restIcon = btn->icon();
     frames = new FrameIconEngine(frame);
     btn->setIcon(QIcon(frames));
     framesKey = btn->icon().cacheKey();
   }
+
+  namespace {
+    // The skin's hot-row ink while the row is a menu's active one; otherwise the request's own.
+    QColor rowInk(const QAction* act, const QColor& rest) {
+      const QColor hot = support::skinLook().hotRowGlyph();
+      if (!hot.isValid()) return rest;
+      for (QObject* o : act->associatedObjects())
+        if (const auto* m = qobject_cast<const QMenu*>(o); m && m->activeAction() == act) return hot;
+      return rest;
+    }
+  }  // namespace
 
   void ActionIconMotionRunner::paint(double elapsed) {
     this->elapsed = elapsed;
@@ -165,8 +181,7 @@ namespace stencil::gui {
     const QString posed = iconMotionMarkup(req.name, *spec, *parts, elapsed);
     const QSignalBlocker block(act);  // never let a bound toolbar button see this frame
     // A disabled row renders the Disabled variant, so only then is it built.
-    act->setIcon(iconFromMarkup(posed, req.color, req.size, req.dpr,
-                                 /*withDisabled=*/!act->isEnabled(), req.gap));
+    act->setIcon(posedIcon(posed, req, rowInk(act, req.color), /*withDisabled=*/!act->isEnabled()));
   }
 
 

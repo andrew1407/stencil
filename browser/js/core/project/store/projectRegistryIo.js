@@ -1,6 +1,6 @@
 // The localStorage-shaped plumbing under ProjectsStore: key enumeration, JSON read/write and
 // the registry meta default-fill every read passes through.
-import { EXPIRY_MS, DEFAULT_PERIOD } from '../meta/projectPeriods.js';
+import { DEFAULT_PERIOD } from '../meta/projectPeriods.js';
 
 // `keys()` (the test shim) is preferred over Object.keys for enumeration.
 export const storageKeys = (storage) => {
@@ -45,10 +45,10 @@ export const writeJSON = (storage, key, value) => {
 };
 
 // Only ABSENT fields are filled, so an explicit expiresAt of 0 (keep forever) survives;
-// legacy projects get expiresAt = updatedAt + one week.
+// a project with none never expires.
 export const normalizeMeta = (m) => {
   if (!m || typeof m !== 'object') return m;
-  if (m.expiresAt == null) m.expiresAt = (m.updatedAt || 0) + EXPIRY_MS;
+  if (m.expiresAt == null) m.expiresAt = 0;
   if (m.refreshPeriod == null) m.refreshPeriod = DEFAULT_PERIOD;
   if (m.autoRefresh == null) m.autoRefresh = true;
   if (!Array.isArray(m.keywords)) m.keywords = [];

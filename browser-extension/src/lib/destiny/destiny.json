@@ -1,0 +1,178 @@
+{
+ "_doc": "The destiny skin: the session-only dark battle-worn night the `lookofdestiny` cheat word (logoStage.json lookOfDestiny) toggles, worn by the browser, the extension and the desktop (the extension without the picture). `look` is the look the word sets while it is on and the hold needs: Crimson, the Fire interface motion, Particles line drawing and the dark face. The stylesheets (css/destiny/) take their glow from the accent on screen, so a later pick re-tints the page: a ground of drifting smoke, framed dark panels, square rune tiles that glow as a lit skill slot when chosen, an accent bar fading out under a hovered row, silver bar sliders and a parchment-gold primary button. `image` is the picture the word puts on the canvas when it is empty, every coordinate a share of its width or height and every scatter seeded: on a dark `background`, a fire `halo` glowing round the centre, a `burst` of embers (`count` of them, between `innerShare` and `rShare` of the height out, denser and bigger near the eye, each a glowing ellipse `length` by `width` px aimed `swirl` radians off the outward ray, give or take `jitter`, coloured along `colors` by how far out it sits, its soft glow `glow` times its size at `glowAlpha`), and over it the `sigil`: the alchemical fire triangle as a heavy band (`bandShare` of its radius) filled in `fill`, in a dark `rim`, glowing, with a `swirl` of embers spiralling inside it. `word` is the STENCIL glyphs of webcore.json `word` in red with a dark rim, laid `widthShare` wide and centred on `centerYShare` of the height. `logo.inner` is the header mark, and wrapped in an <svg> its favicon, on the 64 grid of svgArt.json favicon: a silver diamond on a black tile holding a glowing orb and an angular ivory S rune; `%1` is the accent the orb and the inner diamond take. `icons` is how the emblems of browser js/ui/destiny/runes/ (every line-art glyph of icons.json redrawn as sharp silver blades, diamonds and crescents on its 24 grid) are painted: each part outlined `rim` wide in `ink`, filled with the `sheen` stops top to bottom, its cuts `cut` wide in ink. `sceneVersion` is the picture's version (browser js/ui/skin/scene.js).",
+ "look": {
+  "motion": {
+   "mode": "fire",
+   "drawing": "particles"
+  },
+  "accent": "crimson",
+  "theme": "dark"
+ },
+ "sceneVersion": 5,
+ "image": {
+  "width": 1024,
+  "height": 768,
+  "background": "#100d0d",
+  "burst": {
+   "cxShare": 0.5,
+   "cyShare": 0.57,
+   "rShare": 0.37,
+   "innerShare": 0.1,
+   "count": 3200,
+   "seed": 21,
+   "swirl": 1.05,
+   "jitter": 0.4,
+   "length": [
+    2,
+    13
+   ],
+   "width": [
+    0.9,
+    3.6
+   ],
+   "alpha": [
+    0.3,
+    1
+   ],
+   "glow": 2.6,
+   "glowAlpha": 0.22,
+   "colors": [
+    [
+     "#ffe3a0",
+     0
+    ],
+    [
+     "#ff9a45",
+     0.22
+    ],
+    [
+     "#f2522e",
+     0.45
+    ],
+    [
+     "#c8203a",
+     0.68
+    ],
+    [
+     "#8a1f55",
+     0.88
+    ],
+    [
+     "#5a1a5c",
+     1
+    ]
+   ]
+  },
+  "sigil": {
+   "rShare": 0.25,
+   "bandShare": 0.2,
+   "dropShare": 0.04,
+   "rim": "#1b0405",
+   "rimWidth": 14,
+   "fill": [
+    [
+     "#ff8a5c",
+     0
+    ],
+    [
+     "#e0532f",
+     0.5
+    ],
+    [
+     "#b3242b",
+     1
+    ]
+   ],
+   "glow": "#ff4a2a",
+   "glowShare": 0.05,
+   "swirl": {
+    "count": 220,
+    "seed": 5,
+    "length": [
+     2,
+     7
+    ],
+    "width": [
+     0.8,
+     2.4
+    ],
+    "alpha": [
+     0.35,
+     0.9
+    ],
+    "colors": [
+     [
+      "#fff3cc",
+      0
+     ],
+     [
+      "#ffb35c",
+      0.6
+     ],
+     [
+      "#f2632e",
+      1
+     ]
+    ]
+   }
+  },
+  "halo": {
+   "rShare": 0.44,
+   "alpha": 0.6,
+   "colors": [
+    [
+     "#ff6a2e",
+     0
+    ],
+    [
+     "#b81c34",
+     0.4
+    ],
+    [
+     "#4a0f2a",
+     0.75
+    ],
+    [
+     "#100d0d",
+     1
+    ]
+   ]
+  }
+ },
+ "word": {
+  "stroke": "#ff5a4e",
+  "thickness": 2,
+  "colors": [
+   "#b3122f"
+  ],
+  "widthShare": 0.46,
+  "centerYShare": 0.09
+ },
+ "strings": {
+  "off": "Destiny off — your own look is back",
+  "project": "Look of Destiny",
+  "imageName": "Look of Destiny.png"
+ },
+ "logo": {
+  "inner": "<defs><radialGradient id=\"dsOrb\" cx=\"32\" cy=\"32\" r=\"15\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0\" stop-color=\"#fff1e8\"/><stop offset=\"0.32\" stop-color=\"#ff8a6a\"/><stop offset=\"0.72\" stop-color=\"%1\"/><stop offset=\"1\" stop-color=\"#1a0306\"/></radialGradient></defs><rect x=\"2\" y=\"2\" width=\"60\" height=\"60\" rx=\"13\" fill=\"#0a0c0a\"/><rect x=\"2.75\" y=\"2.75\" width=\"58.5\" height=\"58.5\" rx=\"12.25\" fill=\"none\" stroke=\"#3b3f3a\" stroke-width=\"1.5\"/><path d=\"M32 5L59 32L32 59L5 32Z\" fill=\"#150c0d\" stroke=\"#8d918a\" stroke-width=\"2\" stroke-linejoin=\"miter\"/><path d=\"M32 10.5L53.5 32L32 53.5L10.5 32Z\" fill=\"none\" stroke=\"%1\" stroke-width=\"1.2\"/><circle cx=\"32\" cy=\"32\" r=\"15\" fill=\"url(#dsOrb)\"/><g fill=\"none\" stroke=\"#ffd2c4\" stroke-width=\"1.1\" stroke-linecap=\"round\" opacity=\"0.65\"><path d=\"M20.5 30C22.5 21.5 33 18.5 39.5 23.5\"/><path d=\"M43.5 34C41.5 42.5 31 45.5 24.5 40.5\"/></g><g fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M39.6 24.2C38 21.6 35.2 20.4 32 20.4C27.6 20.4 24.6 22.8 24.6 26.2C24.6 30 28.2 31 32 31.9C35.8 32.8 39.4 34 39.4 37.8C39.4 41.2 36.4 43.6 32 43.6C28.6 43.6 25.8 42.3 24.3 39.7\" stroke=\"#040604\" stroke-width=\"7.5\"/><path d=\"M39.6 24.2C38 21.6 35.2 20.4 32 20.4C27.6 20.4 24.6 22.8 24.6 26.2C24.6 30 28.2 31 32 31.9C35.8 32.8 39.4 34 39.4 37.8C39.4 41.2 36.4 43.6 32 43.6C28.6 43.6 25.8 42.3 24.3 39.7\" stroke=\"#efeadb\" stroke-width=\"3.8\"/></g>"
+ },
+ "icons": {
+  "rim": 1.6,
+  "ink": "#060806",
+  "cut": 0.85,
+  "sheen": [
+   [
+    0,
+    "#ffffff"
+   ],
+   [
+    0.5,
+    "#dfe2da"
+   ],
+   [
+    1,
+    "#9ea398"
+   ]
+  ]
+ }
+}

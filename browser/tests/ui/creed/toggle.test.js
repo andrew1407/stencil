@@ -1,4 +1,4 @@
-// The creed toggle (js/ui/creed/toggle.js over skin/session.js and adopt.js): on, the page is stamped and Blue,
+// The creed toggle (js/ui/creed/toggle.js over skin/session.js and adopt.js): on, the page is stamped and Aqua,
 // Water motion, Particles drawing and the light face become the user's own; off gives back what they replaced.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -46,13 +46,13 @@ const makeApp = (over = {}) => {
   return app;
 };
 
-test('on: stamped, Blue, Water, Particles and light stored as the user\'s, off gives every one back', async () => {
+test('on: stamped, Aqua, Water, Particles and light stored as the user\'s, off gives every one back', async () => {
   reloadMotionPrefs();
   const app = makeApp();
   assert.equal(await toggleCreed(app), true);
   assert.equal(creedActive(), true);
   assert.equal(doc.documentElement.getAttribute('data-skin'), 'creed');
-  assert.deepEqual(app.calls, [['accent', 'blue'], ['theme', 'light']]);
+  assert.deepEqual(app.calls, [['accent', 'aqua'], ['theme', 'light']]);
   assert.equal(motionPrefs().mode, 'water');
   assert.equal(motionPrefs().drawing, 'particles');
   assert.equal(store.get(SKIN_STORAGE_KEY), 'creed');
@@ -87,7 +87,7 @@ test('on, the mark is the crest; an accent pick re-tints its glow; off puts the 
   doc.body.querySelectorAll = () => [];
   const app = makeApp({ accent: 'blue' });
   await toggleCreed(app);
-  assert.match(logo.innerHTML, /fill="#2563eb"/, 'the glow in the accent');
+  assert.match(logo.innerHTML, /fill="#0891b2"/, 'the glow in the accent the word sets, aqua');
   assert.equal((logo.innerHTML.match(/<path d="M[^"]+Z"\/>/g) || []).length, 6, 'the S and two blades, glow and body');
   emit(EVENTS.accentChanged, '#ff8800');
   assert.match(logo.innerHTML, /#ff8800/);

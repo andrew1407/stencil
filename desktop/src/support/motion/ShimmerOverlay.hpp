@@ -34,7 +34,7 @@ namespace stencil::gui {
     const qreal x = box.left() - 1.35 * box.width() + t * 2.7 * box.width();
     return {x, x + 0.9 * box.width()};
   }
-  inline constexpr int SHIMMER_ROW_MS = 750;   // the browser rows' ui-shimmer-row clock
+  inline constexpr int SHIMMER_ROW_MS = 750, SHIMMER_MS = 750;   // shimmer.css: a row's ui-shimmer-row, a control's ui-shimmer
 
   // C++ cannot read a QSS border-radius back, so the common control radius is the default
   // and anything rounder (the Close pill, the Controls pill) carries its own here.
@@ -138,12 +138,12 @@ namespace stencil::gui {
         p.fillRect(b, g);
         return;
       }
-      const qreal bw = b.width() * 0.5;
-      const qreal cx = b.left() - bw + progress * (b.width() + 2 * bw);   // off-left → off-right
-      QLinearGradient g(cx - bw, b.top(), cx + bw, b.bottom());            // diagonal light band
-      g.setColorAt(0.0, QColor(255, 255, 255, 0));
-      g.setColorAt(0.5, QColor(255, 255, 255, 95));
-      g.setColorAt(1.0, QColor(255, 255, 255, 0));
+      const ShimmerSpan s = shimmerSweepSpan(QRectF(b), progress);   // shimmer.css ui-shimmer: 55% white, 1 → 0.9
+      const int lit = qRound(140 * (1.0 - 0.1 * progress));
+      QLinearGradient g(s.x0, b.top(), s.x1, b.bottom());
+      g.setColorAt(0.38, QColor(255, 255, 255, 0));
+      g.setColorAt(0.50, QColor(255, 255, 255, lit));
+      g.setColorAt(0.62, QColor(255, 255, 255, 0));
       const QVariant own = target->property(SHIMMER_RADIUS_PROPERTY);
       const qreal r = std::min<qreal>(own.isValid() ? own.toReal() : SHIMMER_RADIUS,
                                       std::min(b.width(), b.height()) / 2.0);
@@ -172,7 +172,7 @@ namespace stencil::gui {
       if (view) raise();   // cell widgets a row rebuild added since would otherwise cover the band
       anim->stop();
       setProgress(0.0);   // the first frame now, not at the animation's first tick
-      anim->setDuration(support::motionMs(view ? SHIMMER_ROW_MS : 325));
+      anim->setDuration(support::motionMs(view ? SHIMMER_ROW_MS : SHIMMER_MS));
       anim->start();
     }
     void cancelSweep() {

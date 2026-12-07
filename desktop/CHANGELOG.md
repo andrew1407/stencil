@@ -9,6 +9,9 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Added
 
+- *Delete project file* has a glyph of its own, the project's stack with a small bin at its corner, in every skin and
+  in its confirm: it shared the plain bin with removing a project. Hovered, the bin's lid lifts and the stack's top
+  sheet slides towards it.
 - Ctrl (⌘) pressed twice over the canvas keeps the live cursor-coordinate tooltip up with no key held, as in the
   browser; pressing it again, Escape, the canvas menu or leaving the canvas puts it away.
 - Under Neon, incognito's frame is drawn round the canvas by a laser beam, start to end, and erased the same way;
@@ -49,6 +52,20 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
   keyword chips and popup rows keep their words, a hovered danger tile takes the green bar, the points table stays
   inside its slanted card with its scrollbar below the head, the canvas sits on the camo, and the drop hint and image
   size read dark on the day face.
+- The destiny skin, as in the browser: type `lookofdestiny`, or hold the mark on Crimson with Fire motion, Particles
+  line drawing and the dark face, and the window becomes a battle-worn night — a ground of slowly drifting smoke,
+  dark framed panels with corner ticks, square tiles that glow as a lit skill slot from your accent when chosen, every
+  glyph a silver emblem of blades, diamonds and crescents, titles in capitals, and the mark a silver diamond holding a
+  glowing orb. An empty editor gets the fire triangle in a burst of embers with STENCIL in red, and the same
+  picture's project again next time. The word makes Fire, Particles drawing, Crimson and the dark face your own;
+  typing it again gives back each one you left alone, and the skin on at quit comes back at launch.
+- The creed skin, as in the browser: type `stencilcreed`, or hold the mark on Blue with Water motion, Particles line
+  drawing and the light face, and the window becomes a sea of light under a drifting fog — glowing motes flowing in
+  over the waves, pale sheets rising, the toolbar and the points panel dark glass in a thin gold frame, every button a
+  dark keycap in a gold rim, glyphs crisp white in a dark halo that turn gold under the pointer and pale gold when
+  chosen, light spaced capitals, and the mark the gold crest glowing in your accent. Blue itself turns towards teal.
+  An empty editor gets its horizon of light with STENCIL over it, and the same picture's project again next time;
+  the word stores and gives back its look as destiny's does. Under reduced motion both skins' grounds stand still.
 - Fit to Window (the button, its hotkey and the View menu) grows or shrinks the picture to its fit in a short
   eased zoom, its view sliding home, as the browser does; instant with motion off.
 - Under Neon motion the empty canvas's "＋ Blank image" card arrives traced in light when a picture is removed: its
@@ -175,6 +192,8 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Changed
 
+- A new project — saved, copied, imported or made by the assistant — never expires; it used to expire a week after it
+  was saved. An expiry is set from the project's Expiration window, whose Reset now puts back "Keep forever".
 - The drop hint and the pointer read-out share one slot under the canvas: the hint while nothing is open, the read-out
   once a picture is, saying "Pointer outside the image" while the pointer is off it, one height on and off the picture.
   The read-out wears the hint's own box in every skin: the plain skin's violet box and dashed rim, retrowave's tinted night.
@@ -284,6 +303,95 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Fixed
 
+- Creed: the chat header's dock and close glyphs are gold, brighter under the pointer.
+- Creed and destiny: radio buttons are skinned like their check boxes (creed a gold pearl in a gold rim, destiny an ivory pearl in the lit slot), and the context menu's radio and check rows take the pointer cursor.
+- Creed and vice: closing the top menu no longer flashes its section captions below the frame.
+- The context menu's line style shows a radio, as the browser does, instead of a bare tick.
+- The script window's and the menu's script editor are grey at rest and take the skin's focus only while typed in, as the chat input does: creed gold, aqua the blue halo; no second border on the code inside.
+- Stencil Creed opens on the Aqua accent; its sea stays teal, and a Blue pick now seas blue instead of the same teal.
+- Vice's window titles are the browser's 16px, not 18px.
+- The console reads as the browser's in every skin: one monospace face at 13px (vice's boot screen 16px, aqua and
+  webcore 12px) on the browser's 1.45 line height, blank rows the browser's 4px gap, the output padded as its
+  terminal. A reply types in row by row with the view on the typing row, never jumping to the foot and printing at
+  once. Creed's command words are gold, destiny's the tan of the image read-out, and vice rules a line over its
+  prompt.
+- Creed's *Close* is a keycap in the chosen Points tab's 2px pale gold rim, not a capsule, its words white with room
+  above and below; hovered, its glyph and words go gold and the rim lights pale with a glow inside it. A lit glyph
+  inks its strokes only, not the dark halo round them that blurred it.
+- The console opens the browser's shape, 640 wide and up to 560 tall (70% of the window), and its title wears the
+  skin's face and case: creed's and destiny's spaced capitals, vice's lower case, never the terminal's monospace. A
+  creed or destiny window title no longer loses its capitals when the skin's sheet re-sets its font.
+- In a narrow window the page-fit combo keeps *Crop* beside its glyph: it fell to the glyph alone as soon as it lost the room only a longer mode needs.
+- A one-key shortcut cap is a square, the same for every key: ⇧ and ⌥ drew wider than P or S.
+- A shortcut's caps shake whole: a cap at the edge of the About list, a tooltip or a menu row was cut mid-flick.
+- A pop-up list's hovered or chosen row draws its glyph in its words' colour (creed's gold, destiny's bar ink, aqua's
+  and webcore's selection ink): the glyph kept the resting ink.
+- Under destiny a pop-up list's chosen row keeps its corners and a glowing edge at its head, the hovered one a square
+  bar, as in the browser; both read the same. Under creed the hovered row is square too.
+- Under creed the project name edits in the gold frame every other field focuses in, not the accent's blue.
+- The custom page width and height fields are the browser's 96px, their values off the left rule (squeezed to 56px
+  they sat on it), captioned W and H with × between, and the page size's first entry reads *Custom…*.
+- Under creed a hovered button's glyph turns gold with its words, and the chosen tab's glyph takes its pale gold (they
+  stayed white).
+- Under creed the Blank image card lights as the browser's under the pointer: its glyph and words gold, its rim glowing.
+- Under creed a hovered toolbar lens (theme, settings, Projects' sync and delete and the rest) and the points panel's
+  row bin light their glyph gold, as in the browser.
+- Under creed the links window's open key wears a gold glyph and its remove key a pale red cross in the gold rim.
+- Under creed the console's prompt mark and the rule above it are gold, and its line wears no field box.
+- Under creed a points or lines row's bin lights under the pointer as the toolbar's does, its glyph white in a gold
+  glow; only its ring changed.
+- Under creed the toolbar lenses keep their cream glyph (and the remove lenses their pale red) when the app's face
+  differs from the system's: the macOS menu-bar re-tint pushed the generic white glyph back onto every lens.
+- Under creed and destiny a menu's Remove row reads pale red at rest and, hovered, takes the menu's own hovered row (creed's gold), not a red wash over white words.
+- The crosshair shows over the image only, as the browser's over its <canvas>; the ground beside it keeps the arrow.
+- Under creed a hovered button's words turn gold with its glyph (Start, Line, Rect and every keycap), not white. A glyph set beside its words kept only its rest image, so no hover glyph showed.
+- The toolbar's selectors stand one height, a leading glyph (Crop) or none.
+- Under creed the points panel's chevron is a round lens (a radius past half its box drew a square fill), a row's
+  trash a round lens with a pale red glyph, and a toolbar lens hovered before the skin came on gets its cream glyph
+  back after its motion, not a white one.
+- Under destiny the zoom read-out's digits are the tan of the section titles, not the accent's glow; under creed a
+  hovered menu row's icon is pale gold with its words, still or moving, not white.
+- Under destiny the section titles, the image read-out ("No image loaded…"), the drop hint and the shortcut keys are a
+  muted tan, as the game's prompt words, a deeper brown on the light face, not a lightened accent (red read pink).
+- Under creed the description, keywords, script and prompt fields focus in the gold frame and its faint gold ring,
+  not the accent's blue, and a menu's check box is pale at rest and gold only on its hovered row.
+- Under creed a checked box is the dark well in its gold frame round a cream tick, not a gold fill; Open Image's glyph
+  is white at rest and gold only hovered; a colour swatch is its thin field, no lens ring round it.
+- Under creed and destiny an assistant error carries the danger red as its 2px outer rule, and no chat bubble has a
+  tail; the composer's send and more keys are round caps in a 1px gold ring, the send dead in a grey ring while nothing is typed.
+- Under creed and destiny the chat's jump-to-top / bottom buttons are the skin's own (creed's round lens, destiny's
+  slot), and their arrow lights under the pointer as the browser's does, creed's in gold.
+- The chat's frame runs round the composer too: the composer's strip covered the frame's sides and foot. Its corner
+  in the window's bottom corner rounds with the window, which clipped a square one (every skin).
+- A disabled button, menu row, tab or selector holds its glyph still under the pointer: it still shows its reason,
+  but no longer mimes an act it cannot do (every skin).
+- Under creed the toolbar's ring glyphs play their hover motion (undo and redo draw their arrows) in the ring's own
+  art; under destiny undo, redo and the eraser draw on as the browser's forge does instead of standing whole.
+- The custom page's height field sits whole beside the width: a growing × pushed it out of its group, clipping its
+  right edge (every skin).
+- A chat message cut by the transcript's edge keeps its border whole: the chat reveals with the browser's plain
+  fade, not the dotted dissolve that broke a card's rim into dashes (every skin).
+- Start / Stop and Line / Rect no longer jolt their word left while the face turns over: each swap frame keeps the
+  glyph's gap, so the glyph no longer stretches either (every skin).
+- Under destiny Start and Line light under the pointer as a selector does, pale rim and lit pool; before, Qt's
+  property rules never reached the draw keys' hover.
+- Under creed a selector's glyph (Crop, Filter, the page fit) turns gold under the pointer, as its list's rows do.
+- Under creed the assistant's send and more keys are round, and a message's "…" is a round lens with a gold glyph,
+  not a teal disc.
+- Under creed a shortcut key's glyph is gold, and a menu's hovered row ripens from dark to gold with a white-gold flare
+  at its far end, its words pale gold.
+- Under the framed skins the read-out under the canvas sits as the browser's does, the canvas taller by the 14 px of
+  empty panel that stood under it.
+- Under destiny an error message is ringed in red all round, with no accent rule at its side; a disabled icon moving
+  under the pointer is the pewter emblem, not a doubled white-and-grey relief.
+- Under creed a toolbar lens's ring is one even stroke (a faint dead ring showed darker joins), and a lens a window
+  opened from no longer stays lit after the pointer has left it.
+- A hovered icon no longer goes blank mid-motion under destiny, aqua, retrowave, vice or webcore (Download Project,
+  Open Project and most other glyphs vanished as they moved), and a webcore glyph turns about its own centre.
+- A button's hover sweep is the browser's: a narrow 55% white band crossing it over 0.75 s.
+- Under destiny every slot wears the browser's dark inner ring, and under creed every key its bevel, a warm light
+  along the cap's top and a dark line along its foot; the toolbar's round lenses take none.
+- Under creed a disabled toolbar lens's glyph is the dim grey the browser draws, not near-white.
 - Under vice a menu's check box sits the browser's 7px from its label; the label had stood 4px farther out.
 - Under vice an empty canvas shows the card's camo through, not a flat grey slab, after a removed picture too.
 - With no picture the zoom percent reads 100 and a wheel or a pinch over the canvas zooms nothing.

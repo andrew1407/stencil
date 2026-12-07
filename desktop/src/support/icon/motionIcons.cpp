@@ -5,6 +5,8 @@
 #include "skinPrefs.hpp"
 #include "vice/inks.hpp"
 
+#include <QComboBox>
+
 namespace stencil::support {
 
   namespace {
@@ -66,6 +68,8 @@ namespace stencil::support {
 
   QColor glyphInk(const QWidget* w) {
     const QColor skin = skinLook().ink(SkinLookStrategy::Ink::GLYPH, skinDark());
+    const QColor hot = skinLook().hotControlGlyph();
+    if (hot.isValid() && qobject_cast<const QComboBox*>(w) && w->isEnabled() && w->underMouse()) return hot;
     if (skin.isValid() && w && w->isEnabled()) return skin;
     return w ? w->palette().color(QPalette::Text) : QApplication::palette().color(QPalette::Text);
   }
@@ -96,8 +100,13 @@ namespace stencil::support {
     // The browser's 16px, not PM_SmallIconSize (half again as big on a Mac).
     opt.decorationSize = QSize(glyphs.rowPx, glyphs.rowPx);
     const double dpr = p->device() ? p->device()->devicePixelRatio() : 1.0;
-    // Always the row's TEXT colour: HighlightedText's white vanished on the light theme's accent wash.
-    opt.icon = glyphs.frame(mode, skinLook().ink(SkinLookStrategy::Ink::GLYPH, skinDark()).isValid() ? glyphInk(view) : opt.palette.color(QPalette::Text), ms, glyphs.rowPx, dpr);
+    // The row's words' colour: HighlightedText's white vanished on the light theme's accent wash, and a skin's lit row
+    // recolours its words (creed's gold), which the glyph follows (user report).
+    const QColor lit = skinLook().ink(SkinLookStrategy::Ink::HOT_ROW_WORDS, skinDark());
+    const bool hot = hovered || (opt.state & (QStyle::State_MouseOver | QStyle::State_Selected));
+    const QColor ink = hot && lit.isValid() ? lit
+                       : skinLook().ink(SkinLookStrategy::Ink::GLYPH, skinDark()).isValid() ? glyphInk(view) : opt.palette.color(QPalette::Text);
+    opt.icon = glyphs.frame(mode, ink, ms, glyphs.rowPx, dpr);
     opt.features |= QStyleOptionViewItem::HasDecoration;
     const QWidget* w = opt.widget;
     QStyle* style = w ? w->style() : QApplication::style();
@@ -128,7 +137,7 @@ namespace stencil::support {
   }
 
   void MotionIconFace::play() {
-    if (!support::skinTraits().hasIconMotion) return;
+    if (!support::skinTraits().hasIconMotion || !combo->isEnabled()) return;   // a greyed selector holds still
     clock.restart();
     scale = support::motionScale();
     tick.start();
@@ -148,8 +157,11 @@ namespace stencil::support {
 
   bool MotionIconFace::eventFilter(QObject* watched, QEvent* e) {
     if (watched == combo) {
-      if (e->type() == QEvent::Enter) play();
-      else if (e->type() == QEvent::PaletteChange || e->type() == QEvent::StyleChange || e->type() == QEvent::EnabledChange) reink();
+      if (e->type() == QEvent::Enter || e->type() == QEvent::Leave) {   // the hovered ink comes and goes with the pointer
+        inked = QColor();
+        reink();
+        if (e->type() == QEvent::Enter) play();
+      } else if (e->type() == QEvent::PaletteChange || e->type() == QEvent::StyleChange || e->type() == QEvent::EnabledChange) reink();
     }
     return QObject::eventFilter(watched, e);
   }

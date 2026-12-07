@@ -3,11 +3,7 @@
 #include "LogoStage.hpp"
 #include "textFocus.hpp"
 #include "typedLetter.hpp"
-#include "../../support/webcore/rules.hpp"
-#include "../../support/aqua/table.hpp"
-#include "../../support/retrowave/config.hpp"
-#include "../../support/vice/map.hpp"
-#include "../../support/skinPrefs.hpp"
+#include "../../support/skin/skinDefaults.hpp"
 #include "../../support/uiTimings.hpp"
 
 #include <QApplication>
@@ -31,10 +27,11 @@ namespace stencil::gui {
 
     struct SkinWord { support::Skin skin; QString offToast; };
     SkinWord skinWordOf(support::StageEffect e) {
-      if (e == support::StageEffect::AQUA) return {support::Skin::AQUA, support::aquaConfig().offToast};
-      if (e == support::StageEffect::RETROWAVE) return {support::Skin::RETROWAVE, support::retrowaveConfig().offToast};
-      if (e == support::StageEffect::VICE) return {support::Skin::VICE, support::viceConfig().offToast};
-      return {support::Skin::WEBCORE, support::webcoreConfig().offToast};
+      using E = support::StageEffect;
+      using S = support::Skin;
+      const S skin = e == E::AQUA ? S::AQUA : e == E::RETROWAVE ? S::RETROWAVE : e == E::VICE ? S::VICE
+                   : e == E::DESTINY ? S::DESTINY : e == E::CREED ? S::CREED : S::WEBCORE;
+      return {skin, support::skinLook(skin).offToast};
     }
 
     bool inputEvent(QEvent::Type t) {

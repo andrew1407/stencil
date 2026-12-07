@@ -121,9 +121,7 @@ namespace stencil::gui {
           const QString baseName = meta.name.isEmpty() ? QStringLiteral("Untitled") : meta.name;
           pr.meta.name = (name.trimmed().isEmpty() ? baseName : name.trimmed()).toStdString();
           pr.meta.createdAt = pr.meta.updatedAt = nowMs();
-          // One-week default expiration (mirrors the browser).
-          pr.meta.expiresAt = core::ProjectsStore::addPeriod(
-              pr.meta.updatedAt, core::ProjectsStore::DEFAULT_PERIOD);
+          pr.meta.expiresAt = 0;   // a new project never expires (browser projectMeta.js)
           pr.meta.hasImage = true;
           pr.meta.source = meta.source.toStdString();
           pr.meta.resource = meta.resource.toStdString();

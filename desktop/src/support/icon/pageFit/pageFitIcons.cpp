@@ -5,6 +5,7 @@
 
 #include <QListView>
 #include <QStyleOptionComboBox>
+#include <QFontMetrics>
 #include <QStylePainter>
 #include <algorithm>
 #include <iterator>
@@ -41,15 +42,15 @@ namespace stencil::support {
       return hit == std::end(ROWS) ? ANCHOR_ROW : *hit;
     }
 
-    // The browser trigger's glyph and mode name while the combo has its width; squeezed by a narrow window, the
-    // glyph alone, centred before the arrow (the style's label box then dropped it: an empty face, user report).
+    // The browser trigger's glyph and mode name while the name fits; squeezed past it by a narrow window, the glyph
+    // alone, centred before the arrow (an empty face, user report) — never for the room only a longer mode needs.
     class GlyphOnlyFace : public QObject {
      public:
-      GlyphOnlyFace(QComboBox* combo, int full) : QObject(combo), combo(combo), full(full) { this->combo->installEventFilter(this); }
+      explicit GlyphOnlyFace(QComboBox* combo) : QObject(combo), combo(combo) { this->combo->installEventFilter(this); }
 
      protected:
       bool eventFilter(QObject* watched, QEvent* e) override {
-        if (watched != combo || e->type() != QEvent::Paint || combo->width() >= full) return QObject::eventFilter(watched, e);
+        if (watched != combo || e->type() != QEvent::Paint || combo->width() >= labelWidth()) return QObject::eventFilter(watched, e);
         QStylePainter painter(combo);
         QStyleOptionComboBox opt;
         opt.initFrom(combo);
@@ -66,8 +67,14 @@ namespace stencil::support {
       }
 
      private:
+      // The width the current mode's name needs: the hint is sized for the longest item, so "Crop" fits well under it.
+      int labelWidth() const {
+        const QFontMetrics fm(combo->font());
+        int longest = 0;
+        for (int i = 0; i < combo->count(); ++i) longest = std::max(longest, fm.horizontalAdvance(combo->itemText(i)));
+        return combo->sizeHint().width() - longest + fm.horizontalAdvance(combo->currentText());
+      }
       QComboBox* combo;
-      int full;   // the width the glyph and the longest name take
     };
   }  // namespace
 
@@ -119,7 +126,7 @@ namespace stencil::support {
     combo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     combo->setSizePolicy(QSizePolicy::Preferred, combo->sizePolicy().verticalPolicy());
     combo->setMinimumWidth(glyphOnly);
-    new GlyphOnlyFace(combo, combo->sizeHint().width());   // the browser's select: as wide as its longest mode
+    new GlyphOnlyFace(combo);   // the browser's select: as wide as its longest mode
   }
 
 }  // namespace stencil::support

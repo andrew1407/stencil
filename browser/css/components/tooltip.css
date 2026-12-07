@@ -106,6 +106,9 @@
     white-space: nowrap;
     vertical-align: middle;   /* centred on the sentence it sits in, not on its baseline */
 }
+/* A one-character key is a square cap whatever its glyph's width: ⇧ and ⌥ drew wider than P (user report). The floor is
+   the cap's own height: 1em of line, 6px of padding and --tip-key-rim, its top and bottom border (a skin's own). */
+.tip-key-one { box-sizing: border-box; min-width: calc(1em + 6px + var(--tip-key-rim, 3px)); padding-inline: 1px; }
 .tip-plus { font-size: 13px; color: var(--text-shortcut); margin: 0 3px; vertical-align: middle; }
 /* Keycap shake (controlTooltip.js): one nudge as the tooltip appears; movement only, same colours. */
 @keyframes keycapShake {

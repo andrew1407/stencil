@@ -1,6 +1,7 @@
 // Fullscreen's toggle in its two kinds (the screen, or the window it is in): what it hides and gives back, the
 // canvas filling the window and the bars' marks. The reveal is FullscreenModeReveal.cpp, the zoom FullscreenModeZoom.cpp.
 #include "FullscreenMode.hpp"
+#include "../../../support/skin/skinMetrics.hpp"
 #include "../../../support/theme/faceSwap.hpp"
 #include "../../chrome/BoxGlide.hpp"
 #include "../../chrome/PanelSlide.hpp"
@@ -155,7 +156,7 @@ namespace stencil::gui {
     QLayout* centralLayout = hooks.centralLayout();
     SelectionPanel* selPanel = hooks.selPanel();
     if (!centralLayout) return;
-    centralLayout->setContentsMargins(0, 0, fill ? 0 : CENTRAL_SIDE_MARGIN, fill ? 0 : 14);
+    centralLayout->setContentsMargins(0, 0, fill ? 0 : CENTRAL_SIDE_MARGIN, fill ? 0 : support::canvasFootGap());
     if (QLayoutItem* row = centralLayout->count() ? centralLayout->itemAt(0) : nullptr)
       if (QLayout* l = row->layout()) l->setContentsMargins(fill ? 0 : 6, 0, 0, 0);
     if (selPanel) selPanel->setContentsMargins(0, 0, fill ? 0 : hooks.panelSlide->EDGE_GAP, 0);   // the list meets the edge

@@ -81,7 +81,7 @@ namespace stencil::support {
   Palette retrowavePalette(bool dark) {
     static FacePalettes kept;
     const QColor accent = skinAccentOr(QString());
-    return kept.of(dark, accent, [&accent, dark] {
+    return kept.of(dark, accent.rgb(), [&accent, dark] {
       const RetrowaveTokens& t = retrowaveTokensNow(dark);
       Palette p = stencil::gui::unskinnedPalette(dark, accent.name());
       p.bgPage = p.bgCanvas = p.bgContainer = p.bgControls = t.night;

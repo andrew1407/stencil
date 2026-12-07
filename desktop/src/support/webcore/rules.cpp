@@ -72,10 +72,7 @@ namespace stencil::support {
         }
         if (!it.key().isEmpty()) c.glyphs.insert(it.key().at(0), poly);
       }
-      const QJsonObject s = root.value("strings").toObject();
-      c.offToast = s.value("off").toString();
-      c.projectName = s.value("project").toString();
-      c.imageName = s.value("imageName").toString();
+      readSkinStrings(root, c.offToast, c.projectName, c.imageName);
       return c;
     }
 

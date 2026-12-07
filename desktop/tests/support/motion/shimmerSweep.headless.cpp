@@ -1,4 +1,4 @@
-// Headless checks for the row shimmer's band (support/motion/ShimmerOverlay.hpp shimmerSweepSpan,
+// Headless checks for the shimmer band of rows and controls (support/motion/ShimmerOverlay.hpp shimmerSweepSpan,
 // the browser's ::after ui-shimmer sweep): off the row at both ends, crossing it on the way, and
 // a sweep rather than a whole-row flash.
 #include "../../../src/support/motion/ShimmerOverlay.hpp"
@@ -29,7 +29,7 @@ int main(int argc, char** argv) {
   check(q1L < midL && midL < q3L, "the band travels left to right as t grows");
   const auto shifted = shimmerSweepSpan(row.translated(40, 0), 0.5);
   check(qFuzzyCompare(shifted.x0, shimmerSweepSpan(row, 0.5).x0 + 40), "the band follows the row's left edge");
-  check(stencil::gui::SHIMMER_ROW_MS == 750, "rows sweep on the browser's 0.75 s clock");
+  check(stencil::gui::SHIMMER_ROW_MS == 750 && stencil::gui::SHIMMER_MS == 750, "rows and controls sweep on the browser's 0.75 s clock");
 
   std::printf("\n%s (%d failure%s)\n", failures ? "FAILURE" : "SUCCESS", failures,
               failures == 1 ? "" : "s");

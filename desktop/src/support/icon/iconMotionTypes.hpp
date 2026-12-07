@@ -62,7 +62,6 @@ namespace stencil::gui {
     QVector<IconMotionPart> parts;
     QVector<IconMotionPart> activeParts;   // variants.active, empty when there is none
     int totalMs = 0;                       // longest delay+stagger+duration over the parts
-    bool stillWhenDisabled = false;        // `whenDisabled: "still"`: a greyed control does not mime
   };
 
   namespace icm {

@@ -14,6 +14,8 @@ const SWITCHES = Object.freeze({
   aqua: (win) => win.StencilSkin?.aqua,
   retrowave: (win) => win.StencilSkin?.retrowave,
   vice: (win) => win.StencilSkin?.vice,
+  destiny: (win) => win.StencilSkin?.destiny,
+  creed: (win) => win.StencilSkin?.creed,
 });
 
 // True for a skin this page has a switch for.

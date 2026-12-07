@@ -15,8 +15,9 @@ namespace stencil::gui {
 
   // Alt -> move/grab depending on what's under the cursor; otherwise a pointer over a line.
   // Reads the hover updateHover just took at `ip` (hover.pointIdx, hover.overLineIdx).
-  void CanvasWidget::applyHoverCursor(const core::Point& ip,
-                                      Qt::KeyboardModifiers mods) {
+  void CanvasWidget::applyHoverCursor(const core::Point& ip, Qt::KeyboardModifiers mods, QPoint at) {
+    // cursor.css: the aim belongs to the <canvas>, the image's own box; the ground round it keeps the arrow.
+    if (at.x() >= imageWidth() * scale || at.y() >= imageHeight() * scale) { unsetCursor(); return; }
     if (mods & Qt::AltModifier) {
       bool overTarget;
       if (mods & Qt::ShiftModifier) {
@@ -77,7 +78,7 @@ namespace stencil::gui {
     } else {
       const int wasHover = hover.lineIdx, wasOver = hover.overLineIdx;
       if (updateHover(ip.x, ip.y)) update(hoverDirty(wasHover, wasOver));
-      applyHoverCursor(ip, mods);
+      applyHoverCursor(ip, mods, wp);
     }
     emit hovered(ip.x, ip.y);
     emit hoverDetail(ip.x, ip.y, QCursor::pos(), mods, immediate);

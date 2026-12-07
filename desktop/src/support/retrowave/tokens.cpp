@@ -1,6 +1,6 @@
 #include "tokens.hpp"
 
-#include "../skinPrefs.hpp"
+#include "../skin/skinSheet.hpp"
 #include "../theme/accentDefaults.hpp"
 
 #include <algorithm>
@@ -47,6 +47,12 @@ namespace stencil::support {
                             float(channel(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)));
   }
 
+  QColor fromOklchClipped(const Oklch& o, double alpha) {
+    QColor c = fromOklch(o).toRgb();
+    c.setAlphaF(float(alpha));
+    return c;
+  }
+
   QColor rwMix(const QColor& a, double k, const QColor& b) {
     const auto mix = [k](float x, float y) { return float(std::clamp(x * k + y * (1 - k), 0.0, 1.0)); };
     return QColor::fromRgbF(mix(a.redF(), b.redF()), mix(a.greenF(), b.greenF()), mix(a.blueF(), b.blueF()));
@@ -57,6 +63,8 @@ namespace stencil::support {
     out.setAlphaF(float(std::clamp(k, 0.0, 1.0)));
     return out;
   }
+
+  QColor rwOver(const QColor& top, const QColor& under) { return rwMix(rwAlpha(top, 1), top.alphaF(), under); }
 
   RetrowaveTokens retrowaveTokens(const QColor& accent, bool dark) {
     const Oklch o = toOklch(accent.isValid() ? accent : QColor(stencil::gui::DEFAULT_ACCENT_HEX));
@@ -105,17 +113,9 @@ namespace stencil::support {
   }
 
   const RetrowaveTokens& retrowaveTokensNow(bool dark) {
-    static RetrowaveTokens kept[2];
-    static QColor accents[2];
-    static bool built[2] = {false, false};
-    const int face = dark ? 1 : 0;
+    static FaceKept<RetrowaveTokens, QColor> kept;
     const QColor accent = skinAccent();
-    if (!built[face] || accents[face] != accent) {
-      kept[face] = retrowaveTokens(accent, dark);
-      accents[face] = accent;
-      built[face] = true;
-    }
-    return kept[face];
+    return kept.of(dark, accent, [&accent, dark] { return retrowaveTokens(accent, dark); });
   }
 
   const RetrowaveTokens& retrowaveTokensNow() { return retrowaveTokensNow(skinDark()); }

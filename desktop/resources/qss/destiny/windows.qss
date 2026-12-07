@@ -1,0 +1,58 @@
+      /* windows.css: a window is the night's panel in the pale rule (its ticks painted), its title condensed ivory
+         capitals over the accent's bar; menus are the same panel, the row under the pointer the bar. */
+      QDialog { background: %DS_SHEET%; color: %DS_INK%; }
+      QWidget#modalShell, QWidget#searchComboPopup, QDialog#accentPopover { background: %DS_SHEET%; border: 1px solid %DS_RULE_HI%; border-radius: 0; }
+      QWidget#modalHeader { background: %DS_BAR%; border-bottom: 1px solid %DS_LIT%; }
+      QLabel#modalTitle { color: %DS_INK%; font-family: %DS_HEAD%; font-weight: normal; letter-spacing: 2px; }   /* windows.css 400 */
+      QFrame#modalDivider { background: %DS_RULE%; }
+      /* ground.css .vs-section: semibold tan capitals .1em apart over the lit rule fading out by 80%. */
+      QLabel#modalSection {
+        color: %DS_LABEL%; font-family: %DS_HEAD%; font-size: 12px; font-weight: 600; letter-spacing: 1.2px; padding-bottom: 3px;
+        border-bottom: 1px solid qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %DS_LIT%, stop:0.8 transparent);
+      }
+      /* windows.css .vs-row: a strip of the panel in a dark rule; its words the muted ink at 14px. */
+      QWidget[vsRow="true"] { border-bottom: 1px solid rgba(53, 57, 52, 0.55); }
+      QWidget[vsRow="true"] > QLabel, QWidget[vsRow="true"] QCheckBox { color: %DS_MUTED%; font-family: %DS_HEAD%; font-size: 14px; }
+      QLabel#modalFooterHint, QLabel#modalEmpty, QLabel#modalAbout { color: %DS_MUTED%; }
+      QWidget#modalBackdrop { background: %DS_SCRIM%; }
+      QMenuBar { background: %DS_GROUND%; color: %DS_INK%; }
+      QMenuBar::item:selected, QMenuBar::item:pressed { background: %DS_BAR%; color: %DS_BAR_INK%; }
+      QMenu { background: %DS_MENU%; color: %DS_INK%; border: 1px solid %DS_RULE_HI%; border-radius: 0; padding: 5px 4px; font-family: %DS_HEAD%; font-size: 13.5px; }
+      QMenu::item { border: 0; border-radius: 0; margin: 0; padding: 6px %MENU_PAD_R%px 6px 14px; }   /* .ctx-item 7px pads, 6 under Qt's 14px type */
+      QMenu::icon { padding-left: 23px; }
+      QMenu::right-arrow { image: url(%DS_SUB_ARROW%); width: 12px; height: 12px; right: 14px; }
+      QMenu::item:selected, QMenu[accentRows="true"]::item:selected { background: %DS_BAR%; color: %DS_BAR_INK%; border-radius: 0; }
+      QMenu::item:disabled { color: %DS_DIM%; }
+      QMenu::separator { background: %DS_RULE%; height: 1px; margin: 5px 10px; }
+      QDialog#accentPopover QPushButton { background: transparent; border: 0; border-radius: 0; color: %DS_INK%; }
+      QDialog#accentPopover QPushButton[lit="true"], QDialog#accentPopover QPushButton:hover { background: %DS_BAR%; color: %DS_BAR_INK%; }
+      QComboBox QAbstractItemView {
+        background: %DS_MENU%; color: %DS_INK%; border: 1px solid %DS_RULE_HI%; selection-background-color: %DS_SLOT%; selection-color: %DS_BAR_INK%;
+      }
+      QListView#searchComboList::item { border: 0; }
+      /* windows.css: the row under the pointer a square bar; the chosen one keeps its corners and a 2px glow at its head
+         (the border eats the padding it adds, so its words stay put). */
+      QListView#searchComboList::item:hover { background: %DS_BAR%; color: %DS_BAR_INK%; border-radius: 0; }
+      QListView#searchComboList::item:selected { background: %DS_BAR%; color: %DS_BAR_INK%; border-left: 2px solid %DS_GLOW%; padding-left: 7px; }
+      QToolTip, QFrame#stencilAppTooltip { background: %DS_NOTE%; color: %DS_INK%; border: 1px solid %DS_RULE_HI%; border-radius: 0; }
+      QLabel#stencilAppTooltipBody { color: %DS_INK%; font-family: %DS_HEAD%; }
+      QStatusBar { background: %DS_GROUND%; color: %DS_INK%; border-top: 1px solid %DS_RULE%; }
+      QTabBar::tab { color: %DS_MUTED%; background: transparent; border: 0; border-radius: 0; font-family: %DS_HEAD%; }
+      QTabBar::tab:hover { color: %DS_INK%; }
+      QTabBar::tab:selected { color: %DS_BAR_INK%; background: qlineargradient(x1:0, y1:1, x2:0, y2:0, stop:0 %DS_SLOT%, stop:1 transparent); border-bottom: 2px solid %DS_GLOW%; }
+      QTabBar::tab:disabled { color: %DS_DIM%; }
+      QHeaderView::section { color: %DS_MUTED%; background: %DS_TILE2%; border: 0; border-bottom: 1px solid %DS_RULE%; font-family: %DS_HEAD%; font-weight: 600; }
+      /* ground.css .coordinates-table: condensed 12px cells in the rule, the head row black in muted, spaced type. */
+      QTableWidget#pointsTable, QTableWidget#linesList { font-family: %DS_HEAD%; font-size: 12px; gridline-color: %DS_RULE%; border: 1px solid %DS_RULE%; }
+      QTableWidget#pointsTable QHeaderView::section, QTableWidget#linesList QHeaderView::section {
+        color: %DS_MUTED%; background: %DS_BLACK%; border: 0; border-right: 1px solid %DS_RULE%; border-bottom: 1px solid %DS_RULE%;
+        font-family: %DS_HEAD%; font-size: 12px; font-weight: 600; letter-spacing: 1px;
+      }
+      QAbstractItemView { background: %DS_WELL%; color: %DS_INK%; alternate-background-color: %DS_TILE%; }
+      QAbstractItemView::item:hover { background: %DS_BAR%; color: %DS_BAR_INK%; }
+      QListWidget#projectsList::item { background: %DS_STRIP%; border: 1px solid %DS_RULE%; border-radius: 0; }
+      QListWidget#projectsList::item:hover { background: %DS_BAR%; }
+      QListWidget#projectsList::item:selected, QListWidget#projectsList::item:selected:hover { background: %DS_BAR%; border: 1px solid %DS_FRAME%; color: %DS_BAR_INK%; }
+      QWidget#chatTitleBar { background: %DS_BAR%; border: 0; border-bottom: 1px solid %DS_LIT%; }
+      QLabel#chatHeaderTitle { color: %DS_INK%; font-family: %DS_HEAD%; font-size: 13px; font-weight: normal; letter-spacing: 1.5px; }
+      QDialog#stencilConsoleDialog QLabel#modalTitle { font-family: %DS_HEAD%; }   /* the window title is the skin's, the terminal mono below it */

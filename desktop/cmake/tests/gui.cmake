@@ -224,6 +224,24 @@ stencil_headless_test(stencil_viceink_headless
   LIBS stencil_gui_objs Qt6::Widgets
   INCLUDE_TESTS)
 
+# Every skin's glyphs through their hover motion: each keeps its ink, turned in its own frame.
+stencil_headless_test(stencil_skinned_motion_headless
+  SOURCES tests/support/icon/skinnedMotion.headless.cpp
+  LIBS stencil_gui_objs Qt6::Widgets
+  INCLUDE_TESTS)
+# The destiny skin against the browser's (support/destiny/): the table, burst, triangle and swirl value for value, every
+# emblem's paths, the smoke tile, the mark, the glyphs worn under the look, the overlay and its logoStage row.
+stencil_headless_test(stencil_destiny_headless
+  SOURCES tests/support/destiny/destiny.headless.cpp
+  LIBS stencil_gui_objs Qt6::Widgets
+  INCLUDE_TESTS)
+# The creed skin against the browser's (support/creed/): the sheet, sea, haze, bokeh, wave and the page's sea of light
+# value for value, the crest, the sky's drift and cache, the glyph states, the overlay and its logoStage row.
+stencil_headless_test(stencil_creed_headless
+  SOURCES tests/support/creed/creed.headless.cpp
+  LIBS stencil_gui_objs Qt6::Widgets
+  INCLUDE_TESTS)
+
 # The late system-scheme answer's listeners: run on a notify, dropped with their window.
 stencil_headless_test(stencil_systemscheme_headless
   SOURCES tests/support/theme/systemScheme.headless.cpp

@@ -119,7 +119,7 @@ namespace stencil::gui {
       if (!parts.isEmpty()) parts << tipdetail::capImage("+", pal, true, scale, lift);
       parts << tipdetail::capImage(label, pal, false, scale, lift);
     }
-    QSize all;
+    QSize all(0, 0);   // a bare QSize is -1 by -1: the sum came up a px short and shaved the last key's rim
     for (const auto& [img, at] : parts) all = QSize(all.width() + at.width(), std::max(all.height(), at.height()));
     QImage out(qRound(all.width() * dpr), qRound(all.height() * dpr), QImage::Format_ARGB32_Premultiplied);
     out.fill(Qt::transparent);

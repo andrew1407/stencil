@@ -157,6 +157,7 @@ namespace stencil::gui {
     // contextMenu.js:278-282
     for (QAbstractButton* b : hooks.ctxMenu->filterButtons->buttons()) {
       QSignalBlocker bl(b);   // seeding the check state must not re-fire applyImageFilter
+      b->setCursor(Qt::PointingHandCursor);   // submenu.css .ctx-radio-item: cursor: pointer (user report)
       b->setChecked(b->property("filterValue").toString() == hooks.settings->imageFilter);
     }
     hooks.ctxMenu->tintColorAction->setVisible(hooks.settings->imageFilter == "custom");

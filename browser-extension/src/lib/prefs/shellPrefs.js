@@ -118,8 +118,10 @@
   const readPref = window.StencilKit.readPref, writePref = window.StencilKit.writePref;
   const readMotion = function () { return window.StencilMotion.get(); };
   const SKEY = 'stencil_skin', SKIN = 'webcore', AQUA = 'aqua', RETROWAVE = 'retrowave', VICE = 'vice';
+  const DESTINY = 'destiny', CREED = 'creed';
   const LOOK = Object.freeze({ webcore: { motion: 'none', accent: 'grey' }, aqua: { motion: 'slide', accent: 'blue' },
-    retrowave: { motion: 'neon', accent: 'violet', theme: 'dark' }, vice: { motion: 'neon', accent: 'pink', theme: 'dark' } });
+    retrowave: { motion: 'neon', accent: 'violet', theme: 'dark' }, vice: { motion: 'neon', accent: 'pink', theme: 'dark' },
+    destiny: { motion: 'fire', accent: 'crimson', theme: 'dark' }, creed: { motion: 'water', accent: 'aqua', theme: 'light' } });   // creed.json look
   const readName = function () { return readPref(SKEY, function (v) { return Object.hasOwn(LOOK, v); }, ''); };
   const applySkin = function (name) {
     if (name) document.documentElement.setAttribute('data-skin', name);
@@ -161,7 +163,7 @@
   applySkin(readName());
   const webcore = switchFor(SKIN);
   window.StencilSkin = { storageKey: SKEY, get: webcore.get, set: webcore.set, name: readName, aqua: switchFor(AQUA),
-    retrowave: switchFor(RETROWAVE), vice: switchFor(VICE) };
+    retrowave: switchFor(RETROWAVE), vice: switchFor(VICE), destiny: switchFor(DESTINY), creed: switchFor(CREED) };
   try {
     window.addEventListener('storage', function (e) {   // another page turned a skin on or off
       if (e.key === SKEY || e.key === null) applySkin(readName());

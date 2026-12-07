@@ -100,30 +100,38 @@ namespace stencil::gui {
     const QColor accent = palette().color(QPalette::Highlight);
     // Link carries the accent-2 hover shade (buildQPalette); the ink is the on-accent white.
     const QColor accent2 = palette().color(QPalette::Link);
+    const auto ink = support::skinLook().tabInks();
     p.setFont(tabFont());
     for (int i = 0; i < count(); ++i) {
       const QRect r = tabRect(i);
       const double u = isTabEnabled(i) ? hoverVal.value(i, 0.0) : 0.0;
-      if (u > 0.001) {
+      if (ink && i == currentIndex()) {
+        QLinearGradient wash(0, r.bottom() + 1, 0, r.top());
+        wash.setColorAt(0, ink->wash), wash.setColorAt(1, Qt::transparent);
+        p.fillRect(r, wash);
+      }
+      if (u > 0.001 && !ink) {
         QColor pill = accent2;
         pill.setAlphaF(u);
         p.setPen(Qt::NoPen);
         p.setBrush(pill);
         p.drawRoundedRect(QRectF(r), 4, 4);
       }
-      const QColor base = !isTabEnabled(i) ? greyed(muted, palette().color(QPalette::Window)) : i == currentIndex() ? accent : muted;
-      const QColor c = mix(base, QColor(Qt::white), u);
+      const QColor rest = ink ? ink->idle : muted, chosen = ink ? ink->chosen : accent;
+      const QColor base = !isTabEnabled(i) ? greyed(rest, palette().color(QPalette::Window)) : i == currentIndex() ? chosen : rest;
+      const QColor c = mix(base, ink ? ink->hover : QColor(Qt::white), u);
       int x = r.x() + PAD_X;
       const int contentH = r.height() - UNDERLINE;
       const QString glyph = glyphs.value(i);
       if (!glyph.isEmpty()) {
         const int gy = r.y() + (contentH - GLYPH) / 2;
-        // Cross-fade the two endpoint rasters: themedIcon caches each colour forever, and
-        // a hover fade minted ~one per tick.
-        p.drawPixmap(x, gy, glyphMotion->pixmap(i, glyph, base, GLYPH));
+        // Cross-fade the two endpoint rasters (themedIcon caches each colour forever); a skin's own art keeps the
+        // chosen tab's glyph in its words' colour as its On state (creed windows.css, user report).
+        const QIcon::Mode mode = isTabEnabled(i) ? QIcon::Normal : QIcon::Disabled;
+        p.drawPixmap(x, gy, glyphMotion->pixmap(i, glyph, base, GLYPH, mode, i == currentIndex() ? QIcon::On : QIcon::Off));
         if (u > 0.001) {
           p.setOpacity(u);
-          p.drawPixmap(x, gy, glyphMotion->pixmap(i, glyph, QColor(Qt::white), GLYPH));
+          p.drawPixmap(x, gy, glyphMotion->pixmap(i, glyph, ink ? ink->hoverGlyph : QColor(Qt::white), GLYPH));
           p.setOpacity(1.0);
         }
         x += GLYPH + GAP;
@@ -138,8 +146,8 @@ namespace stencil::gui {
                          : underlineRect(currentIndex());
     if (!u.isNull()) {
       p.setPen(Qt::NoPen);
-      p.setBrush(accent);
-      p.drawRoundedRect(u, 1, 1);
+      p.setBrush(ink ? ink->line : accent);
+      p.drawRoundedRect(u, ink ? 0 : 1, ink ? 0 : 1);
     }
   }
 
@@ -147,6 +155,10 @@ namespace stencil::gui {
     QFont f = font();
     f.setPixelSize(13);            // browser .oi-tab: 13px, weight 500
     f.setWeight(QFont::Medium);
+    if (const auto ink = support::skinLook().tabInks()) {
+      if (!ink->families.isEmpty()) f.setFamilies(ink->families);
+      if (ink->spacingEm > 0) f.setLetterSpacing(QFont::AbsoluteSpacing, 13 * ink->spacingEm);
+    }
     return f;
   }
 
@@ -175,7 +187,7 @@ namespace stencil::gui {
     if (idx == pointedIdx && dead == pointedDead) return;
     pointedIdx = idx;
     pointedDead = dead;
-    glyphMotion->hover(idx, glyphs.value(idx), !dead);   // a greyed tab mimes too, a whenDisabled "still" glyph aside
+    glyphMotion->hover(idx, glyphs.value(idx), !dead);   // a greyed tab holds still
     // Browser .oi-tab: the hand over a tab only, never the bar's slack; not-allowed over a greyed one.
     if (dead) setCursor(Qt::ForbiddenCursor);
     else if (idx >= 0) setCursor(Qt::PointingHandCursor);

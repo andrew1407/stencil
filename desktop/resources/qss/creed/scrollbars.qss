@@ -1,0 +1,8 @@
+      /* ground.css: the scrollbar is a thin pale line, as the menus' own; the ink under the pointer. */
+      QScrollBar:vertical { background: transparent; width: 5px; margin: 0; border: 0; }
+      QScrollBar:horizontal { background: transparent; height: 5px; margin: 0; border: 0; }
+      QScrollBar::handle:vertical { background: %CR_RULE_HI%; border: 0; border-left: 2px solid transparent; border-right: 2px solid transparent; min-height: 24px; }
+      QScrollBar::handle:horizontal { background: %CR_RULE_HI%; border: 0; border-top: 2px solid transparent; border-bottom: 2px solid transparent; min-width: 24px; }
+      QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover { background: %CR_INK%; }
+      QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; border: 0; }
+      QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }

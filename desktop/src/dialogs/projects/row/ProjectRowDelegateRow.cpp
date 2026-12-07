@@ -26,7 +26,7 @@ namespace stencil::gui {
       p->fillRect(QRect(r.left(), r.bottom(), r.width(), 1), rb);
       p->fillRect(QRect(r.right(), r.top(), 1, r.height()), rb);
     }
-    // The "…": webcore's raised button, aqua's glass tile (7px, ink dots), retrowave's neon tile, else the accent chip.
+    // The "…": webcore's raised button, aqua's glass tile (7px, ink dots), retrowave's neon tile, a skin's key, else the accent chip.
     void paintKebab(QPainter* p, const QRect& chip, bool onKebab, bool skin, const QColor& accent,
                     const QColor& text) {
       p->save();
@@ -51,6 +51,9 @@ namespace stencil::gui {
         p->drawRoundedRect(QRectF(chip).adjusted(0.75, 0.75, -0.75, -0.75), 8, 8);
         p->setPen(Qt::NoPen);
         p->setBrush(t.a);
+      } else if (const QColor dots = support::skinLook().paintRowKey(*p, QRectF(chip), onKebab); dots.isValid()) {
+        p->setPen(Qt::NoPen);   // creed's and destiny's key, as their buttons (tiles.css)
+        p->setBrush(dots);
       } else {
         p->setBrush(onKebab ? accent.lighter(115) : accent);
         p->drawRoundedRect(chip, 8, 8);

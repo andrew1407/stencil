@@ -3,7 +3,9 @@
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include "../../support/console/TypewriterReveal.hpp"
 
-#include <QPlainTextEdit>
+#include <QTextBlockFormat>
+#include <QScrollBar>
+#include <QTextEdit>
 #include <QLabel>
 #include <QTextCursor>
 
@@ -12,8 +14,18 @@
 
 namespace stencil::gui {
 
+  // window.css .console-out line-height 1.45, vice's boot screen its type's own (line-height: normal). A blank row is the
+  // browser's: an empty .console-line has no height and the section under it a 4px margin.
+  QTextBlockFormat ConsoleWindow::rowFormat(bool blank) const {
+    QTextBlockFormat f;
+    if (blank) f.setLineHeight(4, QTextBlockFormat::FixedHeight);
+    else f.setLineHeight(support::skinTraits().hasConsoleBanner ? 100 : 145, QTextBlockFormat::ProportionalHeight);
+    return f;
+  }
+
   void ConsoleWindow::resetDocument() {
     output->clear();
+    QTextCursor(output->document()).setBlockFormat(rowFormat(false));
     committed = 0;
     tailStart = 0;
   }
@@ -31,11 +43,12 @@ namespace stencil::gui {
     c.setPosition(tailStart);
     c.movePosition(QTextCursor::End, QTextCursor::KeepAnchor);
     c.removeSelectedText();
+    // The cut merges the last settled row with the first one cut, which leaves it the cut row's format.
+    if (committed > 0) c.setBlockFormat(rowFormat(reveal->at(committed - 1).text.isEmpty()));
     int settledEnd = tailStart;
-    bool stillSettled = true;
     for (int i = committed; i < reveal->count(); ++i) {
       const support::TypewriterReveal::Line& line = reveal->at(i);
-      if (i > 0) c.insertText(QStringLiteral("\n"));
+      if (i > 0) c.insertBlock(rowFormat(line.text.isEmpty()));
       QTextCharFormat fmt;
       const bool apart = line.head > 0 && (line.kind == support::ConsoleKind::ECHO || line.kind == support::ConsoleKind::ERROR);
       fmt.setForeground(apart ? inkFor(support::ConsoleKind::PLAIN) : inkFor(line.kind));
@@ -57,11 +70,13 @@ namespace stencil::gui {
         c.insertText(shown.left(head), hf);
       }
       c.insertText(shown.mid(head), fmt);
-      if (stillSettled && line.cut >= line.text.size()) {
+      if (line.cut >= line.text.size()) {
         settledEnd = c.position();
         ++committed;
       } else {
-        stillSettled = false;
+        // The row typing now is the last drawn (view.js: a waiting row is empty, no height): blank rows under it
+        // scrolled the view to their foot while the typing ran above, out of sight (user report).
+        break;
       }
     }
     c.endEditBlock();
@@ -71,6 +86,8 @@ namespace stencil::gui {
     end.movePosition(QTextCursor::End);
     output->setTextCursor(end);
     output->ensureCursorVisible();
+    // A QTextEdit's frame margin lies under the last line: the cursor alone stops short of the foot.
+    output->verticalScrollBar()->setValue(output->verticalScrollBar()->maximum());
   }
 
 }  // namespace stencil::gui

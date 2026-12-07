@@ -87,8 +87,7 @@ namespace stencil::gui {
     shares->addWidget(buildShares(tab, rows));
     hostBtn = new QPushButton(tr("Start hosting"), tab);
     hostBtn->setObjectName(QStringLiteral("pairHost"));
-    makeModalCta(hostBtn, QStringLiteral("peers"));
-    markModalPrimary(hostBtn);
+    makeModalCta(hostBtn, QStringLiteral("peers"));   // browser #pair-host-start: a plain .btn-icon-text, no .primary
     setTipBase(hostBtn, tr("Share the ticked projects with the guests you let in"));
     connect(hostBtn, &QPushButton::clicked, this, &PairDialog::startHosting);
     hostRow = new QWidget(tab);
@@ -116,8 +115,7 @@ namespace stencil::gui {
     v->addWidget(offerIn);
     joinBtn = new QPushButton(tr("Join"), tab);
     joinBtn->setObjectName(QStringLiteral("pairJoin"));
-    makeModalCta(joinBtn, QStringLiteral("peers"));
-    markModalPrimary(joinBtn);
+    makeModalCta(joinBtn, QStringLiteral("link"));   // browser #pair-join: a plain .btn-icon-text with the link glyph
     setTipBase(joinBtn, tr("Answer the invite — then send the answer code back"));
     connect(joinBtn, &QPushButton::clicked, this, [this] { support::spinIconOnce(joinBtn); join(); });
     joinCancel = new QPushButton(tr("Cancel"), tab);

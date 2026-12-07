@@ -26,14 +26,14 @@ test('a trailing "(combo)" becomes keycaps, and only when it really is a combo',
 test('keycaps: every key is its own cap, joined by "+"', () => {
   assert.equal(keysHtml('Ctrl+Shift+Z', false),
     '<kbd class="tip-key">Ctrl</kbd><span class="tip-plus">+</span>'
-    + '<kbd class="tip-key">Shift</kbd><span class="tip-plus">+</span><kbd class="tip-key">Z</kbd>');
+    + '<kbd class="tip-key">Shift</kbd><span class="tip-plus">+</span><kbd class="tip-key tip-key-one">Z</kbd>');
   // Apple prints ⇧⌘Z with no joiner, but a tooltip is read at a glance and a run of bare
   // glyphs reads as one symbol — so the glyph form is separated too.
   assert.equal(keysHtml('⇧⌘Z', false),
-    '<kbd class="tip-key">⇧</kbd><span class="tip-plus">+</span>'
-    + '<kbd class="tip-key">⌘</kbd><span class="tip-plus">+</span><kbd class="tip-key">Z</kbd>');
+    '<kbd class="tip-key tip-key-one">⇧</kbd><span class="tip-plus">+</span>'
+    + '<kbd class="tip-key tip-key-one">⌘</kbd><span class="tip-plus">+</span><kbd class="tip-key tip-key-one">Z</kbd>');
   assert.equal(keysHtml('⌥↑', false),
-    '<kbd class="tip-key">⌥</kbd><span class="tip-plus">+</span><kbd class="tip-key">↑</kbd>');
+    '<kbd class="tip-key tip-key-one">⌥</kbd><span class="tip-plus">+</span><kbd class="tip-key tip-key-one">↑</kbd>');
   assert.ok(isKeyCombo('Alt+Shift+O') && isKeyCombo('Enter') && isKeyCombo('F5'));
   assert.ok(!isKeyCombo('add an image first') && !isKeyCombo(''));
 });
@@ -178,11 +178,11 @@ test('the platform key vocabulary: Qt\'s macOS glyphs, and native modifiers on a
 
   // A hand-written combo is drawn natively: spelled out on Windows/Linux, glyphed on a Mac.
   assert.match(keysHtml('Alt+R', false), /<kbd class="tip-key">Alt<\/kbd>/);
-  assert.match(keysHtml('Alt+R', true), /<kbd class="tip-key">⌥<\/kbd>/);
+  assert.match(keysHtml('Alt+R', true), /<kbd class="tip-key tip-key-one">⌥<\/kbd>/);
   assert.match(keysHtml('Alt+Shift+R', true), /⌥<\/kbd>.*⇧<\/kbd>.*R<\/kbd>/);
   // Ctrl maps to ⌃, NOT ⌘: one that survives to render time is a literal Control key —
   // the hotkey registry has already turned its own Ctrl bindings into ⌘ before this.
-  assert.match(keysHtml('Ctrl+V', true), /<kbd class="tip-key">⌃<\/kbd>/);
+  assert.match(keysHtml('Ctrl+V', true), /<kbd class="tip-key tip-key-one">⌃<\/kbd>/);
   // An already-glyphed combo is never mapped twice.
   assert.equal(keysHtml('⇧⌘S', true), keysHtml('⇧⌘S', false));
 });

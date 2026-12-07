@@ -56,7 +56,8 @@
 :root[data-skin="aqua"] #chat-close { position: static; order: -2; margin: 0 2px 0 0; }
 :root[data-skin="aqua"] .chat-dock-btns { order: -1; }
 :root[data-skin="aqua"] .chat-header .chat-title { order: 1; margin-left: auto; justify-content: flex-end; }
-:root[data-skin="aqua"] .chat-dock-btn-active :is(.ic, .ic *) { color: var(--aq-on-gel); }
+:root[data-skin="aqua"] :is(.chat-dock-btn-active, .oi-tab.is-active, .coord-tab-active, button.primary, button[type="submit"]) :is(.ic, .ic *) {
+    color: var(--aq-on-gel); }   /* on the gel a glyph takes its words' white: the chosen tab's stayed ink (user report) */
 /* The dock lights match the 13px close light, the glyph cut to fit; on graphite the art is lifted to read. */
 /* The desktop dock's beads: 19px with a 13px glyph, the close light 15px (its QSS box plus the 1px ring). */
 :root[data-skin="aqua"] .chat-header .chat-hbtn:not(#chat-close) { width: 19px; height: 19px; min-width: 19px; min-height: 19px; }

@@ -1,16 +1,51 @@
 #pragma once
 // What the session skins' sheets share (retrowave/sheet.cpp, vice/sheet.cpp): a colour in a sheet's spelling, the
-// accent a sheet is built for, a base token's alias among a skin's own tokens, and a Palette kept per face.
+// accent a sheet is built for, a base token's alias among a skin's own tokens, and a Palette or tokens kept per face.
 #include "../skinPrefs.hpp"
 #include "../theme/theme.hpp"
+#include "../sheets/artCache.hpp"
 
 #include <QColor>
+#include <QImage>
+#include <QPainter>
 #include <QString>
 
 #include <cstring>
 #include <utility>
 
 namespace stencil::support {
+
+  // contextMenu.css .ctx-arrow: the chevron-right line-art (9,6 15,12 9,18 on 24, stroke 2) at 12px, at 55% of `ink`.
+  inline QString subMenuArrowPath(const QColor& ink) {
+    return cachedArt("sub-arrow-" + ink.name(QColor::HexArgb).mid(1), [ink](int scale) {
+      QImage img(12 * scale, 12 * scale, QImage::Format_ARGB32_Premultiplied);
+      img.fill(Qt::transparent);
+      QPainter p(&img);
+      p.setRenderHint(QPainter::Antialiasing);
+      p.scale(scale * 0.5, scale * 0.5);
+      QColor c = ink;
+      c.setAlphaF(c.alphaF() * 0.55);
+      p.setPen(QPen(c, 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+      const QPointF pts[3] = {{9, 6}, {15, 12}, {9, 18}};
+      p.drawPolyline(pts, 3);
+      return img;
+    });
+  }
+
+  // A check box's tick (M3.4 8.4 L6.5 11.4 L12.6 4.6 on 16, stroke 1.8, round) at 13px in `ink`.
+  inline QString checkTickPath(const QColor& ink) {
+    return cachedArt("tick-" + ink.name(QColor::HexArgb).mid(1), [ink](int scale) {
+      QImage img(13 * scale, 13 * scale, QImage::Format_ARGB32_Premultiplied);
+      img.fill(Qt::transparent);
+      QPainter p(&img);
+      p.setRenderHint(QPainter::Antialiasing);
+      p.scale(scale * 13.0 / 16, scale * 13.0 / 16);
+      p.setPen(QPen(ink, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+      const QPointF pts[3] = {{3.4, 8.4}, {6.5, 11.4}, {12.6, 4.6}};
+      p.drawPolyline(pts, 3);
+      return img;
+    });
+  }
 
   inline QString skinRgba(const QColor& c) {
     return QStringLiteral("rgba(%1,%2,%3,%4)").arg(c.red()).arg(c.green()).arg(c.blue()).arg(c.alphaF(), 0, 'f', 3);
@@ -30,22 +65,24 @@ namespace stencil::support {
     return QColor();
   }
 
-  // A skin's Palette per face, built again only when the accent it was built for has changed.
-  struct FacePalettes {
-    stencil::gui::Palette palettes[2];
-    QRgb accents[2] = {0, 0};
+  // A skin's value per face (its Palette, its tokens), built again only when the accent key it was built for changes.
+  template <typename T, typename Key>
+  struct FaceKept {
+    T kept[2];
+    Key keys[2] = {};
     bool built[2] = {false, false};
 
     template <typename Build>
-    const stencil::gui::Palette& of(bool dark, const QColor& accent, Build build) {
+    const T& of(bool dark, const Key& key, Build build) {
       const int face = dark ? 1 : 0;
-      if (!built[face] || accents[face] != accent.rgb()) {
-        palettes[face] = build();
-        accents[face] = accent.rgb();
+      if (!built[face] || keys[face] != key) {
+        kept[face] = build();
+        keys[face] = key;
         built[face] = true;
       }
-      return palettes[face];
+      return kept[face];
     }
   };
+  using FacePalettes = FaceKept<stencil::gui::Palette, QRgb>;
 
 }  // namespace stencil::support

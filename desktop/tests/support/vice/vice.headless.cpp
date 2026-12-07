@@ -37,7 +37,7 @@ namespace {
                             {"#64748b", "#9dc0f1", "#4373b8"}, {"#0ea5e9", "#4ccaff", "#008acd"}};
   // node: sha256 over every glyph of browser icons.js viceIconArt, sorted by name, its sheen stops' var() fallbacks
   // written out (Qt's SVG reads no var()), its minted id spelled `vc` and each width at 12 digits (JS's 6.800000000000001).
-  constexpr char ART_SHA[] = "3ff900ca91f3cb943bb7207777c6314f5c5a409447d864cb439edfe023e83fa3";
+  constexpr char ART_SHA[] = "cdac16bf1f24cbb1774f52920b2df4f8b428ed462a287f3ea64a418777031421";
 
   QStringList lineArtNames() {
     QFile f(QStringLiteral(":/config/icons.json"));
@@ -105,7 +105,7 @@ int main(int argc, char** argv) {
     for (const QString& n : names) all += (n + ':' + viceIconArt(n, QStringLiteral("vc")) + '\n').toUtf8();
     const QByteArray sha = QCryptographicHash::hash(all, QCryptographicHash::Sha256).toHex();
     if (sha != ART_SHA) std::printf("       %s\n", sha.constData());
-    check(names.size() == 84 && sha == ART_SHA, "every card is composed part for part as browser icons.js composes it");
+    check(names.size() == 85 && sha == ART_SHA, "every card is composed part for part as browser icons.js composes it");
     QStringList bare;
     for (const QString& n : lineArtNames()) if (!hasViceIcon(n)) bare << n;
     check(bare.isEmpty(), qPrintable("every line-art glyph has a card: " + bare.join(' ')));

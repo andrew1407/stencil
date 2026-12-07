@@ -24,6 +24,9 @@ namespace stencil::support {
     }
   }  // namespace detail
 
+  // The gap under the canvas's read-out: none where the page pad already rings the editor (browser .coord-status sits on the panel's foot).
+  inline int canvasFootGap() { return skinTraits().pagePadPx > 0 ? 0 : 14; }
+
   // Re-run on every theme pass and fullscreen flip (fsEditor: no inset, the canvas runs to the edge).
   inline void applySkinMetrics(QWidget* editor) {
     if (!editor) return;
@@ -31,6 +34,12 @@ namespace stencil::support {
     const int pad = editor->property("fsEditor").toBool() ? 0 : t.pagePadPx;
     if (editor->contentsMargins() != QMargins(pad, pad, pad, pad)) editor->setContentsMargins(pad, pad, pad, pad);
     const bool on = pad > 0;
+    if (QWidget* foot = editor->findChild<QWidget*>(QStringLiteral("canvasFoot")); foot && foot->parentWidget() && foot->parentWidget()->layout()) {
+      QLayout* central = foot->parentWidget()->layout();
+      QMargins m = central->contentsMargins();
+      m.setBottom(editor->property("fsEditor").toBool() ? 0 : canvasFootGap());
+      if (m != central->contentsMargins()) central->setContentsMargins(m);
+    }
     detail::swapLayoutMargins(editor->findChild<QWidget*>(QStringLiteral("toolWrapRow")), on,
                               QMargins(t.controlsPadX, 0, t.controlsPadX, t.controlsPadBottom));
     // #image-info: 27px tall (14px type on a 27px line); its gap above is the wrapper's own (DockChrome::setInfoGap).

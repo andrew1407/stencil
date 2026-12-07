@@ -5,6 +5,8 @@ import { pixelIconSvg } from '../webcore/icons.js';
 import { aquaFavicon } from '../aqua/rules.js';
 import { retrowaveFavicon } from '../retrowave/rules.js';
 import { viceFavicon } from '../vice/rules.js';
+import { destinyFavicon } from '../destiny/rules.js';
+import { creedFavicon } from '../creed/rules.js';
 import { normalizeHex } from '../accent/ink.js';
 
 export { normalizeHex };
@@ -23,6 +25,8 @@ const SKIN_FAVICONS = Object.freeze({
   aqua: (hex) => aquaFavicon(hex),
   retrowave: (hex) => retrowaveFavicon(hex),
   vice: (hex) => viceFavicon(hex),
+  destiny: (hex) => destinyFavicon(hex),
+  creed: (hex) => creedFavicon(hex),
 });
 export const faviconSvg = (hex) => {
   const skinned = SKIN_FAVICONS[root()?.getAttribute('data-skin')];

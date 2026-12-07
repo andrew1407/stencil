@@ -54,9 +54,16 @@ namespace stencil::gui {
     if (!host) return;
     const QString text = squeezeLongTokens(rawText);
 
-    // Coalesce: an identical standing message just lives longer (browser parity).
+    // Browser toast variants: --danger for a failure, --accent for everything else — and gold
+    // for a logo show's own notice (browser .notify-shine). A skin's notice is a system message
+    // box in its own face, the gold one included.
+    const ToastDress dress = toastDress(special, level == Level::ERROR, normalBg, errorBg);
+    const QString sheet = toastSheet(dress, special);
+    // Coalesce: an identical standing message just lives longer (browser parity); one dressed before a skin or
+    // theme change gives way to the new one.
     for (QLabel* t : liveToasts())
       if (t->property(TEXT_PROPERTY).toString() == text) {
+        if (t->styleSheet() != sheet) { dismiss(t); break; }
         if (auto* life = t->findChild<QTimer*>("toastLife")) life->start(msec);
         return;
       }
@@ -78,10 +85,6 @@ namespace stencil::gui {
     for (int i = 0; i < live.size() + 1 - MAX_VISIBLE && i < live.size(); ++i)
       dismiss(live[i]);
 
-    // Browser toast variants: --danger for a failure, --accent for everything else — and gold
-    // for a logo show's own notice (browser .notify-shine). A skin's notice is a system message
-    // box in its own face, the gold one included.
-    const ToastDress dress = toastDress(special, level == Level::ERROR, normalBg, errorBg);
     const QColor& ink = dress.ink;
     const char* glyph = special ? "egg"
                        : level == Level::SUCCESS ? "check" : level == Level::ERROR ? "x" : "info";
@@ -105,7 +108,9 @@ namespace stencil::gui {
         ap.end();
         art.save(&buf, "PNG");
       } else {
-        themedIcon(QString::fromLatin1(glyph), ink, 16, dpr)
+        (dress.glyph.isValid()   // the skin's .notify-icon: the line glyph in its gold (or the danger's)
+             ? iconFromMarkup(lineArtMarkup(QString::fromLatin1(glyph)), dress.glyph, 16, dpr, false)
+             : themedIcon(QString::fromLatin1(glyph), ink, 16, dpr))
             .pixmap(QSize(16, 16), dpr)
             .toImage()
             .save(&buf, "PNG");
@@ -129,7 +134,7 @@ namespace stencil::gui {
     toast->setObjectName("toast");
     // A toast outranks an open dialog's backdrop, as #notify-balloon outranks .app-modal-overlay.
     toast->setProperty(support::ModalBackdrop::ABOVE_PROPERTY, true);
-    toast->setStyleSheet(toastSheet(dress, special));
+    toast->setStyleSheet(sheet);
     toast->setAttribute(Qt::WA_TransparentForMouseEvents);
     // Resolve the stylesheet before measuring, or adjustSize() sizes the unstyled label.
     toast->ensurePolished();

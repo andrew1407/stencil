@@ -1,5 +1,6 @@
 // The destiny glyphs of the window and its talk: moon and sun, corners, links, locks, cogs, seals, eyes, nodes and
-// speech plates, as part lists (shapes.js) the painter (../icons.js) outlines and fills in silver. Browser only.
+// speech plates, as part lists (shapes.js) the painter (../icons.js) outlines and fills in silver.
+// Twins: the extension's whole-file port and desktop support/destiny/runes/tables.hpp.
 import { blade, bar, diamond, holeDiamond, arc, arcArrow, arrowHead, plate, frame, poly, ring, disc, stadium, lens, star, gear, vee, mirror } from './shapes.js';
 
 const part = (s, more = {}) => ({ s, ...more });
@@ -55,7 +56,7 @@ export const CHROME_RUNES = Object.freeze({
   gear: [part(all(gear(12, 12, 7, 8), diamond(12, 12, 1.4)))],
   palette: [
     part(all(paletteBoard(), disc(13.4, 15.6, 1.7).map((q) => ({ ...q, hole: true })))),
-    ...[[5.6, 11.6], [8.2, 6.9], [12.9, 5.3], [17.6, 7.4]].map(([x, y]) => part([], { cls: 'ic-dot', i: disc(x, y, 1.9) })),
+    ...[[5.6, 11.6], [8.4, 7.4], [12.6, 6.9], [17, 8.3]].map(([x, y]) => part([], { cls: 'ic-dot', i: disc(x, y, 1.9) })),
   ],
   help: [
     part(ring(12, 12, 9.4, 2)),

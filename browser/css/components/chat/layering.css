@@ -114,6 +114,7 @@
     .hotkey-head > span, .hotkey-td { padding: 7px 5px; }
     .hotkey-cell { min-width: 0; padding: 3px 4px; flex-wrap: wrap; }
     .hotkey-cell .tip-key, .hotkey-default .tip-key { font-size: 12px; padding: 2px 4px; }
+    :is(.hotkey-cell, .hotkey-default) .tip-key.tip-key-one { min-width: calc(1em + 7px); padding-inline: 1px; }
     .hotkey-default { min-width: 0; }
 }
 .hotkey-cell.capturing {

@@ -7,6 +7,7 @@
 #include "../setup/DropHintFold.hpp"
 #include "iconSet.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
+#include "../../support/skin/skinSheet.hpp"
 #include "../../support/skinPrefs.hpp"
 #include "../../support/vice/icons.hpp"
 #include "../../support/vice/inks.hpp"
@@ -88,7 +89,7 @@ namespace stencil::gui {
     if (!hooks.tools->imageSizeInfo) return;
     const QColor info = support::skinLook().ink(support::SkinLookStrategy::Ink::IMAGE_INFO, support::skinDark());
     const QString ink = support::skinTraits().isInfoInkMuted ? QStringLiteral("#9aa0a8")
-                        : info.isValid() ? info.name()
+                        : info.isValid() ? (info.alpha() < 255 ? support::skinRgba(info) : info.name())
                         : themePalette(hooks.painted->dark, hooks.settings->accentColor).textMain.name();
     hooks.tools->imageSizeInfo->setStyleSheet(support::imageSizeInfoSheet(ink));
   }

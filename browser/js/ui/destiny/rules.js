@@ -1,5 +1,6 @@
 // The destiny skin's table (config/destiny.json) and the pure rules over it: the picture's embers and fire
-// triangle in pixels, and the word's lines over the glyphs of webcore.json. DOM-free; browser only.
+// triangle in pixels, and the word's lines over the glyphs of webcore.json. DOM-free; desktop
+// twin: support/destiny/rules.hpp.
 import DESTINY_DATA from '../../../../common/config/destiny.json' with { type: 'json' };
 import { WEBCORE } from '../webcore/rules.js';
 import { round2, wordLinesOf, colorAt } from '../skin/rules.js';

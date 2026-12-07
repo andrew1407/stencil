@@ -13,7 +13,7 @@
       QCheckBox::indicator, QRadioButton::indicator { border: 1px solid %RW_A%; background: %RW_DEEP%; }
       QCheckBox::indicator:checked, QRadioButton::indicator:checked { background: %RW_A%; }
       /* The console is a CRT well (browser windows.css): phosphor words, the prompt a line of the screen. */
-      QPlainTextEdit#consoleOutput, QLineEdit#consolePrompt, QLineEdit#consolePrompt:focus {
+      QTextEdit#consoleOutput, QLineEdit#consolePrompt, QLineEdit#consolePrompt:focus {
         background: transparent; color: %RW_INK%; border: 0;
       }
       QLineEdit#consolePrompt[word="cmd"], QLabel#consolePromptMark { color: %RW_D%; }
@@ -23,3 +23,9 @@
         color: %RW_A%; background: transparent; border: 2px solid transparent; border-radius: 8px; padding: 5px 12px;
       }
       QCheckBox#formulaPill:checked { color: %RW_INK%; background: transparent; border: 2px solid transparent; }
+      /* The code editor's text is a layer inside its frame, never a field of its own (browser textarea:not(.script-input)):
+         a field's rim on it drew a second border inside the frame on focus (user report). */
+      QPlainTextEdit#scriptText, QPlainTextEdit#scriptMenuText, QPlainTextEdit#scriptText:focus, QPlainTextEdit#scriptMenuText:focus,
+      QPlainTextEdit#scriptText:hover, QPlainTextEdit#scriptMenuText:hover {
+        background: transparent; border: 1px solid transparent; font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+      }

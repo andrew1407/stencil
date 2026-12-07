@@ -36,6 +36,16 @@ namespace stencil::gui {
     return false;
   }
 
+  void removeChatBubbleTail(QFrame* card) {
+    if (!card) return;
+    auto* tail = qobject_cast<ChatBubbleTail*>(card->property("chatTail").value<QObject*>());
+    if (!tail) return;
+    card->setProperty("chatTail", QVariant());
+    card->removeEventFilter(tail);
+    tail->setProperty("chatTailCard", QVariant());
+    tail->deleteLater();
+  }
+
   void applyChatBubbleSide(QFrame* card, QLayout* layout, bool right, const QColor& accent,
                            const QColor& chip, const QColor& border, const QColor& danger,
                            const QColor& pageBg) {
@@ -46,6 +56,7 @@ namespace stencil::gui {
     if (chatBubbleColorsFor(card->objectName(), accent, chip, border, danger, pageBg,
                             fill, tailBorder))
       placeChatBubbleTail(card, fill, tailBorder, right);
+    else removeChatBubbleTail(card);
   }
 
   QLabel* fillChatCard(QFrame* card, QVBoxLayout* lay, const QString& role,

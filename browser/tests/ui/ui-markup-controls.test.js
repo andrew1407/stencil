@@ -111,7 +111,7 @@ test('filter selects offer every mode (toolbar options + ctx-menu radios)', () =
 
 test('page-size select: Custom first, then the ISO formats labelled with sizes', () => {
     const sel = markup.slice(markup.indexOf('id="page-size"'));
-    const custom = sel.indexOf('<option value="custom">Custom</option>');
+    const custom = sel.indexOf('<option value="custom">Custom…</option>');
     assert.ok(custom !== -1, 'Custom option present');
     assert.ok(custom < sel.indexOf('<option value="A0">'), 'Custom before the named formats');
     // Spot-check the "<name> (<w> × <h>)" labels (no unit word — #unit-select says it once

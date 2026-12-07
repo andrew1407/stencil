@@ -10,7 +10,7 @@ export declare const fieldMotes: (spec?: Field) => FieldMote[];
 export declare const surfaceAt: (x: number, z: number, t: number, waves?: Field['waves']) => number;
 /** 0 at the far end, 1 at the eye. */
 export declare const runOf: (z: number, spec?: Field) => number;
-/** One mote at `t` s on a w×h window, or null off it. */
-export declare const projectMote: (m: FieldMote, t: number, w: number, h: number, spec?: Field) => PosedMote | null;
+/** One mote at `t` s on a w×h window, written into `out` (a fresh one by default), or null off it. */
+export declare const projectMote: (m: FieldMote, t: number, w: number, h: number, spec?: Field, out?: PosedMote) => PosedMote | null;
 export declare const spriteIndex: (far: number, spec?: Field) => number;
 export declare const spriteColors: (spec?: Field) => string[];

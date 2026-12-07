@@ -16,8 +16,8 @@ namespace stencil::support {
         "border:1px solid rgba(154,160,168,0.45);border-radius:9px;background:transparent;}");
   }
 
-  QString sectionLabelSheet(double pt) {
-    return QString("font-size:%1pt;font-weight:700;").arg(pt);
+  QString sectionLabelSheet(double pt, int weight) {
+    return QString("font-size:%1pt;font-weight:%2;").arg(pt).arg(weight);
   }
 
   QString viceSectionLabelSheet(double pt) {
@@ -54,7 +54,7 @@ namespace stencil::support {
     return QString("QLineEdit{color:%1;font-weight:600;border:1px solid %2;border-radius:6px;"
                    "background:palette(base);padding:2px 6px;}"
                    "QLineEdit:focus{border:1px solid %2;}")
-        .arg(fg, accent.name());
+        .arg(fg, accent.name(QColor::HexArgb));
   }
 
   // The hover ring has to live HERE: this per-widget sheet outranks the app-wide one, so the themed
@@ -72,14 +72,18 @@ namespace stencil::support {
         .arg(fg, ring));
   }
 
-  QString colorSwatchSheet(const gui::Palette& pal, bool labelled, bool skin) {
+  QString colorSwatchSheet(const QString& well, const QString& rim, const QString& hover, const QString& ink, bool labelled,
+                           int radius) {
     return stillUnderAqua(QStringLiteral(
                "QToolButton{background:%1;border:1px solid %2;border-radius:%6px;"
                "color:%4;padding:0 %5px;}"
                "QToolButton:hover{border-color:%3;}")
-        .arg(pal.inputBg.name(), pal.borderMain.name(), pal.accent.name(),
-             pal.textMain.name(), labelled ? QStringLiteral("6") : QStringLiteral("0"),
-             skin ? QStringLiteral("0") : QStringLiteral("7")));
+        .arg(well, rim, hover, ink, labelled ? QStringLiteral("6") : QStringLiteral("0"), QString::number(radius)));
+  }
+
+  QString colorSwatchSheet(const gui::Palette& pal, bool labelled, bool skin) {
+    return colorSwatchSheet(pal.inputBg.name(), pal.borderMain.name(), pal.accent.name(), pal.textMain.name(), labelled,
+                            skin ? 0 : 7);
   }
 
   QString faceLeftPadSheet(int px) { return QStringLiteral("QToolButton{padding-left:%1px;}").arg(px); }

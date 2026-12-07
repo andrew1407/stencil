@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import {
-  ProjectsStore, EXPIRY_MS, REGISTRY_KEY, MIGRATED_FLAG, DEFAULT_PERIOD, normalizeKeywords,
+  ProjectsStore, REGISTRY_KEY, MIGRATED_FLAG, DEFAULT_PERIOD, normalizeKeywords,
 } from '../../../../js/core/project/store/projectsStore.js';
 import { createMemoryStorage } from '../../../helpers/memoryStorage.js';
 
@@ -17,7 +17,7 @@ const meta = (id, over = {}) => ({
   hasImage: false, imageW: null, imageH: null, ...over,
 });
 
-test('normalizeMeta default-fills legacy projects (expiresAt = updatedAt + week)', () => {
+test('normalizeMeta default-fills legacy projects (no expiresAt = never expires)', () => {
   const shim = makeShim();
   // Write a legacy registry entry with no expiration fields.
   shim.setItem(REGISTRY_KEY, JSON.stringify([
@@ -25,7 +25,7 @@ test('normalizeMeta default-fills legacy projects (expiresAt = updatedAt + week)
   ]));
   const s = new ProjectsStore(shim);
   const m = s.getMeta('leg');
-  assert.strictEqual(m.expiresAt, 2000 + EXPIRY_MS);
+  assert.strictEqual(m.expiresAt, 0);
   assert.strictEqual(m.refreshPeriod, DEFAULT_PERIOD);
   assert.strictEqual(m.autoRefresh, true);
 });

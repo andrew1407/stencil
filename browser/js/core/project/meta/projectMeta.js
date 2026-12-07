@@ -2,7 +2,7 @@
 // buildProjectMeta builds the registry row (the projects list reads only this, never the payload).
 import { serializeSession, buildLayoutPayload } from '../../layout.js';
 import { layoutLineLengthCm } from '../../settings/units.js';
-import { addPeriod, DEFAULT_PERIOD } from '../store/projectsStore.js';
+import { DEFAULT_PERIOD } from '../store/projectsStore.js';
 import { makeThumbnail } from '../../image/thumbnail.js';
 import { isPairAddress } from '../../connection/urlRules.js';
 
@@ -101,7 +101,7 @@ export const buildProjectMeta = (app, { prev = {}, id, layout, thumbnail = makeT
   thumbnail,
   createdAt: prev.createdAt ?? Date.now(),
   // Expiration is owned by the expiration modal / open-time snap; a plain edit carries it forward.
-  expiresAt: prev.expiresAt ?? addPeriod(Date.now(), DEFAULT_PERIOD),
+  expiresAt: prev.expiresAt ?? 0,   // a new project never expires
   refreshPeriod: prev.refreshPeriod ?? DEFAULT_PERIOD,
   autoRefresh: prev.autoRefresh ?? true,
   hasImage: !!app.imageDataUrl,

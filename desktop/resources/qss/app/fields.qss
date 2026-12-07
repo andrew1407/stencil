@@ -89,3 +89,4 @@
       QComboBox#zoomCombo::drop-down { width: 0px; margin: 0px; border: 0px; }
       QComboBox#zoomCombo::down-arrow { image: none; width: 0px; }
       QLabel#zoomPctLabel { color: %MUTED%; font-weight: bold; font-size: 13px; background: transparent; }
+      QLabel#pageDimLabel { color: %MUTED%; font-size: 12px; background: transparent; }   /* pageSections.js W, ×, H */

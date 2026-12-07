@@ -1,0 +1,57 @@
+/* The creed skin's ground: a misty sea gradient under the sky (lib/creed/sky.js), one fixed, clipped layer behind the
+   page holding, back to front, the simulated sea of light (sea.js), the fog sliding sideways, the horizon's haze and
+   vignette, then far and near motes rising, swaying. Each sheet moves exactly one tile a loop (transforms only), so
+   no seam shows; all stand still under reduced motion. Browser twin: css/creed/ground.css. */
+:root[data-skin="creed"] {
+  background: linear-gradient(180deg, var(--cr-abyss) 0%, var(--cr-deep) 22%, var(--cr-sea) 40%,
+    var(--cr-sea-hi) 47%, var(--cr-sea) 55%, var(--cr-deep) 82%, var(--cr-abyss) 100%) fixed;
+  color: var(--cr-ink);
+}
+:root[data-skin="creed"] body { background: transparent; color: var(--cr-ink); }
+.cr-sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
+:root:not([data-skin="creed"]) .cr-sky { display: none; }
+.cr-sky > * { position: absolute; pointer-events: none; will-change: transform; }
+.cr-sky-sea { inset: 0; width: 100%; height: 100%; will-change: auto; }
+.cr-sky-fog {
+  inset: -10% 0 -10% -480px;
+  background: var(--cr-fog) 0 0 / 480px 480px;
+  opacity: 0.5;
+  animation: cr-fog-drift 52s linear infinite;
+}
+.cr-sky-glow {
+  inset: 0; will-change: auto;
+  background: radial-gradient(ellipse 90% 7% at 50% 47%, color-mix(in srgb, var(--cr-mote) 34%, transparent), transparent),
+    radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(0, 10, 12, 0.5) 100%);
+}
+.cr-sky-rise {
+  left: -20px; right: -20px; top: 0; height: calc(100% + 880px);
+  background: var(--cr-mote);
+  -webkit-mask: var(--cr-drift-motes, none) 0 0 / 880px 880px;
+  mask: var(--cr-drift-motes, none) 0 0 / 880px 880px;
+  animation: cr-motes-rise 80s linear infinite;
+}
+.cr-sky-rise.cr-sky-near {
+  height: calc(100% + 1320px);
+  -webkit-mask-size: 1320px 1320px; mask-size: 1320px 1320px;
+  -webkit-mask-position: 410px 230px; mask-position: 410px 230px;
+  opacity: 0.6;
+  animation: cr-motes-rise-near 64s linear infinite;
+}
+@keyframes cr-fog-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(480px, 0, 0); } }
+@keyframes cr-motes-rise {
+  0%   { transform: translate3d(0, 0, 0); }
+  25%  { transform: translate3d(14px, -220px, 0); }
+  50%  { transform: translate3d(0, -440px, 0); }
+  75%  { transform: translate3d(-14px, -660px, 0); }
+  100% { transform: translate3d(0, -880px, 0); }
+}
+@keyframes cr-motes-rise-near {
+  0%   { transform: translate3d(0, 0, 0); }
+  25%  { transform: translate3d(-18px, -330px, 0); }
+  50%  { transform: translate3d(0, -660px, 0); }
+  75%  { transform: translate3d(18px, -990px, 0); }
+  100% { transform: translate3d(0, -1320px, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cr-sky > * { animation: none !important; }
+}

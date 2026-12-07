@@ -23,6 +23,8 @@ namespace stencil::gui {
   struct ToastDress {
     QColor bg, ink, titleA, titleB;
     QColor border;        // the alert sheet's frame, or retrowave's tube; invalid under the other looks
+    QColor glyph;         // a skin's glyph ink (SkinLookStrategy::toastInks); invalid elsewhere
+    int radius = -1;      // a skin's box corner; -1 under the other looks
     bool skinned = false;
     bool neon = false;    // retrowave windows.css: a night panel in the accent's tube, its light round it (ToastNeonLight)
   };
@@ -54,12 +56,23 @@ namespace stencil::gui {
       d.border = pal->neon;
       d.neon = true;
     }
+    if (const auto skin = special ? std::nullopt : support::skinLook().toastInks()) {
+      d.bg = skin->face;
+      d.ink = skin->ink;
+      d.border = skin->rim;
+      d.radius = skin->radius;
+      d.glyph = error ? skin->failGlyph : skin->glyph;
+    }
     return d;
   }
 
   // Browser .notify-toast padding (10/12; skinned 23/12/8/8, the 23 the title strip's room) less
   // the 2px QSS border; a show's notice gives a pixel back to its taller mark, so pills match.
   inline QString toastSheet(const ToastDress& d, bool special) {
+    const auto rgba = [](const QColor& c) { return QStringLiteral("rgba(%1, %2, %3, %4)").arg(c.red()).arg(c.green()).arg(c.blue()).arg(c.alpha()); };
+    if (d.radius >= 0)   // the skin's box: its 1px rule off the 10/12 padding
+      return QString("QLabel#toast { background: %1; color: %2; font-weight: 500; padding: 9px 11px; border: 1px solid %3; border-radius: %4px; }")
+          .arg(rgba(d.bg), d.ink.name(), rgba(d.border)).arg(d.radius);
     if (d.neon)   // the tube's pixel comes off the padding; its corner is the light's (ModalBackdrop's ring)
       return QString("QLabel#toast { background: %1; color: %2; padding: 5px 7px; border: 1px solid %3; border-radius: 10px; }")
           .arg(d.bg.name(), d.ink.name(), d.border.name());

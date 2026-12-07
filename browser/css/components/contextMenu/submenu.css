@@ -133,7 +133,7 @@
 /* Context-menu radio: override the app-wide accent (see the appearance:none base rule at the
    top) so the ring + dot use the theme TEXT colour — a text-coloured dot on a transparent box,
    legible in both light and dark, matching the menu text. */
-.ctx-radio-item input[type=radio] { border-color: var(--text-main); }
+.ctx-radio-item input[type=radio] { border-color: var(--text-main); cursor: pointer; }
 .ctx-radio-item input[type=radio]:checked {
     background-color: transparent;
     border-color: var(--text-main);

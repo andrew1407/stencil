@@ -43,30 +43,28 @@ namespace stencil::gui {
       auto* cl = new QHBoxLayout(hooks.units->customGroup);
       cl->setContentsMargins(2, 0, 0, 0);
       cl->setSpacing(5);   // the section row's own gap
-      hooks.units->customW = new ExprDoubleSpinBox(hooks.units->customGroup);
-      hooks.units->customW->setRange(0.1, 500.0);  // browser LIMITS custom page bounds
-      hooks.units->customW->setSingleStep(0.1);
-      hooks.units->customW->setDecimals(1);
-      hooks.units->customW->setValue(21.0);
-      hooks.units->customW->setToolTip("Custom page width in the selected units");
-      // Compact like the browser's width:96px (toolbar.js), trimmed so SETTINGS always fits after
-      // DATA.
-      hooks.units->customW->setMaximumWidth(76);
-      // Ignored + an explicit minimum makes 56 the floor: a spin box's own minimumSizeHint (89) is
-      // one the toolbar layout cannot go under.
-      hooks.units->customW->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
-      hooks.units->customW->setMinimumWidth(56);
-      hooks.units->customH = new ExprDoubleSpinBox(hooks.units->customGroup);
-      hooks.units->customH->setRange(0.1, 500.0);
-      hooks.units->customH->setSingleStep(0.1);
-      hooks.units->customH->setDecimals(1);
-      hooks.units->customH->setValue(29.7);
-      hooks.units->customH->setToolTip("Custom page height in the selected units");
-      hooks.units->customH->setMaximumWidth(76);
-      hooks.units->customH->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
-      hooks.units->customH->setMinimumWidth(56);
+      const auto field = [&](double value, const char* tip) {
+        auto* f = new ExprDoubleSpinBox(hooks.units->customGroup);
+        f->setRange(0.1, 500.0);  // browser LIMITS custom page bounds
+        f->setSingleStep(0.1);
+        f->setDecimals(1);
+        f->setValue(value);
+        f->setToolTip(tip);
+        f->setFixedWidth(96);   // pageSections.js width:96px: at 56 the value sat on its left rule (user report)
+        return f;
+      };
+      hooks.units->customW = field(21.0, "Custom page width in the selected units");
+      hooks.units->customH = field(29.7, "Custom page height in the selected units");
+      // W width × H height, as the browser's (pageSections.js), the captions and the × in its muted 12px.
+      const auto caption = [&](const char* text) {
+        auto* l = new QLabel(QString::fromUtf8(text), hooks.units->customGroup);
+        l->setObjectName(QStringLiteral("pageDimLabel")), l->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);   // a growing × pushed the height field out of its group (user report)
+        cl->addWidget(l, 0, Qt::AlignVCenter);
+      };
+      caption("W");
       cl->addWidget(hooks.units->customW, 0, Qt::AlignVCenter);
-      cl->addWidget(new QLabel("×", hooks.units->customGroup), 0, Qt::AlignVCenter);
+      caption("×");
+      caption("H");
       cl->addWidget(hooks.units->customH, 0, Qt::AlignVCenter);
       // No unit suffix (browser twin): the units combo already says cm / mm / in.
     }

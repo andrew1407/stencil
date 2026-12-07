@@ -136,8 +136,6 @@
 }
 /* The scrollbar is a thin pale line, as the menus' own. */
 :root[data-skin="creed"] *::-webkit-scrollbar { width: 5px; height: 5px; }
-:root[data-skin="creed"] *::-webkit-scrollbar-track,
-:root[data-skin="creed"] *::-webkit-scrollbar-corner { background: transparent; }
 :root[data-skin="creed"] *::-webkit-scrollbar-thumb { background: linear-gradient(90deg, transparent 2px, var(--cr-rule-hi) 2px, var(--cr-rule-hi) 3px, transparent 3px); border-radius: 0; }
 :root[data-skin="creed"] *::-webkit-scrollbar-thumb:horizontal { background: linear-gradient(180deg, transparent 2px, var(--cr-rule-hi) 2px, var(--cr-rule-hi) 3px, transparent 3px); }
 :root[data-skin="creed"] *::-webkit-scrollbar-thumb:hover { background: var(--cr-ink); }
@@ -145,3 +143,38 @@
 :root[data-skin="creed"] ::selection { background: var(--cr-gold-deep); color: var(--cr-gold-ink); }
 :root[data-skin="creed"] a { color: var(--cr-gold); }
 :root[data-skin="creed"] .ctrl-section + .ctrl-section::before { background: linear-gradient(transparent, var(--cr-rule-hi), transparent); }
+/* A row's trash is a small HUD lens as the toolbar's remove: a dark round lens in a cream ring, its glyph pale red,
+   white in a gold glow under the pointer as the toolbar's. */
+:root[data-skin="creed"] .del-pt-btn.btn-icon {
+    width: 24px; height: 24px; min-width: 24px; padding: 0; justify-content: center; opacity: 1;
+    background: var(--cr-lens) !important;
+    border: 1.5px solid var(--cr-ring-rest) !important;
+    border-radius: 50% !important;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 1px 4px rgba(0, 0, 0, 0.5) !important;
+}
+:root[data-skin="creed"] .del-pt-btn.btn-icon .ic { color: var(--cr-red) !important; stroke-width: 2.1px; filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.85)); }
+:root[data-skin="creed"] .del-pt-btn.btn-icon:hover:not(:disabled) {
+    border-color: var(--cr-ring-lit) !important;
+    background: var(--cr-lens-hot) !important;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 8px rgba(246, 232, 160, 0.55) !important;
+}
+:root[data-skin="creed"] .del-pt-btn.btn-icon:hover:not(:disabled) .ic { color: var(--cr-gold) !important; filter: drop-shadow(0 0 3px rgba(246, 232, 160, 0.8)); }
+/* The script editor's frame is the chat input's: a sunk well in the pale rule, the gold frame only in focus (tiles.css,
+   user report), a faint gold glow under the pointer. */
+:root[data-skin="creed"] .script-editor-wrap { border-color: var(--cr-rule); border-radius: 2px; background: var(--cr-well); }
+:root[data-skin="creed"] .script-editor-wrap:hover:not(:focus-within) { box-shadow: 0 0 8px rgba(233, 215, 122, 0.3); }
+/* The chat's send and more keys and a message's "…" are round HUD keys, as the toolbar's lenses; the "…" in gold. */
+:root[data-skin="creed"] :is(.chat-abtn, .ctx-assist-abtn, .chat-row-menu-btn) { border-radius: 50% !important; }
+:root[data-skin="creed"] .chat-row-menu-btn {
+    border: 1.5px solid var(--cr-rim) !important; color: var(--cr-gold) !important;
+    background: var(--cr-lens) !important;
+}
+:root[data-skin="creed"] .chat-row-menu-btn .ic { color: var(--cr-gold) !important; }
+/* The chat's jump-to-top / bottom pills are the same round lens: cream glyph at rest, gold under the pointer, never
+   the accent's blue ring or the keycaps' gold fill. */
+:root[data-skin="creed"] :is(#chat-jump-top, #chat-jump-bottom), :root[data-skin="creed"] :is(#chat-jump-top, #chat-jump-bottom):hover {
+    border: 1.5px solid var(--cr-rim) !important; border-radius: 50% !important; color: var(--cr-cream) !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5) !important;
+    background: radial-gradient(circle, rgba(16, 26, 26, 0.92) 55%, rgba(2, 6, 7, 0.96)) !important; outline: none;
+}
+:root[data-skin="creed"] :is(#chat-jump-top, #chat-jump-bottom):hover { border-color: var(--cr-ring-lit) !important; color: var(--cr-gold) !important; }
+:root[data-skin="creed"] :is(#chat-jump-top, #chat-jump-bottom) .ic { color: inherit !important; }

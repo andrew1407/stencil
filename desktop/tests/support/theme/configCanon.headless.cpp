@@ -46,12 +46,7 @@ int main(int argc, char** argv) {
     const QJsonObject canon = readConfig(":/config/logoStage.json").object();
     const auto& cfg = stencil::support::logoStageConfig();
     check(!canon.isEmpty(), "logoStage.json qrc alias resolves and parses");
-    QJsonObject shows = canon.value("shows").toObject();
-    // The destiny and creed skins are the browser's alone: their rows are skipped here.
-    for (const auto& key : shows.keys()) {
-      const QString effect = shows.value(key).toObject().value("effect").toString();
-      if (effect == "destiny" || effect == "creed") shows.remove(key);
-    }
+    const QJsonObject shows = canon.value("shows").toObject();
     check(shows.size() == cfg.shows.size(), "every show in the canon this surface has is read");
     bool named = true;
     for (auto it = shows.begin(); it != shows.end(); ++it)

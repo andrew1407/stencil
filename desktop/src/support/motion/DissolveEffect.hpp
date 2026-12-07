@@ -38,6 +38,8 @@ namespace stencil::gui {
       visEnd = end;
       update();
     }
+    // Browser .reveal-smooth: px > 0 drops the grain for a plain wipe over that band (the grain cut a card's rim into dashes).
+    void setSmoothPx(int px) { if (smoothPx != px) smoothPx = px, update(); }
     void setDissolve(double v) {
       const double next = std::clamp(v, 0.0, 1.0);
       if (qFuzzyCompare(dissolve + 1.0, next + 1.0)) return;
@@ -61,6 +63,7 @@ namespace stencil::gui {
 
    protected:
     void draw(QPainter* painter) override {
+      if (smoothPx > 0) { drawSmooth(painter); return; }
       if (dissolve <= 0.001) { drawSource(painter); return; }
 
       QPoint offset;
@@ -88,6 +91,28 @@ namespace stencil::gui {
     }
 
    private:
+    void drawSmooth(QPainter* painter) {
+      QPoint offset;
+      const QPixmap src = sourcePixmap(Qt::LogicalCoordinates, &offset);
+      if ((visStart <= 0.0 && visEnd >= 1.0) || src.isNull()) { drawSource(painter); return; }
+      QImage out = src.toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
+      const double h = out.height() / out.devicePixelRatio();
+      const double f = h > 0 ? smoothPx / h : 0.0;
+      // Only an edge the scroller cuts softens (browser revealFeather): a flush edge stays sharp.
+      const double a = visStart > 0.0 ? std::min(1.0, visStart + f) : 0.0;
+      const double b = visEnd < 1.0 ? std::max(0.0, visEnd - f) : 1.0;
+      QLinearGradient wipe(QPointF(0, 0), QPointF(0, h));
+      if (visStart > 0.0) wipe.setColorAt(0.0, Qt::transparent), wipe.setColorAt(visStart, Qt::transparent);
+      wipe.setColorAt(std::min(a, b), Qt::black);
+      wipe.setColorAt(std::max(a, b), Qt::black);
+      if (visEnd < 1.0) wipe.setColorAt(visEnd, Qt::transparent), wipe.setColorAt(1.0, Qt::transparent);
+      QPainter op(&out);
+      op.setCompositionMode(QPainter::CompositionMode_DestinationIn);
+      op.fillRect(QRectF(0, 0, out.width() / out.devicePixelRatio(), h), wipe);
+      op.end();
+      painter->drawImage(offset, out);
+    }
+
     // One tiled fill per grid, not hundreds of ellipse calls.
     static QBrush grainBrush(const Grain& g, double dissolve) {
       // Each grid thins at its own rate, so they drop out in sequence.
@@ -128,6 +153,7 @@ namespace stencil::gui {
     }
 
     double dissolve = 0.0;
+    int smoothPx = 0;
     double visStart = 0.0, visEnd = 1.0;
   };
 

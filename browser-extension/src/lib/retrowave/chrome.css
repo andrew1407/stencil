@@ -108,8 +108,7 @@
 :root[data-skin="retrowave"] svg.logo > rect:last-child { transition: stroke 0.2s ease-out, stroke-width 0.2s ease-out; }
 :root[data-skin="retrowave"] .logo-wrap:hover svg.logo > rect:last-child { stroke: color-mix(in srgb, var(--rw-a) 45%, var(--rw-core)); stroke-width: 2.4; }
 
-/* Scrollbars as tubes; width/color back to auto, else Chrome ignores the pseudo-elements. */
-:root[data-skin="retrowave"] * { scrollbar-width: auto; scrollbar-color: auto; }
+/* Scrollbars as tubes. */
 :root[data-skin="retrowave"] *::-webkit-scrollbar { width: 10px; height: 10px; }
 :root[data-skin="retrowave"] *::-webkit-scrollbar-track,
 :root[data-skin="retrowave"] *::-webkit-scrollbar-corner { background: var(--rw-deep); }

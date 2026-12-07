@@ -1,0 +1,170 @@
+/* The destiny skin's chrome: a smoky charcoal night drifting under a vignette, every button and selector a square
+   skill slot with the accent pooled in it and its glyph a silver emblem (lib/destiny/rules.js); under the pointer it
+   burns hotter, chosen brightest in a pale frame. Fields are sunk wells, sliders silver bars. Browser twins:
+   css/destiny/ground.css and tiles.css. */
+:root[data-skin="destiny"] { background: var(--ds-ground); color: var(--ds-ink); }
+:root[data-skin="destiny"] body { background: transparent; color: var(--ds-ink); }
+/* The smoke drifts left to right without end: two sheets, each sliding exactly one tile (420 and 760 px) a loop. */
+:root[data-skin="destiny"] body::before,
+:root[data-skin="destiny"] body::after {
+  content: ''; position: fixed; inset: -20% -10% -20% -60%; z-index: -2; pointer-events: none;
+  background: var(--ds-smoke) 0 0 / 420px 420px;
+  opacity: 0.9;
+  animation: ds-smoke-near 38s linear infinite;
+  will-change: transform;
+}
+:root[data-skin="destiny"] body::after {
+  background: var(--ds-smoke) 0 0 / 760px 760px;
+  opacity: 0.55;
+  animation: ds-smoke-far 64s linear infinite;
+}
+:root[data-skin="destiny"]::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 40%, transparent 45%, var(--ds-vignette) 100%);
+}
+@keyframes ds-smoke-near { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(420px, 0, 0); } }
+@keyframes ds-smoke-far  { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(760px, 0, 0); } }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-skin="destiny"] body::before, :root[data-skin="destiny"] body::after { animation: none; }
+}
+:root[data-skin="destiny"] ::selection { background: var(--ds-slot); color: var(--ds-ink); }
+:root[data-skin="destiny"] a { color: var(--ds-glow); }
+:root[data-skin="destiny"] :focus-visible { outline: 1px solid var(--ds-frame); outline-offset: 2px; }
+
+:root[data-skin="destiny"] :is(button, .icon-btn, .mini, .btn, .zbtn, .more-btn, .pin-btn, .pin-clear, .confirm-btn,
+.chat-send, .chat-retry, .chat-config-cta, .chat-suggest, .chat-ask-submit, .chat-jump-btn, .chat-clear, .msg-menu-btn,
+.x-dismiss, .chk, select, .page-select, .dialog-select, .accent-dd-trigger):not(:where(.accent-dd-opt, .action-menu button,
+.chat-more-item, .chip-x, .accent-swatch)) {
+  background: var(--ds-slot-fill) !important;
+  color: var(--ds-slot-ink);
+  border: 1px solid color-mix(in oklch, var(--ds-lit) 70%, var(--ds-black)) !important;
+  border-radius: 1px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.6);
+  font-family: var(--ds-head);
+  letter-spacing: 0.03em;
+  text-shadow: var(--ds-slot-drop);
+}
+:root[data-skin="destiny"] :is(select, .page-select, .dialog-select, .accent-dd-trigger):not(:disabled) { color: var(--ds-slot-ink); }
+:root[data-skin="destiny"] .chk:not(:has(> input:checked)) { color: var(--ds-slot-ink); }
+:root[data-skin="destiny"] :is(button, .icon-btn, .mini, .btn, .zbtn, .more-btn, .pin-btn, .pin-clear, .confirm-btn,
+.chat-send, .chat-suggest, .chat-clear, .chat-jump-btn, .msg-menu-btn, .x-dismiss, .chk, select, .page-select,
+.dialog-select, .accent-dd-trigger):hover:not(:disabled):not(.active, :has(> input:checked)):not(:where(.accent-dd-opt,
+.action-menu button, .chat-more-item, .chip-x, .accent-swatch)) {
+  background: var(--ds-slot-hot) !important;
+  border-color: var(--ds-rule-hi) !important;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 8px color-mix(in srgb, var(--ds-glow) 30%, transparent) !important;
+  color: #ffffff !important;
+}
+/* A slot lights under the pointer but never lifts. */
+:root[data-skin="destiny"] button:hover:not(:disabled) { transform: none; }
+/* Chosen: the slot burning in the pale frame, the glow round it. */
+:root[data-skin="destiny"] :is(button.active, .more-btn.active, .pin-btn.active, .seg button.active, .chk:has(> input:checked)) {
+  background: var(--ds-slot-burn) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--ds-frame) !important;
+  border-radius: 1px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--ds-black), 0 0 12px color-mix(in srgb, var(--ds-glow) 55%, transparent) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+:root[data-skin="destiny"] :is(button.primary, .btn.primary, .dialog-actions button.primary, .chat-send, button[type="submit"]):not(:disabled) {
+  background: var(--ds-slot-burn) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--ds-frame) !important;
+  font-weight: 700;
+}
+:root[data-skin="destiny"] :is(button.primary, .btn.primary, .chat-send, button[type="submit"]):hover:not(:disabled) { filter: brightness(1.12); }
+:root[data-skin="destiny"] :is(button.danger, .pin-btn.danger, .pin-clear, .confirm-btn.danger):not(:disabled) {
+  background: radial-gradient(circle at 50% 42%, #c23a30 0%, #8f2420 58%, #4a100e 100%) !important;
+  border-color: #d0574c !important;
+  color: var(--ds-slot-ink) !important;
+}
+:root[data-skin="destiny"] :is(button, select, input, textarea, .icon-btn, .mini, .chk):disabled,
+:root[data-skin="destiny"] :is([aria-disabled="true"], .is-disabled) {
+  background: var(--ds-tile-2) !important;
+  color: var(--ds-dim) !important;
+  border-color: color-mix(in oklch, var(--ds-rule) 45%, var(--ds-black)) !important;
+  box-shadow: none !important;
+  text-shadow: none;
+  opacity: 1 !important;
+}
+/* An unlit slot's emblem is pewter, not silver. */
+:root[data-skin="destiny"] :is(button, .icon-btn, .mini, select):disabled .ic { --ds-g1: #8d9189; --ds-g2: #6f736b; --ds-g3: #50544d; }
+/* No glass sweep under the pointer: a slot only burns hotter. */
+:root[data-skin="destiny"] :is(button, .icon-btn, .mini, .btn-icon-text, .chk, .thumb, .accent-dd-trigger, .accent-dd-opt,
+.row, .ed-row, .src-row, .pin-row, .shimmer)::after { animation-name: none; }
+
+:root[data-skin="destiny"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+:root[data-skin="destiny"] :is(textarea, .search, .num, .accent-dd-search, .pin-kw-input) {
+  background: var(--ds-well);
+  border: 1px solid var(--ds-rule);
+  border-radius: 0;
+  color: var(--ds-ink);
+  font-family: var(--ds-head);
+}
+:root[data-skin="destiny"] :is(input, textarea)::placeholder { color: var(--ds-dim); }
+:root[data-skin="destiny"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+textarea):focus, :root[data-skin="destiny"] .chat-composer:focus-within {
+  outline: none;
+  border-color: var(--ds-glow);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ds-glow) 30%, transparent);
+}
+/* A radio (lib/skin/checks.css) chosen is lit in the accent round an ivory pearl (user report). */
+:root[data-skin="destiny"] input[type="radio"]:checked:not(#_) {
+    border-color: var(--ds-glow); background: radial-gradient(circle, #f2f0e6 0 2.4px, transparent 3px), var(--ds-slot-fill);
+}
+/* A slider is a settings bar: a dark sunk track and a short pale bar for a thumb. */
+:root[data-skin="destiny"] input[type="range"] { appearance: none; height: 8px; background: transparent; cursor: pointer; }
+:root[data-skin="destiny"] input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px; background: var(--ds-well); border: 1px solid var(--ds-track-rule); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+:root[data-skin="destiny"] input[type="range"]::-webkit-slider-thumb {
+  appearance: none; width: 26px; height: 6px; margin-top: 0; border: 0; border-radius: 1px;
+  background: linear-gradient(180deg, #f1f0ea, #bdbdb6); box-shadow: 0 0 4px rgba(0, 0, 0, 0.7);
+}
+:root[data-skin="destiny"] input[type="range"]:hover::-webkit-slider-thumb { box-shadow: 0 0 8px color-mix(in srgb, var(--ds-glow) 60%, transparent); }
+/* A checkbox (lib/skin/checks.css) is a small slot; ticked, lit in the accent with an ivory tick. */
+:root[data-skin="destiny"] input[type="checkbox"]:checked {
+  border-color: var(--ds-glow);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f2f0e6' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E"), var(--ds-slot-fill);
+  background-size: 15px 15px, auto;
+}
+:root[data-skin="destiny"] input[type="color"] { border: 1px solid var(--ds-rule-hi); border-radius: 0; }
+
+:root[data-skin="destiny"] .ic { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7)); }
+/* The emblems are filled shapes: the line-art's draw-on dashes would cut their outlines. */
+:root[data-skin="destiny"] .ds-rune * { stroke-dasharray: none !important; stroke-dashoffset: 0 !important; }
+:root[data-skin="destiny"] .ic-peers .ic-arrow { --ic-play: ds-peer-swing; transform-origin: 12px 12px; }
+@keyframes ds-peer-swing { 0%, 100% { transform: rotate(0deg); } 45% { transform: rotate(24deg); } }
+/* Every hook the line-art draws with a dash is forged instead: wiped into view along its run, on the same timing. */
+:root[data-skin="destiny"] :is(.ic-plus .ic-stroke, .ic-plus-circle .ic-stroke, .ic-redo .ic-shaft, .ic-check .ic-tick,
+.ic-x .ic-stroke, .ic-rect .ic-box, .ic-line .ic-stroke, .ic-compare .ic-box, .ic-compare .ic-stroke, .ic-file-text .ic-textline,
+.ic-message .ic-outline, .ic-function .ic-curve, .ic-function .ic-bar, .ic-image .ic-ridge, .ic-description .ic-text) { --ic-play: ds-forge; }
+:root[data-skin="destiny"] .ic-undo .ic-shaft { --ic-play: ds-forge-back; }
+:root[data-skin="destiny"] :is(.ic-undo, .ic-redo) .ic-head { --ic-play: ds-forge-pop; transform-box: fill-box; transform-origin: center; }
+:root[data-skin="destiny"] .ic-eraser .ic-baseline { --ic-play: ds-rub; }
+@keyframes ds-forge      { from { clip-path: inset(-20% 100% -20% -20%); } to { clip-path: inset(-20% -20% -20% -20%); } }
+@keyframes ds-forge-back { from { clip-path: inset(-20% -20% -20% 100%); } to { clip-path: inset(-20% -20% -20% -20%); } }
+@keyframes ds-forge-pop  { 0% { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes ds-rub        { 0%, 100% { clip-path: inset(-20% -20% -20% -20%); } 50% { clip-path: inset(-20% -20% -20% 100%); } }
+
+/* The mark: still at rest, its orb breathing its glow under the pointer; no beat and no rays (lib/animations/logoHover.css). */
+:root[data-skin="destiny"] .logo-wrap::before { content: none; }
+:root[data-skin="destiny"] .logo-wrap .logo { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8)); transition: transform 0.25s ease-out, filter 0.25s ease-out; }
+:root[data-skin="destiny"] .logo-wrap:hover .logo {
+  animation: ds-orb-breathe 1.8s ease-in-out infinite;
+  transform: scale(1.08);
+}
+@keyframes ds-orb-breathe {
+  0%, 100% { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ds-glow) 55%, transparent)); }
+  50%      { filter: drop-shadow(0 0 12px var(--ds-glow)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-skin="destiny"] .logo-wrap:hover .logo { animation: none; filter: drop-shadow(0 0 8px var(--ds-glow)); }
+}
+
+/* Square bars on a bare track. */
+:root[data-skin="destiny"] *::-webkit-scrollbar { width: 6px; height: 6px; }
+:root[data-skin="destiny"] *::-webkit-scrollbar-track,
+:root[data-skin="destiny"] *::-webkit-scrollbar-corner { background: transparent; }
+:root[data-skin="destiny"] *::-webkit-scrollbar-thumb { background: var(--ds-rule-hi); border-radius: 0; }
+:root[data-skin="destiny"] *::-webkit-scrollbar-thumb:hover { background: var(--ds-frame); }

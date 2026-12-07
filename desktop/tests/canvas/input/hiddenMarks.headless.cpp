@@ -135,6 +135,12 @@ int main(int argc, char** argv) {
   show(false, false);
   hoverAt(vertex);
   check(hoverPt == -1 && overLine == -1 && cursor() == Qt::CrossCursor, "both hidden: nothing");
+  c.resize(c.imageWidth() + 120, c.imageHeight() + 80);   // the viewport wider than the image: the ground beside it
+  send(c, QEvent::MouseMove, {c.imageWidth() + 40, 100}, Qt::NoButton, Qt::NoButton);
+  check(cursor() == Qt::ArrowCursor, "beside the image the arrow, as the browser's ground round its <canvas>");
+  send(c, QEvent::MouseMove, {30, 280}, Qt::NoButton, Qt::NoButton);
+  check(cursor() == Qt::CrossCursor, "back over the image, the aim");
+  c.resize(c.imageWidth(), c.imageHeight());
 
   std::printf("double-click and Alt+wheel:\n");
   show(true, false);

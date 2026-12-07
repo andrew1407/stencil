@@ -36,7 +36,9 @@ namespace stencil::gui {
       const auto name = hooks.painted->iconNames.constFind(a);
       if (name != hooks.painted->iconNames.constEnd()) {
         const QColor ink = hooks.toolButtonIconColor(a, appIconColor, b);
-        b->setIcon(themedIcon(name.value(), ink, s));
+        // The skin's own lens art first, as styleDangerToolButtons paints it: creed's cream and pale red.
+        const QIcon lens = support::skinLook().toolIcon(name.value(), hooks.tools->dangerIcons.contains(a), s, b->devicePixelRatioF());
+        b->setIcon(lens.isNull() ? themedIcon(name.value(), ink, s) : lens);
       }
     }
     syncDrawToggleFace(hooks.canvas() && hooks.canvas()->getIsDrawing(), false);

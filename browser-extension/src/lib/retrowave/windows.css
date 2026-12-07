@@ -81,7 +81,7 @@
   text-shadow: 0 0 1px var(--rw-a), 0 0 6px color-mix(in srgb, var(--rw-a) 35%, transparent);
 }
 :root[data-skin="retrowave"] :is(.tip-title, .tip-term, .tip-desc, .tip-line, .tip-hint, .tip-note, .tip-bullets li) { color: var(--rw-ink); }
-:root[data-skin="retrowave"] .tip-key { background: var(--rw-tile); color: var(--rw-d); border: 1px solid var(--rw-a); }
+:root[data-skin="retrowave"] .tip-key { background: var(--rw-tile); color: var(--rw-d); border: 1px solid var(--rw-a); --tip-key-rim: 2px; }
 :root[data-skin="retrowave"] .notify-toast .notify-icon { color: var(--rw-a); }
 :root[data-skin="retrowave"] .toast-glow { display: none; }
 

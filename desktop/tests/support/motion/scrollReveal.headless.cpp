@@ -2,10 +2,13 @@
 // browser's .reveal-item / .reveal-in rules, driven by js/ui/motion.js. The widget plumbing needs a
 // live view, but the curve that decides how dim a row is does not: full opacity clear of both bands, a
 // ramp inside them, the rest state off-screen, and the asymmetry that keeps a transcript's newest
-// (bottom-flush) row readable. Pure QtCore geometry; no display needed.
+// (bottom-flush) row readable, plus a chat's smooth wipe keeping a clipped card's rim whole.
 #include "scrollReveal.hpp"
 
-#include <QCoreApplication>
+#include <QApplication>
+#include <QFrame>
+#include <QImage>
+#include <QVBoxLayout>
 #include <cmath>
 #include <cstdio>
 
@@ -19,7 +22,7 @@ using stencil::gui::revealOpacityForItem;
 static bool near(double a, double b) { return std::fabs(a - b) < 1e-9; }
 
 int main(int argc, char** argv) {
-  QCoreApplication app(argc, argv);
+  QApplication app(argc, argv);
   const int viewH = 400;
 
   // ── Clear of both bands → untouched.
@@ -91,6 +94,40 @@ int main(int argc, char** argv) {
   check(near(revealDissolve(-300, -260, 495), 1.0), "gone entirely once off screen");
   check(near(revealDissolve(0, 50, 0), 0.0), "a zero-height viewport is not a guess");
   check(near(revealDissolve(50, 50, 495), 0.0), "an empty row");
+
+  // A card cut by the top edge: the smooth wipe (browser .reveal-smooth) leaves its 1px rim whole, where the
+  // grain broke it into dashes (user report).
+  const auto rimGaps = [](int smoothPx) {
+    QScrollArea area;
+    area.resize(300, 200);
+    auto* content = new QWidget;
+    content->setObjectName(QStringLiteral("log"));
+    content->setStyleSheet(QStringLiteral("#log{background:#000000;}"));   // dark ground: only a rim reads white
+    auto* col = new QVBoxLayout(content);
+    QFrame* first = nullptr;
+    for (int i = 0; i < 6; ++i) {
+      auto* card = new QFrame;
+      if (!first) first = card;
+      card->setFixedHeight(60);
+      card->setStyleSheet(QStringLiteral("QFrame{border:1px solid #ffffff;background:#000000;}"));
+      col->addWidget(card);
+    }
+    area.setWidget(content);
+    area.setWidgetResizable(true);
+    new ScrollReveal(&area, smoothPx);
+    area.show();
+    QApplication::processEvents();
+    area.verticalScrollBar()->setValue(40);
+    QApplication::processEvents();
+    const QImage im = area.viewport()->grab().toImage();
+    const int y = first->mapTo(area.viewport(), QPoint(0, first->height() - 1)).y();   // its bottom rim
+    if (y <= 0 || y >= im.height()) return -1;
+    int gaps = 0;
+    for (int x = 20; x < im.width() - 40; ++x) gaps += qGray(im.pixel(x, y)) < 120;
+    return gaps;
+  };
+  check(rimGaps(12) == 0, "a smooth reveal keeps a clipped card's rim unbroken");
+  check(rimGaps(0) > 0, "…which the grain does break (the test can see dashes)");
 
   std::printf("%s\n", failures ? "FAILED" : "OK");
   return failures ? 1 : 0;

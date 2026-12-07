@@ -12,5 +12,8 @@ export interface SelectFace {
   fitToWidestOption: () => void;
 }
 
+/** Floors every select sharing `selectEl`'s data-cs-group at the group's widest box; a no-op without one. */
+export declare function fitSelectGroup(selectEl: HTMLSelectElement): void;
+
 /** Builds the wrap, trigger and popup list for one enhanced <select>. */
 export declare function buildSelectFace(selectEl: HTMLSelectElement): SelectFace;

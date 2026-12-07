@@ -1,0 +1,33 @@
+      /* The creed overlay: appended after the app sheet while the skin is on (support/creed/sheet.cpp). %CR_*% are the
+         browser's --cr-* tokens, the sea lit from the accent (support/creed/inks.cpp). The moving sky and the panels'
+         glass in their gold frame are painted (creed/frames.cpp). */
+      QMainWindow, QMainWindow#stencilWindow { background: %CR_SEA%; }
+      QMainWindow::separator, QMainWindow#stencilWindow::separator { background: transparent; }
+      QMainWindow[fsEditor="true"], QMainWindow[fsEditor="true"]::separator { background: %CR_SEA%; }
+      QToolBar, QToolBar#headerToolbar, QToolBar#mainToolbar { background: transparent; border: 0; border-radius: 0; }
+      QToolBar#headerToolbar { padding: 8px; }
+      QToolBar#mainToolbar { padding: 6px; }
+      QToolBar#mainToolbar[fsBar="true"] { background: %CR_GLASS%; border: 1px solid %CR_FRAME%; border-radius: 2px; padding: 4px 6px; }
+      QToolBar::separator { background: %CR_RULE%; width: 1px; }
+      QSplitter::handle { background: transparent; }
+      QSplitter::handle:hover, QSplitter::handle:pressed { background: %CR_RULE_HI%; }
+      QFrame#toolWrapSep { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 transparent, stop:0.5 %CR_RULE_HI%, stop:1 transparent); }
+      QLabel#sectionLabel { color: %CR_INK%; font-family: %CR_FACE%; font-weight: normal; }
+      QLabel#toggleCaption, QLabel { color: %CR_INK%; }
+      QToolBar QLabel, QToolBar QCheckBox { color: %CR_MUTED%; font-family: %CR_FACE%; }
+      QScrollArea#canvasViewport { background: %CR_GLASS%; border: 1px solid %CR_FRAME%; border-radius: 2px; }
+      QScrollArea#canvasViewport[fsView="true"] { border: none; border-radius: 0px; }
+      QWidget#imageInfoBar, QWidget#dropHintBar { background: transparent; border: 0; border-radius: 0; }
+      QLabel#coordStatus { background: transparent; border: 0; color: %CR_MUTED%; font-family: %CR_FACE%; }
+      QLabel#imageSizeInfo, QLabel#dropHintLabel { color: %CR_MUTED%; font-family: %CR_FACE%; }
+      QLabel#imageSizeInfo { font-size: 14px; }
+      QLineEdit#projectNameField { color: %CR_INK%; font-family: %CR_FACE%; border-radius: 2px; }
+      QComboBox#zoomCombo { color: %CR_INK%; font-family: %CR_FACE%; background: %CR_WELL%; border: 1px solid %CR_RULE%; border-radius: 2px; }
+      /* The points panel's glass and frame are painted round its title and card; its parts stand on it. */
+      QWidget#selPanelTitle, QFrame#selPanelCard, QWidget#selPanelBody { background: transparent; border: 0; border-radius: 0; }
+      QTabBar#selectionTabBar::tab {
+        background: %CR_CAP%; color: #ffffff; border: 2px solid %CR_RIM%; border-radius: 5px;
+        padding: 3px 8px 4px 8px; margin: 2px 4px 2px 0px; font-family: %CR_FACE%; font-size: 12px;
+      }
+      QTabBar#selectionTabBar::tab:hover:!selected { background: %CR_CAP_HOT%; border-color: %CR_RIM_HOT%; }
+      QTabBar#selectionTabBar::tab:selected { background: %CR_BAR%; border-color: %CR_RIM_HOT%; color: %CR_GOLD_INK%; }

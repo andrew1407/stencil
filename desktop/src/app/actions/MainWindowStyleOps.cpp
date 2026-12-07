@@ -7,6 +7,7 @@
 #include "RemoteSyncController.hpp"
 #include "theme.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
+#include "../../support/skin/skinSheet.hpp"
 
 #include <QAbstractButton>
 #include <QIcon>
@@ -78,8 +79,12 @@ namespace stencil::gui {
     if (labelled) btn->setMinimumWidth(46);
     else btn->setFixedWidth(46);
     btn->setCursor(Qt::PointingHandCursor);
+    btn->setProperty("colorSwatch", true);   // a field, never a skin's round lens
     const bool skin = support::skinTraits().hasSquareCorners;   // the chip included
-    btn->setStyleSheet(support::colorSwatchSheet(pal, labelled, skin));
+    if (const auto own = support::skinLook().swatchLook())   // tiles.css input[type=color]: the skin's well in its pale rule
+      btn->setStyleSheet(support::colorSwatchSheet(support::skinRgba(own->well), support::skinRgba(own->rim), support::skinRgba(own->rim),
+                                                   pal.textMain.name(), labelled, own->radius));
+    else btn->setStyleSheet(support::colorSwatchSheet(pal, labelled, skin));
     // A luminance-tuned outline keeps a colour near the input background visible in either theme.
     QPixmap pm(32, 16);
     pm.fill(Qt::transparent);

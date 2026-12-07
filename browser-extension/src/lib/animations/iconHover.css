@@ -21,8 +21,8 @@
 /* A part moves in 24-unit glyph space (1px = 1/24 icon); the root <svg> moves in % of its box
    (1 unit = 4.1667%). An SVG child's default origin is `0 0`, so parts pivot on the centre. */
 .ic * { transform-box: view-box; transform-origin: 50% 50%; }
-/* A disabled control still animates (iconMotion.json trigger.disabled). */
-button:not(.is-loading):not(.swapping):hover :is(.ic, .ic *) {
+/* A disabled control holds still (iconMotion.json trigger.disabled). */
+button:not(.is-loading):not(.swapping):not(:disabled):not([aria-disabled="true"]):hover :is(.ic, .ic *) {
     --ic-on: 1;
     animation-name: var(--ic-play, none);
 }
@@ -81,8 +81,6 @@ button:not(.is-loading):not(.swapping):hover :is(.ic, .ic *) {
 .ic-rotate-cw         { --ic-ms: 0.413s; --ic-ease: cubic-bezier(0.33, 1, 0.68, 1); --ic-play: icmTurnCw; }
 .ic-refresh-cw        { --ic-ms: 0.62s; --ic-ease: cubic-bezier(0.33, 1, 0.68, 1); --ic-play: icmTurnCw; }
 .ic-check .ic-tick    { --ic-ms: 0.64s; --ic-ease: cubic-bezier(0.33, 1, 0.68, 1); stroke-dasharray: 26; --ic-play: icmTick; }
-/* whenDisabled "still": a greyed Select all draws no tick it cannot give (iconMotion.json). */
-:is(:disabled, [aria-disabled="true"]) .ic-check .ic-tick { --ic-play: none; }
 /* One stroke at a time, the second as the first lands (12√2 ≈ 16.97 units each), at 1.5×
    the base 0.18s draw-on. */
 .ic-x .ic-stroke      { --ic-ms: 0.27s; --ic-ease: cubic-bezier(0.33, 1, 0.68, 1); stroke-dasharray: 17; --ic-play: icmDrawSlash; }

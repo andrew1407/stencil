@@ -79,7 +79,8 @@ namespace stencil::gui {
     // …and permanently via "stencilRevealExempt": floating chrome pinned at the edge.
     static constexpr const char* EXEMPT_PROPERTY = "stencilRevealExempt";
 
-    explicit ScrollReveal(QScrollArea* area) : QObject(area), area(area) {
+    // smoothPx > 0: text rows take a plain wipe over that band, no grain (browser observeReveal `smooth`).
+    explicit ScrollReveal(QScrollArea* area, int smoothPx = 0) : QObject(area), area(area), smoothPx(smoothPx) {
       if (!this->area) return;
       connect(this->area->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] { apply(); });
       connect(this->area->verticalScrollBar(), &QScrollBar::rangeChanged, this, [this] { apply(); });
@@ -100,7 +101,7 @@ namespace stencil::gui {
         if (!child || child->isHidden()) continue;
         if (child->property(ENTERING_PROPERTY).toBool()) continue;
         if (child->property(EXEMPT_PROPERTY).toBool()) continue;
-        if (!scrollable) { setDissolveOn(child, 0.0, 0.0, 1.0); continue; }
+        if (!scrollable) { setDissolveOn(child, 0.0, 0.0, 1.0, smoothPx); continue; }
         const int top = child->mapTo(area->viewport(), QPoint(0, 0)).y();
         const int h = child->height();
         // GRAIN uses the viewport-relative measure so a tall card is not speckled forever;
@@ -108,7 +109,7 @@ namespace stencil::gui {
         const double d = revealGrain(top, top + h, viewH);
         const double visStart = h > 0 ? std::clamp(double(0 - top) / h, 0.0, 1.0) : 0.0;
         const double visEnd = h > 0 ? std::clamp(double(viewH - top) / h, 0.0, 1.0) : 1.0;
-        setDissolveOn(child, d, visStart, visEnd);
+        setDissolveOn(child, smoothPx > 0 && (visStart > 0.0 || visEnd < 1.0) ? 1.0 : d, visStart, visEnd, smoothPx);
       }
     }
 
@@ -123,13 +124,14 @@ namespace stencil::gui {
    private:
     // dynamic_cast, not qobject_cast: DissolveEffect is Q_OBJECT-free. A card mid-entrance
     // still carries ChatDock's QGraphicsOpacityEffect (ENTERING_PROPERTY guards the gap).
-    static void setDissolveOn(QWidget* w, double dissolve, double visStart, double visEnd) {
+    static void setDissolveOn(QWidget* w, double dissolve, double visStart, double visEnd, int smoothPx) {
       auto* fx = dynamic_cast<DissolveEffect*>(w->graphicsEffect());
       if (!fx) {
         if (dissolve <= 0.0) return;   // whole — don't allocate an effect to say so
         fx = new DissolveEffect(w);
         w->setGraphicsEffect(fx);      // the widget takes ownership (and frees any prior)
       }
+      fx->setSmoothPx(smoothPx);
       fx->setVisibleSpan(visStart, visEnd);
       fx->setDissolve(dissolve);
     }
@@ -145,6 +147,7 @@ namespace stencil::gui {
    private:
 
     QScrollArea* area = nullptr;
+    int smoothPx = 0;
   };
 
 }  // namespace stencil::gui

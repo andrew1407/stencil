@@ -9,6 +9,9 @@ Shipped in Stencil 1.1.0.
 
 ### Added
 
+- The vice and destiny art carries the new *Delete project file* glyph (the project stack with a small bin).
+- The toolbar icon follows the session skin: under any skin it is that skin's own mark, as the page's
+  favicon is, re-tinted when the accent moves, and the accent badge comes back when the skin goes off.
 - The retrowave skin, as the browser editor wears it: type `retrowave` on the settings page, call
   `stencil.EasterEggs.retrowave()`, or hold the header mark on Violet with Neon motion on the dark face. Its
   look turns the motion Neon, the accent Violet and the face dark, and an off gives back whatever it changed;
@@ -29,11 +32,34 @@ Shipped in Stencil 1.1.0.
   handwritten pink S. Under the pointer, and chosen, a tile becomes the slanted green bar with pink words, chosen in a
   pink ring; menus are the legend's slate with pause-menu rows, tips and notices the game's sheer black help box,
   chat messages legend tiles, and its pink follows the accent.
+- The destiny skin, as the browser editor wears it: type `lookofdestiny` on the settings page, call
+  `stencil.EasterEggs.lookOfDestiny()`, or hold the header mark on Crimson with Fire motion on the dark face. Its look turns the motion Fire, the accent Crimson and the face
+  dark, and an off gives back whatever it changed. The popup, side panel, quick crop, DevTools panel and settings
+  page sit on a charcoal night of smoke drifting slowly left to right under a vignette; every button and selector is
+  a square skill slot with the accent pooled in it, burning hotter under the pointer and brightest, in a pale frame,
+  when chosen; every glyph is a silver emblem, and the mark and favicon are the orb in the accent. Panels, lists,
+  dialogs and menus are dark panels with pale corner ticks, a hovered or chosen row the accent's bar fading right.
+- The creed skin, as the browser editor wears it: type `stencilcreed` on the settings page, call
+  `stencil.EasterEggs.stencilCreed()`, or hold the header mark on Aqua with Water motion on the light face. Its look turns the motion Water, the accent Aqua and the face light,
+  and an off gives back whatever it changed. The same pages sit over a misty sea of drifting points of light under
+  fog and rising motes, its colours following the accent; every button is a dark keycap in a bevelled gold rim whose
+  glyph turns gold under the pointer, chosen the gold bar; header icons are round HUD rings, panels and menus dark
+  glass in a thin gold frame, and the mark and favicon are the gold crest. Both skins stand still under reduced motion.
 - The settings page ends with the about footer every Stencil app shows: the extension's version,
   the DichES ecosystem Stencil belongs to, and a *source code* link with a button that copies it.
 
 ### Fixed
 
+- Creed and destiny: radio buttons are skinned like their check boxes.
+- Stencil Creed opens on the Aqua accent; its sea stays teal, and a Blue pick now seas blue instead of the same teal.
+- A one-key shortcut cap is a square, the same for every key: ⇧ and ⌥ drew wider than P or S.
+- A disabled button holds its glyph still under the pointer, as the browser's does.
+- Under creed and destiny a menu's Remove row reads pale red at rest and, hovered, takes the menu's own hovered row (creed's gold), not a red wash over white words.
+- Under creed a hovered button's words turn gold with its glyph (Start, Line, Rect and every keycap), not white.
+- Under destiny the section titles, the image read-out ("No image loaded…"), the drop hint and the shortcut keys are a
+  muted tan, as the game's prompt words, a deeper brown on the light face, not a lightened accent (red read pink).
+- Under creed a shortcut key's glyph is gold, and a menu's hovered row ripens from dark to gold with a white-gold flare
+  at its far end, its words pale gold.
 - Under vice the incognito glasses' lenses shine in the sheen instead of near-black, and the ⋯ buttons' dots take the chosen colour.
 - Under vice a ticked box keeps its tick under the pointer: a field's hover rule wiped it, leaving a plain pink square.
 - A chat picture's hover preview now comes and goes as a tooltip does, out of and back into its thumbnail under

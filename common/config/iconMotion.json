@@ -4,7 +4,7 @@
   "units": "Lengths and origins are in the 24x24 viewBox user units every glyph is drawn on, so they scale with the rendered icon. Angles are degrees, positive = clockwise on screen (SVG y-down). Durations are milliseconds.",
   "trigger": {
     "on": "pointer hover of the CONTROL that holds the glyph (button, .btn-icon, .btn-icon-text, .idle-create-btn, .coord-tab, .pill-toggle, .accent-dd-trigger, .accent-dd-opt, .name-edit-btn, .project-menu-item, .ctx-item)",
-    "disabled": "INCLUDED. A greyed control still answers the pointer — it shows its tooltip and its disabled reason (browser layout.css keeps pointer-events on it for exactly that) — and the glyph is what the pointer is on. Freezing it made the control read as a dead area rather than as one that cannot act right now: the motion says what it WOULD do, the grey says it cannot yet. Qt: do not gate on isEnabled(). The exception is a design marked `whenDisabled: \"still\"`, which holds its rest glyph: check, where a tick drawing itself on a greyed Select all claims an accept that cannot happen (user report).",
+    "disabled": "EXCLUDED. A greyed control holds its rest glyph: it still answers the pointer with its tooltip and its disabled reason (browser layout.css keeps pointer-events on it for exactly that), but a glyph miming an act the control cannot do read as a promise it breaks (user report). Qt: gate on isEnabled().",
     "excluded": [
       ".is-loading — the busy spinner already owns the glyph's transform",
       ".swapping — a face mid-swap already owns it",
@@ -140,7 +140,6 @@
     "check": {
       "action": "accept / confirm",
       "mode": "settle",
-      "whenDisabled": "still",
       "note": "the tick draws itself, the way you'd write it — unhurried (2× the old 320ms, user decision)",
       "parts": [
         {
@@ -592,6 +591,38 @@
             "translate": [
               0,
               -0.4
+            ]
+          }
+        }
+      ]
+    },
+    "project-delete": {
+      "action": "delete the linked .stencil project file",
+      "mode": "hold",
+      "note": "the can's lid lifts, hinged at its left end, and the stack's top sheet slides down towards it",
+      "parts": [
+        {
+          "hook": "ic-lid",
+          "origin": [
+            13.5,
+            14.5
+          ],
+          "durationMs": 260,
+          "to": {
+            "rotate": -16,
+            "translate": [
+              0,
+              -0.5
+            ]
+          }
+        },
+        {
+          "hook": "ic-layer-top",
+          "durationMs": 260,
+          "to": {
+            "translate": [
+              1.4,
+              1.1
             ]
           }
         }

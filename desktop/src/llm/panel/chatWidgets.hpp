@@ -63,6 +63,8 @@ namespace stencil::gui {
 
   // Parented to the card's OWN parent (outside its clip), linked both ways with the card.
   void placeChatBubbleTail(QFrame* card, const QColor& fill, const QColor& border, bool isOnRight);
+  // A card whose look has no tail (a skin's): the one a former look placed goes.
+  void removeChatBubbleTail(QFrame* card);
   // Reposition only; called after applyChatBubbleWidths moves the cards.
   void repositionChatBubbleTails(QWidget* transcript);
 

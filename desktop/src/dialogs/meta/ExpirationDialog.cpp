@@ -36,7 +36,7 @@ namespace stencil::gui {
     keepBox = new QCheckBox(tr("Keep forever (never expires)"), this);
     keepBox->setObjectName(QStringLiteral("expCheck"));
     keepBox->setCursor(Qt::PointingHandCursor);
-    support::setResetDefault(keepBox, false);
+    support::setResetDefault(keepBox, true);   // a project never expires until one is set
     auto* keepRow = new QHBoxLayout;
     keepRow->addWidget(keepBox);
     keepRow->addStretch(1);

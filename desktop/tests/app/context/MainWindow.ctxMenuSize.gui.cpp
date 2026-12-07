@@ -37,7 +37,7 @@ class MainWindowGuiTest : public QObject {
 
   struct Row { QRect rect; QRect chip; QString label; };
 
-  // The chipped rows of `m`, each with its keycap chip's rectangle.
+  // The chipped rows of `m`, each with its keycaps' rectangle: the chip less the slack its shake moves in.
   static QVector<Row> chippedRows(QMenu* m) {
     QVector<Row> rows;
     QList<QWidget*> chips;
@@ -46,7 +46,7 @@ class MainWindowGuiTest : public QObject {
     for (QAction* a : m->actions()) {
       const QRect r = m->actionGeometry(a);
       for (QWidget* c : chips)
-        if (r.contains(c->geometry().center())) rows.push_back({r, c->geometry(), a->text().left(a->text().indexOf('\t')).trimmed()});
+        if (r.contains(c->geometry().center())) rows.push_back({r, c->geometry().marginsRemoved(c->contentsMargins()), a->text().left(a->text().indexOf('\t')).trimmed()});
     }
     return rows;
   }

@@ -20,6 +20,7 @@ namespace stencil::gui {
    public:
     explicit KeycapChip(QWidget* parent = nullptr) : TipBody(parent) {
       setAttribute(Qt::WA_Hover, true);
+      setContentsMargins(SHAKE_SLACK_X, SHAKE_SLACK_Y, SHAKE_SLACK_X, SHAKE_SLACK_Y);
       shake = new QVariantAnimation(this);
       shake->setDuration(AppTooltip::SHAKE_MS);
       shake->setStartValue(0.0);

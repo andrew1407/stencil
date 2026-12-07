@@ -1,0 +1,10 @@
+/* The creed skin's assistant (lib/skin/chat.css): the section is a window's glass over the fog, the user's message
+   a glass tile, the assistant's a fainter one with a pale rule at its left, a failure a dark red box.
+   Browser twin: css/creed/windows.css. */
+:root[data-skin="creed"] {
+  --chat-pane: var(--cr-pane); --chat-pane-rule: var(--cr-frame); --chat-corner: 2px; --chat-face: var(--cr-face);
+  --chat-ink: var(--cr-ink); --chat-well: var(--cr-well); --chat-rule: var(--cr-rule);
+}
+:root[data-skin="creed"] #sec-assistant .msg.user { background: var(--cr-glass-hi); border: 1px solid var(--cr-rule); }
+:root[data-skin="creed"] #sec-assistant .msg.assistant { background: var(--cr-glass); border: 1px solid var(--cr-rule); box-shadow: inset 2px 0 0 var(--cr-rule-hi); }
+:root[data-skin="creed"] #sec-assistant .msg.error { background: rgba(48, 14, 12, 0.8); border: 1px solid var(--danger); box-shadow: none; }

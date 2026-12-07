@@ -1,5 +1,6 @@
 // The destiny glyphs of files and projects: urns, pages, boards, folders, layers, flags and pins, as part lists
-// (shapes.js) the painter (../icons.js) outlines and fills in silver. Browser only.
+// (shapes.js) the painter (../icons.js) outlines and fills in silver.
+// Twins: the extension's whole-file port and desktop support/destiny/runes/tables.hpp.
 import { blade, bar, diamond, plate, frame, page, poly, arrowHead, gear, holeDiamond } from './shapes.js';
 
 const part = (s, more = {}) => ({ s, ...more });
@@ -24,6 +25,13 @@ export const DOCUMENT_RUNES = Object.freeze({
   trash: [
     part(all(blade([2.5, 6], [21.5, 6], 2.3, 0.12, 0.12), poly([9, 5], [10, 2], [14, 2], [15, 5])), { cls: 'ic-lid' }),
     part(poly([4.8, 8.3], [19.2, 8.3], [17.4, 22], [6.6, 22]), { k: [[[9.8, 11], [10.3, 19]], [[14.2, 11], [13.7, 19]]] }),
+  ],
+  'project-delete': [
+    part(all(blade([1.8, 11.4], [8.2, 14.6], 1.6, 0.15, 0), blade([8.2, 14.6], [14.6, 11.4], 1.6, 0, 0.15))),
+    part(all(blade([1.8, 8.5], [8.2, 11.7], 1.6, 0.15, 0), blade([8.2, 11.7], [14.6, 8.5], 1.6, 0, 0.15))),
+    part(all(diamond(8.2, 5.3, 6.7, 3.3), holeDiamond(8.2, 5.3, 4.1, 1.7)), { cls: 'ic-layer-top' }),
+    part(all(blade([14.25, 14.84], [22.23, 14.84], 1.6, 0.12, 0.12), poly([16.98, 14.4], [17.4, 13.08], [19.08, 13.08], [19.5, 14.4])), { cls: 'ic-lid' }),
+    part(poly([15.22, 15.85], [21.26, 15.85], [20.51, 21.88], [15.97, 21.88])),
   ],
   download: [part(tray()), part(down(12, 2, 16.5), { cls: 'ic-arrow' })],
   upload: [part(tray()), part(up(12, 16, 2), { cls: 'ic-arrow' })],

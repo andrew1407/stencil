@@ -111,13 +111,16 @@ namespace stencil::gui {
     std::pair<QImage, QSize> capImage(const QString& label, const Palette& pal, bool joiner, qreal scale, int lift) {
       const QFont f = capFont(joiner, scale);
       const qreal dpr = capDpr();
-      if (auto art = support::skinLook().keycapImage(label, joiner, 13 * scale, dpr, pal.textKey); !art.first.isNull())
+      if (auto art = support::skinLook().keycapImage(label, joiner, 13 * scale, dpr, joiner ? pal.textMuted : pal.textKey); !art.first.isNull())
         return art;
       const QFontMetricsF fm(f);
       // The "+" carries 3px of air each side (browser .tip-plus margin), so caps read as ' + '.
       const qreal padX = 6 * scale, padY = 3 * scale, radius = 5, gapX = 0.5 * scale, joinPad = 3 * scale;
       const qreal h = fm.height() + 2 * padY;
+      // browser .tip-key-one: a one-character key is a square cap whatever its glyph's width (⇧ drew wider than P).
+      const bool one = label.toUcs4().size() == 1;
       const qreal w = joiner ? fm.horizontalAdvance(label) + 2 * joinPad
+                      : one  ? qMax(fm.horizontalAdvance(label) + 2 * scale + 2, h)
                              : qMax(fm.horizontalAdvance(label) + 2 * padX, h * 0.9);
 
       QImage img(qRound((w + 2 * gapX) * dpr), qRound((h + 2 * lift) * dpr), QImage::Format_ARGB32_Premultiplied);

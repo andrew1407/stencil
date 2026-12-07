@@ -23,14 +23,9 @@ namespace stencil::support {
       c.height = img.value("height").toInt(c.height);
       c.src = img.value("src").toString();
       c.sea = QColor(img.value("sea").toString());
-      const QJsonObject w = root.value("word").toObject();
-      c.word = WordStyle{w.value("widthShare").toDouble(0.5), w.value("centerYShare").toDouble(0.06),
-                         jsonStrings(w.value("colors").toArray()), w.value("stroke").toString(), w.value("thickness").toDouble(2)};
+      c.word = jsonWordStyle(root.value("word").toObject(), 0.5, 0.06, 2);
       c.logoInner = root.value("logo").toObject().value("inner").toString();
-      const QJsonObject s = root.value("strings").toObject();
-      c.offToast = s.value("off").toString();
-      c.projectName = s.value("project").toString();
-      c.imageName = s.value("imageName").toString();
+      readSkinStrings(root, c.offToast, c.projectName, c.imageName);
       return c;
     }
   }  // namespace

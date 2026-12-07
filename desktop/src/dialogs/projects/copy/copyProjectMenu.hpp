@@ -27,7 +27,7 @@ namespace stencil::support {
       {CopyScope::PROJECT, "folder", "Whole project"},
   };
   inline constexpr const char* COPY_MENU_ICON = "duplicate";
-  inline constexpr const char* COPY_MENU_LABEL = "Make a copy";
+  inline constexpr const char* COPY_MENU_LABEL = "Make a Copy";   // markup.js #ctx-copy-project-menu
 
   inline const char* copyScopeLabel(CopyScope scope) {
     for (const CopyScopeRow& row : COPY_SCOPE_ROWS)

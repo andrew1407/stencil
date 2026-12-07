@@ -170,10 +170,10 @@ class MainWindowGuiTest : public QObject {
       return anim ? anim->duration() : -1;
     };
     stencil::support::setMotionSpeed(0.37);
-    QCOMPARE(sweepMs(), 325);
+    QCOMPARE(sweepMs(), stencil::gui::SHIMMER_MS);   // shimmer.css ui-shimmer 0.75s
     stencil::support::setMotionSpeed(1.0);
-    QCOMPARE(sweepMs(), stencil::support::motionMs(325));
-    QVERIFY(sweepMs() < 325 / 2);
+    QCOMPARE(sweepMs(), stencil::support::motionMs(stencil::gui::SHIMMER_MS));
+    QVERIFY(sweepMs() < stencil::gui::SHIMMER_MS / 2);
   }
 
   // The picture's quarter turn: the tuned ROTATE_MS at the default, 0.37 of it at the fastest.

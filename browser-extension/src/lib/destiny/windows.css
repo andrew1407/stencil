@@ -1,0 +1,152 @@
+/* The destiny skin's frames: the header, an options card and a list are dark panels sunk in the accent, in its rule
+   with pale corner ticks; every dialog that panel over the smoke, its title condensed ivory capitals over the accent's
+   bar fading right; every menu the same panel, the row under the pointer the fading bar; a tip or a notice a darker
+   box in a pale rule. Browser twins: css/destiny/ground.css, tiles.css and windows.css. */
+:root[data-skin="destiny"] :is(header, .filters) {
+  background: var(--ds-ticks), var(--ds-panel);
+  background-repeat: no-repeat;
+  border-bottom: 1px solid var(--ds-rule);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 24px color-mix(in srgb, var(--ds-slot) 18%, transparent);
+}
+:root[data-skin="destiny"] :is(.card, .list, .ed-list, .src-list) {
+  background: var(--ds-ticks), var(--ds-panel);
+  background-repeat: no-repeat;
+  border: 1px solid var(--ds-rule) !important;
+  border-radius: 0;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 24px color-mix(in srgb, var(--ds-slot) 18%, transparent), 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+:root[data-skin="destiny"] .list.drag-over { box-shadow: 0 0 0 1px var(--ds-glow), 0 0 10px color-mix(in srgb, var(--ds-glow) 45%, transparent); }
+:root[data-skin="destiny"] :is(header h1, .brand h1, .card h1) {
+  color: var(--ds-ink);
+  font-family: var(--ds-head);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+:root[data-skin="destiny"] .count { color: var(--ds-label); font-family: var(--ds-head); letter-spacing: 0.06em; text-shadow: var(--ds-drop); }
+:root[data-skin="destiny"] :is(.dlbl, .peek-title) {
+  color: var(--ds-label);
+  font-family: var(--ds-head);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  text-shadow: var(--ds-drop);
+}
+:root[data-skin="destiny"] .section-head {
+  padding-bottom: 3px;
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, var(--ds-lit), transparent 80%) 1;
+}
+:root[data-skin="destiny"] :is(label.f, .lbl, .zlabel) { color: var(--ds-muted); font-family: var(--ds-head); letter-spacing: 0.02em; }
+:root[data-skin="destiny"] :is(.help, .status, p.sub, .dialog-note, .pin-sub, .pin-empty, .src-note, .hint) {
+  color: var(--ds-muted);
+  font-family: var(--ds-head);
+  letter-spacing: 0.05em;
+  text-shadow: var(--ds-drop);
+}
+
+/* Rows: a dark strip in the rule; hovered, the accent's bar fading right; chosen, the same bar in the pale frame. */
+:root[data-skin="destiny"] :is(.row, .ed-row, .src-row, .pin-row) { border: 1px solid var(--ds-rule); border-radius: 0; background: var(--ds-strip); }
+:root[data-skin="destiny"] :is(.row, .ed-row, .src-row, .pin-row):hover:not(.current, .picked, .list-hl) { background: var(--ds-bar) !important; }
+:root[data-skin="destiny"] :is(.ed-row.current, .src-row.picked, .row.list-hl) {
+  background: var(--ds-bar) !important;
+  outline: 1px solid var(--ds-frame);
+  outline-offset: -1px;
+}
+:root[data-skin="destiny"] :is(.ed-row.current, .src-row.picked, .row.list-hl) :is(.name, .sub, .dim, span, small, b, strong, div) { color: var(--ds-bar-ink); }
+/* A thumbnail keeps a pale rule: the accent's own would vanish into the hovered row's bar. */
+:root[data-skin="destiny"] :is(.thumb, .ed-thumb, .pin-thumb) { border: 1px solid var(--ds-rule-hi); border-radius: 0; background-color: var(--ds-well); }
+:root[data-skin="destiny"] :is(.row, .ed-row, .src-row, .pin-row):is(:hover, .current, .picked, .list-hl) :is(.thumb, .ed-thumb, .pin-thumb) { border-color: var(--ds-frame); }
+:root[data-skin="destiny"] :is(.badge, .pin-kw, .pin-kind, #sec-assistant .chip) {
+  background: var(--ds-slot-fill); border: 1px solid var(--ds-rule); border-radius: 0;
+  color: var(--ds-slot-ink); font-family: var(--ds-head); letter-spacing: 0.03em;
+}
+:root[data-skin="destiny"] .chip-x { background: transparent; border: 0; color: var(--ds-muted); }
+:root[data-skin="destiny"] .chip-x:hover { background: var(--danger); color: var(--ds-slot-ink); }
+
+:root[data-skin="destiny"] :is(.dialog, .confirm-box, #section-peek, .panel) {
+  border: 1px solid var(--ds-rule-hi) !important;
+  border-radius: 0;
+  background: var(--ds-ticks), var(--ds-pane);
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat, no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 0 4px var(--ds-sheet),
+    inset 0 0 0 5px color-mix(in srgb, var(--ds-rule) 70%, transparent), var(--shadow) !important;
+  color: var(--ds-ink);
+}
+:root[data-skin="destiny"] :is(.dialog, .confirm-box, #section-peek, .panel) label {
+  color: var(--ds-muted);
+  font-family: var(--ds-head);
+  letter-spacing: 0.02em;
+}
+:root[data-skin="destiny"] :is(.dialog-back:not(.dialog-popover), .confirm-overlay) { background: var(--ds-scrim); }
+:root[data-skin="destiny"] .dialog-title {
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, var(--ds-lit), color-mix(in srgb, var(--ds-lit) 30%, transparent) 60%, transparent) 1;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ds-lit) 75%, transparent), color-mix(in srgb, var(--ds-slot) 40%, transparent) 55%, transparent 85%);
+  color: var(--ds-ink);
+  font-family: var(--ds-head);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+/* A picker's value stays on one line: its options are phrases. */
+:root[data-skin="destiny"] :is(select, .accent-dd-trigger, .accent-dd-opt, option) { white-space: nowrap; }
+:root[data-skin="destiny"] .accent-swatch { border-radius: 0 !important; }
+
+/* Every menu and list: the dark panel in a pale rule, condensed type; the row under the pointer the bar. */
+:root[data-skin="destiny"] :is(.accent-dd-menu, .action-menu, .action-menu .flyout, .chat-more-menu, [role="listbox"], [role="menu"]) {
+  border: 1px solid var(--ds-rule-hi) !important;
+  border-radius: 0;
+  background: var(--ds-menu) !important;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.7), 0 10px 26px rgba(0, 0, 0, 0.8) !important;
+  color: var(--ds-ink);
+  font-family: var(--ds-head);
+  letter-spacing: 0.02em;
+}
+:root[data-skin="destiny"] :is(.accent-dd-opt, .action-menu button, .action-menu .drag-item, .chat-more-item) {
+  background: transparent; border: 0 !important; box-shadow: none; color: inherit; font: inherit; text-shadow: none;
+}
+:root[data-skin="destiny"] :is(.accent-dd-menu, .action-menu, .chat-more-menu, [role="listbox"], [role="menu"]) :is(*, .ic) { color: inherit; }
+:root[data-skin="destiny"] :is(.accent-dd-opt:hover, .accent-dd-opt.dd-hover, .action-menu button:hover, .action-menu .drag-item:hover,
+.action-menu .drag-item.over, .action-menu .submenu:hover > .submenu-head, .chat-more-item:hover:not(:disabled), [role="option"]:hover,
+[role="menuitem"]:hover) {
+  background: var(--ds-bar) !important;
+  color: var(--ds-bar-ink) !important;
+  border-radius: 0;
+}
+:root[data-skin="destiny"] [role="option"][aria-selected="true"] {
+  background: var(--ds-bar) !important;
+  color: var(--ds-bar-ink) !important;
+  box-shadow: inset 2px 0 0 var(--ds-glow);
+}
+/* A remove row reads pale red at rest; hovered, it takes the menu's own hovered row as every other row does. */
+:root[data-skin="destiny"] :is(.action-menu button.danger, .chat-more-item.danger):not(:hover, :disabled) { color: color-mix(in srgb, var(--danger) 55%, #ffffff) !important; }
+:root[data-skin="destiny"] .action-menu .label { color: var(--ds-muted) !important; text-transform: uppercase; letter-spacing: 0.1em; }
+:root[data-skin="destiny"] .action-menu .sep { background: var(--ds-rule); }
+:root[data-skin="destiny"] .accent-dd-search-row { background: var(--ds-menu); border-bottom: 1px solid var(--ds-rule); }
+
+/* A message: a darker box in a pale rule, its glyph in the glow. A secret's notice keeps its gold. */
+:root[data-skin="destiny"] :is(#app-tooltip, .notify-toast:not(.notify-shine), .chat-status-tip) {
+  border: 1px solid var(--ds-rule-hi) !important;
+  border-radius: 0 !important;
+  background: var(--ds-note) !important;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 6px 18px rgba(0, 0, 0, 0.7) !important;
+  color: var(--ds-ink) !important;
+  font-family: var(--ds-head);
+  letter-spacing: 0.02em;
+}
+:root[data-skin="destiny"] .notify-toast.notify-ok:not(.notify-shine) { box-shadow: inset 3px 0 0 var(--ds-glow), 0 6px 18px rgba(0, 0, 0, 0.7) !important; }
+:root[data-skin="destiny"] .notify-toast:not(.notify-shine) .notify-icon { color: var(--ds-glow); }
+/* A shortcut key: a small dark seal in a tan rim, as a pad's button prompt, the key in the prompt words' tan. */
+:root[data-skin="destiny"] .tip-key {
+  background: var(--ds-key) !important;
+  border: 1px solid var(--ds-label) !important;
+  border-radius: 3px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8) !important;
+  color: var(--ds-label) !important;
+  font-family: var(--ds-head);
+}
+:root[data-skin="destiny"] .tip-plus { color: var(--ds-muted); }
+:root[data-skin="destiny"] :is(.tip-title, .tip-term) { color: var(--ds-label); }

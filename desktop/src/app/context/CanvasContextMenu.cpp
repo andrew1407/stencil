@@ -33,6 +33,7 @@ namespace stencil::gui {
     auto* lay = makeContextMenuRow(act);
     box = new MenuCheckBox(text, lay->parentWidget());
     box->setChecked(checked);
+    box->setCursor(Qt::PointingHandCursor);   // submenu.css .ctx-checkbox-item / .ctx-radio-item: cursor: pointer (user report)
     box->setSizePolicy(QSizePolicy::Expanding, box->sizePolicy().verticalPolicy());
     lay->addWidget(box);
   }

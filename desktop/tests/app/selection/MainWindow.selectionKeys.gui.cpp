@@ -97,9 +97,9 @@ class MainWindowGuiTest : public QObject {
     canvas->selectLineByIndex(0);
     QTRY_COMPARE(table->rowCount(), 4);
     QCOMPARE(table->item(0, 1), first);
-    QCOMPARE(table->item(0, 1)->text(), QStringLiteral("12.0"));
+    QCOMPARE(table->item(0, 1)->text(), QStringLiteral("12"));
     QCOMPARE(table->item(3, 0)->text(), QStringLiteral("4"));
-    QCOMPARE(table->item(3, 2)->text(), QStringLiteral("80.0"));
+    QCOMPARE(table->item(3, 2)->text(), QStringLiteral("80"));
     canvas->setLines({lineOf({{12, 10}, {40, 10}})});
     canvas->selectLineByIndex(0);
     QTRY_COMPARE(table->rowCount(), 2);

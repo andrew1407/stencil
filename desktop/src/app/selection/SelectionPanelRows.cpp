@@ -9,8 +9,14 @@
 #include <QPushButton>
 #include <QWidget>
 #include <algorithm>
+#include <cmath>
 
 namespace stencil::gui {
+
+  namespace {
+    // A pixel coordinate as the browser's coordRows.js shows it: Math.round, half up, so -0.5 reads 0.
+    QString pxText(double v) { return QString::number(static_cast<qint64>(std::floor(v + 0.5))); }
+  }  // namespace
 
   // Browser .row-highlighted: a soft accent wash, where a skin has none of its own.
   QBrush SelectionPanel::rowWash(bool picked) const {
@@ -55,7 +61,7 @@ namespace stencil::gui {
     del->setFlat(true);
     del->setCursor(Qt::PointingHandCursor);
     del->setToolTip("Remove point");
-    del->setIcon(themedIcon("trash", binColor, 14));
+    del->setIcon(binIcon());
     connect(del, &QPushButton::clicked, this, [this, r] {
       // A QTableWidget row has no widget — scatter its rect.
       const QRect rowRect(0, points->rowViewportPosition(r),
@@ -111,7 +117,7 @@ namespace stencil::gui {
     for (int r = 0; r < keep; ++r) {
       const auto& p = line->points[static_cast<std::size_t>(r)];
       const PageRow page = r < static_cast<int>(pageRows.size()) ? pageRows[static_cast<std::size_t>(r)] : PageRow{};
-      const QString text[] = {QString::number(r + 1), QString::number(p.x, 'f', 1), QString::number(p.y, 'f', 1), page.x, page.y};
+      const QString text[] = {QString::number(r + 1), pxText(p.x), pxText(p.y), page.x, page.y};
       const int cols[] = {COL_INDEX, COL_X, COL_Y, COL_PAGE_X, COL_PAGE_Y};
       for (int k = 0; k < 5; ++k) {
         QTableWidgetItem* it = points->item(r, cols[k]);
@@ -126,11 +132,11 @@ namespace stencil::gui {
       idx->setFlags(Qt::ItemIsEnabled);
       idx->setTextAlignment(Qt::AlignCenter);
       points->setItem(r, COL_INDEX, idx);
-      auto* xi = new QTableWidgetItem(QString::number(p.x, 'f', 1));
+      auto* xi = new QTableWidgetItem(pxText(p.x));
       xi->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsEditable);
       xi->setToolTip("Double-click to edit X (px)");
       points->setItem(r, COL_X, xi);
-      auto* yi = new QTableWidgetItem(QString::number(p.y, 'f', 1));
+      auto* yi = new QTableWidgetItem(pxText(p.y));
       yi->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsEditable);
       yi->setToolTip("Double-click to edit Y (px)");
       points->setItem(r, COL_Y, yi);

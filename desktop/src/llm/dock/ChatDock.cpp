@@ -4,9 +4,11 @@
 
 #include "scrollReveal.hpp"
 #include "../../support/modal/modalReveal.hpp"
+#include "../../support/tune/motionTable.hpp"
 
 #include <QFrame>
 #include <QGraphicsOpacityEffect>
+#include <QJsonObject>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QTimer>
@@ -58,13 +60,13 @@ namespace stencil::gui {
     log.transcriptLayout->addStretch(1);
     scroll->setWidget(log.transcript);
     // browser .reveal-item (css/animations/reveal/reveal.css); parented to scroll.
-    reveal = new ScrollReveal(scroll);
+    reveal = new ScrollReveal(scroll, support::motionTable().value(QLatin1String("REVEAL_SMOOTH_FEATHER_PX")).toInt(12));
     scroll->viewport()->installEventFilter(this);
     // Jump pills (browser .chat-jumps): both mid-log, neither while the log fits.
     const auto mkJump = [this](const QString& tip) {
       auto* b = new QToolButton(scroll);
-      b->setObjectName(QStringLiteral("chatJumpBtn"));
-      b->setToolTip(tip);
+      b->setObjectName(QStringLiteral("chatJumpBtn"));   // auto-raised: a skin's hovered glyph (QIcon::Active) shows only then
+      b->setAutoRaise(true); b->setToolTip(tip);
       b->setCursor(Qt::PointingHandCursor);
       b->setFixedSize(28, 28);
       b->setIconSize(QSize(14, 14));

@@ -21,7 +21,8 @@ namespace stencil::gui {
     body->setObjectName(QStringLiteral("stencilAppTooltipBody"));
     // Browser #app-tooltip max-width: 380px.
     body->setWordWrap(true);
-    body->setMaximumWidth(MAX_TIP_WIDTH);
+    body->setContentsMargins(TipBody::SHAKE_SLACK_X, TipBody::SHAKE_SLACK_Y, TipBody::SHAKE_SLACK_X, TipBody::SHAKE_SLACK_Y);
+    body->setMaximumWidth(MAX_TIP_WIDTH + 2 * TipBody::SHAKE_SLACK_X);
     lay->addWidget(body);
     hide();
 

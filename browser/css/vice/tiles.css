@@ -79,7 +79,8 @@
     box-shadow: none;
 }
 
-:root[data-skin="vice"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea) {
+:root[data-skin="vice"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea:not(.script-input),
+.script-editor-wrap) {
     background: var(--vc-legend);   /* the map legend's slate, as its menus: a field of the skin, not a hole in it */
     border: 2px solid var(--vc-field-rim);
     border-radius: 3px;
@@ -88,7 +89,7 @@
 }
 :root[data-skin="vice"] :is(input, textarea)::placeholder { color: #8f8a9a; }
 :root[data-skin="vice"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
-textarea):focus, :root[data-skin="vice"] :is(.script-editor-wrap, #chat-input-wrap):focus-within {
+textarea:not(.script-input)):focus, :root[data-skin="vice"] :is(.script-editor-wrap, #chat-input-wrap):focus-within {
     outline: none;
     border-color: var(--vc-pink);
 }

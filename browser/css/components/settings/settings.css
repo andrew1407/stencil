@@ -108,8 +108,8 @@
     background: var(--accent-2);
     border-color: var(--accent-2) !important;
 }
-#incognito-toggle:not(.active):hover,
-#chat-btn:not(.active):hover { background: var(--bg-info); }
+#incognito-toggle:not(.active):not(:disabled):hover,
+#chat-btn:not(.active):not(:disabled):hover { background: var(--bg-info); }
 #zoom-fit:not(:disabled):hover { background: var(--accent-2); box-shadow: inset 0 0 0 1px var(--accent-2); }
 /* An idle toggle shows the accent on its hover border alone (user decision; desktop twin: theme.cpp). */
 #incognito-toggle:not(.active):not(:disabled):hover { border-color: var(--accent) !important; }

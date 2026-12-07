@@ -155,7 +155,7 @@ classDiagram
   (`continuationOnly`) earns one more.
 - **The session skins.** `StencilSkin` stores one skin at a time and stamps `<html data-skin>`
   pre-paint; turning one on stores its look as the user's (`webcore` None and Gray, `aqua` Sliding
-  and Blue, `retrowave` Neon, Violet and the dark face, `vice` Neon, Pink and the dark face), and an off on the same page gives back what the look replaced unless the user moved it. `installSkins` (`lib/skin/install.js`) is the one watch over the stamp,
+  and Blue, `retrowave` Neon, Violet and the dark face, `vice` Neon, Pink and the dark face, `destiny` Fire, Crimson and the dark face, `creed` Water, Aqua and the light face), and an off on the same page gives back what the look replaced unless the user moved it. `installSkins` (`lib/skin/install.js`) is the one watch over the stamp,
   the face and the accent: it wears the skin stamped, sheds the one that left and dresses what is
   added meanwhile, each skin a `SessionSkin` of painters (`lib/webcore/skin.js` swaps the glyphs to
   the pinned `iconsWebcore.json` copy; `lib/aqua/skin.js` repaints its gel in the accent on screen over the pinned `aqua.json` tint
@@ -164,8 +164,15 @@ classDiagram
   panel, and runs `lib/retrowave/lamps.js`, the flicker, over the page's `lampFrames.js` from enter to leave; its neon is `lib/retrowave/*.css`, lit
   from the accent by the browser's formulas; `lib/vice/skin.js` redraws every glyph as a weapon card from the pinned
   `iconsVice.json` and the mark as the pinned `vice.json` script S, its pink night `lib/vice/*.css`, the browser's tokens
-  token for token). The page draws no lines, so the hold reads its motion mode as its drawing. The header mark's hold (`lib/skin/hold.js`) flips whichever skin the accent on screen, the
-  stored motion and the theme resolve to, through `lib/skin/switch.js`.
+  token for token; `lib/destiny/skin.js` redraws every glyph `lib/destiny/runes/` has as a silver emblem and the mark as
+  the pinned `destiny.json` orb, its smoky night `lib/destiny/*.css`; `lib/creed/skin.js` keeps the line-art, swaps the
+  mark for the pinned `creed.json` crest and puts `lib/creed/sky.js` behind the page, the canvas sea of `sea.js` under
+  fog and rising motes, its glass and gold `lib/creed/*.css`; the retrowave, vice, destiny and creed glyphs swap through one `lib/skin/artSwap.js`, and destiny's and creed's
+  assistant and radio/checkbox slots are one `lib/skin/chat.css` and `lib/skin/checks.css` over each skin's values). The page draws no lines, so the hold takes Neon and None
+  motion as their own drawing and every other mode as Particles. The header mark's hold (`lib/skin/hold.js`) flips whichever skin the accent on screen, the
+  stored motion and the theme resolve to, through `lib/skin/switch.js`. The toolbar icon wears the skin's mark too: a
+  page rasterizes the favicon it sets into `stencil_action_icon` (`lib/skin/actionIcon.js`), and the service worker
+  paints that ahead of its accent badge (`lib/control/actionIcon.js`), the badge back once no skin is stored.
 - **The logo shows.** On the options page every trigger reaches `activateShow`
   (`secrets/trigger.js`), which toggles a skin or opens `lib/logo/stage.js`'s canvas,
   resolved from the pinned `logoStage.json` copy.
@@ -222,6 +229,7 @@ that wakes a fresh worker reads it back. Each panel document
 | Bridge legs | worker → tab (`editorRelay.js`), bridge → page (`editorBridge.js`), page → bridge (`editorApiMain.js`) | id-correlated requests | timeouts of 1.5 s, 1.5 s, then 4 s (30 s for the slow calls), each longer than the leg it wraps | a timeout answers `{ ok:false }`; a late answer finds no pending id and is dropped |
 | `ChatController` (`llm/chatController.js`) | the panel document | the replayed history | `state.busy` admits one turn; the send button aborts the running one | a turn that ends with no reply drops its user turn |
 | Content-script copies (`content/orphan.js`) | each ISOLATED script in a tab | its guard flag on `window` and its listeners | one live copy per flag; a reload's re-injected copy says `stencil-ext-orphan` before it claims | a copy whose `chrome.runtime.id` is gone (the extension reloaded) unhooks its listeners and frees its flag at that word or its own next event |
+| The creed sky (`lib/creed/sky.js`, `sea.js`) | each document wearing creed | one animation frame loop and one coalesced `resize` listener over the sky's canvas | one sky per document: a wear or an accent pick first stops the loop it replaces | the shed, a leave or the dispose cancels the frame, removes the listener and takes the layer out; reduced motion paints one still frame |
 | In-page overlays (`lib/drop/overlay.js`, `zones.js`, `choice.js`) | the host page, injected by the worker | the page's `window` and `document` listeners | one overlay per host id; a later mount replaces the earlier | `stencil-teardown` on the host unhooks every listener and timer before the node goes; a replaced chooser answers `cancel` |
 
 ## Rules

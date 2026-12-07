@@ -29,8 +29,7 @@ namespace stencil::gui {
     pr.meta.id = projectsStore.createId(nowMs(), makeSalt());
     pr.meta.name = name.toStdString();
     pr.meta.createdAt = pr.meta.updatedAt = nowMs();
-    pr.meta.expiresAt = core::ProjectsStore::addPeriod(
-        pr.meta.updatedAt, core::ProjectsStore::DEFAULT_PERIOD);
+    pr.meta.expiresAt = 0;   // a new project never expires (browser projectMeta.js)
     // A blank / remote / video-frame canvas has no path: persist the uncropped original to the
     // state dir (crop + rotation are meta) and repoint the canvas.
     QString path = w.canvas->getImagePath();

@@ -170,7 +170,8 @@ test('the hold opens it only for blue, sliding, on the light face', () => {
   assert.equal(heldShow(app), null, 'graphite needs the word');
   doc.documentElement.setAttribute('data-theme', 'light');
   setMotionPrefs({ mode: 'water' });
-  assert.equal(heldShow(app), 'stencilCreed', 'blue in water on the light face, drawn in particles, is the creed skin');
+  assert.equal(heldShow(app), 'waterShow', 'blue in water is the water show: creed is held on aqua');
+  assert.equal(heldShow({ ...app, accent: 'aqua' }), 'stencilCreed', 'aqua in water on the light face, drawn in particles, is the creed skin');
   setMotionPrefs({ drawing: 'neon' });
   assert.equal(heldShow(app), 'waterShow', 'blue in water is otherwise still the water show');
   assert.equal(heldShow({ ...app, accent: 'sky' }), 'waterShow');

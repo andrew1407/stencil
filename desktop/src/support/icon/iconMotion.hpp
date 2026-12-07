@@ -86,6 +86,7 @@ namespace stencil::gui {
     // window out every frame (user report). Owned by that QIcon; live only while the button still wears `framesKey`.
     FrameIconEngine* frames = nullptr;
     qint64 framesKey = 0;
+    QIcon restIcon;   // the glyph the frames replaced: a skin's own lens art, which no themedIcon request names
   };
 
   // For a menu row (browser: a .chat-more-item / .ctx-item icon animates on row hover),
@@ -126,7 +127,8 @@ namespace stencil::gui {
 
     bool eligible(QAbstractButton* btn);
 
-    bool heldStill(bool enabled, const QString& glyph);
+    // A greyed control holds its rest glyph: it shows its reason, but mimes no act it cannot do (user report).
+    bool heldStill(bool enabled);
 
     IconMotionRunner* runnerOf(QAbstractButton* btn);
 

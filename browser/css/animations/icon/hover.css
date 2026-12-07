@@ -20,10 +20,11 @@
    4.1667%). Origin pinned to the centre: an SVG child's initial transform-origin is `0 0`. */
 .ic * { transform-box: view-box; transform-origin: 50% 50%; }
 /* The attribute form of the opt-out keeps class specificity, so reduced motion can outrank it. A DISABLED
-   control still mimes: it is hovered and explains itself (layout/buttonStates.css). */
+   control holds still: it still shows its reason (layout/buttonStates.css), but mimes no act it cannot do (user report). */
 /* A child combinator: a submenu parent carries its flyout as a DOM child. */
 :is(button, .btn-icon, .btn-icon-text, .idle-create-btn, .coord-tab, .pill-toggle,
-    .accent-dd-trigger, .accent-dd-opt, .name-edit-btn, .project-menu-item):not(.is-loading):not(.swapping):not([id^="toggle-"]):hover
+    .accent-dd-trigger, .accent-dd-opt, .name-edit-btn,
+    .project-menu-item):not(.is-loading):not(.swapping):not([id^="toggle-"]):not(:disabled):not([aria-disabled="true"]):hover
     :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *),
 /* …the row-menu item a held project row is over (projects/list/dragMenu.js): a drag fires no hover. */
 .project-menu-item.is-drag-hover:not(.is-loading):not(.swapping) :is(.ic, .draw-mode-icon, .ic *, .draw-mode-icon *),
@@ -65,6 +66,15 @@
     --ic-ms: 0.24s;
     transform-origin: 5px 6px;
     transform: rotate(calc(var(--ic-on) * -11deg)) translateY(calc(var(--ic-on) * -0.4px));
+}
+.ic-project-delete .ic-lid {
+    --ic-ms: 0.26s;
+    transform-origin: 13.5px 14.5px;
+    transform: rotate(calc(var(--ic-on) * -16deg)) translateY(calc(var(--ic-on) * -0.5px));
+}
+.ic-project-delete .ic-layer-top {
+    --ic-ms: 0.26s;
+    transform: translate(calc(var(--ic-on) * 1.4px), calc(var(--ic-on) * 1.1px));
 }
 .ic-download .ic-arrow { transform: translateY(calc(var(--ic-on) * 2.2px)); }
 .ic-upload .ic-arrow   { transform: translateY(calc(var(--ic-on) * -2.2px)); }

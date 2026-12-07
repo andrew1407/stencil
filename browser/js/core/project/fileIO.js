@@ -107,6 +107,9 @@ export const chooseFileConflict = async (app, name = '.stencil') => {
     ? 'merge' : 'mine';
 };
 
+const LIVE_SYNC_TITLE = 'Live sync this project to its .stencil file (auto-save + watch for changes)';
+const DELETE_TITLE = 'Delete the linked .stencil file from disk (the project stays open here)';
+
 export const updateStencilSyncUI = (app) => {
   const btn = document.getElementById('live-sync-btn');
   if (!btn) return;
@@ -117,16 +120,15 @@ export const updateStencilSyncUI = (app) => {
   // controlTooltip's data-disabled-reason: the markup default is the "not linked" case.
   btn.dataset.disabledReason = s.supported ? 'Open or save a .stencil file first'
     : 'Live file sync needs a Chromium browser (File System Access API)';
-  btn.dataset.title = !s.supported ? 'Live file sync needs a Chromium browser (File System Access API)'
-    : !s.linked ? 'Open or save a .stencil file first to enable live sync'
-      : on ? `Live sync ON — auto-saving to ${s.name} and watching it for changes`
-        : `Live sync OFF — click to auto-save to ${s.name} and watch it for changes`;
+  // The title says what the control does; why it is greyed is the reason line's alone (user report: both read the same).
+  btn.dataset.title = !(s.supported && s.linked) ? LIVE_SYNC_TITLE
+    : on ? `Live sync ON — auto-saving to ${s.name} and watching it for changes`
+      : `Live sync OFF — click to auto-save to ${s.name} and watch it for changes`;
   // Delete needs a retained file handle.
   const del = document.getElementById('delete-project-btn');
   if (del) {
     del.disabled = !s.linked;
-    del.dataset.title = s.linked ? `Delete “${s.name}” from disk (the project stays open here)`
-      : 'Open or save a .stencil file first';
+    del.dataset.title = s.linked ? `Delete “${s.name}” from disk (the project stays open here)` : DELETE_TITLE;
   }
 };
 

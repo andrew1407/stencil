@@ -29,7 +29,7 @@ const MANIFEST = [
   {
     name: 'icons: lib/icons.js ICONS ⊂ config/icons.json',
     mode: 'subset',
-    extensionOnly: ['sidebar', 'type'],   // extension-UI glyphs with no browser twin
+    extensionOnly: ['sidebar'],   // an extension-UI glyph with no browser twin
     extension: () => ICONS,
     canonical: () => canonical('../../common/config/icons.json'),
   },
@@ -89,18 +89,10 @@ const MANIFEST = [
     extension: () => canonical('../src/lib/aqua/svgArt.json'),
     canonical: () => canonical('../../common/config/svgArt.json'),
   },
-  {
-    name: 'aqua table: lib/aqua/aqua.json ↔ config/aqua.json',
-    mode: 'full',
-    extension: () => canonical('../src/lib/aqua/aqua.json'),
-    canonical: () => canonical('../../common/config/aqua.json'),
-  },
-  {
-    name: 'retrowave table: lib/retrowave/retrowave.json ↔ config/retrowave.json',
-    mode: 'full',
-    extension: () => canonical('../src/lib/retrowave/retrowave.json'),
-    canonical: () => canonical('../../common/config/retrowave.json'),
-  },
+  { name: 'aqua table: lib/aqua/aqua.json ↔ config/aqua.json', mode: 'full',
+    extension: () => canonical('../src/lib/aqua/aqua.json'), canonical: () => canonical('../../common/config/aqua.json') },
+  { name: 'retrowave table: lib/retrowave/retrowave.json ↔ config/retrowave.json', mode: 'full',
+    extension: () => canonical('../src/lib/retrowave/retrowave.json'), canonical: () => canonical('../../common/config/retrowave.json') },
   {
     name: 'aqua glossy icons: lib/aqua/iconsAqua.json ↔ config/iconsAqua.json',
     mode: 'full',
@@ -112,6 +104,10 @@ const MANIFEST = [
   { name: 'vice weapon-card icons: lib/vice/iconsVice.json ↔ config/iconsVice.json', mode: 'full',
     extension: () => canonical('../src/lib/vice/iconsVice.json'),
     canonical: () => canonical('../../common/config/iconsVice.json') },
+  { name: 'destiny table: lib/destiny/destiny.json ↔ config/destiny.json', mode: 'full',
+    extension: () => canonical('../src/lib/destiny/destiny.json'), canonical: () => canonical('../../common/config/destiny.json') },
+  { name: 'creed table: lib/creed/creed.json ↔ config/creed.json', mode: 'full',
+    extension: () => canonical('../src/lib/creed/creed.json'), canonical: () => canonical('../../common/config/creed.json') },
   {
     name: 'op registry: src/config/opRegistry.json ↔ config/llm/opRegistry.json',
     mode: 'full',

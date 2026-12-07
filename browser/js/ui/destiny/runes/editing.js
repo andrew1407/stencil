@@ -1,5 +1,6 @@
 // The destiny glyphs of the drawing tools: chevrons, blades, ticks, the cross, crop brackets, turns and the
-// shape handles, as part lists (shapes.js) the painter (../icons.js) outlines and fills in silver. Browser only.
+// shape handles, as part lists (shapes.js) the painter (../icons.js) outlines and fills in silver.
+// Twins: the extension's whole-file port and desktop support/destiny/runes/tables.hpp.
 import { blade, bar, diamond, vee, arc, arcArrow, arrowHead, plate, frame, poly, mirror } from './shapes.js';
 
 const part = (s, more = {}) => ({ s, ...more });

@@ -39,10 +39,11 @@ namespace stencil::gui {
     if (chevronRest != 0) spinCollapseChevron(chevronRest, chevronRest, 0);
     this->binColor = binColor.isValid() ? binColor : iconColor;
     // Both tabs' rows, built before a skin switch as often as after it.
+    const QIcon bin = binIcon();
     for (QTableWidget* table : {points, lines})
       if (table)
         for (QPushButton* b : table->findChildren<QPushButton*>(QStringLiteral("pointDelBtn")))
-          b->setIcon(themedIcon("trash", this->binColor, 14));
+          b->setIcon(bin);
     if (lines)
       for (QPushButton* eye : lines->findChildren<QPushButton*>(QStringLiteral("linesEyeBtn")))
         static_cast<LineEyeButton*>(eye)->restyle();   // the name is only ever a LineEyeButton's
@@ -50,6 +51,11 @@ namespace stencil::gui {
     if (lines)
       for (const char* name : {"linesSwatch", "linesPointSwatch"})
         for (QWidget* chip : lines->findChildren<QWidget*>(QLatin1String(name))) chip->update();
+  }
+
+  QIcon SelectionPanel::binIcon() const {
+    const QIcon lens = stencil::support::skinLook().toolIcon(QStringLiteral("trash"), true, 18, devicePixelRatioF());   // drawn at the lens's 18, shown at 13: its stroke as fine
+    return lens.isNull() ? themedIcon("trash", binColor, 14) : lens;
   }
 
   void SelectionPanel::setCollapseChevronVisible(bool on) { if (collapseBtn) collapseBtn->setVisible(on); }

@@ -71,26 +71,38 @@
 }
 /* An unlit slot's emblem is pewter, not silver. */
 :root[data-skin="destiny"] :is(button, .btn-icon, select):disabled .ic { --ds-g1: #8d9189; --ds-g2: #6f736b; --ds-g3: #50544d; }
+/* The ids that outrank the tile rule (settings.css): a dead toggle is a dead slot, squared. */
+:root[data-skin="destiny"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle):disabled {
+    border: 1px solid color-mix(in oklch, var(--ds-rule) 45%, var(--ds-black)) !important;
+    border-radius: 1px;
+}
 :root[data-skin="destiny"] #draw-toggle:not(:disabled):not(.active) { background: var(--ds-slot-fill) !important; color: var(--ds-slot-ink); }
+:root[data-skin="destiny"] #draw-toggle:not(:disabled):not(.active):hover { background: var(--ds-slot-hot) !important; color: #ffffff; }   /* lit as every slot */
 :root[data-skin="destiny"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle,
 :root[data-skin="destiny"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle:hover { background: var(--ds-tile-2) !important; box-shadow: none; }
 
-:root[data-skin="destiny"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea) {
+:root[data-skin="destiny"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea:not(.script-input),
+.script-editor-wrap) {
     background: var(--ds-well);
     border: 1px solid var(--ds-rule);
     border-radius: 0;
     color: var(--ds-ink);
     font-family: var(--ds-head);
 }
+:root[data-skin="destiny"] #chat-input { border-radius: 0; }
 :root[data-skin="destiny"] :is(input, textarea)::placeholder { color: var(--ds-dim); }
 :root[data-skin="destiny"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
-textarea):focus, :root[data-skin="destiny"] :is(.script-editor-wrap, #chat-input-wrap):focus-within {
+textarea:not(.script-input)):focus, :root[data-skin="destiny"] :is(.script-editor-wrap, #chat-input-wrap):focus-within,
+:root[data-skin="destiny"] #chat-input:focus {   /* the id: composer.css's accent ring outranked the field rule */
     outline: none;
     border-color: var(--ds-glow);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--ds-glow) 30%, transparent);
 }
 :root[data-skin="destiny"] #project-name-input:is(:read-only, :disabled) { background: transparent; border-color: transparent; }
-:root[data-skin="destiny"] input[type="radio"] { accent-color: var(--ds-lit); }
+/* A radio (css/skin/checks.css) chosen is lit in the accent round an ivory pearl (user report). */
+:root[data-skin="destiny"] input[type="radio"]:checked:not(#_) {
+    border-color: var(--ds-glow); background: radial-gradient(circle, #f2f0e6 0 2.4px, transparent 3px), var(--ds-slot-fill);
+}
 /* A slider is a settings bar: a dark sunk track and a short pale bar for a thumb. */
 :root[data-skin="destiny"] input[type="range"] { appearance: none; height: 8px; background: transparent; cursor: pointer; }
 :root[data-skin="destiny"] input[type="range"]::-webkit-slider-runnable-track {
@@ -103,21 +115,12 @@ textarea):focus, :root[data-skin="destiny"] :is(.script-editor-wrap, #chat-input
 :root[data-skin="destiny"] input[type="range"]:hover::-webkit-slider-thumb { box-shadow: 0 0 8px color-mix(in srgb, var(--ds-glow) 60%, transparent); }
 :root[data-skin="destiny"] input[type="range"]::-moz-range-track { height: 6px; background: var(--ds-well); border: 1px solid var(--ds-track-rule); }
 :root[data-skin="destiny"] input[type="range"]::-moz-range-thumb { width: 26px; height: 6px; border: 0; border-radius: 1px; background: #e4e3dc; }
-/* A checkbox is a small slot: dark and ruled; ticked, lit in the accent with an ivory tick. */
-:root[data-skin="destiny"] input[type="checkbox"] {
-    appearance: none; width: 15px; height: 15px; margin: 0 5px 0 0; flex: none; vertical-align: -3px;
-    border: 1px solid var(--ds-rule-hi); border-radius: 0; background: var(--ds-well) no-repeat center / 15px 15px;
-    transition: none; cursor: pointer;
-}
+/* A checkbox (css/skin/checks.css) is a small slot; ticked, lit in the accent with an ivory tick. */
 :root[data-skin="destiny"] input[type="checkbox"]:checked {
     border-color: var(--ds-glow);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f2f0e6' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E"), var(--ds-slot-fill);
     background-size: 15px 15px, auto;
 }
-:root[data-skin="destiny"] :is(input[type="checkbox"]:hover:not(:disabled), label:hover > input[type="checkbox"]:not(:disabled)) {
-    box-shadow: 0 0 6px color-mix(in srgb, var(--ds-glow) 50%, transparent);
-}
-:root[data-skin="destiny"] input[type="checkbox"]:disabled { opacity: 0.45; cursor: default; }
 :root[data-skin="destiny"] input[type="color"] { border: 1px solid var(--ds-rule-hi); border-radius: 0; }
 :root[data-skin="destiny"] :focus-visible { outline: 1px solid var(--ds-frame); outline-offset: 2px; }
 

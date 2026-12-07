@@ -1,5 +1,5 @@
 // The driver on a live control: reduced motion wins, a settle converges, a hold holds until the
-// pointer leaves, the opt-out is honoured and a greyed control still mimes, a tick aside. Then the idle card.
+// pointer leaves, the opt-out is honoured and a greyed control holds still. Then the idle card.
 #include "iconMotionParts.hpp"
 #include "iconMotionPainted.hpp"
 
@@ -54,16 +54,14 @@ void driverOnALiveButton() {
     hover(btn, false);
     btn->setProperty(NO_ICON_MOTION_PROPERTY, false);
 
-    // A DISABLED control still reacts (iconMotion.json trigger.disabled): Enter/Leave reach a disabled
-    // widget — which is how its tooltip shows the reason — and a frozen glyph reads as dead toolbar.
+    // A DISABLED control holds still (iconMotion.json trigger.disabled): Enter/Leave still reach it for its
+    // tooltip's reason, but its glyph mimes no act it cannot do (user report).
     btn->setEnabled(false);
     btn->setIcon(themedIcon(QStringLiteral("plus"), QColor(Qt::black), 18, 1.0));
     const qint64 plusKey = btn->icon().cacheKey();
     hover(btn, true);
-    check(pumpUntil([&] { return btn->icon().cacheKey() != plusKey; }, 2000),
-          "a greyed control still mimes what it would do");
-    check(pumpUntil([&] { return btn->icon().cacheKey() == plusKey; }, 2000),
-          "…and its settle comes back to the rest glyph");
+    pumpFor(250);
+    check(btn->icon().cacheKey() == plusKey, "a greyed control keeps its rest glyph under the pointer");
     hover(btn, false);
 
     // Greyed while a held pose stands (a click that disables its own button): the pose is re-inked.
@@ -77,7 +75,7 @@ void driverOnALiveButton() {
     hover(btn, false);
     pumpFor(300);
 
-    // …but for `whenDisabled: "still"`: a tick drawing itself on a greyed control claims an accept that cannot happen.
+    // A greyed control mimes no act it cannot do: hovered, its glyph holds still (iconMotion.json trigger.disabled).
     btn->setIcon(themedIcon(QStringLiteral("check"), QColor(Qt::black), 18, 1.0));
     const qint64 btKey = btn->icon().cacheKey();
     hover(btn, true);
@@ -140,7 +138,7 @@ void paintedTabGlyph() {
   check(pumpUntil([&] { return !motion->posed(0); }, 2000), "…and eases back off the tab");
   motion->hover(1, QStringLiteral("check"), false);
   pumpFor(250);
-  check(!motion->posed(1), "a greyed tick holds still (whenDisabled)");
+  check(!motion->posed(1), "a greyed tab's glyph holds still");
   motion->hover(-1, QString(), true);
   motion->hover(1, QStringLiteral("check"), true);
   check(pumpUntil([&] { return motion->posed(1); }, 1000), "…an enabled one draws itself");

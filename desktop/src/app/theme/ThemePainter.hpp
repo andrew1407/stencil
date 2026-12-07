@@ -87,6 +87,8 @@ namespace stencil::gui {
     bool toggleAqua(bool entered = true);
     bool toggleRetrowave(bool entered = true);
     bool toggleVice(bool entered = true);
+    bool toggleDestiny(bool entered = true);
+    bool toggleCreed(bool entered = true);
     // The skin on at the last quit, back on the process's first window.
     void restoreSkin();
     void dressWindow(bool on);   // this window's share of a skin change, which every open window dresses

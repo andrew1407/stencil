@@ -12,9 +12,36 @@
 #include <QToolBar>
 #include <QFontDatabase>
 
+#include <algorithm>
+
 // MainWindow's toolbar assembly: the wrapping run, the formula fields and the row order.
 
 namespace stencil::gui {
+
+  namespace {
+    // Browser data-cs-group="edit" (customSelectFace.js fitSelectGroup): the filter and the page fit floor at the
+    // wider of the two, measured again whenever a skin or font changes either one's hint.
+    class WidthGroup : public QObject {
+      std::vector<SearchComboBox*> combos;
+      bool fitting = false;
+     public:
+      explicit WidthGroup(std::vector<SearchComboBox*> combos) : QObject(combos.front()), combos(std::move(combos)) {
+        for (SearchComboBox* c : this->combos) c->installEventFilter(this);
+      }
+      bool eventFilter(QObject*, QEvent* e) override {
+        const QEvent::Type t = e->type();
+        if (!fitting && (t == QEvent::StyleChange || t == QEvent::FontChange || t == QEvent::Polish || t == QEvent::Show)) fit();
+        return false;
+      }
+      void fit() {
+        fitting = true;
+        int widest = 0;
+        for (SearchComboBox* c : combos) c->setWidthFloor(0), widest = std::max(widest, c->sizeHint().width());
+        for (SearchComboBox* c : combos) c->setWidthFloor(widest);
+        fitting = false;
+      }
+    };
+  }  // namespace
 
   // One wrapping run in the browser's order (toolbar.js); the sub-builders append to the same row
   // and must run in this order.
@@ -116,6 +143,7 @@ namespace stencil::gui {
     // Once seated: a popup built before the section's setParent would show with its row.
     for (QComboBox* combo : {hooks.tools->pageFit, hooks.tools->pageAnchor})
       support::installPageFitGlyphs(static_cast<SearchComboBox*>(combo));
+    (new WidthGroup({static_cast<SearchComboBox*>(hooks.tools->imageFilter), static_cast<SearchComboBox*>(hooks.tools->pageFit)}))->fit();
   }
 
 }  // namespace stencil::gui

@@ -454,7 +454,7 @@
     {
       "path": ":root/div[1]/div[3]/div[2]/button[5]/svg[1]",
       "tag": "svg",
-      "classes": "ic ic-trash",
+      "classes": "ic ic-project-delete",
       "style": {
         "display": "block",
         "color": "rgb(154, 160, 168)",

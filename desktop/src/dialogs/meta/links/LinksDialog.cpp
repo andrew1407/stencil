@@ -4,6 +4,8 @@
 #include "iconSet.hpp"
 #include "../../../support/modal/modalChrome.hpp"
 #include "../../../support/modal/modalReveal.hpp"
+#include "../../../support/skin/SkinLookStrategy.hpp"
+#include "../../../support/skinPrefs.hpp"
 #include <QPalette>
 #include <QCheckBox>
 #include <QFormLayout>
@@ -24,6 +26,12 @@ namespace stencil::gui {
   // The compact popover's body: its 420 cap (browser .modal-popover) less the shell's 1px inset
   // and PAD_X per side.
   static constexpr int LINKS_FIELD_MIN_W = 420 - 2 * (18 + 1);
+
+  // A skin's own key ink (creed: a gold glyph, a pale red cross), drawn in that colour: its glyph art ignores one.
+  static QIcon keyIcon(const char* name, support::SkinLookStrategy::Ink role, const QColor& fallback, qreal dpr) {
+    const QColor ink = support::skinLook().ink(role, support::skinDark());
+    return ink.isValid() ? iconFromMarkup(lineArtMarkup(name), ink, 14, dpr) : themedIcon(name, fallback, 14);
+  }
 
   LinksDialog::LinksDialog(const QString& source, const QString& resource,
                            bool hasImage, const QString& pageSeed,
@@ -59,12 +67,12 @@ namespace stencil::gui {
         b->setIconSize(QSize(14, 14));
       };
       auto* open = new QPushButton(this);
-      open->setIcon(themedIcon("external", txt, 14));
+      open->setIcon(keyIcon("external", support::SkinLookStrategy::Ink::OPEN_KEY, txt, devicePixelRatioF()));
       miniBtn(open);
       open->setToolTip(openTip);
       auto* clear = new QPushButton(this);
       clear->setProperty("modalDangerGhost", true);
-      clear->setIcon(themedIcon("x", QColor("#ffffff"), 14));
+      clear->setIcon(keyIcon("x", support::SkinLookStrategy::Ink::REMOVE_KEY, QColor("#ffffff"), devicePixelRatioF()));
       miniBtn(clear);
       clear->setToolTip(clearTip);
       connect(open, &QPushButton::clicked, this, [this, edit] { openInBrowser(edit); });

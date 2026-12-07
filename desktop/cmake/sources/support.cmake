@@ -127,6 +127,10 @@ set(STENCIL_RETROWAVE_SOURCES
   src/support/retrowave/ground.cpp
   src/support/retrowave/look.cpp)
 
+# The fractal-noise haze the vice camo, the destiny smoke and the creed fog are cut from (support/haze/).
+set(STENCIL_HAZE_SOURCES
+  src/support/haze/noise.cpp)
+
 # The vice skin (support/vice/): its tokens from the accent, its table, map picture and word, the overlay sheet and
 # palette, the weapon-card icons, the painted cards, rims and tiles, and the application look. The window's toggle is
 # app/theme/ThemePainterSkins.cpp.
@@ -143,6 +147,47 @@ set(STENCIL_VICE_SOURCES
   src/support/vice/frames.cpp
   src/support/vice/outerBar.cpp
   src/support/vice/look.cpp)
+
+# The destiny skin (support/destiny/): its tokens from the accent, its table and rules, the picture, the overlay sheet
+# and palette, the silver emblems (runes/), the painted ground, its smoke and panels, and the application look.
+set(STENCIL_DESTINY_SOURCES
+  src/support/destiny/config.cpp
+  src/support/destiny/rules.cpp
+  src/support/destiny/sigil.cpp
+  src/support/destiny/inks.cpp
+  src/support/destiny/runes/shapes.cpp
+  src/support/destiny/runes/editing.cpp
+  src/support/destiny/runes/documents.cpp
+  src/support/destiny/runes/chrome.cpp
+  src/support/destiny/icons.cpp
+  src/support/destiny/sheet.cpp
+  src/support/destiny/ground.cpp
+  src/support/destiny/frames.cpp
+  src/support/destiny/look.cpp)
+
+# The creed skin (support/creed/): its tokens from the accent, its table and rules, the picture, the page's sea of
+# light and sky, the overlay sheet and palette, the key-prompt glyphs, the painted glass, and the application look.
+set(STENCIL_CREED_SOURCES
+  src/support/creed/config.cpp
+  src/support/creed/rules.cpp
+  src/support/creed/field.cpp
+  src/support/creed/horizon.cpp
+  src/support/creed/inks.cpp
+  src/support/creed/sea.cpp
+  src/support/creed/sky.cpp
+  src/support/creed/icons.cpp
+  src/support/creed/sheet.cpp
+  src/support/creed/frames.cpp
+  src/support/creed/litGlyphs.cpp
+  src/support/creed/look.cpp)
+
+# The seeded rules are ported value for value: JS never fuses a*b+c, and a fused multiply-add in the 43758× noise hash
+# moves a mote by a pixel, so these compile without contraction.
+set_source_files_properties(
+  src/support/destiny/rules.cpp src/support/destiny/runes/shapes.cpp src/support/destiny/runes/editing.cpp
+  src/support/destiny/runes/documents.cpp src/support/destiny/runes/chrome.cpp
+  src/support/creed/rules.cpp src/support/creed/field.cpp
+  PROPERTIES COMPILE_OPTIONS "$<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-ffp-contract=off>")
 
 set(STENCIL_THEMESWAP_SOURCES
   src/support/dust/ThemeSwapOverlay.cpp
@@ -236,7 +281,10 @@ list(APPEND STENCIL_GUI_SOURCES
   ${STENCIL_WEBCORE_SOURCES}
   ${STENCIL_AQUA_SOURCES}
   ${STENCIL_RETROWAVE_SOURCES}
+  ${STENCIL_HAZE_SOURCES}
   ${STENCIL_VICE_SOURCES}
+  ${STENCIL_DESTINY_SOURCES}
+  ${STENCIL_CREED_SOURCES}
   ${STENCIL_DISINTEGRATE_SOURCES}
   ${STENCIL_ICONMOTION_SOURCES}
   ${STENCIL_FACESWAP_SOURCES}

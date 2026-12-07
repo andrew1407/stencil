@@ -83,11 +83,11 @@
       QWidget[hotkeyRow="true"]:hover { background: %BG_ROW_HOVER_SOFT%; }
       QWidget[infoRow="true"]:hover { background: %BG_ROW_HOVER_SOFT%; }
       QLabel#hotkeyAction { font-size: 13px; background: transparent; }
-      QLabel#hotkeyDefault { color: %MUTED%; background: transparent; padding: 3px 0px; }
+      QLabel#hotkeyDefault { color: %MUTED%; background: transparent; padding: 1px 0px; }   /* + KeycapChip's 2px 4px shake slack */
       /* No frame of its own; accented while capturing. */
       QLabel#hotkeyCell {
         background: transparent; border: 1px solid transparent; border-radius: 6px;
-        padding: 3px 8px;
+        padding: 1px 4px;   /* + KeycapChip's 2px 4px shake slack */
       }
       QLabel#hotkeyCell[capturing="true"] {
         background: %ACCENT_SOFT2%; border: 1px solid %ACCENT%;

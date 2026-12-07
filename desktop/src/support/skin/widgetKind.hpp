@@ -26,6 +26,8 @@ namespace stencil::support {
     const QString n = w->objectName();
     return std::any_of(names.begin(), names.end(), [&n](const char* x) { return n == QLatin1String(x); });
   }
+  // A window's or the chat's title, which a skin may set in capitals (skinFont.hpp setCapsTitle).
+  bool isCapsTitle(const QWidget* w);
   // The editor's ground: the inner QMainWindow, a plain widget (app/setup/WindowAssembly.cpp groundedEditor).
   bool isGround(const QWidget* w);
 
@@ -38,11 +40,16 @@ namespace stencil::support {
   // The box in the ground's coordinates: the shown bars' union less the gap below; empty with neither shown.
   QRect wrapperBoxOf(const WrapperParts& parts);
   inline QRect wrapperBox(const QWidget* ground) { return wrapperBoxOf(wrapperParts(ground)); }
+  // A skin that frames the box (SkinTraits::isWrapperClipped) clips the folding toolbar to it: its captions peeked under the frame as
+  // it closed (user report; the browser's wrapper is overflow: hidden).
+  void clipToWrapperBox(QWidget* bar);
 
   // Lit only under the pointer (the project name's chips, a keyword chip): kept by its host, asked again as it paints.
   bool isLitOnHover(const QWidget* w);
   // What `w` is lit as, or nothing: a control with a sheet of its own draws itself.
   WidgetKind widgetKindOf(const QWidget* w);
+  // A tile the browser's skin rule insets (tiles.css box-shadow: inset), which QSS cannot draw: its frame filter does.
+  bool isInsetTile(const QWidget* w);
   // The box a framed widget's tube runs round, in its own coordinates: the selection panel's title and card together
   // (the dock's stretch under them is bare page), any other widget its rect.
   QRect frameBoxOf(const QWidget* w);

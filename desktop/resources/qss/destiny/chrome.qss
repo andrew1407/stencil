@@ -1,0 +1,34 @@
+      /* The destiny overlay: appended after the app sheet while the skin is on (support/destiny/sheet.cpp). %DS_*% are
+         the browser's --ds-* tokens, lit from the accent (support/destiny/inks.cpp). The ground's smoke, the panels'
+         fill, rule and corner ticks are painted (destiny/frames.cpp). */
+      QMainWindow, QMainWindow#stencilWindow { background: %DS_GROUND%; }
+      QMainWindow::separator, QMainWindow#stencilWindow::separator { background: transparent; }
+      QMainWindow[fsEditor="true"], QMainWindow[fsEditor="true"]::separator { background: %DS_GROUND%; }
+      QToolBar, QToolBar#headerToolbar, QToolBar#mainToolbar { background: transparent; border: 0; border-radius: 0; }
+      QToolBar#headerToolbar { padding: 8px; }
+      QToolBar#mainToolbar { padding: 6px; }
+      QToolBar#mainToolbar[fsBar="true"] { background: %DS_PANEL%; border: 1px solid %DS_RULE%; padding: 4px 6px; }
+      QToolBar::separator { background: %DS_RULE%; width: 1px; }
+      QSplitter::handle { background: transparent; }
+      QSplitter::handle:hover, QSplitter::handle:pressed { background: %DS_LIT%; }
+      QFrame#toolWrapSep { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 transparent, stop:0.5 %DS_GLOW%, stop:1 transparent); }
+      QLabel#sectionLabel { color: %DS_LABEL%; font-family: %DS_HEAD%; font-weight: 600; letter-spacing: 1px; }
+      QLabel#toggleCaption, QLabel { color: %DS_INK%; }
+      QToolBar QLabel, QToolBar QCheckBox { color: %DS_MUTED%; font-family: %DS_HEAD%; }
+      QScrollArea#canvasViewport { background: %DS_PANEL%; border: 1px solid %DS_RULE%; border-radius: 0; }
+      QScrollArea#canvasViewport[fsView="true"] { border: none; border-radius: 0px; }
+      /* ground.css: the status lines read in the glow, no box. */
+      QWidget#imageInfoBar, QWidget#dropHintBar { background: transparent; border: 0; border-radius: 0; }
+      QLabel#coordStatus { background: transparent; border: 0; color: %DS_LABEL%; font-family: %DS_HEAD%; letter-spacing: 1px; }
+      QLabel#imageSizeInfo { color: %DS_LABEL%; font-family: %DS_HEAD%; font-size: 14px; letter-spacing: 0.84px; }
+      QLabel#dropHintLabel { color: %DS_LABEL%; font-family: %DS_HEAD%; letter-spacing: 1px; }
+      QLineEdit#projectNameField { color: %DS_INK%; font-family: %DS_HEAD%; border-radius: 0; }
+      QComboBox#zoomCombo { color: %DS_LABEL%; font-family: %DS_HEAD%; background: %DS_WELL%; border: 1px solid %DS_RULE%; border-radius: 0; }
+      /* The points panel's fill, rule and ticks are painted round its title and card; its parts stand on it. */
+      QWidget#selPanelTitle, QFrame#selPanelCard, QWidget#selPanelBody { background: transparent; border: 0; border-radius: 0; }
+      QTabBar#selectionTabBar::tab {
+        background: %DS_FILL%; color: %DS_SLOT_INK%; border: 1px solid %DS_SLOT_EDGE%; border-radius: 1px;
+        padding: 3px 8px 4px 8px; margin: 2px 4px 2px 0px; font-family: %DS_HEAD%; font-size: 12px;
+      }
+      QTabBar#selectionTabBar::tab:hover:!selected { background: %DS_HOT%; border-color: %DS_RULE_HI%; color: #ffffff; }
+      QTabBar#selectionTabBar::tab:selected { background: %DS_BURN%; border: 1px solid %DS_FRAME%; color: #ffffff; }

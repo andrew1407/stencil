@@ -11,7 +11,7 @@
 
 #include <QLabel>
 #include <QMenuBar>
-#include <QPlainTextEdit>
+#include <QTextEdit>
 #include <QTextBlock>
 
 using stencil::gui::ConsoleWindow;
@@ -58,7 +58,7 @@ class MainWindowGuiTest : public QObject {
     console->print({{QStringLiteral("error: no such command"), support::ConsoleKind::ERROR, 7}});
     console->revealModel().settleNow();
     QTest::qWait(30);
-    auto* out = console->findChild<QPlainTextEdit*>("consoleOutput");
+    auto* out = console->findChild<QTextEdit*>("consoleOutput");
     const QTextBlock last = out->document()->lastBlock();
     QTextCursor at(last);
     at.setPosition(last.position() + 2);

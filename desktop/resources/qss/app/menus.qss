@@ -14,6 +14,9 @@
       QMenu#projectColorMenu::item { padding: 6px 12px 6px 6px; }
       QMenu::icon { padding-left: 6px; }
       QMenu::indicator { width: 16px; height: 16px; left: 6px; }
+      /* An exclusive row is the browser's .ctx-radio-item: a ring in the text colour, a dot in it when chosen, never a bare tick (user report). */
+      QMenu::indicator:exclusive { width: 13px; height: 13px; border: 1px solid %TEXT%; border-radius: 7px; background: transparent; image: none; }
+      QMenu::indicator:exclusive:checked { background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 %TEXT%, stop:0.4 %TEXT%, stop:0.5 transparent); }
       /* A check hosted in a menu row is the menu's one box (browser .ctx-check; Show Points/Lines paint
          theirs, ThemePainterIcons.cpp): an empty square when off, the tick inside it when on. */
       QMenu QCheckBox::indicator {

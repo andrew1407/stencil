@@ -1,6 +1,7 @@
-// MainWindow GUI e2e — The hotkey chips a menu row wears: the icon gap they must not widen, and their shake.
+// MainWindow GUI e2e — The hotkey chips a menu row wears: the icon gap they must not widen, and their shake, whole.
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindowMenu.gui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
@@ -156,6 +157,54 @@ class MainWindowGuiTest : public QObject {
       menu->close();
       QCOMPARE(settledOffset, 0);
     }
+  }
+
+  // The caps shake inside their chip, never past it: under creed a cap at the chip's edge was cut mid-flick (user report).
+  void hotkeyChipShakesWholeUnderCreed() {
+    const auto motion = withMotion();
+    MainWindow win(nullptr, false);
+    win.resize(1000, 760);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    win.openPathFromOS(guiTestImage());
+    QTRY_VERIFY(win.findChild<CanvasWidget*>()->hasImage());
+    stencil::core::Line line;
+    line.points = {{4.0, 20.0}, {36.0, 20.0}};
+    win.canvas->setLines({line});
+    win.refreshActions();   // the Current row and its chip show once a line exists
+    win.parts.theme.toggleCreed();
+    QWidget* copyBtn = win.buttonForAction(win.acts.copyImage);
+    QVERIFY(copyBtn);
+    QContextMenuEvent ctx(QContextMenuEvent::Mouse, copyBtn->rect().center(), copyBtn->mapToGlobal(copyBtn->rect().center()));
+    QApplication::sendEvent(copyBtn, &ctx);
+    QMenu* menu = win.acts.copyImageOptionsMenu;
+    QVERIFY(menu && menu->isVisible());
+    QAction *row = nullptr, *other = nullptr;
+    stencil::gui::TipBody* chip = nullptr;
+    for (QAction* a : menu->actions()) {
+      if (a->isSeparator() || !a->isVisible()) continue;
+      for (QLabel* l : menu->findChildren<QLabel*>())
+        if (auto* c = dynamic_cast<stencil::gui::TipBody*>(l); !chip && c && !c->isHidden() && c->geometry().intersects(menu->actionGeometry(a))) { chip = c; row = a; }
+      if (a != row && !other) other = a;
+    }
+    QVERIFY2(chip && other, "a chipped row and another to come from");
+    const auto edgesBare = [](const QImage& im) {
+      for (const int x : {0, im.width() - 1})
+        for (int y = 1; y < im.height(); ++y) if (im.pixel(x, y) != im.pixel(x, 0)) return false;
+      return true;
+    };
+    QVERIFY2(edgesBare(chip->grab().toImage()), "at rest the caps clear the chip's edges");
+    menu->setActiveAction(other);
+    menu->setActiveAction(row);
+    int moved = 0;
+    for (int i = 0; i < 16; ++i) {
+      QTest::qWait(15);
+      moved += chip->capOffset() != 0;
+      QVERIFY2(edgesBare(chip->grab().toImage()), "a shaking cap ran into the chip's edge and was cut");
+    }
+    menu->close();
+    QVERIFY2(moved > 0, "the caps shook");
+    win.parts.theme.toggleCreed();
   }
 };
 

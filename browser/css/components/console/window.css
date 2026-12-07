@@ -39,7 +39,6 @@
     margin: 0;
     padding: 8px 10px;
     overflow: auto;
-    font: 13px/1.45 inherit;
     white-space: pre-wrap;
     word-break: break-word;
     color: var(--text-main);
@@ -60,24 +59,28 @@
 .console-modal .console-prompt-row .console-input[data-word="cmd"] { color: var(--accent); }
 .console-modal .console-prompt-row .console-input[data-word="secret"] { color: var(--console-gold); }
 /* Under the id, over the fields' hover shimmer and ring (layout/shimmer.css), which outrank the class rule. */
-#console-overlay .console-input:hover { animation: none; background-image: none; box-shadow: none !important; }
+#console-overlay .console-input:hover { animation: none; }
 /* The prompt is a row of the field, not a form control: nothing the modal's inputs wear applies. */
 .console-modal .console-prompt-row .console-input,
 .console-modal .console-prompt-row .console-input:focus,
 .console-modal .console-prompt-row .console-input:hover {
     flex: 1 1 auto;
     min-width: 0;
-    border: 0;
     border-radius: 0;
-    box-shadow: none;
-    outline: none;
-    background: transparent;
     color: var(--text-main);
-    font: 13px/1.45 inherit;
     padding: 0;
     margin: 0;
     height: auto;
     min-height: 0;
+}
+/* The terminal's one face and size, over a skin's field and window faces (creed, destiny); a skin with its own terminal
+   type (vice, aqua, webcore) states it at a greater weight. */
+#console-overlay .console-modal :is(.console-out, .console-input, .console-prompt) {
+    font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 13px; line-height: 1.45;
+}
+/* The prompt is a terminal line under every skin: no field rim or focus ring (creed's and destiny's fields wear one). */
+#console-overlay .console-prompt-row .console-input:is(*, :hover, :focus, :focus-visible) {
+    border: 0 !important; box-shadow: none !important; outline: none !important; background: transparent !important;
 }
 /* A skin's prompt wears a drawn block caret (blockCaret.js); the original keeps the field's own bar. */
 .console-caret { display: none; }

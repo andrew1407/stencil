@@ -124,6 +124,7 @@
   background: var(--wc-face);
   color: var(--wc-ink);
   border: 0;
+  --tip-key-rim: 0px;
   box-shadow: var(--wc-raised);
   animation: none !important;
 }

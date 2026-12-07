@@ -23,8 +23,9 @@ textarea, .script-editor-wrap, #zoom-input, .coord-px-input, .modal-search, .kw-
     border-color: var(--aq-gel-edge);
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18), 0 0 0 3px color-mix(in srgb, var(--aq-focus) 60%, transparent);
 }
-:root[data-skin="aqua"] :is(input:not([type="checkbox"]):not([type="radio"]), textarea):focus,
-:root[data-skin="aqua"] .script-editor-wrap:focus-within {
+/* The chat's blue halo on every field's focus: #_ matches the wells' id weight, or their rest rule kept it off. */
+:root[data-skin="aqua"] :is(input:not([type="checkbox"]):not([type="radio"]), textarea):focus:not(#_),
+:root[data-skin="aqua"] .script-editor-wrap:focus-within:not(#_) {
     outline: none;
     border-color: var(--aq-gel-edge);
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18), 0 0 0 3px color-mix(in srgb, var(--aq-focus) 60%, transparent);
@@ -117,16 +118,10 @@ textarea, .script-editor-wrap, #zoom-input, .coord-px-input, .modal-search, .kw-
     border-radius: 0;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
 }
-:root[data-skin="aqua"] #console-overlay :is(.console-out, .console-prompt, .console-input) {
-    font-size: 12px;
-    line-height: 1.45;
-}
+:root[data-skin="aqua"] #console-overlay :is(.console-out, .console-prompt, .console-input) { font-size: 12px; }
 :root[data-skin="aqua"] #console-overlay :is(.console-out, .console-prompt) { color: var(--aq-ink); }
 :root[data-skin="aqua"] #console-overlay .console-prompt-row :is(.console-input, .console-input:focus, .console-input:hover) {
     color: var(--aq-ink);
-    background: transparent;
-    border: 0;
-    box-shadow: none;
     padding: 0;
 }
 :root[data-skin="aqua"] #console-overlay .console-prompt-row .console-input[data-word="cmd"] { color: var(--accent); }

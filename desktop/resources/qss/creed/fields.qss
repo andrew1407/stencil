@@ -1,0 +1,62 @@
+      /* tiles.css: a field is a sunk well in the pale rule, the gold frame on focus. */
+      QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox:editable, QPlainTextEdit, QTextEdit {
+        background: %CR_WELL%; color: %CR_INK%; border: 1px solid %CR_RULE%; border-radius: 2px; font-family: %CR_FACE%;
+        selection-background-color: %CR_GOLD_DEEP%; selection-color: %CR_GOLD_INK%;
+      }
+      QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:editable:focus, QPlainTextEdit:focus,
+      QTextEdit:focus { border: 1px solid %CR_FRAME%; }
+      /* The search field is a field like the rest: its 1px rule held on hover and focus (app/dialogs.qss widens it). */
+      QLineEdit#modalSearch, QLineEdit#modalSearch:hover:enabled { padding: 8px 10px; border: 1px solid %CR_RULE%; border-radius: 2px; }
+      QLineEdit#modalSearch:focus { padding: 8px 10px; border: 1px solid %CR_FRAME%; }
+      QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled { color: %CR_DIM%; background: %CR_DEAD_BG%; }
+      QLineEdit#projectNameField:read-only, QLineEdit#projectNameField:disabled { background: transparent; border-color: transparent; }
+      QSpinBox QLineEdit, QDoubleSpinBox QLineEdit, QComboBox QLineEdit { border: 0; background: transparent; }
+      QCheckBox, QRadioButton { color: %CR_INK%; }
+      QCheckBox::indicator, QListWidget#projectsList::indicator, QListWidget#pairShareList::indicator { width: 13px; height: 13px; border: 1px solid %CR_RULE_HI%; border-radius: 2px; background: %CR_WELL%; }
+      /* tiles.css input[type=checkbox]:checked: the well kept, a gold frame round a cream tick. */
+      QCheckBox::indicator:checked, QListWidget#projectsList::indicator:checked, QListWidget#pairShareList::indicator:checked { border-color: %CR_FRAME%; background: %CR_WELL%; image: url(%CR_TICK%); }
+      QListWidget#projectsList::indicator:hover, QListWidget#pairShareList::indicator:hover { border-color: %CR_RULE_HI%; }
+      QListWidget#projectsList::indicator:checked:hover, QListWidget#pairShareList::indicator:checked:hover { border-color: %CR_FRAME%; }
+      QCheckBox::indicator:disabled { border-color: %CR_RULE%; background: %CR_DEAD_BG%; }
+      /* windows.css input[type=radio]: the box's round twin, a gold rim round a gold pearl when chosen (user report). */
+      QRadioButton::indicator, QMenu::indicator:exclusive { width: 13px; height: 13px; border: 1px solid %CR_RULE_HI%; border-radius: 7px; background: %CR_WELL%; image: none; }
+      QRadioButton::indicator:checked, QMenu::indicator:exclusive:checked {
+        border-color: %CR_FRAME%; image: none;
+        background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 %CR_GOLD_HI%, stop:0.25 %CR_GOLD%, stop:0.42 %CR_GOLD%, stop:0.52 %CR_WELL%);
+      }
+      QRadioButton::indicator:hover, QMenu::indicator:exclusive:selected { border-color: %CR_FRAME%; }
+      /* tiles.css input[type="range"]: every slider, the named ones too (app/fields.qss) — no lit run. */
+      QSlider::groove:horizontal, QSlider#oiFrameScrub::groove:horizontal, QSlider#motionSpeedSlider::groove:horizontal, QSlider#consoleSpeedSlider::groove:horizontal { height: 4px; background: %CR_WELL%; border: 1px solid %CR_RULE%; border-radius: 1px; }
+      QSlider#oiFrameScrub::groove:horizontal:hover { background: %CR_WELL%; }
+      QSlider::sub-page:horizontal, QSlider#oiFrameScrub::sub-page:horizontal, QSlider#motionSpeedSlider::sub-page:horizontal, QSlider#consoleSpeedSlider::sub-page:horizontal { background: transparent; border: 0; }
+      QSlider::handle:horizontal, QSlider#oiFrameScrub::handle:horizontal, QSlider#motionSpeedSlider::handle:horizontal, QSlider#consoleSpeedSlider::handle:horizontal { width: 22px; height: 6px; margin: -2px 0; border: 0; border-radius: 1px; background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #cfe3df); }
+      QSlider::handle:horizontal:hover, QSlider#oiFrameScrub::handle:horizontal:hover, QSlider#motionSpeedSlider::handle:horizontal:hover, QSlider#consoleSpeedSlider::handle:horizontal:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %CR_GOLD_HI%, stop:1 %CR_GOLD%); }
+      QTextEdit#consoleOutput, QLineEdit#consolePrompt, QLineEdit#consolePrompt:focus { background: transparent; color: %CR_INK%; border: 0; }
+      QLineEdit#consolePrompt[word="cmd"], QLabel#consolePromptMark { color: %CR_GOLD%; }
+      QFrame#consoleBox { background: %CR_SHEET%; border: 1px solid %CR_FRAME%; border-radius: 2px; }
+      /* tiles.css :focus: the named fields too (app/modals.qss) — a sunk well in the pale rule, the gold frame and its faint
+         gold ring on focus; the editors' halo frames take that ring, never the accent's. */
+      QPlainTextEdit#modalPromptText, QPlainTextEdit#descriptionText {
+        background: %CR_WELL%; color: %CR_INK%; border: 1px solid %CR_RULE%; border-radius: 2px;
+        selection-background-color: %CR_GOLD_DEEP%; selection-color: %CR_GOLD_INK%;
+      }
+      QPlainTextEdit#modalPromptText:hover:enabled, QPlainTextEdit#descriptionText:hover:enabled { border: 1px solid %CR_RULE_HI%; padding: 5px 7px; }
+      QPlainTextEdit#modalPromptText:focus, QPlainTextEdit#descriptionText:focus { border: 1px solid %CR_FRAME%; padding: 5px 7px; }
+      QLineEdit#keywordsInput:focus, QPlainTextEdit#chatMenuInput:focus, QLineEdit#projectsRenameEdit:focus,
+      QLineEdit#searchComboSearch:focus { border: 1px solid %CR_FRAME%; }
+      QFrame#metaFieldRing { border-radius: 5px; }
+      QFrame#metaFieldRing[ringOn="true"] { border-color: rgba(233, 215, 122, 0.3); }
+      QFrame#scriptEditorGlow[focused="true"], QFrame#scriptMenuGlow[focused="true"] { border-color: rgba(233, 215, 122, 0.3); }
+      QFrame#scriptEditorGlow, QFrame#scriptMenuGlow { border-radius: 5px; }
+      QFrame#scriptEditorGlow[hovered="true"], QFrame#scriptMenuGlow[hovered="true"] { border-color: rgba(233, 215, 122, 0.14); }
+      /* ground.css: the chat input's well, the pale rule at rest and the gold frame only in focus (user report). */
+      QFrame#scriptEditorWrap, QFrame#scriptMenuWrap { background: %CR_WELL%; border: 1px solid %CR_RULE%; border-radius: 2px; }
+      QFrame#scriptEditorWrap[focused="true"], QFrame#scriptMenuWrap[focused="true"] { border-color: %CR_FRAME%; }
+      QPlainTextEdit#scriptText, QPlainTextEdit#scriptMenuText { selection-background-color: %CR_GOLD_DEEP%; selection-color: %CR_GOLD_INK%; }
+      QFrame#consoleRule { background: %CR_FRAME%; border: 0; }   /* windows.css #console-overlay: the prompt's rule in gold */
+      /* The code editor's text is a layer inside its frame, never a field of its own (browser textarea:not(.script-input)):
+         a field's rim on it drew a second border inside the frame on focus (user report). */
+      QPlainTextEdit#scriptText, QPlainTextEdit#scriptMenuText, QPlainTextEdit#scriptText:focus, QPlainTextEdit#scriptMenuText:focus,
+      QPlainTextEdit#scriptText:hover, QPlainTextEdit#scriptMenuText:hover {
+        background: transparent; border: 1px solid transparent; font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+      }

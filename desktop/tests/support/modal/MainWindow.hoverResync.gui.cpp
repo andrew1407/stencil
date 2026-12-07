@@ -106,6 +106,25 @@ class MainWindowGuiTest : public QObject {
     QCoreApplication::sendEvent(&win, &back);
     QTRY_VERIFY2(logo->underMouse(), "back in front, the control under the pointer is hovered again");
   }
+
+  // A window a toolbar button opened took the pointer before its Leave: the next button entered puts the old one out.
+  void enteringAButtonDarkensASiblingLeftLit() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    showWindow(win);
+    QHash<QWidget*, QList<QToolButton*>> rows;   // the toolbar's buttons stand in row widgets
+    for (QToolButton* b : win.findChild<QToolBar*>("mainToolbar")->findChildren<QToolButton*>())
+      if (b->isVisible() && b->isEnabled()) rows[b->parentWidget()] << b;
+    QList<QToolButton*> row;
+    for (const QList<QToolButton*>& r : rows)
+      if (r.size() > row.size()) row = r;
+    QVERIFY(row.size() >= 3);
+    QCursor::setPos(row[2]->mapToGlobal(row[2]->rect().center()));
+    if (!row[2]->rect().contains(row[2]->mapFromGlobal(QCursor::pos()))) QSKIP("this platform cannot place the pointer");
+    row[0]->setAttribute(Qt::WA_UnderMouse, true);
+    QEvent enter(QEvent::Enter);
+    QCoreApplication::sendEvent(row[2], &enter);
+    QVERIFY2(!row[0]->underMouse(), "a lens the pointer left long ago kept its hover");
+  }
 };
 
 STENCIL_GUI_SUITE(MainWindowGuiTest)

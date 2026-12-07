@@ -65,6 +65,21 @@ const MANIFEST = [
   // The retrowave lamps' flicker; each page's frames and blocking windows are its own lampFrames.js.
   ['retrowaveLamps', '../../browser/js/ui/retrowave/lamps.js', '../src/lib/retrowave/lamps.js'],
   ['retrowaveLampsDts', '../../browser/js/ui/retrowave/lamps.d.ts', '../src/lib/retrowave/lamps.d.ts'],
+  // The destiny emblems' geometry and part lists: pure, so each copy is the whole file.
+  ['destinyShapes', '../../browser/js/ui/destiny/runes/shapes.js', '../src/lib/destiny/runes/shapes.js'],
+  ['destinyShapesDts', '../../browser/js/ui/destiny/runes/shapes.d.ts', '../src/lib/destiny/runes/shapes.d.ts'],
+  ['destinyEditing', '../../browser/js/ui/destiny/runes/editing.js', '../src/lib/destiny/runes/editing.js'],
+  ['destinyEditingDts', '../../browser/js/ui/destiny/runes/editing.d.ts', '../src/lib/destiny/runes/editing.d.ts'],
+  ['destinyDocuments', '../../browser/js/ui/destiny/runes/documents.js', '../src/lib/destiny/runes/documents.js'],
+  ['destinyDocumentsDts', '../../browser/js/ui/destiny/runes/documents.d.ts', '../src/lib/destiny/runes/documents.d.ts'],
+  ['destinyChrome', '../../browser/js/ui/destiny/runes/chrome.js', '../src/lib/destiny/runes/chrome.js'],
+  ['destinyChromeDts', '../../browser/js/ui/destiny/runes/chrome.d.ts', '../src/lib/destiny/runes/chrome.d.ts'],
+  // The creed sea's math and the sky layer holding it; the sea's painter is a per-declaration port.
+  ['creedField', '../../browser/js/ui/creed/field.js', '../src/lib/creed/field.js'],
+  ['creedFieldDts', '../../browser/js/ui/creed/field.d.ts', '../src/lib/creed/field.d.ts'],
+  ['creedSky', '../../browser/js/ui/creed/sky.js', '../src/lib/creed/sky.js'],
+  ['creedSkyDts', '../../browser/js/ui/creed/sky.d.ts', '../src/lib/creed/sky.d.ts'],
+  ['creedSeaDts', '../../browser/js/ui/creed/sea.d.ts', '../src/lib/creed/sea.d.ts'],
   // The shared LLM client: per-surface wording/token defaults live in surface.js,
   // so the client itself differs only in its header + providers.json import path.
   ['llmClient', '../../browser/js/llm/client.js', '../src/llm/client.js'],

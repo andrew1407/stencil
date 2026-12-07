@@ -23,7 +23,7 @@ namespace stencil::gui {
     const support::SkinLookStrategy::CaptionLook look = support::skinLook().captionLook();
     label->setText(look.upper ? title.toUpper() : title);   // a heavy face lowers its case in the sheet, at display
     const double pt = look.px * 72.0 / label->logicalDpiY();
-    label->setStyleSheet(look.heavy ? support::viceSectionLabelSheet(pt) : support::sectionLabelSheet(pt));
+    label->setStyleSheet(look.heavy ? support::viceSectionLabelSheet(pt) : support::sectionLabelSheet(pt, look.weight));
     QFont caps = label->font();
     caps.setLetterSpacing(QFont::AbsoluteSpacing, look.spacing);
     label->setFont(caps);

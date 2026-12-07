@@ -10,7 +10,7 @@ namespace stencil::gui {
     if (current >= 0) leave(current);
     current = slot;
     if (slot < 0 || glyph.isEmpty() || support::motionReduced() || !support::skinTraits().hasIconMotion
-        || icm::heldStill(enabled, glyph))
+        || icm::heldStill(enabled))
       return;
     const IconMotionSpec* spec = iconMotionFor(glyph);
     if (!spec) return;
@@ -56,10 +56,11 @@ namespace stencil::gui {
     t.anim->start();
   }
 
-  QPixmap PaintedIconMotion::pixmap(int slot, const QString& glyph, const QColor& color, int size) const {
+  QPixmap PaintedIconMotion::pixmap(int slot, const QString& glyph, const QColor& color, int size, QIcon::Mode mode,
+                                    QIcon::State state) const {
     const auto it = tracks.constFind(slot);
     if (it == tracks.constEnd() || it->elapsed <= 0 || it->glyph != glyph || !it->spec)
-      return themedIcon(glyph, color, size).pixmap(size, size);
+      return themedIcon(glyph, color, size).pixmap(QSize(size, size), mode, state);
     const QString key = QStringLiteral("%1|%2|%3").arg(slot).arg(color.rgba()).arg(size);
     auto hit = frames.constFind(key);
     if (hit != frames.constEnd()) return *hit;

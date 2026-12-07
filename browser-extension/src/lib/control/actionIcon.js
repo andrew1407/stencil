@@ -1,7 +1,8 @@
-// The toolbar icon tinted to the accent, drawn in the service worker (no DOM) with
-// OffscreenCanvas paths that mirror browser-extension/icons/icon.svg. Best-effort: any failure
-// leaves the static manifest PNGs in place.
+// The toolbar icon, drawn in the service worker (no DOM): under a session skin the skin's mark a page stored
+// (lib/skin/actionIcon.js), else the badge tinted to the accent with OffscreenCanvas paths that mirror
+// browser-extension/icons/icon.svg. Best-effort: any failure leaves the static manifest PNGs in place.
 import { ACCENT_HEX, DEFAULT_HL, ACCENT_STORAGE_KEY } from '../highlight/color.js';
+import { SKIN_ICON_KEY } from '../skin/actionIcon.js';
 
 const SIZES = [16, 32, 48];
 
@@ -71,12 +72,34 @@ const currentAccentHex = async () => {
   }
 };
 
-export const applyAccentActionIcon = async () => {
+const storedSkinIcon = async () => {
   try {
-    const accent = await currentAccentHex();
+    return (await chrome.storage.local.get(SKIN_ICON_KEY))[SKIN_ICON_KEY] || null;
+  } catch {
+    return null;
+  }
+};
+
+// A stored PNG data URL as `size` px of pixels, decoded without a fetch.
+const decodedPng = async (url, size) => {
+  const bytes = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+  const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+  try {
+    const ctx = new OffscreenCanvas(size, size).getContext('2d');
+    ctx.drawImage(bitmap, 0, 0, size, size);
+    return ctx.getImageData(0, 0, size, size);
+  } finally { bitmap.close(); }
+};
+
+let applying = 0;   // the newest apply wins: one still decoding when the accent or the mark moves again is dropped
+export const applyAccentActionIcon = async () => {
+  const mine = (applying += 1);
+  try {
+    const skinned = await storedSkinIcon();
+    const accent = skinned ? null : await currentAccentHex();
     const imageData = {};
-    for (const s of SIZES) imageData[s] = imageDataFor(s, accent);
-    await chrome.action.setIcon({ imageData });
+    for (const s of SIZES) imageData[s] = skinned ? await decodedPng(skinned[s], s) : imageDataFor(s, accent);
+    if (mine === applying) await chrome.action.setIcon({ imageData });
   } catch (e) {
     console.warn('[stencil] could not recolour the toolbar icon:', e?.message);
   }
@@ -84,6 +107,6 @@ export const applyAccentActionIcon = async () => {
 
 export const watchAccentActionIcon = () => {
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes[ACCENT_STORAGE_KEY]) applyAccentActionIcon();
+    if (area === 'local' && (changes[ACCENT_STORAGE_KEY] || changes[SKIN_ICON_KEY])) applyAccentActionIcon();
   });
 };

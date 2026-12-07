@@ -115,7 +115,7 @@ namespace stencil::support {
   Palette vicePalette(bool dark) {
     static FacePalettes kept;
     const QColor accent = skinAccentOr(QString());
-    return kept.of(dark, accent, [&accent, dark] {
+    return kept.of(dark, accent.rgb(), [&accent, dark] {
       const ViceTokens t = viceTokens(accent, dark);
       Palette p = stencil::gui::unskinnedPalette(dark, accent.name());
       p.bgPage = p.bgContainer = t.black;
