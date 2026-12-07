@@ -106,6 +106,10 @@ const SHELL = [
   './css/creed/ground.css',
   './css/creed/tiles.css',
   './css/creed/windows.css',
+  './css/playstencil/tokens.css',
+  './css/playstencil/ground.css',
+  './css/playstencil/tiles.css',
+  './css/playstencil/windows.css',
   './js/index.js',
 ];
 

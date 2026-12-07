@@ -24,8 +24,12 @@ test('the notice\'s egg and the webcore off line are the browser\'s own', () => 
   assert.equal(CREED_OFF_TOAST, json(`${BROWSER}creed.json`).strings.off);
 });
 
-test('every browser show runs here but pink, which paints an image', () => {
-  assert.deepEqual(PAGE_SHOWS, SHOW_NAMES.filter((n) => n !== 'pinkVibe'));
+// The playstencil skin is the editor's alone: no switch on this page.
+const EDITOR_SKINS = ['playstencil'];
+
+test('every browser show runs here but pink, which paints an image, and the editor\'s own skins', () => {
+  assert.deepEqual(PAGE_SHOWS, SHOW_NAMES.filter((n) => n !== 'pinkVibe' && !EDITOR_SKINS.includes(effectOf(n))));
+  assert.ok(!PAGE_SHOWS.includes('playStencil'), 'the playstencil skin stays the editor\'s');
   assert.ok(PAGE_SHOWS.includes('retrowave'), 'the retrowave skin is worn here too');
   assert.ok(PAGE_SHOWS.includes('beWiseNovice'), 'the vice skin is worn here too');
   assert.ok(PAGE_SHOWS.includes('lookOfDestiny'), 'the destiny skin is worn here too');
@@ -35,8 +39,8 @@ test('every browser show runs here but pink, which paints an image', () => {
   assert.equal(showActive('pinkVibe'), false);
 });
 
-test('a skin shows here only with a switch on this page, and every skin has one', () => {
-  for (const skin of SKINS) assert.equal(hasSkinSwitch(skin), true, `${skin}: its switch`);
+test('a skin shows here only with a switch on this page, and every shared skin has one', () => {
+  for (const skin of SKINS) assert.equal(hasSkinSwitch(skin), !EDITOR_SKINS.includes(skin), `${skin}: its switch`);
   assert.equal(hasSkinSwitch('editorOnly'), false, 'a skin the shared table gains alone stays the editor\'s');
   assert.equal(hasSkinSwitch('constructor'), false);
 });

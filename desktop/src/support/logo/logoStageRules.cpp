@@ -1,5 +1,6 @@
 #include "logoStageRules.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace stencil::support {
@@ -20,31 +21,35 @@ namespace stencil::support {
     return out;
   }
 
-  // Two rows may share a colour, told apart by `motion`, `theme` and `drawing`.
+  // Two rows may share a colour, told apart by `motion`, `theme` and `drawing`; a custom hex row is held to them too.
   QString resolveShow(const QString& accentKey, MotionMode mode, bool dark, const QString& drawing) {
     const LogoStageConfig& cfg = logoStageConfig();
-    if (accentKey.startsWith('#')) {
-      const QString hex = accentKey.trimmed().toLower();
-      const StageShow* any = nullptr;
-      for (const StageShow& s : cfg.shows) {
-        if (s.customHex == hex) return s.name;
-        if (s.customHex == QLatin1String("*")) any = &s;
-      }
-      return any ? any->name : QString();
-    }
+    const auto isOpen = [&](const StageShow& s) {
+      return (s.motion.isEmpty() || motionModeFromKey(s.motion) == mode)
+          && (s.theme.isEmpty() || (s.theme == QLatin1String("dark")) == dark)
+          && (s.drawing.isEmpty() || s.drawing == drawing);
+    };
+    const auto needsOf = [](const StageShow& s) {
+      return static_cast<int>(!s.motion.isEmpty()) + static_cast<int>(!s.theme.isEmpty())
+           + static_cast<int>(!s.drawing.isEmpty());
+    };
     // The narrowest row that opens wins: the JSON object reads back in key order, not the file's, so the browser's
     // row order (retrowave before neonOn) is kept by what each row asks for.
-    const StageShow* best = nullptr;
-    int bestNeeds = -1;
-    for (const StageShow& s : cfg.shows) {
-      if (!s.accents.contains(accentKey)) continue;
-      if (!s.motion.isEmpty() && motionModeFromKey(s.motion) != mode) continue;
-      if (!s.theme.isEmpty() && (s.theme == QLatin1String("dark")) != dark) continue;
-      if (!s.drawing.isEmpty() && s.drawing != drawing) continue;
-      const int needs = int(!s.motion.isEmpty()) + int(!s.theme.isEmpty()) + int(!s.drawing.isEmpty());
-      if (needs > bestNeeds) { best = &s; bestNeeds = needs; }
+    const auto narrowest = [&](const auto& matches) -> const StageShow* {
+      const StageShow* best = nullptr;
+      for (const StageShow& s : cfg.shows)
+        if (matches(s) && isOpen(s) && (!best || needsOf(s) > needsOf(*best))) best = &s;
+      return best;
+    };
+    if (!accentKey.startsWith('#')) {
+      const StageShow* best = narrowest([&](const StageShow& s) { return s.accents.contains(accentKey); });
+      return best ? best->name : QString();
     }
-    return best ? best->name : QString();
+    const QString hex = accentKey.trimmed().toLower();
+    if (const StageShow* hit = narrowest([&](const StageShow& s) { return s.customHex == hex; })) return hit->name;
+    const auto any = std::find_if(cfg.shows.begin(), cfg.shows.end(),
+                                  [](const StageShow& s) { return s.customHex == QLatin1String("*"); });
+    return any != cfg.shows.end() ? any->name : QString();
   }
 
   bool showHasCloud(const QString& name, ParticleStyle* out) {

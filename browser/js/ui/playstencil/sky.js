@@ -1,0 +1,36 @@
+// The playstencil page's moving sky (css/playstencil/ground.css): one fixed, clipped layer behind the app holding the wave's canvas
+// (wave.js) and the ground's sheen, so nothing that moves can widen the page.
+import { startWave } from './wave.js';
+
+export const SKY_CLASS = 'ps-sky';
+let worn = null;      // the one layer in the page, taken out by the next wear or the shed
+let stopWave = null;  // its wave's frame loop and resize listener
+let waveCanvas = null;
+
+export const setPlayStencilSky = (doc, on) => {
+  stopWave?.();
+  stopWave = null;
+  worn?.remove?.();
+  worn = waveCanvas = null;
+  const body = doc?.body;
+  if (!on || !body?.insertBefore || !doc.createElement) return;
+  const sky = doc.createElement('div');
+  sky.className = SKY_CLASS;
+  sky.setAttribute('aria-hidden', 'true');
+  const sheen = doc.createElement('div');
+  sheen.className = 'ps-sky-sheen';
+  const wave = doc.createElement('canvas');
+  wave.className = 'ps-sky-wave';
+  sky.append(sheen, wave);
+  body.insertBefore(sky, body.firstChild);
+  worn = sky;
+  waveCanvas = wave;
+  stopWave = startWave(doc, wave);
+};
+
+// An accent pick or a face swap: the wave starts over in the page's new colour, the ground (all CSS) follows by itself.
+export const retintPlayStencilSky = (doc) => {
+  if (!waveCanvas) return;
+  stopWave?.();
+  stopWave = startWave(doc, waveCanvas);
+};

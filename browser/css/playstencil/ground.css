@@ -1,0 +1,113 @@
+/* The playstencil ground and panels: the accent's wash, bright at the top right and deepening to the foot, a ribbon wave
+   flowing across it (js/ui/playstencil/wave.js); the toolbar, the canvas and the points panel a faint white glass in a thin
+   white rule with rounded corners; labels white in their own case with a soft shadow. */
+:root[data-skin="playstencil"] body {
+    background: linear-gradient(172deg, var(--ps-hi) 0%, var(--ps-mid) 42%, var(--ps-lo) 78%, var(--ps-deep) 100%) fixed;
+}
+/* The sky (js/ui/playstencil/sky.js), clipped to the window: the sheen, then the wave's canvas. Hidden while the skin is lifted. */
+.ps-sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
+:root:not([data-skin="playstencil"]) .ps-sky { display: none; }
+.ps-sky > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ps-sky-sheen {
+    background: radial-gradient(ellipse 70% 55% at 85% 0%, rgba(255, 255, 255, 0.24), transparent 70%),
+        radial-gradient(ellipse 80% 60% at 10% 100%, rgba(0, 0, 0, 0.16), transparent 70%);
+}
+:root[data-theme="dark"] .ps-sky-sheen {
+    background: radial-gradient(ellipse 70% 55% at 20% 0%, rgba(255, 255, 255, 0.08), transparent 70%),
+        radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.45) 100%);
+}
+
+:root[data-skin="playstencil"] .container { background: transparent; border-color: transparent; box-shadow: none; }
+:root[data-skin="playstencil"] :is(.controls-wrapper, .canvas-section > .canvas-viewport, .coordinates-panel:not(.coord-collapsed)) {
+    background: var(--ps-glass);
+    border: 1px solid var(--ps-rule) !important;
+    border-radius: 12px;
+    box-shadow: var(--ps-rim), var(--ps-shadow);
+}
+:root[data-skin="playstencil"] .controls { background: transparent; }
+:root[data-skin="playstencil"] .controls .ctrl-section-label,
+:root[data-skin="playstencil"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3) {
+    color: var(--ps-ink);
+    font-family: var(--ps-face);
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-shadow: var(--ps-drop);
+}
+:root[data-skin="playstencil"] :is(.vs-section, .info-group-title, .coordinates-panel h3) {
+    padding-bottom: 3px;
+    border-bottom: 1px solid transparent;
+    border-image: linear-gradient(90deg, var(--ps-rule-hi), transparent 85%) 1;
+}
+:root[data-skin="playstencil"] .controls label { color: var(--ps-muted) !important; font-family: var(--ps-face); }
+:root[data-skin="playstencil"] :is(.coord-status, .drop-hint) { background: transparent; border: 0 !important; }
+:root[data-skin="playstencil"] :is(#image-info, .coord-status, .drop-hint, .empty-message) {
+    color: var(--ps-muted);
+    font-family: var(--ps-face);
+    text-shadow: var(--ps-drop);
+}
+:root[data-skin="playstencil"] .coordinates-table th { color: var(--ps-muted); font-family: var(--ps-face); font-weight: 400; }
+:root[data-skin="playstencil"] .coordinates-table td { color: var(--ps-ink); font-family: var(--ps-face); }
+:root[data-skin="playstencil"] .hints-btn { color: var(--ps-ink); border-color: var(--ps-rule-hi); background: var(--ps-well); }
+:root[data-skin="playstencil"] #project-name-input {
+    min-width: 6.5em !important;
+    color: var(--ps-ink);
+    font-family: var(--ps-face);
+    border-radius: 6px !important;
+    text-shadow: var(--ps-drop);
+}
+:root[data-skin="playstencil"] #project-name-input::placeholder { color: var(--ps-dim); }
+/* The picture in a thin white rule, outside its box, so no refit. */
+:root[data-skin="playstencil"] body:not(.canvas-empty) .canvas-container { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 0 0 2px var(--ps-rule-hi), var(--ps-shadow); }
+:root[data-skin="playstencil"] .canvas-viewport:is(.canvas-assembling, .canvas-clearing) .canvas-container { box-shadow: none; }
+:root[data-skin="playstencil"] .incognito-frame .ig-edge { display: none; }
+:root[data-skin="playstencil"] body.incognito-mode .canvas-section > .canvas-viewport {
+    border-color: transparent !important;
+    outline: 3px dashed var(--ps-ink);
+    outline-offset: -3px;
+}
+:root[data-skin="playstencil"] .info-incognito { color: var(--ps-ink); font-family: var(--ps-face); }
+
+/* The mark: still at rest; under the pointer it swells and glows white, as a focused item does. */
+:root[data-skin="playstencil"] .app-logo { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3)); transition: transform 0.25s ease-out, filter 0.25s ease-out; }
+:root[data-skin="playstencil"] .app-logo-wrap::before { content: none; }
+:root[data-skin="playstencil"] .controls-topbar { padding: 8px 8px 0; margin-bottom: 6px; }
+:root[data-skin="playstencil"] .app-logo-wrap.logo-hover .app-logo {
+    animation: ps-breathe 2.4s ease-in-out infinite;
+    transform: scale(1.1);
+}
+@keyframes ps-breathe {
+    0%, 100% { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ps-halo) 50%, transparent)); }
+    50%      { filter: drop-shadow(0 0 12px var(--ps-halo)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    :root[data-skin="playstencil"] .app-logo-wrap.logo-hover .app-logo { animation: none; filter: drop-shadow(0 0 8px #ffffff); }
+}
+
+:root[data-skin="playstencil"] #zoom-input {
+    color: var(--ps-ink);
+    font-family: var(--ps-face);
+    background: var(--ps-well);
+    border: 1px solid var(--ps-rule) !important;
+    border-radius: 6px;
+}
+:root[data-skin="playstencil"] *::-webkit-scrollbar { width: 6px; height: 6px; }
+:root[data-skin="playstencil"] *::-webkit-scrollbar-thumb { background: var(--ps-rule-hi); border-radius: 3px; }
+:root[data-skin="playstencil"] *::-webkit-scrollbar-thumb:hover { background: var(--ps-ink); }
+:root[data-skin="playstencil"] .coordinates-panel.coord-collapsed { background: none; border: 0 !important; box-shadow: none; overflow: visible; }
+:root[data-skin="playstencil"] ::selection { background: var(--ps-ink); color: var(--ps-deep); }
+:root[data-skin="playstencil"] a { color: var(--ps-ink); text-decoration-color: var(--ps-rule-hi); }
+:root[data-skin="playstencil"] .ctrl-section + .ctrl-section::before { background: linear-gradient(transparent, var(--ps-rule-hi), transparent); }
+:root[data-skin="playstencil"] .script-editor-wrap { border-color: var(--ps-rule); border-radius: 8px; background: var(--ps-well); }
+:root[data-skin="playstencil"] .script-editor-wrap:hover:not(:focus-within) { box-shadow: var(--ps-glow); }
+:root[data-skin="playstencil"] .kw-chips { background: var(--ps-well); border: 1px solid var(--ps-rule); border-radius: 8px; box-shadow: none; }
+:root[data-skin="playstencil"] .kw-chip {
+    background: var(--ps-key); border: 1px solid var(--ps-rule); border-radius: 999px;
+    color: var(--ps-ink); font-family: var(--ps-face);
+}
+:root[data-skin="playstencil"] .kw-chip-x { background: transparent; border: 0; color: var(--ps-muted); }
+:root[data-skin="playstencil"] .kw-chip-x:hover { background: var(--danger); color: var(--ps-ink); }
+:root[data-skin="playstencil"] .icon-drop-target {
+    --drop-glow: 0 0 0 1px var(--ps-ink), var(--ps-glow);
+    box-shadow: var(--drop-glow) !important;
+}
+:root[data-skin="playstencil"] .icon-drop-target-over { --drop-glow: 0 0 0 2px var(--ps-ink), 0 0 18px var(--ps-ink); }

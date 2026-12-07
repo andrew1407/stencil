@@ -1,0 +1,123 @@
+/* The playstencil windows: a sheet of the ground's hue in a thin white rule with round corners, its title light and large;
+   menus the options panel, the row under the pointer the focus wash and the chosen one lit white; a tooltip or a toast
+   the notice box, a rounded glass in a white rule. */
+:root[data-skin="playstencil"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) {
+    border: 1px solid var(--ps-rule-hi) !important;
+    border-radius: 14px;
+    background: var(--ps-pane);
+    box-shadow: var(--ps-rim), var(--shadow) !important;
+    color: var(--ps-ink);
+    font-family: var(--ps-face);
+}
+:root[data-skin="playstencil"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) :is(label, .settings-label) {
+    color: var(--ps-muted);
+    font-family: var(--ps-face);
+}
+:root[data-skin="playstencil"] :is(.settings-header, .chat-header) {
+    border-bottom: 1px solid transparent;
+    border-image: linear-gradient(90deg, var(--ps-rule-hi), transparent 80%) 1;
+    background: transparent;
+}
+:root[data-skin="playstencil"] :is(.settings-header h2, .chat-title, .chat-title-text) {
+    color: var(--ps-ink);
+    font-family: var(--ps-face);
+    font-weight: 300;
+    letter-spacing: 0.01em;
+    text-shadow: var(--ps-shine);
+}
+:root[data-skin="playstencil"] :is(.app-modal-close, #settings-close, #chat-close) { cursor: pointer; color: var(--ps-muted); border-radius: 50%; }
+:root[data-skin="playstencil"] #chat-header.chat-header .chat-hbtn { border-radius: 50%; }
+:root[data-skin="playstencil"] :is(.app-modal-close, #settings-close, #chat-close):hover {
+    background: transparent !important;
+    color: var(--ps-ink) !important;
+    box-shadow: inset 0 0 0 1px var(--ps-rule-hi), var(--ps-glow);
+}
+:root[data-skin="playstencil"] :is(.app-modal-close, #settings-close, #chat-close) .ic { color: var(--ps-ink); }
+/* A window's Close is a white-ruled pill, glowing under the pointer. */
+:root[data-skin="playstencil"] :is(.app-modal-close, #settings-close):not(#_) {
+    color: var(--ps-ink); padding: 6px 12px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ps-rule-hi);
+}
+:root[data-skin="playstencil"] :is(.app-modal-close, #settings-close):not(#_):hover {
+    box-shadow: inset 0 0 0 1px var(--ps-ink), var(--ps-glow);
+    text-shadow: var(--ps-shine);
+}
+:root[data-skin="playstencil"] :is(#settings-modal, .app-modal) .vs-row { border-bottom: 1px solid var(--ps-faint); }
+:root[data-skin="playstencil"] :is(select, .accent-dd-trigger, .accent-dd-opt, option) { white-space: nowrap; }
+:root[data-skin="playstencil"] :is(#settings-modal, .app-modal) .vs-row:hover { background: var(--ps-row-hot); }
+
+/* Every menu, list and pop-up: the options panel; the row under the pointer the focus wash, a chosen one lit. */
+:root[data-skin="playstencil"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu,
+.chat-more-menu, .logo-accent-menu, .hints-popup, [role="listbox"], [role="menu"]) {
+    border: 1px solid var(--ps-rule-hi) !important;
+    border-radius: 10px;
+    background: var(--ps-menu) !important;
+    box-shadow: var(--ps-rim), var(--shadow) !important;
+    color: var(--ps-ink);
+    font-family: var(--ps-face);
+}
+:root[data-skin="playstencil"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu,
+.chat-more-menu, .logo-accent-menu, [role="listbox"], [role="menu"]) :is(*, .ic) { color: inherit; }
+:root[data-skin="playstencil"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover,
+.accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover,
+.chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, [role="option"]:hover,
+[role="menuitem"]:hover) {
+    background: var(--ps-row-hot) !important;
+    color: var(--ps-ink) !important;
+    text-shadow: var(--ps-shine);
+}
+:root[data-skin="playstencil"] [role="option"][aria-selected="true"] {
+    background: var(--ps-lit) !important;
+    color: var(--ps-ink) !important;
+    text-shadow: var(--ps-shine);
+}
+:root[data-skin="playstencil"] :is(.ctx-check, .ctx-checkbox-item input[type=checkbox]) { border: 1px solid var(--ps-rule-hi); background-color: var(--ps-well); border-radius: 4px; }
+:root[data-skin="playstencil"] :is(.ctx-check:not(:empty), .ctx-checkbox-item input[type=checkbox]:checked) {
+    border-color: var(--ps-ink); background: var(--ps-well) var(--ps-tick) center / 12px no-repeat;
+}
+:root[data-skin="playstencil"] :is(.project-menu-item.is-danger, .chat-row-menu-item.is-danger, .chat-more-item.danger):not(:hover, :disabled) { color: var(--danger) !important; }
+:root[data-skin="playstencil"] .accent-dd-search-row { background: var(--ps-menu); border-bottom: 1px solid var(--ps-rule); }
+
+/* A message: the notice box. A secret's notice keeps its own gold. */
+:root[data-skin="playstencil"] :is(#app-tooltip, .tooltip, .notify-toast:not(.notify-shine), .chat-status-tip, .ctx-preview-tip) {
+    border: 1px solid var(--ps-rule-hi) !important;
+    border-radius: 8px !important;
+    background: var(--ps-menu) !important;
+    box-shadow: var(--ps-rim), var(--shadow) !important;
+    color: var(--ps-ink) !important;
+    font-family: var(--ps-face);
+}
+:root[data-skin="playstencil"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) .notify-icon { color: var(--ps-ink); }
+:root[data-skin="playstencil"] .notify-toast.notify-fail .notify-icon { color: var(--danger); }
+:root[data-skin="playstencil"] .app-modal-overlay:not(.modal-popover),
+:root[data-skin="playstencil"] #chat-backdrop { background: var(--ps-scrim); }
+:root[data-skin="playstencil"] .settings-footer { border-top: 1px solid var(--ps-rule); }
+:root[data-skin="playstencil"] .about-scroll .info-list > .info-item:last-child { border-bottom: 1px solid var(--ps-rule); }
+/* A shortcut key: a small glass key in a white rule. */
+:root[data-skin="playstencil"] .tip-key {
+    background: rgba(255, 255, 255, 0.12) !important;
+    border: 1px solid var(--ps-rule-hi) !important;
+    --tip-key-rim: 2px;
+    border-radius: 5px;
+    box-shadow: var(--ps-rim) !important;
+    color: var(--ps-ink) !important;
+    font-family: var(--ps-face);
+}
+:root[data-skin="playstencil"] .tip-plus { color: var(--ps-muted); }
+
+/* The assistant: the user's message a brighter glass, the assistant's a fainter one with a white rule at its left. */
+:root[data-skin="playstencil"] .chat-msg { border-radius: 10px; font-family: var(--ps-face); color: var(--ps-ink); }
+:root[data-skin="playstencil"] .chat-msg-user { background: var(--ps-glass-hi); border: 1px solid var(--ps-rule); }
+:root[data-skin="playstencil"] .chat-msg-assistant { background: var(--ps-glass); border: 1px solid var(--ps-rule); box-shadow: inset 2px 0 0 var(--ps-rule-hi); }
+:root[data-skin="playstencil"] .chat-msg.chat-msg-error { background: rgba(120, 20, 20, 0.45); border: 1px solid var(--danger); box-shadow: inset 2px 0 0 var(--danger); }
+:root[data-skin="playstencil"] .chat-swapped .chat-msg.chat-msg-error { box-shadow: inset -2px 0 0 var(--danger); }
+:root[data-skin="playstencil"] .chat-msg::before, :root[data-skin="playstencil"] .chat-msg::after { display: none; }
+
+/* The console: the window's sheet, white type, the caret white. */
+:root[data-skin="playstencil"] #console-overlay .console-modal { --console-caret-ink: var(--ps-ink); --console-caret-under: var(--ps-deep); }
+:root[data-skin="playstencil"] #console-overlay .console-body {
+    border: 1px solid var(--ps-rule-hi) !important;
+    border-radius: 12px;
+    background: var(--ps-pane);
+}
+:root[data-skin="playstencil"] #console-overlay .console-modal .console-prompt-row { border-top: 1px solid var(--ps-rule-hi) !important; }
+:root[data-skin="playstencil"] #console-overlay .console-modal :is(.console-prompt, .console-line-cmd, .console-line-section) { color: var(--ps-ink) !important; text-shadow: var(--ps-shine); }

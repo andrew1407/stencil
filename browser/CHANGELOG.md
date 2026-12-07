@@ -12,6 +12,23 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 - *Delete project file* has a glyph of its own, the project's stack with a small bin at its corner, in every skin and
   in its confirm: it shared the plain bin with removing a project. Hovered, the bin's lid lifts and the stack's top
   sheet slides towards it.
+- A seventh secret skin, PlayStencil, after a game console's cross-media-bar menu: type `playstencil`, or hold the header
+  mark on Blue (or a custom White) with Transition motion, Transition line drawing and the light face. It turns the face light,
+  the accent Blue, and the motion and the line drawing to Transition. The page
+  is a wash in the accent's own colour, bright at the top right and deepening to the foot (Blue blue, Crimson red,
+  Violet purple, Gray slate, a black pick night), with a ribbon of thin crossing strands flowing slowly across it and
+  sparkles twinkling along it (still under no motion, never widening the page); the dark face is the same wash near
+  black with a silver ribbon. White or any near-white grounds the light face silver-white, with every word, glyph,
+  rule and the ribbon in grey, and the dark face a charcoal grey with a white ribbon. The toolbar, canvas, points panel and
+  every window are faint white glass in a thin white rule with round corners, every word and glyph white with a soft
+  shadow; buttons glass pills that brighten and glow under the pointer and light up white when chosen; the toolbar's
+  icon buttons bare glyphs that swell and glow under the pointer and sit in a white halo when chosen; menus the options
+  panel, the row under the pointer a white wash fading right; tooltips and notices a rounded glass box; sliders a thin
+  white line with a glowing bead. Every glyph is bold white, lit top to foot, a dozen redrawn solid (shortcuts a solid
+  cog, the picture a camera, the network a globe, chat a speech bubble, play, pause, stop, folder, moon, sun, bin
+  and lock). The header mark and favicon are the app's S of points in white over two wave strands on a tile in the
+  ground (grey on a pale one), swelling and glowing under the pointer. On an empty canvas it paints the blue wash with the ribbon and
+  PLAY STENCIL in white. Also `stencil.EasterEggs.playStencil()` / `playStencilMode`; the browser's alone.
 - A sixth secret skin, creed: type `stencilcreed`, or hold the header mark on Blue with Water motion, Particles
   line drawing and the light face. It turns the face light, the accent Blue, the motion to Water and the line drawing
   to Particles, and dresses the page as a misty sea of light: a teal ground (Blue's hue turned to teal, any other

@@ -1,0 +1,184 @@
+/* The playstencil controls: a button is a faint white pill of glass in a thin white rule, its words and glyph white; under the
+   pointer it brightens and glows, and the chosen one is lit white. The toolbar's icon buttons are bare glyphs as the
+   menu's own: bold white, swelling and glowing under the pointer, a soft white halo behind the chosen one. */
+:root[data-skin="playstencil"] :is(button, .btn-icon, .btn-icon-text, .zoom-controls button, .name-edit-btn,
+.idle-create-btn, .pill-toggle, select, .accent-dd-trigger, .coord-tab):not(:where(.vs-color, .oi-color, .accent-swatch,
+#blank-color-btn, .app-modal-close, #settings-close, .oi-tab, .pair-fold, .project-menu-item,
+.chat-row-menu-item, .chat-more-item, .zoom-menu-item, .kw-chip-x)) {
+    background: var(--ps-key) !important;   /* over the toolbar's sheen (animations/controls.css), which outranks it */
+    color: var(--ps-ink);
+    border: 1px solid var(--ps-rule-hi) !important;
+    border-radius: 8px;
+    box-shadow: var(--ps-rim);
+    font-family: var(--ps-face);
+    text-shadow: var(--ps-drop);
+}
+:root[data-skin="playstencil"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle,
+#toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(.active):not(:disabled) {
+    background: var(--ps-key) !important;
+    border: 1px solid var(--ps-rule-hi) !important;
+    border-radius: 8px;
+    color: var(--ps-ink) !important;
+}
+:root[data-skin="playstencil"] #toggle-coord-panel:not(.active):not(:disabled), :root[data-skin="playstencil"] #toggle-coord-panel { border-radius: 50%; }
+:root[data-skin="playstencil"] :is(button, .btn-icon, .btn-icon-text, select) .ic {
+    color: var(--ps-ink); filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.35));
+    transition: transform 0.18s ease-out, filter 0.18s ease-out;
+}
+:root[data-skin="playstencil"] :is(button, select, .btn-icon, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab,
+.accent-dd-trigger):hover:not(:disabled):not(.active, .on, [aria-selected="true"]):not(:where(.pair-fold, .project-menu-item,
+.chat-row-menu-item, .chat-more-item, .zoom-menu-item, .vs-color, .oi-color, .accent-swatch, #blank-color-btn,
+.app-modal-close, #settings-close, .kw-chip-x, .oi-tab)),
+:root[data-skin="playstencil"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle,
+#toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(:disabled):not(.active):hover {
+    background: var(--ps-key-hot) !important;
+    border-color: var(--ps-ink) !important;
+    box-shadow: var(--ps-rim), var(--ps-glow) !important;
+    color: var(--ps-ink) !important;
+    text-shadow: var(--ps-shine);
+}
+:root[data-skin="playstencil"] :is(button, .btn-icon, .btn-icon-text):hover:not(:disabled) .ic {
+    filter: drop-shadow(0 0 4px var(--ps-halo));
+}
+:root[data-skin="playstencil"] #zoom-fit:not(:disabled):not(:hover) { box-shadow: var(--ps-rim); }
+:root[data-skin="playstencil"] :is(button, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab, .oi-tab, .accent-dd-trigger) > span {
+    text-box: trim-both cap alphabetic;
+}
+:root[data-skin="playstencil"] :is(#crop-orientation, #open-image-crop-orientation) { justify-content: center; }
+:root[data-skin="playstencil"] button:hover:not(:disabled) { transform: none; }
+/* Chosen, and the primary key: lit white, its words glowing. */
+:root[data-skin="playstencil"] :is(button.active, #draw-toggle.active, #chat-btn.active, #incognito-toggle.active, #voice-chat-btn.active,
+.pill-toggle.on, .coord-tab.active, .coord-tab[aria-selected="true"], .chat-hbtn.chat-dock-btn-active, button.primary,
+button[type="submit"]):not(:disabled) {
+    background: var(--ps-lit) !important;
+    color: var(--ps-ink) !important;
+    border: 1px solid var(--ps-ink) !important;
+    border-radius: 8px;
+    box-shadow: var(--ps-rim), var(--ps-glow) !important;
+    text-shadow: var(--ps-shine);
+}
+:root[data-skin="playstencil"] :is(button.primary, button[type="submit"]):hover:not(:disabled) { filter: brightness(1.1); }
+:root[data-skin="playstencil"] :is(button.danger, #confirm-modal-confirm.danger):not(:disabled) {
+    background: linear-gradient(180deg, rgba(255, 120, 120, 0.55), rgba(190, 40, 40, 0.45)) !important;
+    border-color: #ffb3b3 !important;
+    color: var(--ps-ink) !important;
+}
+:root[data-skin="playstencil"] :is(button, select, input, textarea, .btn-icon):disabled {
+    background: var(--disabled-bg) !important;
+    color: var(--ps-dim) !important;
+    border-color: var(--ps-faint) !important;
+    box-shadow: none !important;
+    text-shadow: none;
+    opacity: 1 !important;
+}
+:root[data-skin="playstencil"] :is(button, .btn-icon, select):disabled :is(.ic, span) { color: var(--ps-dim) !important; filter: none; }
+:root[data-skin="playstencil"] #draw-toggle:not(:disabled):not(.active) { background: var(--ps-key) !important; color: var(--ps-ink); }
+:root[data-skin="playstencil"] :is(.chat-abtn, .ctx-assist-abtn, .chat-row-menu-btn, #chat-jump-top, #chat-jump-bottom) { border-radius: 50% !important; }
+:root[data-skin="playstencil"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle,
+:root[data-skin="playstencil"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle:hover {
+    background: var(--disabled-bg) !important; box-shadow: none; border-color: var(--ps-faint) !important; color: var(--ps-dim) !important;
+}
+:root[data-skin="playstencil"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle .ic { color: var(--ps-dim) !important; filter: none; }
+/* A message's "…": the glass key at full strength under the pointer (rowMenu.css dims it to .7), its dots solid white. */
+:root:root[data-skin="playstencil"] .chat-msg:hover .chat-row-menu-btn { opacity: 1; }
+:root[data-skin="playstencil"] .chat-row-menu-btn .ic { color: var(--ps-ink) !important; }
+:root[data-skin="playstencil"] .chat-row-menu-btn:hover { box-shadow: var(--ps-rim), var(--ps-glow) !important; }
+:root[data-skin="playstencil"] :is(#chat-jump-top, #chat-jump-bottom) { background: var(--ps-menu) !important; border: 1px solid var(--ps-rule-hi) !important; color: var(--ps-ink) !important; }
+
+/* The toolbar's icon buttons: bare bold glyphs; under the pointer the glyph swells and glows, chosen it sits in a halo. */
+:root[data-skin="playstencil"] #controls-body button.btn-icon:not(.btn-icon-text) {
+    width: 36px; height: 36px; min-width: 36px; padding: 0;
+    justify-content: center;
+    border-radius: 50% !important;
+}
+:root[data-skin="playstencil"] #controls-body button.btn-icon:not(.btn-icon-text):not(:disabled),
+:root[data-skin="playstencil"] #controls-body button.btn-icon:not(.btn-icon-text):hover:not(:disabled):not(.active) {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+}
+:root[data-skin="playstencil"] #controls-body button.btn-icon:not(.btn-icon-text) .ic { stroke-width: 2.3px; }
+:root[data-skin="playstencil"] #controls-body button.btn-icon:not(.btn-icon-text):hover:not(:disabled) .ic {
+    transform: scale(1.25);
+    filter: drop-shadow(0 0 5px var(--ps-halo));
+}
+:root[data-skin="playstencil"] #controls-body button.btn-icon.danger:not(.btn-icon-text) .ic { color: var(--ps-danger-glyph); }
+:root[data-skin="playstencil"] #controls-body button.btn-icon.active:not(.btn-icon-text):not(:disabled) {
+    background: radial-gradient(circle, color-mix(in srgb, var(--ps-halo) 50%, transparent), color-mix(in srgb, var(--ps-halo) 10%, transparent) 60%, transparent 72%) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+:root[data-skin="playstencil"] #controls-body button.btn-icon.active:not(.btn-icon-text) .ic { transform: scale(1.15); filter: drop-shadow(0 0 6px var(--ps-halo)); }
+:root[data-skin="playstencil"] #controls-body button.btn-icon:not(.btn-icon-text):disabled { background: transparent !important; border-color: transparent !important; }
+/* A line glyph's closed shapes take a faint white fill, so it reads as solid as the redrawn ones (js/ui/playstencil/icons.js). */
+:root[data-skin="playstencil"] .ic .ps-line :is(rect, circle, ellipse, polygon, path[d$="z" i]):not([fill]) { fill: currentColor; fill-opacity: 0.22; }
+:root[data-skin="playstencil"] .del-pt-btn.btn-icon { width: 24px; height: 24px; min-width: 24px; padding: 0; justify-content: center; border-radius: 50% !important; }
+:root[data-skin="playstencil"] .del-pt-btn.btn-icon .ic { color: var(--ps-danger-glyph) !important; }
+
+:root[data-skin="playstencil"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea:not(.script-input)) {
+    background: var(--ps-well);
+    border: 1px solid var(--ps-rule);
+    border-radius: 6px;
+    color: var(--ps-ink);
+    font-family: var(--ps-face);
+}
+:root[data-skin="playstencil"] #chat-input { border-radius: 8px; }
+:root[data-skin="playstencil"] :is(input, textarea)::placeholder { color: var(--ps-dim); }
+:root[data-skin="playstencil"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+textarea:not(.script-input)):focus, :root[data-skin="playstencil"] :is(.script-editor-wrap, #chat-input-wrap):focus-within,
+:root[data-skin="playstencil"] #chat-input:focus {   /* the id: composer.css's accent ring outranked the field rule */
+    outline: none;
+    border-color: var(--ps-ink);
+    box-shadow: var(--ps-glow);
+}
+:root[data-skin="playstencil"] #project-name-input:is(:read-only, :disabled) { background: transparent; border-color: transparent; }
+/* A slider: a thin white line and a glowing white bead riding it. */
+:root[data-skin="playstencil"] input[type="range"] { appearance: none; height: 14px; background: transparent; cursor: pointer; }
+:root[data-skin="playstencil"] input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: var(--ps-rule-hi); border-radius: 1px; }
+:root[data-skin="playstencil"] input[type="range"]::-webkit-slider-thumb {
+    appearance: none; width: 14px; height: 14px; margin-top: -6px; border: 0; border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #ffffff, #dfe9f7); box-shadow: 0 0 6px rgba(255, 255, 255, 0.7), 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+:root[data-skin="playstencil"] input[type="range"]:hover::-webkit-slider-thumb { box-shadow: 0 0 12px #ffffff, 0 1px 2px rgba(0, 0, 0, 0.3); }
+:root[data-skin="playstencil"] input[type="range"]::-moz-range-track { height: 2px; background: var(--ps-rule-hi); }
+:root[data-skin="playstencil"] input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #ffffff; }
+/* A checkbox (css/skin/checks.css) ticked is a white tick in a white rim; a radio chosen a white pearl. */
+:root[data-skin="playstencil"] input[type="checkbox"]:checked {
+    border-color: var(--ps-ink);
+    background-image: var(--ps-tick);
+}
+:root[data-skin="playstencil"] input[type="radio"]:checked:not(#_) {
+    border-color: var(--ps-ink); background: radial-gradient(circle, var(--ps-ink) 0 3px, transparent 3.6px), var(--ps-well);
+}
+:root[data-skin="playstencil"] input[type="color"] { border: 1px solid var(--ps-rule-hi); border-radius: 6px; }
+:root[data-skin="playstencil"] :focus-visible { outline: 1px solid var(--ps-ink); outline-offset: 2px; }
+:root[data-skin="playstencil"] .project-row:focus-visible { border-color: var(--ps-ink); box-shadow: 0 0 0 3px var(--ps-faint); }
+
+/* Rows: a strip of glass; hovered, the focus wash fading right; chosen, lit white. */
+:root[data-skin="playstencil"] :is(.project-row, .connect-row) { border: 1px solid var(--ps-rule); border-radius: 8px; background: var(--ps-glass); }
+:root[data-skin="playstencil"] :is(.lines-row, .project-row, .connect-row, .coordinates-table tbody tr):hover:not(.lines-row-selected,
+.project-selected, .connect-selected, .row-focused) { background: var(--ps-row-hot) !important; }
+:root[data-skin="playstencil"] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected,
+.project-row.project-selected, .connect-row.connect-selected) {
+    background: var(--ps-lit) !important;
+    text-shadow: var(--ps-shine);
+    outline: 1px solid var(--ps-ink);
+    outline-offset: -1px;
+}
+:root[data-skin="playstencil"] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected,
+.project-row.project-selected, .connect-row.connect-selected) :is(td, th, span, small, b, strong, div) { color: var(--ps-ink); }
+:root[data-skin="playstencil"] .coordinates-table tbody tr.row-highlighted:not(.row-focused) {
+    background: var(--ps-row-hot) !important;
+    outline: 1px solid var(--ps-rule-hi);
+    outline-offset: -1px;
+}
+:root[data-skin="playstencil"] .project-row.project-active { box-shadow: inset 3px 0 0 var(--ps-ink); }
+:root[data-skin="playstencil"] .project-thumb { border: 1px solid var(--ps-rule-hi); border-radius: 6px; background: var(--ps-well); }
+
+/* Tabs: white words on the glass; chosen, glowing over a white underline. */
+:root[data-skin="playstencil"] .oi-tabs { border-bottom-color: var(--ps-rule); }
+:root[data-skin="playstencil"] .oi-tab { background: transparent; border: 0; color: var(--ps-muted); box-shadow: none; border-radius: 0; font-family: var(--ps-face); }
+:root[data-skin="playstencil"] .oi-tab:hover:not(:disabled) { color: var(--ps-ink); text-shadow: var(--ps-shine); }
+:root[data-skin="playstencil"] .oi-tab.is-active { color: var(--ps-ink); text-shadow: var(--ps-shine); box-shadow: inset 0 -2px 0 var(--ps-ink); }
+:root[data-skin="playstencil"] .oi-tab .ic { color: currentColor; }
+:root[data-skin="playstencil"] .oi-tab:disabled { color: var(--disabled-text); }

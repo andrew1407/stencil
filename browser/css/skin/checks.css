@@ -1,17 +1,17 @@
-/* The checks of a skin whose radio and checkbox are slots (css/creed/, css/destiny/): a flat well in the skin's rim,
+/* The checks of a skin whose radio and checkbox are slots (css/creed/, css/destiny/, css/playstencil/): a flat well in the skin's rim,
    glowing under the pointer; what fills a chosen one is the skin's own. Each skin's tokens.css sets the --box-* read
    here. Extension twin: lib/skin/checks.css. */
-:root:is([data-skin="creed"], [data-skin="destiny"]) input[type="radio"]:not(#_) {
+:root:is([data-skin="creed"], [data-skin="destiny"], [data-skin="playstencil"]) input[type="radio"]:not(#_) {
     appearance: none; width: 15px; height: 15px; margin: 0; flex: none; border: 1px solid var(--box-rim); border-radius: 50%;
     background: var(--box-well); cursor: pointer; transition: none;
 }
-:root:is([data-skin="creed"], [data-skin="destiny"]) input[type="checkbox"] {
+:root:is([data-skin="creed"], [data-skin="destiny"], [data-skin="playstencil"]) input[type="checkbox"] {
     appearance: none; width: 15px; height: 15px; margin: 0 5px 0 0; flex: none; vertical-align: -3px;
     border: 1px solid var(--box-rim); border-radius: var(--box-corner); background: var(--box-well) no-repeat center / 15px 15px;
     transition: none; cursor: pointer;
 }
-:root:is([data-skin="creed"], [data-skin="destiny"]) :is(input[type="radio"]:hover, label:hover > input[type="radio"]):not(:disabled, #_),
-:root:is([data-skin="creed"], [data-skin="destiny"]) :is(input[type="checkbox"]:hover:not(:disabled), label:hover > input[type="checkbox"]:not(:disabled)) {
+:root:is([data-skin="creed"], [data-skin="destiny"], [data-skin="playstencil"]) :is(input[type="radio"]:hover, label:hover > input[type="radio"]):not(:disabled, #_),
+:root:is([data-skin="creed"], [data-skin="destiny"], [data-skin="playstencil"]) :is(input[type="checkbox"]:hover:not(:disabled), label:hover > input[type="checkbox"]:not(:disabled)) {
     box-shadow: var(--box-halo);
 }
-:root:is([data-skin="creed"], [data-skin="destiny"]) input[type="checkbox"]:disabled { opacity: 0.45; cursor: default; }
+:root:is([data-skin="creed"], [data-skin="destiny"], [data-skin="playstencil"]) input[type="checkbox"]:disabled { opacity: 0.45; cursor: default; }

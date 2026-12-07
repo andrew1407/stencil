@@ -15,24 +15,23 @@ const ROAMING = new Set(['follow', 'escape', 'fly']);
 
 export const effectOf = (name) => SHOWS[name]?.effect ?? null;
 // The effects that stamp a session skin on the page rather than open a stage; one at a time.
-export const SKINS = new Set(['webcore', 'aqua', 'retrowave', 'vice', 'destiny', 'creed']);
+export const SKINS = new Set(['webcore', 'aqua', 'retrowave', 'vice', 'destiny', 'creed', 'playstencil']);
 export const isSkin = (name) => SKINS.has(effectOf(name));
 
 // A custom accent picks by its hex ('*' = every other one); a preset by its row, and a row with a
 // `motion` opens only under that mode (grey: dustySpot moving, webcore still), a row with a
 // `theme` only on that face ('light' | 'dark'; blue sliding on light: the aqua skin), a row with a
-// `drawing` only under that line drawing (violet, Neon, Neon-drawn, dark: the retrowave skin; pink: vice; crimson, Fire, Particles-drawn: destiny; blue, Water, Particles-drawn, light: creed). null = nothing.
+// `drawing` only under that line drawing (violet, Neon, Neon-drawn, dark: the retrowave skin; pink: vice; crimson, Fire, Particles-drawn: destiny; blue, Water, Particles-drawn, light: creed;
+// white or blue, Transition, Transition-drawn, light: playstencil), a custom hex row under them too. null = nothing.
 export const resolveShow = (accentKey, customHex, motionMode, theme = null, drawing = null) => {
   const hex = typeof customHex === 'string' ? customHex.trim().toLowerCase() : '';
+  const isOpen = (show) => (!show.motion || show.motion === motionMode)
+    && (!show.theme || show.theme === theme) && (!show.drawing || show.drawing === drawing);
   if (hex) {
-    return SHOW_NAMES.find((n) => SHOWS[n].customHex === hex)
+    return SHOW_NAMES.find((n) => SHOWS[n].customHex === hex && isOpen(SHOWS[n]))
       ?? SHOW_NAMES.find((n) => SHOWS[n].customHex === '*') ?? null;
   }
-  return SHOW_NAMES.find((n) => {
-    const show = SHOWS[n];
-    return (show.accents || []).includes(accentKey) && (!show.motion || show.motion === motionMode)
-      && (!show.theme || show.theme === theme) && (!show.drawing || show.drawing === drawing);
-  }) ?? null;
+  return SHOW_NAMES.find((n) => (SHOWS[n].accents || []).includes(accentKey) && isOpen(SHOWS[n])) ?? null;
 };
 
 // 'dust' | 'water' | 'fire' | null: a styled show forces its own cloud, a roaming one takes the
