@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { scrollbarHit } from '../../../js/ui/control/scrollbarHover.js';
-import { thumbMetrics, SB_MIN_THUMB_PX, wireCanvasScrollbars } from '../../../js/ui/canvas/scrollbars.js';
+import { thumbMetrics, SB_MIN_THUMB_PX, SB_SETTLE_MS, wireCanvasScrollbars } from '../../../js/ui/canvas/scrollbars.js';
 import { LAYOUT_CSS } from '../../helpers/css.js';
 import { createStubElement, installDom } from '../../helpers/dom.js';
 import { installMemoryStorage } from '../../helpers/memoryStorage.js';
@@ -156,6 +156,28 @@ test('a zoom (the picture resized) shows the bars once the layout has settled', 
     assert.equal(r.on(), false, 'nor does the next one');
     r.run();
     assert.equal(r.on(), true, 'the second frame, with the layout settled, reveals the bar');
+  } finally { unrig(); }
+});
+
+test('a picture refitting while the viewport moves (a fold) never pops the bars; a still one after it does', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1000 });
+  try {
+    const r = rig({ w: 400, h: 303 });
+    r.resized(r.vp);
+    r.resized(r.canvas);
+    r.run();
+    r.run();
+    assert.equal(r.on(), false, 'the refit trailing a shrinking viewport is not a zoom');
+    t.mock.timers.tick(SB_SETTLE_MS - 1);
+    r.resized(r.canvas);
+    r.run();
+    r.run();
+    assert.equal(r.on(), false, 'nor is one just inside the settle');
+    t.mock.timers.tick(1);
+    r.resized(r.canvas);
+    r.run();
+    r.run();
+    assert.equal(r.on(), true, 'once the viewport has held still, a picture resize is a zoom again');
   } finally { unrig(); }
 });
 

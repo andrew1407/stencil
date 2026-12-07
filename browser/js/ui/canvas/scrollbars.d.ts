@@ -1,4 +1,6 @@
 export declare const SB_MIN_THUMB_PX: number;
+/** ms the viewport must hold still before a picture resize reads as a zoom and shows the bars. */
+export declare const SB_SETTLE_MS: number;
 
 /** A thumb's length and offset along a `track`-px run; null when nothing overflows. */
 export declare const thumbMetrics: (

@@ -11,6 +11,9 @@ export { SB_MIN_THUMB_PX, thumbMetrics };
 
 const SB_SLOT_PX = 12;      // the strip each bar owns along the viewport edge
 const SB_HIDE_MS = 900;     // idle before the bars fade (desktop: revealCanvasScrollbars)
+// ms the viewport's box must hold still before a picture resize reads as a zoom: a fold or a window drag refits the
+// picture a frame behind the shrinking viewport, overflowing it by a few px every frame of the motion (user report).
+export const SB_SETTLE_MS = 160;
 
 export const wireCanvasScrollbars = (vp) => {
   if (!vp || vp.__canvasSb) return vp?.__canvasSb || null;
@@ -117,11 +120,13 @@ export const wireCanvasScrollbars = (vp) => {
 // width and read as overflow, so the verdict waits for the layout to settle.
     const settled = (fn) => (typeof requestAnimationFrame === 'function'
       ? requestAnimationFrame(() => requestAnimationFrame(fn)) : fn());
-    // The viewport's own box only re-places them: a fold's frames overflow for a beat and popped
-    // the bars up mid-flight (user report). The picture's box (a zoom) shows them.
-    new ResizeObserver(() => settled(layout)).observe(vp);
+    // The viewport's own box only re-places them, and so does the picture's while that box is moving; the
+    // picture's box under a still viewport (a zoom) shows them.
+    let vpMovedAt = -Infinity;
+    new ResizeObserver(() => { vpMovedAt = Date.now(); settled(layout); }).observe(vp);
     const canvas = vp.querySelector('#canvas');
-    if (canvas) new ResizeObserver(() => settled(reveal)).observe(canvas);
+    const pictureResized = () => (Date.now() - vpMovedAt < SB_SETTLE_MS ? layout() : reveal());
+    if (canvas) new ResizeObserver(() => settled(pictureResized)).observe(canvas);
   }
   if (typeof MutationObserver !== 'undefined')
     new MutationObserver(layout).observe(vp, { attributes: true, attributeFilter: ['class'] });

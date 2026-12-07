@@ -350,6 +350,8 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Fixed
 
+- Folding the controls panel open or shut with a picture on the canvas no longer flashes the canvas's vertical
+  scrollbar while the panel moves: the picture refitting a frame behind the shrinking canvas read as a zoom.
 - Creed: the chat header's dock and close glyphs are gold, brighter under the pointer.
 - Creed and destiny: radio buttons are skinned like their check boxes (creed a gold pearl in a gold rim, destiny an ivory pearl in the lit slot), and the context menu's radio and check rows take the pointer cursor.
 - The script window's and the menu's script editor are grey at rest and take the skin's focus only while typed in, as the chat input does: creed gold, aqua the blue halo; no second border on the code inside.
