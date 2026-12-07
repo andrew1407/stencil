@@ -16,6 +16,7 @@ run from the repo root, using Node builtins only: nothing to install, nothing ad
 | add, split or grow a source file, function or folder | `node tools/caps.mjs --check` | a file passes 230 lines, a function 80 (or its `tools/functionCaps.json` entry), a folder 12 source units, a file name ends in a kind word beyond `tools/kindNames.json`, or a directory's body comments a fifth of its lines |
 | add, remove or rename a `core/*.cpp` or a core folder | `node tools/repo/coreLists.mjs --write` (then `--check`) | `cli/build.zig` or `pystencil/build.py` names other core sources or include dirs than `core/CMakeLists.txt` |
 | release Stencil or move an app's version | bump the app's manifest, add the changelog sections, then `node tools/repo/versions.mjs --write` (then `--check`) | a lockfile or a README badge spells another number than the app's manifest, or the app's `CHANGELOG.md` and the root one have no entry for it |
+| add, bump or drop a server, mcp or bot dependency | add its row to `THIRD_PARTY_NOTICES.md`, then `node tools/notices/check.mjs --check` | a package `server/go.mod`, `mcp/Cargo.lock` or a bot `packages.lock.json` pulls in is not named under that artifact's `##` section |
 
 Every tool prints a one-line summary last (`docPaths: 0 dead paths`), so the last line says
 whether it passed.
@@ -241,6 +242,19 @@ reported when they lag, never rewritten. It prints a line per site out of step (
 cli/build.zig.zon says 1.1.0`, or `no … badge` for a site that is gone), then
 `versions: N out of step`. `--get` is what the Docker Hub release job tags each image with.
 
+## `notices/check.mjs` — does `THIRD_PARTY_NOTICES.md` name every shipped package?
+
+```sh
+node tools/notices/check.mjs --check   # report only; exits 1 on an unlisted package
+```
+
+Every module in `server/go.mod`, every registry crate in `mcp/Cargo.lock` and every package in a
+bot `packages.lock.json` must be named under its artifact's section (`## server`, `## mcp`,
+`## bot`): by its full name, a Go module by its last path segment (`[puddle]`), or a dotted .NET
+name as a prefix row holding the remainder (`Microsoft.Extensions Logging.Console`). The row is
+written by hand, licence included. A name the lockfiles no longer hold is not reported:
+over-attribution is harmless. It prints a line per unlisted package, then `notices: N unlisted`.
+
 ## `repo/cssInventory.mjs` — the stylesheet pins' scanner
 
 Not run directly: `browser/tests/cssInventory.test.js` and
@@ -250,7 +264,7 @@ sheets by at-rule prelude and selector, and its own cases are `repo/cssInventory
 ## Tests
 
 ```sh
-node --test tools/*.test.mjs tools/repo/*.test.mjs
+node --test tools/*.test.mjs tools/repo/*.test.mjs tools/notices/*.test.mjs
 ```
 
 CI runs these on every push, docs-only included: a move anywhere can strand a path in any doc,

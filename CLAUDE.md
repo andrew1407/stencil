@@ -47,7 +47,7 @@ CMake + Doctest; each other surface uses its platform's default.
 | **server** | `cd server && go generate ./... && go build ./...` (generate copies `common/config/` into the embedded assets) | `go test ./...`; `go test -race ./...` (store/bus e2e self-skip without `TEST_DATABASE_URL`/`REDIS_URL`) | `go run ./cmd/stencil-server`; needs `DATABASE_URL` — see the sample env file in `server/` |
 | **bot** | `cd bot && dotnet build Stencil.TelegramBot.slnx` | `dotnet test Stencil.TelegramBot.slnx` (offline: no token, server, CLI or Redis) | `dotnet run --project src/Stencil.TelegramBot.Bot` (needs `TELEGRAM_BOT_TOKEN` + the CLI) |
 | **e2e** | `cd e2e && npm ci && npx playwright install chromium` | `npm test` | `npm run test:ui`; full stack: `E2E_STACK=1 npm test` (docker compose) |
-| **tools** | none | `node --test tools/*.test.mjs tools/repo/*.test.mjs` | `node tools/docPaths.mjs --check`, `node tools/syncTwins.mjs --check` |
+| **tools** | none | `node --test tools/*.test.mjs tools/repo/*.test.mjs tools/notices/*.test.mjs` | `node tools/docPaths.mjs --check`, `node tools/syncTwins.mjs --check` |
 
 - `node --test` **never loads wasm** — it always runs the JS fallback path.
 - **wasm build** (needs Emscripten): `cd browser && npm run build-wasm` → the gitignored

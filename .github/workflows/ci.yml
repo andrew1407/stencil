@@ -644,7 +644,7 @@ jobs:
         if: needs.changes.outputs.guard == 'true'
         run: node --test .claude/hooks/guard.test.mjs .claude/hooks/guard/*.test.mjs .claude/hooks/guard/bash/*.test.mjs
       - name: Run tools tests (doc paths resolve, doc sections, twins in step, caps held)
-        run: node --test tools/*.test.mjs tools/repo/*.test.mjs
+        run: node --test tools/*.test.mjs tools/repo/*.test.mjs tools/notices/*.test.mjs
       # The use-case capture scripts run on no runner (they drive real apps); this only proves they parse.
       - name: Syntax-check the capture runner (JS, Python, JSON)
         run: |
