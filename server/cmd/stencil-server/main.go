@@ -25,7 +25,7 @@ import (
 )
 
 // The server's release; its README badge and server/CHANGELOG.md repeat it.
-const version = "1.0.0"
+const version = "1.1.0"
 
 func main() {
 	if err := run(); err != nil {

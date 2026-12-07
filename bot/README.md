@@ -75,7 +75,7 @@ Real environment variables always win over `.env`; the real `bot/.env` is gitign
 | `STENCIL_BOT_NAME` | — | The bot's @username, for tools that open its chat by name (the docs capture); the bot itself never reads it |
 | `STENCIL_BOT_ALLOWED_USERS` | empty (**required**) | Comma-separated Telegram user ids allowed to use the bot — see [the allowlist](#the-bot-is-opt-in-per-user). Empty = the bot is off for everyone |
 | `STENCIL_CLI` | auto-discovered | Path to the `stencil` CLI binary |
-| `REDIS_URL` | — (in-memory) | Redis for per-user session state: `redis://[user:password@]host[:port][/db]` (`rediss://` for TLS) or StackExchange's `host:port[,option=value]` |
+| `REDIS_URL` | — (in-memory) | Redis for per-user session state: `redis://[user:password@]host[:port][/db]` (`rediss://` for TLS) |
 | `STENCIL_BOT_DATA_DIR` | `<temp>/stencil-bot` | Scratch dir for working images |
 | `STENCIL_TLS_INSECURE` | `false` | Accept self-signed certs for `https` servers (dev) |
 | `STENCIL_BOT_BROWSER_URL` | `http://localhost:8080` | Base URL of the **served browser app**; `/link` builds its desktop hand-off through that app's `launch.html`. A bot link is tapped on someone else's machine, so set a public address |

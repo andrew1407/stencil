@@ -1,6 +1,6 @@
 # Stencil collaboration server (`server/`)
 
-[![Collaboration server version](https://img.shields.io/badge/server-1.0.0-00add8?logo=go&logoColor=white)](CHANGELOG.md)
+[![Collaboration server version](https://img.shields.io/badge/server-1.1.0-00add8?logo=go&logoColor=white)](CHANGELOG.md)
 
 A Go server that stores and shares Stencil projects. Any client holding a valid token sees the
 same project list and can open any project; browser / desktop / CLI / extension clients save
@@ -46,7 +46,7 @@ All keys are documented in [`.env.example`](.env.example):
 |---|---|
 | `LISTEN_ADDR`, `TCP_ADDR` | the HTTP/WS and the raw-TCP listen addresses |
 | `DATABASE_URL`, `DB_MAX_CONNS`/`DB_MIN_CONNS`/`DB_STATEMENT_TIMEOUT` | Postgres and its pool sizing (timeout in seconds, default `OP_TIMEOUT_SECONDS`; migrations run without it) |
-| `REDIS_URL`, `REDIS_POOL_SIZE`/`REDIS_DIAL_TIMEOUT`/`REDIS_IO_TIMEOUT`, `REDIS_SUBSCRIBE_TIMEOUT_SECONDS` | optional Redis fan-out, its client sizing, and how long a new subscription waits for Redis to acknowledge it (default 5). Outside dev, give Redis a password (`redis://:<password>@host:6379/0`): every frame it relays reaches every client, and the hub forwards only well-formed project events |
+| `REDIS_URL`, `REDIS_POOL_SIZE`/`REDIS_DIAL_TIMEOUT`/`REDIS_IO_TIMEOUT`, `REDIS_SUBSCRIBE_TIMEOUT_SECONDS` | optional Redis fan-out (`redis://[user:password@]host[:port][/db]`, `rediss://` for TLS), its client sizing, and how long a new subscription waits for Redis to acknowledge it (default 5). Outside dev, give Redis a password (`redis://:<password>@host:6379/0`): every frame it relays reaches every client, and the hub forwards only well-formed project events |
 | `FILESTORE_ROOT` | where image bytes land; defaults to the relative `./data/filestore` (the server warns at boot — set an absolute path in production) |
 | `STORAGE_QUOTA_BYTES` | aggregate cap on stored bytes; an upload past it is refused `507`; `0` = unlimited |
 | `STORAGE_QUOTA_PER_OWNER_BYTES` | cap on the bytes one owner session's projects hold together, refused the same way; a project with no owner counts only against the aggregate cap; `0` = unlimited (default) |

@@ -18,11 +18,11 @@ public sealed partial class LayerBoundaryTests
         ["Bot"] = _rings,
     };
 
-    // Namespaces the Domain may never name: Telegram, HTTP, child processes and Redis belong to the adapters.
+    // Namespaces the Domain may never name: Telegram, HTTP, sockets and child processes belong to the adapters.
     private static readonly string[] _domainForbiddenNamespaces =
-        ["Telegram.Bot", "System.Net.Http", "System.Diagnostics.Process", "StackExchange.Redis"];
+        ["Telegram.Bot", "System.Net.Http", "System.Net.Sockets", "System.Diagnostics.Process"];
 
-    private static readonly string[] _domainForbiddenPackages = ["Telegram.Bot", "StackExchange.Redis"];
+    private static readonly string[] _domainForbiddenPackages = ["Telegram.Bot"];
 
     [GeneratedRegex(@"^\s*(?:global\s+)?using\s+(?:static\s+)?(?:[\w.]+\s*=\s*)?([\w.]+)\s*;")]
     private static partial Regex usingLine();

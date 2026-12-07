@@ -25,7 +25,7 @@ through the same projects and live updates a server connection gives
 | [Chrome extension](browser-extension/CHANGELOG.md) | `browser-extension/` | 1.1.0 |
 | [VS Code extension](vscode-extension/CHANGELOG.md) | `vscode-extension/` | 1.1.0 |
 | [MCP server](mcp/CHANGELOG.md) | `mcp/` | 1.1.0 |
-| [Collaboration server](server/CHANGELOG.md) | `server/` | 1.0.0 |
+| [Collaboration server](server/CHANGELOG.md) | `server/` | 1.1.0 |
 | [Telegram bot](bot/CHANGELOG.md) | `bot/` | 1.1.0 |
 
 ### Across every app
@@ -62,7 +62,7 @@ around them.
 | [Chrome extension](browser-extension/CHANGELOG.md) | `browser-extension/` | 1.0.0 |
 | [VS Code extension](vscode-extension/CHANGELOG.md) | `vscode-extension/` | 1.0.0 |
 | [MCP server](mcp/CHANGELOG.md) | `mcp/` | 1.0.0 |
-| [Collaboration server](server/CHANGELOG.md) | `server/` | 1.0.0 |
+| [Collaboration server](server/CHANGELOG.md) | `server/` | 1.1.0 |
 | [Telegram bot](bot/CHANGELOG.md) | `bot/` | 1.0.0 |
 
 ### Across every app

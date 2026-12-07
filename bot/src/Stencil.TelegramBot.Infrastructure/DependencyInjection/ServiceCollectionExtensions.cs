@@ -1,6 +1,5 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
-using StackExchange.Redis;
 using Stencil.TelegramBot.Domain.Abstractions;
 using Stencil.TelegramBot.Domain.Configuration;
 using Stencil.TelegramBot.Domain.Llm;
@@ -8,6 +7,7 @@ using Stencil.TelegramBot.Infrastructure.Cli;
 using Stencil.TelegramBot.Infrastructure.Configuration;
 using Stencil.TelegramBot.Infrastructure.Llm;
 using Stencil.TelegramBot.Infrastructure.Media;
+using Stencil.TelegramBot.Infrastructure.Redis;
 using Stencil.TelegramBot.Infrastructure.Server;
 using Stencil.TelegramBot.Infrastructure.Sessions;
 using Stencil.TelegramBot.Infrastructure.Workspace;
@@ -51,10 +51,10 @@ public static class ServiceCollectionExtensions
         }
         else
         {
-            // Through RedisConnectionString so the documented redis:// URL works, not just
-            // StackExchange's syntax.
-            services.AddSingleton<IConnectionMultiplexer>(
-                _ => ConnectionMultiplexer.Connect(RedisConnectionString.Parse(options.RedisUrl)));
+            // Parsed here so a malformed REDIS_URL fails the start, not the first update.
+            RedisEndpoint endpoint = RedisEndpoint.Parse(options.RedisUrl);
+            services.AddSingleton(_ => new RedisClient(endpoint));
+            services.AddSingleton<IRedisCommands>(sp => sp.GetRequiredService<RedisClient>());
             services.AddSingleton<ISessionStore, RedisSessionStore>();
         }
 

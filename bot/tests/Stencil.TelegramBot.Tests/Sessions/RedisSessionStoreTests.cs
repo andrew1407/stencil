@@ -1,4 +1,3 @@
-using StackExchange.Redis;
 using Stencil.TelegramBot.Domain.Editing;
 using Stencil.TelegramBot.Domain.Sessions;
 using Stencil.TelegramBot.Infrastructure.Sessions;
@@ -15,9 +14,9 @@ public sealed class RedisSessionStoreTests
 
     public RedisSessionStoreTests()
     {
-        (IConnectionMultiplexer redis, Dictionary<string, string> values) = FakeRedis.Create();
+        FakeRedis redis = new();
         _store = new RedisSessionStore(redis);
-        _values = values;
+        _values = redis.Values;
     }
 
     [Fact]
@@ -76,8 +75,7 @@ public sealed class RedisSessionStoreTests
     [Fact]
     public async Task Should_Stop_Waiting_When_The_Caller_Cancels()
     {
-        (IConnectionMultiplexer redis, _) = FakeRedis.Create(hang: true);
-        RedisSessionStore store = new(redis);
+        RedisSessionStore store = new(new FakeRedis(hang: true));
         using CancellationTokenSource cts = new(TimeSpan.FromMilliseconds(50));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => store.GetAsync(1, cts.Token));

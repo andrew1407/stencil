@@ -69,7 +69,7 @@ cursor rule (a full page carries a `nextCursor`, a short one ends the list).
 | `internal/eventbus/`, `internal/redisbus/` | pub/sub fan-out, in-process and Redis | both drop rather than stall a slow subscriber; the in-proc `Subscribe` returns subscribed, the Redis one after the acknowledgement or, unconfirmed and logged, after `REDIS_SUBSCRIBE_TIMEOUT_SECONDS` |
 | `internal/llm/`, `internal/validate/` | the upstream proxy (one file per wire shape, its endpoints and API version handed in from `providers.json`, and one shared check of the pictures and clips (GIF, MP4 by its ftyp brand, WebM) a reply carries against its `replyImages` caps); the pure request predicates, the project field caps among them | requests validate before leaving; upstream text is untrusted and sanitized; the key and image payloads are never logged; an upstream body buffers at most `Wires.ReplyReadCap` (`reply.maxBytes` plus one `maxClipBytes` clip as base64), so the largest clip arrives and is relayed whole; `validate/` does no I/O |
 | `internal/clock/`, `internal/testutil/`, `internal/lint/` | the injectable `now()`, the shared test rigs, the test-count floor (run as a test) | |
-| `vendor/` | `go mod vendor` output | gitignored; `go.sum` is tracked and the image verifies it; the only non-stdlib deps are `pgx`, `go-redis`, `coder/websocket` |
+| `vendor/` | `go mod vendor` output | gitignored; `go.sum` is tracked and the image verifies it; the only non-stdlib deps are `pgx` and `coder/websocket`; Redis is spoken by hand in `redisbus/` |
 
 ## Entities
 
@@ -220,7 +220,8 @@ lock and the aggregate cap under the filestore meter's mutex (this process only)
 | `tcpConn` writer (`transport/tcp.go`) | the feed writer and any notice | the socket | a one-slot semaphore taken under the caller's context | a frame waits at most `TCP_WRITE_TIMEOUT_SECONDS` (30 s); a notice gives up at its own `NoticeTimeout` (1 s) |
 | `tcpConn` read limit (`transport/tcp.go`) | the handler raises it, the reader reads it | `limit` | an atomic | a frame past it fails the read with `ErrFrameTooLarge` and the handler hangs up |
 | `wsConn` keepalive (`transport/ws.go`) | one goroutine per WebSocket | the connection | `coder/websocket` | a peer silent past `WS_PONG_TIMEOUT_SECONDS` is closed; the connection's `Close` ends it |
-| Redis pump (`redisbus/redisbus.go`) | one goroutine per subscription | the subscriber channel | `BUS_SUB_BUFFER` slots | a full channel drops and logs; the unsubscribe closes the pubsub, which ends the pump and closes the channel |
+| Redis subscription (`redisbus/subscription.go`) | one goroutine per subscription, with a PING keepalive goroutine per live connection | its own connection and the subscriber channel | `BUS_SUB_BUFFER` slots; the connection under `subscription.mu` | a full channel drops and logs; a connection silent for 45 s or lost is redialled with a doubling backoff (100 ms to 5 s) and resubscribed; the unsubscribe or the bus's `Close` closes the connection, which ends the pump and closes the channel |
+| Redis publish pool (`redisbus/pool.go`) | publishers' goroutines | up to `REDIS_POOL_SIZE` connections | a slot per live connection; an idle connection held by one caller at a time | a publish past the pool waits under its context; a connection that failed is closed, never pooled; `Close` closes the idle ones |
 | in-proc bus (`eventbus/eventbus.go`) | publishers' goroutines | the subscriber map | `inProc.mu`; delivery never blocks | a full subscriber drops and `DropLog` reports it |
 | `ratelimit.Limiter` | request handlers, the hello | per-key buckets | `Limiter.mu` | an idle bucket is evicted after `RATE_BUCKET_IDLE_MINUTES`, by a sweep a new key runs once half that time has passed or the map has doubled; past `maxBuckets` keys a new key is refused (fails closed) |
 | `llmGate` (`httpapi/llmlimit.go`) | `/llm/chat` handlers | in-flight slots | a buffered channel, taken without blocking | over the cap answers `rateLimited` at once |
@@ -268,7 +269,10 @@ lock and the aggregate cap under the filestore meter's mutex (this process only)
 ## Tests
 
 Offline by default; only `store/` and `redisbus/` touch a real Postgres or Redis and
-self-skip without one. The store suite proves the migration ledger under concurrent boots,
+self-skip without one. `redisbus/` also runs offline against an in-process RESP2 fake: AUTH and
+SELECT on every connection, a subscription redialled after a restart, the publish pool's bound,
+and every goroutine and connection given back on unsubscribe and `Close`; it walks the shared
+`common/fixtures/redis/` frame and URL corpus with the bot. The store suite proves the migration ledger under concurrent boots,
 the migrations' upgrades and the per-session ledger; it reads a dedicated `TEST_DATABASE_URL`,
 never `DATABASE_URL`, because it truncates the database it names. `httpapi` and `hub` run
 against `internal/testutil`'s rigs; `llm/` injects a `Doer` to assert the exact upstream

@@ -1,44 +1,37 @@
-using System.Reflection;
-using StackExchange.Redis;
+using Stencil.TelegramBot.Infrastructure.Redis;
 
 namespace Stencil.TelegramBot.Tests.Doubles;
 
-/// <summary>A one-keyspace Redis behind the session store: <c>GetDatabase</c>, then string get, set
-/// and key delete, over <see cref="DispatchProxy"/> so no client package is needed; any other call throws.</summary>
-public class FakeRedis : DispatchProxy
+/// <summary>A one-keyspace Redis behind the session store: string get, set and delete over a dictionary.</summary>
+public sealed class FakeRedis(bool hang = false) : IRedisCommands
 {
-    private FakeRedis? _db;
+    /// <summary>The stored values by key.</summary>
+    public Dictionary<string, string> Values { get; } = new();
 
-    private bool _hang;
-
-    public Dictionary<string, string> Values { get; private set; } = new();
-
-    // hang: every command stays pending, as against a Redis that stopped answering.
-    public static (IConnectionMultiplexer Redis, Dictionary<string, string> Values) Create(bool hang = false)
+    // hang: every command stays pending until cancelled, as against a Redis that stopped answering.
+    private async Task stallAsync(CancellationToken ct)
     {
-        IDatabase db = Create<IDatabase, FakeRedis>();
-        IConnectionMultiplexer redis = Create<IConnectionMultiplexer, FakeRedis>();
-        FakeRedis dbState = (FakeRedis)(object)db;
-        dbState._hang = hang;
-        ((FakeRedis)(object)redis)._db = dbState;
-        return (redis, dbState.Values);
+        if (hang)
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+        }
     }
 
-    protected override object? Invoke(MethodInfo? method, object?[]? args)
+    public async Task<string?> GetAsync(string key, CancellationToken ct)
     {
-        object? first = args is { Length: > 0 } ? args[0] : null;
-        string key = first is RedisKey k ? k.ToString() : "";
-        if (method?.Name == "GetDatabase") return _db;
-        if (_hang && method?.Name == "StringGetAsync") return new TaskCompletionSource<RedisValue>().Task;
-        if (_hang && method?.Name is "StringSetAsync" or "KeyDeleteAsync") return new TaskCompletionSource<bool>().Task;
-        if (first is RedisKey && method?.Name == "StringGetAsync")
-            return Task.FromResult(Values.TryGetValue(key, out string? v) ? (RedisValue)v : RedisValue.Null);
-        if (first is RedisKey && method?.Name == "StringSetAsync" && args![1] is RedisValue value)
-        {
-            Values[key] = value.ToString();
-            return Task.FromResult(true);
-        }
-        if (first is RedisKey && method?.Name == "KeyDeleteAsync") return Task.FromResult(Values.Remove(key));
-        throw new NotSupportedException($"FakeRedis does not serve {method?.Name}");
+        await stallAsync(ct);
+        return Values.TryGetValue(key, out string? value) ? value : null;
+    }
+
+    public async Task SetAsync(string key, string value, CancellationToken ct)
+    {
+        await stallAsync(ct);
+        Values[key] = value;
+    }
+
+    public async Task DeleteAsync(string key, CancellationToken ct)
+    {
+        await stallAsync(ct);
+        Values.Remove(key);
     }
 }

@@ -31,11 +31,5 @@ func TestNewAgainstAnUnreachableServerLeavesNothingRunning(t *testing.T) {
 		b.Close()
 		t.Fatal("an unreachable Redis was accepted")
 	}
-	deadline := time.Now().Add(3 * time.Second)
-	for runtime.NumGoroutine() > base {
-		if time.Now().After(deadline) {
-			t.Fatalf("%d goroutines after the failed connect, baseline %d", runtime.NumGoroutine(), base)
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+	settle(t, base)
 }

@@ -3,6 +3,16 @@
 The version here is the app's own; the release of Stencil as a whole it shipped in, and
 every other app's version at that release, are in the [repository changelog](../CHANGELOG.md).
 
+## [1.1.0]
+
+Shipped in Stencil 1.1.0.
+
+### Changed
+
+- Speaks Redis through its own RESP2 client in place of go-redis: the same publish and subscribe, sizing keys
+  and acknowledgement wait, with a subscription redialled and resubscribed after Redis restarts. `REDIS_URL`
+  is `redis://` or `rediss://` with an optional user, password and database; a query string is refused.
+
 ## [1.0.0]
 
 Shipped in Stencil 1.0.0, the first release. A Go server that stores and shares projects.

@@ -1,0 +1,8 @@
+[
+ {"name": "ping", "args": ["PING"], "wire": "*1\r\n$4\r\nPING\r\n"},
+ {"name": "publish", "args": ["PUBLISH", "proj:1", "{\"t\":1}"], "wire": "*3\r\n$7\r\nPUBLISH\r\n$6\r\nproj:1\r\n$7\r\n{\"t\":1}\r\n"},
+ {"name": "utf8-length-counts-bytes", "args": ["SET", "k", "é"], "wire": "*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$2\r\né\r\n"},
+ {"name": "empty-argument", "args": ["SET", "k", ""], "wire": "*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$0\r\n\r\n"},
+ {"name": "crlf-inside-an-argument", "args": ["SET", "k", "a\r\nb"], "wire": "*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$4\r\na\r\nb\r\n"},
+ {"name": "auth-with-user", "args": ["AUTH", "alice", "s3cr3t"], "wire": "*3\r\n$4\r\nAUTH\r\n$5\r\nalice\r\n$6\r\ns3cr3t\r\n"}
+]

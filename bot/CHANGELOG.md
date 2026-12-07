@@ -22,6 +22,9 @@ Shipped in Stencil 1.1.0.
   Telegram.Bot package: the same methods and replies, flood waits up to a minute retried, and the last page of
   updates confirmed on shutdown so a restart never runs a command twice; a long poll left on a dead connection
   is dropped after 45 s instead of holding replies for 100 s.
+- Keeps sessions in Redis through its own RESP2 client in place of StackExchange.Redis: one connection, redialled
+  after Redis restarts, each command under a 5 s timeout. `REDIS_URL` takes the `redis://` or `rediss://` URL
+  only; StackExchange's `host:port,option=value` configuration string is no longer read.
 
 ## [1.0.0]
 

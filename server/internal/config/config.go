@@ -21,7 +21,7 @@ type Config struct {
 	TCPAddr             string        // host:port for the raw-TCP (NDJSON) edit listener
 	DatabaseURL         string        // postgres connection string (pgx)
 	RedisURL            string        // redis://... (empty disables the bus; in-memory fan-out only)
-	Redis               RedisOptions  // go-redis client sizing for that URL (redis.go)
+	Redis               RedisOptions  // Redis client sizing for that URL (redis.go)
 	FilestoreRoot       string        // root directory for the secured file store
 	TokenTTL            time.Duration // lifetime of issued auth tokens
 	ProjectTTL          time.Duration // default lifetime stamped on new projects; 0 = no expiry (off)

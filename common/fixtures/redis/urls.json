@@ -1,0 +1,20 @@
+[
+ {"name": "documented-form", "url": "redis://localhost:6379/0", "expect": {"host": "localhost", "port": 6379, "tls": false, "user": "", "password": "", "db": 0}},
+ {"name": "default-port-and-db", "url": "redis://cache.internal", "expect": {"host": "cache.internal", "port": 6379, "tls": false, "user": "", "password": "", "db": 0}},
+ {"name": "trailing-slash", "url": "redis://cache:6380/", "expect": {"host": "cache", "port": 6380, "tls": false, "user": "", "password": "", "db": 0}},
+ {"name": "tls-scheme", "url": "rediss://cache.example:6380/2", "expect": {"host": "cache.example", "port": 6380, "tls": true, "user": "", "password": "", "db": 2}},
+ {"name": "scheme-case", "url": "REDIS://cache", "expect": {"host": "cache", "port": 6379, "tls": false, "user": "", "password": "", "db": 0}},
+ {"name": "user-and-password", "url": "redis://alice:s3cr3t@cache:6379/1", "expect": {"host": "cache", "port": 6379, "tls": false, "user": "alice", "password": "s3cr3t", "db": 1}},
+ {"name": "password-only", "url": "redis://:s3cr3t@cache", "expect": {"host": "cache", "port": 6379, "tls": false, "user": "", "password": "s3cr3t", "db": 0}},
+ {"name": "escaped-password", "url": "redis://:p%40ss%2Cwo%3Drd@cache", "expect": {"host": "cache", "port": 6379, "tls": false, "user": "", "password": "p@ss,wo=rd", "db": 0}},
+ {"name": "ipv6-host", "url": "redis://[::1]:6380/3", "expect": {"host": "::1", "port": 6380, "tls": false, "user": "", "password": "", "db": 3}},
+ {"name": "ipv4-host", "url": "redis://127.0.0.1:7000", "expect": {"host": "127.0.0.1", "port": 7000, "tls": false, "user": "", "password": "", "db": 0}},
+ {"name": "compose-service", "url": "redis://redis:6379/0", "expect": {"host": "redis", "port": 6379, "tls": false, "user": "", "password": "", "db": 0}},
+ {"name": "no-host", "url": "redis://:hunter2@", "invalid": true},
+ {"name": "other-scheme", "url": "http://not-redis", "invalid": true},
+ {"name": "no-scheme", "url": "cache:6380,defaultDatabase=3", "invalid": true},
+ {"name": "non-numeric-db", "url": "redis://cache/zero", "invalid": true},
+ {"name": "query-option", "url": "redis://cache/0?dial_timeout=3", "invalid": true},
+ {"name": "port-out-of-range", "url": "redis://cache:70000", "invalid": true},
+ {"name": "empty", "url": "", "invalid": true}
+]

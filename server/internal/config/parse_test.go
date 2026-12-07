@@ -79,7 +79,7 @@ func TestHardeningRejectsBadValues(t *testing.T) {
 }
 
 // The backing-service sizing keys (Postgres pool, Redis client): unset means the
-// driver decides — pgx via store.NewWithPool's floor, go-redis via its defaults;
+// driver decides — pgx via store.NewWithPool's floor, redisbus via its defaults;
 // the subscribe wait is the bus's own, 5 s.
 func TestBackingServiceSizingKeys(t *testing.T) {
 	chdirTemp(t)

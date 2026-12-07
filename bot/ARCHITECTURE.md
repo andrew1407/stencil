@@ -38,8 +38,8 @@ with no project references; `Application` is policy over Domain abstractions; `I
 depends on Domain only; `Bot` is the only ring that sees Telegram types, and takes every string
 and command from its assets. The `.csproj` `ProjectReference`s enforce the order, and
 `tests/…/LayerBoundaryTests.cs` pins each ring's project references and `using` lines to it and
-forbids `Telegram.Bot`, `System.Net.Http`, `System.Diagnostics.Process` and
-`StackExchange.Redis` inside `Domain`.
+forbids `Telegram.Bot`, `System.Net.Http`, `System.Net.Sockets` and `System.Diagnostics.Process`
+inside `Domain`.
 
 ## Where things go
 
@@ -60,6 +60,7 @@ forbids `Telegram.Bot`, `System.Net.Http`, `System.Diagnostics.Process` and
 | `Infrastructure/Net/` | `GuardedConnect`, `CappedBody` | the dial-time half of the fetch guard, shared by `LayoutFetcher` and the server clients |
 | `Infrastructure/Llm/` | `HttpLlmClient` + one `IProviderMapping` per wire shape; `ReplyImages`, each wire's §6.6 picture and clip checks (port of `browser/js/llm/replyImages.js`: the MP4 brand check, `maxClipBytes`, openai `video_url`) | the platform's `HttpClient`; endpoint from configuration only; a picture is inline bytes, never a fetched URL |
 | `Infrastructure/Sessions/`, `Infrastructure/Workspace/` | the in-memory and Redis session stores; `UserWorkspace` | bytes live in the workspace, never in a session |
+| `Infrastructure/Redis/` | `RedisClient` (GET, SET, DEL over one connection), `RedisConnection`, `RespWire` (RESP2, capped), `RedisEndpoint` (`REDIS_URL`) | no client package; the wire and the URL forms are the Go server's, pinned by `common/fixtures/redis/`; an endpoint never prints its password |
 | `Infrastructure/Configuration/`, `Links/`, `Media/` | `BotOptions`; deep and desktop links, `LayoutFetcher`; the ffmpeg downscaler (local files and still-image demuxers only) | operator environment in, never chat text |
 | `src/Stencil.TelegramBot.Bot/` | `Program` + `BotComposition` (the DI root), `UpdatePump`, `UpdateIntake` | `Program` registers nothing else; it builds the `UpdatePump` and the `UpdateIntake` in front of it itself, outside DI, and loads the dotenv files beside the app (`AppContext.BaseDirectory`), in the CWD, then in `bot/` of the CWD and its parents, real environment variables winning |
 | `Bot/Telegram/` (+ `Commands/`, `Intake/`, `Messaging/`, `Access/`, `Sync/`) | the routers, then a folder per step of an update's path | the only code that sees Telegram types |
@@ -239,6 +240,7 @@ and every semaphore below hold for one process only, whichever session store is 
 | `ReplyPictureStore` (`Application/Llm/Pictures/`) | prompt turns and picture taps | the kept reply pictures | one lock over the list and the id map | an hour's TTL, 4 entries per user, 256 entries or 128 MiB in all, oldest evicted first; nothing survives a restart |
 | `LlmGate` (`Domain/Llm/LlmGate.cs`) | prompt and chat turns | in-flight model calls | `STENCIL_BOT_MAX_CONCURRENT_LLM` (8) slots, taken without waiting | over the cap the turn is refused at once |
 | `SyncWatcher` | a hosted loop | synced users' sessions | `UserGate.TryAcquire` per pull; a busy user waits for the next tick | a user's failure is logged and the tick goes on; SIGTERM cancels and awaits it |
+| `RedisClient` (`Infrastructure/Redis/`) | session loads and saves on every lane | one connection | a `SemaphoreSlim(1)`: one command at a time, each under a 5 s timeout and the caller's token | a cancel or timeout drops the connection; a wire failure on a reused one is retried once on a fresh one; dispose closes it |
 | `WorkspaceJanitor` | a hosted loop | the workspace files | prunes only files older than `WorkspaceTtl` that no session references, so a render in flight survives | SIGTERM cancels and awaits it |
 
 ## Rules
@@ -288,7 +290,10 @@ sockets (a 3xx never followed), services against `Doubles/`, the background loop
 clocks, the update pump's lanes on gated handlers. The Bot API suites pin each method's URL and
 snake_case body, an upload's multipart parts and raw-UTF-8 file name, the reply envelope's errors, a
 timeout — a stalled reply body included — told apart from a cancellation, the flood-wait retry, and
-the poller's offset, back-off and shutdown confirmation. `BenchTests` are opt-in and assert only ratios.
+the poller's offset, back-off and shutdown confirmation. `RedisClient` runs against an in-process RESP2
+server on a loopback port: AUTH and SELECT once per connection, a restart redialled, a timeout and a
+cancel each dropping the connection, and the connection closed on dispose. `BenchTests` are opt-in and
+assert only ratios.
 
 Plans are judged offline by `MockStencilCli`, which replays core's verdict per reply from
 `Doubles/planChecks.json`; a reply without a recording fails its test. The op-plan walker feeds

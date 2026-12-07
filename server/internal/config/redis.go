@@ -7,7 +7,7 @@ import (
 	"stencil/server/internal/redisbus"
 )
 
-// RedisOptions sizes the go-redis client, where a zero field keeps its own default, and the bus's
+// RedisOptions sizes the Redis client, where a zero field keeps its own default, and the bus's
 // wait for a new subscription.
 type RedisOptions struct {
 	PoolSize         int
