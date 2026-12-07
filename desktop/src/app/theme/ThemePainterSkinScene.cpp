@@ -7,6 +7,7 @@
 #include "ChatPlanTarget.hpp"
 #include "fileStore.hpp"
 
+#include <QCoreApplication>
 #include <QJsonObject>
 
 namespace stencil::gui {
@@ -78,7 +79,10 @@ namespace stencil::gui {
     }
     ChatPlanTarget(w).commitLayoutLines(lines);
     hooks.refreshActions();
+    // The picture's controls re-wrap the toolbar: the view settles before the fit, and the arrival measures what it leaves.
+    for (int i = 0; i < 2; ++i) QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
     hooks.fitToWindow();
+    hooks.playImageArrival();   // browser settle.js playCanvasArrival: the scene lands like any picture
     hooks.projectHost->createLocalProject(show.projectName(), /*announce=*/false);
   }
 

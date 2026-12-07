@@ -72,6 +72,7 @@ namespace stencil::gui {
       std::function<void(bool keyed)> applyTheme;
       std::function<int(QDialog&, QAction* opener)> execMaybePopover;
       std::function<void()> fitToWindow;
+      std::function<void()> playImageArrival;   // a fresh picture assembles in the motion in force
       std::function<void()> positionOverlayArrows;
       std::function<void()> refreshActions;
       std::function<QColor(QAction*, const QColor& normal, const QToolButton* btn)> toolButtonIconColor;

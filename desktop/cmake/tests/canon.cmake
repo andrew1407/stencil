@@ -57,6 +57,13 @@ stencil_headless_test(stencil_logostagecloud_headless
   LIBS stencil_core Qt6::Widgets
   INCLUDE_TESTS)
 
+# The destiny and creed marks' breathing glow under the pointer.
+stencil_headless_test(stencil_breathingmark_headless
+  SOURCES tests/support/logo/breathingMark.headless.cpp src/support/logo/breathingMark.cpp
+    src/support/retrowave/glow.cpp src/support/retrowave/tokens.cpp
+  LIBS stencil_core Qt6::Widgets Qt6::Svg
+  INCLUDE_TESTS)
+
 # Drift guards for the assets the desktop reads instead of embedding: theme tokens, the app QSS
 # token map, mediaTypes.json and the prompt canon's context suffixes.
 stencil_headless_test(stencil_canonassets_headless

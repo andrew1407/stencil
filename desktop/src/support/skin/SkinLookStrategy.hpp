@@ -141,7 +141,8 @@ namespace stencil::support {
     // `iconPx` glyph at `dpr`; nullopt where the theme's dashed card stands.
     // glow: a 9px light round the rim (creed tiles.css :hover box-shadow); invalid = none.
     struct IdleFace { QBrush fill; QColor rim, ink; qreal radius = 0; QImage glyph; QStringList families; QColor glow = QColor(); };
-    virtual std::optional<IdleFace> idleFace(bool, int, qreal) const { return std::nullopt; }
+    // `glyphMs` >= 0 poses the glyph that far into its hover motion (iconMotion.json "image"); < 0 is its rest.
+    virtual std::optional<IdleFace> idleFace(bool, int, qreal, double) const { return std::nullopt; }
     // The chat body's inset in its dock: a QSS border a layout cannot see, or a rim its bubbles keep inside.
     virtual QMargins chatBodyMargins() const { return QMargins(1, 0, 1, 1); }   // #chatBody's 1px sides and foot (chatSheets.cpp)
     // A modal's title strip padding; nullopt where the dialog's own pads stand.
@@ -150,8 +151,8 @@ namespace stencil::support {
     virtual QPixmap hintBulb(qreal) const { return QPixmap(); }
     // A keycap as the skin's art, `px` its type, `ink` the key's ink (a joiner's own); null where the theme paints its cap.
     virtual std::pair<QImage, QSize> keycapImage(const QString&, bool, qreal, qreal, const QColor&) const { return {}; }
-    // The hovered mark, `rise` 0..1, painted whole by the skin; false leaves the theme's beat.
-    virtual bool paintMarkHover(QPainter&, const QPixmap&, const QPointF&, const QSizeF&, qreal) const { return false; }
+    // The hovered mark, `rise` 0..1 and its glow's `breath` 0..1, painted whole by the skin; false leaves the theme's beat.
+    virtual bool paintMarkHover(QPainter&, const QPixmap&, const QPointF&, const QSizeF&, qreal, qreal) const { return false; }
     // A menu row's check box as the skin draws it; false draws the theme's.
     virtual bool paintCheckBox(QPainter&, const QRectF&, bool /*on*/, bool /*hot: its row under the pointer*/) const { return false; }
     // A list row ruled by the sheet alone (tiles.css .project-row), the open one marked by this 3px left bar; invalid = the theme's edge.

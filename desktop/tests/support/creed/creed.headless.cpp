@@ -163,10 +163,12 @@ int main(int argc, char** argv) {
       paintCreedSky(p, sky.rect(), sky.rect(), creedTokensNow(), 0);
     }
     check(creedSeaCount() == 1 && sky.pixelColor(100, 60).alpha() == 255, "the sky paints whole, its sea kept");
-    const auto idle = [](bool hot, qreal dpr) { return skinLook().idleFace(hot, 22, dpr)->glyph; };
+    const auto idle = [](bool hot, qreal dpr) { return skinLook().idleFace(hot, 22, dpr, -1)->glyph; };
     const QImage rest = idle(false, 2.0);
     check(idle(false, 2.0) == rest && idle(true, 2.0) != rest && idle(false, 1.0).size() == QSize(22, 22) && rest.size() == QSize(44, 44),
           "the idle card's kept glyph: the same per state and ratio, another hot or on another screen");
+    check(skinLook().idleFace(true, 22, 2.0, 60)->glyph != idle(true, 2.0) && skinLook().idleFace(true, 22, 2.0, 1000)->glyph == idle(true, 2.0),
+          "hovered, the card's glyph plays its motion (the ridge drawing on) and lands on its rest");
     applyCreedLook(false);
     setSkin(Skin::DEFAULT);
     check(creedSeaCount() == 0, "off, the sea and its sprites are let go");

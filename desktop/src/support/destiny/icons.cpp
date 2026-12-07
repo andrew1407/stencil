@@ -3,6 +3,7 @@
 #include "config.hpp"
 #include "runes/tables.hpp"
 #include "../LruCache.hpp"
+#include "../icon/iconMotion.hpp"
 #include "../retrowave/glow.hpp"
 #include "../skin/silhouette.hpp"
 
@@ -35,6 +36,17 @@ namespace stencil::support {
         out += QStringLiteral(R"(<stop offset="%1" stop-color="%2"/>)").arg(runes::num(look.sheen[i].second), hex);
       }
       return out + QStringLiteral("</linearGradient></defs>");
+    }
+
+    // The 16-unit emblem `doc` at `scale` device pixels a unit.
+    QImage rasterOf(const QString& doc, int scale) {
+      QImage img(QSize(16, 16) * scale, QImage::Format_ARGB32_Premultiplied);
+      img.fill(Qt::transparent);
+      QPainter p(&img);
+      p.setRenderHint(QPainter::Antialiasing, true);
+      QSvgRenderer(doc.toUtf8()).render(&p);
+      p.end();
+      return img;
     }
 
     QString paintPart(const runes::Part& part, const QString& fill) {
@@ -95,13 +107,14 @@ namespace stencil::support {
     if (const QImage* hit = rasters.find(key)) return *hit;
     const QString doc = destinyIconSvg(name);
     if (doc.isEmpty() || scale <= 0) return QImage();
-    QImage img(QSize(16, 16) * scale, QImage::Format_ARGB32_Premultiplied);
-    img.fill(Qt::transparent);
-    QPainter p(&img);
-    p.setRenderHint(QPainter::Antialiasing, true);
-    QSvgRenderer(doc.toUtf8()).render(&p);
-    p.end();
-    return rasters.insert(key, img);
+    return rasters.insert(key, rasterOf(doc, scale));
+  }
+
+  QImage destinyPosedImage(const QString& name, double ms, int scale) {
+    const stencil::gui::IconMotionSpec* spec = stencil::gui::iconMotionFor(name);
+    const QString doc = spec ? stencil::gui::iconMotionMarkup(name, *spec, ms) : QString();
+    if (!doc.startsWith(QLatin1String("<svg")) || scale <= 0) return destinyIconImage(name, scale);
+    return rasterOf(doc, scale);
   }
 
   QPixmap destinyIconPixmap(const QString& name, int size, qreal dpr, int gap, const DestinySheen& stops) {

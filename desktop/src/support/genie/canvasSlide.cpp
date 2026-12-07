@@ -10,6 +10,7 @@
 #include <QCoreApplication>
 #include <QColor>
 #include <QEasingCurve>
+#include <QGraphicsOpacityEffect>
 #include <QPainter>
 #include <QPixmap>
 #include <QPointer>
@@ -30,14 +31,25 @@ namespace stencil::support {
     enum class Wipe { RISE, SINK };
     // The desk the canvas sits on, as the theme paints it.
     QColor desk() { return stencil::gui::themePalette(skinDark()).bgCanvas; }
+    // Under a skin the canvas sits on the skin's own ground (smoke, sea, camo, a neon night, gel): the window
+    // photographed with the canvas veiled, so what stands in for it wears that ground; null on the theme's flat desk.
+    QPixmap skinGround(QWidget* canvas) {
+      if (skin() == Skin::DEFAULT) return QPixmap();
+      auto* veil = new QGraphicsOpacityEffect;
+      veil->setOpacity(0);
+      canvas->setGraphicsEffect(veil);
+      const QPixmap shot = canvas->window()->grab();
+      canvas->setGraphicsEffect(nullptr);
+      return shot;
+    }
 
     // Wipes the desk in over `under` from the bottom of what shows (`shownBottom`, under-local) upward, or
     // `picture` away from its top down.
     class Veil : public QWidget {
      public:
       Veil(QWidget* under, const QPixmap& picture, Wipe wipe, std::optional<int> shownBottom = std::nullopt)
-          : QWidget(under), picture(picture), ground(desk()), wipe(wipe),
-            shownBottom(shownBottom) {
+          : QWidget(under), picture(picture), ground(desk()), groundShot(wipe == Wipe::RISE ? skinGround(under) : QPixmap()),
+            wipe(wipe), shownBottom(shownBottom) {
         setAttribute(Qt::WA_TransparentForMouseEvents);
         setGeometry(under->rect());
         show();
@@ -63,8 +75,10 @@ namespace stencil::support {
      private:
       // Browser dust.css canvasRise: the desk is drawn back from the visible bottom edge upward.
       void paintRise(QPainter& p) const {
-        const int bottom = shownBottom.value_or(height());
-        p.fillRect(QRect(0, 0, width(), static_cast<int>(bottom * (1.0 - t))), ground);
+        const QRect band(0, 0, width(), static_cast<int>(shownBottom.value_or(height()) * (1.0 - t)));
+        if (groundShot.isNull()) { p.fillRect(band, ground); return; }
+        const qreal dpr = groundShot.devicePixelRatio();
+        p.drawPixmap(band, groundShot, QRectF(QPointF(mapTo(window(), band.topLeft())) * dpr, QSizeF(band.size()) * dpr));
       }
       // canvasSink: the copy goes from its top down, its lower rows the last to leave.
       void paintSink(QPainter& p) const {
@@ -77,6 +91,7 @@ namespace stencil::support {
 
       QPixmap picture;
       QColor ground;   // the desk, read once: a frame never rebuilds the palette
+      QPixmap groundShot;   // a skin's ground under the canvas (skinGround), drawn in place of the desk
       Wipe wipe;
       std::optional<int> shownBottom;
       double t = 0.0;
@@ -124,7 +139,8 @@ namespace stencil::support {
       // Measured BEFORE the cover: an opaque child over the whole canvas leaves none of it visible, and a flight
       // asked for a 0x0 window plays nothing (the arrival never showed).
       const QRect shown = shownGlobal(c);
-      genie::SurfaceCover* cover = genie::fillCover(c, desk());   // the desk under the picture in flight
+      const QPixmap ground = skinGround(c);
+      genie::SurfaceCover* cover = ground.isNull() ? genie::fillCover(c, desk()) : genie::groundCover(c, ground);   // under the flight
       QPointer<genie::SurfaceCover> coverGuard(cover);
       const QRect viewGlobal(view->mapToGlobal(QPoint(0, 0)), view->size());
       if (!genie::fly(c->window(), shot, shown, bottomStrip(view), /*isOpening=*/true, /*asWindow=*/false,

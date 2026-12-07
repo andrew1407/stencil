@@ -99,7 +99,7 @@ namespace stencil::support {
       std::pair<QImage, QSize> keycapImage(const QString& label, bool joiner, qreal px, qreal dpr, const QColor& ink) const override {
         return viceKeycapImage(label, joiner, px, dpr, ink);
       }
-      bool paintMarkHover(QPainter& p, const QPixmap& pm, const QPointF& c, const QSizeF& mark, qreal rise) const override {
+      bool paintMarkHover(QPainter& p, const QPixmap& pm, const QPointF& c, const QSizeF& mark, qreal rise, qreal) const override {
         paintViceMark(p, pm, c, mark, rise, viceTokensNow().pink);
         return true;
       }

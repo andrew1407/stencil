@@ -6,6 +6,7 @@
 #include "inks.hpp"
 #include "../skin/framedLook.hpp"
 #include "../skin/skinAppliers.hpp"
+#include "../logo/breathingMark.hpp"
 
 #include <QHash>
 #include <QLinearGradient>
@@ -28,6 +29,8 @@ namespace stencil::support {
       SkinTraits t;
       t.isLogoStill = true;
       t.logoHoverScale = 1.06;   // ground.css .app-logo-wrap.logo-hover: scale(1.06)
+      t.markRiseMs = 250;        // .app-logo: transform 0.25s ease-out
+      t.markBreathMs = 2000;     // cr-sync-breathe 2s
       t.isLensAllowed = false;
       t.hasChatTail = false;   // windows.css .chat-msg::before, ::after none: a bubble has no tail
       t.isGroundSeeThrough = true;   // ground.css: an empty canvas is the panel's glass, no page drawn on it
@@ -55,6 +58,12 @@ namespace stencil::support {
       std::optional<stencil::gui::Palette> palette(bool dark) const override { return creedPalette(dark); }
       QColor token(const char* css, bool dark) const override { return creedToken(css, dark); }
       QString stylesheet(bool dark, const QString& accentKey) const override { return buildCreedStylesheet(dark, accentKey); }
+      // ground.css .app-logo: drop-shadow(0 2px 4px black 50%) at rest; cr-sync-breathe between 3px of pale gold and 11px.
+      bool paintMarkHover(QPainter& p, const QPixmap& pm, const QPointF& c, const QSizeF& mark, qreal rise, qreal breath) const override {
+        paintBreathingMark(p, pm, c, mark, rise, breath,
+                           {QColor(0, 0, 0, 128), 4, 2, QColor(233, 215, 122, 115), QColor(246, 230, 150, 242), 3, 11, CREED_TRAITS.logoHoverScale});
+        return true;
+      }
       std::optional<QString> chatSheet(ChatSheet which, const stencil::gui::Palette&) const override {
         switch (which) {
           case ChatSheet::CARDS: return creedChatCardSheet(false);
@@ -180,12 +189,12 @@ namespace stencil::support {
       }
       // tiles.css .idle-create-btn: the keycap (--cr-cap) in its gold rim, 5px corners, white line-art; under the pointer the
       // rim glows and the glyph and words turn gold with the toolbar's hot glyph halo (user report).
-      std::optional<IdleFace> idleFace(bool hot, int iconPx, qreal dpr) const override {
+      std::optional<IdleFace> idleFace(bool hot, int iconPx, qreal dpr, double glyphMs) const override {
         const CreedTokens& t = creedTokensNow();
         QLinearGradient fill(0, 0, 0, 1);
         fill.setCoordinateMode(QGradient::ObjectBoundingMode);
         capStops(fill, hot);
-        return IdleFace{fill, hot ? t.rimHot : t.rim, hot ? t.gold : QColor(Qt::white), 5, creedIdleGlyph(hot, iconPx, dpr), creedFaces(),
+        return IdleFace{fill, hot ? t.rimHot : t.rim, hot ? t.gold : QColor(Qt::white), 5, creedIdleGlyph(hot, iconPx, dpr, glyphMs), creedFaces(),
                         hot ? QColor(240, 222, 130, 128) : QColor()};
       }
     };

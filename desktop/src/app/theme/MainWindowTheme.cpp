@@ -216,6 +216,7 @@ namespace stencil::gui {
     h.applyTheme = [this](bool keyed) { applyTheme(keyed); };
     h.execMaybePopover = [this](QDialog& dlg, QAction* opener) { return execMaybePopover(dlg, opener); };
     h.fitToWindow = [this] { fitToWindow(); };
+    h.playImageArrival = [this] { playImageArrival(); };
     h.positionOverlayArrows = [this] { positionOverlayArrows(); };
     h.refreshActions = [this] { refreshActions(); };
     h.toolButtonIconColor = [this](QAction* a, const QColor& n, const QToolButton* b) { return toolButtonIconColor(a, n, b); };

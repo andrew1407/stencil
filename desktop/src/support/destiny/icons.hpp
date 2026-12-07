@@ -26,6 +26,8 @@ namespace stencil::support {
   QString destinyPewterSvg(const QString& doc);
   // The emblem as a raster, `scale` device pixels a 1/16 of its side; null for an unknown name.
   QImage destinyIconImage(const QString& name, int scale);
+  // The emblem posed `ms` into its hover motion (iconMotion.json, its draw-ons forged), drawn fresh each frame.
+  QImage destinyPosedImage(const QString& name, double ms, int scale);
   // The emblem at `size` logical px with `gap` px of slack after it, under tiles.css's .ic drop (0 1px 1px black 70%).
   QPixmap destinyIconPixmap(const QString& name, int size, qreal dpr, int gap, const DestinySheen& stops);
   // Every mode and state: silver at rest, hovered and chosen, pewter disabled. False for a name the table lacks.

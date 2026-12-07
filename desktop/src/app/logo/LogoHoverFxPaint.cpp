@@ -17,6 +17,7 @@ namespace stencil::gui {
 
   namespace {
     bool neonSkin() { return support::skinTraits().hasLitMark; }
+    bool easedMark() { return neonSkin() || support::skinTraits().markBreathMs > 0; }   // its hover eased in, not snapped
 
     // The mark's silhouette in one colour: the source of logoHover.css's still drop-shadow.
     QPixmap tinted(const QPixmap& pm, const QColor& c) {
@@ -97,7 +98,7 @@ namespace stencil::gui {
     const QPointF c = QRectF(rect()).center();   // == the button's icon centre
     const QColor accent = this->accent();
     const QSizeF mark(logo->iconSize());        // logical px; pixmap carries the dpr
-    if (support::skinLook().paintMarkHover(p, pm, c, mark, rise)) return;
+    if (support::skinLook().paintMarkHover(p, pm, c, mark, rise, this->beat)) return;
     // The main mark loops under every motion mode; only the webcore skin stills it to a grow and a glow.
     const bool still = stillHover();
     const qreal beat = anim && !still ? this->beat : 0.0;
@@ -164,8 +165,9 @@ namespace stencil::gui {
     show();
     hovering = true;
     setProperty("fxActive", true);
-    if (neonSkin()) riseTo(1.0);
-    if (stillHover()) { update(); return; }
+    if (easedMark()) riseTo(1.0);
+    const int breathMs = support::motionReduced() ? 0 : support::skinTraits().markBreathMs;
+    if (stillHover()) { if (breathMs > 0) support::startTuned(pulse, breathMs); else beat = 0.5; update(); return; }
     support::startTuned(pulse, PULSE_MS);
     support::startTuned(spin, SPIN_MS);
   }
@@ -183,8 +185,8 @@ namespace stencil::gui {
   // From where the light stands now, as a CSS transition turns back mid-way; at once with motion off.
   void LogoHoverFx::riseTo(qreal to) {
     riseAnim->stop();
-    const bool lit = neonSkin();
-    if (!lit || support::motionReduced() || !qEnvironmentVariableIsEmpty("STENCIL_NO_ANIM")) {
+    const bool lit = easedMark();
+    if (!lit || support::motionReduced()) {
       rise = lit ? to : 0.0;
       update();
       return;
@@ -215,7 +217,7 @@ namespace stencil::gui {
 
   void LogoHoverFx::syncGeometry() {
     const QPoint tl = logo->mapTo(parentWidget(), QPoint(0, 0));
-    const int m = neonSkin() ? NEON_MARGIN : MARGIN;
+    const int m = neonSkin() ? NEON_MARGIN : easedMark() ? GLOW_MARGIN : MARGIN;
     setGeometry(QRect(tl, logo->size()).adjusted(-m, -m, m, m));
     // Fullscreen's edge reveal SLIDES the toolbars' height, so the logo is clipped without a Hide event. Its ancestors
     // decide, never visibleRegion(): a theme wipe over the window emptied that and hid the mark for good (user report).

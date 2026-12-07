@@ -163,6 +163,9 @@ int main(int argc, char** argv) {
                 && !menu.styleSheet().contains("default:selected") && (red > 0) == false && glyph == false,
             "a remove row rests pale red (its emblem silver), its hover the menu's own row");
     }
+    const QImage still = skinLook().idleFace(true, 32, 2.0, -1)->glyph;
+    check(skinLook().idleFace(true, 32, 2.0, 100)->glyph != still && skinLook().idleFace(true, 32, 2.0, 1000)->glyph == still,
+          "hovered, the card's emblem plays its motion (the ridge forged on) and lands on its rest");
     applyDestinyLook(false);
     setSkin(Skin::DEFAULT);
     check(stencil::gui::iconMarkup("gear") == stencil::gui::lineArtMarkup("gear"), "off, the line art is back");

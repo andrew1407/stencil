@@ -210,7 +210,7 @@ class MainWindowGuiTest : public QObject {
     MainWindow win(nullptr, false);
     QVERIFY(shown(win));
     win.parts.theme.toggleCreed();
-    const auto rest = support::skinLook().idleFace(false, 32, 2.0), hot = support::skinLook().idleFace(true, 32, 2.0);
+    const auto rest = support::skinLook().idleFace(false, 32, 2.0, -1), hot = support::skinLook().idleFace(true, 32, 2.0, -1);
     QVERIFY(rest && hot);
     QVERIFY2(hot->ink.red() - hot->ink.blue() > 60 && hot->glow.isValid() && !rest->glow.isValid(), qPrintable(hot->ink.name()));
     QVERIFY(hot->glyph != rest->glyph);

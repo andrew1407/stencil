@@ -68,6 +68,7 @@ namespace stencil::support {
     int menuRightPadPx = 0;            // a menu row's right padding; 0: the theme's (gui::MENU_ITEM_RIGHT_PAD_PX)
     int hintLiftPx = 0;                // px the drop hint's caps and bulb ride up
     int markRiseMs = 0;                // the mark's rise under the pointer, ms; 0: the theme's own
+    int markBreathMs = 0;              // > 0: the hovered mark's glow breathes on this loop, ms (paintMarkHover)
     int toastRadiusPx = 6;             // a plain notice's corner
     unsigned chatScrimArgb = 0x80000000;   // the backdrop under the narrow window's chat modal
     int pagePadPx = 0;                 // the editor's inset from the window outside fullscreen (browser .container padding)

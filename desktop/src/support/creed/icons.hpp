@@ -25,6 +25,7 @@ namespace stencil::support {
   // hovered, the gold ink chosen, dim and finer dead.
   QIcon creedRingIcon(const QString& name, bool danger, int size, qreal dpr);
   // tiles.css .idle-create-btn .ic: the picture glyph white and bare, or gold in the hot halo; kept per state, size and ratio.
-  QImage creedIdleGlyph(bool hot, int size, qreal dpr);
+  // `glyphMs` >= 0: posed that far into its hover motion (iconMotion.json "image"), drawn fresh each frame.
+  QImage creedIdleGlyph(bool hot, int size, qreal dpr, double glyphMs = -1);
 
 }  // namespace stencil::support

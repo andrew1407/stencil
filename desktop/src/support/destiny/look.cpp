@@ -7,6 +7,7 @@
 #include "../skinPrefs.hpp"
 #include "../skin/skinAppliers.hpp"
 #include "../skin/skinSheet.hpp"
+#include "../logo/breathingMark.hpp"
 
 #include <QRadialGradient>
 #include <cmath>
@@ -34,6 +35,8 @@ namespace stencil::support {
       SkinTraits t;
       t.isLogoStill = true;
       t.logoHoverScale = 1.08;   // ground.css .app-logo-wrap.logo-hover: scale(1.08)
+      t.markRiseMs = 250;        // .app-logo: transform 0.25s ease-out
+      t.markBreathMs = 1800;     // ds-orb-breathe 1.8s
       t.hasSquareCorners = true;
       t.hasChatTail = false;   // windows.css .chat-msg::before, ::after none: a bubble has no tail
       t.isLensAllowed = false;
@@ -71,6 +74,14 @@ namespace stencil::support {
       }
       QString deadIconSvg(const QString& doc) const override { return destinyPewterSvg(doc); }
       QString stylesheet(bool dark, const QString& accentKey) const override { return buildDestinyStylesheet(dark, accentKey); }
+      // ground.css .app-logo: drop-shadow(0 2px 3px black 80%) at rest; ds-orb-breathe between 4px of the glow at 55% and 12px.
+      bool paintMarkHover(QPainter& p, const QPixmap& pm, const QPointF& c, const QSizeF& mark, qreal rise, qreal breath) const override {
+        const QColor glow = destinyTokensNow().glow;
+        QColor faint = glow;
+        faint.setAlphaF(0.55f);
+        paintBreathingMark(p, pm, c, mark, rise, breath, {QColor(0, 0, 0, 204), 3, 2, faint, glow, 4, 12, DESTINY_TRAITS.logoHoverScale});
+        return true;
+      }
       std::optional<QString> chatSheet(ChatSheet which, const stencil::gui::Palette&) const override {
         switch (which) {
           case ChatSheet::CARDS: return destinyChatCardSheet(false);
@@ -179,10 +190,14 @@ namespace stencil::support {
         return TabInks{t.muted, t.ink, t.ink, t.barInk, wash, t.glow, destinyFaces(), 0.04};
       }
       // tiles.css .idle-create-btn: the slot (--ds-slot-fill, hot under the pointer) in its edge, the rune, the condensed face.
-      std::optional<IdleFace> idleFace(bool hot, int iconPx, qreal dpr) const override {
+      std::optional<IdleFace> idleFace(bool hot, int iconPx, qreal dpr, double glyphMs) const override {
         const DestinyTokens& t = destinyTokensNow();
-        const QImage glyph = destinyIconImage(QStringLiteral("image"), std::max(1, int(std::lround(iconPx / 16.0 * dpr))));
-        return IdleFace{slotFill(t, hot), slotEdge(t, hot), hot ? QColor(Qt::white) : t.slotInk, 1, glyph, destinyFaces()};
+        const int scale = std::max(1, static_cast<int>(std::lround(iconPx / 16.0 * dpr)));
+        const QString name = QStringLiteral("image");
+        const QImage glyph = glyphMs < 0 ? destinyIconImage(name, scale) : destinyPosedImage(name, glyphMs, scale);
+        QColor glow = t.glow;   // :hover box-shadow 0 0 8px, the glow at 30%
+        glow.setAlphaF(0.3f);
+        return IdleFace{slotFill(t, hot), slotEdge(t, hot), hot ? QColor(Qt::white) : t.slotInk, 1, glyph, destinyFaces(), hot ? glow : QColor()};
       }
     };
 

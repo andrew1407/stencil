@@ -1,6 +1,7 @@
 #include "icons.hpp"
 
 #include "inks.hpp"
+#include "../icon/iconMotion.hpp"
 #include "../icon/iconSet.hpp"
 #include "../LruCache.hpp"
 #include "../retrowave/glow.hpp"
@@ -96,13 +97,18 @@ namespace stencil::support {
     return icon;
   }
 
-  QImage creedIdleGlyph(bool hot, int size, qreal dpr) {
+  QImage creedIdleGlyph(bool hot, int size, qreal dpr, double glyphMs) {
+    const QString name = QStringLiteral("image");
+    const QColor gold = creedTokensNow().gold;
+    if (const stencil::gui::IconMotionSpec* spec = glyphMs >= 0 ? stencil::gui::iconMotionFor(name) : nullptr) {
+      const QString posed = stencil::gui::iconMotionMarkup(name, *spec, glyphMs);
+      return (hot ? creedMarkupPixmap(posed, size, dpr, 0, gold, false, HOT_HALO)
+                  : creedMarkupPixmap(posed, size, dpr, 0, Qt::white, true)).toImage();
+    }
     // The card repaints under the moving sky every frame: the SVG and its halo blur are drawn once per key.
     static stencil::gui::LruCache<std::pair<QString, QRgb>, QImage> kept(IDLE_GLYPHS_KEPT);
-    const QColor gold = creedTokensNow().gold;
     const std::pair<QString, QRgb> key{QStringLiteral("%1/%2@%3").arg(hot).arg(size).arg(dpr), hot ? gold.rgba() : 0u};
     if (const QImage* hit = kept.find(key)) return *hit;
-    const QString name = QStringLiteral("image");
     return kept.insert(key, (hot ? creedIconPixmap(name, size, dpr, 0, gold, false, HOT_HALO)
                                  : creedIconPixmap(name, size, dpr, 0, Qt::white, true)).toImage());
   }

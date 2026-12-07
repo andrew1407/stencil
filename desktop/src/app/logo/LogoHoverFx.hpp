@@ -18,6 +18,7 @@ namespace stencil::gui {
    public:
     static constexpr int MARGIN = 10;   // paint room around the button (ring + glow)
     static constexpr int NEON_MARGIN = 50;   // the retrowave mark's 16px drop-shadow, a 16px sigma
+    static constexpr int GLOW_MARGIN = 24;   // a breathing mark's 12px drop-shadow (3 sigma) past its grow
     static constexpr int PULSE_MS = 1200;   // one breath per loop (browser logoPulse)
     static constexpr int SPIN_MS = 8000;    // one ray revolution (browser logoRaysSpin)
     static constexpr int RISE_MS = 200;     // retrowave's hover transition (backdrop.css .app-logo)
