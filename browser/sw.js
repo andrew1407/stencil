@@ -110,6 +110,10 @@ const SHELL = [
   './css/playstencil/ground.css',
   './css/playstencil/tiles.css',
   './css/playstencil/windows.css',
+  './css/feelstencil/tokens.css',
+  './css/feelstencil/ground.css',
+  './css/feelstencil/tiles.css',
+  './css/feelstencil/windows.css',
   './js/index.js',
 ];
 

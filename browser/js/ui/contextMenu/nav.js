@@ -4,9 +4,9 @@ import { menuIn, menuAway, pointBox, settleGenie } from '../motion/genie/window.
 import { pointInRect } from '../../utils.js';
 import { menuPopOrigin } from '../motion/flip.js';
 import { submenuPlacement, samePoint } from './model.js';
+import { panelGrowsOf, createGrowWait } from './grow.js';
 
 const SUBMENU_HIDE_DELAY_MS = 180;
-
 // The context menu's flyout navigation; the keyboard (ui/ctx/keyboard.js) walks the same
 // state through the accessors returned here.
 export function createCtxNav({ menu }) {
@@ -161,9 +161,10 @@ export function createCtxNav({ menu }) {
     activeSubItem = null;
   };
 
-
+  const growWait = createGrowWait();
   const wirePlainItem = (item) => {
     item.addEventListener('mouseenter', () => {
+      growWait.cancel();
       clearTimeout(subHideTimer);
       closeActiveSub();
     });
@@ -179,7 +180,7 @@ export function createCtxNav({ menu }) {
       positionSub(item, sub);   // the item moved, not the user — follow it
     }).observe(sub);
 
-    item.addEventListener('mouseenter', () => {
+    const enter = () => {
       clearTimeout(subHideTimer);
       if (pointerIdle() && activeSub && activeSub !== sub) return;
       if (item.dataset.noSub === '1') { closeActiveSub(); return; }
@@ -196,6 +197,12 @@ export function createCtxNav({ menu }) {
       positionSub(item, sub);
       activeSub = sub;
       activeSubItem = item;
+    };
+    // A row the grow slid under the pointer opens once the grow ends, if the pointer is still on it.
+    item.addEventListener('mouseenter', () => {
+      const grows = panelGrowsOf(item, menu);
+      if (grows.length) growWait.after(grows, () => { if (menu.classList.contains('ctx-open') && pointerOver(item)) enter(); });
+      else { growWait.cancel(); enter(); }
     });
 
     item.addEventListener('mouseleave', e => {

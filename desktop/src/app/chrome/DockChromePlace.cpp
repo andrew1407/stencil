@@ -1,10 +1,13 @@
-// DockChrome's placement half: the canvas inset and the side panel's floating re-open chevron. Browser twin:
-// mainContent.js.
+// DockChrome's placement half: the canvas inset, the side panel's floating re-open chevron and Transition's
+// card picture riding the panel's slide. Browser twins: mainContent.js, panel/coordFold.js.
 #include "MainWindow.hpp"
 #include "DockChrome.hpp"
 #include "mainWindowShared.hpp"
 #include "toolbarMetrics.hpp"
 #include "windowMotion.hpp"
+#include "cardSlide.hpp"
+#include "pourEdges.hpp"
+#include "../../support/motionPrefs.hpp"
 #include "SelectionPanel.hpp"
 #include "iconInline.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
@@ -52,6 +55,33 @@ namespace stencil::gui {
     }
     positionChatEdge();
     positionPanelGrip();   // the grip is the reopen chevron's dual: shown while the panel is
+  }
+
+  bool DockChrome::slidePanelCard(bool shouldShow, int full, int from) {
+    auto* panel = hooks.selPanel();
+    if (support::motionFlow() != support::MotionMode::TRANSITION || support::motionReduced() || !panel
+        || hooks.fullscreen->state.active) return false;
+    if (shouldShow) { panel->setFixedWidth(full); settleFoldLayout(); }   // photographed as it will stand
+    const QRect card = panelCard();
+    const QPixmap whole = windowShot(w, panel);
+    const qreal k = whole.devicePixelRatio();
+    const QPixmap shot = whole.copy(QRectF(QPointF(card.topLeft()) * k, QSizeF(card.size()) * k).toRect());
+    const QPoint at = panel->mapTo(hooks.editor(), card.topLeft());
+    const int left = at.x() - card.left();
+    if (shouldShow) panel->setFixedWidth(from);   // back to where the slide starts, once measured open
+    if (shot.isNull() || !card.isValid()) return false;
+    delete cardSlide.data();
+    cardRight = hooks.editor()->dockWidgetArea(panel) != Qt::LeftDockWidgetArea;
+    const int open = shouldShow ? full : from;
+    cardAnchor = cardRight ? left + open : left;
+    cardOff = cardRight ? card.left() : open - card.left();
+    cardSlide = new CardSlide(hooks.editor(), shot, QRect(at, card.size()));
+    rideCardSlide(from);
+    return true;
+  }
+
+  void DockChrome::rideCardSlide(int width) {
+    if (cardSlide) cardSlide->ride(cardRight ? cardAnchor - width + cardOff : cardAnchor + width - cardOff);
   }
 
 }  // namespace stencil::gui

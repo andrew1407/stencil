@@ -5,6 +5,7 @@
 #include "DockChrome.hpp"
 #include "SelectionPanel.hpp"
 #include "pourEdges.hpp"
+#include "cardSlide.hpp"
 #include "../../support/genie/GenieGhost.hpp"
 #include "../../support/genie/SurfaceCover.hpp"
 #include "../../support/skin/widgetKind.hpp"
@@ -74,6 +75,7 @@ namespace stencil::gui {
   // The veil must never outlive the flight, or an interrupted slide leaves an invisible panel.
   void DockChrome::releasePanelVeil() {
     delete panelCover.data();
+    delete cardSlide.data();
     if (hooks.selPanel())   // the parts a pour froze under its cover paint again
       for (QWidget* part : {hooks.selPanel()->titleBarWidget(), hooks.selPanel()->widget()}) if (part) part->setUpdatesEnabled(true);
     if (panelVeil && hooks.selPanel() && hooks.selPanel()->graphicsEffect() == panelVeil) hooks.selPanel()->setGraphicsEffect(nullptr);

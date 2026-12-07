@@ -47,9 +47,10 @@ int main(int argc, char** argv) {
     const auto& cfg = stencil::support::logoStageConfig();
     check(!canon.isEmpty(), "logoStage.json qrc alias resolves and parses");
     QJsonObject shows = canon.value("shows").toObject();
-    // The playstencil skin is the browser's alone: its row is skipped here.
+    // The playstencil and feelstencil skins are the browser's alone: their rows are skipped here.
+    const QStringList browserSkins{"playstencil", "feelstencil"};
     for (const auto& key : shows.keys())
-      if (shows.value(key).toObject().value("effect").toString() == "playstencil") shows.remove(key);
+      if (browserSkins.contains(shows.value(key).toObject().value("effect").toString())) shows.remove(key);
     check(shows.size() == cfg.shows.size(), "every show in the canon this surface has is read");
     bool named = true;
     for (auto it = shows.begin(); it != shows.end(); ++it)

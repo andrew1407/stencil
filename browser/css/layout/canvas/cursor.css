@@ -15,3 +15,8 @@ canvas:focus-visible {
 canvas.zoom-no-transition {
     transition: none !important;
 }
+/* The zoom-to-rect and rectangle-draw marquee: in the accent, or in the ink a skin sets as --marquee. */
+#zoom-rect-overlay {
+    border: 2px dashed var(--marquee, var(--accent));
+    background: color-mix(in srgb, var(--marquee, var(--accent)) 8%, transparent);
+}

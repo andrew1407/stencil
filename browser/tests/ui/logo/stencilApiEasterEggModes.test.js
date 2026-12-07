@@ -4,7 +4,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStencil, makeApp, blankCanvases } from '../../helpers/stencilApiRig.js';
 import { installDom, createStubElement } from '../../helpers/dom.js';
-import { SHOW_NAMES, STAGE, effectOf } from '../../../js/ui/logo/stageRules.js';
+import { SHOW_NAMES, SKINS, STAGE, effectOf } from '../../../js/ui/logo/stageRules.js';
 import { currentLogoStage, closeLogoStage } from '../../../js/ui/logo/stage.js';
 import { modalShells } from '../../../js/ui/modal/registry.js';
 import { webcoreActive } from '../../../js/ui/webcore/toggle.js';
@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 
 const eggsOf = (over) => { const app = makeApp(over); return { app, stencil: createStencil(app) }; };
-const STAGED = SHOW_NAMES.filter((n) => !['pink', 'webcore', 'aqua', 'retrowave', 'vice', 'destiny', 'creed', 'playstencil'].includes(effectOf(n)));
+const STAGED = SHOW_NAMES.filter((n) => effectOf(n) !== 'pink' && !SKINS.has(effectOf(n)));
 
 test('every show has its switch, and what() lists the shows and the terminal', () => {
   const { stencil } = eggsOf();

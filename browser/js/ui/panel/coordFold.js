@@ -2,7 +2,7 @@
 // (DockChrome::panelSurfaceFlight): its card is not painted, its header and table hold their open
 // boxes as the picture the grains leave or form over, and the layout slides beneath on the one slide
 // both apps read from config/motion.json (animations/collapse.css; desktop setPanelShown).
-import { motionMs, motionReduced } from '../motion/motionPrefs.js';
+import { motionFlow, motionMs, motionReduced } from '../motion/motionPrefs.js';
 import { sweepDust } from '../motion/surface/tiles.js';
 import { FOLD_INSTANT_CLASS, FOLD_POURED, foldBox, foldDust, rectCenter } from '../motion/control/tips.js';
 import { TUNE } from '../motion/tune.js';
@@ -78,11 +78,37 @@ const pin = (el, box) => {
   for (const k of ['left', 'top', 'width', 'height']) el.style.setProperty(`--pin-${k}`, `${box[k]}px`);
 };
 
+// Transition's fold: a copy of the open card slides right into the rail (or back out of it), cut at the rail's left
+// edge, over the panel folding beneath it. Ids are kept for its styles; the panel comes first, so lookups find it.
+const slideCard = (panel, body, ms, hidden) => {
+  const r = foldBox(panel, panel, COLLAPSED, false, FOLD_INSTANT_CLASS);
+  const rail = foldBox(panel, panel, COLLAPSED, true, FOLD_INSTANT_CLASS);
+  if (!r || !rail || typeof panel.animate !== 'function') return null;
+  const copy = panel.cloneNode(true);
+  copy.inert = true;
+  copy.setAttribute('aria-hidden', 'true');
+  copy.classList.remove(COLLAPSED, FOLDING, VEILED_CLASS);
+  copy.classList.add(FOLD_INSTANT_CLASS);   // or the table's entrance fade plays again on the copy
+  Object.assign(copy.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`,
+    height: `${r.height}px`, margin: '0', pointerEvents: 'none' });
+  copy.querySelector('#toggle-coord-panel')?.style.setProperty('visibility', 'hidden');
+  document.body.appendChild(copy);
+  const list = copy.querySelector('#coord-body');
+  if (list) list.scrollTop = body.scrollTop;
+  const open = { transform: 'none', clipPath: 'inset(0 0 0 0)' };
+  const shut = { transform: `translateX(${Math.max(0, rail.left - r.left)}px)`, clipPath: `inset(0 ${r.width}px 0 0)` };
+  const a = copy.animate(hidden ? [open, shut] : [shut, open], { duration: ms, easing: foldEase(), fill: 'forwards' });
+  const done = () => copy.remove();
+  a.finished.then(done, done);
+  return a;
+};
+
 // Returns `fold(hidden)`, which plays the panel into (or out of) its rail.
 export function createCoordFold(panel, header, body) {
   for (const [name, ms] of Object.entries(PANEL_CLOCK_VARS)) panel.style.setProperty(name, `${ms}ms`);
   let timer = 0;
   let lift = null;   // the stacked list's height run
+  let away = null;   // Transition's fold: the card's sliding copy
   // One class off, flushed, then the other, so the table's `display` never changes on the way: a
   // collapsed table dropped last kept it in the rail for its allow-discrete fade, and an open
   // one held out last came back through its @starting-style fade, a beat of empty panel.
@@ -94,6 +120,8 @@ export function createCoordFold(panel, header, body) {
   };
   return (hidden) => {
     clearTimeout(timer);
+    away?.cancel();
+    away = null;
     panel.classList.remove(VEILED_CLASS, FOLDING);
     if (hidden) sweepDust(panel);
     const still = motionReduced();
@@ -116,6 +144,7 @@ export function createCoordFold(panel, header, body) {
     const table = still ? null : foldBox(body, panel, COLLAPSED, false, FOLD_INSTANT_CLASS);
     // The card's flight is the card as it stands, never the column below it (user report).
     const card = head && table ? foldBox(panel, panel, COLLAPSED, false, FOLD_INSTANT_CLASS) : null;
+    if (!still && motionFlow() === 'transition') away = slideCard(panel, body, motionMs(slideMs), hidden);
     const flew = foldDust(panel, panel, COLLAPSED, hidden, 'right', {
       box: head && table && (card ? span(card, span(head, table)) : span(head, table)), inMs: PANEL_DUST_IN_MS, outMs: PANEL_DUST_OUT_MS,
       picture: true, edge: true, toggle: () => panel.classList.toggle(COLLAPSED, hidden),
@@ -129,6 +158,16 @@ export function createCoordFold(panel, header, body) {
       panel.classList.add(VEILED_CLASS);
       // Closing, the rail is back as the last grains go; opening, the card as the slide lands.
       timer = setTimeout(settle, motionMs(hidden ? PANEL_DUST_OUT_MS : PANEL_SLIDE_IN_MS), hidden);
+      return;
+    }
+    if (away && !hidden) {   // shown as its copy lands, in the same frame: a see-through card (feelstencil's) shows its fade-in
+      const shown = () => {
+        panel.classList.add(FOLD_INSTANT_CLASS);
+        panel.classList.remove(FOLDING);
+        void panel.offsetWidth;
+        panel.classList.remove(FOLD_INSTANT_CLASS);
+      };
+      away.finished.then(shown, () => {});
       return;
     }
     // The table is held out of the layout for half the slide (.coord-folding, animations/collapse.css),

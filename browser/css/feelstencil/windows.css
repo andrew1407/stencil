@@ -1,0 +1,131 @@
+/* The feelstencil windows: a square sheet (light on the light face, charcoal on the dark) with its title thin and
+   lower-case; menus the same sheet, the row under the pointer the green tile in white type; a tooltip or a toast the
+   sheet in a thin rule. */
+:root[data-skin="feelstencil"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) {
+    border: 1px solid var(--fl-rule-hi) !important;
+    border-radius: 0;
+    background: var(--fl-pane);
+    box-shadow: var(--shadow) !important;
+    color: var(--fl-ink);
+    font-family: var(--fl-face);
+}
+:root[data-skin="feelstencil"] :is(.app-modal, #settings-modal, .exp-modal, .script-modal, #chat-panel) :is(label, .settings-label) {
+    color: var(--fl-muted);
+    font-family: var(--fl-face);
+}
+:root[data-skin="feelstencil"] :is(.settings-header, .chat-header) { border-bottom: 1px solid var(--fl-rule); background: transparent; }
+:root[data-skin="feelstencil"] :is(.settings-header h2, .chat-title, .chat-title-text) {
+    color: var(--fl-ink);
+    font-family: var(--fl-face);
+    font-weight: 300;
+    text-transform: lowercase;
+    letter-spacing: 0.01em;
+}
+:root[data-skin="feelstencil"] :is(.app-modal-close, #settings-close) { cursor: pointer; color: var(--fl-muted); border-radius: 0; }
+:root[data-skin="feelstencil"] :is(.app-modal-close, #settings-close) .ic { color: var(--fl-ink); }
+/* A window's Close is a small tile, white in focus. */
+:root[data-skin="feelstencil"] :is(.app-modal-close, #settings-close):not(#_) {
+    color: var(--fl-on-tile); padding: 6px 12px; border-radius: 0; background: var(--fl-tile);
+    transition: transform 0.16s ease-out, box-shadow 0.16s ease-out;
+}
+:root[data-skin="feelstencil"] :is(.app-modal-close, #settings-close):not(#_) .ic { color: var(--fl-on-tile); }
+:root[data-skin="feelstencil"] :is(.app-modal-close, #settings-close):not(#_):hover {
+    box-shadow: var(--fl-focus);
+    transform: scale(1.06);
+}
+:root[data-skin="feelstencil"] :is(#settings-modal, .app-modal) .vs-row { border-bottom: 1px solid var(--fl-faint); }
+:root[data-skin="feelstencil"] :is(select, .accent-dd-trigger, .accent-dd-opt, option) { white-space: nowrap; }
+:root[data-skin="feelstencil"] :is(#settings-modal, .app-modal) .vs-row:hover { background: var(--fl-row-hot); }
+
+/* Every menu, list and pop-up: the sheet; the row under the pointer the green tile, a chosen one too. */
+:root[data-skin="feelstencil"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu,
+.chat-more-menu, .logo-accent-menu, .hints-popup, [role="listbox"], [role="menu"]) {
+    border: 1px solid var(--fl-rule-hi) !important;
+    border-radius: 0;
+    background: var(--fl-menu) !important;
+    box-shadow: var(--shadow) !important;
+    color: var(--fl-ink);
+    font-family: var(--fl-face);
+}
+:root[data-skin="feelstencil"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu,
+.chat-more-menu, .logo-accent-menu, [role="listbox"], [role="menu"]) :is(*, .ic):not(.ctx-sub, .chat-suggest, .chat-abtn, .ctx-assist-abtn, :is(.chat-suggest, .chat-abtn, .ctx-assist-abtn) *) { color: inherit; }
+:root[data-skin="feelstencil"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover,
+.accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover,
+.chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, [role="option"]:hover,
+[role="menuitem"]:hover, [role="option"][aria-selected="true"]) {
+    background: var(--fl-tile) !important;
+    color: var(--fl-on-tile) !important;
+    text-shadow: var(--fl-on-tile-shadow);
+    outline: 1px solid var(--fl-rule-hi);   /* holds the row when the pick is the menu's own white or black */
+    outline-offset: -1px;
+}
+:root[data-skin="feelstencil"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .ctx-checkbox-item:hover,
+.ctx-radio-item:hover, [role="menuitem"]:hover, [role="option"]:hover, [role="option"][aria-selected="true"]) {
+    /* On the tile-coloured row a key or tick in that colour melts into it: the keys take the row's ink, raised off it. */
+    & .tip-key { background: var(--fl-on-tile) !important; color: var(--fl-tile-base) !important; text-shadow: none;
+                 box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.45) !important; }
+    & .tip-key * { color: inherit !important; }
+    & input[type="checkbox"]:checked { box-shadow: 0 0 0 1.5px var(--fl-on-tile), 0 1px 3px rgba(0, 0, 0, 0.45); }
+}
+/* In a list with a chosen row the chosen one is the tile; the row under the pointer a pale wash with a tile-green bar. */
+:root[data-skin="feelstencil"] :is(.accent-dd-opt, [role="option"]):is(:hover, .dd-hover):not([aria-selected="true"]) {
+    background: var(--fl-row-pointed) !important;
+    color: var(--fl-ink) !important;
+    text-shadow: none;
+    box-shadow: inset 3px 0 0 var(--fl-tile-hi);
+}
+:root[data-skin="feelstencil"] :is(.accent-dd-opt, [role="option"])[aria-selected="true"]:is(:hover, .dd-hover) { background: var(--fl-tile-lit) !important; }
+:root[data-skin="feelstencil"] :is(.ctx-item, .accent-dd-opt, .zoom-menu-item, .project-menu-item, .chat-row-menu-item,
+.chat-more-item, [role="option"], [role="menuitem"]) { border-radius: 0; }
+:root[data-skin="feelstencil"] :is(.ctx-check, .ctx-checkbox-item input[type=checkbox]) { border: 1px solid var(--fl-rule-hi); background-color: var(--fl-well); border-radius: 0; }
+:root[data-skin="feelstencil"] :is(.ctx-check:not(:empty), .ctx-checkbox-item input[type=checkbox]:checked) {
+    border-color: var(--fl-tile-lo); background: var(--fl-tile-base) var(--fl-tick) center / 12px no-repeat;
+}
+:root[data-skin="feelstencil"] :is(.project-menu-item.is-danger, .chat-row-menu-item.is-danger, .chat-more-item.danger):not(:hover, :disabled) { color: var(--danger) !important; }
+:root[data-skin="feelstencil"] .accent-dd-search-row { background: var(--fl-menu); border-bottom: 1px solid var(--fl-rule); }
+
+/* A message: the sheet. A secret's notice keeps its own gold. */
+:root[data-skin="feelstencil"] :is(#app-tooltip, .tooltip, .notify-toast:not(.notify-shine), .chat-status-tip, .ctx-preview-tip) {
+    border: 1px solid var(--fl-rule-hi) !important;
+    border-radius: 0 !important;
+    background: var(--fl-menu) !important;
+    box-shadow: var(--shadow) !important;
+    color: var(--fl-ink) !important;
+    font-family: var(--fl-face);
+}
+:root[data-skin="feelstencil"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) .notify-icon { color: var(--fl-tile-base); }
+:root[data-skin="feelstencil"] .notify-toast.notify-fail .notify-icon { color: var(--danger); }
+:root[data-skin="feelstencil"] .app-modal-overlay:not(.modal-popover),
+:root[data-skin="feelstencil"] #chat-backdrop { background: var(--fl-scrim); }
+:root[data-skin="feelstencil"] .settings-footer { border-top: 1px solid var(--fl-rule); }
+:root[data-skin="feelstencil"] .about-scroll .info-list > .info-item:last-child { border-bottom: 1px solid var(--fl-rule); }
+/* A shortcut key: a small green button face, as the pad's own. */
+:root[data-skin="feelstencil"] .tip-key {
+    background: var(--fl-tile) !important;
+    border: 0 !important;
+    --tip-key-rim: 2px;
+    border-radius: 3px;
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25) !important;
+    color: var(--fl-on-tile) !important;
+    font-family: var(--fl-face);
+}
+:root[data-skin="feelstencil"] .tip-plus { color: var(--fl-muted); }
+
+/* The assistant: the user's message a green tile, the assistant's the sheet with a green rule at its left. */
+:root[data-skin="feelstencil"] .chat-msg { border-radius: 0; font-family: var(--fl-face); color: var(--fl-ink); }
+:root[data-skin="feelstencil"] .chat-msg-user { background: var(--fl-tile); border: 0; color: var(--fl-on-tile); }
+:root[data-skin="feelstencil"] .chat-msg-user :is(*, .ic) { color: inherit; }
+:root[data-skin="feelstencil"] .chat-msg-assistant { background: var(--fl-faint); border: 1px solid var(--fl-rule); box-shadow: inset 3px 0 0 var(--fl-tile-base); }
+:root[data-skin="feelstencil"] .chat-msg.chat-msg-error { background: rgba(198, 40, 40, 0.14); border: 1px solid var(--danger); box-shadow: inset 3px 0 0 var(--danger); }
+:root[data-skin="feelstencil"] .chat-swapped .chat-msg.chat-msg-error { box-shadow: inset -3px 0 0 var(--danger); }
+:root[data-skin="feelstencil"] .chat-msg::before, :root[data-skin="feelstencil"] .chat-msg::after { display: none; }
+
+/* The console: a charcoal sheet on either face, its type white and the caret green. */
+:root[data-skin="feelstencil"] #console-overlay .console-modal { --console-caret-ink: var(--fl-on-tile); --console-caret-under: var(--fl-tile-base); }
+:root[data-skin="feelstencil"] #console-overlay .console-body {
+    border: 1px solid var(--fl-rule-hi) !important;
+    border-radius: 0;
+    background: linear-gradient(180deg, #262626, #191919);
+}
+:root[data-skin="feelstencil"] #console-overlay .console-modal .console-prompt-row { border-top: 1px solid var(--fl-rule-hi) !important; }
+:root[data-skin="feelstencil"] #console-overlay .console-modal :is(.console-prompt, .console-line-cmd, .console-line-section) { color: #f0f0f0 !important; }

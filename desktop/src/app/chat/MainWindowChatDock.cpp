@@ -79,6 +79,7 @@ namespace stencil::gui {
       if (animate && !poured) dustFx = parts.dockChrome.panelSurfaceFlight(/*gather=*/false, clocks.dustOutMs, from);
       to = 0;
     }
+    if (animate && !poured && !dustFx) parts.dockChrome.slidePanelCard(show, full, from);
     parts.dockChrome.fsBefore = QPixmap();
     if (!animate) { selPanel->setFixedWidth(to); finish(); return; }
     if (parts.fullscreen.state.active && dustFx && !show) selPanel->hide();   // its motes are its leaving: the picture under it shows at once
@@ -99,7 +100,7 @@ namespace stencil::gui {
     panelSlide.anim = startExtentSlide(
         this, from, to, space.ms,
         pinAndRaiseDust([this, insetAt](int v) {
-          selPanel->setFixedWidth(v);
+          selPanel->setFixedWidth(v); parts.dockChrome.rideCardSlide(v);
           parts.dockChrome.setCanvasRightInset(insetAt(v));
         }, dustFx),
         finish, poured ? support::genie::flightEase(show) : panelSlideEase(), space.delayMs);

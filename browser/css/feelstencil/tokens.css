@@ -1,0 +1,136 @@
+/* The feelstencil skin's tokens: a console dashboard. Every button is a flat square tile in the accent's hue (--fl-tile,
+   js/ui/feelstencil/toggle.js), lit at its top left, white type and white pictograms on it; the tile in focus is the
+   brighter one in a white rim. The light face lays light frosted sheets in dark ink over a grey studio, the dark face
+   charcoal sheets in white ink over a dark room. Section titles are thin and lower-case, as the dashboard's pivots. */
+:root[data-skin="feelstencil"] {
+    --fl-src: var(--fl-tile, var(--accent));
+    --fl-tile-hi:   oklch(from var(--fl-src) 0.7 min(c * 1.1, 0.2) h);
+    --fl-tile-base: oklch(from var(--fl-src) 0.56 min(c * 1.05, 0.19) h);
+    --fl-tile-lo:   oklch(from var(--fl-src) 0.46 min(c, 0.17) h);
+    --fl-tile-hot:  oklch(from var(--fl-src) 0.78 min(c * 1.15, 0.21) h);
+    --fl-tile-dim:  oklch(from var(--fl-src) 0.7 min(c * 0.55, 0.09) h / 0.55);
+    --fl-tile: linear-gradient(135deg, var(--fl-tile-hi), var(--fl-tile-base) 72%);
+    --fl-tile-lit: linear-gradient(135deg, var(--fl-tile-hot), var(--fl-tile-hi) 70%);
+    --fl-cut: var(--fl-tile-lo);
+    --marquee: var(--fl-tile-base);
+    --fl-on-tile: #ffffff;
+    --fl-on-tile-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+    --fl-rim: rgba(255, 255, 255, 0.92);
+    --fl-lift: 0 6px 14px rgba(0, 0, 0, 0.32);
+    --fl-focus: 0 0 0 2px var(--fl-rim), var(--fl-lift);
+    /* The tile in focus: a white rim held apart from a white page by a dark hairline, a dark shadow under it. */
+    --fl-glow: 0 0 0 2px #ffffff, 0 0 0 3px rgba(0, 0, 0, 0.3), 0 8px 18px 2px rgba(0, 0, 0, 0.42);
+    --fl-ink:   #1d1d1d;
+    --fl-muted: rgba(29, 29, 29, 0.66);
+    --fl-dim:   rgba(29, 29, 29, 0.36);
+    --fl-pivot: #4a4a4a;
+    --fl-rule:  rgba(0, 0, 0, 0.12);
+    --fl-rule-hi: rgba(0, 0, 0, 0.26);
+    --fl-faint: rgba(0, 0, 0, 0.06);
+    --fl-well:  rgba(255, 255, 255, 0.92);
+    --fl-sheet: rgba(246, 246, 246, 0.86);
+    --fl-pane:  linear-gradient(180deg, #f6f6f6, #e3e3e3);
+    --fl-menu:  rgba(248, 248, 248, 0.98);
+    --fl-row-hot: color-mix(in oklab, var(--fl-tile-base) 16%, transparent);
+    --fl-row-pointed: var(--fl-row-hot);   /* a list row under the pointer, beside a chosen tile */
+    --fl-scrim: rgba(40, 40, 40, 0.42);
+    --fl-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
+    --fl-face: "Segoe UI", "Selawik", "Helvetica Neue", Arial, sans-serif;
+    --fl-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E");
+    --box-rim: var(--fl-rule-hi); --box-well: var(--fl-well); --box-corner: 0; --box-halo: 0 0 0 2px var(--fl-row-hot);
+
+    color-scheme: light;
+    --accent-2:         var(--fl-tile-hi);
+    --on-accent:        var(--fl-on-tile);
+    --dust-ink:         var(--fl-ink);
+    --dust-accent:      var(--fl-tile-base);
+    --dust-accent-alt:  var(--fl-tile-hi);
+    --bg-page:          #b4b4b4;
+    --bg-container:     transparent;
+    --bg-controls:      transparent;
+    --bg-info:          transparent;
+    --bg-coord-panel:   transparent;
+    --bg-coord-table:   transparent;
+    --bg-coord-even:    var(--fl-faint);
+    --bg-coord-hover:   var(--fl-row-hot);
+    --bg-coord-th:      var(--fl-sheet);
+    --bg-tooltip:       var(--fl-menu);
+    --bg-tt-th:         var(--fl-tile-base);
+    --bg-tt-td:         var(--fl-menu);
+    --bg-sel-panel:     var(--fl-sheet);
+    --bg-drop-hint:     transparent;
+    --bg-keywords:      var(--fl-well);
+    --border-main:      var(--fl-rule);
+    --border-canvas:    var(--fl-rule);
+    --border-coord:     var(--fl-rule);
+    --border-tooltip:   var(--fl-rule-hi);
+    --border-sel:       var(--fl-rule);
+    --bg-sel-btn:       var(--fl-tile-base);
+    --bg-sel-btn-hov:   var(--fl-tile-hi);
+    --text-sel-btn:     var(--fl-on-tile);
+    --border-hint:      var(--fl-rule);
+    --text-main:        var(--fl-ink);
+    --text-label:       var(--fl-ink);
+    --text-muted:       var(--fl-muted);
+    --section-title:    var(--fl-pivot);
+    --settings-title:   var(--fl-ink);
+    --settings-label:   var(--fl-muted);
+    --text-info:        var(--fl-muted);
+    --text-coord-h3:    var(--fl-pivot);
+    --text-sel-label:   var(--fl-muted);
+    --text-shortcut:    var(--fl-muted);
+    --menu-tick:        var(--fl-tick);
+    --text-key:         var(--fl-ink);
+    --text-empty:       var(--fl-muted);
+    --project-name-fg:  var(--fl-ink);
+    --project-name-shadow: none;
+    --text-tooltip:     var(--fl-ink);
+    --text-tt-header:   var(--fl-on-tile);
+    --input-bg:         var(--fl-well);
+    --input-text:       var(--fl-ink);
+    --shadow:           var(--fl-shadow);
+    --danger:           #c62828;
+    --success:          #2e7d32;
+    --warning:          #a86b00;
+    --disabled-bg:      var(--fl-tile-dim);
+    --disabled-text:    rgba(255, 255, 255, 0.62);
+    --sb-track:         transparent;
+    --sb-thumb:         var(--fl-rule-hi);
+    --sb-thumb-hover:   var(--fl-tile-base);
+    --sb-thumb-active:  var(--fl-tile-lo);
+    --resizer-grip:     var(--fl-rule-hi);
+}
+
+/* The dark face: charcoal sheets in white ink over a dark room; the tiles keep their green, a touch deeper. */
+:root[data-skin="feelstencil"][data-theme="dark"] {
+    color-scheme: dark;
+    --fl-tile-hi:   oklch(from var(--fl-src) 0.64 min(c * 1.05, 0.19) h);
+    --fl-tile-base: oklch(from var(--fl-src) 0.5 min(c, 0.17) h);
+    --fl-tile-lo:   oklch(from var(--fl-src) 0.4 min(c * 0.95, 0.15) h);
+    --fl-tile-hot:  oklch(from var(--fl-src) 0.74 min(c * 1.1, 0.2) h);
+    --fl-tile-dim:  oklch(from var(--fl-src) 0.42 min(c * 0.5, 0.07) h / 0.55);
+    --fl-rim: rgba(235, 235, 235, 0.9);
+    --fl-lift: 0 6px 16px rgba(0, 0, 0, 0.6);
+    /* …on the dark face a pale rim and a soft light behind it. */
+    --fl-glow: 0 0 0 2px rgba(240, 240, 240, 0.92), 0 0 18px 4px rgba(255, 255, 255, 0.3);
+    --fl-ink:   #f0f0f0;
+    --fl-muted: rgba(240, 240, 240, 0.7);
+    --fl-dim:   rgba(240, 240, 240, 0.36);
+    --fl-pivot: #bdbdbd;
+    --fl-rule:  rgba(255, 255, 255, 0.12);
+    --fl-rule-hi: rgba(255, 255, 255, 0.26);
+    --fl-faint: rgba(255, 255, 255, 0.05);
+    --fl-well:  rgba(0, 0, 0, 0.38);
+    --fl-sheet: rgba(20, 20, 20, 0.5);
+    --fl-pane:  linear-gradient(180deg, #262626, #191919);
+    --fl-menu:  rgba(28, 28, 28, 0.98);
+    --fl-row-hot: color-mix(in oklab, var(--fl-tile-base) 30%, transparent);
+    --fl-row-pointed: rgba(255, 255, 255, 0.1);
+    --fl-scrim: rgba(0, 0, 0, 0.55);
+    --fl-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+    --bg-page: #2c2c2c;
+    --danger: #ff7a7a;
+    --success: #8ee08a;
+    --warning: #ffd36b;
+    --disabled-text: rgba(255, 255, 255, 0.45);
+}

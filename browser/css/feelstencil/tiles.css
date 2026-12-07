@@ -1,0 +1,160 @@
+/* The feelstencil controls: every button a flat square tile in the accent's green, lit at its top left, its words and
+   pictogram white; the tile in focus (under the pointer, or chosen) is the brighter tile, grown, in a rim with a dark
+   shadow under it on the light face and a soft light behind it on the dark one. A disabled tile is washed out. */
+:root[data-skin="feelstencil"] :is(button, .btn-icon, .btn-icon-text, .zoom-controls button, .name-edit-btn,
+.idle-create-btn, .pill-toggle, select, .accent-dd-trigger, .coord-tab):not(:where(.vs-color, .oi-color, .accent-swatch,
+#blank-color-btn, .app-modal-close, #settings-close, .oi-tab, .pair-fold, .project-menu-item,
+.chat-row-menu-item, .chat-more-item, .zoom-menu-item, .kw-chip-x)) {
+    background: var(--fl-tile) !important;   /* over the toolbar's sheen (animations/controls.css), which outranks it */
+    background-origin: border-box !important;   /* the gradient under the clear border too, or a darker seam rims it */
+    color: var(--fl-on-tile);
+    border: 1px solid transparent !important;
+    border-radius: 0;
+    box-shadow: none;
+    font-family: var(--fl-face);
+    text-shadow: var(--fl-on-tile-shadow);
+    transition: transform 0.16s ease-out, box-shadow 0.16s ease-out, filter 0.16s ease-out;
+}
+:root[data-skin="feelstencil"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle,
+#toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(.active):not(:disabled) {
+    background: var(--fl-tile) !important;
+    border: 1px solid transparent !important;
+    border-radius: 0;
+    color: var(--fl-on-tile) !important;
+}
+:root[data-skin="feelstencil"] :is(button, .btn-icon, .btn-icon-text, select) .ic { color: var(--fl-on-tile); }
+:root[data-skin="feelstencil"] :is(button, select, .btn-icon, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab,
+.accent-dd-trigger):hover:not(:disabled):not(:where(.pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item,
+.zoom-menu-item, .vs-color, .oi-color, .accent-swatch, #blank-color-btn, .app-modal-close, #settings-close, .kw-chip-x, .oi-tab)),
+:root[data-skin="feelstencil"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle,
+#toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(:disabled):hover {
+    background: var(--fl-tile-lit) !important;
+    box-shadow: var(--fl-glow) !important;
+    color: var(--fl-on-tile) !important;
+}
+:root[data-skin="feelstencil"] :is(button, select):hover:not(:disabled) { transform: none; }
+/* Only a small square tile grows in focus, hovered or chosen: a wide one (a dropdown, a worded key) scaled out past its
+   open list. */
+:root[data-skin="feelstencil"] :is(.btn-icon:not(.btn-icon-text), .chat-hbtn, #settings-btn, #visuals-btn, #info-btn,
+#fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn,
+#voice-chat-btn, #pair-rtc-btn):not(.btn-icon-text):is(:hover, .active, .chat-dock-btn-active):not(:disabled) {
+    transform: scale(1.1);
+    position: relative;
+    z-index: 2;
+}
+:root[data-skin="feelstencil"] :is(#crop-orientation, #open-image-crop-orientation) { justify-content: center; }
+/* Chosen, and the primary key: the bright tile in its white rim. */
+:root[data-skin="feelstencil"] :is(button.active, #draw-toggle.active, #chat-btn.active, #incognito-toggle.active, #voice-chat-btn.active,
+.pill-toggle.on, .coord-tab.active, .coord-tab[aria-selected="true"], .chat-hbtn.chat-dock-btn-active, button.primary,
+button[type="submit"]):not(:disabled) {
+    background: var(--fl-tile-lit) !important;
+    background-origin: border-box !important;
+    color: var(--fl-on-tile) !important;
+    border: 1px solid transparent !important;
+    border-radius: 0;
+    box-shadow: var(--fl-glow) !important;
+}
+:root[data-skin="feelstencil"] :is(button.primary, button[type="submit"]):hover:not(:disabled) { filter: brightness(1.06); }
+:root[data-skin="feelstencil"] :is(button.danger, #confirm-modal-confirm.danger):not(:disabled) {
+    background: linear-gradient(135deg, #e5484d, #b3261e 72%) !important;
+    color: #ffffff !important;
+}
+:root[data-skin="feelstencil"] :is(button, select, input, textarea, .btn-icon):disabled {
+    background: var(--disabled-bg) !important;
+    color: var(--disabled-text) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    text-shadow: none;
+    opacity: 1 !important;
+}
+:root[data-skin="feelstencil"] :is(input, textarea):disabled { background: var(--fl-faint) !important; color: var(--fl-dim) !important; }
+:root[data-skin="feelstencil"] :is(button, .btn-icon, select):disabled :is(.ic, span) { color: var(--disabled-text) !important; }
+:root[data-skin="feelstencil"] #draw-toggle:not(:disabled):not(.active) { background: var(--fl-tile) !important; color: var(--fl-on-tile); }
+:root[data-skin="feelstencil"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle,
+:root[data-skin="feelstencil"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle:hover {
+    background: var(--disabled-bg) !important; box-shadow: none !important; transform: none; color: var(--disabled-text) !important;
+}
+:root[data-skin="feelstencil"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle .ic { color: var(--disabled-text) !important; }
+:root:root[data-skin="feelstencil"] .chat-msg:hover .chat-row-menu-btn { opacity: 1; }
+:root[data-skin="feelstencil"] :is(#chat-jump-top, #chat-jump-bottom) { background: var(--fl-tile) !important; color: var(--fl-on-tile) !important; }
+
+/* The toolbar's icon buttons: small square tiles, the pictogram centred; the chosen one the bright tile. */
+:root[data-skin="feelstencil"] #controls-body button.btn-icon:not(.btn-icon-text) {
+    width: 34px; height: 34px; min-width: 34px; padding: 0;
+    justify-content: center;
+}
+:root[data-skin="feelstencil"] #controls-body button.btn-icon.danger:not(.btn-icon-text):not(:disabled) {
+    background: linear-gradient(135deg, #e5484d, #b3261e 72%) !important;
+}
+:root[data-skin="feelstencil"] .del-pt-btn.btn-icon { width: 24px; height: 24px; min-width: 24px; padding: 0; justify-content: center; }
+:root[data-skin="feelstencil"] .del-pt-btn.btn-icon:not(:disabled) { background: linear-gradient(135deg, #e5484d, #b3261e 72%) !important; }
+
+:root[data-skin="feelstencil"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea:not(.script-input)) {
+    background: var(--fl-well);
+    border: 1px solid var(--fl-rule-hi);
+    border-radius: 0;
+    color: var(--fl-ink);
+    font-family: var(--fl-face);
+}
+:root[data-skin="feelstencil"] :is(input, textarea)::placeholder { color: var(--fl-dim); }
+:root[data-skin="feelstencil"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+textarea:not(.script-input)):focus, :root[data-skin="feelstencil"] :is(.script-editor-wrap, #chat-input-wrap):focus-within,
+:root[data-skin="feelstencil"] #chat-input:focus {   /* the id: composer.css's accent ring outranked the field rule */
+    outline: none;
+    border-color: var(--fl-tile-base);
+    box-shadow: 0 0 0 1px var(--fl-tile-base);
+}
+:root[data-skin="feelstencil"] #project-name-input:is(:read-only, :disabled) { background: transparent; border-color: transparent; }
+/* A slider: a thin grey groove, the done part green, and a square white knob. */
+:root[data-skin="feelstencil"] input[type="range"] { appearance: none; height: 16px; background: transparent; cursor: pointer; }
+:root[data-skin="feelstencil"] input[type="range"]::-webkit-slider-runnable-track { height: 4px; background: var(--fl-rule-hi); }
+:root[data-skin="feelstencil"] input[type="range"]::-webkit-slider-thumb {
+    appearance: none; width: 12px; height: 16px; margin-top: -6px; border: 2px solid var(--fl-tile-base);
+    background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); transition: transform 0.15s ease-out;
+}
+:root[data-skin="feelstencil"] input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.15); }
+:root[data-skin="feelstencil"] input[type="range"]::-moz-range-track { height: 4px; background: var(--fl-rule-hi); }
+:root[data-skin="feelstencil"] input[type="range"]::-moz-range-progress { height: 4px; background: var(--fl-tile-base); }
+:root[data-skin="feelstencil"] input[type="range"]::-moz-range-thumb { width: 10px; height: 14px; border: 2px solid var(--fl-tile-base); border-radius: 0; background: #ffffff; }
+/* A checkbox (css/skin/checks.css) ticked is a green tile with a white tick; a radio chosen a green square in its well. */
+:root[data-skin="feelstencil"] input[type="checkbox"]:checked {
+    border-color: var(--fl-tile-lo);
+    background: var(--fl-tile-base) var(--fl-tick) no-repeat center / 15px 15px;
+}
+:root[data-skin="feelstencil"] input[type="radio"]:checked:not(#_) {
+    border-color: var(--fl-tile-lo); background: radial-gradient(circle, var(--fl-tile-base) 0 4px, transparent 4.6px), var(--fl-well);
+}
+:root[data-skin="feelstencil"] input[type="color"] { border: 1px solid var(--fl-rule-hi); border-radius: 0; }
+:root[data-skin="feelstencil"] :focus-visible:not(canvas) { outline: 2px solid var(--fl-tile-hot); outline-offset: 2px; }
+:root[data-skin="feelstencil"] .project-row:focus-visible { border-color: var(--fl-tile-base); box-shadow: 0 0 0 2px var(--fl-row-hot); }
+
+/* Rows: a flat strip; under the pointer a green wash, chosen the green tile in white type. */
+:root[data-skin="feelstencil"] :is(.project-row, .connect-row) { border: 1px solid var(--fl-rule); border-radius: 0; background: var(--fl-faint); }
+:root[data-skin="feelstencil"] :is(.lines-row, .project-row, .connect-row, .coordinates-table tbody tr):hover:not(.lines-row-selected,
+.project-selected, .connect-selected, .row-focused) { background: var(--fl-row-hot) !important; }
+:root[data-skin="feelstencil"] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected,
+.project-row.project-selected, .connect-row.connect-selected) {
+    background: var(--fl-tile) !important;
+    outline: 1px solid var(--fl-rim);
+    outline-offset: -1px;
+}
+:root[data-skin="feelstencil"] :is(.coordinates-table tbody tr.row-focused, .lines-row-selected,
+.project-row.project-selected, .connect-row.connect-selected) :is(td, th, span, small, b, strong, div) { color: var(--fl-on-tile); }
+:root[data-skin="feelstencil"] .coordinates-table tbody tr.row-highlighted:not(.row-focused) {
+    background: var(--fl-row-hot) !important;
+    outline: 1px solid var(--fl-tile-hi);
+    outline-offset: -1px;
+}
+:root[data-skin="feelstencil"] .project-row.project-active { box-shadow: inset 4px 0 0 var(--fl-tile-base); }
+:root[data-skin="feelstencil"] .project-thumb { border: 1px solid var(--fl-rule-hi); border-radius: 0; background: var(--fl-well); }
+
+/* Tabs: the pivots row; the chosen one dark and full, the rest faded, no underline. */
+:root[data-skin="feelstencil"] .oi-tabs { border-bottom-color: var(--fl-rule); }
+:root[data-skin="feelstencil"] .oi-tab {
+    background: transparent; border: 0; color: var(--fl-dim); box-shadow: none; border-radius: 0;
+    font-family: var(--fl-face); font-weight: 300; text-transform: lowercase; transition: color 0.2s ease-out;
+}
+:root[data-skin="feelstencil"] .oi-tab:hover:not(:disabled) { color: var(--fl-muted); }
+:root[data-skin="feelstencil"] .oi-tab.is-active { color: var(--fl-ink); }
+:root[data-skin="feelstencil"] .oi-tab .ic { color: currentColor; }
+:root[data-skin="feelstencil"] .oi-tab:disabled { color: var(--fl-faint); }

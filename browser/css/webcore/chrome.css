@@ -19,7 +19,7 @@
     font-family: 'Menlo', 'Consolas', monospace !important;
 }
 :root[data-skin="webcore"] ::selection { background: var(--wc-select); color: var(--wc-on-select); }
-:root[data-skin="webcore"] :focus-visible { outline: 1px dotted var(--wc-ink); outline-offset: -3px; }
+:root[data-skin="webcore"] :focus-visible:not(canvas) { outline: 1px dotted var(--wc-ink); outline-offset: -3px; }
 :root[data-skin="webcore"] a { color: var(--wc-link); }
 
 /* ── Surfaces ── */

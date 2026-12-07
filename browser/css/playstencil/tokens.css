@@ -20,6 +20,7 @@
     --ps-danger-glyph: #ffd2d2;
     --ps-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --ps-cut: var(--ps-lo);
+    --marquee: var(--ps-ink);
     --ps-glyph-foot: oklch(from var(--ps-src) 0.86 min(c * 0.4, 0.08) h);
     --ps-ink:   #ffffff;
     --ps-muted: rgba(255, 255, 255, 0.8);

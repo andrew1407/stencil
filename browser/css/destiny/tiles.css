@@ -122,7 +122,7 @@ textarea:not(.script-input)):focus, :root[data-skin="destiny"] :is(.script-edito
     background-size: 15px 15px, auto;
 }
 :root[data-skin="destiny"] input[type="color"] { border: 1px solid var(--ds-rule-hi); border-radius: 0; }
-:root[data-skin="destiny"] :focus-visible { outline: 1px solid var(--ds-frame); outline-offset: 2px; }
+:root[data-skin="destiny"] :focus-visible:not(canvas) { outline: 1px solid var(--ds-frame); outline-offset: 2px; }
 
 /* Rows: a project or a server a dark strip in the rule; hovered, the accent's bar fading right; chosen, the same bar in
    the pale frame a selected settings row wears; the project open here, a glowing rule at its left. */

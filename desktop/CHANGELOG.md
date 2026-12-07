@@ -303,6 +303,8 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Fixed
 
+- Under Transition motion the points panel folds as one card, its tabs and table whole, sliding into the window's
+  edge and back out of it, as the browser's does: the dock narrowed with the card squeezed inside it.
 - Creed: the chat header's dock and close glyphs are gold, brighter under the pointer.
 - Creed and destiny: radio buttons are skinned like their check boxes (creed a gold pearl in a gold rim, destiny an ivory pearl in the lit slot), and the context menu's radio and check rows take the pointer cursor.
 - Creed and vice: closing the top menu no longer flashes its section captions below the frame.

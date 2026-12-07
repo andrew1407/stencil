@@ -20,7 +20,7 @@ textarea):focus, :root[data-skin="retrowave"] :is(.script-editor-wrap, #chat-inp
     border-color: var(--rw-c);
     box-shadow: 0 0 0 1px var(--rw-c), 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-c);
 }
-:root[data-skin="retrowave"] :focus-visible { outline: none; box-shadow: 0 0 0 1px var(--rw-c), 0 0 12px var(--rw-c) !important; }
+:root[data-skin="retrowave"] :focus-visible:not(canvas) { outline: none; box-shadow: 0 0 0 1px var(--rw-c), 0 0 12px var(--rw-c) !important; }
 
 /* Menu rows: the row's own tube, inset, so it never spills over its neighbours. */
 :root[data-skin="retrowave"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover,

@@ -64,7 +64,7 @@
     font-family: var(--cr-face);
 }
 :root[data-skin="creed"] :is(#ctx-menu, .ctx-sub, .accent-dd-menu, .zoom-menu, .project-menu, .chat-row-menu,
-.chat-more-menu, .logo-accent-menu, [role="listbox"], [role="menu"]) :is(*, .ic) { color: inherit; }
+.chat-more-menu, .logo-accent-menu, [role="listbox"], [role="menu"]) :is(*, .ic):not(.chat-suggest, .chat-abtn, .ctx-assist-abtn, :is(.chat-suggest, .chat-abtn, .ctx-assist-abtn) *) { color: inherit; }
 :root[data-skin="creed"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .accent-dd-opt:hover,
 .accent-dd-opt.dd-hover, .zoom-menu-item:hover, .project-menu-item:hover, .chat-row-menu-item:hover,
 .chat-more-item:hover:not(:disabled), .ctx-checkbox-item:hover, .ctx-radio-item:hover, [role="option"]:hover,

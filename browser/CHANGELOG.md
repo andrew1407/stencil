@@ -9,9 +9,41 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Added
 
+- Clicking the picture no longer rings the canvas in a focus outline under the webcore, aqua, retrowave, vice, destiny,
+  creed and playstencil skins: their focus ring outranked the canvas's own "no ring" rule.
+- Under Transition motion the context menu grows out of the click every time: a submenu row the growing menu slid under
+  a still pointer opened its flyout at once and cut the grow short, so the menu often just appeared. That row now
+  opens its flyout once the menu has grown, if the pointer is still on it.
+- Under Transition motion folding the points panel plays out: the table and its tabs used to vanish the moment the fold
+  began, leaving an empty card to slide. The whole card, table and all, now slides right into the rail,
+  and opening slides it back out the same way rather than growing an empty card that the table appeared in afterwards.
+- FeelStencil with a white, black or other pale or dark accent of the user's own: the type and pictograms on the tiles
+  turn dark on a pick white type cannot be read on (white, pale yellow, lime) and stay white on the rest, the f(x,y)
+  switch follows them rather than the page's muted ink, the header mark's S turns dark where it would melt into the
+  silver orb, and a menu row under the pointer keeps a hairline edge on a menu of its own colour.
+- FeelStencil: on a menu row under the pointer the shortcut keys are white with green type and stand off the row on a
+  shadow, and a ticked box wears a white rim: in the row's own green both had melted into it.
+- The assistant's suggestion chips in the context menu's Assistant flyout read in the same type as in the chat panel
+  under the vice, destiny, creed and playstencil skins: the menu's own ink had reached into them.
+- The zoom-to-rect and rectangle-draw marquee is drawn in the accent (PlayStencil in white, FeelStencil in its tile
+  green): it was a fixed violet whatever the colour.
 - *Delete project file* has a glyph of its own, the project's stack with a small bin at its corner, in every skin and
   in its confirm: it shared the plain bin with removing a project. Hovered, the bin's lid lifts and the stack's top
   sheet slides towards it.
+- An eighth secret skin, FeelStencil, after a game console's tile dashboard: type `feelstencil`, or hold the header mark
+  on Grass (or Green) with Transition motion, Transition line drawing and the light face. It turns the face light, the
+  accent Grass, and the motion and the line drawing to Transition. The page is a grey studio, a dark ceiling over a
+  bright horizon band, its floor light breathing slowly and a soft sweep of light drifting across (still under reduced
+  motion); the dark face is a charcoal room round a soft floor spotlight. The toolbar, canvas and points panel are
+  square frosted sheets, light in dark type on the light face and charcoal in white on the dark one. Every button is a
+  flat square tile in the accent's green, lit at its top left, with white type and a white pictogram; under the pointer
+  it grows a little in a white rim over a drop shadow, and the chosen one is the brighter tile in that rim. Section
+  titles and tabs are thin lower-case pivots, menus light up the row under the pointer as a green tile, sliders are a
+  grey groove with a square white knob, and checks are green tiles. A dozen glyphs are redrawn as flat solid
+  pictograms (shortcuts a cog, the picture a disc, the network a globe, a pin a pushpin, chat a speech bubble, play,
+  pause, stop, folder, moon, sun, bin and lock). The header mark and favicon are a silver orb with the app's S of
+  points in the tile green. On an empty canvas it paints the grey studio with a row of pivots and green tiles round a
+  charcoal panel holding the orb, STENCIL over LIVE in white and a caption. Also `stencil.EasterEggs.feelStencil()` / `feelStencilMode`; the browser's alone.
 - A seventh secret skin, PlayStencil, after a game console's cross-media-bar menu: type `playstencil`, or hold the header
   mark on Blue (or a custom White) with Transition motion, Transition line drawing and the light face. It turns the face light,
   the accent Blue, and the motion and the line drawing to Transition. The page

@@ -19,6 +19,7 @@ class QWidget;
 
 namespace stencil::gui {
 
+  class CardSlide;
   class ChatDock;
   class ChatDockHost;
   class DisintegrateOverlay;
@@ -96,6 +97,9 @@ namespace stencil::gui {
     // space slides on the same `ms`; false = not Sliding.
     bool pourPanel(bool shouldShow, int full, int ms);
     QRect panelCard() const;
+    // Transition: the open card's picture slides with the dock's moving edge (cardSlide.hpp); false = not Transition.
+    bool slidePanelCard(bool shouldShow, int full, int from);
+    void rideCardSlide(int width);   // placed for the dock at `width`, each frame of the slide
     bool pourBars(const QList<QToolBar*>& bars, bool shouldShow, int ms);
     void releaseBarsVeils();
     void settleFoldLayout();
@@ -111,6 +115,10 @@ namespace stencil::gui {
     QPointer<QGraphicsOpacityEffect> panelVeil;
     QPointer<QVariantAnimation> barSlot;   // the selected-line bar's space in motion
     bool barSlotClosing = false;
+    QPointer<CardSlide> cardSlide;
+    int cardAnchor = 0;   // the dock's still edge, editor x: its right when docked right, else its left
+    int cardOff = 0;      // the card's left edge from the dock's moving edge, measured inward
+    bool cardRight = true;
     QPointer<QWidget> panelCover;   // Sliding's cover (DockChromePour.cpp), dropped with the veil
     // The window as it stood before a fullscreen reveal: what lies under the panel coming in over the picture
     // (it keeps its place, OverlayScrollArea), worn by it while its motes or picture land.

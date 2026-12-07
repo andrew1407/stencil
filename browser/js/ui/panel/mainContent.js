@@ -40,7 +40,7 @@ export class StencilMainContent extends StencilElement {
                         <canvas id="canvas" tabindex="-1"></canvas>
                         <!-- The lines layer, stacked over the picture; the pointer passes through to #canvas. -->
                         <canvas id="canvas-overlay" aria-hidden="true"></canvas>
-                        <div id="zoom-rect-overlay" style="display:none;position:absolute;border:2px dashed #7c3aed;background:rgba(124,58,237,0.08);pointer-events:none;box-sizing:border-box;"></div>
+                        <div id="zoom-rect-overlay" style="display:none;position:absolute;pointer-events:none;box-sizing:border-box;"></div>
                         ${StencilTooltip.template()}
                     </div>
                     <div class="idle-create" id="idle-create-wrap">

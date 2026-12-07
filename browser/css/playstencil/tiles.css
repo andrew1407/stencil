@@ -151,7 +151,7 @@ textarea:not(.script-input)):focus, :root[data-skin="playstencil"] :is(.script-e
     border-color: var(--ps-ink); background: radial-gradient(circle, var(--ps-ink) 0 3px, transparent 3.6px), var(--ps-well);
 }
 :root[data-skin="playstencil"] input[type="color"] { border: 1px solid var(--ps-rule-hi); border-radius: 6px; }
-:root[data-skin="playstencil"] :focus-visible { outline: 1px solid var(--ps-ink); outline-offset: 2px; }
+:root[data-skin="playstencil"] :focus-visible:not(canvas) { outline: 1px solid var(--ps-ink); outline-offset: 2px; }
 :root[data-skin="playstencil"] .project-row:focus-visible { border-color: var(--ps-ink); box-shadow: 0 0 0 3px var(--ps-faint); }
 
 /* Rows: a strip of glass; hovered, the focus wash fading right; chosen, lit white. */

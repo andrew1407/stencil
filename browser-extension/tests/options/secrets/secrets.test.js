@@ -24,12 +24,13 @@ test('the notice\'s egg and the webcore off line are the browser\'s own', () => 
   assert.equal(CREED_OFF_TOAST, json(`${BROWSER}creed.json`).strings.off);
 });
 
-// The playstencil skin is the editor's alone: no switch on this page.
-const EDITOR_SKINS = ['playstencil'];
+// The playstencil and feelstencil skins are the editor's alone: no switch on this page.
+const EDITOR_SKINS = ['playstencil', 'feelstencil'];
 
 test('every browser show runs here but pink, which paints an image, and the editor\'s own skins', () => {
   assert.deepEqual(PAGE_SHOWS, SHOW_NAMES.filter((n) => n !== 'pinkVibe' && !EDITOR_SKINS.includes(effectOf(n))));
   assert.ok(!PAGE_SHOWS.includes('playStencil'), 'the playstencil skin stays the editor\'s');
+  assert.ok(!PAGE_SHOWS.includes('feelStencil'), 'the feelstencil skin stays the editor\'s');
   assert.ok(PAGE_SHOWS.includes('retrowave'), 'the retrowave skin is worn here too');
   assert.ok(PAGE_SHOWS.includes('beWiseNovice'), 'the vice skin is worn here too');
   assert.ok(PAGE_SHOWS.includes('lookOfDestiny'), 'the destiny skin is worn here too');

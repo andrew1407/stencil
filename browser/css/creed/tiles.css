@@ -124,7 +124,7 @@ textarea:not(.script-input)):focus, :root[data-skin="creed"] :is(.script-editor-
 }
 :root[data-skin="creed"] input[type="checkbox"]:disabled { border-color: var(--cr-rule-hi); filter: grayscale(1); }
 :root[data-skin="creed"] input[type="color"] { border: 1px solid var(--cr-rule-hi); border-radius: 2px; }
-:root[data-skin="creed"] :focus-visible { outline: 1px solid var(--cr-frame); outline-offset: 2px; }
+:root[data-skin="creed"] :focus-visible:not(canvas) { outline: 1px solid var(--cr-frame); outline-offset: 2px; }
 :root[data-skin="creed"] :is(#zoom-input:focus, #selection-panel select:focus-visible, .oi-file:has(.oi-file-btn:focus-visible),
 .app-about-link:focus-visible, .app-about-copy:focus-visible) { outline-color: var(--cr-frame); }   /* their own accent rings: gold too (user report) */
 :root[data-skin="creed"] .project-row:focus-visible { border-color: var(--cr-frame); box-shadow: 0 0 0 3px rgba(233, 215, 122, 0.25); }
