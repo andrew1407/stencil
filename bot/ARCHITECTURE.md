@@ -292,8 +292,10 @@ snake_case body, an upload's multipart parts and raw-UTF-8 file name, the reply 
 timeout — a stalled reply body included — told apart from a cancellation, the flood-wait retry, and
 the poller's offset, back-off and shutdown confirmation. `RedisClient` runs against an in-process RESP2
 server on a loopback port: AUTH and SELECT once per connection, a restart redialled, a timeout and a
-cancel each dropping the connection, and the connection closed on dispose. `BenchTests` are opt-in and
-assert only ratios.
+cancel each dropping the connection, and the connection closed on dispose. `RespWire` reads seeded random
+bytes — the shared reply corpus's wires, mutated — and either refuses them with an `IOException` or reads a
+reply inside its caps that reads the same from its canonical form and from a stream handing out a few bytes a
+read. `BenchTests` are opt-in and assert only ratios.
 
 Plans are judged offline by `MockStencilCli`, which replays core's verdict per reply from
 `Doubles/planChecks.json`; a reply without a recording fails its test. The op-plan walker feeds
