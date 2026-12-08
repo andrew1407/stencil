@@ -85,9 +85,6 @@ namespace stencil::gui {
     const auto mods = event->modifiers();
     const int key = event->key();
 
-    // Escape leaves fullscreen (browser parity).
-    if (key == Qt::Key_Escape && parts.fullscreen.state.active) { parts.fullscreen.toggleFullscreen(); event->accept(); return; }
-
     // ~ pressed twice toggles drawing, beside Alt+A (browser drawDoublePress.js); a third press starts over.
     if (isTildeKey(event) && !(mods & (Qt::AltModifier | Qt::ControlModifier | Qt::MetaModifier))) {
       if (!event->isAutoRepeat()) {

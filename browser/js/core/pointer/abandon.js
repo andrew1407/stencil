@@ -25,3 +25,12 @@ export const abandonEdit = (app) => {
   changed(app, CHANGE.drawing, CHANGE.lines);
   return true;
 };
+
+// The Shift+drag zoom band let go unframed; true when one was in flight.
+export const cancelZoomRect = (app) => {
+  if (activeGesture(app) !== 'zoomRect') return false;
+  app.isZoomRectDragging = false;
+  app.zoomRectStart = app.zoomRectEnd = null;
+  app.zoomPan?.hideZoomRectOverlay?.();
+  return true;
+};

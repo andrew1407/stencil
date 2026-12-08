@@ -97,9 +97,9 @@ namespace stencil::gui {
     void setLineName(int idx, const QString& name);   // model::lineNameOf; one step, none if unchanged
     void setLineHidden(int idx, bool hidden);         // a hidden line is kept, neither painted nor hit
     void deleteSelectedLine();
-
     // The pointer gesture in flight let go unfinished: a drag's lines back where it took them, nothing to commit.
     void cancelGesture();
+    bool isZoomBandActive() const { return gesture.is(Gesture::ZOOM_RECT); }
     bool getIsDrawing() const { return isDrawing; }
     void setHoldDrawDelay(int ms);   // the hold-to-draw dwell (browser holdDraw.js)
     int holdDrawDelay() const { return hold.delayMs; }

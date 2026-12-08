@@ -6,6 +6,12 @@ const doc = () => (typeof document === 'undefined' ? null : document);
 
 export const isScreenFull = () => !!doc()?.fullscreenElement;
 
+// Keyboard Lock (Chromium): a tap of Escape reaches the page, so a band or a selection drops before the
+// mode does; holding it still leaves. Elsewhere the browser keeps Escape to itself.
+const keyboard = () => globalThis.navigator?.keyboard;
+const lockEscape = () => { try { keyboard()?.lock?.(['Escape'])?.catch?.(() => {}); } catch { /* refused */ } };
+const unlockEscape = () => { try { keyboard()?.unlock?.(); } catch { /* never locked */ } };
+
 // Resolves false when the page may not go fullscreen (no user activation, an iframe without
 // allow="fullscreen", no API): the caller keeps the in-window layer instead.
 let refusal = '';
@@ -13,8 +19,8 @@ export const enterScreen = async () => {
   const el = doc()?.documentElement;
   refusal = '';
   if (!el?.requestFullscreen) { refusal = 'no Fullscreen API'; return false; }
-  if (isScreenFull()) return true;
-  try { await el.requestFullscreen({ navigationUI: 'hide' }); return true; } catch (e) {
+  if (isScreenFull()) { lockEscape(); return true; }
+  try { await el.requestFullscreen({ navigationUI: 'hide' }); lockEscape(); return true; } catch (e) {
     refusal = String(e?.message || e || 'refused');
     return false;
   }
@@ -23,6 +29,7 @@ export const enterScreen = async () => {
 export const screenRefusal = () => refusal;
 
 export const exitScreen = async () => {
+  unlockEscape();
   if (!isScreenFull() || !doc().exitFullscreen) return;
   try { await doc().exitFullscreen(); } catch { /* already left */ }
 };

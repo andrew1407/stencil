@@ -6,6 +6,7 @@
 #include "DropZonesOverlay.hpp"
 #include "SelectionPanel.hpp"
 #include "ChatDock.hpp"
+#include "CanvasWidget.hpp"
 
 #include <QScrollBar>
 #include <QWindow>
@@ -124,19 +125,31 @@ namespace stencil::gui {
         }
       }
     }
+    const bool isPress = event->type() == QEvent::KeyPress;
+    const bool isEscape = (isPress || event->type() == QEvent::ShortcutOverride) &&
+                          static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape;
+    // A Shift+drag zoom band in flight drops on Escape with any modifier held, Shift included (browser escapeFirst.js).
+    // An accepted ShortcutOverride is Qt's promise of the KeyPress, so each rule acts once, on that.
+    if (isEscape && w.canvas && w.canvas->isZoomBandActive()) {
+      event->accept();
+      if (isPress) w.canvas->cancelGesture();
+      return true;
+    }
     // Escape, app-wide (KeyPress AND ShortcutOverride): closes a popover first, then leaves fullscreen (the mode's own flag — isFullScreen() is unreliable on macOS).
     if (const auto r = w.parts.popover.filterEscape(obj, event)) return r;
-    if ((event->type() == QEvent::KeyPress || event->type() == QEvent::ShortcutOverride) &&
-        static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape && w.chatCompactShowing()) {
-      if (event->type() == QEvent::KeyPress && w.acts.chat) w.acts.chat->setChecked(false);
+    if (isEscape && w.chatCompactShowing()) {
+      if (isPress && w.acts.chat) w.acts.chat->setChecked(false);
       return true;   // the ShortcutOverride claim keeps focused widgets from eating it
     }
     // An open window owns Escape first (browser parity): only a press aimed at this window leaves fullscreen.
-    if ((event->type() == QEvent::KeyPress || event->type() == QEvent::ShortcutOverride) &&
-        static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape && w.parts.fullscreen.state.active) {
+    if (isEscape && w.parts.fullscreen.state.active) {
       auto* widget = qobject_cast<QWidget*>(obj);
       if (QApplication::activeModalWidget() || !widget || widget->window() != &w) return {};
-      w.parts.fullscreen.toggleFullscreen();
+      event->accept();
+      if (!isPress) return true;
+      // A selection drops first; the next Escape leaves (browser fullscreen/layer.js).
+      if (w.canvas && w.canvas->selectionCount() > 0) w.canvas->deselect();
+      else w.parts.fullscreen.toggleFullscreen();
       return true;
     }
     return {};   // nothing here answered — the chain goes on

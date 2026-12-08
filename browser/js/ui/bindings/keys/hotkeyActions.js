@@ -11,6 +11,7 @@ import { confirmCloseProject } from '../../projects/closeProject.js';
 import { ZOOM_PRESS_STEP, ZOOM_PRESS_STEP_BIG } from '../../../core/zoom/pan.js';
 import { WINDOWS } from '../../../console/api/windowsApi.js';
 import { gateOff } from '../../control/state.js';
+import { dropSelectionOnEscape } from './escapeFirst.js';
 // Every hotkey id the editor answers to, as one table of actions — plus the two sets
 // the dispatcher consults: which are edits (inert while comparing) and which act on
 // the selection. The keydown loop above is the only caller.
@@ -110,7 +111,7 @@ export function hotkeyActions(app) {
     },
     // An open modal owns Escape first: it closes on this very keypress, so also dropping the canvas
     // selection behind it would be an invisible side effect of closing a dialog.
-    deselect: () => { if (!document.querySelector('.modal-open')) app.deselectLine(); },
+    deselect: (e) => { if (!document.querySelector('.modal-open') && !dropSelectionOnEscape(app, e)) app.deselectLine(); },
     // Toolbar/menu openers — each just drives the matching button so the shortcut and the
     // click path stay identical (clickIfActive skips a disabled control, like the UI does).
     loadImage: () => clickIfActive(app.image ? 'open-image-btn' : 'load-image-btn'),

@@ -4,7 +4,7 @@ export declare const isScreenFull: () => boolean;
 export declare const enterScreen: () => Promise<boolean>;
 /** The browser's reason the last enterScreen() was refused; '' when it was not. */
 export declare const screenRefusal: () => string;
-/** Leaves OS fullscreen; a no-op when not in it. */
+/** Leaves OS fullscreen (a no-op when not in it) and hands Escape back to the browser. */
 export declare const exitScreen: () => Promise<void>;
 /** Calls `cb(isFull)` on every `fullscreenchange`; returns the unsubscribe. */
 export declare const onScreenChange: (cb: (isFull: boolean) => void) => () => void;

@@ -26,6 +26,7 @@ import { wireSmoothZoom } from './viewport/smoothZoom.js';
 import { wireTypedWords } from './keys/typedWords.js';
 import { wireDrawDoublePress } from './keys/drawDoublePress.js';
 import { wireCoordLatch } from './keys/coordLatch.js';
+import { wireEscapeFirst } from './keys/escapeFirst.js';
 import { wireControlState } from '../control/state.js';
 import { beginQuarterTurn } from '../motion/quarterTurn.js';
 import { beginMirrorFlip } from '../motion/mirrorFlip.js';
@@ -48,6 +49,7 @@ export function wireControls(app) {
   wireKeyboard(app);
   wireDrawDoublePress(app);
   wireCoordLatch(app);
+  wireEscapeFirst(app);
   wireArrowPan(app);
   wireDropPaste(app);
   // The canvas gets its own overlay bars (js/ui/canvas/scrollbars.js); every other

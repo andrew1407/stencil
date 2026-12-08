@@ -11,6 +11,7 @@ import { wireFsZones } from './zones.js';
 import { fsBarSettle } from './selectionBar.js';
 import { syncFsSelectionPanel } from '../panel/selectionPanel.js';
 import { windowTookEscape } from '../modal/registry.js';
+import { dropSelectionOnEscape } from '../bindings/keys/escapeFirst.js';
 import { wireFullscreenButton, syncFsButton } from './button.js';
 import { enterScreen, exitScreen, isScreenFull, onScreenExit, screenRefusal } from './screen.js';
 
@@ -155,7 +156,7 @@ export class StencilFullscreenLayer extends StencilElement {
     };
     const leave = () => {
       if (!mode) return;
-      if (isScreenFull()) exitScreen();
+      exitScreen();   // also lets Escape go back to the browser
       setLayer(null);
     };
     // No kind: off when on, else the OS fullscreen. A kind: off when it is the live one, else into it.
@@ -184,7 +185,8 @@ export class StencilFullscreenLayer extends StencilElement {
     document.addEventListener('keydown', e => {
       // An open window owns Escape first, whichever listener runs first.
       if (e.key !== 'Escape' || !mode || windowTookEscape(e) || document.querySelector('.modal-open')) return;
-      leave();
+      // A selection drops first; the next Escape leaves.
+      if (!dropSelectionOnEscape(app, e)) leave();
     });
 
     onWindowResize(() => {
