@@ -119,7 +119,7 @@ classDiagram
 | Repository | `ISessionStore` → in-memory or Redis | chosen in `AddStencilInfrastructure` |
 | Mediator | `CommandHandlers` over its owned feature objects (`PromptCommands`, `ProjectCommands`, `DrawCommands`, `ScriptCommands`, `SourceCommands`, …); `PromptService` over its history, turn builder and plan executor; `UpdateRouter` over the gates and routers | the services never talk to each other or to the chat |
 | Table-driven dispatch | `CommandHandlers._routes` keyed by `BotCommands.Canonical`; `OpRegistry.Ops` → `HandlerFor` | the prompt is assembled from the same entries the executor dispatches on |
-| Hosted loop | `SyncWatcher`, `WorkspaceJanitor` | `BackgroundService`s; SIGTERM cancels and awaits both |
+| Hosted loop | `SyncWatcher`, `WorkspaceJanitor` | `BackgroundService`s; a stop cancels and awaits both, for up to the host's 30 s |
 | Fixture walker, Golden pin | `*FixtureWalkerTests`, `SharedOutcomeFixturesTests`; `TextGoldenTests`; `MockStencilCli` replaying `planChecks.json` | the shared corpora; byte-exact user-facing text; core's verdicts recorded once |
 
 ## Design
@@ -224,8 +224,8 @@ classDiagram
 pool of workers: one serial lane per user, so a user's updates run one at a time in arrival
 order and a waiting lane holds no worker. Handlers are async all the way down; the CLI, ffmpeg
 and the LLM are I/O awaited on the pool. The hosted loops (`SyncWatcher`, `WorkspaceJanitor`)
-run beside the pump, and SIGTERM cancels the host's `ApplicationStopping` token every handler
-carries. State is per process: the bot is single-instance by design, so `UserGate`, the lanes
+run beside the pump, and Ctrl+C, SIGTERM or SIGQUIT cancels the host's `ApplicationStopping` token every
+handler carries; a loop that faults stops the host, and the bot exits with code 1. State is per process: the bot is single-instance by design, so `UserGate`, the lanes
 and every semaphore below hold for one process only, whichever session store is configured.
 
 | Owner | Runs on | Shares | Guard | On overflow or teardown |

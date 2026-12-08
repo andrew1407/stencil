@@ -43,38 +43,53 @@ Task polling = new UpdatePoller(bot).RunAsync(
     shutdown);
 
 await app.StartAsync(); // starts the hosted loops: the sync poller and the scratch sweeper
-
-// A CLI built from another opRegistry.json would judge plans against ops the prompt never described.
 try
 {
-    if (await OpPlanParser.RegistrySkewAsync(app.Services.GetRequiredService<IStencilCli>(), shutdown) is string skew)
-    {
-        logger.LogWarning("Op registry skew: {Skew}", skew);
-    }
+    await AnnounceAsync(bot, app.Services.GetRequiredService<IStencilCli>(), logger, shutdown);
+    await app.WaitForShutdownAsync();
 }
-catch (StencilCliException ex)
+catch
 {
-    logger.LogWarning("Could not check the CLI's op registry: {Reason}", ex.OperatorDetail ?? ex.Message);
+    await app.StopAsync();
+    throw;
 }
-
-User me = await bot.GetMe(shutdown);
-logger.LogInformation("@{Username} started", me.Username);
-
-// Register the "/" command menu so it always matches the code (no manual BotFather upkeep).
-try
+finally
 {
-    await bot.SetMyCommands(BotCommandList.All(), cancellationToken: shutdown);
+    await polling;
 }
-catch (Exception ex)
-{
-    logger.LogWarning(ex, "Could not register the command menu");
-}
-
-await app.WaitForShutdownAsync();
-await polling;
 logger.LogInformation("Shutting down");
 
-return 0;
+// The host stops on a loop's unhandled exception; the exit code is what tells a supervisor it was a crash.
+return BotComposition.AnyLoopFaulted(app.Services) ? 1 : 0;
+
+static async Task AnnounceAsync(TelegramBotClient bot, IStencilCli cli, ILogger logger, CancellationToken shutdown)
+{
+    // A CLI built from another opRegistry.json would judge plans against ops the prompt never described.
+    try
+    {
+        if (await OpPlanParser.RegistrySkewAsync(cli, shutdown) is string skew)
+        {
+            logger.LogWarning("Op registry skew: {Skew}", skew);
+        }
+    }
+    catch (StencilCliException ex)
+    {
+        logger.LogWarning("Could not check the CLI's op registry: {Reason}", ex.OperatorDetail ?? ex.Message);
+    }
+
+    User me = await bot.GetMe(shutdown);
+    logger.LogInformation("@{Username} started", me.Username);
+
+    // Register the "/" command menu so it always matches the code (no manual BotFather upkeep).
+    try
+    {
+        await bot.SetMyCommands(BotCommandList.All(), cancellationToken: shutdown);
+    }
+    catch (Exception ex)
+    {
+        logger.LogWarning(ex, "Could not register the command menu");
+    }
+}
 
 // Best-effort discovery: app base dir, working dir, then the repo copy. Real env vars win.
 static void LoadDotEnvFiles()

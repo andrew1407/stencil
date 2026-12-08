@@ -126,11 +126,36 @@ public sealed class CompositionRootTests : IDisposable
     [Fact]
     public void Should_Use_The_Redis_Session_Store_With_Redis()
     {
-        // Registration only — resolving it would dial the server, which this suite never does.
+        // Registration only: the client dials lazily, so nothing here reaches a server.
         ServiceCollection services = wired(makeOptions(redisUrl: "redis://localhost:6379"));
 
         ServiceDescriptor store = services.Last(d => d.ServiceType == typeof(ISessionStore));
         Assert.Equal(typeof(RedisSessionStore), store.ImplementationType);
+    }
+
+    [Fact]
+    public void Should_Fail_The_Start_On_A_Malformed_Redis_Url()
+    {
+        Assert.Throws<ArgumentException>(() => wired(makeOptions(redisUrl: "localhost:6379,password=x")));
+    }
+
+    [Fact]
+    public async Task Should_Report_A_Crashed_Loop_And_Only_That()
+    {
+        ServiceCollection services = new();
+        services.AddSingleton<IHostedService>(new StubLoop(crash: false));
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        StubLoop healthy = (StubLoop)provider.GetRequiredService<IHostedService>();
+        await healthy.StartAsync(CancellationToken.None);
+        await healthy.StopAsync(CancellationToken.None);
+        Assert.False(BotComposition.AnyLoopFaulted(provider));
+
+        services.AddSingleton<IHostedService>(new StubLoop(crash: true));
+        await using ServiceProvider crashed = services.BuildServiceProvider();
+        StubLoop faulting = crashed.GetServices<IHostedService>().OfType<StubLoop>().Last();
+        await faulting.StartAsync(CancellationToken.None);
+        await faulting.StopAsync(CancellationToken.None);
+        Assert.True(BotComposition.AnyLoopFaulted(crashed));
     }
 
     [Fact]
@@ -159,5 +184,17 @@ public sealed class CompositionRootTests : IDisposable
         Assert.NotNull(provider.GetRequiredService<IReadOnlyList<LlmProfile>>());
         Assert.NotNull(provider.GetRequiredService<LlmGate>());
         Assert.Same(makeOptions().Llm.Provider, provider.GetRequiredService<LlmOptions>().Provider);
+    }
+
+    private sealed class StubLoop(bool crash) : BackgroundService
+    {
+        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+        {
+            await Task.Yield();
+            if (crash)
+            {
+                throw new InvalidOperationException("boom");
+            }
+        }
     }
 }

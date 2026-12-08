@@ -25,6 +25,8 @@ Shipped in Stencil 1.1.0.
 - Keeps sessions in Redis through its own RESP2 client in place of StackExchange.Redis: one connection, redialled
   after Redis restarts, each command under a 5 s timeout. `REDIS_URL` takes the `redis://` or `rediss://` URL
   only; StackExchange's `host:port,option=value` configuration string is no longer read.
+- Exits with code 1 when a background loop crashes, and stops the loops and the update poll when a start-up
+  call to Telegram fails.
 
 ## [1.0.0]
 

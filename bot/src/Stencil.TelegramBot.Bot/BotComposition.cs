@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Stencil.TelegramBot.Application.DependencyInjection;
 using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Bot.Telegram;
@@ -25,7 +26,7 @@ public static class BotComposition
         services.AddSingleton<ITelegramBotClient>(client);
         services.AddSingleton<SyncRegistry>();
         // Re-check the dialed address with /layout's predicate, closing the DNS-rebinding gap.
-        services.AddSingleton(new LayoutFetcher(options, isBlockedAddress: RemoteImageUrl.IsBlockedAddress));
+        services.AddSingleton(_ => new LayoutFetcher(options, isBlockedAddress: RemoteImageUrl.IsBlockedAddress));
         services.AddSingleton<UserGate>();
         services.AddSingleton<PromptCancellations>();
         services.AddSingleton<CommandHandlers>();
@@ -37,4 +38,8 @@ public static class BotComposition
         services.AddHostedService<WorkspaceJanitor>();
         return services;
     }
+
+    // True once a hosted loop has ended in an unhandled exception, which is what stopped the host.
+    public static bool AnyLoopFaulted(IServiceProvider services) =>
+        services.GetServices<IHostedService>().OfType<BackgroundService>().Any(loop => loop.ExecuteTask is { IsFaulted: true });
 }
