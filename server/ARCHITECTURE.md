@@ -221,7 +221,7 @@ lock and the aggregate cap under the filestore meter's mutex (this process only)
 | `tcpConn` read limit (`transport/tcp.go`) | the handler raises it, the reader reads it | `limit` | an atomic | a frame past it fails the read with `ErrFrameTooLarge` and the handler hangs up |
 | `wsConn` keepalive (`transport/ws.go`) | one goroutine per WebSocket | the connection | `coder/websocket` | a peer silent past `WS_PONG_TIMEOUT_SECONDS` is closed; the connection's `Close` ends it |
 | Redis subscription (`redisbus/subscription.go`) | one goroutine per subscription, with a PING keepalive goroutine per live connection | its own connection and the subscriber channel | `BUS_SUB_BUFFER` slots; the connection under `subscription.mu` | a full channel drops and logs; a connection silent for 45 s or lost is redialled with a doubling backoff (100 ms to 5 s) and resubscribed; the unsubscribe or the bus's `Close` closes the connection, which ends the pump and closes the channel |
-| Redis publish pool (`redisbus/pool.go`) | publishers' goroutines | up to `REDIS_POOL_SIZE` connections | a slot per live connection; an idle connection held by one caller at a time | a publish past the pool waits under its context; a connection that failed is closed, never pooled; `Close` closes the idle ones |
+| Redis publish pool (`redisbus/pool.go`) | publishers' goroutines | up to `REDIS_POOL_SIZE` connections | a slot per live connection; an idle connection held by one caller at a time | a publish past the pool waits under its context; a connection that failed is closed, never pooled; a command that fails on a connection taken idle is redialled once in its slot, a timeout aside; `Close` closes the idle ones |
 | in-proc bus (`eventbus/eventbus.go`) | publishers' goroutines | the subscriber map | `inProc.mu`; delivery never blocks | a full subscriber drops and `DropLog` reports it |
 | `ratelimit.Limiter` | request handlers, the hello | per-key buckets | `Limiter.mu` | an idle bucket is evicted after `RATE_BUCKET_IDLE_MINUTES`, by a sweep a new key runs once half that time has passed or the map has doubled; past `maxBuckets` keys a new key is refused (fails closed) |
 | `llmGate` (`httpapi/llmlimit.go`) | `/llm/chat` handlers | in-flight slots | a buffered channel, taken without blocking | over the cap answers `rateLimited` at once |
@@ -270,7 +270,8 @@ lock and the aggregate cap under the filestore meter's mutex (this process only)
 
 Offline by default; only `store/` and `redisbus/` touch a real Postgres or Redis and
 self-skip without one. `redisbus/` also runs offline against an in-process RESP2 fake: AUTH and
-SELECT on every connection, a subscription redialled after a restart, the publish pool's bound,
+SELECT on every connection, a subscription redialled after a restart, no publish lost to an
+idle connection the restart closed, the publish pool's bound,
 and every goroutine and connection given back on unsubscribe and `Close`; it walks the shared
 `common/fixtures/redis/` frame and URL corpus with the bot, and `FuzzReadReply` runs that corpus's
 wires as seeds on every run and fuzzes the RESP2 reader on request. The store suite proves the migration ledger under concurrent boots,

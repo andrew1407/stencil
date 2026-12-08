@@ -10,7 +10,7 @@ Shipped in Stencil 1.1.0.
 ### Changed
 
 - Speaks Redis through its own RESP2 client in place of go-redis: the same publish and subscribe, sizing keys
-  and acknowledgement wait, with a subscription redialled and resubscribed after Redis restarts. `REDIS_URL`
+  and acknowledgement wait, with a subscription redialled and resubscribed, and a publish redialled once, after Redis restarts. `REDIS_URL`
   is `redis://` or `rediss://` with an optional user, password and database; a query string is refused.
 
 ## [1.0.0]

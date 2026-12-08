@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -97,14 +98,36 @@ func TestASubscriptionRedialsAfterARedisRestart(t *testing.T) {
 	f.dropAll()
 	eventually(t, 5*time.Second, func() bool { return len(f.sent("SUBSCRIBE")) >= 2 },
 		func() string { return "the subscription never redialled" })
-	// The publish pool's connection died with the restart too; a publish may fail once on it.
-	for range 3 {
-		if b.Publish(context.Background(), "proj:2", envelope(`{"n":2}`)) == nil {
-			break
-		}
+	if err := b.Publish(context.Background(), "proj:2", envelope(`{"n":2}`)); err != nil {
+		t.Fatalf("the publish after the restart: %v", err)
 	}
 	if got := receive(t, ch); string(got.Data) != `{"n":2}` {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestNoPublishIsLostToAnIdleConnectionARestartClosed(t *testing.T) {
+	f := startFake(t, "")
+	b, err := New(context.Background(), f.url(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Close()
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() { b.Publish(context.Background(), "c", envelope(`{}`)) })
+	}
+	wg.Wait()
+	pool := b.(*redisBus).publish
+	idle := len(pool.idle)
+	f.dropAll()
+	for i := range idle + 1 {
+		if err := b.Publish(context.Background(), "c", envelope(`{}`)); err != nil {
+			t.Fatalf("publish %d of %d after the restart: %v", i+1, idle+1, err)
+		}
+	}
+	if len(pool.idle) != idle || len(pool.slots) != idle {
+		t.Fatalf("%d idle and %d slots after redialling %d connections", len(pool.idle), len(pool.slots), idle)
 	}
 }
 

@@ -5,6 +5,7 @@ package redisbus
 import (
 	"context"
 	"errors"
+	"os"
 	"sync"
 )
 
@@ -26,40 +27,56 @@ func newPool(d dialer, size int) *pool {
 // do runs one command on a pooled connection, dialling one while the pool is below its size and
 // waiting for one past it. A connection that failed is closed, never returned.
 func (p *pool) do(ctx context.Context, args ...string) (reply, error) {
-	c, err := p.get(ctx)
+	c, idled, err := p.get(ctx)
 	if err != nil {
 		return reply{}, err
 	}
 	r, err := c.do(ctx, args...)
-	var refused redisError
-	p.put(c, err == nil || errors.As(err, &refused))
+	// An idle connection may have died unseen (a Redis restart): redial once in its slot. A timeout
+	// is not retried, since its command may still land.
+	if idled && broken(err) && ctx.Err() == nil && !errors.Is(err, os.ErrDeadlineExceeded) {
+		c.close()
+		if c, err = p.dialer.dial(ctx); err != nil {
+			<-p.slots
+			return reply{}, err
+		}
+		r, err = c.do(ctx, args...)
+	}
+	p.put(c, !broken(err))
 	return r, err
 }
 
-func (p *pool) get(ctx context.Context) (*conn, error) {
+// broken reports whether err left its connection unusable: anything but a '-' reply.
+func broken(err error) bool {
+	var refused redisError
+	return err != nil && !errors.As(err, &refused)
+}
+
+// get returns a connection and whether it had been idle, rather than dialled for this caller.
+func (p *pool) get(ctx context.Context) (*conn, bool, error) {
 	if p.isClosed() {
-		return nil, errClosed
+		return nil, false, errClosed
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	select {
 	case c := <-p.idle:
-		return c, nil
+		return c, true, nil
 	default:
 	}
 	select {
 	case c := <-p.idle:
-		return c, nil
+		return c, true, nil
 	case p.slots <- struct{}{}:
 		c, err := p.dialer.dial(ctx)
 		if err != nil {
 			<-p.slots
-			return nil, err
+			return nil, false, err
 		}
-		return c, nil
+		return c, false, nil
 	case <-ctx.Done():
-		return nil, ctx.Err()
+		return nil, false, ctx.Err()
 	}
 }
 
