@@ -275,6 +275,7 @@ go generate ./...                   # once, and after a shared table changes
 go test ./...                       # everything but store/ + redisbus/ is offline
 go test -race ./...
 go test -run XXX -bench . ./internal/...   # opt-in benchmarks
+go test -run '^$' -fuzz FuzzReadReply -fuzztime 60s ./internal/redisbus/   # opt-in fuzzing of the Redis reply reader
 ```
 
 The integration tests in `store/` and `redisbus/` **self-skip** when `TEST_DATABASE_URL` /

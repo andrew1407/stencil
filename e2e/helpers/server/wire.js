@@ -1,7 +1,6 @@
 // Feed clients mirroring server/internal/protocol (WSMessage envelope): a hello, then the
-// project-event stream. WS uses the `ws` lib (one JSON text frame per message); raw TCP uses
-// NDJSON (one compact-JSON record per line) over Node's built-in net.
-import WebSocket from 'ws';
+// project-event stream. WS uses Node's built-in WebSocket (one JSON text frame per message); raw
+// TCP uses NDJSON (one compact-JSON record per line) over Node's built-in net.
 import net from 'node:net';
 import { SERVER_WS, SERVER_TCP_PORT } from './api.js';
 
@@ -49,13 +48,11 @@ class Client {
 export function dialWS() {
   const ws = new WebSocket(SERVER_WS);
   const c = new Client((data) => ws.send(data), () => ws.close());
-  c._raw = ws;                       // exposed so a test can abruptly terminate() a peer
-  c.terminate = () => ws.terminate();
-  ws.on('message', (data) => { try { c._push(JSON.parse(data.toString())); } catch { /* ignore */ } });
-  ws.on('close', () => c._markClosed());
+  ws.addEventListener('message', (e) => { try { c._push(JSON.parse(e.data)); } catch { /* ignore */ } });
+  ws.addEventListener('close', () => c._markClosed());
   return new Promise((resolve, reject) => {
-    ws.on('open', () => resolve(c));
-    ws.on('error', reject);
+    ws.addEventListener('open', () => resolve(c));
+    ws.addEventListener('error', (e) => reject(new Error(`could not open ${SERVER_WS}`, { cause: e.error })));
   });
 }
 

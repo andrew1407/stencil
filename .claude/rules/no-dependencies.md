@@ -34,7 +34,7 @@ always the wrong move here. Match what each subproject already does:
   **pystencil/** — **stdlib only** over ctypes; no PyPI packages.
 - **server/** (Go), **mcp/** (Rust), **bot/** (.NET) — additions minimal and justified; prefer
   the standard library and what the manifest already has.
-- **e2e/** — the one harness with real dev dependencies (`@playwright/test`, `ws`), because it
+- **e2e/** — the one harness with a real dev dependency (`@playwright/test`), because it
   drives the shipped artifacts from outside. Nothing it installs may leak into a surface.
 
 Removing a dependency follows the same bar as adding one:

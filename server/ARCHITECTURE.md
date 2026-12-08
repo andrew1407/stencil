@@ -272,7 +272,8 @@ Offline by default; only `store/` and `redisbus/` touch a real Postgres or Redis
 self-skip without one. `redisbus/` also runs offline against an in-process RESP2 fake: AUTH and
 SELECT on every connection, a subscription redialled after a restart, the publish pool's bound,
 and every goroutine and connection given back on unsubscribe and `Close`; it walks the shared
-`common/fixtures/redis/` frame and URL corpus with the bot. The store suite proves the migration ledger under concurrent boots,
+`common/fixtures/redis/` frame and URL corpus with the bot, and `FuzzReadReply` runs that corpus's
+wires as seeds on every run and fuzzes the RESP2 reader on request. The store suite proves the migration ledger under concurrent boots,
 the migrations' upgrades and the per-session ledger; it reads a dedicated `TEST_DATABASE_URL`,
 never `DATABASE_URL`, because it truncates the database it names. `httpapi` and `hub` run
 against `internal/testutil`'s rigs; `llm/` injects a `Doer` to assert the exact upstream

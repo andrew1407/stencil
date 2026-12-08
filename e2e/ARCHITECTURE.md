@@ -38,7 +38,7 @@ graph TD
 
 `helpers/config.js` → the helpers, grouped per artifact in `helpers/compose/`,
 `helpers/server/` and `helpers/cli/`, each importing only `config.js`, a sibling helper,
-`@playwright/test`, `ws` and Node built-ins → `tests/<project>/*.spec.js`. A spec imports
+`@playwright/test` and Node built-ins → `tests/<project>/*.spec.js`. A spec imports
 helpers, Playwright and Node built-ins only; specs never import each other, and no helper
 imports a spec. `playwright.config.js` sits above all three, reading `config.js` for
 `APP_URL`. By convention; no lint.
