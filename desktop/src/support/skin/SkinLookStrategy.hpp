@@ -166,8 +166,6 @@ namespace stencil::support {
     virtual QPixmap hintBulb(qreal) const { return QPixmap(); }
     // A keycap as the skin's art, `px` its type, `ink` the key's ink (a joiner's own); null where the theme paints its cap.
     virtual std::pair<QImage, QSize> keycapImage(const QString&, bool, qreal, qreal, const QColor&) const { return {}; }
-    // A still mark's hover glow (the browser's logo-hover drop-shadow) for `accent`.
-    virtual QColor markGlow(const QColor& accent) const { return accent; }
     // The hovered mark, `rise` 0..1 and its glow's `breath` 0..1, painted whole by the skin; false leaves the theme's beat.
     virtual bool paintMarkHover(QPainter&, const QPixmap&, const QPointF&, const QSizeF&, qreal, qreal) const { return false; }
     // A menu row's check box as the skin draws it; false draws the theme's.

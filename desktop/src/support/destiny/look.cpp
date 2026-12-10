@@ -104,7 +104,6 @@ namespace stencil::support {
         }
       }
       // logo.js: the orb and the inner diamond in the accent, the rest the mark's own.
-      QColor markGlow(const QColor&) const override { return destinyTokensNow().glow; }   // ground.css .logo-hover: --ds-glow
       std::optional<LogoArt> logoArt(const QColor& accent, bool) const override { return LogoArt{destinyLogoSvg(accent), QColor()}; }
       // tokens.css --dust-accent / --dust-accent-alt: the glow and the lit slot.
       std::pair<QColor, QColor> particleStops(const QColor& accent, const stencil::gui::Palette&, bool dark) const override {

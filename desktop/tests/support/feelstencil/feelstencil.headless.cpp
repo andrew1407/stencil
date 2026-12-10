@@ -28,6 +28,7 @@
 #include <cstdio>
 
 #include "../../support/check.hpp"
+#include "../logo/hoveredMark.hpp"
 
 using namespace stencil::support;
 using stencil::support::runes::num;
@@ -126,6 +127,8 @@ int main(int argc, char** argv) {
     check(buildFeelStencilStylesheet(false, QStringLiteral("grass")).endsWith(overlay), "…and lies over the app sheet");
     check(skinTraits().hasSquareCorners && skinTraits().isLogoStill && !skinTraits().hasChatTail && !skinLook().captionLook().upper &&
               skinLook().captionLook().lower, "square, still, tail-less; captions thin and lower-case");
+    check(skinTraits().markBreathMs == 2200 && skinTraits().markRiseMs == 200 && hoveredMarkLight(0) >= 0 &&
+              hoveredMarkLight(1) > hoveredMarkLight(0) + 20, "hovered, the orb breathes the hot tile's light over fl-orb's 2.2s");
     QWidget window;
     window.resize(200, 120);
     auto* tile = new QToolButton(&window);

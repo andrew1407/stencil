@@ -72,7 +72,7 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
   sparkles riding the wave, the toolbar, canvas and points panel faint white glass in a thin white rule, every button
   a glass pill that brightens under the pointer and lights white when chosen, bold glyphs lit at the top with a dozen
   redrawn solid, the toolbar's bare glyphs swelling into a soft white halo, and the mark a tile with two strands and
-  the app's S. A white or near-white pick lays the page in silver-white with grey ink and a grey ribbon; the dark
+  the app's S, its halo breathing under the pointer. A white or near-white pick lays the page in silver-white with grey ink and a grey ribbon; the dark
   face is the same ground near black. An empty editor gets its blue sky with the ribbon and PLAY STENCIL, and the
   same picture's project again next time; the word stores and gives back its look as creed's does. Words on the
   glass keys, the section titles, the window titles, the hovered menu row and the chosen or hovered open-image tab
@@ -86,7 +86,7 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
   flat white pictograms (dark ones on a pale tile) over a soft shadow, every hovered or chosen tile — wide keys and
   dialog keys too — brighter in a white rim over a dark shadow, a small square one grown over its neighbours, a
   green outline round a text field you click or type into and any other control the keyboard reaches, thin
-  lower-case window, section, chat and tab titles (the tabs thin too), the hovered menu row's words over a soft shadow, square menus whose hovered row is the tile, and the mark a silver orb holding the app's S. The floor light
+  lower-case window, section, chat and tab titles (the tabs thin too), the hovered menu row's words over a soft shadow, square menus whose hovered row is the tile, and the mark a silver orb holding the app's S, its glow breathing in the tile's colour under the pointer. The floor light
   breathes on the browser's exact easing at the display's full frame rate. An empty editor gets the dashboard's tiles round its panel
   with STENCIL LIVE, and the same picture's project again next time. Under reduced motion both grounds stand still.
 - Fit to Window (the button, its hotkey and the View menu) grows or shrinks the picture to its fit in a short

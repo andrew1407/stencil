@@ -90,7 +90,6 @@ namespace stencil::support {
         }
       }
       // logo.js: the crest's glow in the accent, the gold crest and frame the mark's own.
-      QColor markGlow(const QColor&) const override { return creedTokensNow().gold; }   // ground.css .logo-hover: --cr-gold
       std::optional<LogoArt> logoArt(const QColor& accent, bool) const override { return LogoArt{creedLogoSvg(accent), QColor()}; }
       // tokens.css --dust-accent / --dust-accent-alt: the pale mote and the gold.
       std::pair<QColor, QColor> particleStops(const QColor& accent, const stencil::gui::Palette&, bool dark) const override {

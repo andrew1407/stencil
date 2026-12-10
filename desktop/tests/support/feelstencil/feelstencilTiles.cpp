@@ -7,7 +7,6 @@
 #include "../../../src/support/feelstencil/onTile.hpp"
 #include "../../../src/support/swatch/accent.hpp"
 #include "../../../src/support/swatch/tileRows.hpp"
-#include "../../../src/support/playstencil/inks.hpp"
 #include "../../../src/support/skin/SkinLookStrategy.hpp"
 #include "../../../src/support/skin/skinAppliers.hpp"
 #include "iconSet.hpp"
@@ -213,7 +212,6 @@ void checkFeelStencilTiles(QApplication&) {
   const QImage resting = accentSwatchIcon(QColor(0xec, 0x48, 0x99)).pixmap(QSize(16, 16), 2.0).toImage();
   check(qGray(shone.pixel(2, 14)) > 230 && qAlpha(resting.pixel(2, 14)) < 40 && qAlpha(resting.pixel(28, 28)) > 0,
         "playstencil: a lit chip in its white rim, a resting one on its drop shadow");
-  check(skinLook().markGlow(QColor("#16a34a")) == playStencilTokensNow().halo, "…and the hovered mark glows in its halo, never the accent");
   applyPlayStencilLook(false);
   setSkin(Skin::DEFAULT);
 }

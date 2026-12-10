@@ -23,6 +23,7 @@
 #include <cstdio>
 
 #include "../../support/check.hpp"
+#include "../logo/hoveredMark.hpp"
 
 using namespace stencil::support;
 using stencil::support::runes::num;
@@ -125,6 +126,8 @@ int main(int argc, char** argv) {
     check(buildPlayStencilStylesheet(false, QStringLiteral("blue")).endsWith(overlay), "…and lies over the app sheet");
     check(skinTraits().isLogoStill && skinTraits().logoHoverScale == 1.1 && !skinTraits().isLensAllowed && !skinTraits().hasChatTail,
           "the mark grows 1.1x; no lens; a bubble has no tail");
+    check(skinTraits().markBreathMs == 2400 && skinTraits().markRiseMs == 250 && hoveredMarkLight(0) >= 0 &&
+              hoveredMarkLight(1) > hoveredMarkLight(0) + 20, "hovered, the mark breathes its halo over ps-breathe's 2.4s");
     QImage sky(200, 120, QImage::Format_ARGB32_Premultiplied);
     {
       QPainter p(&sky);

@@ -10,6 +10,7 @@
 #include "../skin/framedLook.hpp"
 #include "../skin/skinAppliers.hpp"
 #include "../skin/skinSheet.hpp"
+#include "../logo/breathingMark.hpp"
 
 #include <QHash>
 #include <QLinearGradient>
@@ -33,6 +34,8 @@ namespace stencil::support {
       SkinTraits t;
       t.isLogoStill = true;
       t.logoHoverScale = 1.1;          // ground.css .app-logo-wrap.logo-hover: scale(1.1)
+      t.markRiseMs = 250;              // .app-logo: transform 0.25s ease-out
+      t.markBreathMs = 2400;           // ps-breathe 2.4s
       t.isLensAllowed = false;
       t.hasChatTail = false;           // windows.css .chat-msg::before, ::after none
       t.isGroundSeeThrough = true;     // ground.css: an empty canvas is the panel's glass over the wave
@@ -82,7 +85,14 @@ namespace stencil::support {
           default: return std::nullopt;
         }
       }
-      QColor markGlow(const QColor&) const override { return playStencilTokensNow().halo; }   // ground.css .logo-hover: --ps-halo
+      // ground.css .app-logo: drop-shadow(0 2px 4px black 30%) at rest; ps-breathe between 3px of the halo at 50% and 12px.
+      bool paintMarkHover(QPainter& p, const QPixmap& pm, const QPointF& c, const QSizeF& mark, qreal rise, qreal breath) const override {
+        const QColor halo = playStencilTokensNow().halo;
+        QColor faint = halo;
+        faint.setAlphaF(halo.alphaF() * 0.5f);
+        paintBreathingMark(p, pm, c, mark, rise, breath, {QColor(0, 0, 0, 77), 4, 2, faint, halo, 3, 12, PLAYSTENCIL_TRAITS.logoHoverScale});
+        return true;
+      }
       std::optional<LogoArt> logoArt(const QColor& accent, bool) const override { return LogoArt{playStencilLogoSvg(accent), QColor()}; }
       // tokens.css --dust-accent / --dust-accent-alt: the white mote and the ground's head.
       std::pair<QColor, QColor> particleStops(const QColor& accent, const stencil::gui::Palette&, bool dark) const override {

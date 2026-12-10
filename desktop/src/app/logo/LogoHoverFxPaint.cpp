@@ -112,7 +112,7 @@ namespace stencil::gui {
     const QRectF at(mc.x() - s.width() / 2, mc.y() - s.height() / 2, s.width(), s.height());
     const QSizeF full = rise >= 1 ? at.size() : mark * support::skinTraits().logoHoverScale;   // the glow's size, fully lit
     if (neon) paintNeonGlow(p, pm, at, full, support::retrowaveTokensNow(), rise);
-    else if (anim && still && support::skinTraits().hasLogoGlow) paintEdgeGlow(p, pm, at, support::skinLook().markGlow(accent));
+    else if (anim && still && support::skinTraits().hasLogoGlow) paintEdgeGlow(p, pm, at, accent);
     // Accent glow, radial falloff — the CSS drop-shadow halo on the pulse's beat.
     if (anim && !still) {
       const qreal r = mark.width() * 0.5 * scale + 2.0 + 5.0 * this->beat;

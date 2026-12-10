@@ -10,6 +10,7 @@
 #include "../skin/framedLook.hpp"
 #include "../skin/skinAppliers.hpp"
 #include "../skin/skinSheet.hpp"
+#include "../logo/breathingMark.hpp"
 
 #include <QLinearGradient>
 
@@ -32,6 +33,8 @@ namespace stencil::support {
       SkinTraits t;
       t.isLogoStill = true;
       t.logoHoverScale = 1.1;          // ground.css .app-logo-wrap.logo-hover .app-logo: scale(1.1)
+      t.markRiseMs = 200;              // .app-logo: transform 0.2s ease-out
+      t.markBreathMs = 2200;           // fl-orb 2.2s
       t.isLensAllowed = false;
       t.hasChatTail = false;           // windows.css .chat-msg::before, ::after none
       t.hasSquareCorners = true;       // every tile, sheet and window square
@@ -79,7 +82,14 @@ namespace stencil::support {
           default: return std::nullopt;
         }
       }
-      QColor markGlow(const QColor&) const override { return feelStencilTokensNow().tileHot; }   // ground.css .logo-hover: --fl-tile-hot
+      // ground.css .app-logo: drop-shadow(0 2px 3px black 35%) at rest; fl-orb between 2px of the hot tile at 50% and 10px.
+      bool paintMarkHover(QPainter& p, const QPixmap& pm, const QPointF& c, const QSizeF& mark, qreal rise, qreal breath) const override {
+        const QColor hot = feelStencilTokensNow().tileHot;
+        QColor faint = hot;
+        faint.setAlphaF(hot.alphaF() * 0.5f);
+        paintBreathingMark(p, pm, c, mark, rise, breath, {QColor(0, 0, 0, 89), 3, 2, faint, hot, 2, 10, FEELSTENCIL_TRAITS.logoHoverScale});
+        return true;
+      }
       std::optional<LogoArt> logoArt(const QColor& accent, bool) const override { return LogoArt{feelStencilLogoSvg(accent), QColor()}; }
       std::pair<QColor, QColor> particleStops(const QColor& accent, const stencil::gui::Palette&, bool dark) const override {
         const FlTokens t = feelStencilTokens(accent, dark);
