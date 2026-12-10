@@ -1,6 +1,6 @@
 // MainWindow GUI e2e — A point added to a list that fits shows no scrollbar, not even for the one pass the panel
 // takes to grow round the new row (selectionPanelParts.hpp FitTable); a list past the panel's room keeps its bar
-// steady while it grows. A row's creed bin lights under the pointer as the toolbar's does.
+// steady while it grows. A row's bin keeps its own icon size, and creed's lights under the pointer as the toolbar's does.
 #include "../../MainWindow.gui.hpp"
 #include "../../MainWindowSkin.gui.hpp"
 #include <QScrollBar>
@@ -50,6 +50,17 @@ class MainWindowGuiTest : public QObject {
     win.resize(1000, 600);
     const QVector<int> seen = grow(win, 24);
     QVERIFY2(seen.last() == 40, qPrintable(QString("the last point's bar showed for %1 of 40 passes").arg(seen.last())));
+  }
+
+  // The bin draws in its own 16px box: the 17px every button took for the browser's worded keys is not a row glyph's.
+  void aRowBinKeepsItsOwnIconSize() {
+    MainWindow win(nullptr, false);
+    win.resize(1400, 1000);
+    grow(win, 2);
+    QPushButton* bin = nullptr;
+    for (QPushButton* b : win.findChildren<QPushButton*>(QStringLiteral("pointDelBtn"))) if (b->isVisible()) bin = b;
+    QVERIFY(bin);
+    QCOMPARE(bin->iconSize(), QSize(16, 16));
   }
 
   // ground.css .del-pt-btn:hover: the pale red glyph turns gold in a gold glow; a push button never drew its Active art (user report).

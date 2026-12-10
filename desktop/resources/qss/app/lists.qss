@@ -66,6 +66,7 @@
       QTableWidget#pointsTable::item:hover, QTableWidget#linesList::item:hover { background: %ACCENT_ROW%; }
       QPushButton#pointDelBtn {
         background: transparent; border: none; border-radius: 6px; padding: 2px;
+        icon-size: 16px;   /* the bin's own box in every skin that states none: buttons.qss's 17px is a worded key's */
       }
       QPushButton#pointDelBtn:hover { background: %ACCENT_SOFT%; }
 
