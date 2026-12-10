@@ -5732,7 +5732,8 @@
     "transition": "margin var(--fold-ms) var(--fold-ease)"
    },
    "|.controls-wrapper": {
-    "margin-bottom": "12px"
+    "margin-bottom": "12px",
+    "overflow-anchor": "none"
    },
    "|.controls-wrapper:has(#controls-body.hidden) #toggle-controls .ic, .coordinates-panel.coord-collapsed #toggle-coord-panel .ic": {
     "--fold-turn": "rotate(180deg)"

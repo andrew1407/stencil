@@ -400,6 +400,9 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Fixed
 
+- In a window too narrow for the points panel beside the canvas, the page no longer jumps a toolbar row about half a
+  second after a picture arrives, closing a canvas menu opened in that moment: it followed a toolbar control that
+  re-wrapped at the top of the view.
 - A skin worn at the last close is on from the page's first frame: the page used to open in the default look and
   then ease into the skin, so the empty canvas's "＋ Blank image" card (and every button) showed white for a moment.
   Under FeelStencil the buttons also opened clear until the skin's script filled their coloured tiles.

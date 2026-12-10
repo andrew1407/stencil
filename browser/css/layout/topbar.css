@@ -1,4 +1,6 @@
-.controls-wrapper { margin-bottom: 12px; }
+/* No scroll anchor: stacked, the page followed a control re-wrapping at the view's top, moving the canvas a row
+   (and closing a menu just opened on it). */
+.controls-wrapper { margin-bottom: 12px; overflow-anchor: none; }
 .controls-topbar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 /* App logo: z-index:0 makes the wrap a stacking context, so the rays' z-index:-1 stays behind the mark
    but above the toolbar. */
