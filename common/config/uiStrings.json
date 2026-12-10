@@ -16,7 +16,9 @@
     "sendTitle": "Send · Double-click or hold for voice input",
     "sendTitlePlain": "Send",
     "voiceTitleListening": "Listening · Say “send” to send, a pause stops · Click or Escape to pause · Double-click or hold to type",
-    "voiceTitlePaused": "Voice input paused · Click to listen · Double-click or hold to type"
+    "voiceTitlePaused": "Voice input paused · Click to listen · Double-click or hold to type",
+    "clearTitle": "Clear chat",
+    "clearQuestion": "Clear this conversation? Its chat history will be deleted."
   },
   "assistantSettings": {
     "saveChatsTooltip": "Save the assistant conversation with the active project and restore it when the project is reopened. Text only, most recent 32 turns; incognito never saves.&#10;&#10;For a project on a server the transcript is stored with it, so everyone that project is shared with can read it. Local projects stay on this machine.",

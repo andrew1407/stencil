@@ -58,8 +58,8 @@ shrinks, and `primaryScreen()` to a fallback after the screen of the pointer or 
 | `src/net/` | `serverClient` (REST + `ConnectionManager`), `RequestTransport` (how its requests leave: `QnamTransport`, or a pairing's tunnel), `LiveFeed` (the read-only events subscription), `connectionStore`, `fetchGuard`, `blockedRanges`, `httpStatus` | `fetchGuard` is the one SSRF guard, a port of `cli/src/net.zig`, judging every address by `net/blockedRanges.json`; tokens never go in `QSettings` |
 | `src/net/pair/` | direct pairing, a port of `browser/js/net/pair/` over `common/config/pair.json`: the wire (`PairFrames`, `PairReassembler`), links (`PairLink`, the loopback pair), `PairEndpoint`, the guest's `PairTunnel`, `PairSession`, `PairSignaling` (the radio seams), and `WindowRelay` (this machine's other windows over local sockets, the codes' same-machine courier); `host/` the host's `PairHostStore`, `PairResponder` and `PairHost`; `rtc/` the codes (`PairCodes`, unpacked by `CappedInflate`) and the WebRTC body (`RtcLink`, `RtcHandshake`, `RtcInvite`, and `RtcThreading`, mbedTLS's locks); `PairController`, `PairFollow` (following the host's editor), `PairTarget` (the host as a place for new work) and `TurnLogin` (the session's TURN login) and `PairWindows` (invites to and from the other windows) in `src/app/pair/`, `PairChat` (the §6c entries) here and `ChatShare` (the shared chat over the window's one chat) in `src/app/chat/`, the windows in `src/dialogs/pair/` | no widget; every number and word comes from `pair.json` through `PairConfig.hpp`; libdatachannel is reached only by `rtc/`, which `cmake/StencilPairRadios.cmake` compiles into the app and its own suites alone, everything else through `PairSignaling` |
 | `src/dialogs/toolbarLook/` | Visuals ▸ Top menu look ▸ Edit…: `ToolbarLookDialog` and its `ToolbarLookBoard` (clicks, rename, drags), over the layout model `src/support/toolbarLook/toolbarLayout` (the canon `common/config/toolbarLayout.json` from the qrc); `ToolbarBuilder::arrangeToolbar` (`src/app/toolbar/ToolbarBuilderArrange.cpp`) moves the tool row's widgets to the saved layout | edits a copy handed back on Save; the row moves its real widgets and parks an excluded one in a hidden holder; an untouched row is left as built |
-| `src/support/` | a folder per shared concern (`theme/`, `skin/` for what every session skin shares, `webcore/`, `aqua/`, `retrowave/`, `vice/`, `destiny/`, `creed/`, `sheets/` for the per-widget style sheets, `process/` for a child's environment), the session switches `motionPrefs.hpp` / `skinPrefs.hpp`, `rowWork.hpp` (the pool helpers), the platform helpers | QSS text lives here only, a caller passing `setStyleSheet` what a `support::…Sheet` returns; a platform helper is one declaration with a body per OS |
-| `resources/` | `app.qrc`: per-feature `.qss` under `qss/app/`, the `qss/webcore/`, `qss/aqua/`, `qss/retrowave/`, `qss/vice/`, `qss/destiny/` and `qss/creed/` overlays, the shared config JSON and the vice map (`common/samples/vice/map.jpg`) as aliases | shared tables are aliased from `common/config/`, never copied; sheet pieces load in the one order `stylesheetPieces` (`support/theme/themeStylesheet.cpp`) lists |
+| `src/support/` | a folder per shared concern (`theme/`, `skin/` for what every session skin shares, `webcore/`, `aqua/`, `retrowave/`, `vice/`, `destiny/`, `creed/`, `playstencil/`, `feelstencil/`, `cssShadow/` for the box- and text-shadows they paint, `focusRing/` for their `:focus-visible` outline, `sheets/` for the per-widget style sheets, `process/` for a child's environment), the session switches `motionPrefs.hpp` / `skinPrefs.hpp`, `rowWork.hpp` (the pool helpers), the platform helpers | QSS text lives here only, a caller passing `setStyleSheet` what a `support::…Sheet` returns; a platform helper is one declaration with a body per OS |
+| `resources/` | `app.qrc`: per-feature `.qss` under `qss/app/`, the `qss/webcore/`, `qss/aqua/`, `qss/retrowave/`, `qss/vice/`, `qss/destiny/`, `qss/creed/`, `qss/playstencil/` and `qss/feelstencil/` overlays, the shared config JSON and the vice map (`common/samples/vice/map.jpg`) as aliases | shared tables are aliased from `common/config/`, never copied; sheet pieces load in the one order `stylesheetPieces` (`support/theme/themeStylesheet.cpp`) lists |
 | `packaging/` | plist template, `.desktop`, mime xml, `mkicon.cpp` | nothing binary committed; every icon is rasterised from `common/icons/favicon.svg` |
 | `cmake/` | `StencilSources` and `StencilTests` (indexes over per-area parts), `StencilPackaging`, `StencilDeploy` | source lists live here, not in `CMakeLists.txt` (the entry point too, `STENCIL_APP_MAIN`); a source or suite joins its area's part |
 | `tests/` | headless suites per concern, `MainWindow.<area>.gui.cpp` and the layer lint | every suite reports its own failures |
@@ -405,9 +405,10 @@ classDiagram
   through `ChatPlanTarget`, one step on the user's history. A skin show toggles its session
   skin through `ThemePainter::toggleSkin` (`app/theme/ThemePainterSkins.cpp`), one flow over a
   `SkinShow` of what the skin differs in: the motion it holds (webcore still, aqua sliding, retrowave
-  and vice Neon, destiny Fire, creed Water), its look, its face, its project and its word. A look is a `support::SkinLookStrategy` strategy
+  and vice Neon, destiny Fire, creed Water, playstencil and feelstencil Transition), its look, its face, its project and its word. A look is a `support::SkinLookStrategy` strategy
   (`support/skin/SkinLookStrategy.hpp`; `support/webcore/look.cpp`, `support/aqua/look.cpp`,
-  `support/retrowave/look.cpp`, `support/vice/look.cpp`, `support/destiny/look.cpp`, `support/creed/look.cpp` install one at
+  `support/retrowave/look.cpp`, `support/vice/look.cpp`, `support/destiny/look.cpp`, `support/creed/look.cpp`,
+  `support/playstencil/look.cpp`, `support/feelstencil/look.cpp` install one at
   a time, the default answering for the theme's own): the palette, the base tokens it repaints, its
   icons, its sheet, the chat surfaces' sheets (`chatSheet`), the console's screen (`consoleLook`), the tab row's
   painter (`tabLook`), the canvas tooltip's box and light (`restyleTip`, `paintTipLight`), the chat's
@@ -422,11 +423,12 @@ classDiagram
   header mark and its drop glow are the chosen accent through `support::gelTokens`
   (`common/config/aqua.json` `tint`). A skin's word stores its look as the user's own settings
   (webcore still and Gray, aqua Sliding and Blue, retrowave Neon, Neon-drawn, Violet and the dark face, vice Neon, Neon-drawn, Pink and the dark face, destiny Fire, Particles-drawn, Crimson and the dark face, creed
-  Water, Particles-drawn, Blue and the light face), an off
+  Water, Particles-drawn, Blue and the light face, playstencil Transition, Transition-drawn, Blue and the light face,
+  feelstencil the same on Grass), an off
   in the same process gives back each part the user left alone, and the skin on at the quit (`fileStore::loadSkin`)
   is worn again by the next process's first window over the stored settings; `support/aqua/still.hpp` takes the
   hover selectors out of its sheets. The picture an empty editor gets is `ThemePainterSkinScene.cpp`'s; a versioned
-  scene (retrowave's, vice's, destiny's, creed's) reopens only the project it made for the current picture (`skin.json` `scenes`). Retrowave's
+  scene (retrowave's, vice's, destiny's, creed's, playstencil's, feelstencil's) reopens only the project it made for the current picture (`skin.json` `scenes`). Retrowave's
   neon is every colour from the accent in OKLCH (`support/retrowave/tokens.cpp`) and its light is painted, never a
   `QGraphicsEffect`: one application paint filter (`support/retrowave/frames.cpp`) draws a tile under its own paint,
   a frame's tube over its own paint and each tube's outer light in its parent, from cached 9-slices
@@ -449,7 +451,8 @@ classDiagram
   Lower case is the overlay's own `text-transform`, a display-time font capitalisation. QSS has no text-shadow, so the
   same filter repaints a widget whose words wear one (`support/vice/text.cpp` decides which) through a forwarding paint
   engine that lays the hard shadow copies under each glyph run, handing the run to the raster engine whole, and
-  composites through the widget's own painter where a graphics effect already holds the device (`shadow.cpp`); the camo is the Filter Effects
+  composites through the widget's own painter where a graphics effect already holds the device (the shared
+  `support/cssShadow/textRun.cpp`, which blurs a copy where a skin's css blurs it); the camo is the Filter Effects
   turbulence ported as Chrome renders it (`support/haze/noise.cpp`, which destiny's smoke and creed's fog are cut from too); a glyph's chosen and disabled sheens are its icon's On and
   Disabled pixmaps (`icons.cpp`, through `SkinLookStrategy::addIconStates`); menus and the help box are sheer windows.
   A drop target's ring and glow trace the body it is drawn with, read off its own paint (`support/drag/targetCorner.cpp`),
@@ -465,6 +468,28 @@ classDiagram
   clock and sleep while hidden or while motion is still; a title's capitals are a font capitalisation the filter sets
   and takes back. Destiny's glyphs are the silver emblems of `destiny/runes/`; creed's are the line art at 1.7px in a
   dark halo, gold hovered and pale gold chosen (`addIconStates`).
+  Playstencil's tokens are the accent in OKLCH too (`support/playstencil/inks.cpp`), a pale pick grounding in grey;
+  its sky (`playstencil/sky.cpp`) is the wash, the sheen and the wave's ribbons and sparkles (`wave.cpp` over the
+  seeded `rules.cpp`), one wave layer drawn a frame and laid under the ground and the shell's gaps, the panels faint
+  glass; its glyphs are lit documents (`glyphs.cpp`) with their states and the toolbar's swell (`icons.cpp`).
+  Feelstencil's studio (`feelstencil/studio.cpp`) is gradients alone, its floor light and sweep moved by the clock; its
+  pictograms are flat `currentColor` art the caller inks (`iconSvg`), and the focused tile's rim, shadow and grow,
+  which QSS cannot draw, are one mouse-transparent `FeelStencilLift` layer over each window (`feelstencil/lift.cpp`)
+  painting every hovered and chosen tile (checked, primary, the drawing toggle on; wide or small, in the toolbar or a
+  dialog) grabbed and scaled on an ease-out, and the `:focus-visible` outline (`support/focusRing/rings.cpp` decides:
+  a text field on any focus, any other control on a Tab, Backtab or shortcut focus alone), which playstencil strokes
+  on a `FocusRings` layer of its own, a circle round its 50%-round keys (named as its sheets name them). A glyph on a tile off the toolbar wears the tile's ink through a re-inking icon engine
+  (`feelstencil/onTile.cpp`), its own icon given back with the skin; a tile's words, and playstencil's keys, titles
+  and captions (`playstencil/words.cpp`), and both skins' hovered menu row alone, wear their css text-shadow through
+  `support/cssShadow/textRun.cpp`; the open-image tabs lay a lit tab's through `cssShadow/label.cpp`. The sheets',
+  the glass's and the lift's box-shadows are exact (`support/cssShadow/box.cpp`: the Gaussian of a square box is the
+  product of two erf profiles; a rounded one's coverage, its flat middle cut short, is integrated by rows
+  (`cssShadow/rounded.cpp`: each row's span an erf difference, the corner rows summed by Simpson's rule), its alpha
+  kept by shape; either is a 9-slice of its flat middle, cached). Both grounds repaint on every beat of
+  the display, the floor's breath on the solved `cubic-bezier(.42, 0, .58, 1)`; the filter takes the layers off with
+  the skin. A moving sky's grounds (creed's sea, playstencil's wave, feelstencil's light) are one `GroundBeat`
+  (`support/vsync/GroundBeat.hpp`): a ground joins as it paints its sky and is stepped on the frame clock while
+  shown, the skin saying when a beat is due and what of the ground it repaints.
 - **The console.** The Data section's first button, **Data ▸ Console…** and its chord open
   `ConsoleWindow` through `ConsoleHost::openConsole`: a `Qt::Tool` window on the modal shell,
   non-modal, revealed from its icon (`veilForReveal` before it maps, `revealWindow`,
@@ -526,7 +551,8 @@ classDiagram
 - **Shared editor widget.** `ScriptEditorWidget` in `ScriptDialog` and `ScriptMenuPanel` — hosts
   differ only in the `Style` they pass and the buttons around it.
 - **Session override.** `support/motionPrefs.hpp`, `support/skinPrefs.hpp`, the `SkinLookStrategy`
-  `support/webcore/look.cpp`, `support/aqua/look.cpp`, `support/retrowave/look.cpp`, `support/vice/look.cpp`, `support/destiny/look.cpp` and `support/creed/look.cpp` install — asked by every
+  `support/webcore/look.cpp`, `support/aqua/look.cpp`, `support/retrowave/look.cpp`, `support/vice/look.cpp`, `support/destiny/look.cpp`, `support/creed/look.cpp`, `support/playstencil/look.cpp` and
+  `support/feelstencil/look.cpp` install — asked by every
   restyle and animation, written to no file.
 - **Golden pin / fixture walker.** `uiPins`, `opPlanOracle`; the `*Fixtures` walkers — pins guard
   pixels, QSS and typed plan results; walkers prove the shared corpora here.

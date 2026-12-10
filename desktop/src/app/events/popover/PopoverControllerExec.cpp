@@ -113,7 +113,7 @@ namespace stencil::gui {
         fade->setKeyValueAt(1.0, 1.0);
         fade->start(QAbstractAnimation::DeleteWhenStopped);
       } else {
-        popoverEntrance(hooks.window, overlay, fx, shot, fromBox, box, POPOVER_OPEN_MS);
+        popoverEntrance(hooks.window, overlay, fx, shot, fromBox, box, popoverFlightMs(dlg, true));
       }
     }
     installPopoverHalo(overlay);
@@ -180,7 +180,7 @@ namespace stencil::gui {
         return end();
       }
       // The flight's ghost belongs to the window and can land after this frame has returned.
-      popoverExit(hooks.window, overlayAlive, shot, homeBox(), POPOVER_CLOSE_MS,
+      popoverExit(hooks.window, overlayAlive, shot, homeBox(), popoverFlightMs(dlg, false),
                   [loopAlive = QPointer<QEventLoop>(&loop), end] { if (loopAlive) end(); });
     });
     QObject::connect(&dlg, &QObject::destroyed, &loop, end);

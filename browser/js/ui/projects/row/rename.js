@@ -1,9 +1,9 @@
 import { icon } from '../../icons.js';
 import { wireNameEditor } from '../../../utils.js';
 import { validateProjectName } from '../../../core/parse/validation.js';
-import { markIn, markOut } from '../../motion/surface/marks.js';
+import { revealInPlace } from '../../motion/control/modeGhost.js';
 
-// The row's inline rename editor: ✓/✗ form out of dust, live validation against the store's
+// The row's inline rename editor: ✓/✗ arrive in the motion in force, live validation against the store's
 // uniqueness rule, Enter = ✓, Escape / click-away = ✗. `gesture` is the row's own open gesture,
 // which the two clicks that opened this editor had already armed.
 export function beginRowRename({ meta, name, app, render, gesture }) {
@@ -31,10 +31,9 @@ export function beginRowRename({ meta, name, app, render, gesture }) {
   for (const ev of ['mousedown', 'click', 'dblclick'])
     wrap.addEventListener(ev, (e) => e.stopPropagation());
   name.replaceWith(wrap);
-  // ✓/✗ FORM from dust (desktop revealControls parity); their hover already
-  // draws the check / strikes the cross (animations/icon/hover.css .ic-check/.ic-x).
-  markIn(accept);
-  markIn(cancel);
+  // Desktop revealControls parity; their hover draws the check / strikes the cross (animations/icon/hover.css).
+  revealInPlace(accept, true);
+  revealInPlace(cancel, true);
   input.focus();
   input.select();
   let done = false;
@@ -43,8 +42,8 @@ export function beginRowRename({ meta, name, app, render, gesture }) {
     done = true;
     // …and come apart BEFORE the re-render sweeps the editor away — the
     // clouds are copies on <body>, so the rebuild never waits for them.
-    markOut(accept);
-    markOut(cancel);
+    revealInPlace(accept, false);
+    revealInPlace(cancel, false);
     // renameProject re-checks uniqueness; adopt the name only if accepted.
     if (save && next && next !== meta.name && app.projectTransfer.renameProject(meta.id, next)) meta.name = next;
     render();

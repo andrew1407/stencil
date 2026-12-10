@@ -1,6 +1,9 @@
 #include "iconMotion.hpp"
 #include "../skin/SkinLookStrategy.hpp"   // a skin's baked art never moves: it is a whole document, not hooked line-art
 
+#include <QActionEvent>
+#include <QToolButton>
+
 namespace stencil::gui {
 
   // `variants.active` on the fullscreen button already in fullscreen.
@@ -52,8 +55,26 @@ namespace stencil::gui {
     setObjectName(QString::fromLatin1(ICON_MOTION_FILTER_NAME));
   }
 
+  bool IconMotionFilter::keepOwnFace(QToolButton* b, QEvent* e) {
+    QAction* a = static_cast<QActionEvent*>(e)->action();
+    const bool posed = a && a->property(ROW_POSED_PROPERTY).toBool(), dressed = a && a->property(ROW_DRESSED_PROPERTY).toInt() > 0;
+    if (!a || b->defaultAction() != a || !(posed || dressed)) return false;
+    const QIcon own = b->icon();
+    const QString text = b->text();
+    const QFont font = b->font();
+    const bool ownFont = b->testAttribute(Qt::WA_SetFont);
+    relaying = true;
+    QCoreApplication::sendEvent(b, e);   // the button takes the action's state as ever…
+    relaying = false;
+    if (posed) b->setIcon(own);          // …and keeps its own glyph, not the row's frame,
+    if (dressed) b->setText(text), b->setFont(ownFont ? font : QFont());   // and its own size, not the lifted row's
+    return true;
+  }
+
   bool IconMotionFilter::eventFilter(QObject* o, QEvent* e) {
     const QEvent::Type type = e->type();
+    if (type == QEvent::ActionChanged && !relaying)
+      if (auto* b = qobject_cast<QToolButton*>(o); b && keepOwnFace(b, e)) return true;
     // Keyboard navigation is a hover too (browser .ctx-kb): hovered() fires for the arrowed row.
     if (type == QEvent::Show) {
       if (auto* menu = qobject_cast<QMenu*>(o);

@@ -132,16 +132,11 @@ namespace stencil::support {
                "#chatInput{background:%13;color:%14;border:1px solid %12;border-radius:8px;padding:6px 8px;font-size:14px;font-family:%15;}"
                "#chatInput:focus{border:1px solid %5;}"
                "QLabel#chatNoteLabel{color:%16;background:transparent;}"
-               "QLabel#chatMsgBy{color:%16;font-size:11px;font-weight:600;background:transparent;}"
-               "#chatAttachChip{background:%13;border:1px solid %12;border-radius:0;}"
-               "#chatAttachChip QLabel{color:%14;font-size:11px;background:transparent;}"
-               "#chatAttachRemove{border:none;background:transparent;color:%14;font-size:13px;padding:0 2px;}"
-               "#chatAttachRemove:hover{color:%17;}")
+               "QLabel#chatMsgBy{color:%16;font-size:11px;font-weight:600;background:transparent;}")
         .arg(skinRgba(rwAlpha(t.lit, 0.75)), skinRgba(rwAlpha(t.slot, 0.4)), skinRgba(clear), t.ruleHi.name(), t.lit.name(),
              skinRgba(rwAlpha(t.lit, 0.3)), edge, slotGradient(t.lit, 0.58, t.slot, t.deep), t.ruleHi.name())
         .arg(slotGradient(oklchMix(t.flareLch, 0.55, t.litLch), 0.5, t.lit, t.slot), sheet.name(), t.rule.name(), t.well.name(),
-             t.ink.name(), head(), t.muted.name(),
-             t.glow.name());
+             t.ink.name(), head(), t.muted.name());
   }
 
   QString destinyPlacementActiveSheet() {

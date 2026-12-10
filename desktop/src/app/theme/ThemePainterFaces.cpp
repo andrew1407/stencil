@@ -94,7 +94,8 @@ namespace stencil::gui {
     face.iconSize = TOOL_ICON;
     face.gapPx = FACE_ICON_GAP;   // air between glyph and word (see toolbarMetrics.hpp)
     // Idle: the theme's own ink, the accent outline says draw toggle; running: the fill's own ink.
-    if (!drawing) face.glyphColor = pal.textMain;
+    const QColor key = support::skinLook().keyGlyph(hooks.tools->startDrawBtn);
+    if (!drawing) face.glyphColor = key.isValid() ? key : pal.textMain;
     else face.glyphColor = support::skinTraits().hasGlassToggles ? support::skinGlass().onGel : pal.onAccent;
     face.textColor = tileWord(hooks.tools->startDrawBtn, drawing).value_or(face.glyphColor);
     // The fill flip hides at the swap's pivot; it sets the state, so a superseded swap can be

@@ -12,10 +12,15 @@ import { chatRowMenuButton } from './row/chatRowMenuModel.js';
 import { releaseReplyPictures, syncReplyPictures } from './row/replyPictures.js';
 import { icon } from '../icons.js';
 import { notify } from '../../utils.js';
-import { clearSharedConversation } from '../../llm/chat/session.js';
+import { CLEAR_CHAT_DECLINED, chatTurnInFlight, confirmClearConversation } from '../../llm/chat/session.js';
 
-// Either surface's Clear: a fresh conversation, or why not, said — a paired host's transcript is the host's (contracts/pair §6c).
-export const clearTranscript = (app) => { const why = clearSharedConversation(app); if (why) notify(why, 'info'); };
+// Clear history's click on either surface: true once it cleared; why not is said, a paired host's transcript being
+// the host's (contracts/pair §6c). A turn begun while the question stood (a voice send, a guest's) keeps its history.
+export const confirmClearTranscript = async (app) => {
+  const why = await confirmClearConversation(app, () => !chatTurnInFlight());
+  if (why && why !== CLEAR_CHAT_DECLINED) notify(why, 'info');
+  return !why;
+};
 
 // Keyed by row id and incremental; both surfaces call this on every log change.
 // A paired guest's message in a host's shared chat names its sender above its words (contracts/pair §6c); built once.

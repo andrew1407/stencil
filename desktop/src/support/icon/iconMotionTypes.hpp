@@ -26,6 +26,10 @@ namespace stencil::gui {
   inline constexpr const char* ICON_STATE_PROPERTY = "stencilIconState";
   inline constexpr const char* ICON_MOTION_ANIM_NAME = "stencilIconMotion";
   inline constexpr const char* MENU_HOVER_WIRED_PROPERTY = "stencilIcmHovered";
+  // On an action while its icon is a menu row's posed frame: a toolbar button on it keeps its own glyph.
+  inline constexpr const char* ROW_POSED_PROPERTY = "stencilRowPosed";
+  // How many live menus have lifted an action's font and padded its text for a hotkey chip: a toolbar button keeps its own.
+  inline constexpr const char* ROW_DRESSED_PROPERTY = "stencilRowDressed";
 
   // In the glyph's own 24-unit space; absent fields are identity.
   struct IconPose {

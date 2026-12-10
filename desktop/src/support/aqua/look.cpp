@@ -12,6 +12,9 @@ namespace stencil::support {
     class AquaLookStrategy final : public DefaultLookStrategy {
      public:
       const SkinTraits& traits() const override { return AQUA_TRAITS; }
+      QColor attachRemoveInk() const override { return QColor(Qt::black); }   // the raised key's ink
+      QColor chatHeaderGlyph(const stencil::gui::Palette& pal) const override { return pal.textMain; }   // its .chat-hbtn in the words' ink
+      QMargins chatHeaderPad() const override { return QMargins(10, 6, 10, 7); }   // windows.css .chat-header 6px 10px
       std::optional<stencil::gui::Palette> palette(bool dark) const override { return aquaPalette(dark); }
       QColor token(const char* css, bool dark) const override { return aquaToken(css, dark); }
       QColor ink(Ink which, bool dark) const override { return which == Ink::HOT_ROW_WORDS ? aquaToken("--aq-on-select", dark) : QColor(); }

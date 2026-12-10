@@ -21,8 +21,10 @@
     background: radial-gradient(ellipse 60% 26% at 50% 56%, rgba(255, 255, 255, 0.16), transparent 70%),
         radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(0, 0, 0, 0.45) 100%);
 }
+/* Three windows wide and slid by a transform: the compositor moves it, where a background-position repainted the window a frame. */
 .fl-sky-sweep {
-    background: linear-gradient(104deg, transparent 38%, rgba(255, 255, 255, 0.09) 50%, transparent 62%) 0 0 / 300% 100% no-repeat;
+    width: 300%;
+    background: linear-gradient(104deg, transparent 38%, rgba(255, 255, 255, 0.09) 50%, transparent 62%);
     animation: fl-sweep 22s linear infinite;
 }
 :root[data-theme="dark"] .fl-sky-sweep { opacity: 0.5; }
@@ -31,8 +33,8 @@
     50%      { opacity: 1; transform: scale(1.06); }
 }
 @keyframes fl-sweep {
-    from { background-position: 100% 0; }
-    to   { background-position: 0% 0; }
+    from { transform: translateX(-66.6667%); }
+    to   { transform: translateX(0); }
 }
 @media (prefers-reduced-motion: reduce) {
     .fl-sky > * { animation: none; }
@@ -46,13 +48,33 @@
     box-shadow: var(--fl-shadow);
 }
 :root[data-skin="feelstencil"] .controls { background: transparent; }
-:root[data-skin="feelstencil"] .controls .ctrl-section-label,
+:root[data-skin="feelstencil"] :is(.controls .ctrl-section-label, .tl-sec-title),
 :root[data-skin="feelstencil"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3) {
     color: var(--fl-pivot);
     font-family: var(--fl-face);
     font-weight: 300;
     text-transform: lowercase;
     letter-spacing: 0.01em;
+}
+/* A section's title is the console's pivot: large lower-case words in a white-to-grey wash on a black shadow (the light
+   face: dark grey on a white lip). */
+:root[data-skin="feelstencil"] :is(.controls .ctrl-section-label, .tl-sec-title, .vs-section, .info-group-title, .coordinates-panel h3) {
+    font-size: 15px;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    background: var(--fl-pivot-wash);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: var(--fl-pivot-shadow);
+}
+/* The top-menu board's caption is a button every skin's face stays off (settings/toolbarLook.css), its wash with it. */
+:root[data-skin="feelstencil"] .tl-board .tl-sec-title:not(#_) {
+    background: var(--fl-pivot-wash) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    filter: var(--fl-pivot-shadow);
+    text-shadow: none;
 }
 :root[data-skin="feelstencil"] .controls label:not(.pill-toggle) { color: var(--fl-muted) !important; font-family: var(--fl-face); }
 :root[data-skin="feelstencil"] :is(.coord-status, .drop-hint) { background: transparent; border: 0 !important; }
@@ -87,9 +109,10 @@
     animation: fl-orb 2.2s ease-in-out infinite;
     transform: scale(1.1);
 }
+/* Both ends a color-mix: Chrome eases a mix into a bare colour through out-of-range oklab, a yellow flash (user report). */
 @keyframes fl-orb {
     0%, 100% { filter: drop-shadow(0 0 2px color-mix(in oklab, var(--fl-tile-hot) 50%, transparent)); }
-    50%      { filter: drop-shadow(0 0 10px var(--fl-tile-hot)); }
+    50%      { filter: drop-shadow(0 0 10px color-mix(in oklab, var(--fl-tile-hot) 100%, transparent)); }
 }
 @media (prefers-reduced-motion: reduce) {
     :root[data-skin="feelstencil"] .app-logo-wrap.logo-hover .app-logo { animation: none; filter: drop-shadow(0 0 6px var(--fl-tile-hot)); }

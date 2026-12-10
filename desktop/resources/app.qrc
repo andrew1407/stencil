@@ -21,6 +21,8 @@
     <file alias="vice.json">../../common/config/vice.json</file>
     <file alias="destiny.json">../../common/config/destiny.json</file>
     <file alias="creed.json">../../common/config/creed.json</file>
+    <file alias="playstencil.json">../../common/config/playstencil.json</file>
+    <file alias="feelstencil.json">../../common/config/feelstencil.json</file>
     <file alias="iconsVice.json">../../common/config/iconsVice.json</file>
     <file alias="iconsWebcore.json">../../common/config/iconsWebcore.json</file>
     <file alias="iconsAqua.json">../../common/config/iconsAqua.json</file>
@@ -96,6 +98,18 @@
     <file alias="creed/fields.qss">qss/creed/fields.qss</file>
     <file alias="creed/windows.qss">qss/creed/windows.qss</file>
     <file alias="creed/scrollbars.qss">qss/creed/scrollbars.qss</file>
+    <!-- The playstencil skin's overlay, appended after the app sheet while its word is on (support/playstencil). -->
+    <file alias="playstencil/chrome.qss">qss/playstencil/chrome.qss</file>
+    <file alias="playstencil/tiles.qss">qss/playstencil/tiles.qss</file>
+    <file alias="playstencil/fields.qss">qss/playstencil/fields.qss</file>
+    <file alias="playstencil/windows.qss">qss/playstencil/windows.qss</file>
+    <file alias="playstencil/scrollbars.qss">qss/playstencil/scrollbars.qss</file>
+    <!-- The feelstencil skin's overlay, appended after the app sheet while its word is on (support/feelstencil). -->
+    <file alias="feelstencil/chrome.qss">qss/feelstencil/chrome.qss</file>
+    <file alias="feelstencil/tiles.qss">qss/feelstencil/tiles.qss</file>
+    <file alias="feelstencil/fields.qss">qss/feelstencil/fields.qss</file>
+    <file alias="feelstencil/windows.qss">qss/feelstencil/windows.qss</file>
+    <file alias="feelstencil/scrollbars.qss">qss/feelstencil/scrollbars.qss</file>
   </qresource>
   <!-- The picture the vice word opens on an empty canvas (support/vice/map.cpp paintViceImage). -->
   <qresource prefix="/vice">

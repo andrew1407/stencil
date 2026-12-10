@@ -13,7 +13,7 @@ namespace stencil::support {
 
   inline bool isHoverSelector(const QString& sel) {
     if (!sel.contains(QLatin1String(":hover")) && !sel.contains(QLatin1String("[hovered=\"true\"]"))) return false;
-    for (const char* row : {"QMenu", "QAbstractItemView::item", "searchComboList::item", "#modalAbout"})
+    for (const char* row : {"QMenu", "QAbstractItemView::item", "searchComboList::item", "#pointsTable::item", "#linesList::item", "#modalAbout"})
       if (sel.contains(QLatin1String(row))) return false;
     return true;
   }

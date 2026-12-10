@@ -39,6 +39,12 @@ set(STENCIL_CANVAS_SOURCES
   src/canvas/overlay/idleCardMotion.cpp
   src/model/imageTurn.cpp)
 
+# The empty canvas's card, and the exact box-shadow a skin's tile of it lies on (support/cssShadow/).
+set(STENCIL_IDLECARD_SOURCES
+  src/canvas/overlay/IdleCard.cpp
+  src/support/cssShadow/box.cpp
+  src/support/cssShadow/rounded.cpp)
+
 set(STENCIL_TIPCONTENT_SOURCES
   src/support/tip/tipContent.cpp          # parse: a composed title -> Tip
   src/support/tip/tipContentKeys.cpp      # the key vocabulary and the painted caps

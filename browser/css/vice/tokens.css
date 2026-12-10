@@ -3,6 +3,7 @@
    blue for a selector), a slate legend panel for every menu, a green bar for whatever is chosen, and HUD numbers. */
 @property --vc-pink { syntax: '<color>'; inherits: true; initial-value: transparent; }
 :root[data-skin="vice"] {
+    --cell-hot: rgba(236, 72, 153, 0.22);   /* a table cell under the pointer, over its row's wash */
     --vc-pink:  oklch(from var(--accent) max(l, 0.8) clamp(0.08, c, 0.16) h);
     --vc-deep:  oklch(from var(--accent) clamp(0.45, l, 0.6) max(c, 0.12) h);
     --vc-black: #050506;

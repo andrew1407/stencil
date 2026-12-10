@@ -76,8 +76,8 @@ namespace stencil::gui {
     fitBoard(body.scroll, parent);
   }
 
-  // Taller than a modal's usual cap where the editor has the room, so the whole board shows (user report: its last
-  // row opened cut under the footer); past that room it scrolls as before.
+  // As tall as the board, as the browser's modal: past a modal's usual cap where there is room (user report: its last
+  // row opened cut under the footer), short of it with no empty floor under the board (user report); past the room it scrolls.
   void ToolbarLookDialog::fitBoard(QScrollArea* scroll, const QWidget* parent) {
     // Hidden, nothing is laid out yet: the header and footer from their hints, the column at the dialog's width
     // less the frame and the scrollbar's gutter (modalChrome.cpp GutterScrollArea), the whole board at that width.
@@ -90,7 +90,8 @@ namespace stencil::gui {
     const QWidget* host = parent ? parent->window() : nullptr;
     const QScreen* screen = host ? host->screen() : QGuiApplication::primaryScreen();
     const int room = qMin(host ? host->height() : INT_MAX, screen ? screen->availableGeometry().height() : height()) - SIDE_GAP_PX;
-    if (want > height()) resize(width(), qMin(want, room));
+    setMinimumHeight(qMin(minimumHeight(), want));
+    resize(width(), qMin(want, room));
   }
 
   void ToolbarLookDialog::sync() {

@@ -3,14 +3,17 @@
    brighter one in a white rim. The light face lays light frosted sheets in dark ink over a grey studio, the dark face
    charcoal sheets in white ink over a dark room. Section titles are thin and lower-case, as the dashboard's pivots. */
 :root[data-skin="feelstencil"] {
-    --fl-src: var(--fl-tile, var(--accent));
+    --cell-hot: var(--fl-row-hot);   /* a table cell under the pointer, over its row's wash */
+    --fl-src: var(--fl-tile);
     --fl-tile-hi:   oklch(from var(--fl-src) 0.7 min(c * 1.1, 0.2) h);
     --fl-tile-base: oklch(from var(--fl-src) 0.56 min(c * 1.05, 0.19) h);
     --fl-tile-lo:   oklch(from var(--fl-src) 0.46 min(c, 0.17) h);
     --fl-tile-hot:  oklch(from var(--fl-src) 0.78 min(c * 1.15, 0.21) h);
     --fl-tile-dim:  oklch(from var(--fl-src) 0.7 min(c * 0.55, 0.09) h / 0.55);
-    --fl-tile: linear-gradient(135deg, var(--fl-tile-hi), var(--fl-tile-base) 72%);
-    --fl-tile-lit: linear-gradient(135deg, var(--fl-tile-hot), var(--fl-tile-hi) 70%);
+    --fl-tile: var(--accent);   /* the accent's own until skin.js lays its hex inline: built on --fl-src, a cycle left every tile clear */
+    --fl-shine: rgba(255, 255, 255, 0.34);   /* a tile in focus keeps its colour: a white shine in its corner */
+    --fl-tile-lit: radial-gradient(farthest-corner at 0 0, var(--fl-shine), transparent 45%), var(--fl-tile);
+    --fl-glint: radial-gradient(farthest-corner at 100% 0, var(--fl-shine), transparent 45%);   /* the shine in the far corner, clear of a tile's words */
     --fl-cut: var(--fl-tile-lo);
     --marquee: var(--fl-tile-base);
     --fl-on-tile: #ffffff;
@@ -19,11 +22,14 @@
     --fl-lift: 0 6px 14px rgba(0, 0, 0, 0.32);
     --fl-focus: 0 0 0 2px var(--fl-rim), var(--fl-lift);
     /* The tile in focus: a white rim held apart from a white page by a dark hairline, a dark shadow under it. */
-    --fl-glow: 0 0 0 2px #ffffff, 0 0 0 3px rgba(0, 0, 0, 0.3), 0 8px 18px 2px rgba(0, 0, 0, 0.42);
+    --fl-chosen: 0 0 0 3px #ffffff, 0 0 0 4px rgba(0, 0, 0, 0.3), 0 0 12px 4px rgba(0, 0, 0, 0.38);   /* a chosen tile: its white frame in a dark glow */
+    --fl-hover: 0 8px 18px 2px rgba(0, 0, 0, 0.42);   /* the tile under the pointer: grown on a black shadow */
     --fl-ink:   #1d1d1d;
     --fl-muted: rgba(29, 29, 29, 0.66);
     --fl-dim:   rgba(29, 29, 29, 0.36);
     --fl-pivot: #4a4a4a;
+    --fl-pivot-wash: linear-gradient(180deg, #5c5c5c 30%, #2e2e2e);   /* the light face's pivot: dark words, a white lip */
+    --fl-pivot-shadow: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.85));
     --fl-rule:  rgba(0, 0, 0, 0.12);
     --fl-rule-hi: rgba(0, 0, 0, 0.26);
     --fl-faint: rgba(0, 0, 0, 0.06);
@@ -112,11 +118,14 @@
     --fl-rim: rgba(235, 235, 235, 0.9);
     --fl-lift: 0 6px 16px rgba(0, 0, 0, 0.6);
     /* …on the dark face a pale rim and a soft light behind it. */
-    --fl-glow: 0 0 0 2px rgba(240, 240, 240, 0.92), 0 0 18px 4px rgba(255, 255, 255, 0.3);
+    --fl-chosen: 0 0 0 3px rgba(245, 245, 245, 0.95), 0 0 14px 4px rgba(0, 0, 0, 0.85);
+    --fl-hover: 0 8px 18px 4px rgba(0, 0, 0, 0.7);
     --fl-ink:   #f0f0f0;
     --fl-muted: rgba(240, 240, 240, 0.7);
     --fl-dim:   rgba(240, 240, 240, 0.36);
     --fl-pivot: #bdbdbd;
+    --fl-pivot-wash: linear-gradient(180deg, #ffffff 35%, #c8c8c8);
+    --fl-pivot-shadow: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 2px rgba(0, 0, 0, 0.3));
     --fl-rule:  rgba(255, 255, 255, 0.12);
     --fl-rule-hi: rgba(255, 255, 255, 0.26);
     --fl-faint: rgba(255, 255, 255, 0.05);

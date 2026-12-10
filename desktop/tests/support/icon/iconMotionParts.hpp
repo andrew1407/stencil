@@ -96,5 +96,6 @@ void tableAgainstTheCanon(const QHash<QString, IconMotionSpec>& table);
 void tagCacheUnderARim(const QHash<QString, IconMotionSpec>& table);
 void glyphMeanings();
 void driverOnALiveButton();
+void menuRowLeavesItsTileAlone();
 void idleCardGlyph();
 void paintedTabGlyph();

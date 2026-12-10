@@ -1,19 +1,27 @@
 #include "popoverFlight.hpp"
 #include "../../../support/genie/GenieGhost.hpp"
-#include "../../../support/genie/ghostLabel.hpp"
 #include "../../../support/motionPrefs.hpp"
 
 #include <QEasingCurve>
 #include <QGraphicsOpacityEffect>
-#include <QLabel>
+#include <QPainter>
+#include <QVariantAnimation>
 #include <QPointer>
 #include <QPropertyAnimation>
 #include <QWidget>
+
+#include <algorithm>
 
 namespace stencil::gui {
 
   namespace {
     QRect globalOf(QWidget* host, const QRect& r) { return QRect(host->mapToGlobal(r.topLeft()), r.size()); }
+    // overlays.css modalFromIcon / modalToIcon: an InCubic close barely moved for its first half, then snapped.
+    QEasingCurve cssBezier(double x1, double y1, double x2, double y2) {
+      QEasingCurve c(QEasingCurve::BezierSpline);
+      c.addCubicBezierSegment(QPointF(x1, y1), QPointF(x2, y2), QPointF(1, 1));
+      return c;
+    }
 
     // The overlay's box from `from` to `to` while `fx` holds it opaque for all but the shrink's tail (or the
     // grow's first frames), so it is seen growing out of the icon and shrinking all the way back into it.
@@ -23,7 +31,7 @@ namespace stencil::gui {
       box->setDuration(support::motionMs(ms));
       box->setStartValue(from);
       box->setEndValue(to);
-      box->setEasingCurve(growing ? QEasingCurve::OutCubic : QEasingCurve::InCubic);
+      box->setEasingCurve(growing ? cssBezier(0.22, 0.61, 0.36, 1) : cssBezier(0.45, 0.05, 0.6, 0.9));
       auto* fade = new QPropertyAnimation(fx, "opacity", overlay);
       fade->setDuration(support::motionMs(ms));
       fade->setKeyValueAt(0.0, growing ? 0.0 : 1.0);
@@ -34,21 +42,57 @@ namespace stencil::gui {
       fade->start(QAbstractAnimation::DeleteWhenStopped);
     }
 
+    // The popover's PICTURE drawn into its box at its opacity: a scaled QLabel under an opacity effect re-scaled the
+    // 2x shot and rendered the effect apart every frame.
+    class PictureGhost : public QWidget {
+     public:
+      PictureGhost(QWidget* host, const QPixmap& shot) : QWidget(host), shot(shot) {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setAttribute(Qt::WA_NoSystemBackground);
+      }
+      qreal alpha = 1;
+
+     protected:
+      void paintEvent(QPaintEvent*) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::SmoothPixmapTransform);
+        p.setOpacity(alpha);
+        p.drawPixmap(rect(), shot);
+      }
+
+     private:
+      QPixmap shot;
+    };
+
     // The popover's PICTURE scaled between the two boxes (browser modalFromIcon / modalToIcon), never the live
     // overlay's own box, whose content would crop instead of shrink (user report).
     void scaledFlight(QWidget* host, const QPixmap& shot, const QRect& from, const QRect& to, bool growing,
                       int ms, std::function<void()> done) {
-      QLabel* ghost = support::genie::makeGhostLabel(host, shot);
+      auto* ghost = new PictureGhost(host, shot);
       ghost->setGeometry(from);
-      auto* fx = new QGraphicsOpacityEffect(ghost);
-      ghost->setGraphicsEffect(fx);
+      ghost->alpha = growing ? 0 : 1;
       ghost->show();
       ghost->raise();
-      morph(ghost, fx, from, to, growing, ms, [ghost, done = std::move(done)] {
+      const QEasingCurve ease = growing ? cssBezier(0.22, 0.61, 0.36, 1) : cssBezier(0.45, 0.05, 0.6, 0.9);
+      auto* anim = new QVariantAnimation(ghost);
+      anim->setDuration(support::motionMs(ms));
+      anim->setStartValue(0.0);
+      anim->setEndValue(1.0);
+      QObject::connect(anim, &QVariantAnimation::valueChanged, ghost, [=](const QVariant& v) {
+        const double t = v.toDouble(), k = ease.valueForProgress(t);
+        const QRect at(QPoint(qRound(from.left() + (to.left() - from.left()) * k), qRound(from.top() + (to.top() - from.top()) * k)),
+                       QSize(qRound(from.width() + (to.width() - from.width()) * k), qRound(from.height() + (to.height() - from.height()) * k)));
+        // Opaque for all but the grow's first 8% and the shrink's last 20%, as morph() holds the live overlay.
+        ghost->alpha = growing ? std::min(1.0, t / 0.08) : std::min(1.0, (1 - t) / 0.2);
+        if (ghost->geometry() != at) ghost->setGeometry(at);
+        else ghost->update();
+      });
+      QObject::connect(anim, &QVariantAnimation::finished, ghost, [ghost, done = std::move(done)] {
         if (done) done();
         ghost->hide();
         ghost->deleteLater();
       });
+      anim->start(QAbstractAnimation::DeleteWhenStopped);
     }
   }  // namespace
 

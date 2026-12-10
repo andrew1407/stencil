@@ -1,7 +1,5 @@
 import { wireNameEditor } from '../../../utils.js';
-import { markIn, markOut } from '../../motion/surface/marks.js';
-import { neonMotion } from '../../motion/motionPrefs.js';
-import { neonReveal } from '../../motion/control/revealNeon.js';
+import { revealInPlace } from '../../motion/control/modeGhost.js';
 import { validateProjectName } from '../../../core/parse/validation.js';
 import { updateProjectTitle } from '../../projects/window/projectTitle.js';
 export function wireProjectNameField(app) {
@@ -16,9 +14,9 @@ export function wireProjectNameField(app) {
     const endEdit = () => {
       app.nameEditing = false;
       nameInput.readOnly = true;
-      // ✓/✗ come apart as dust — photographed before the display flip hides them.
-      markOut(nameAccept);
-      markOut(nameCancel);
+      // ✓/✗ leave in the motion in force, read before the display flip hides them.
+      revealInPlace(nameAccept, false);
+      revealInPlace(nameCancel, false);
       nameAccept.style.display = 'none';
       nameCancel.style.display = 'none';
       updateProjectTitle(app, true);   // restore value + ✎ visibility
@@ -34,9 +32,9 @@ export function wireProjectNameField(app) {
       if (copyBtn) copyBtn.style.display = 'none';
       nameAccept.style.display = '';
       nameCancel.style.display = '';
-      // …and FORM from dust once shown (the projects-modal rename editor's twin).
-      markIn(nameAccept);
-      markIn(nameCancel);
+      // …and arrive once shown (the projects-modal rename editor's twin).
+      revealInPlace(nameAccept, true);
+      revealInPlace(nameCancel, true);
       app.nameEditor?.refresh();     // set ✓ enabled/disabled for the starting value
       nameInput.focus();
       nameInput.select();
@@ -53,8 +51,7 @@ export function wireProjectNameField(app) {
     });
     nameInput.addEventListener('dblclick', () => beginEdit());
     if (nameEdit) nameEdit.addEventListener('click', () => beginEdit());
-    // ✎/🎨 hover-reveal as sand (desktop parity: setPaintedOut) — the .name-hover class flips
-    // their visibility and the mark dust makes the flip read as forming.
+    // ✎/🎨/copy reveal on hover in the motion in force (desktop parity: setPaintedOut); .name-hover flips their visibility.
     {
       const field = nameInput.closest('.project-name-field');
       const revealable = () => [nameEdit, document.getElementById('project-color-btn'),
@@ -63,11 +60,11 @@ export function wireProjectNameField(app) {
       if (field) {
         field.addEventListener('mouseenter', () => {
           field.classList.add('name-hover');
-          for (const b of revealable()) if (!markIn(b, { ms: 160 }) && neonMotion()) neonReveal(b, true, { ms: 260 });
+          for (const b of revealable()) revealInPlace(b, true, { brisk: true });
         });
         field.addEventListener('mouseleave', () => {
-          // Photographed (dust) or measured (Neon) before the class hides them.
-          for (const b of revealable()) if (!markOut(b, { ms: 120 }) && neonMotion()) neonReveal(b, false, { ms: 220 });
+          // Photographed or measured before the class hides them.
+          for (const b of revealable()) revealInPlace(b, false, { brisk: true });
           field.classList.remove('name-hover');
         });
       }

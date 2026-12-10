@@ -48,6 +48,7 @@ class MainWindowGuiTest : public QObject {
     // Click: transcript emptied, chips back, attachments + model state dropped;
     // the provider config survives.
     const QString providerBefore = win.parts.chatAppliers.currentLlmSettings().provider;
+    dismissModal("OK");   // Clear history asks first
     QTest::mouseClick(clearBtn, Qt::LeftButton);
     QTRY_COMPARE(cardCount(), 0);   // cards go through deleteLater
     // The empty state is held back only while particles are actually falling in front of it
@@ -78,6 +79,7 @@ class MainWindowGuiTest : public QObject {
     }
     // Clearing mid-animation must not crash (the card owns its animation).
     dock->appendAssistant("mid-flight");
+    dismissModal("OK");
     QTest::mouseClick(clearBtn, Qt::LeftButton);
     QTRY_COMPARE(cardCount(), 0);
     QTest::qWait(200);  // let any surviving animation tick would-be-dangling

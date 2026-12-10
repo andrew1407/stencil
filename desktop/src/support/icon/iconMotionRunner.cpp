@@ -8,6 +8,19 @@
 
 namespace stencil::gui {
 
+  namespace {
+    // A menu row's pose on its action, and only there: while marked, IconMotionFilter keeps a bound toolbar button's own
+    // glyph through this and every other ActionChanged (a tooltip, a state sync), which Qt hands it whatever blocks changed().
+    void poseRow(QAction* act, const QIcon& icon, bool posed) {
+      act->setProperty(ROW_POSED_PROPERTY, true);
+      {
+        const QSignalBlocker block(act);   // no theme repaint per frame
+        act->setIcon(icon);
+      }
+      act->setProperty(ROW_POSED_PROPERTY, posed);
+    }
+  }  // namespace
+
   // A posed frame behind one fixed QIcon: the frame changes, the icon (and so the button's size hint) never does.
   class FrameIconEngine : public QIconEngine {
    public:
@@ -103,10 +116,7 @@ namespace stencil::gui {
     anim->stop();
     elapsed = 0;
     if (!act || hasTakenOver()) return;   // a theme flip already put a proper glyph there
-    // A bound toolbar button mirrors the action's icon via changed(); a posed/rest repaint
-    // here must never leak onto it.
-    const QSignalBlocker block(act);
-    act->setIcon(themedIcon(req.name, req.color, req.size, req.dpr, req.gap));
+    poseRow(act, themedIcon(req.name, req.color, req.size, req.dpr, req.gap), false);
   }
 
   void IconMotionRunner::run(double target) {
@@ -179,9 +189,8 @@ namespace stencil::gui {
     if (!act) return;
     if (hasTakenOver()) { anim->stop(); return; }
     const QString posed = iconMotionMarkup(req.name, *spec, *parts, elapsed);
-    const QSignalBlocker block(act);  // never let a bound toolbar button see this frame
     // A disabled row renders the Disabled variant, so only then is it built.
-    act->setIcon(posedIcon(posed, req, rowInk(act, req.color), /*withDisabled=*/!act->isEnabled()));
+    poseRow(act, posedIcon(posed, req, rowInk(act, req.color), /*withDisabled=*/!act->isEnabled()), true);
   }
 
 

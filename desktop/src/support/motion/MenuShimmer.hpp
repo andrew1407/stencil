@@ -41,7 +41,7 @@ namespace stencil::support {
         // or a field — is not something you pick.
         if (qobject_cast<QWidgetAction*>(a)) return;
         const QRect band = menu->actionGeometry(a);
-        if (band.isValid()) overlay->sweepBand(band);
+        if (band.isValid() && skinTraits().hasRowShimmer) overlay->sweepBand(band);
       });
       for (QAction* a : menu->actions()) {
         if (a->isSeparator() || qobject_cast<QWidgetAction*>(a)) continue;

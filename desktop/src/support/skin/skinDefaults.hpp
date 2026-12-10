@@ -41,6 +41,8 @@ namespace stencil::support {
     static const SkinLook vice = readSkinLook(QStringLiteral(":/config/vice.json"));
     static const SkinLook destiny = readSkinLook(QStringLiteral(":/config/destiny.json"));
     static const SkinLook creed = readSkinLook(QStringLiteral(":/config/creed.json"));
+    static const SkinLook playstencil = readSkinLook(QStringLiteral(":/config/playstencil.json"));
+    static const SkinLook feelstencil = readSkinLook(QStringLiteral(":/config/feelstencil.json"));
     static const SkinLook none;
     switch (s) {
       case Skin::WEBCORE: return webcore;
@@ -49,6 +51,8 @@ namespace stencil::support {
       case Skin::VICE: return vice;
       case Skin::DESTINY: return destiny;
       case Skin::CREED: return creed;
+      case Skin::PLAYSTENCIL: return playstencil;
+      case Skin::FEELSTENCIL: return feelstencil;
       case Skin::DEFAULT: break;
     }
     return none;

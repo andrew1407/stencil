@@ -1,0 +1,67 @@
+      /* windows.css: a window is a sheet of the ground's hue in a thin white rule with round corners, its title light and
+         large; menus the options panel, the row under the pointer the focus wash fading right and the chosen one lit white. */
+      QDialog { background: %PS_PANE%; color: %PS_INK%; }
+      QDialog QLabel, QDialog QCheckBox, QDialog QRadioButton { font-family: %PS_FACE%; }
+      QWidget#modalShell, QWidget#searchComboPopup, QDialog#accentPopover { background: %PS_PANE%; border: 1px solid %PS_RULE_HI%; border-radius: 14px; }
+      /* .settings-header: its rule fades out by 80%; the title light. */
+      QWidget#modalHeader {
+        background: transparent; border-bottom: 1px solid qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %PS_RULE_HI%, stop:0.8 transparent);
+      }
+      QLabel#modalTitle { color: %PS_INK%; font-family: %PS_FACE%; font-size: 18px; font-weight: 300; letter-spacing: 0.18px; }
+      QFrame#modalDivider { background: %PS_RULE%; }
+      /* ground.css .vs-section: the ink in capitals (modalShell.css) over a rule fading out by 85%. */
+      QLabel#modalSection {
+        color: %PS_INK%; font-family: %PS_FACE%; font-size: 12px; font-weight: normal; letter-spacing: 0.24px; padding-bottom: 3px;
+        border-bottom: 1px solid qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %PS_RULE_HI%, stop:0.85 transparent);
+      }
+      QWidget[vsRow="true"] { border-bottom: 1px solid %PS_FAINT%; }
+      QWidget[vsRow="true"]:hover { background: %PS_ROW_HOT%; }
+      QWidget[vsRow="true"] > QLabel, QWidget[vsRow="true"] QCheckBox { color: %PS_MUTED%; font-family: %PS_FACE%; font-size: 14px; }
+      QLabel#modalFooterHint, QLabel#modalEmpty, QLabel#modalAbout { color: %PS_MUTED%; }
+      QWidget#modalBackdrop { background: %PS_SCRIM%; }
+      QMenuBar { background: %PS_DEEP%; color: %PS_INK%; }
+      QMenuBar::item:selected, QMenuBar::item:pressed { background: %PS_ROW_HOT%; color: %PS_INK%; }
+      QMenu { background: %PS_MENU%; color: %PS_INK%; border: 1px solid %PS_RULE_HI%; border-radius: 10px; padding: 5px 4px; font-family: %PS_FACE%; }
+      QMenu::item { border: 0; border-radius: 6px; margin: 0; padding: 5px %MENU_PAD_R%px 5px 15px; }
+      QMenu::icon { padding-left: 28px; }
+      QMenu::right-arrow { image: url(%PS_SUB_ARROW%); width: 12px; height: 12px; right: 14px; }
+      QMenu::item:selected, QMenu[accentRows="true"]::item:selected { background: %PS_ROW_HOT%; color: %PS_INK%; }
+      QMenu::item:disabled { color: %PS_DIM%; }
+      QMenu::separator { background: %PS_RULE%; height: 1px; margin: 5px 10px; }
+      QDialog#accentPopover QPushButton { background: transparent; border: 0; border-radius: 6px; color: %PS_INK%; }
+      QDialog#accentPopover QPushButton:hover { background: %PS_ROW_HOT%; color: %PS_INK%; }
+      QDialog#accentPopover QPushButton[lit="true"] { background: %PS_LIT%; color: %PS_INK%; }
+      QComboBox QAbstractItemView {
+        background: %PS_MENU%; color: %PS_INK%; border: 1px solid %PS_RULE_HI%; selection-background-color: %PS_LIT_FLAT%; selection-color: %PS_INK%;
+      }
+      QListView#searchComboList::item { border: 0; }
+      QListView#searchComboList::item:hover { background: %PS_ROW_HOT%; color: %PS_INK%; border-radius: 6px; }
+      QListView#searchComboList::item:selected { background: %PS_LIT%; color: %PS_INK%; border-radius: 6px; }
+      QToolTip, QFrame#stencilAppTooltip { background: %PS_MENU%; color: %PS_INK%; border: 1px solid %PS_RULE_HI%; border-radius: 8px; }
+      QLabel#stencilAppTooltipBody { color: %PS_INK%; font-family: %PS_FACE%; }
+      QStatusBar { background: %PS_DEEP%; color: %PS_INK%; border-top: 1px solid %PS_RULE%; }
+      /* tiles.css .oi-tab: muted words on the glass; chosen the ink over a white underline. */
+      QTabBar::tab { color: %PS_MUTED%; background: transparent; border: 0; border-radius: 0; font-family: %PS_FACE%; }
+      QTabBar::tab:hover { color: %PS_INK%; }
+      QTabBar::tab:selected { color: %PS_INK%; background: transparent; border-bottom: 2px solid %PS_INK%; }
+      QTabBar::tab:disabled { color: %PS_DIM%; }
+      QHeaderView::section { color: %PS_MUTED%; background: %PS_SHEET%; border: 0; border-bottom: 1px solid %PS_RULE%; font-family: %PS_FACE%; font-weight: normal; }
+      QTableWidget#pointsTable, QTableWidget#linesList {
+        background: transparent; alternate-background-color: rgba(255, 255, 255, 0.05); color: %PS_INK%;
+        gridline-color: %PS_RULE%; border: 1px solid %PS_RULE%; font-family: %PS_FACE%; font-size: 13px;
+      }
+      QTableWidget#pointsTable::item:selected, QTableWidget#linesList::item:selected { color: %PS_INK%; }
+      QTableWidget#pointsTable QHeaderView::section, QTableWidget#linesList QHeaderView::section {
+        color: %PS_MUTED%; background: %PS_SHEET%; border: 0; border-right: 1px solid %PS_RULE%; border-bottom: 1px solid %PS_RULE%;
+        font-family: %PS_FACE%; font-size: 12px; font-weight: normal;
+      }
+      QAbstractItemView { background: transparent; color: %PS_INK%; alternate-background-color: rgba(255, 255, 255, 0.05); }
+      QAbstractItemView::item:hover { background: %PS_ROW_HOT%; color: %PS_INK%; }
+      QTableWidget#pointsTable::item:hover, QTableWidget#linesList::item:hover { background: %PS_ROW_HOT%; }
+      QListWidget#projectsList::item { background: %PS_GLASS%; border: 1px solid %PS_RULE%; border-radius: 8px; }
+      QListWidget#projectsList::item:hover { background: %PS_ROW_HOT%; }
+      QListWidget#projectsList::item:selected, QListWidget#projectsList::item:selected:hover { background: %PS_LIT%; border: 1px solid %PS_INK%; color: %PS_INK%; }
+      QWidget#chatTitleBar { background: transparent; border: 0; border-bottom: 1px solid %PS_RULE_HI%; }
+      QLabel#chatHeaderTitle { color: %PS_INK%; font-family: %PS_FACE%; font-size: 14px; font-weight: 300; }
+      QDialog#stencilConsoleDialog QLabel#modalTitle { font-family: %PS_FACE%; }
+      QWidget#hotkeyHead { background: rgba(255, 255, 255, 0.05); }   /* --bg-coord-even: the shortcuts table's header */

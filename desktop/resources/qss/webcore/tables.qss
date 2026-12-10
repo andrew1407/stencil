@@ -60,3 +60,4 @@
       QGroupBox { border: 1px solid %WC_SHADOW%; border-radius: 0; }
       QGroupBox::title { color: %WC_INK%; }
 
+      QTableWidget#pointsTable::item:hover, QTableWidget#linesList::item:hover { background: rgba(0, 0, 128, 0.14); }   /* menus.css, a hovered td: the title bar's navy, faint */

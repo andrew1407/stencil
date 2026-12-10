@@ -24,7 +24,7 @@ export const BROWSER_PAGE = ['--bg-page', '--bg-container', '--bg-controls', '--
   '--text-label', '--text-muted', '--section-title', '--settings-title', '--settings-label', '--text-info',
   '--text-coord-h3', '--text-sel-label', '--text-shortcut', '--text-key', '--text-empty', '--project-name-fg',
   '--project-name-shadow', '--text-tooltip', '--text-tt-header', '--input-bg', '--input-text', '--success', '--warning',
-  '--disabled-bg', '--disabled-text', '--sb-track', '--resizer-grip'];
+  '--disabled-bg', '--disabled-text', '--sb-track', '--resizer-grip', '--cell-hot'];
 export const shared = (all, page) => Object.fromEntries(Object.entries(all).filter(([n]) => !page.includes(n)));
 
 // A selector list split at its own commas, never at one inside :is() or :not().
@@ -38,9 +38,10 @@ export const topLevel = (sel) => {
   return parts.map((s) => s.trim()).filter(Boolean);
 };
 
-// Every rule's selectors, comments, @keyframes and @property bodies and @media heads dropped.
+// Every rule's selectors, comments, @keyframes and @property bodies and @media heads dropped; a rule nested under `&`
+// matches only inside its parent's selector, so the parent speaks for it.
 export const selectors = (css) => {
   const flat = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[\w\s-]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
-    .replace(/@property[^{;]+(\{[^{}]*\}|;)/g, '').replace(/@media[^{]+\{/g, '');
+    .replace(/@property[^{;]+(\{[^{}]*\}|;)/g, '').replace(/@media[^{]+\{/g, '').replace(/&[^{};]*\{[^{}]*\}/g, '');
   return [...flat.matchAll(/([^{}]+)\{[^{}]*\}/g)].flatMap(([, sel]) => topLevel(sel));
 };

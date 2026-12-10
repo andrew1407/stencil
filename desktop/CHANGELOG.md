@@ -66,6 +66,29 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
   chosen, light spaced capitals, and the mark the gold crest glowing in your accent. Blue itself turns towards teal.
   An empty editor gets its horizon of light with STENCIL over it, and the same picture's project again next time;
   the word stores and gives back its look as destiny's does. Under reduced motion both skins' grounds stand still.
+- The playstencil skin, as in the browser: type `playstencil`, or hold the mark on Blue (or a custom White) with
+  Transition motion, Transition line drawing and the light face, and the window becomes a console menu — a ground
+  washed in your accent from bright to deep, a ribbon of thin glowing strands flowing and twisting across it with
+  sparkles riding the wave, the toolbar, canvas and points panel faint white glass in a thin white rule, every button
+  a glass pill that brightens under the pointer and lights white when chosen, bold glyphs lit at the top with a dozen
+  redrawn solid, the toolbar's bare glyphs swelling into a soft white halo, and the mark a tile with two strands and
+  the app's S. A white or near-white pick lays the page in silver-white with grey ink and a grey ribbon; the dark
+  face is the same ground near black. An empty editor gets its blue sky with the ribbon and PLAY STENCIL, and the
+  same picture's project again next time; the word stores and gives back its look as creed's does. Words on the
+  glass keys, the section titles, the window titles, the hovered menu row and the chosen or hovered open-image tab
+  carry the browser's soft drop and shine, the glass casts the browser's rounded shadow, a thin white outline rings a
+  field you click or type into and any control the keyboard reaches, and the ribbon flows at the display's full frame
+  rate.
+- The feelstencil skin, as in the browser: type `feelstencil`, or hold the mark on Grass with Transition
+  motion, Transition line drawing and the light face, and the window becomes a console dashboard — a grey studio
+  whose floor light breathes and across which a band of light slowly sweeps, square frosted sheets for the toolbar,
+  canvas and points panel, every button a flat square tile in your accent lit at its top left with white type and
+  flat white pictograms (dark ones on a pale tile) over a soft shadow, every hovered or chosen tile — wide keys and
+  dialog keys too — brighter in a white rim over a dark shadow, a small square one grown over its neighbours, a
+  green outline round a text field you click or type into and any other control the keyboard reaches, thin
+  lower-case window, section, chat and tab titles (the tabs thin too), the hovered menu row's words over a soft shadow, square menus whose hovered row is the tile, and the mark a silver orb holding the app's S. The floor light
+  breathes on the browser's exact easing at the display's full frame rate. An empty editor gets the dashboard's tiles round its panel
+  with STENCIL LIVE, and the same picture's project again next time. Under reduced motion both grounds stand still.
 - Fit to Window (the button, its hotkey and the View menu) grows or shrinks the picture to its fit in a short
   eased zoom, its view sliding home, as the browser does; instant with motion off.
 - Under Neon motion the empty canvas's "＋ Blank image" card arrives traced in light when a picture is removed: its
@@ -303,6 +326,120 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Fixed
 
+- Under the destiny, creed, playstencil and feelstencil skins the empty canvas's "＋ Blank image" card eases into
+  its hover as the browser's does, with its picture growing and its glow fading in, instead of snapping lit half way.
+  Under feelstencil it now lifts on a dark shadow rather than a white glow.
+- Hovering a menu row no longer turns the matching toolbar button's icon black or plays its animation there (Share
+  Image… in the canvas menu moved the toolbar's share glyph): a row's hover animation repainted the action the
+  toolbar button shares, and any other change to that action mid-motion handed the button the row's frame to keep.
+- Under Transition motion, a menu or window grows and fades at the display's rate instead of about ten frames a
+  second: it flies as one picture rather than resizing a native window every frame.
+- A hovered row in the page-fit and settings dropdowns keeps its glyph in the row's own ink instead of turning white.
+- Feelstencil and playstencil no longer keep the app busy while idle: a chosen toolbar tile's lift repainted itself
+  in a loop (about half the main thread at rest, now under a tenth), and the studio light and the wave step at a
+  pace their soft movement needs, giving way to other motion; the wave keeps 24 frames a second, so it still reads
+  as moving behind the chat's glass.
+- Under feelstencil the Controls pill's word and chevron are white on the tile, as the browser's, not the window's
+  black; and a washed-out Settings key (incognito once a picture is open) keeps its outline and rounded corners.
+- The chat's "…" menu sits its glyphs and words where the browser does in every skin: the glyph 13px in and the
+  words at 35, where some skins' menu rows had pushed the glyph to the edge and the words further out.
+- Opening the canvas menu no longer nudges the canvas down: a keyed row's taller face reached the toolbar's Start key
+  on the same action, and its row grew under the open menu.
+- The canvas menu is the browser's in every skin: its rows 30px and 36–37 round a shortcut, the icon the browser's 16px
+  at its inset, the words and keys where the browser draws them, and the menu as wide. The project, chat-message and
+  picture menus sit their icons and words on the browser's rows too, and under feelstencil a hovered row's icons
+  turn white with its words.
+- The pointer turns to a pointing hand over a menu's rows, as the browser's does.
+- Under playstencil a toolbar icon key under the pointer no longer shows a glowing tile round it: like the browser's,
+  only the glyph lights.
+- A row menu's Remove wears the browser's colours in every skin: white under the pointer in feelstencil and
+  playstencil, the gold in creed, webcore's navy bar, retrowave's pink wash and vice's red bar, each at rest in its
+  skin's own red or ink.
+- Clear history asks before it clears, as the assistant's own clear does, with the browser's question.
+- The canvas menu's Image Filter and Tooltip option rows hover as its other rows do: the hovered row's colours, the shimmer, and playstencil's glowing words. Webcore's menu rows no longer shimmer, as in the browser.
+- Playstencil: a hovered toolbar glyph sits in the browser's soft round glow, and its shimmer sweeps round with the key rather than in a square; every playstencil glyph's shadow blurs as wide as the browser's.
+- The points panel's hide and show keys no longer stay hovered as the panel slides from under the pointer, nor fly away hovered in its picture. Nothing in the leaving panel lights again under a pointer that moves while it slides.
+- The menus match the browser in every skin: a row's icon and words stand as far in from the left edge, and under
+  feelstencil the icon of the row under the pointer turns white with its words. A hovered row's shortcut keys show
+  their ring at once, the key shake included.
+- Under Transition the colour menu and the small pop-ups open and close at the browser's speed.
+- A window opened from another (the top menu editor from Visuals & Settings) opens in front of it, and the top menu
+  editor is as tall as its board, with no empty floor under it.
+- Under a skin, a window's title icon takes the skin's ink (white under playstencil, not black); the Keyboard Shortcuts
+  table's header row is the skin's own band, not a white strip; and the top menu editor's section titles and icons are
+  the top menu's own: its caption type and, under creed, its gold icons.
+- Playstencil and feelstencil no longer lag: every frame of their animated backdrop used to repaint the whole window,
+  each transparent button, label and shimmer over it, and playstencil drew its wave in wide software strokes (~46 ms a
+  frame). Now only the strip the wave or the light crosses is repainted, the wave is drawn in hairlines over a cached
+  sky, and its soft glow on a quarter-size layer.
+- Playstencil's assistant panel reads as in the browser: its title bar, body and input took the wrong colours, so the
+  title and the arrows were white on white and the text barely readable.
+- Feelstencil: an emptied canvas shows the backdrop through, not a grey rectangle; a red key stays red under the
+  pointer; a dialog's OK key wears no focus outline on opening; the logo grows with its glow under the pointer with no
+  square behind it; a menu row under the pointer no longer shifts its words or the rows round it; the suggestion
+  chips in the context menu are square tiles; and on a hovered menu row the shortcut keys keep their face, held off
+  the row by a dark rim.
+- The shortcut keys in a menu or tip follow an accent change; they kept the accent they were first drawn in.
+- Every window checked side by side with the browser under playstencil and feelstencil: playstencil's window section
+  headings are capitals; a one-character shortcut key is square; the assistant settings note box is no longer black
+  and its status dot is the browser's size; the script editor shows one focus outline, not two; the open-image file
+  box is the field's dark well. Under feelstencil a drop-down's arrow is white on the tile, with no second faint arrow
+  over its words; a slider's handle is the browser's rounded one on a bare track; the open-image and pairing tabs are
+  lower-case, the idle ones faint; and section headings are spaced as in the browser.
+- A focused text field under playstencil lies in the browser's soft white glow with no outline, as the script
+  editor's well does on hover and focus; under feelstencil it wears one flush 2px green rule, not a ring 2px off it.
+  The links window's clear keys are red under both skins, and its Source field takes focus on opening; feelstencil's
+  crop handles are the browser's round ones.
+- A window's worded keys (Cancel, Save, Run, Copy…) are the browser's 14px and 32px tall, the search fields and the
+  keyword and prompt lines 14px and 34px tall; the console greets in the browser's words and ink.
+- Destiny: the toolbar's control captions are the section titles' tan on either face, section titles are 12px, and on
+  the light face the Controls pill's chevron and word are ivory on its slot.
+- Vice: the top menu editor's keys are the legend's navy tiles in white glyphs and bold lower-case words, as in the
+  browser, not accent-pink fills. Feelstencil's start card reads points, lines, draw, share, settings over Description,
+  Keywords, Links and Crop; a hovered menu row's + between keys is white; the console's rule above the prompt shows.
+- Menu glyphs are the browser's 16px on a Mac too, clear of their words; under Transition motion a context menu grows
+  out of the click as one picture and shrinks back into it on closing.
+- Context menus match the browser's on a Mac in every skin: the label 8px past its glyph (Qt kept a 4px column there),
+  30px rows, and a row with keys standing taller round them (36px, 34 feelstencil, 37 default and retrowave).
+- Playstencil: a hovered toolbar glyph swells whole in its soft round glow, no longer cut at its box.
+- FeelStencil: the Start ▶ and the page-fit glyph on their green keys are white, as the browser's tiles.
+- The points and lines tables: a hovered row wears its skin's ring in every skin, and the cell under the pointer takes
+  the row's wash once more, as in the browser.
+- Playstencil: a key under the pointer glows white round its edge, as the browser's glass does.
+- The assistant's image chip and its preview match the browser in every skin: a 22px rounded thumbnail, the name and
+  a × in the skin's own key, and the hovered thumbnail's enlarged picture in a card 10px above it, captioned.
+- The floating assistant window matches the browser's in every skin. It opens at the browser's 360×440 (5px wider
+  for each row's "…"), runs its card edge to edge with the browser's rounded corners (10px, 14 under playstencil, 2
+  under creed, square under feelstencil, destiny, vice and webcore), and has the browser's resize grips: a bar centred
+  on each edge and a dot in each corner that light in the accent under the pointer and drag their side. Every grip,
+  docked or floating, rests in the skin's border colour and lights in its accent, as the browser's do (webcore's in
+  its own grey and focus). Under playstencil the panel shows the sky faintly through.
+- The assistant's header is the browser's height in every skin (34px; webcore's 22, aqua's 32, vice's keys 34×23),
+  its idle keys in the browser's muted grey under the plain theme, and the suggestion chips sit 16px under it at the
+  browser's 13px (vice's 12.5px bold lower case) and 29px tall.
+- The app's words are set in Arial, the browser's face, wherever a skin does not lend its own (the plain theme and
+  retrowave among them); they were in the system font, a little wider or narrower than the browser's everywhere.
+- Feelstencil: the assistant's current placement key stands in the white frame with its dark glow, docked or
+  floating, and a window's ✕ Close is white on its tile, not black. Over a floating assistant that does not hold the
+  keyboard, its keys show the pointing hand.
+- A right-click on the logo closes its open colour list, and never opens a second one over it.
+- Feelstencil: a chosen tile (a toggle on, the primary key) stands in a 3px white frame with a dark glow round it, a
+  small one grown a little, as the console's does; the tile under the pointer grows further on a black drop shadow with
+  its corner shine. Both used to wear the same thin rim, shadow and grow.
+- Settings: resting on a Main theme row previews that colour app-wide and marks that row alone, as the logo's popover
+  does; closing the list without a pick puts the chosen colour back.
+- Feelstencil: section titles are the console's pivots, large lower-case words: white to grey on a black shadow on the
+  dark face, dark grey on a white lip on the light one. Playstencil's are bolder, larger capitals. Both were small and
+  faint.
+- Feelstencil: a tile rests in the accent's own colour and, under the pointer or chosen, keeps it with a white shine in
+  its top-right corner, as the browser's does; it used to be a paler ramp, crimson pink and orange yellow.
+- Feelstencil: the colour pickers show no colour chips; the row under the pointer, and the chosen one, is a tile of its
+  own colour in a light or dark ink to match: it used to be the current accent's tile, the hovered colour only a chip on it.
+- Under creed, destiny, playstencil and feelstencil the hovered mark glows in the skin's own light (gold, the glow, white,
+  the hot tile) as the browser's does, not in the accent. Playstencil's accent swatches sit on a soft drop shadow, the
+  chosen one in a shining white rim, and the feelstencil picture's S orb sits midway between the panel's edge and the word.
+- Under Sliding and Transition motion the project name's rename, colour and copy buttons slide or grow in and out on
+  hover, as the formula inputs do, in every skin: they used to just appear and vanish.
 - Under Transition motion the points panel folds as one card, its tabs and table whole, sliding into the window's
   edge and back out of it, as the browser's does: the dock narrowed with the card squeezed inside it.
 - Creed: the chat header's dock and close glyphs are gold, brighter under the pointer.

@@ -66,7 +66,7 @@
       QCheckBox#copyProjectIncognito:disabled { color: %DISABLED_TEXT%; }
       QCheckBox#copyProjectIncognito::indicator:disabled { border-color: %BORDER%; background: %DISABLED_BG%; }
       /* The list modals: browser .modal-search, .settings-body and .info-empty. */
-      QLineEdit#modalSearch { padding: 8px 10px; border-radius: 6px; font-size: 13px; }
+      QLineEdit#modalSearch { padding: 8px 10px; border-radius: 6px; font-size: 14px; }   /* shell.css input[type=text] outranks .modal-search's 13px */
       QLineEdit#modalSearch:hover:enabled, QLineEdit#modalSearch:focus { padding: 7px 9px; }
       QLineEdit#modalSearch:focus { border: 2px solid %ACCENT%; }
       QScrollArea#modalScroll { background: transparent; border: none; }
@@ -103,7 +103,7 @@
       }
       QPushButton#biPresetWhite { background: #ffffff; color: #333333; }
       QPushButton#biPresetBlack { background: #000000; color: #eeeeee; }
-      /* The global 6px 14px padding clips a 34px chip's glyph. */
+      /* The global 6px 12px padding clips a 34px chip's glyph. */
       QPushButton[miniChip="true"] { padding: 2px; min-height: 0px; }
       /* Browser .links-clear.danger: solid, never an inactive tint. */
       QPushButton[modalDangerGhost="true"] {

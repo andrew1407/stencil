@@ -21,7 +21,7 @@
       QFrame#toolWrapSep { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 transparent, stop:0.5 %RW_SEP%, stop:1 transparent); }   /* tiles.css: a fading tube at 70% */
       QWidget#imageInfoBar { background: %RW_DEEP%; border: 0; border-radius: 4px; }   /* the browser's #image-info */
       QToolBar QLabel { color: %RW_MUTED%; }
-      QLabel#sectionLabel { color: %RW_A%; letter-spacing: 1px; }
+      QLabel#sectionLabel, QLabel#tlSectionTitle { color: %RW_A%; letter-spacing: 1px; }
       QLabel#toggleCaption, QLabel { color: %RW_INK%; }
       QScrollArea#canvasViewport, QScrollArea#canvasViewport[fsView="true"] {
         background: %RW_NIGHT%; border: 2px solid transparent; border-radius: 10px;

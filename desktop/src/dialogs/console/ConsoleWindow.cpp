@@ -103,8 +103,8 @@ namespace stencil::gui {
     reveal->setSpeed([this] { return this->hooks.speed ? this->hooks.speed() : support::consoleSpeedRange().def; });
     connect(reveal, &support::TypewriterReveal::trimmed, this, &ConsoleWindow::resetDocument);
     connect(reveal, &support::TypewriterReveal::changed, this, &ConsoleWindow::repaintTail);
-    print({{tr("Console — '/command <args>' (the '/' is optional). Tab completes, Up/Down recall history; '/help' lists commands, '/exit' closes."),
-            support::ConsoleKind::MUTED}});
+    print({{tr("Console — '/command <args>' (the '/' is optional). '/help' lists commands, Tab completes, Up/Down recall."),
+            support::ConsoleKind::PLAIN}});   // console/modal.js onOpen, word for word
   }
 
   void ConsoleWindow::print(const QVector<support::ConsoleLine>& lines) { reveal->enqueue(lines); }

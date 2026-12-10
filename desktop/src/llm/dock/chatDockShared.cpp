@@ -102,7 +102,8 @@ namespace stencil::gui::chatdock {
 
   QPair<QColor, QColor> chatSplitterInk(const Palette& pal) {
     if (const auto grip = support::skinLook().chatSplitterInk(pal, support::skinDark())) return {grip->rest, grip->lit};
-    return {pal.borderMain, pal.accent};
+    const support::SkinLookStrategy::GripInk grip = support::skinLook().gripInk(pal, support::skinDark());   // .chat-input-sizer
+    return {grip.rest, grip.lit};
   }
 
   void readImageFilesThen(QObject* ctx, const QStringList& paths,

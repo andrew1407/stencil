@@ -6,9 +6,9 @@ import { wirePressHold } from '../logo/hold.js';
 import { pageFace } from '../logo/accents.js';
 import { toggleSkin, hasSkinSwitch } from './switch.js';
 
-// The line drawing a page stands in for, as it draws no lines of its own (logoStage.json): Neon and None motion
-// are that same drawing, every other mode (its particle clouds) is Particles.
-const SAME_DRAWING = Object.freeze(['neon', 'none']);
+// The line drawing a page stands in for, as it draws no lines of its own (logoStage.json): Neon, Transition and None
+// motion are that same drawing, every other mode (its particle clouds) is Particles.
+const SAME_DRAWING = Object.freeze(['neon', 'transition', 'none']);
 export const drawingOf = (mode) => (SAME_DRAWING.includes(mode) ? mode : 'particles');
 
 // The stored accent, or under aqua the accent on screen (so the hold turns the skin off), and the

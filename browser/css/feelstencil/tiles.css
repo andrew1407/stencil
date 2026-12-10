@@ -1,6 +1,6 @@
-/* The feelstencil controls: every button a flat square tile in the accent's green, lit at its top left, its words and
-   pictogram white; the tile in focus (under the pointer, or chosen) is the brighter tile, grown, in a rim with a dark
-   shadow under it on the light face and a soft light behind it on the dark one. A disabled tile is washed out. */
+/* The feelstencil controls: every button a flat square tile in the accent's colour, its words and pictogram white. The
+   tile under the pointer grows on a black shadow with a white shine in its corner; a chosen one stands in a white frame
+   alone, as the console's. A disabled tile is washed out. */
 :root[data-skin="feelstencil"] :is(button, .btn-icon, .btn-icon-text, .zoom-controls button, .name-edit-btn,
 .idle-create-btn, .pill-toggle, select, .accent-dd-trigger, .coord-tab):not(:where(.vs-color, .oi-color, .accent-swatch,
 #blank-color-btn, .app-modal-close, #settings-close, .oi-tab, .pair-fold, .project-menu-item,
@@ -29,30 +29,44 @@
 :root[data-skin="feelstencil"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle,
 #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(:disabled):hover {
     background: var(--fl-tile-lit) !important;
-    box-shadow: var(--fl-glow) !important;
+    box-shadow: var(--fl-hover) !important;
     color: var(--fl-on-tile) !important;
 }
 :root[data-skin="feelstencil"] :is(button, select):hover:not(:disabled) { transform: none; }
-/* Only a small square tile grows in focus, hovered or chosen: a wide one (a dropdown, a worded key) scaled out past its
-   open list. */
+:root[data-skin="feelstencil"] :is(.accent-dd-trigger, select, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab,
+button.primary, button[type="submit"]) {
+    --fl-tile-lit: var(--fl-glint), var(--fl-tile);
+}
+/* Only a small square tile grows, a little chosen and more under the pointer: a wide one (a dropdown, a worded key)
+   scaled out past its open list. */
+:root[data-skin="feelstencil"] :is(.btn-icon:not(.btn-icon-text), .chat-hbtn, #chat-btn, #voice-chat-btn, #incognito-toggle,
+#pair-rtc-btn):is(.active, .chat-dock-btn-active):not(:disabled) {
+    transform: scale(1.05);
+    position: relative;
+    z-index: 1;
+}
 :root[data-skin="feelstencil"] :is(.btn-icon:not(.btn-icon-text), .chat-hbtn, #settings-btn, #visuals-btn, #info-btn,
 #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn,
-#voice-chat-btn, #pair-rtc-btn):not(.btn-icon-text):is(:hover, .active, .chat-dock-btn-active):not(:disabled) {
+#voice-chat-btn, #pair-rtc-btn):not(.btn-icon-text):hover:not(:disabled) {
     transform: scale(1.1);
     position: relative;
     z-index: 2;
 }
 :root[data-skin="feelstencil"] :is(#crop-orientation, #open-image-crop-orientation) { justify-content: center; }
-/* Chosen, and the primary key: the bright tile in its white rim. */
+/* Chosen, and the primary key: the tile in its white frame; under the pointer it also grows on the shadow. */
 :root[data-skin="feelstencil"] :is(button.active, #draw-toggle.active, #chat-btn.active, #incognito-toggle.active, #voice-chat-btn.active,
 .pill-toggle.on, .coord-tab.active, .coord-tab[aria-selected="true"], .chat-hbtn.chat-dock-btn-active, button.primary,
 button[type="submit"]):not(:disabled) {
-    background: var(--fl-tile-lit) !important;
+    background: var(--fl-tile) !important;
     background-origin: border-box !important;
     color: var(--fl-on-tile) !important;
     border: 1px solid transparent !important;
     border-radius: 0;
-    box-shadow: var(--fl-glow) !important;
+    box-shadow: var(--fl-chosen) !important;
+    &:hover {
+        background: var(--fl-tile-lit) !important;
+        box-shadow: var(--fl-chosen), var(--fl-hover) !important;
+    }
 }
 :root[data-skin="feelstencil"] :is(button.primary, button[type="submit"]):hover:not(:disabled) { filter: brightness(1.06); }
 :root[data-skin="feelstencil"] :is(button.danger, #confirm-modal-confirm.danger):not(:disabled) {

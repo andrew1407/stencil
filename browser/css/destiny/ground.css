@@ -42,7 +42,7 @@
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 24px color-mix(in srgb, var(--ds-slot) 18%, transparent), 0 10px 26px rgba(0, 0, 0, 0.55);
 }
 :root[data-skin="destiny"] .controls { background: transparent; }
-:root[data-skin="destiny"] .controls .ctrl-section-label,
+:root[data-skin="destiny"] :is(.controls .ctrl-section-label, .tl-sec-title),
 :root[data-skin="destiny"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3) {
     color: var(--ds-label);
     font-family: var(--ds-head);
@@ -51,14 +51,16 @@
     letter-spacing: 0.1em;
     text-shadow: var(--ds-drop);
 }
+:root[data-skin="destiny"] :is(.controls .ctrl-section-label, .tl-sec-title) { font-size: 12px; }
 :root[data-skin="destiny"] :is(.vs-section, .info-group-title, .coordinates-panel h3) {
     color: var(--ds-label);
     padding-bottom: 3px;
     border-bottom: 1px solid transparent;
     border-image: linear-gradient(90deg, var(--ds-lit), transparent 80%) 1;
 }
-:root[data-skin="destiny"] .controls label {
-    color: var(--ds-muted) !important;
+/* A caption beside a control in the captions' tan, either face; the f(x,y) key is a label but a slot, ivory-inked. */
+:root[data-skin="destiny"] :is(.controls label:not(.pill-toggle), .zoom-input-wrap + span) {
+    color: var(--ds-label) !important;
     font-family: var(--ds-head);
     letter-spacing: 0.02em;
 }
@@ -128,9 +130,10 @@
     animation: ds-orb-breathe 1.8s ease-in-out infinite;
     transform: scale(1.08);
 }
+/* Both ends a color-mix: Chrome eases a mix into a bare colour through out-of-range oklab, a yellow flash (user report). */
 @keyframes ds-orb-breathe {
     0%, 100% { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ds-glow) 55%, transparent)); }
-    50%      { filter: drop-shadow(0 0 12px var(--ds-glow)); }
+    50%      { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--ds-glow) 100%, transparent)); }
 }
 @media (prefers-reduced-motion: reduce) {
     :root[data-skin="destiny"] .app-logo-wrap.logo-hover .app-logo { animation: none; filter: drop-shadow(0 0 8px var(--ds-glow)); }

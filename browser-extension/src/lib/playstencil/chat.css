@@ -1,0 +1,10 @@
+/* The playstencil skin's assistant (lib/skin/chat.css): the section is a window's sheet, the user's message a brighter
+   glass, the assistant's a fainter one with a white rule at its left, a failure a red glass. Browser twin:
+   css/playstencil/windows.css. */
+:root[data-skin="playstencil"] {
+  --chat-pane: var(--ps-pane); --chat-pane-rule: var(--ps-rule-hi); --chat-corner: 10px; --chat-face: var(--ps-face);
+  --chat-ink: var(--ps-ink); --chat-well: var(--ps-well); --chat-rule: var(--ps-rule);
+}
+:root[data-skin="playstencil"] #sec-assistant .msg.user { background: var(--ps-glass-hi); border: 1px solid var(--ps-rule); }
+:root[data-skin="playstencil"] #sec-assistant .msg.assistant { background: var(--ps-glass); border: 1px solid var(--ps-rule); box-shadow: inset 2px 0 0 var(--ps-rule-hi); }
+:root[data-skin="playstencil"] #sec-assistant .msg.error { background: rgba(120, 20, 20, 0.45); border: 1px solid var(--danger); box-shadow: inset 2px 0 0 var(--danger); }

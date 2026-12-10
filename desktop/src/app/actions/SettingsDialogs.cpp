@@ -44,7 +44,8 @@ namespace stencil::gui {
     // Live-apply: every row persists itself as it changes; no Save/Cancel. Laid over the LIVE settings,
     // so a toolbar change made while it stands open (side by side) is never put back.
     const auto overLive = [this, &dlg] { Settings s = *hooks.settings; dlg.applyTo(s); return s; };
-    dlg.setOnChange([this, overLive](const Settings&) { hooks.applySettings(overLive()); });
+    dlg.setOnChange([this, overLive](const Settings&) { if (hooks.settleAccentPreview) hooks.settleAccentPreview(); hooks.applySettings(overLive()); });
+    dlg.setAccentPreview(hooks.previewAccent);
     QObject::connect(&dlg, &SettingsDialog::visualsReset, hooks.window,
                      [this] { hooks.notify()->success(QStringLiteral("Visual defaults reset")); });
     hooks.execPopover(dlg, hooks.acts->settings);

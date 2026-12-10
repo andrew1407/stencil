@@ -2,6 +2,7 @@
    `tokens` is pinned against, tests/config/webcore.test.js), and the app's own tokens
    re-pointed at it. The desktop reads the same table as webcorePalette. */
 :root[data-skin="webcore"] {
+    --cell-hot: rgba(0, 0, 128, 0.14);   /* a table cell under the pointer, over its row's wash */
     --wc-face:      #c0c0c0;
     --wc-shadow:    #808080;
     --wc-dark:      #000000;

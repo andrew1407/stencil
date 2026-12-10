@@ -2,6 +2,7 @@
 // The pieces a dialog's reveal is built from: the flight-ownership flag, the on-screen anchor test,
 // the ghost that flies between two rects, the surface dust it breaks into and the centre it lands
 // on. Private to the modalReveal TUs; the public surface stays modalReveal.hpp.
+#include "../genie/pictureFlight.hpp"
 #include "modalReveal.hpp"
 #include "imageAnchor.hpp"
 #include "ModalBackdrop.hpp"
@@ -15,13 +16,10 @@
 #include <QDialog>
 #include <QEasingCurve>
 #include <QEvent>
-#include <QGraphicsOpacityEffect>
 #include <QGuiApplication>
 #include <QLabel>
 #include <QLayout>
-#include <QParallelAnimationGroup>
 #include <QPixmap>
-#include <QPropertyAnimation>
 #include <QRect>
 #include <QResizeEvent>
 #include <QScreen>
@@ -117,35 +115,9 @@ namespace stencil::support {
     const bool own = ghost->isWindow();
     const QRect from = own ? fromGlobal : QRect(host->mapFromGlobal(fromGlobal.topLeft()), fromGlobal.size());
     const QRect to = own ? toGlobal : QRect(host->mapFromGlobal(toGlobal.topLeft()), toGlobal.size());
-    QObject* fadeTarget = ghost;
-    if (own) {
-      ghost->setWindowOpacity(fromOpacity);
-    } else {
-      auto* effect = new QGraphicsOpacityEffect(ghost);
-      effect->setOpacity(fromOpacity);
-      ghost->setGraphicsEffect(effect);
-      fadeTarget = effect;
-    }
-
-    auto* geo = new QPropertyAnimation(ghost, "geometry", ghost);
-    geo->setDuration(motionMs(ms));
-    geo->setStartValue(from);
-    geo->setEndValue(to);
-    geo->setEasingCurve(easing);
-    auto* fade = new QPropertyAnimation(fadeTarget, own ? "windowOpacity" : "opacity", ghost);
-    fade->setDuration(motionMs(ms));
-    fade->setKeyValueAt(0.0, fromOpacity);
-    fade->setKeyValueAt(fromOpacity < toOpacity ? 0.06 : 0.8, fromOpacity < toOpacity ? toOpacity : fromOpacity);
-    fade->setKeyValueAt(1.0, toOpacity);
-
-    auto* group = new QParallelAnimationGroup(ghost);
-    group->addAnimation(geo);
-    group->addAnimation(fade);
-    QObject::connect(group, &QParallelAnimationGroup::finished, ghost, [ghost, done] {
-      if (done) done();
-      ghost->deleteLater();
-    });
-    group->start(QAbstractAnimation::DeleteWhenStopped);
+    const bool in = fromOpacity < toOpacity;
+    flyPicture(ghost, from, to, motionMs(ms), easing,
+               {{0.0, fromOpacity}, {in ? 0.06 : 0.8, in ? toOpacity : fromOpacity}, {1.0, toOpacity}}, std::move(done));
   }
 
   // Browser twin: js/ui/motion.js surfaceIn / surfaceOut. The ghost stays as the

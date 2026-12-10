@@ -6,6 +6,8 @@
 #include "defaultVisuals.hpp"
 #include "../../support/skin/skinDefaults.hpp"
 #include "colorSwatch.hpp"
+#include "../../support/swatch/accent.hpp"
+#include "../../support/swatch/tileRows.hpp"
 #include "../../support/modal/modalChrome.hpp"   // the browser modal shell + .vs-row rows
 #include "../../support/modal/modalReveal.hpp"
 #include "../../support/motionPrefs.hpp"
@@ -134,19 +136,10 @@ namespace stencil::gui {
 
     accent = addCombo(r, tr("Accent color used for highlights across the app"));
     accent->setProperty(support::SWATCH_ROWS_PROPERTY, true);
+    static_cast<SearchComboBox*>(accent)->setListDelegate(new support::AccentTileDelegate(accent));   // addCombo builds one
     // Brand-accent presets (theme.hpp) - violet first/default, the same choices as the browser and
     // extension dropdowns. Each item carries a rounded colour swatch icon.
-    const auto swatch = [](const QColor& c) {
-      QPixmap pm(16, 16);
-      pm.fill(Qt::transparent);
-      QPainter p(&pm);
-      p.setRenderHint(QPainter::Antialiasing);
-      p.setPen(QPen(QColor(0, 0, 0, 70), 1));
-      p.setBrush(c);
-      p.drawRoundedRect(1, 1, 13, 13, 3, 3);
-      p.end();
-      return QIcon(pm);
-    };
+    const auto swatch = [](const QColor& c) { return support::accentSwatchIcon(c); };
     for (const AccentPreset& a : accentPresets())
       accent->addItem(swatch(QColor(a.hex)), a.label, a.key);
     {
@@ -169,6 +162,9 @@ namespace stencil::gui {
     // activated(), not currentIndexChanged(): only a real user pick, not the
     // setCurrentIndex() above (every combo row below follows the same rule).
     connect(accent, &QComboBox::activated, this, [this] { applyLive(); });
+    static_cast<SearchComboBox*>(accent)->setPreview([this](const QString& key) {   // the committed key back = the preview ends
+      if (accentPreview) accentPreview(key == accent->currentData().toString() ? QString() : key);
+    });
 
     theme = addCombo(r, tr("Light/dark appearance — System follows the OS scheme"));
     // Tri-state theme to match the browser: System (auto) follows the OS scheme.

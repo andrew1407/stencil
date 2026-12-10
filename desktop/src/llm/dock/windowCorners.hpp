@@ -6,8 +6,8 @@ class QWidget;
 
 namespace stencil::gui::chatdock {
 
-  // Marks which of the body's bottom corners sit in its window's ("l", "r", "lr" or ""), on the body and the
-  // composer, kept current as the dock moves. Installs once.
+  // Marks which of the body's bottom corners sit in its window's ("l", "r", "lr" or ""; "float" for all four of a
+  // floating chat's), on the body, the composer and the title bar, kept current as the dock moves. Installs once.
   void fitWindowCorners(QWidget* body);
 
 }  // namespace stencil::gui::chatdock

@@ -15,10 +15,11 @@
         background: %VC_LEGEND%; color: %VC_PINK%; border: 3px solid %VC_BLACK%; border-radius: 3px;
         font-family: "Arial Black", "Arial Bold", Impact, sans-serif; font-weight: 900; text-transform: lowercase;
       }
-      /* windows.css .ctx-menu / .ctx-item: 5px above and below, rows 4px in at a 33px pitch; Qt rounds the 13.5px type
-         up to 14px, a line 2px taller than the browser's, so the 7px row pads become 6. */
+      /* windows.css .ctx-menu / .ctx-item: 5px above and below, rows 4px in at a 33px pitch: 13px of
+         pads round the menu's 20px icon column. */
       QMenu { padding: 5px 4px; font-size: 13.5px; }
-      QMenu::item { color: %VC_PINK%; border: 0; margin: 0; padding: 6px %MENU_PAD_R%px 6px 14px; text-transform: lowercase; }
+      QMenu::icon { padding-left: 24px; }
+      QMenu::item { color: %VC_PINK%; border: 0; margin: 0; padding: 6px %MENU_PAD_R%px 7px 14px; text-transform: lowercase; }
       QMenu::item:selected, QMenu[accentRows="true"]::item:selected {
         background: transparent; color: %VC_PINK%; border: 0; border-image: url(%VC_ROW_BAR%) 0 0 0 0 stretch stretch;
       }
@@ -65,6 +66,7 @@
       QAbstractItemView { background: %VC_COORD_TABLE%; color: %VC_INK%; alternate-background-color: %VC_COORD_EVEN%; }
       QTableWidget#pointsTable, QTableWidget#linesList { font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; font-weight: bold; gridline-color: %VC_BLACK%; }
       QAbstractItemView::item:hover { background: %VC_LEGEND%; }
+      QTableWidget#pointsTable::item:hover, QTableWidget#linesList::item:hover { background: rgba(236, 72, 153, 0.22); }   /* tiles.css, a hovered td: the pink on the legend */
       QAbstractItemView::item:selected, QTableWidget#pointsTable::item:selected, QTableWidget#linesList::item:selected {
         background: %VC_GREEN%; color: %VC_PINK%;
       }
@@ -78,5 +80,6 @@
       }
       QDockWidget#llmChatDock, QWidget#chatBody, QWidget#chatInputArea { background: url(%VC_WINDOW_IMG%); border: 0; }
       QWidget#chatBody QScrollArea, QWidget#chatBody QScrollArea > QWidget > QWidget { background: transparent; border: 0; }
-      QPushButton#chatSuggestChip { font-size: 12px; padding: 5px 10px; text-transform: none; }   /* chat.css: at the transcript's size, as written */
+      QPushButton#chatSuggestChip { font-family: Arial, sans-serif; font-size: 12.5px; padding: 3px 8px; }   /* chat.css 12.5px, 5px 10px; lower case as the tiles' */
       QDialog#stencilConsoleDialog QLabel#modalTitle { font-family: "Arial Black", "Arial Bold", Impact, sans-serif; }   /* the window title is the skin's, the terminal mono below it */
+      QWidget#hotkeyHead { background: %VC_COORD_EVEN%; }   /* --bg-coord-even: the shortcuts table's header */

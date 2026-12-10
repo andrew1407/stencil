@@ -32,6 +32,8 @@ namespace stencil::support {
       if (k == "vice") return StageEffect::VICE;
       if (k == "destiny") return StageEffect::DESTINY;
       if (k == "creed") return StageEffect::CREED;
+      if (k == "playstencil") return StageEffect::PLAYSTENCIL;
+      if (k == "feelstencil") return StageEffect::FEELSTENCIL;
       return std::nullopt;
     }
 

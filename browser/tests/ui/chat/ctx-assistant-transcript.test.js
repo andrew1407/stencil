@@ -91,8 +91,17 @@ test('both send loops run the SAME shared logged-turn frame', async () => {
     assert.deepStrictEqual([last.id, last.pending, last.text], [reply.id, false, 'Done.']);
     s.ctrl.attachments.length = 0;
   }
-  // The panel's Clear runs the shared clear path, which repaints the flyout too.
+  // The panel's Clear asks first: declined, nothing goes; confirmed, the shared clear path repaints the flyout too.
+  const rows = s.session.chatLog().length;
+  s.app.answer = false;
   s.doc.getElementById('chat-clear').fire('click');
+  await tick();
+  assert.deepStrictEqual([s.app.confirms.length, s.ctrl.cleared, s.session.chatLog().length], [1, 0, rows], 'declined, it stays');
+  assert.match(s.app.confirms[0].msg, /Clear this conversation/);
+  assert.strictEqual(s.app.confirms[0].opts.danger, true);
+  s.app.answer = true;
+  s.doc.getElementById('chat-clear').fire('click');
+  await tick();
   assert.deepStrictEqual([s.ctrl.cleared, s.session.chatLog().length], [1, 0]);
   assert.strictEqual(s.flyout.transcript.querySelectorAll('[data-row]').length, 0, 'the flyout rows leave too');
 });

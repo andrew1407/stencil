@@ -8,7 +8,6 @@
 #include <QAbstractAnimation>
 #include <QAction>
 #include <QCursor>
-#include <QEasingCurve>
 #include <QEvent>
 #include <QGuiApplication>
 #include <QMenuBar>
@@ -18,7 +17,6 @@
 #include <QPixmap>
 #include <QPointer>
 #include <QPropertyAnimation>
-#include <QRect>
 #include <QTimer>
 #include <functional>
 
@@ -34,7 +32,9 @@ namespace stencil::support {
       // aboutToHide, NOT QEvent::Hide: the popup must still be on screen to photograph.
       QObject::connect(menu, &QMenu::aboutToHide, this, [this] {
         if (!this->menu || pourMenuOut(this->menu, this->origin())) return;
-        if (isTransitionMotionOk() && this->menu->isVisible()) shrinkPopupOut(*this->menu, this->origin());   // Transition: back into it
+        dropPopupGhosts(*this->menu);   // a grow still in flight
+        // Transition: back into it. Ungated: aboutToHide comes from hideEvent, the popup already hidden (grab still works).
+        if (isTransitionMotionOk()) shrinkPopupOut(*this->menu, this->origin());
         else dustMenuOut(this->menu, this->origin(), this->ms);
       });
     }
@@ -68,7 +68,7 @@ namespace stencil::support {
       const QPoint origin = this->origin();
       // Decided as it opens: the motion mode may have changed since the menu was built.
       if (motionReduced()) { m->setWindowOpacity(1.0); settled = true; return; }
-      if (pourMenuIn(m, origin) || dustMenuIn(m, origin, ms)) { settled = true; return; }
+      if (pourMenuIn(m, origin) || dustMenuIn(m, origin, ms) || growPicture(m, origin)) { settled = true; return; }
       // A speck at the click point, held at the same fractional spot as in the final rect (popupSlide.hpp).
       const QRect start = slideStartRect(target, origin);
       // The chat menu is fixed-width and setGeometry clamps to constraints; settle() restores.
@@ -93,6 +93,17 @@ namespace stencil::support {
       connect(group, &QParallelAnimationGroup::finished, this, [this] { settle(); });
       group->start(QAbstractAnimation::DeleteWhenStopped);
     }
+
+    // Transition: the menu's picture grows out of the click (browser overlays.css menuPop), the live rows unveiled as it lands.
+    bool growPicture(QMenu* m, const QPoint& origin) {
+      QLabel* ghost = isTransitionMotionOk() ? popupPictureGhost(*m, target) : nullptr;
+      if (!ghost) return false;
+      QEasingCurve pop(QEasingCurve::BezierSpline); pop.addCubicBezierSegment(QPointF(0.22, 0.61), QPointF(0.36, 1), QPointF(1, 1));
+      playPopupGhost(ghost, slideStartRect(target, origin, 0.05), target, motionMs(MENU_GROW_MS), pop, {{0.0, 0.0}, {0.08, 1.0}, {1.0, 1.0}},
+                     [guard = QPointer<QMenu>(m)] { if (guard && guard->isVisible()) guard->setWindowOpacity(1.0); });
+      return true;
+    }
+    static constexpr int MENU_GROW_MS = 260;   // overlays.css #ctx-menu.ctx-open: menuPop 0.26s
 
     // Idempotent.
     void settle() {

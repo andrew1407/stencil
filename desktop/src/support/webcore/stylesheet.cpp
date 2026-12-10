@@ -1,4 +1,5 @@
 #include "stylesheet.hpp"
+#include "../sheets/chatSheets.hpp"
 
 #include "icons.hpp"
 #include "rules.hpp"
@@ -115,7 +116,7 @@ namespace stencil::support {
     // The mark on a white box is the dark tick every light accent already bakes.
     values.insert(QStringLiteral("%WC_TICK%"), dark ? QStringLiteral(":/icons/check.png") : QStringLiteral(":/icons/check-dark.png"));
     values.insert(QStringLiteral("%WC_RADIO%"), dark ? QStringLiteral(":/icons/radio-dot.png") : QStringLiteral(":/icons/radio-dot-dark.png"));
-    values.insert(QStringLiteral("%MENU_PAD_R%"), QString::number(stencil::gui::MENU_ITEM_RIGHT_PAD_PX));
+    values.insert(QStringLiteral("%MENU_PAD_R%"), QString::number(stencil::support::WEBCORE_TRAITS.menuRightPadPx));
     values.insert(QStringLiteral("%SEP_W%"), QString::number(stencil::gui::DOCK_SEPARATOR_PX));
     values.insert(QStringLiteral("%CHAT_GAP%"), QString::number(stencil::gui::CHAT_PAGE_GAP_PX));
     values.insert(QStringLiteral("%WC_DISABLED%"), tok(dark, dark ? "--wc-muted" : "--wc-shadow").name());
@@ -204,6 +205,14 @@ namespace stencil::support {
                    "#chatCardError QLabel{color:%5;background:transparent;}")
             .arg(well, pal.bgCoordHover.name(), pal.inputBg.name(), pal.textMuted.name(), pal.danger.name());
       }
+      // windows.css: the chip a white well pressed in, its × an 18×16 raised key; the preview a square grey card.
+      case ChatSheet::ATTACH_CHIP:
+        return QStringLiteral("#chatAttachChip{background:%1;border:1px solid;border-color:%2 %1 %1 %2;border-radius:0;}"
+                              "#chatAttachChip QLabel{color:%3;font-size:12px;background:transparent;}"
+                              "QLabel#chatAttachThumb{border:1px solid %2;border-radius:0;}"
+                              "QToolButton#chatAttachRemove{padding:0;}")
+            .arg(pal.inputBg.name(), pal.borderMain.name(), pal.textMain.name());
+      case ChatSheet::THUMB_PREVIEW: return thumbPreviewRules(pal.bgControls, pal.borderMain, pal.textMuted, 0);
       case ChatSheet::DOCK:   // the overlay's own (qss/webcore/chat.qss)
       case ChatSheet::SUGGEST_CHIP:
       case ChatSheet::ROW_MENU_BUTTON:

@@ -160,8 +160,8 @@
   text-shadow: var(--vc-drop);
 }
 /* A message is the game's help box: a sheer black band, no rim or corner, plain pale grey type with no drop; what
-   it points at (its glyph, a key) is in pink, as the game colours a blip. */
-:root[data-skin="vice"] :is(#app-tooltip, .notify-toast, .notify-toast.notify-shine) {
+   it points at (its glyph, a key) is in pink, as the game colours a blip. A secret's notice keeps its gold pill. */
+:root[data-skin="vice"] :is(#app-tooltip, .notify-toast:not(.notify-shine)) {
   border: 0 !important;
   border-radius: 0 !important;
   background: rgba(8, 8, 10, 0.88) !important;   /* sheer, yet text behind never reads through it */
@@ -174,8 +174,7 @@
 }
 :root[data-skin="vice"] :is(#app-tooltip, .notify-toast) :is(*, .ic):not(.tip-key) { text-shadow: none; }
 :root[data-skin="vice"] :is(.tip-title, .tip-term, .tip-desc, .tip-line, .tip-hint, .tip-note, .tip-bullets li) { color: #d8d8dc; }
-:root[data-skin="vice"] .notify-toast .notify-icon { color: var(--vc-pink); }
-:root[data-skin="vice"] .toast-glow { display: none; }
+:root[data-skin="vice"] .notify-toast:not(.notify-shine) .notify-icon { color: var(--vc-pink); }
 /* A shortcut is printed as a pause menu prints its keys: bare heavy glyphs on a hard drop, the key pink. */
 :root[data-skin="vice"] .tip-key {
   background: transparent !important; border: 0 !important; box-shadow: none !important;

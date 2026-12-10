@@ -13,6 +13,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QTimer>
 #include <QPushButton>
 #include <QSlider>
 #include <QSpinBox>
@@ -63,8 +64,7 @@ namespace stencil::gui {
                                 const QString& openTip, const QString& clearTip) {
       const auto miniBtn = [](QPushButton* b) {
         b->setProperty("miniChip", true);   // theme.cpp: tight padding, or the glyph clips
-        b->setFixedSize(34, 29);
-        b->setIconSize(QSize(14, 14));
+        b->setFixedSize(34, 29), b->setIconSize(QSize(14, 14));
       };
       auto* open = new QPushButton(this);
       open->setIcon(keyIcon("external", support::SkinLookStrategy::Ink::OPEN_KEY, txt, devicePixelRatioF()));
@@ -91,6 +91,7 @@ namespace stencil::gui {
     addLinkRow(resourceEdit, tr("Resource"), tr("The web page the image was found on"),
                "Open resource page in the default browser", "Remove resource link");
     layout->addWidget(linksBox);
+    QTimer::singleShot(0, sourceEdit, [e = sourceEdit] { e->setFocus(); });   // linksModal.js focusOnOpen
 
     // Add image by URL: preview first, then load the previewed pixels
     auto* addBox = new QWidget(this);

@@ -18,8 +18,8 @@
       QMenuBar { background: %DS_GROUND%; color: %DS_INK%; }
       QMenuBar::item:selected, QMenuBar::item:pressed { background: %DS_BAR%; color: %DS_BAR_INK%; }
       QMenu { background: %DS_MENU%; color: %DS_INK%; border: 1px solid %DS_RULE_HI%; border-radius: 0; padding: 5px 4px; font-family: %DS_HEAD%; font-size: 13.5px; }
-      QMenu::item { border: 0; border-radius: 0; margin: 0; padding: 6px %MENU_PAD_R%px 6px 14px; }   /* .ctx-item 7px pads, 6 under Qt's 14px type */
-      QMenu::icon { padding-left: 23px; }
+      QMenu::item { border: 0; border-radius: 0; margin: 0; padding: 5px %MENU_PAD_R%px 5px 15px; }   /* .ctx-item's 30px row: 5px round the menu's 20px icon column */
+      QMenu::icon { padding-left: 28px; }
       QMenu::right-arrow { image: url(%DS_SUB_ARROW%); width: 12px; height: 12px; right: 14px; }
       QMenu::item:selected, QMenu[accentRows="true"]::item:selected { background: %DS_BAR%; color: %DS_BAR_INK%; border-radius: 0; }
       QMenu::item:disabled { color: %DS_DIM%; }
@@ -50,9 +50,11 @@
       }
       QAbstractItemView { background: %DS_WELL%; color: %DS_INK%; alternate-background-color: %DS_TILE%; }
       QAbstractItemView::item:hover { background: %DS_BAR%; color: %DS_BAR_INK%; }
+      QTableWidget#pointsTable::item:hover, QTableWidget#linesList::item:hover { background: rgba(255, 255, 255, 0.14); }   /* tiles.css, a hovered td: a lift on the opaque bar */
       QListWidget#projectsList::item { background: %DS_STRIP%; border: 1px solid %DS_RULE%; border-radius: 0; }
       QListWidget#projectsList::item:hover { background: %DS_BAR%; }
       QListWidget#projectsList::item:selected, QListWidget#projectsList::item:selected:hover { background: %DS_BAR%; border: 1px solid %DS_FRAME%; color: %DS_BAR_INK%; }
       QWidget#chatTitleBar { background: %DS_BAR%; border: 0; border-bottom: 1px solid %DS_LIT%; }
       QLabel#chatHeaderTitle { color: %DS_INK%; font-family: %DS_HEAD%; font-size: 13px; font-weight: normal; letter-spacing: 1.5px; }
       QDialog#stencilConsoleDialog QLabel#modalTitle { font-family: %DS_HEAD%; }   /* the window title is the skin's, the terminal mono below it */
+      QWidget#hotkeyHead { background: %DS_TILE%; }   /* --bg-coord-even: the shortcuts table's header */

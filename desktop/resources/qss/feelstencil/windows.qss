@@ -1,0 +1,67 @@
+      /* windows.css: a window is a square sheet (light on the light face, charcoal on the dark), its title thin and
+         lower-case; menus the same sheet, the row under the pointer the tile in its ink. */
+      QDialog { background: %FL_PANE%; color: %FL_INK%; }
+      QDialog QLabel, QDialog QCheckBox, QDialog QRadioButton { font-family: %FL_FACE%; }
+      QWidget#modalShell, QWidget#searchComboPopup, QDialog#accentPopover { background: %FL_PANE%; border: 1px solid %FL_RULE_HI%; border-radius: 0; }
+      QWidget#modalHeader { background: transparent; border-bottom: 1px solid %FL_RULE%; }
+      QLabel#modalTitle { color: %FL_INK%; font-family: %FL_FACE%; font-size: 18px; font-weight: 300; text-transform: lowercase; }
+      QFrame#modalDivider { background: %FL_RULE%; }
+      QLabel#modalSection { color: %FL_PIVOT_WASH%; font-family: %FL_FACE%; font-size: 15px; font-weight: normal; letter-spacing: 0.15px; padding-bottom: 3px; border-bottom: 0; text-transform: lowercase; }
+      QWidget[vsRow="true"] { border-bottom: 1px solid %FL_FAINT%; }
+      QWidget[vsRow="true"]:hover { background: %FL_ROW_HOT%; }
+      QWidget[vsRow="true"] > QLabel, QWidget[vsRow="true"] QCheckBox { color: %FL_MUTED%; font-family: %FL_FACE%; font-size: 14px; }
+      QLabel#modalFooterHint, QLabel#modalEmpty, QLabel#modalAbout { color: %FL_MUTED%; }
+      QWidget#modalBackdrop { background: %FL_SCRIM%; }
+      QMenuBar { background: %FL_MENU%; color: %FL_INK%; }
+      QMenuBar::item:selected, QMenuBar::item:pressed { background: %FL_TILE%; color: %FL_ON_TILE%; }
+      QMenu { background: %FL_MENU%; color: %FL_INK%; border: 1px solid %FL_RULE_HI%; border-radius: 0; padding: 5px 4px; font-family: %FL_FACE%; }
+      /* Every row state keeps one border width, clear at rest: a rim that came with the hover moved the words. */
+      QMenu::item { border: 1px solid transparent; border-radius: 0; margin: 0; padding: 4px %MENU_PAD_R_IN%px 4px 14px; }
+      QMenu::icon { padding-left: 25px; }
+      QMenu::right-arrow { image: url(%FL_SUB_ARROW%); width: 12px; height: 12px; right: 14px; }
+      QMenu::right-arrow:selected { image: url(%FL_SUB_ARROW_HOT%); }
+      QMenu::item:selected, QMenu[accentRows="true"]::item:selected { background: %FL_TILE%; color: %FL_ON_TILE%; border: 1px solid %FL_RULE_HI%; }
+      QMenu::item:disabled { color: %FL_DIM%; }
+      QMenu::separator { background: %FL_RULE%; height: 1px; margin: 5px 10px; }
+      QDialog#accentPopover QPushButton {
+        background: transparent; border: 1px solid transparent; border-left: 3px solid transparent; border-radius: 0; color: %FL_INK%;
+        padding: 4px 13px 4px 1px;
+      }
+      QDialog#accentPopover QPushButton:hover { background: %FL_ROW_POINTED%; color: %FL_INK%; border-left-color: %FL_HI%; }
+      QDialog#accentPopover QPushButton[lit="true"] { background: %FL_TILE%; color: %FL_ON_TILE%; }
+      QComboBox QAbstractItemView {
+        background: %FL_MENU%; color: %FL_INK%; border: 1px solid %FL_RULE_HI%; selection-background-color: %FL_BASE%; selection-color: %FL_ON_TILE%;
+      }
+      QListView#searchComboList::item { border: 0; border-left: 3px solid transparent; }
+      QListView#searchComboList::item:hover { background: %FL_ROW_POINTED%; color: %FL_INK%; border-left-color: %FL_HI%; }
+      QListView#searchComboList::item:selected { background: %FL_TILE%; color: %FL_ON_TILE%; }
+      QToolTip, QFrame#stencilAppTooltip { background: %FL_MENU%; color: %FL_INK%; border: 1px solid %FL_RULE_HI%; border-radius: 0; }
+      QLabel#stencilAppTooltipBody { color: %FL_INK%; font-family: %FL_FACE%; }
+      QStatusBar { background: %FL_MENU%; color: %FL_INK%; border-top: 1px solid %FL_RULE%; }
+      /* tiles.css .oi-tab: the pivots row; the chosen one dark and full, the rest faded, no underline. */
+      QTabBar::tab { color: %FL_DIM%; background: transparent; border: 0; border-radius: 0; font-family: %FL_FACE%; font-weight: 300; }
+      QTabBar::tab:hover { color: %FL_MUTED%; }
+      QTabBar::tab:selected { color: %FL_INK%; background: transparent; border: 0; }
+      QTabBar::tab:disabled { color: %FL_FAINT%; }
+      /* ground.css .ctx-sub-label, tiles.css .oi-tab: the menu's section captions and the open-image pivots lower-case too. */
+      QLabel#panelSectionHeader, QTabWidget#oiTabs QTabBar, QTabWidget#pairTabs QTabBar { text-transform: lowercase; }
+      QHeaderView::section { color: %FL_MUTED%; background: %FL_SHEET%; border: 0; border-bottom: 1px solid %FL_RULE%; font-family: %FL_FACE%; font-weight: normal; }
+      QTableWidget#pointsTable, QTableWidget#linesList {
+        background: transparent; alternate-background-color: %FL_FAINT%; color: %FL_INK%;
+        gridline-color: %FL_RULE%; border: 1px solid %FL_RULE%; font-family: %FL_FACE%; font-size: 13px;
+      }
+      QTableWidget#pointsTable::item:selected, QTableWidget#linesList::item:selected { color: %FL_ON_TILE%; }
+      QTableWidget#pointsTable QHeaderView::section, QTableWidget#linesList QHeaderView::section {
+        color: %FL_MUTED%; background: %FL_SHEET%; border: 0; border-right: 1px solid %FL_RULE%; border-bottom: 1px solid %FL_RULE%;
+        font-family: %FL_FACE%; font-size: 12px; font-weight: normal;
+      }
+      QAbstractItemView { background: transparent; color: %FL_INK%; alternate-background-color: %FL_FAINT%; }
+      QAbstractItemView::item:hover { background: %FL_ROW_HOT%; color: %FL_INK%; }
+      QTableWidget#pointsTable::item:hover, QTableWidget#linesList::item:hover { background: %FL_ROW_HOT%; }
+      QListWidget#projectsList::item { background: %FL_FAINT%; border: 1px solid %FL_RULE%; border-radius: 0; }
+      QListWidget#projectsList::item:hover { background: %FL_ROW_HOT%; }
+      QListWidget#projectsList::item:selected, QListWidget#projectsList::item:selected:hover { background: %FL_TILE%; border: 1px solid %FL_RIM%; color: %FL_ON_TILE%; }
+      QWidget#chatTitleBar { background: transparent; border: 0; border-bottom: 1px solid %FL_RULE%; }
+      QLabel#chatHeaderTitle { color: %FL_INK%; font-family: %FL_FACE%; font-size: 14px; font-weight: 300; text-transform: lowercase; }
+      QDialog#stencilConsoleDialog QLabel#modalTitle { font-family: %FL_FACE%; }
+      QWidget#hotkeyHead { background: %FL_FAINT%; }   /* --bg-coord-even: the shortcuts table's header */

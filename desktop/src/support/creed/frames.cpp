@@ -62,7 +62,6 @@ namespace stencil::support {
     }
     constexpr char CAPS[] = "crCaps";   // set where the skin put a title in spaced capitals, to give its case back
     constexpr int CAPS_SPACING_PCT = 118;
-    constexpr int GROUNDS_KEPT = 8;
     constexpr qint64 MIN_FRAME_MS = 30;   // the sea's full repaint at most ~33 times a second
 
     // A round key takes no straight bevel: its dark foot line cut across the ring (user report).
@@ -72,11 +71,6 @@ namespace stencil::support {
         if (isNamed(up, {"chatTitleBar"})) return true;   // panel.css .chat-hbtn, round in the dock's sheet
       return false;
     }
-    // The app window: its gap beside the chat is the page's sea too (ground.css body), not the flat page colour.
-    bool isShell(const QWidget* w) { return w->isWindow() && qobject_cast<const QMainWindow*>(w); }
-    // The sky spans the window, as the browser's body: the ground and the shell draw one sea, seamless at the gap.
-    QRect skyArea(const QWidget* w) { return QRect(w->mapFrom(w->window(), QPoint(0, 0)), w->window()->size()); }
-
     // ground.css: dark glass in a thin gold frame, a faint black ring inside it, 2px corners.
     void paintGlass(QPainter& p, const QRect& box, const CreedTokens& t) {
       if (box.width() < 3 || box.height() < 3) return;
@@ -92,24 +86,26 @@ namespace stencil::support {
     }
   }  // namespace
 
-  CreedFrames::CreedFrames(QObject* parent) : QObject(parent) {
-    ticker = new FrameTicker(this, [this] { tick(); });
-  }
+  CreedFrames::CreedFrames(QObject* parent)
+      : QObject(parent), grounds(this, {[this] {
+                                          const qint64 now = FramePulse::now();
+                                          if (lastMs >= 0 && now - lastMs < MIN_FRAME_MS) return false;
+                                          lastMs = now;
+                                          return true;
+                                        },
+                                        [](QWidget* g) { return isSkyShell(g) ? shellGaps(g, g->rect()) : QRegion(g->rect()); }}) {}
 
   CreedFrames::~CreedFrames() {
-    ticker->stop();
     releaseCreedSea();
     dropCapsTitles(CAPS, CAPS_SPACING_PCT);
   }
-
-  bool CreedFrames::isMoving() const { return ticker->isActive(); }
 
   bool CreedFrames::eventFilter(QObject* o, QEvent* e) {
     if (!o->isWidgetType() || inside.contains(o)) return false;
     auto* w = static_cast<QWidget*>(o);
     switch (e->type()) {
       case QEvent::Paint:
-        if (isGround(w) || isShell(w) || isPointsPanel(w)) return paintOver(w, static_cast<QPaintEvent*>(e));
+        if (isGround(w) || isSkyShell(w) || isPointsPanel(w)) return paintOver(w, static_cast<QPaintEvent*>(e));
         if (isLens(w)) return paintRing(w, static_cast<QPaintEvent*>(e));
         if (auto* b = qobject_cast<QPushButton*>(w); b && paintLitButton(b)) return true;
         if (isInsetTile(w) && !isRoundKey(w)) return paintBevel(w, static_cast<QPaintEvent*>(e));
@@ -153,39 +149,15 @@ namespace stencil::support {
     inside.remove(w);
     QPainter p(w);
     const CreedTokens& t = creedTokensNow();
-    if (isGround(w) || isShell(w)) {
+    if (isGround(w) || isSkyShell(w)) {
       const bool still = motionReduced();
       paintCreedSky(p, skyArea(w), e->rect(), t, still ? 0 : FramePulse::now());
       if (isGround(w)) paintGlass(p, wrapperBox(w), t);
-      if (!still) track(w);
+      if (!still) grounds.track(w);
     } else {
       paintGlass(p, frameBoxOf(w), t);
     }
     return true;
-  }
-
-  void CreedFrames::track(QWidget* ground) {
-    grounds.erase(std::remove_if(grounds.begin(), grounds.end(), [](const QPointer<QWidget>& g) { return !g; }), grounds.end());
-    if (!grounds.contains(ground) && grounds.size() < GROUNDS_KEPT) grounds.push_back(ground);
-    ticker->start();
-  }
-
-  // The sea moves every frame: each shown ground repaints whole, at most every MIN_FRAME_MS; a hidden one drops out.
-  void CreedFrames::tick() {
-    grounds.erase(std::remove_if(grounds.begin(), grounds.end(), [](const QPointer<QWidget>& g) { return !g || !g->isVisible(); }),
-                  grounds.end());
-    if (grounds.isEmpty() || motionReduced()) { ticker->stop(); grounds.clear(); return; }
-    const qint64 now = FramePulse::now();
-    if (lastMs >= 0 && now - lastMs < MIN_FRAME_MS) return;
-    lastMs = now;
-    for (const QPointer<QWidget>& g : grounds) {
-      if (g->window()->isMinimized()) continue;
-      if (!isShell(g)) { g->update(); continue; }
-      QRegion gaps(g->rect());   // the shell's own sea shows only between its children
-      for (const QWidget* c : g->findChildren<QWidget*>(Qt::FindDirectChildrenOnly))
-        if (c->isVisible() && !c->isWindow()) gaps -= c->geometry();
-      g->update(gaps);
-    }
   }
 
 }  // namespace stencil::support

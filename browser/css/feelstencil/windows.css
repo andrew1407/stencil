@@ -61,10 +61,8 @@
 }
 :root[data-skin="feelstencil"] :is(.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .ctx-checkbox-item:hover,
 .ctx-radio-item:hover, [role="menuitem"]:hover, [role="option"]:hover, [role="option"][aria-selected="true"]) {
-    /* On the tile-coloured row a key or tick in that colour melts into it: the keys take the row's ink, raised off it. */
-    & .tip-key { background: var(--fl-on-tile) !important; color: var(--fl-tile-base) !important; text-shadow: none;
-                 box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.45) !important; }
-    & .tip-key * { color: inherit !important; }
+    /* On the tile-coloured row a key keeps its tile, held off the row by a dark shadow rim; a tick takes the row's ink. */
+    & .tip-key { box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.59), 0 0 0 2px rgba(0, 0, 0, 0.2) !important; }
     & input[type="checkbox"]:checked { box-shadow: 0 0 0 1.5px var(--fl-on-tile), 0 1px 3px rgba(0, 0, 0, 0.45); }
 }
 /* In a list with a chosen row the chosen one is the tile; the row under the pointer a pale wash with a tile-green bar. */
@@ -83,6 +81,24 @@
 }
 :root[data-skin="feelstencil"] :is(.project-menu-item.is-danger, .chat-row-menu-item.is-danger, .chat-more-item.danger):not(:hover, :disabled) { color: var(--danger) !important; }
 :root[data-skin="feelstencil"] .accent-dd-search-row { background: var(--fl-menu); border-bottom: 1px solid var(--fl-rule); }
+/* No colour chip in this skin: a colour row is a tile of its own colour and contrast ink when chosen (--row-hex,
+   --row-ink), and under the pointer it grows on a shadow under the far-corner shine. The trigger is the accent's tile. */
+:root[data-skin="feelstencil"] .accent-dd-opt[role="option"][data-row-ink]:is(:hover, .dd-hover, [aria-selected="true"]) {
+    background: var(--row-hex) !important;
+    color: var(--row-ink) !important;
+    box-shadow: none;
+    outline: 1px solid rgba(0, 0, 0, 0.22);
+}
+:root[data-skin="feelstencil"] .accent-dd-opt[role="option"][data-row-ink]:is(:hover, .dd-hover) {
+    background: var(--fl-glint), var(--row-hex) !important;
+    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.38) !important;
+    transform: scale(1.03);
+    position: relative;
+    z-index: 1;
+}
+:root[data-skin="feelstencil"] .accent-dd-opt[role="option"][data-row-ink="dark"]:is(:hover, .dd-hover, [aria-selected="true"]) { text-shadow: none; }
+:root[data-skin="feelstencil"] :is(.accent-dd-menu, .logo-accent-menu) { overflow-x: hidden; }   /* a grown row never scrolls it sideways */
+:root[data-skin="feelstencil"] :is(.accent-dd-trigger, .accent-dd-opt) .accent-swatch { display: none; }
 
 /* A message: the sheet. A secret's notice keeps its own gold. */
 :root[data-skin="feelstencil"] :is(#app-tooltip, .tooltip, .notify-toast:not(.notify-shine), .chat-status-tip, .ctx-preview-tip) {
@@ -127,5 +143,5 @@
     border-radius: 0;
     background: linear-gradient(180deg, #262626, #191919);
 }
-:root[data-skin="feelstencil"] #console-overlay .console-modal .console-prompt-row { border-top: 1px solid var(--fl-rule-hi) !important; }
-:root[data-skin="feelstencil"] #console-overlay .console-modal :is(.console-prompt, .console-line-cmd, .console-line-section) { color: #f0f0f0 !important; }
+:root[data-skin="feelstencil"] #console-overlay .console-modal .console-prompt-row { border-top: 1px solid var(--fl-tile-base) !important; }   /* the light face's rule melted into the charcoal */
+:root[data-skin="feelstencil"] #console-overlay .console-modal :is(.console-out, .console-input, .console-prompt, .console-line-cmd, .console-line-section) { color: #f0f0f0 !important; }

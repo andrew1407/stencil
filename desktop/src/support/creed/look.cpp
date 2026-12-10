@@ -1,4 +1,5 @@
 #include "config.hpp"
+#include "../sheets/chatSheets.hpp"
 #include "frames.hpp"
 #include "icons.hpp"
 #include "../icon/iconSet.hpp"
@@ -46,7 +47,9 @@ namespace stencil::support {
       t.menuRightPadPx = CTX_ROW_RIGHT_PAD_PX;
       t.hasInkedMenuJoiners = true;   // windows.css: the menu's :is(*) inherit outranks .tip-plus
       t.menuKeyGapPx = 18;       // .ctx-item's 8px gap and .ctx-hotkey's 10px pad
-      t.menuIconPadPx = 13;      // .ctx-item: the label 24px past its icon's 14px inset
+      t.menuIconPadPx = 14;      // .ctx-item: the label 24px past its icon's 14px inset
+      t.chatPanelRadiusPx = 2;
+      t.menuKeyRowLiftPx = 10;
       t.isWrapperClipped = true;
       return t;
     }
@@ -70,6 +73,7 @@ namespace stencil::support {
           case ChatSheet::CARDS_SWAPPED: return creedChatCardSheet(true);
           case ChatSheet::DOCK: return creedChatDockSheet();
           case ChatSheet::PLACEMENT_ACTIVE: return creedPlacementActiveSheet();
+          case ChatSheet::ATTACH_CHIP: return attachChipRules(QColor(Qt::transparent), creedTokensNow().rule, creedTokensNow().ink, QColor());
           case ChatSheet::SUGGEST_CHIP: return QString();   // the overlay's keycap
           case ChatSheet::JUMP_BUTTON:   // ground.css #chat-jump-top: the round lens, its rim white-gold hovered
             return QStringLiteral("QToolButton{border:1px solid %1;border-radius:14px;"
@@ -86,13 +90,15 @@ namespace stencil::support {
         }
       }
       // logo.js: the crest's glow in the accent, the gold crest and frame the mark's own.
+      QColor markGlow(const QColor&) const override { return creedTokensNow().gold; }   // ground.css .logo-hover: --cr-gold
       std::optional<LogoArt> logoArt(const QColor& accent, bool) const override { return LogoArt{creedLogoSvg(accent), QColor()}; }
       // tokens.css --dust-accent / --dust-accent-alt: the pale mote and the gold.
       std::pair<QColor, QColor> particleStops(const QColor& accent, const stencil::gui::Palette&, bool dark) const override {
         const CreedTokens t = creedTokens(accent, dark, isCreedTurned(accent));
         return {t.mote, t.gold};
       }
-      GripInk gripInk(const stencil::gui::Palette&, bool) const override { return {creedTokensNow().rule, creedTokensNow().ruleHi}; }
+      // resize.css: a grip rests in --border-main and lights in --accent.
+      GripInk gripInk(const stencil::gui::Palette& pal, bool) const override { return {creedTokensNow().rule, pal.accent}; }
       QColor iconInk(const stencil::gui::Palette&, bool) const override { return Qt::white; }
       bool addIconStates(QIcon* icon, const QString& name, int size, qreal dpr, int gap) const override {
         return addCreedIconStates(icon, name, size, dpr, gap);
@@ -146,6 +152,7 @@ namespace stencil::support {
         }
       }
       QColor rowWash(bool picked, const QPalette&) const override { return picked ? creedTokensNow().goldDeep : QColor(255, 255, 255, 41); }
+      std::pair<QColor, int> rowRing() const override { return {creedTokensNow().rimHot, 1}; }
       ThumbInk thumbInk() const override { return {creedTokensNow().ruleHi, creedTokensNow().ink, QColor(), QColor()}; }
       CaptionLook captionLook() const override { return {true, 9.5, 2.85, false, 400}; }   // ground.css: light capitals, .3em apart
       // tiles.css input[type="color"]: the sunk well in the pale rule, its corners 2px.
@@ -170,9 +177,10 @@ namespace stencil::support {
         p.drawRoundedRect(chip.adjusted(0.75, 0.75, -0.75, -0.75), 5, 5);
         return Qt::white;
       }
-      QColor dangerRowInk(bool* glyph) const override { *glyph = true; return QColor("#f2b0a2"); }   // windows.css .is-danger
+      DangerRowLook dangerRowLook() const override { return {{}, {}, {}, QColor("#f2b0a2"), true}; }   // windows.css .is-danger
+      QColor attachRemoveInk() const override { return QColor(Qt::white); }
       QColor hotControlGlyph() const override { return creedTokensNow().gold; }
-      QColor chatHeaderGlyph() const override { return creedTokensNow().gold; }
+      QColor chatHeaderGlyph(const stencil::gui::Palette&) const override { return creedTokensNow().gold; }
       QColor hotRowGlyph() const override { return creedTokensNow().goldInk; }   // windows.css: the row's words and glyph in pale gold
       std::pair<QImage, QSize> keycapImage(const QString& label, bool joiner, qreal px, qreal dpr, const QColor& ink) const override {
         const CreedTokens& t = creedTokensNow();
@@ -185,7 +193,7 @@ namespace stencil::support {
       // tiles.css .oi-tab: muted words, white hovered (the glyph gold), chosen pale gold over a gold wash and line.
       std::optional<TabInks> tabInks() const override {
         const CreedTokens& t = creedTokensNow();
-        return TabInks{t.muted, t.ink, t.gold, t.goldInk, QColor(233, 215, 122, 46), t.gold, creedFaces()};
+        return TabInks{t.muted, t.ink, t.gold, t.goldInk, QColor(233, 215, 122, 46), t.gold, creedFaces(), 0, {}, 0};
       }
       // tiles.css .idle-create-btn: the keycap (--cr-cap) in its gold rim, 5px corners, white line-art; under the pointer the
       // rim glows and the glyph and words turn gold with the toolbar's hot glyph halo (user report).
@@ -195,7 +203,7 @@ namespace stencil::support {
         fill.setCoordinateMode(QGradient::ObjectBoundingMode);
         capStops(fill, hot);
         return IdleFace{fill, hot ? t.rimHot : t.rim, hot ? t.gold : QColor(Qt::white), 5, creedIdleGlyph(hot, iconPx, dpr, glyphMs), creedFaces(),
-                        hot ? QColor(240, 222, 130, 128) : QColor()};
+                        hot ? CssShadow{{}, 9, 0, QColor(240, 222, 130, 128), 5} : CssShadow{}};
       }
     };
 

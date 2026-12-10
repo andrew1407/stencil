@@ -1,0 +1,87 @@
+      /* tiles.css: every button and selector a faint glass pill in a thin white rule, its words and glyph white; under the
+         pointer it brightens in the ink's rule, chosen it is lit white; dead, a faint well. */
+      QToolButton, QToolButton:pressed, QToolButton[zoomFit="true"], QToolButton#controlsPill, QToolButton#drawFaceBtn,
+      QToolButton[nameAffordance="true"], QToolButton[chatAccent="true"], QToolButton[toolFill="accent"],
+      QToolButton[drawToggle="idle"], QToolButton[toolGhostBox="true"], QPushButton, QPushButton:pressed,
+      QPushButton[modalDangerGhost="true"], QPushButton[accentCta="true"], QPushButton[successCta="true"], QPushButton#chatSuggestChip, QPushButton#oiChooseBtn, QPushButton#cropAlbumBtn,
+      QWidget#selectedLineCard QPushButton#selectedLineDeselect,
+      QComboBox:!editable, QCheckBox#formulaPill {
+        color: %PS_INK%; background: %PS_KEY%; border: 1px solid %PS_RULE_HI%; border-radius: 8px; font-family: %PS_FACE%;
+      }
+      QToolButton:hover, QToolButton[toolGhostBox="true"]:hover, QToolButton[nameAffordance="true"]:hover,
+      QToolButton[chatAccent="true"]:hover, QToolButton[drawToggle="idle"]:hover, QPushButton:hover,
+      QPushButton[accentCta="true"]:hover, QPushButton[successCta="true"]:hover, QWidget#selectedLineCard QPushButton#selectedLineDeselect:hover,
+      QComboBox:!editable:hover, QCheckBox#formulaPill:hover, QToolButton#controlsPill:hover, QToolButton#controlsPill:pressed {
+        color: %PS_INK%; background: %PS_KEY_HOT%; border: 1px solid %PS_INK%;
+      }
+      QToolButton:checked, QToolButton[drawToggle="on"], QToolButton[toolGhostBox="true"]:checked, QCheckBox#formulaPill:checked,
+      QPushButton[primaryCta="true"] {
+        color: %PS_INK%; background: %PS_LIT%; border: 1px solid %PS_INK%;
+      }
+      QPushButton#dangerButton, QPushButton[dangerCta="true"], QPushButton[modalDangerGhost="true"], QToolButton[toolFill="danger"] {
+        color: %PS_INK%; background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 rgba(255, 120, 120, 0.55), stop:1 rgba(190, 40, 40, 0.45));
+        border: 1px solid #ffb3b3; border-radius: 8px;
+      }
+      QToolButton:disabled, QToolButton:checked:disabled, QToolButton[toolFill="accent"]:disabled, QToolButton[toolFill="danger"]:disabled,
+      QToolButton[drawToggle="idle"]:disabled, QToolButton[drawToggle="on"]:disabled, QToolButton[toolGhostBox="true"]:disabled,
+      QToolButton[nameAffordance="true"]:disabled, QToolButton[chatAccent="true"]:disabled, QPushButton:disabled,
+      QPushButton[accentCta="true"]:disabled, QPushButton[successCta="true"]:disabled, QPushButton#dangerButton:disabled,
+      QPushButton[dangerCta="true"]:disabled, QComboBox:!editable:disabled {
+        color: %PS_DIM%; background: %PS_DEAD_BG%; border: 1px solid %PS_FAINT%;
+      }
+      QComboBox:!editable { padding: 4px 22px 4px 10px; }
+      QComboBox::drop-down { border: 0; background: transparent; width: 18px; }
+      /* windows.css: a window's Close is a white-ruled pill, the ink's rule under the pointer. */
+      QDialog QPushButton#modalClosePill, QPushButton#modalClosePill {
+        color: %PS_INK%; background: transparent; border: 1px solid %PS_RULE_HI%; border-radius: 13px; padding: 6px 12px; min-height: 14px; max-height: 14px;
+      }
+      QPushButton#modalClosePill:hover { color: %PS_INK%; background: transparent; border: 1px solid %PS_INK%; }
+      QFrame[kwChip="true"] { background: %PS_KEY%; border: 1px solid %PS_RULE%; border-radius: 11px; }
+      QFrame[kwChip="true"] QLabel { color: %PS_INK%; font-family: %PS_FACE%; }
+      QPushButton[kwChipX="true"] { background: transparent; border: 0; color: %PS_MUTED%; }
+      QPushButton[kwChipX="true"]:hover { background: %PS_DANGER%; color: %PS_INK%; }
+      QWidget#keywordsChips { background: %PS_WELL%; border: 1px solid %PS_RULE%; border-radius: 8px; }
+      QToolButton#chatCardMore, QToolButton#chatCardMore:hover { padding: 0; background: transparent; border: 1px solid transparent; }
+      /* tiles.css .chat-abtn: round glass keys; dead (nothing typed), a faint well, the glyph dim. */
+      QToolButton[chatAction="true"] { border: 1px solid %PS_RULE_HI%; border-radius: 15px; background: %PS_KEY%; color: %PS_INK%; }
+      QToolButton[chatAction="true"]:hover { border: 1px solid %PS_INK%; background: %PS_KEY_HOT%; }
+      QToolButton[chatAction="true"]:disabled { border: 1px solid %PS_FAINT%; background: %PS_DEAD_BG%; color: %PS_DIM%; }
+      /* tiles.css #controls-body .btn-icon: a bare 36px glyph, round; chosen it sits in a soft white halo. */
+      QToolBar#mainToolbar QToolButton, QToolBar#mainToolbar QToolButton[zoomFit="true"], QToolBar#mainToolbar QToolButton[toolFill="danger"],
+      QToolBar#mainToolbar QToolButton:hover, QToolBar#mainToolbar QToolButton:disabled, QToolBar#mainToolbar QToolButton[toolFill="danger"]:disabled {
+        padding: 8px; border: 1px solid transparent; border-radius: 18px; color: %PS_INK%; background: transparent;
+      }
+      QToolBar#mainToolbar QToolButton:checked {
+        border: 1px solid transparent; color: %PS_INK%;
+        background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 %PS_HALO_HALF%, stop:0.6 %PS_HALO_TENTH%, stop:0.72 transparent);
+      }
+      QToolBar#mainToolbar QToolButton#drawFaceBtn, QToolBar#mainToolbar QToolButton#openImageBtn {
+        padding: 5px 7px; color: %PS_INK%; background: %PS_KEY%; border: 1px solid %PS_RULE_HI%; border-radius: 8px;
+      }
+      QToolBar#mainToolbar QToolButton#drawFaceBtn:hover, QToolBar#mainToolbar QToolButton#openImageBtn:hover {
+        background: %PS_KEY_HOT%; border: 1px solid %PS_INK%;
+      }
+      QToolBar#mainToolbar QToolButton#drawFaceBtn:checked, QToolBar#mainToolbar QToolButton#drawFaceBtn[drawToggle="on"] {
+        background: %PS_LIT%; border: 1px solid %PS_INK%;
+      }
+      QToolBar#mainToolbar QToolButton#drawFaceBtn:disabled, QToolBar#mainToolbar QToolButton#openImageBtn:disabled {
+        color: %PS_DIM%; background: %PS_DEAD_BG%; border: 1px solid %PS_FAINT%;
+      }
+      /* tiles.css .del-pt-btn: a round 24px glass key, its bin pale red. */
+      QPushButton#pointDelBtn {
+        color: %PS_INK%; border: 1px solid %PS_RULE_HI%; padding: 0; icon-size: 13px; background: %PS_KEY%;
+        min-width: 22px; max-width: 22px; min-height: 22px; max-height: 22px; border-radius: 12px;
+      }
+      QPushButton#pointDelBtn:hover { border-color: %PS_INK%; background: %PS_KEY_HOT%; }
+      /* tiles.css #toggle-coord-panel: the round glass key. */
+      QToolButton#panelCollapseBtn, QToolButton#panelReopenBtn {
+        color: %PS_INK%; background: %PS_KEY%; border: 1px solid %PS_RULE_HI%; padding: 0;
+        min-width: 24px; max-width: 24px; min-height: 24px; max-height: 24px; border-radius: 13px;
+      }
+      QToolButton#panelCollapseBtn:hover, QToolButton#panelReopenBtn:hover { background: %PS_KEY_HOT%; border-color: %PS_INK%; }
+      QToolBar QComboBox:!editable { font-size: 14px; min-height: 22px; max-height: 22px; }
+      QPushButton#chatSuggestChip { padding: 5px 12px 4px; font-size: 13px; border-radius: 8px; }   /* tiles.css: a key, cards.css .chat-suggest 13px */
+      QWidget#chatMenuPanel QPushButton#chatSuggestChip { border-radius: 8px; }
+      QPushButton#chatConfigureCta { color: %PS_INK%; background: %PS_KEY%; border: 1px solid %PS_RULE_HI%; font-weight: normal; }
+      QPushButton#chatConfigureCta:hover { background: %PS_KEY_HOT%; border: 1px solid %PS_INK%; }
+      QToolButton#chatRetry { padding: 0; }

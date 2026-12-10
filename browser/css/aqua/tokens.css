@@ -2,6 +2,7 @@
    `tokens` is pinned against, tests/config/aqua.test.js), the composite fills built from it,
    and the app's own tokens re-pointed at it. The desktop reads the same table as aquaPalette. */
 :root[data-skin="aqua"] {
+    --cell-hot: rgba(37, 99, 235, 0.18);   /* a table cell under the pointer, over its row's wash */
     --aq-face:         #ececec;
     --aq-stripe:       #f6f6f6;
     --aq-window:       #ffffff;

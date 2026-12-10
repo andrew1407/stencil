@@ -40,9 +40,9 @@
     background: var(--aq-edge);
     box-shadow: 1px 0 rgba(255, 255, 255, 0.6);
 }
-:root[data-skin="aqua"] :is(.ctrl-section-label, .selection-label, label) { color: var(--aq-ink); }
+:root[data-skin="aqua"] :is(.ctrl-section-label, .tl-sec-title, .selection-label, label) { color: var(--aq-ink); }
 /* A group's caption is small bold type, as the era's panes set them: no capitals, no tracking. */
-:root[data-skin="aqua"] .ctrl-section-label { text-transform: none; letter-spacing: 0; font-size: 11px; }
+:root[data-skin="aqua"] :is(.ctrl-section-label, .tl-sec-title) { text-transform: none; letter-spacing: 0; font-size: 11px; }
 /* The glossy art wants a little room: a toolbar glyph is drawn at 20px, not the line-art's 16. */
 :root[data-skin="aqua"] :is(.btn-icon, .btn-icon-text, .zoom-controls button, #theme-toggle, #zoom-fit, #settings-btn,
 #visuals-btn, #info-btn, #chat-btn, #voice-chat-btn, #fullscreen-toggle, #incognito-toggle) > svg.ic[width="16"] { width: 20px; height: 20px; }
@@ -195,7 +195,7 @@
 /* Nothing sweeps, glows, lifts, turns or shakes under the pointer: no glass shimmer, no hover
    ring on a field, no wiggling glyph, no keycap shake (webcore stills the same set). */
 :root[data-skin="aqua"] :is(button, .btn-icon, .btn-icon-text, .coord-tab, .pill-toggle, .idle-create-btn,
-.accent-dd-trigger, .name-edit-btn, .project-row, .connect-row, .accent-dd-opt, .project-menu-item, .ctx-item,
+.accent-dd-trigger, .name-edit-btn, .project-row, .connect-row, .accent-dd-opt, .project-menu-item, .ctx-item, .ctx-radio-item, .ctx-checkbox-item,
 .vs-color, .oi-color, .shimmer)::after { content: none; animation: none; }
 :root[data-skin="aqua"] :is(input, select, textarea, .coordinates-table tbody tr):hover { animation: none !important; }
 :root[data-skin="aqua"] .coordinates-table tbody tr:hover { background-image: none; }

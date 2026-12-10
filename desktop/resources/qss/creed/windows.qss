@@ -23,8 +23,8 @@
       QMenuBar { background: %CR_DEEP%; color: %CR_INK%; }
       QMenuBar::item:selected, QMenuBar::item:pressed { background: %CR_HAZE%; color: #ffffff; }
       QMenu { background: %CR_MENU%; color: %CR_INK%; border: 1px solid %CR_FRAME%; border-radius: 2px; padding: 5px 4px; font-family: %CR_FACE%; font-size: 13.5px; }
-      QMenu::item { border: 0; border-radius: 0; margin: 0; padding: 6px %MENU_PAD_R%px 6px 14px; }   /* .ctx-item 7px pads, 6 under Qt's 14px type */
-      QMenu::icon { padding-left: 23px; }
+      QMenu::item { border: 0; border-radius: 0; margin: 0; padding: 5px %MENU_PAD_R%px 5px 15px; }   /* .ctx-item's 30px row: 5px round the menu's 20px icon column */
+      QMenu::icon { padding-left: 27px; }
       QMenu::right-arrow { image: url(%CR_SUB_ARROW%); width: 12px; height: 12px; right: 14px; }
       QMenu::item:selected, QMenu[accentRows="true"]::item:selected { background: %CR_ROW_HOT%; color: %CR_GOLD_INK%; border-radius: 0; }
       QMenu::item:disabled { color: %CR_DIM%; }
@@ -58,9 +58,11 @@
       }
       QAbstractItemView { background: transparent; color: %CR_INK%; alternate-background-color: rgba(255, 255, 255, 0.04); }
       QAbstractItemView::item:hover { background: %CR_HAZE%; color: #ffffff; }
+      QTableWidget#pointsTable::item:hover, QTableWidget#linesList::item:hover { background: %CR_HAZE%; }
       QListWidget#projectsList::item { background: %CR_GLASS%; border: 1px solid %CR_RULE%; border-radius: 2px; }
       QListWidget#projectsList::item:hover { background: %CR_HAZE%; }
       QListWidget#projectsList::item:selected, QListWidget#projectsList::item:selected:hover { background: %CR_BAR%; border: 1px solid %CR_FRAME%; color: %CR_GOLD_INK%; }
       QWidget#chatTitleBar { background: transparent; border: 0; border-bottom: 1px solid %CR_RULE_HI%; }
       QLabel#chatHeaderTitle { color: %CR_INK%; font-family: %CR_FACE%; font-size: 13px; font-weight: 300; letter-spacing: 3px; }
       QDialog#stencilConsoleDialog QLabel#modalTitle { font-family: %CR_FACE%; }   /* the window title is the skin's, the terminal mono below it */
+      QWidget#hotkeyHead { background: rgba(255, 255, 255, 0.04); }   /* --bg-coord-even: the shortcuts table's header */

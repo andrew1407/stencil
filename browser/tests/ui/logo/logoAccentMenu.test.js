@@ -155,3 +155,17 @@ test('a scroll closes the menu only when it carried the logo off; its own rows a
   win.dispatch('scroll', { target: {} });
   assert.ok(!showing(), 'the logo scrolled away takes it along');
 });
+
+// A second right-click re-grew the open menu over itself (user report).
+test('a right-click on the logo closes its open menu, a third opens it again', () => {
+  const { wrap, menu } = rig();
+  const showing = () => !menu.hidden && !menu.classList.contains('dd-closing');
+  wrap.dispatch('contextmenu', { preventDefault: () => {} });
+  assert.ok(showing());
+  let prevented = false;
+  wrap.dispatch('contextmenu', { preventDefault: () => { prevented = true; } });
+  assert.ok(!showing(), 'the second right-click closes it');
+  assert.ok(prevented, 'and still keeps the native menu off');
+  wrap.dispatch('contextmenu', { preventDefault: () => {} });
+  assert.ok(showing(), 'a third opens it again');
+});

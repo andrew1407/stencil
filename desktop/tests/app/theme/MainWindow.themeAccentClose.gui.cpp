@@ -96,6 +96,33 @@ class MainWindowGuiTest : public QObject {
     outsidePressCloses(PEEK, other, "peek + toolbar press");
   }
 
+  // A right-click on the logo over its open sticky popover closes it; the press's context-menu
+  // event (Qt sends one after a consumed press) must not stack a second popover (user report).
+  void logoRightClickClosesItsPopover() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    QVERIFY(showWithPicture(win));
+    QToolButton* logo = win.tools.logoBtn;
+    const QPoint c = logo->rect().center();
+    int opens = 0;
+    bool closed = false;
+    QObject::connect(win.acts.accent, &QAction::triggered, &win, [&opens] { ++opens; });
+    QTimer::singleShot(120, &win, [&] {
+      QTest::mousePress(logo, Qt::RightButton, Qt::NoModifier, c);
+      QContextMenuEvent ctx(QContextMenuEvent::Mouse, c, logo->mapToGlobal(c));
+      QApplication::sendEvent(logo, &ctx);
+      QTest::mouseRelease(logo, Qt::RightButton, Qt::NoModifier, c);
+      closed = !win.parts.popover.state.active || win.parts.popover.state.active->isHidden();
+      if (!closed) win.parts.popover.state.active->reject();
+    });
+    QContextMenuEvent open(QContextMenuEvent::Mouse, c, logo->mapToGlobal(c));
+    QApplication::sendEvent(logo, &open);   // blocks in exec until the timer acts
+    QTest::qWait(320);
+    QCOMPARE(opens, 1);
+    QVERIFY2(closed, "a right-click on the logo left its sticky popover open");
+    QVERIFY(!win.parts.popover.state.active);
+    QVERIFY2(!win.parts.popover.dismissClickArmed(), "the context-menu event left the dismiss latch armed");
+  }
+
 };
 
 STENCIL_GUI_SUITE(MainWindowGuiTest)

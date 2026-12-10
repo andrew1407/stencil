@@ -4,8 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import {
   sharedChatController, peekChatController, forgetChatController, runChatTurn, chatLog,
-  appendChatRow, resetChatLog, clearSharedConversation,
+  appendChatRow, resetChatLog, clearSharedConversation, confirmClearConversation,
 } from '../../../js/llm/chat/session.js';
+import { setSharedAssistant } from '../../../js/llm/chat/hostAssistant.js';
 
 // ── One controller for the whole app: the panel and the menu share the history ──
 const recordingController = () => ({
@@ -90,4 +91,30 @@ test('a menu turn goes through the SAME controller, and history stays continuous
     ['make it sepia', 'ok', 'rotate right', 'ok'], 'one continuous conversation');
   assert.deepStrictEqual(res, { ok: true, text: 'did rotate right', entry: { reply: 'did rotate right', warnings: [], results: [] } });
   forgetChatController(app);
+});
+
+test('a paired host\'s transcript is refused before the confirm is asked', async (t) => {
+  resetChatLog();
+  let asked = 0;
+  const app = { confirm: async () => { asked++; return true; } };
+  appendChatRow({ role: 'user', text: 'hi' });
+  setSharedAssistant({ host: 'Studio' });
+  t.after(() => { setSharedAssistant(null); resetChatLog(); });
+  assert.match(await confirmClearConversation(app), /only the host can clear it$/);
+  assert.strictEqual(asked, 0, 'nobody is asked to confirm a clear that cannot run');
+  assert.strictEqual(chatLog().length, 1);
+  setSharedAssistant(null);
+  assert.strictEqual(await confirmClearConversation(app), '');
+  assert.strictEqual(asked, 1);
+  assert.strictEqual(chatLog().length, 0);
+});
+
+test('a clear answered after its guard stopped holding leaves the transcript alone', async (t) => {
+  resetChatLog();
+  t.after(() => resetChatLog());
+  appendChatRow({ role: 'user', text: 'hi' });
+  let busy = false;
+  const app = { confirm: async () => { busy = true; return true; } };   // a turn begins while the question stands
+  assert.strictEqual(await confirmClearConversation(app, () => !busy), 'clear canceled');
+  assert.strictEqual(chatLog().length, 1);
 });

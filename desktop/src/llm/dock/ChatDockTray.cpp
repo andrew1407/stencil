@@ -5,6 +5,9 @@
 #include "../../support/motion/DisintegrateOverlay.hpp"
 #include "../../support/motionPrefs.hpp"
 #include "chatWidgets.hpp"
+#include "iconSet.hpp"
+#include "../../support/sheets/chatSheets.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 
 #include <QFileInfo>
 #include <QFrame>
@@ -27,6 +30,7 @@ namespace stencil::gui {
   void ChatDock::refreshAttachmentTray() {
     auto* row = qobject_cast<QHBoxLayout*>(cmp.attachTray->layout());
     if (!row) return;
+    cmp.attachTray->setStyleSheet(support::chatAttachChipSheet(paletteCache));
     // Drop the previous chips (the trailing stretch is re-added last).
     while (QLayoutItem* item = row->takeAt(0)) {
       if (QWidget* w = item->widget()) w->deleteLater();
@@ -34,20 +38,21 @@ namespace stencil::gui {
     }
     // One chip per queued attachment. `index` is captured by value, and every removal rebuilds the
     // whole row, so the handlers can never act on a stale position.
-    const auto addChip = [this, row](const QPixmap& thumb, const QString& label,
-                                     const QString& tip, std::function<void()> remove,
+    const auto addChip = [this, row](const QString& label, const QString& tip, std::function<void()> remove,
                                      const QImage& full = QImage()) {
       auto* chip = new QFrame(cmp.attachTray);
       chip->setObjectName("chatAttachChip");
       auto* lay = new QHBoxLayout(chip);
-      lay->setContentsMargins(4, 2, 4, 2);
-      lay->setSpacing(6);
-      if (!thumb.isNull()) {
+      lay->setContentsMargins(3, 3, 7, 3);   // composer.css .chat-attach-chip: 3px 7px 3px 3px, 5px apart
+      lay->setSpacing(5);
+      if (!full.isNull()) {
+        // A 22px rounded square, cropped to fill; hovering magnifies it (.chat-thumb-preview).
         auto* pic = new QLabel(chip);
-        pic->setPixmap(thumb);
-        pic->setFixedSize(thumb.size());
-        // 28px can't tell two screenshots apart — hovering shows the full picture.
-        if (!full.isNull()) new HoverPreview(pic, full, tip);
+        pic->setObjectName(QStringLiteral("chatAttachThumb"));
+        pic->setFixedSize(22, 22);
+        pic->setAlignment(Qt::AlignCenter);
+        pic->setPixmap(roundedPicture(full, QSize(20, 20), 5, chip->devicePixelRatioF(), true));
+        new HoverPreview(pic, full, label);
         lay->addWidget(pic);
       }
       auto* text = makePlainLabel(label, chip);   // a dropped filename is untrusted
@@ -61,9 +66,11 @@ namespace stencil::gui {
       lay->addWidget(text);
       auto* rm = new QToolButton(chip);
       rm->setObjectName("chatAttachRemove");
-      rm->setText(QStringLiteral("×"));
+      rm->setIconSize(QSize(12, 12));   // the browser's .chat-hbtn round icon('x', 12)
+      rm->setFixedSize(support::skinLook().attachRemoveSize());
+      const QColor own = support::skinLook().attachRemoveInk();
+      rm->setIcon(themedIcon(QStringLiteral("x"), own.isValid() ? own : paletteCache.neon.isValid() ? paletteCache.neon : paletteCache.textMuted, 12));
       rm->setAccessibleName(QStringLiteral("Remove attachment"));  // no tooltip — the × says it
-      rm->setCursor(Qt::PointingHandCursor);
       // The chip scatters AND fades, and the tray only rebuilds once it has gone - rebuilding at once
       // snapped the composer mid-flight. The neighbours' slide is eased in (user feedback).
       connect(rm, &QToolButton::clicked, this, [this, remove, chip] {
@@ -112,13 +119,9 @@ namespace stencil::gui {
 
     for (int i = 0; i < cmp.images.size(); ++i) {
       const QImage& img = cmp.images.at(i);
-      const QPixmap thumb = QPixmap::fromImage(
-          img.scaled(QSize(28, 28), Qt::KeepAspectRatio, Qt::SmoothTransformation));
-      const QString name = i < cmp.imageNames.size() ? cmp.imageNames.at(i) : QString();
-      const QString dims = QStringLiteral("%1×%2").arg(img.width()).arg(img.height());
-      addChip(thumb, name.isEmpty() ? dims : name,
-              name.isEmpty() ? QStringLiteral("Queued image (%1)").arg(dims)
-                             : QStringLiteral("%1 (%2)").arg(name, dims),
+      // A pasted picture is the browser's clipboard file, image.png.
+      const QString name = i < cmp.imageNames.size() && !cmp.imageNames.at(i).isEmpty() ? cmp.imageNames.at(i) : QStringLiteral("image.png");
+      addChip(name, QStringLiteral("%1 (%2×%3)").arg(name).arg(img.width()).arg(img.height()),
               [this, i] {
                 if (i < cmp.images.size()) {
                   cmp.images.removeAt(i);
@@ -129,7 +132,7 @@ namespace stencil::gui {
               img);
     }
     if (!cmp.videoPath.isEmpty()) {
-      addChip(QPixmap(), QFileInfo(cmp.videoPath).fileName(),
+      addChip(QFileInfo(cmp.videoPath).fileName(),
               QStringLiteral("Queued video — frames are sent, never the video (%1)").arg(cmp.videoPath),
               [this] {
                 cmp.videoPath.clear();

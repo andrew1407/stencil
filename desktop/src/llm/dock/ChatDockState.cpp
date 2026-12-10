@@ -7,6 +7,7 @@
 #include "iconSet.hpp"
 #include "theme.hpp"
 #include "../../support/sheets/chatSheets.hpp"
+#include "../../support/grip/floatGrips.hpp"
 
 #include <QPlainTextEdit>
 #include <QProgressBar>
@@ -96,16 +97,29 @@ namespace stencil::gui {
     restyleChatMoreMenu(moreRows, glyphInk.isValid() ? glyphInk : pal.textMain);
     restyleChatCardMores(this, chipCache, borderCache, accentCache, mutedCache);
     // Aqua's close is a red light with no glyph on it.
-    const QColor skinHead = support::skinLook().chatHeaderGlyph();
-    const QColor headInk = pal.neon.isValid() ? pal.neon : skinHead.isValid() ? skinHead : pal.textMain;   // tiles.css: a neon skin's header glyphs are its neon
+    const QColor headInk = pal.neon.isValid() ? pal.neon : support::skinLook().chatHeaderGlyph(pal);   // tiles.css: a neon skin's header glyphs are its neon
     chrome.closeBtn->setIcon(support::skinTraits().hasCloseLight ? QIcon() : themedIcon("x", headInk, 14));
-    arrangeChatTitleBar(chrome, support::skinTraits().hasCloseLight);
+    fitChatToSkin(chrome, log.transcriptLayout);
     // A layout does not see a QSS border: qss/webcore/chat.qss's raised chatBody sides stay uncovered.
     if (QWidget* body = widget(); body && body->layout()) {
       body->layout()->setContentsMargins(support::skinLook().chatBodyMargins());
       fitWindowCorners(body);
     }
     updatePlacementState();
+    const support::SkinLookStrategy::GripInk grip = support::skinLook().gripInk(pal, support::skinDark());
+    floatGrips->setInk(grip.rest, grip.lit, grip.square);
+    // See-through but where a bevelled window keeps its frame: webcore's sheet paints the dock's own face grey.
+    if (const bool clear = !support::skinTraits().hasBevelChrome; testAttribute(Qt::WA_TranslucentBackground) != clear) {
+      setAttribute(Qt::WA_TranslucentBackground, clear);
+      setAttribute(Qt::WA_NoSystemBackground, clear);
+      if (isFloating() && isVisible()) {   // the native window takes the change only when made anew
+        const QRect at = geometry();
+        setWindowFlags(windowFlags());
+        setGeometry(at);
+        show();
+      }
+    }
+    if (cmp.attachTray && cmp.attachTray->isVisible()) refreshAttachmentTray();   // the chips' × in the new ink
     chrome.headerIcon->setPixmap(themedIcon("sparkle", headInk, 16).pixmap(16, 16));
     // browser .chat-drop-cue
     if (log.splitter) {

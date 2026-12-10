@@ -1,16 +1,27 @@
 // The playstencil page's wave on one canvas in the sky (js/ui/playstencil/sky.js): rules.js poses every ribbon's strands and the
 // sparkles each frame, drawn in the page's --ps-wave colour (as light, or as ink on a pale ground), faded out at both
 // ends. Under reduced motion it paints one still frame. startWave returns the stop that cancels the frame and the listener.
-import { WAVE, strandAt, centreAt, sparkleSeeds, sparkleAt } from './rules.js';
+import { WAVE, centreAt, spreadAt, turnAt, lagOf, sparkleSeeds, sparkleAt } from './rules.js';
 import { onWindowResize } from '../../utils/frameSync.js';
 import { motionReduced } from '../motion/motionPrefs.js';
 
-const strokeCurve = (ctx, at, w, h, steps) => {
+const FRAME_MS = 42;   // the wave's own frame, as the desktop's WAVE_FRAME_MS (support/playstencil/frames.cpp)
+const GLOW = Object.freeze([1, 0.55, 0.25]);   // the glow's three passes, each a share of its width
+
+// One frame's scratch, kept between frames: a ribbon's centre, spread and turn a step, and the line being stroked.
+let rows = null;
+const rowsFor = (steps) => {
+  const row = () => new Float64Array(steps + 1);
+  if (rows?.steps !== steps) rows = { steps, centre: row(), spread: row(), turn: row(), line: row() };
+  return rows;
+};
+
+// A line across the window through `ys`, shares of the height at even steps.
+const strokeLine = (ctx, ys, w, h) => {
+  const steps = ys.length - 1;
   ctx.beginPath();
-  for (let n = 0; n <= steps; n++) {
-    const u = n / steps;
-    if (n) ctx.lineTo(u * w, at(u) * h); else ctx.moveTo(0, at(u) * h);
-  }
+  ctx.moveTo(0, ys[0] * h);
+  for (let n = 1; n <= steps; n++) ctx.lineTo((n / steps) * w, ys[n] * h);
   ctx.stroke();
 };
 
@@ -24,27 +35,34 @@ const edgeFade = (ctx, w, color) => {
   return g;
 };
 
-// `blend` 'lighter' adds the wave as light (a coloured or dark ground); 'source-over' lays it as ink (a pale one).
-export const paintWave = (ctx, seeds, color, t, w, h, spec = WAVE, blend = 'lighter') => {
+// `ink` is the strands' edge-faded line and the sparkles' dot colour; `blend` 'lighter' adds the wave as light (a coloured
+// or dark ground), 'source-over' lays it as ink (a pale one).
+export const paintWave = (ctx, seeds, ink, t, w, h, spec = WAVE, blend = 'lighter') => {
+  const { centre, spread, turn, line } = rowsFor(spec.steps);
   ctx.clearRect(0, 0, w, h);
   ctx.globalCompositeOperation = blend;
   ctx.lineCap = 'round';
-  const ink = edgeFade(ctx, w, color);
-  ctx.strokeStyle = ink;
+  ctx.strokeStyle = ink.line;
   for (const r of spec.ribbons) {
+    for (let n = 0; n <= spec.steps; n++) {
+      const u = n / spec.steps;
+      centre[n] = centreAt(r, u, t); spread[n] = spreadAt(r, u, t); turn[n] = turnAt(r, u, t);
+    }
     ctx.globalAlpha = r.glow.alpha;
-    for (const k of [1, 0.55, 0.25]) {
+    for (const k of GLOW) {
       ctx.lineWidth = r.glow.widthShare * h * k;
-      strokeCurve(ctx, (u) => centreAt(r, u, t), w, h, spec.steps);
+      strokeLine(ctx, centre, w, h);
     }
     ctx.lineWidth = r.width;
     for (let i = 0; i < r.strands; i++) {
+      const lag = lagOf(r, i);
+      for (let n = 0; n <= spec.steps; n++) line[n] = centre[n] + spread[n] * Math.sin(turn[n] + lag);   // rules.js strandAt
       // The middle strands are the brightest, as the ribbon's core catches the light.
       ctx.globalAlpha = r.alpha * (0.45 + 0.55 * Math.sin((Math.PI * (i + 0.5)) / r.strands));
-      strokeCurve(ctx, (u) => strandAt(r, i, u, t), w, h, spec.steps);
+      strokeLine(ctx, line, w, h);
     }
   }
-  ctx.fillStyle = color;
+  ctx.fillStyle = ink.dot;
   for (const s of seeds) {
     const p = sparkleAt(s, t, w, h, spec.sparkles, spec.ribbons[0]);
     if (p.alpha <= 0.01) continue;
@@ -75,20 +93,26 @@ export const startWave = (doc, canvas, spec = WAVE) => {
   if (!ctx || !view) return () => {};
   const { color, blend } = waveInk(doc, canvas);
   const seeds = sparkleSeeds(spec.sparkles);
-  let w = 0, h = 0, frame = 0;
+  const ink = { line: null, dot: color };
+  let w = 0, h = 0, frame = 0, beat = 0;
   const fit = () => {
     const dpr = Math.min(view.devicePixelRatio || 1, spec.dprMax);
     w = view.innerWidth; h = view.innerHeight;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ink.line = edgeFade(ctx, w, color);
   };
-  const t0 = view.performance.now();
-  const draw = (now) => paintWave(ctx, seeds, color, (now - t0) / 1000, w, h, spec, blend);
-  const tick = (now) => { draw(now); frame = view.requestAnimationFrame(tick); };
+  const draw = () => paintWave(ctx, seeds, ink, (beat * FRAME_MS) / 1000, w, h, spec, blend);
+  // The page's own clock in FRAME_MS steps: a retint picks the wave up where it flowed. Still, it stands at 0.
+  const tick = (now) => {
+    const at = Math.floor(now / FRAME_MS);
+    if (at !== beat) { beat = at; draw(); }
+    frame = view.requestAnimationFrame(tick);
+  };
   const still = motionReduced();
-  const unResize = onWindowResize(() => { fit(); if (still) draw(t0); });
+  const unResize = onWindowResize(() => { fit(); draw(); });   // a refit clears the canvas: its frame goes straight back
   fit();
-  if (still) draw(t0);
+  if (still) draw();
   else frame = view.requestAnimationFrame(tick);
   return () => { view.cancelAnimationFrame(frame); frame = 0; unResize(); };
 };

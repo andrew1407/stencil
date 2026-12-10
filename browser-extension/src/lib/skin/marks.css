@@ -1,0 +1,7 @@
+/* The header mark under a skin before its art is on: hidden, not the stock mark flashed for a frame. data-skin is
+   stamped before paint (lib/prefs/shellPrefs.js) but the art comes with lib/skin/install.js, a module that runs after
+   it; each skin flags a mark it has redrawn (lib/<skin>/skin.js). */
+:root[data-skin="webcore"] .logo:not([data-wc]), :root[data-skin="aqua"] .logo:not([data-aq]),
+:root[data-skin="retrowave"] .logo:not([data-rw]), :root[data-skin="vice"] .logo:not([data-vc]),
+:root[data-skin="destiny"] .logo:not([data-ds]), :root[data-skin="creed"] .logo:not([data-cr]),
+:root[data-skin="playstencil"] .logo:not([data-ps]), :root[data-skin="feelstencil"] .logo:not([data-fl]) { visibility: hidden; }

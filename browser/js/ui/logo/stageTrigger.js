@@ -69,7 +69,14 @@ const switchSkin = async (worn, skin, app, { scene, toast }) => {
 };
 
 // The skin on at the last close, back at boot in the user's own motion and accent: no scene, no toast.
-export const restoreSkin = (app) => {
+// prePaintTheme.js stamped it already; lifted and re-worn in one task, so no frame sees it off.
+export const restoreSkin = (app, doc = globalThis.document) => {
+  const root = doc?.documentElement;
+  if (root?.hasAttribute?.('data-skin-boot')) {
+    root.removeAttribute('data-skin-boot');
+    root.removeAttribute('data-skin');
+    root.removeAttribute('data-skin-still');
+  }
   const name = storedSkin();
   return name && !SKIN_SESSIONS[name].active() ? SKIN_SESSIONS[name].toggle(app, undefined, { scene: false, entered: false }) : Promise.resolve(false);
 };

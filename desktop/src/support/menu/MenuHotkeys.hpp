@@ -37,6 +37,7 @@ namespace stencil::support {
       QPointer<QMenu> menu;   // the level this row lives on — place() filters by it
       QString originalText;
       QKeySequence originalShortcut;
+      QFont originalFont;
       gui::TipBody* chip = nullptr;
       QVariantAnimation* shake = nullptr;
     };

@@ -87,6 +87,16 @@
       "test": "browser-extension/tests/dataParity.test.js"
     },
     {
+      "from": "common/config/playstencil.json",
+      "to": "browser-extension/src/lib/playstencil/playstencil.json",
+      "test": "browser-extension/tests/dataParity.test.js"
+    },
+    {
+      "from": "common/config/feelstencil.json",
+      "to": "browser-extension/src/lib/feelstencil/feelstencil.json",
+      "test": "browser-extension/tests/dataParity.test.js"
+    },
+    {
       "from": "common/icons/favicon.svg",
       "to": "vscode-extension/icons/stencil.svg",
       "test": "browser/tests/config/svgArt.test.js"
@@ -453,6 +463,31 @@
       "to": "browser-extension/src/lib/creed/sea.d.ts"
     },
     {
+      "name": "playStencilSky",
+      "from": "browser/js/ui/playstencil/sky.js",
+      "to": "browser-extension/src/lib/playstencil/sky.js"
+    },
+    {
+      "name": "playStencilSkyDts",
+      "from": "browser/js/ui/playstencil/sky.d.ts",
+      "to": "browser-extension/src/lib/playstencil/sky.d.ts"
+    },
+    {
+      "name": "playStencilWaveDts",
+      "from": "browser/js/ui/playstencil/wave.d.ts",
+      "to": "browser-extension/src/lib/playstencil/wave.d.ts"
+    },
+    {
+      "name": "feelStencilSky",
+      "from": "browser/js/ui/feelstencil/sky.js",
+      "to": "browser-extension/src/lib/feelstencil/sky.js"
+    },
+    {
+      "name": "feelStencilSkyDts",
+      "from": "browser/js/ui/feelstencil/sky.d.ts",
+      "to": "browser-extension/src/lib/feelstencil/sky.d.ts"
+    },
+    {
       "name": "llmClient",
       "from": "browser/js/llm/client.js",
       "to": "browser-extension/src/llm/client.js"
@@ -541,6 +576,11 @@
       "name": "menuScrollbarDts",
       "from": "browser/js/ui/control/menuScrollbar.d.ts",
       "to": "browser-extension/src/lib/control/menuScrollbar.d.ts"
+    },
+    {
+      "name": "accentRowDts",
+      "from": "browser/js/ui/accent/row.d.ts",
+      "to": "browser-extension/src/lib/accent/row.d.ts"
     },
     {
       "name": "dustFlightDts",
@@ -791,6 +831,14 @@
       ]
     },
     {
+      "name": "accentRow",
+      "from": "browser/js/ui/accent/row.js",
+      "to": "browser-extension/src/lib/accent/row.js",
+      "names": [
+        "accentRow"
+      ]
+    },
+    {
       "name": "stageAccents",
       "from": "browser/js/core/settings/accents.js",
       "to": "browser-extension/src/lib/accent/ink.js",
@@ -949,6 +997,141 @@
         "hexOf",
         "themedStops",
         "startSea"
+      ]
+    },
+    {
+      "name": "playStencilRules",
+      "from": "browser/js/ui/playstencil/rules.js",
+      "to": "browser-extension/src/lib/playstencil/rules.js",
+      "names": [
+        "PLAYSTENCIL",
+        "OFF_TOAST",
+        "WAVE",
+        "TAU",
+        "lerp",
+        "noise",
+        "channels",
+        "groundHex",
+        "isPale",
+        "centreAt",
+        "spreadAt",
+        "strandAt",
+        "turnAt",
+        "lagOf",
+        "strandPoints",
+        "sparkleSeeds",
+        "sparkleAt"
+      ]
+    },
+    {
+      "name": "playStencilSkinRules",
+      "from": "browser/js/ui/skin/rules.js",
+      "to": "browser-extension/src/lib/playstencil/rules.js",
+      "names": [
+        "round2"
+      ]
+    },
+    {
+      "name": "playStencilLogo",
+      "from": "browser/js/ui/playstencil/logo.js",
+      "to": "browser-extension/src/lib/playstencil/rules.js",
+      "names": [
+        "PLAYSTENCIL_LOGO",
+        "PALE_INK",
+        "playStencilLogoArt",
+        "playStencilFavicon"
+      ]
+    },
+    {
+      "name": "playStencilIcons",
+      "from": "browser/js/ui/playstencil/icons.js",
+      "to": "browser-extension/src/lib/playstencil/icons.js",
+      "names": [
+        "CUT",
+        "circlePath",
+        "r2",
+        "cogPath",
+        "DOTS",
+        "PLAYSTENCIL_SOLIDS",
+        "light",
+        "playStencilIconArt"
+      ]
+    },
+    {
+      "name": "playStencilWave",
+      "from": "browser/js/ui/playstencil/wave.js",
+      "to": "browser-extension/src/lib/playstencil/wave.js",
+      "names": [
+        "FRAME_MS",
+        "GLOW",
+        "rowsFor",
+        "strokeLine",
+        "edgeFade",
+        "paintWave",
+        "waveInk",
+        "startWave"
+      ]
+    },
+    {
+      "name": "playStencilToggle",
+      "from": "browser/js/ui/playstencil/toggle.js",
+      "to": "browser-extension/src/lib/playstencil/skin.js",
+      "names": [
+        "GROUND_VAR",
+        "PALE_ATTR",
+        "setGround"
+      ]
+    },
+    {
+      "name": "feelStencilRules",
+      "from": "browser/js/ui/feelstencil/rules.js",
+      "to": "browser-extension/src/lib/feelstencil/rules.js",
+      "names": [
+        "FEELSTENCIL",
+        "OFF_TOAST",
+        "DEFAULT_TILE",
+        "tileHex",
+        "MIN_WHITE_CONTRAST",
+        "tileInk"
+      ]
+    },
+    {
+      "name": "feelStencilLogo",
+      "from": "browser/js/ui/feelstencil/logo.js",
+      "to": "browser-extension/src/lib/feelstencil/rules.js",
+      "names": [
+        "FEELSTENCIL_LOGO",
+        "ORB_LUMINANCE",
+        "MIN_MARK_CONTRAST",
+        "markInk",
+        "feelStencilLogoArt",
+        "feelStencilFavicon"
+      ]
+    },
+    {
+      "name": "feelStencilIcons",
+      "from": "browser/js/ui/feelstencil/icons.js",
+      "to": "browser-extension/src/lib/feelstencil/icons.js",
+      "names": [
+        "circlePath",
+        "r2",
+        "cogPath",
+        "DOTS",
+        "CUT",
+        "FEELSTENCIL_SOLIDS",
+        "feelStencilIconArt"
+      ]
+    },
+    {
+      "name": "feelStencilToggle",
+      "from": "browser/js/ui/feelstencil/toggle.js",
+      "to": "browser-extension/src/lib/feelstencil/skin.js",
+      "names": [
+        "TILE_VAR",
+        "ON_TILE_VAR",
+        "ON_TILE_SHADOW_VAR",
+        "tileVars",
+        "setTile"
       ]
     },
     {

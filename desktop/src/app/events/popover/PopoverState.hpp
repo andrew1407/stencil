@@ -101,12 +101,12 @@ namespace stencil::gui {
       bool peekingAccent = false;    // the accent popover is an unengaged Alt peek
       bool onPopoverIcon = false;    // the press landed on the logo or a popover button
     };
-    // Logo gestures never dismiss its accent popover (browser parity): right-press promotes to
-    // sticky, left-press mid-peek is a no-op, left on sticky cycles under the list.
+    // The logo's own accent popover (browser accentMenu.js): a right press promotes a peek to sticky
+    // and closes a sticky one, a left press mid-peek is a no-op, a left on sticky cycles under the list.
     static Press judgePress(const PressFacts& f, Qt::MouseButton button) {
       if (f.insidePopover || f.otherWindowOwns) return {};
       if (f.onLogo && f.accentPopover) {
-        if (button == Qt::RightButton) return {true, false, false, true};
+        if (button == Qt::RightButton) return f.peekingAccent ? Press{true, false, false, true} : Press{true, true, true, false};
         if (button == Qt::LeftButton) return {f.peekingAccent, false, false, false};
       }
       // Only a left press becomes a click that could re-open; any other would leave the swallow

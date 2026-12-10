@@ -41,6 +41,10 @@ export declare const centreAt: (ribbon: Ribbon, u: number, t: number) => number;
 export declare const spreadAt: (ribbon: Ribbon, u: number, t: number) => number;
 /** Strand `i`'s height at `u`, `t`, as a share of the height. */
 export declare const strandAt: (ribbon: Ribbon, i: number, u: number, t: number) => number;
+/** The turn every strand of the ribbon shares at `u`, `t`, in radians. */
+export declare const turnAt: (ribbon: Ribbon, u: number, t: number) => number;
+/** How far strand `i` trails the ribbon's turn, in radians. */
+export declare const lagOf: (ribbon: Ribbon, i: number) => number;
 /** One strand as `steps + 1` [x, y] px points across a w×h window. */
 export declare const strandPoints: (ribbon: Ribbon, i: number, t: number, w: number, h: number, steps?: number) => [number, number][];
 /** The sparkles' seeds. */

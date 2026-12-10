@@ -2,6 +2,8 @@
 #include "../../support/control/FlowLayout.hpp"
 #include "iconSet.hpp"
 #include "theme.hpp"
+#include "../../support/sheets/windowSheets.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 
 #include <QEvent>
 #include <QFrame>
@@ -17,9 +19,6 @@
 
 namespace stencil::gui {
 
-  namespace {
-    constexpr double CAPTION_PX = 9.5;   // browser .tl-sec-title font-size
-  }  // namespace
 
   ToolbarLookBoard::ToolbarLookBoard(QWidget* parent) : QWidget(parent) {
     setObjectName("tlBoard");
@@ -71,14 +70,17 @@ namespace stencil::gui {
     head->setContentsMargins(0, 0, 0, 0);
     head->setSpacing(4);
     // The menu's own caption (browser .tl-sec-title): sized to its words, no hover of its own, struck through when left out.
-    auto* title = new QLabel(sec.title.toUpper(), header);
+    // In the menu's own caption type (styleSectionCaption, browser .ctrl-section-label under a skin).
+    const support::SkinLookStrategy::CaptionLook look = support::skinLook().captionLook();
+    auto* title = new QLabel(look.upper ? sec.title.toUpper() : sec.title, header);
     title->setObjectName("tlSectionTitle");
     title->setTextFormat(Qt::PlainText);
     title->setAttribute(Qt::WA_TransparentForMouseEvents);
+    const double pt = look.px * 72.0 / title->logicalDpiY();
+    title->setStyleSheet(look.heavy ? support::viceSectionLabelSheet(pt) : support::sectionLabelSheet(pt, look.weight));
     QFont caps = title->font();
-    caps.setPointSizeF(CAPTION_PX * 72.0 / title->logicalDpiY());
-    caps.setBold(true);
-    caps.setLetterSpacing(QFont::AbsoluteSpacing, 0.8);
+    caps.setLetterSpacing(QFont::AbsoluteSpacing, look.spacing);
+    caps.setCapitalization(look.lower ? QFont::AllLowercase : QFont::MixedCase);
     caps.setStrikeOut(sec.hidden);
     title->setFont(caps);
     auto* pencil = new QToolButton(header);

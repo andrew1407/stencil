@@ -1,4 +1,5 @@
       QDockWidget { color: %TEXT%; titlebar-close-icon: none; }
+      QDockWidget#llmChatDock { border: 0; }   /* floating, its card runs edge to edge (#chat-panel) */
       QDockWidget::title {
         background: %BG_CONTROLS%;
         padding: 5px 10px; border-bottom: 1px solid %BORDER%; font-weight: 600;

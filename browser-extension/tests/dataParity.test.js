@@ -108,6 +108,10 @@ const MANIFEST = [
     extension: () => canonical('../src/lib/destiny/destiny.json'), canonical: () => canonical('../../common/config/destiny.json') },
   { name: 'creed table: lib/creed/creed.json ↔ config/creed.json', mode: 'full',
     extension: () => canonical('../src/lib/creed/creed.json'), canonical: () => canonical('../../common/config/creed.json') },
+  { name: 'playstencil table: lib/playstencil/playstencil.json ↔ config/playstencil.json', mode: 'full',
+    extension: () => canonical('../src/lib/playstencil/playstencil.json'), canonical: () => canonical('../../common/config/playstencil.json') },
+  { name: 'feelstencil table: lib/feelstencil/feelstencil.json ↔ config/feelstencil.json', mode: 'full',
+    extension: () => canonical('../src/lib/feelstencil/feelstencil.json'), canonical: () => canonical('../../common/config/feelstencil.json') },
   {
     name: 'op registry: src/config/opRegistry.json ↔ config/llm/opRegistry.json',
     mode: 'full',

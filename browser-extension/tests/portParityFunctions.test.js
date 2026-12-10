@@ -34,6 +34,8 @@ const FUNCTIONS = [
   ['typedWords', '../../browser/js/ui/bindings/keys/typedWords.js', '../src/options/secrets/typedWords.js',
     ['LONGEST', 'matchTypedWord', 'typedLetter']],
   ['typingTarget', '../../browser/js/utils/dom.js', '../src/options/secrets/typedWords.js', ['isTypingTarget']],
+  // An accent option row in its own colour and ink; its ink rule is each side's own module.
+  ['accentRow', '../../browser/js/ui/accent/row.js', '../src/lib/accent/row.js', ['accentRow']],
   ['stageAccents', '../../browser/js/core/settings/accents.js', '../src/lib/accent/ink.js', ['normalizeHex',
     'srgbToLinear', 'relativeLuminance', 'ON_ACCENT_LIGHT', 'ON_ACCENT_DARK', 'needsDarkGlyph', 'onAccentInk']],
   // The aqua gel an accent paints, its mark and its icons; the DOM halves stay each side's.
@@ -59,6 +61,28 @@ const FUNCTIONS = [
   ['creedLogo', '../../browser/js/ui/creed/logo.js', '../src/lib/creed/rules.js', ['CREST_PATHS', 'creedLogoArt', 'creedFavicon']],
   ['creedSea', '../../browser/js/ui/creed/sea.js', '../src/lib/creed/sea.js', ['SPRITE_PX', 'POSED', 'sprite', 'paintSea', 'hexOf',
     'themedStops', 'startSea']],
+  // The playstencil ground, wave and sparkles, its mark, its bold glyphs and the wave's painter.
+  ['playStencilRules', '../../browser/js/ui/playstencil/rules.js', '../src/lib/playstencil/rules.js', ['PLAYSTENCIL', 'OFF_TOAST',
+    'WAVE', 'TAU', 'lerp', 'noise', 'channels', 'groundHex', 'isPale', 'centreAt', 'spreadAt', 'strandAt', 'turnAt', 'lagOf', 'strandPoints',
+    'sparkleSeeds', 'sparkleAt']],
+  ['playStencilSkinRules', '../../browser/js/ui/skin/rules.js', '../src/lib/playstencil/rules.js', ['round2']],
+  ['playStencilLogo', '../../browser/js/ui/playstencil/logo.js', '../src/lib/playstencil/rules.js', ['PLAYSTENCIL_LOGO', 'PALE_INK',
+    'playStencilLogoArt', 'playStencilFavicon']],
+  ['playStencilIcons', '../../browser/js/ui/playstencil/icons.js', '../src/lib/playstencil/icons.js', ['CUT', 'circlePath', 'r2',
+    'cogPath', 'DOTS', 'PLAYSTENCIL_SOLIDS', 'light', 'playStencilIconArt']],
+  ['playStencilWave', '../../browser/js/ui/playstencil/wave.js', '../src/lib/playstencil/wave.js', ['FRAME_MS', 'GLOW', 'rowsFor', 'strokeLine', 'edgeFade',
+    'paintWave', 'waveInk', 'startWave']],
+  ['playStencilToggle', '../../browser/js/ui/playstencil/toggle.js', '../src/lib/playstencil/skin.js', ['GROUND_VAR', 'PALE_ATTR',
+    'setGround']],
+  // The feelstencil tile colour and its ink, its mark, its flat pictograms and the tile vars it stamps.
+  ['feelStencilRules', '../../browser/js/ui/feelstencil/rules.js', '../src/lib/feelstencil/rules.js', ['FEELSTENCIL', 'OFF_TOAST',
+    'DEFAULT_TILE', 'tileHex', 'MIN_WHITE_CONTRAST', 'tileInk']],
+  ['feelStencilLogo', '../../browser/js/ui/feelstencil/logo.js', '../src/lib/feelstencil/rules.js', ['FEELSTENCIL_LOGO',
+    'ORB_LUMINANCE', 'MIN_MARK_CONTRAST', 'markInk', 'feelStencilLogoArt', 'feelStencilFavicon']],
+  ['feelStencilIcons', '../../browser/js/ui/feelstencil/icons.js', '../src/lib/feelstencil/icons.js', ['circlePath', 'r2', 'cogPath',
+    'DOTS', 'CUT', 'FEELSTENCIL_SOLIDS', 'feelStencilIconArt']],
+  ['feelStencilToggle', '../../browser/js/ui/feelstencil/toggle.js', '../src/lib/feelstencil/skin.js', ['TILE_VAR', 'ON_TILE_VAR',
+    'ON_TILE_SHADOW_VAR', 'tileVars', 'setTile']],
   // A selector's list waits out the double-click window: the dblclick reset's other half.
   ['dblReset', '../../browser/js/ui/control/reset/dblReset.js', '../src/lib/control/dblReset.js', ['deferSelectOpens']],
   // The stage's lock and lifecycle; only the bare-window test and the mark's selector are the page's own.

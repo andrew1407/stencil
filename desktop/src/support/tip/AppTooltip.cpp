@@ -38,14 +38,36 @@ namespace stencil::gui {
     update();
   }
 
+  void TipBody::setRing(const QColor& ink, qreal radius, const QColor& joiner) {
+    if (ring == ink && ringRadius == radius && joinInk == joiner) return;
+    if (ink.isValid() && caps.isEmpty()) findCaps();   // measured before the ring, which would read as a cap
+    ring = ink;
+    ringRadius = radius;
+    joinInk = ink.isValid() ? joiner : QColor();
+    joinersLit = QPixmap();
+    if (joinInk.isValid() && !flat.isNull()) {
+      joinersLit = flat;
+      QPainter p(&joinersLit);
+      p.setCompositionMode(QPainter::CompositionMode_SourceIn);
+      p.fillRect(QRectF(QPointF(0, 0), QSizeF(flat.size()) / flat.devicePixelRatio()), joinInk);
+    }
+    update();
+  }
+
   void TipBody::paintEvent(QPaintEvent* e) {
-    if (caps.isEmpty() || (dx == 0 && qFuzzyIsNull(deg))) { QLabel::paintEvent(e); return; }
+    if (caps.isEmpty() || (dx == 0 && qFuzzyIsNull(deg) && joinersLit.isNull())) {
+      QLabel::paintEvent(e);
+      if (!ring.isValid()) return;
+      QPainter p(this);
+      for (const QRect& r : caps) paintRing(p, r);
+      return;
+    }
     QPainter p(this);
     p.setRenderHint(QPainter::SmoothPixmapTransform);
     QRegion holes;
     for (const QRect& r : caps) holes += r;
     p.setClipRegion(QRegion(rect()) - holes);   // the caps' slots stay empty
-    p.drawPixmap(0, 0, flat);
+    p.drawPixmap(0, 0, joinersLit.isNull() ? flat : joinersLit);
     p.setClipping(false);
     for (int i = 0; i < caps.size(); i++) {
       const QPointF c = QRectF(caps[i]).center();
@@ -54,10 +76,23 @@ namespace stencil::gui {
       p.rotate(deg);
       p.translate(-c);
       p.drawPixmap(caps[i].topLeft(), pieces[i]);
+      if (ring.isValid()) paintRing(p, caps[i]);   // the rim rides its key through the shake
       p.restore();
     }
   }
 
+
+  // A 1px rim round a key and its soft shadow.
+  void TipBody::paintRing(QPainter& p, const QRect& r) const {
+    p.save();
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setBrush(Qt::NoBrush);
+    p.setPen(QPen(QColor(ring.red(), ring.green(), ring.blue(), ring.alpha() / 3), 1));
+    p.drawRoundedRect(QRectF(r).adjusted(-1.5, -1.5, 1.5, 1.5), ringRadius + 1.5, ringRadius + 1.5);
+    p.setPen(QPen(ring, 1));
+    p.drawRoundedRect(QRectF(r).adjusted(-0.5, -0.5, 0.5, 0.5), ringRadius + 0.5, ringRadius + 0.5);
+    p.restore();
+  }
 
   // Render with and without the cap faces; the pixels that differ are the caps.
   void TipBody::findCaps() {

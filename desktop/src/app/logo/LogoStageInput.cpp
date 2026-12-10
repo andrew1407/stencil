@@ -30,7 +30,8 @@ namespace stencil::gui {
       using E = support::StageEffect;
       using S = support::Skin;
       const S skin = e == E::AQUA ? S::AQUA : e == E::RETROWAVE ? S::RETROWAVE : e == E::VICE ? S::VICE
-                   : e == E::DESTINY ? S::DESTINY : e == E::CREED ? S::CREED : S::WEBCORE;
+                   : e == E::DESTINY ? S::DESTINY : e == E::CREED ? S::CREED
+                   : e == E::PLAYSTENCIL ? S::PLAYSTENCIL : e == E::FEELSTENCIL ? S::FEELSTENCIL : S::WEBCORE;
       return {skin, support::skinLook(skin).offToast};
     }
 

@@ -15,7 +15,7 @@
       QToolBar::separator { background: %AQ_EDGE%; width: 1px; }
       /* A field's word is muted, its section's heading ink (browser .ctrl-section-row label, .ctrl-section-label). */
       QToolBar QLabel { color: %AQ_MUTED%; }
-      QLabel#sectionLabel { color: %AQ_INK%; }
+      QLabel#sectionLabel, QLabel#tlSectionTitle { color: %AQ_INK%; }
       QScrollArea#canvasViewport, QScrollArea#canvasViewport[fsView="true"] {
         background: %AQ_CANVAS%; border: 1px solid %AQ_EDGE%; border-radius: 4px;   /* browser aqua/canvas.css: never the desk blue */
       }

@@ -11,7 +11,7 @@ import { subscribe } from '../../eventBus/appBus.js';
 import {
   renderChatLog, chatAttachmentChips, wireInputSizer, wireChatSuggestions,
   syncComposerControls, wireChatComposer, wireChatMoreMenu, wireComposerVoice,
-  notifyAttachmentsChanged, CHAT_ATTACHMENTS_EVENT, wireChatRowMenu, wireChatSideToggle, clearTranscript, replyPictureActions,
+  notifyAttachmentsChanged, CHAT_ATTACHMENTS_EVENT, wireChatRowMenu, wireChatSideToggle, confirmClearTranscript, replyPictureActions,
 } from './view.js';
 import { createChatStatusTip } from './statusTip.js';
 import { chatPanelInner } from './panel/markup.js';
@@ -188,9 +188,9 @@ export class StencilChatPanel extends StencilElement {
     settleReleases.set(this, settleOnMotionChange(host));
 // Clear = a fresh conversation; settings and the working image are untouched.
     const clearBtn = host.$('chat-clear');
-    clearBtn.addEventListener('click', () => {
+    clearBtn.addEventListener('click', async () => {
       if (turn.isSending || chatTurnInFlight()) return;
-      clearTranscript(app);
+      if (!(await confirmClearTranscript(app))) return;
       updateControls();
       input.focus();
     });

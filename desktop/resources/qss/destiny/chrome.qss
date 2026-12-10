@@ -12,9 +12,9 @@
       QSplitter::handle { background: transparent; }
       QSplitter::handle:hover, QSplitter::handle:pressed { background: %DS_LIT%; }
       QFrame#toolWrapSep { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 transparent, stop:0.5 %DS_GLOW%, stop:1 transparent); }
-      QLabel#sectionLabel { color: %DS_LABEL%; font-family: %DS_HEAD%; font-weight: 600; letter-spacing: 1px; }
+      QLabel#sectionLabel, QLabel#tlSectionTitle { color: %DS_LABEL%; font-family: %DS_HEAD%; font-weight: 600; letter-spacing: 1px; }
       QLabel#toggleCaption, QLabel { color: %DS_INK%; }
-      QToolBar QLabel, QToolBar QCheckBox { color: %DS_MUTED%; font-family: %DS_HEAD%; }
+      QToolBar QLabel, QToolBar QCheckBox, QToolBar QLabel#toggleCaption, QToolBar QLabel#zoomPctLabel { color: %DS_LABEL%; font-family: %DS_HEAD%; }   /* ground.css: a control's caption in the captions' tan */
       QScrollArea#canvasViewport { background: %DS_PANEL%; border: 1px solid %DS_RULE%; border-radius: 0; }
       QScrollArea#canvasViewport[fsView="true"] { border: none; border-radius: 0px; }
       /* ground.css: the status lines read in the glow, no box. */

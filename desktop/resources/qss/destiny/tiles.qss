@@ -51,7 +51,7 @@
         color: #ffffff; background: %DS_HOT%; border: 1px solid %DS_RULE_HI%;
       }
       QToolBar QComboBox:!editable { font-size: 14px; }
-      QPushButton#chatSuggestChip { padding: 4px 9px; font-size: 12px; color: %DS_INK%; }
+      QPushButton#chatSuggestChip { padding: 5px 12px 4px; font-size: 13px; letter-spacing: 0.39px; color: %DS_INK%; }   /* cards.css .chat-suggest */
       /* cards.css .chat-config-cta is a plain button, not a call to act: a slot, not burning. */
       QPushButton#chatConfigureCta { color: %DS_SLOT_INK%; background: %DS_FILL%; border: 1px solid %DS_SLOT_EDGE%; font-weight: normal; }
       QPushButton#chatConfigureCta:hover { color: #ffffff; background: %DS_HOT%; border: 1px solid %DS_RULE_HI%; }

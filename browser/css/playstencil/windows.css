@@ -76,6 +76,17 @@
 }
 :root[data-skin="playstencil"] :is(.project-menu-item.is-danger, .chat-row-menu-item.is-danger, .chat-more-item.danger):not(:hover, :disabled) { color: var(--danger) !important; }
 :root[data-skin="playstencil"] .accent-dd-search-row { background: var(--ps-menu); border-bottom: 1px solid var(--ps-rule); }
+/* The swatches as the console's colour list: each chip on a soft drop, the one under the pointer in a shining white
+   rim. The drop deepens on the dark face; on the pale light face the rim takes a grey edge, white on silver-white. */
+:root[data-skin="playstencil"] .accent-swatch {
+    border-color: transparent !important;
+    border-radius: 3px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 1px 2px 3px var(--ps-swatch-drop) !important;
+}
+:root[data-skin="playstencil"] :is(.accent-dd-opt:hover, .accent-dd-opt.dd-hover, .accent-dd-opt[aria-selected="true"], .accent-dd-trigger:hover) .accent-swatch {
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 3px var(--ps-swatch-edge), 0 0 9px 3px rgba(255, 255, 255, 0.8),
+        1px 2px 3px var(--ps-swatch-drop) !important;
+}
 
 /* A message: the notice box. A secret's notice keeps its own gold. */
 :root[data-skin="playstencil"] :is(#app-tooltip, .tooltip, .notify-toast:not(.notify-shine), .chat-status-tip, .ctx-preview-tip) {

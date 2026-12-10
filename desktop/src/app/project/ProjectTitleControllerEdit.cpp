@@ -5,6 +5,7 @@
 #include "RemoteState.hpp"
 #include "ServerClient.hpp"
 #include "../../support/control/reveal/controlReveal.hpp"
+#include "../../support/control/reveal/modeGhost.hpp"
 #include "../../support/control/reveal/revealNeon.hpp"
 #include "../../support/drag/colorDrag.hpp"
 #include "../../support/motion/DisintegrateOverlay.hpp"
@@ -31,7 +32,7 @@ namespace stencil::gui {
     // Same state again: touch nothing, or an unrelated refresh snaps a forming veil to its end value.
     if (!changed && fx) return;
     if (!fx) fx = veilBehindDust(widget);
-    if (prev.isValid() && changed && neonPaint(widget, out, fx)) return;
+    if (prev.isValid() && changed && (neonPaint(widget, out, fx) || modePaint(widget, out, fx))) return;
     if (!prev.isValid() || !changed || !support::isDustMotionOk() || !widget->isVisible()
         || widget->width() < 8 || widget->height() < 8) {
       fx->setOpacity(out ? 0.0 : 1.0);
@@ -56,6 +57,24 @@ namespace stencil::gui {
     return playNeonReveal(widget, !out, out ? NEON_REVEAL_OUT_MS : NEON_REVEAL_IN_MS, shot, at, {}, nullptr, [veil, chip, out] {
       if (veil && chip && !out && !chip->property(support::PAINTED_OUT_PROPERTY).toBool()) veil->setOpacity(1.0);
     });
+  }
+
+  // Sliding slides the chip's picture through its own box and Transition grows it from 60% (browser modeGhost.js revealInPlace);
+  // false outside those modes, and the veil is set at once.
+  bool ProjectTitleController::modePaint(QWidget* widget, bool out, QGraphicsOpacityEffect* fx) {
+    if (!modeGhostMotion() || !host || !widget->isVisible() || widget->width() < 8 || widget->height() < 8) return false;
+    fx->setEnabled(false);
+    const QPixmap shot = widget->grab();
+    fx->setEnabled(true);
+    const QRect at(widget->mapTo(host, QPoint(0, 0)), widget->size());
+    QPointer<QGraphicsOpacityEffect> veil(fx);
+    QPointer<QWidget> chip(widget);
+    const bool played = playModeGhost(host, shot, at, at, !out, Qt::Horizontal, out ? NEON_REVEAL_OUT_MS : NEON_REVEAL_IN_MS,
+                                      [veil, chip, out] {
+      if (veil && chip && !out && !chip->property(support::PAINTED_OUT_PROPERTY).toBool()) veil->setOpacity(1.0);
+    });
+    if (played) fx->setOpacity(0.0);   // the picture stands for the chip while it moves
+    return played;
   }
 
   // GEOMETRIC, not underMouse(): the three widgets have gaps between them, and every gap flickered the hover.

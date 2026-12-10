@@ -37,6 +37,8 @@ platform the suites run on.
   `QLabel` a couple of pixels taller than its identically styled sibling.
 - **Under an app stylesheet `qApp->style()` is Qt's private `QStyleSheetStyle`**, so a test
   cannot see the base style through `QProxyStyle`; assert `installedStyleKey()`.
+- **A sub-control's pseudo-state goes after it**: `QComboBox::down-arrow:editable`. Written
+  `QComboBox:editable::down-arrow`, its `image` is also painted centred on the combo itself.
 - **Rich-text `<hr>` paints in the text colour**; only `<hr style="background-color:…">`
   recolours it.
 

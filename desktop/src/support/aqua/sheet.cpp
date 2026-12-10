@@ -1,4 +1,5 @@
 #include "sheet.hpp"
+#include "../sheets/chatSheets.hpp"
 
 #include "../sheets/artCache.hpp"
 #include "gradient.hpp"
@@ -85,7 +86,7 @@ namespace stencil::support {
     values.insert(QStringLiteral("%AQ_FONT_PX%"), QString::number(c.fontPx));
     // A danger CTA's word: red ink went dim on the dark glass, so there it reads in ink (browser aqua/chrome.css).
     values.insert(QStringLiteral("%AQ_DANGER_INK%"), tok(dark ? "--aq-ink" : "--aq-red").name());
-    values.insert(QStringLiteral("%MENU_PAD_R%"), QString::number(stencil::gui::MENU_ITEM_RIGHT_PAD_PX));
+    values.insert(QStringLiteral("%MENU_PAD_R%"), QString::number(stencil::support::AQUA_TRAITS.menuRightPadPx));
     // The tile's ring: the ink at 45% over the face (browser chrome.css color-mix on --aq-ink).
     values.insert(QStringLiteral("%AQ_TILE_EDGE%"), mix(tok("--aq-ink"), 0.45, tok("--aq-face")));
     values.insert(QStringLiteral("%AQ_ARROWS%"), arrowsPath());
@@ -197,6 +198,13 @@ namespace stencil::support {
                    "max-height:13px;margin:0 4px 0 2px;border:1px solid #00000060;border-radius:7px;background:%1;}")
             .arg(aquaCloseLightQss(pal.danger), g.edge.name(), aquaQssGradient(g.glassStops));
       case ChatSheet::SUGGEST_CHIP: return QString();   // glass, the overlay's button
+      // fields.css: the chip a blue gel capsule in white words, its × a round glass bead.
+      case ChatSheet::ATTACH_CHIP:
+        return QStringLiteral("#chatAttachChip{background:%1;border:1px solid %2;border-radius:14px;}"
+                              "#chatAttachChip QLabel{color:#ffffff;font-size:12px;background:transparent;}"
+                              "QLabel#chatAttachThumb{border:1px solid %3;border-radius:6px;}"
+                              "QToolButton#chatAttachRemove{padding:0;border:1px solid %3;border-radius:11px;background:%4;}")
+            .arg(aquaQssGradient(g.gelStops), g.gelEdge.name(), g.edge.name(), aquaQssGradient(g.glassStops));
       case ChatSheet::ROW_MENU_BUTTON:   // a 21 px glass bead
         return QStringLiteral("QToolButton{padding:0;border:1px solid %1;border-radius:10px;background:%2;}")
             .arg(g.edge.name(), aquaQssGradient(g.glassStops));

@@ -2,14 +2,15 @@
 #include "../skin/SkinLookStrategy.hpp"
 #include "../skinPrefs.hpp"
 #include "../narrow/widthSteps.hpp"
-
+#include "../icon/iconMotionTypes.hpp"   // gui::ROW_DRESSED_PROPERTY
 #include <QApplication>
+#include <QStyleOption>
+#include <optional>
 
 namespace stencil::support {
 
   namespace {
-    // 14px × 11/14: the browser's aqua menu cap.
-    constexpr qreal AQUA_MENU_CAP_SCALE = 11.0 / 14.0;
+    constexpr qreal AQUA_MENU_CAP_SCALE = 11.0 / 14.0;   // 14px × 11/14: the browser's aqua menu cap
     // A row's "\t" earns 12px from the style (QStyleSheetStyle, as QCommonStyle) and an icon row 24px for a 16px icon
     // column (aqua's 17px: its fixed-height rows draw the icon wider); the label-to-key gap is the skin's.
     constexpr int TAB_SPACING_PX = 12, ICON_COLUMN_SLACK_PX = 8, AQUA_ICON_COLUMN_SLACK_PX = 1;
@@ -19,6 +20,21 @@ namespace stencil::support {
       QString label = tab >= 0 ? text.left(tab) : text;
       while (label.endsWith(QLatin1Char(' '))) label.chop(1);
       return label;
+    }
+    void dress(QAction* a, int by) { a->setProperty(gui::ROW_DRESSED_PROPERTY, a->property(gui::ROW_DRESSED_PROPERTY).toInt() + by); }
+    // QMenu sizes a keyed row by a taller face squeezed to the drawn width; QMenu::item's font-size draws it in the menu's.
+    QFont liftedFont(QMenu* menu, int lift) {
+      const QFont drawn = menu->font();
+      QFont f = drawn;
+      const QString drawnSize = QStringLiteral("\nQMenu::item{font-size:%1px;}").arg(QFontInfo(drawn).pixelSize());
+      if (!menu->styleSheet().contains(drawnSize)) menu->setStyleSheet(menu->styleSheet() + drawnSize);
+      QStyleOptionMenuItem item;   // a row's icon, not the menu's own 20px (SnappyTooltipStyle)
+      const int want = std::max(menu->style()->pixelMetric(QStyle::PM_SmallIconSize, &item, menu), QFontMetrics(f).height()) + lift;
+      for (int px = QFontInfo(f).pixelSize(); px < 96 && QFontMetrics(f).height() < want; ++px) f.setPixelSize(px + 1);
+      const QString abc = QStringLiteral("Abcdefghijklmnopqrstuvwxyz (0123456789)");
+      const int room = QFontMetrics(drawn).horizontalAdvance(abc);
+      for (int st = 100; st > 1 && QFontMetrics(f).horizontalAdvance(abc) > room; --st) f.setStretch(st - 1);
+      return f;
     }
   }  // namespace
 
@@ -38,11 +54,12 @@ namespace stencil::support {
       // The menu outlives this object (rebuilt per aboutToShow): an orphaned chip would
       // overlap a later wiring's row. The shake closes over the raw pointer — stop it first.
       if (row.shake) row.shake->stop();
-      delete row.chip;
-      row.chip = nullptr;
+      delete row.chip, row.chip = nullptr;
       if (!row.action) continue;
+      dress(row.action, -1);   // first, so the put-back face reaches the toolbar
       row.action->setText(row.originalText);
       row.action->setShortcut(row.originalShortcut);
+      row.action->setFont(row.originalFont);
     }
   }
 
@@ -76,20 +93,19 @@ namespace stencil::support {
     // A submenu may carry its own compact MenuHotkeyChips already; a second wiring would
     // double the chips and fight over the actions' text.
     menu->setProperty("stencilHotkeyChipsWired", true);
+    menu->ensurePolished();   // the skin's face, which a lifted row is drawn back in
     menu->installEventFilter(this);
+    const int lift = skinTraits().menuKeyRowLiftPx;
+    std::optional<QFont> lifted;   // one face a menu: fitting it loads a font a step
     for (QAction* a : menu->actions()) {
       if (a->isSeparator() || qobject_cast<QWidgetAction*>(a)) continue;
-      if (QMenu* sub = a->menu()) {
-        if (!sub->property("stencilHotkeyChipsWired").toBool()) wire(sub, pal);
-      }
+      if (QMenu* sub = a->menu(); sub && !sub->property("stencilHotkeyChipsWired").toBool()) wire(sub, pal);
       const QString combo = comboOf(a);
       if (combo.isEmpty()) continue;
       const QString label = labelOf(a->text());
       Row row;
-      row.action = a;
-      row.menu = menu;
-      row.originalText = a->text();
-      row.originalShortcut = a->shortcut();
+      row.action = a, row.menu = menu, dress(a, 1);
+      row.originalText = a->text(), row.originalShortcut = a->shortcut();
       if (hideHints) {   // no chip and no native column: the label alone, put back by the destructor
         a->setText(label);
         a->setShortcut(QKeySequence());
@@ -101,15 +117,14 @@ namespace stencil::support {
       row.chip->setContentsMargins(SLACK_X, SLACK_Y, SLACK_X, SLACK_Y);   // the shake's room: an edge cap was cut mid-flick (user report)
       // Aqua's 3px rows: an 11px cap (browser css/aqua/menus.css .ctx-hotkey .tip-key) clears the row above.
       row.chip->setTip(gui::comboKeycapsHtml(skinTraits().hasLowerCaseKeys ? combo.toLower() : combo, pal, gui::ON_MAC, skinTraits().hasGlassMenus ? AQUA_MENU_CAP_SCALE : 1.0));
-      row.chip->show();
-      row.chip->adjustSize();
-      // Finds the keycap regions now; nothing else here calls capCount(), and the shake
-      // paints nothing without it.
-      row.chip->capCount();
+      row.chip->show(), row.chip->adjustSize();
+      row.chip->capCount();   // the keycap regions now: nothing else calls it, and the shake paints nothing without them
+      row.originalFont = a->font();
+      if (lift > 0) a->setFont(lifted ? *lifted : *(lifted = liftedFont(menu, lift)));
       // A run of spaces the nearest to the chip's width less the style's slack, measured: a space's advance is rounded.
-      const QFontMetrics fm = menu->fontMetrics();
+      const QFontMetrics fm(a->font().resolve(menu->font())), drawn = menu->fontMetrics();
       const int slack = TAB_SPACING_PX - skinTraits().menuKeyGapPx + (a->icon().isNull() ? 0 : skinTraits().hasGlassMenus ? AQUA_ICON_COLUMN_SLACK_PX : ICON_COLUMN_SLACK_PX);
-      const int need = std::max(0, row.chip->width() - 2 * SLACK_X - slack);
+      const int need = std::max(0, row.chip->width() - 2 * SLACK_X - slack - fm.horizontalAdvance(label) + drawn.horizontalAdvance(label));
       const int space = fm.horizontalAdvance(QLatin1Char(' '));
       QString run(space > 0 ? need / space : 0, QLatin1Char(' '));   // near the fit: the two loops settle the rounding
       while (!run.isEmpty() && fm.horizontalAdvance(run) > need) run.chop(1);
@@ -157,7 +172,10 @@ namespace stencil::support {
                                  : skinTraits().menuRightPadPx ? skinTraits().menuRightPadPx : gui::MENU_ITEM_RIGHT_PAD_PX;
       // Under the skin the hovered row's caps step 3px right and stay (browser overlays.css
       // .ctx-item:hover padding 14 → 17px) instead of shaking.
-      const int nudge = current.value(menu) == row.action ? skinTraits().menuCurrentNudgePx : 0;
+      const bool hot = current.value(menu) == row.action;
+      const int nudge = hot ? skinTraits().menuCurrentNudgePx : 0;
+      const auto [ring, radius] = skinLook().hotKeyRing();
+      row.chip->setRing(hot ? ring : QColor(), radius, skinLook().ink(SkinLookStrategy::Ink::HOT_ROW_WORDS, skinDark()));
       const int x = r.right() - MENU_RIGHT_PAD - row.chip->width() + SLACK_X + nudge;
       const int drop = skinTraits().menuKeyDropPx;
       const QPoint at(qMax(r.left(), x), r.top() + (r.height() - row.chip->height()) / 2 + drop);
@@ -179,6 +197,7 @@ namespace stencil::support {
     }
     stopShake(cur);   // the row being left settles rather than shaking on without a pointer
     cur = a;
+    place(menu);
     for (auto& row : rows) {
       if (row.action != a || !row.chip) continue;
       if (!row.shake) {

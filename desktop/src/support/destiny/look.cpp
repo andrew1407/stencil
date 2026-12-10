@@ -1,4 +1,5 @@
 #include "config.hpp"
+#include "../sheets/chatSheets.hpp"
 #include "frames.hpp"
 #include "icons.hpp"
 #include "sheet.hpp"
@@ -38,6 +39,7 @@ namespace stencil::support {
       t.markRiseMs = 250;        // .app-logo: transform 0.25s ease-out
       t.markBreathMs = 1800;     // ds-orb-breathe 1.8s
       t.hasSquareCorners = true;
+      t.hasSlotPill = true;   // tiles.css #toggle-controls: ivory on the slot, either face
       t.hasChatTail = false;   // windows.css .chat-msg::before, ::after none: a bubble has no tail
       t.isLensAllowed = false;
       t.isGroundSeeThrough = true;   // ground.css: an empty canvas is the panel, no page drawn on it
@@ -55,6 +57,8 @@ namespace stencil::support {
       t.hasInkedMenuJoiners = true;   // windows.css: the menu's :is(*) inherit outranks .tip-plus
       t.menuKeyGapPx = 18;       // .ctx-item's 8px gap and .ctx-hotkey's 10px pad
       t.menuIconPadPx = 13;      // .ctx-item: the label 24px past its icon's 14px inset
+      t.chatPanelRadiusPx = 0;
+      t.menuKeyRowLiftPx = 10;
       t.hasForgedDrawOn = true;  // tiles.css ds-forge
       return t;
     }
@@ -67,10 +71,9 @@ namespace stencil::support {
       QColor token(const char* css, bool dark) const override { return destinyToken(css, dark); }
       QString iconSvg(const QString& name) const override { return destinyIconSvg(name); }
       QImage iconImage(const QString& name, bool, int scale) const override { return destinyIconImage(name, scale); }
-      QColor dangerRowInk(bool* glyph) const override {   // windows.css .is-danger: the danger 55% into white; the emblem keeps its silver
-        *glyph = false;
+      DangerRowLook dangerRowLook() const override {   // windows.css .is-danger: the danger 55% into white; the emblem keeps its silver
         const QColor d = destinyTokensNow().danger;
-        return QColor((d.red() * 55 + 255 * 45) / 100, (d.green() * 55 + 255 * 45) / 100, (d.blue() * 55 + 255 * 45) / 100);
+        return {{}, {}, {}, QColor((d.red() * 55 + 255 * 45) / 100, (d.green() * 55 + 255 * 45) / 100, (d.blue() * 55 + 255 * 45) / 100), false};
       }
       QString deadIconSvg(const QString& doc) const override { return destinyPewterSvg(doc); }
       QString stylesheet(bool dark, const QString& accentKey) const override { return buildDestinyStylesheet(dark, accentKey); }
@@ -82,12 +85,15 @@ namespace stencil::support {
         paintBreathingMark(p, pm, c, mark, rise, breath, {QColor(0, 0, 0, 204), 3, 2, faint, glow, 4, 12, DESTINY_TRAITS.logoHoverScale});
         return true;
       }
+      QColor attachRemoveInk() const override { return QColor(243, 239, 232); }
+      QColor chatHeaderGlyph(const stencil::gui::Palette& pal) const override { return pal.textMain; }   // its .chat-hbtn in the words' ink
       std::optional<QString> chatSheet(ChatSheet which, const stencil::gui::Palette&) const override {
         switch (which) {
           case ChatSheet::CARDS: return destinyChatCardSheet(false);
           case ChatSheet::CARDS_SWAPPED: return destinyChatCardSheet(true);
           case ChatSheet::DOCK: return destinyChatDockSheet();
           case ChatSheet::PLACEMENT_ACTIVE: return destinyPlacementActiveSheet();
+          case ChatSheet::ATTACH_CHIP: return attachChipRules(QColor(Qt::transparent), destinyTokensNow().rule, destinyTokensNow().ink, QColor());
           case ChatSheet::SUGGEST_CHIP: return QString();   // the overlay's slot
           case ChatSheet::JUMP_BUTTON: {   // ground.css #chat-jump-top: a dark slot in the pale rule, the glow's rim hovered
             const DestinyTokens& t = destinyTokensNow();
@@ -98,6 +104,7 @@ namespace stencil::support {
         }
       }
       // logo.js: the orb and the inner diamond in the accent, the rest the mark's own.
+      QColor markGlow(const QColor&) const override { return destinyTokensNow().glow; }   // ground.css .logo-hover: --ds-glow
       std::optional<LogoArt> logoArt(const QColor& accent, bool) const override { return LogoArt{destinyLogoSvg(accent), QColor()}; }
       // tokens.css --dust-accent / --dust-accent-alt: the glow and the lit slot.
       std::pair<QColor, QColor> particleStops(const QColor& accent, const stencil::gui::Palette&, bool dark) const override {
@@ -146,7 +153,7 @@ namespace stencil::support {
       }
       QColor rowWash(bool, const QPalette&) const override { return destinyTokensNow().barHead; }
       ThumbInk thumbInk() const override { return {destinyTokensNow().ruleHi, destinyTokensNow().frame, QColor(), QColor()}; }
-      CaptionLook captionLook() const override { return {true, 9.5, 0.95, false, 600}; }   // condensed capitals, .1em apart, semibold
+      CaptionLook captionLook() const override { return {true, 12, 1.2, false, 600}; }   // ground.css: 12px condensed capitals, .1em apart, semibold
       // tiles.css input[type="color"]: the well in the pale rule, square.
       std::optional<SwatchLook> swatchLook() const override { return SwatchLook{destinyTokensNow().well, destinyTokensNow().ruleHi, 0}; }
       QColor rowOpenBar() const override { return destinyTokensNow().glow; }
@@ -187,7 +194,7 @@ namespace stencil::support {
         const DestinyTokens& t = destinyTokensNow();
         QColor wash = t.slot;
         wash.setAlphaF(0.7);
-        return TabInks{t.muted, t.ink, t.ink, t.barInk, wash, t.glow, destinyFaces(), 0.04};
+        return TabInks{t.muted, t.ink, t.ink, t.barInk, wash, t.glow, destinyFaces(), 0.04, {}, 0};
       }
       // tiles.css .idle-create-btn: the slot (--ds-slot-fill, hot under the pointer) in its edge, the rune, the condensed face.
       std::optional<IdleFace> idleFace(bool hot, int iconPx, qreal dpr, double glyphMs) const override {
@@ -195,9 +202,10 @@ namespace stencil::support {
         const int scale = std::max(1, static_cast<int>(std::lround(iconPx / 16.0 * dpr)));
         const QString name = QStringLiteral("image");
         const QImage glyph = glyphMs < 0 ? destinyIconImage(name, scale) : destinyPosedImage(name, glyphMs, scale);
-        QColor glow = t.glow;   // :hover box-shadow 0 0 8px, the glow at 30%
-        glow.setAlphaF(0.3f);
-        return IdleFace{slotFill(t, hot), slotEdge(t, hot), hot ? QColor(Qt::white) : t.slotInk, 1, glyph, destinyFaces(), hot ? glow : QColor()};
+        QColor glow = t.glow;   // :hover 0 0 8px color-mix(--ds-glow 30%, transparent)
+        glow.setAlphaF(0.3);
+        return IdleFace{slotFill(t, hot), slotEdge(t, hot), hot ? QColor(Qt::white) : t.slotInk, 1, glyph, destinyFaces(),
+                        hot ? CssShadow{{}, 8, 0, glow, 1} : CssShadow{}};
       }
     };
 

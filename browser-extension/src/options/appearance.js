@@ -3,8 +3,10 @@
 import { surfaceIn, surfaceOut, menuIn, menuAway } from '../lib/motion.js';
 import { icon } from '../lib/icons.js';
 import { arrowBox, menuDustPoint, growFrom, wireDragPick } from '../lib/control/dropdownMenu.js';
-import { wireLogoAccent } from '../lib/accent/logoAccent.js';
+import { wireLogoAccent, accentOption } from '../lib/accent/logoAccent.js';
 import { wireAltPeek } from '../lib/tip/altPeek.js';
+import { attachMenuScrollbar } from '../lib/control/menuScrollbar.js';
+import { createAccentPreview } from '../lib/accent/preview.js';
 
 const accent = window.StencilAccent;
 if (accent) {
@@ -22,20 +24,6 @@ if (accent) {
   const menu = mount.querySelector('.accent-dd-menu');
   const curSw = mount.querySelector('.js-cur-sw');
   const curName = mount.querySelector('.js-cur-name');
-
-  for (const a of accent.list) {
-    const li = document.createElement('li');
-    li.className = 'accent-dd-opt';
-    li.setAttribute('role', 'option');
-    li.dataset.key = a.key;
-    // Every chip carries the ✓; only the selected row reveals it (lib/theme/select.css).
-    li.innerHTML =
-      `<span class="accent-swatch" style="background:${a.hex};color:${accent.inkOn(a.hex)}">` +
-      `${icon('check', { size: 11, cls: 'accent-check', sw: 3.5 })}</span>` +
-      `<span class="accent-dd-name">${a.label}</span>`;
-    li.addEventListener('click', () => choose(a.key));
-    menu.appendChild(li);
-  }
 
   // A page-only custom accent shows as "Custom" + its live swatch, selecting no preset row.
   let customHex = null;
@@ -58,11 +46,13 @@ if (accent) {
   const listen = (f) => { document[f]('pointerdown', onDocPtr, true); document[f]('keydown', onKey); window[f]('scroll', onScroll, true); };
   // The list pours out of the CARET (dropdownMenu.js menuDustPoint), like every enhanced select here;
   // Sliding's genie from a box around it, on a menu's quicker clock (lib/motion/surfaces.js menuIn).
-  const open = () => { menu.hidden = false; const caret = menuDustPoint(trigger); growFrom(menu, caret); if (!surfaceIn(menu, caret)) menuIn(menu, arrowBox(caret)); trigger.setAttribute('aria-expanded', 'true'); listen('addEventListener'); };
-  const close = () => { peek.notifyClosed(); if (!menu.hidden && !menuAway(menu, arrowBox(menuDustPoint(trigger)))) surfaceOut(menu, menuDustPoint(trigger)); menu.hidden = true; trigger.setAttribute('aria-expanded', 'false'); listen('removeEventListener'); };
-  // The wipe starts at the trigger's colour SWATCH: the menu is gone by the time the palette
-  // floods, and the new colour should visibly pour out of the rect that shows it.
-  const choose = (key) => { customHex = null; value = accent.set(key, trigger.querySelector('.js-cur-sw') || trigger); sync(); close(); };
+  const open = () => { menu.hidden = false; const caret = menuDustPoint(trigger); growFrom(menu, caret); if (!surfaceIn(menu, caret)) menuIn(menu, arrowBox(caret)); attachMenuScrollbar(menu); trigger.setAttribute('aria-expanded', 'true'); listen('addEventListener'); };
+  const close = () => { preview.restore(); peek.notifyClosed(); if (!menu.hidden && !menuAway(menu, arrowBox(menuDustPoint(trigger)))) surfaceOut(menu, menuDustPoint(trigger)); menu.hidden = true; trigger.setAttribute('aria-expanded', 'false'); listen('removeEventListener'); };
+  // Resting on a row previews its colour and marks it, as the logo menu does; a click commits, leaving reverts. The wipe
+  // starts at the trigger's colour SWATCH, so the new colour pours out of the rect that shows it.
+  const preview = createAccentPreview({ menu, logo: trigger.querySelector('.js-cur-sw') || trigger, accent, closeMenu: () => close() });
+  for (const a of accent.list) menu.appendChild(accentOption(a, accent.inkOn(a.hex), preview));
+  menu.addEventListener('pointerleave', () => preview.scheduleRestore());
 
   trigger.addEventListener('click', () => { menu.hidden ? open() : close(); });
   const peek = wireAltPeek(mount, menu, { open, close });
@@ -73,6 +63,7 @@ if (accent) {
   // storing it (user report; browser shownAccent.js).
   const root = document.documentElement;
   new MutationObserver(() => {
+    if (!menu.hidden) return;   // a hover's preview; the commit lands after the list closes
     const custom = root.style.getPropertyValue('--accent').trim();
     const key = root.getAttribute('data-accent');
     if (custom && custom === customHex) return;
@@ -112,7 +103,7 @@ if (motionPref && motionSel) {
     motionSel.appendChild(opt);
   }
   const syncMotion = () => { motionSel.value = motionPref.get(); };
-  motionSel.addEventListener('change', () => { motionPref.set(motionSel.value); syncMotion(); });
+  motionSel.addEventListener('change', () => { motionPref.set(motionSel.value); window.StencilSkin?.motionPicked?.(); syncMotion(); });
   motionPref.onChange(syncMotion);
   syncMotion();
 }

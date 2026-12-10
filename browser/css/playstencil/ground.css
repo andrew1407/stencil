@@ -25,7 +25,7 @@
     box-shadow: var(--ps-rim), var(--ps-shadow);
 }
 :root[data-skin="playstencil"] .controls { background: transparent; }
-:root[data-skin="playstencil"] .controls .ctrl-section-label,
+:root[data-skin="playstencil"] :is(.controls .ctrl-section-label, .tl-sec-title),
 :root[data-skin="playstencil"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3) {
     color: var(--ps-ink);
     font-family: var(--ps-face);
@@ -33,6 +33,7 @@
     letter-spacing: 0.02em;
     text-shadow: var(--ps-drop);
 }
+:root[data-skin="playstencil"] :is(.controls .ctrl-section-label, .tl-sec-title) { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; }   /* read at a glance */
 :root[data-skin="playstencil"] :is(.vs-section, .info-group-title, .coordinates-panel h3) {
     padding-bottom: 3px;
     border-bottom: 1px solid transparent;
@@ -75,9 +76,10 @@
     animation: ps-breathe 2.4s ease-in-out infinite;
     transform: scale(1.1);
 }
+/* Both ends a color-mix: Chrome eases a mix into a bare colour through out-of-range oklab, a yellow flash (user report). */
 @keyframes ps-breathe {
     0%, 100% { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ps-halo) 50%, transparent)); }
-    50%      { filter: drop-shadow(0 0 12px var(--ps-halo)); }
+    50%      { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--ps-halo) 100%, transparent)); }
 }
 @media (prefers-reduced-motion: reduce) {
     :root[data-skin="playstencil"] .app-logo-wrap.logo-hover .app-logo { animation: none; filter: drop-shadow(0 0 8px #ffffff); }

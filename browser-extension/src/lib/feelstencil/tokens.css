@@ -1,0 +1,110 @@
+/* The feelstencil skin's tokens: a console dashboard. Every button is a flat square tile in the accent's hue (--fl-tile,
+   lib/feelstencil/skin.js), lit at its top left, white type and white pictograms on it; the tile in focus is the
+   brighter one in a white rim. The light face lays light frosted sheets in dark ink over a grey studio, the dark face
+   charcoal sheets in white ink over a dark room. lib/theme/palette.css is re-pointed at them. Browser twin:
+   css/feelstencil/tokens.css, token for token. */
+:root[data-skin="feelstencil"] {
+    --fl-src: var(--fl-tile);
+    --fl-tile-hi:   oklch(from var(--fl-src) 0.7 min(c * 1.1, 0.2) h);
+    --fl-tile-base: oklch(from var(--fl-src) 0.56 min(c * 1.05, 0.19) h);
+    --fl-tile-lo:   oklch(from var(--fl-src) 0.46 min(c, 0.17) h);
+    --fl-tile-hot:  oklch(from var(--fl-src) 0.78 min(c * 1.15, 0.21) h);
+    --fl-tile-dim:  oklch(from var(--fl-src) 0.7 min(c * 0.55, 0.09) h / 0.55);
+    --fl-tile: var(--accent);   /* the accent's own until skin.js lays its hex inline: built on --fl-src, a cycle left every tile clear */
+    --fl-shine: rgba(255, 255, 255, 0.34);   /* a tile in focus keeps its colour: a white shine in its corner */
+    --fl-tile-lit: radial-gradient(farthest-corner at 0 0, var(--fl-shine), transparent 45%), var(--fl-tile);
+    --fl-glint: radial-gradient(farthest-corner at 100% 0, var(--fl-shine), transparent 45%);   /* the shine in the far corner, clear of a tile's words */
+    --fl-cut: var(--fl-tile-lo);
+    --marquee: var(--fl-tile-base);
+    --fl-on-tile: #ffffff;
+    --fl-on-tile-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+    --fl-rim: rgba(255, 255, 255, 0.92);
+    --fl-lift: 0 6px 14px rgba(0, 0, 0, 0.32);
+    /* The tile in focus: a white rim held apart from a white page by a dark hairline, a dark shadow under it. */
+    --fl-chosen: 0 0 0 3px #ffffff, 0 0 0 4px rgba(0, 0, 0, 0.3), 0 0 12px 4px rgba(0, 0, 0, 0.38);   /* a chosen tile: its white frame in a dark glow */
+    --fl-hover: 0 8px 18px 2px rgba(0, 0, 0, 0.42);   /* the tile under the pointer: grown on a black shadow */
+    --fl-ink:   #1d1d1d;
+    --fl-muted: rgba(29, 29, 29, 0.66);
+    --fl-dim:   rgba(29, 29, 29, 0.36);
+    --fl-pivot: #4a4a4a;
+    --fl-pivot-wash: linear-gradient(180deg, #5c5c5c 30%, #2e2e2e);   /* the light face's pivot: dark words, a white lip */
+    --fl-pivot-shadow: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.85));
+    --fl-rule:  rgba(0, 0, 0, 0.12);
+    --fl-rule-hi: rgba(0, 0, 0, 0.26);
+    --fl-faint: rgba(0, 0, 0, 0.06);
+    --fl-well:  rgba(255, 255, 255, 0.92);
+    --fl-sheet: rgba(246, 246, 246, 0.86);
+    --fl-pane:  linear-gradient(180deg, #f6f6f6, #e3e3e3);
+    --fl-menu:  rgba(248, 248, 248, 0.98);
+    --fl-row-hot: color-mix(in oklab, var(--fl-tile-base) 16%, transparent);
+    --fl-row-pointed: var(--fl-row-hot);   /* a list row under the pointer, beside a chosen tile */
+    --fl-scrim: rgba(40, 40, 40, 0.42);
+    --fl-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
+    --fl-face: "Segoe UI", "Selawik", "Helvetica Neue", Arial, sans-serif;
+    --fl-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E");
+    --box-rim: var(--fl-rule-hi); --box-well: var(--fl-well); --box-corner: 0; --box-halo: 0 0 0 2px var(--fl-row-hot);
+
+    color-scheme: light;
+    --accent-2:         var(--fl-tile-hi);
+    --on-accent:        var(--fl-on-tile);
+    --dust-ink:         var(--fl-ink);
+    --dust-accent:      var(--fl-tile-base);
+    --dust-accent-alt:  var(--fl-tile-hi);
+    --menu-tick:        var(--fl-tick);
+    --shadow:           var(--fl-shadow);
+    --danger:           #c62828;
+    --disabled-bg:      var(--fl-tile-dim);
+    --disabled-text:    rgba(255, 255, 255, 0.62);
+    --sb-thumb:         var(--fl-rule-hi);
+    --sb-thumb-hover:   var(--fl-tile-base);
+    --sb-thumb-active:  var(--fl-tile-lo);
+    --bg:               #b4b4b4;
+    --panel:            var(--fl-sheet);
+    --panel-2:          var(--fl-well);
+    --line:             var(--fl-rule);
+    --text:             var(--fl-ink);
+    --muted:            var(--fl-muted);
+    --btn-ink:          var(--fl-on-tile);
+    --yellow:           #a86b00;
+    --ok:               #2e7d32;
+    --check-a:          var(--fl-well);
+    --check-b:          var(--fl-sheet);
+    --drag-accent:      var(--fl-tile-base);
+}
+
+/* The dark face: charcoal sheets in white ink over a dark room; the tiles keep their green, a touch deeper. */
+:root[data-skin="feelstencil"][data-theme="dark"] {
+    color-scheme: dark;
+    --fl-tile-hi:   oklch(from var(--fl-src) 0.64 min(c * 1.05, 0.19) h);
+    --fl-tile-base: oklch(from var(--fl-src) 0.5 min(c, 0.17) h);
+    --fl-tile-lo:   oklch(from var(--fl-src) 0.4 min(c * 0.95, 0.15) h);
+    --fl-tile-hot:  oklch(from var(--fl-src) 0.74 min(c * 1.1, 0.2) h);
+    --fl-tile-dim:  oklch(from var(--fl-src) 0.42 min(c * 0.5, 0.07) h / 0.55);
+    --fl-rim: rgba(235, 235, 235, 0.9);
+    --fl-lift: 0 6px 16px rgba(0, 0, 0, 0.6);
+    /* …on the dark face a pale rim and a soft light behind it. */
+    --fl-chosen: 0 0 0 3px rgba(245, 245, 245, 0.95), 0 0 14px 4px rgba(0, 0, 0, 0.85);
+    --fl-hover: 0 8px 18px 4px rgba(0, 0, 0, 0.7);
+    --fl-ink:   #f0f0f0;
+    --fl-muted: rgba(240, 240, 240, 0.7);
+    --fl-dim:   rgba(240, 240, 240, 0.36);
+    --fl-pivot: #bdbdbd;
+    --fl-pivot-wash: linear-gradient(180deg, #ffffff 35%, #c8c8c8);
+    --fl-pivot-shadow: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 2px rgba(0, 0, 0, 0.3));
+    --fl-rule:  rgba(255, 255, 255, 0.12);
+    --fl-rule-hi: rgba(255, 255, 255, 0.26);
+    --fl-faint: rgba(255, 255, 255, 0.05);
+    --fl-well:  rgba(0, 0, 0, 0.38);
+    --fl-sheet: rgba(20, 20, 20, 0.5);
+    --fl-pane:  linear-gradient(180deg, #262626, #191919);
+    --fl-menu:  rgba(28, 28, 28, 0.98);
+    --fl-row-hot: color-mix(in oklab, var(--fl-tile-base) 30%, transparent);
+    --fl-row-pointed: rgba(255, 255, 255, 0.1);
+    --fl-scrim: rgba(0, 0, 0, 0.55);
+    --fl-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+    --danger: #ff7a7a;
+    --disabled-text: rgba(255, 255, 255, 0.45);
+    --bg: #2c2c2c;
+    --yellow: #ffd36b;
+    --ok: #8ee08a;
+}

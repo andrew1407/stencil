@@ -45,11 +45,61 @@ Shipped in Stencil 1.1.0.
   fog and rising motes, its colours following the accent; every button is a dark keycap in a bevelled gold rim whose
   glyph turns gold under the pointer, chosen the gold bar; header icons are round HUD rings, panels and menus dark
   glass in a thin gold frame, and the mark and favicon are the gold crest. Both skins stand still under reduced motion.
+- The PlayStencil skin, as the browser editor wears it: type `playstencil` on the settings page, call
+  `stencil.EasterEggs.playStencil()`, or hold the header mark on Blue (or a custom White) with Transition motion on the
+  light face. Its look turns the motion Transition, the accent Blue and the face light, and an off gives back whatever
+  it changed. The same pages sit on a wash in the accent's own colour, bright at the top right and deepening to the
+  foot, with a ribbon of thin crossing strands flowing slowly across it and sparkles twinkling along it; the dark face
+  is the wash near black with a silver ribbon, and White or any near-white grounds the light face silver-white in grey
+  ink. Panels, lists and every window are faint white glass in a thin white rule with round corners, every word and
+  glyph white with a soft shadow; buttons are glass pills that brighten and glow under the pointer and light up white
+  when chosen, header icons bare glyphs that swell and glow, a dozen glyphs redrawn solid; the mark and favicon are the
+  S of points over two wave strands on a tile in the ground.
+- The FeelStencil skin, as the browser editor wears it: type `feelstencil` on the settings page, call
+  `stencil.EasterEggs.feelStencil()`, or hold the header mark on Grass with Transition motion on the light
+  face. Its look turns the motion Transition, the accent Grass and the face light, and an off gives back whatever it
+  changed. The same pages sit in a grey studio, a dark ceiling over a bright horizon band, its floor light breathing and
+  a soft sweep of light drifting across; the dark face is a charcoal room round a soft floor spotlight. Panels and lists
+  are square frosted sheets, every button a flat square tile in the accent's green with white type and a white
+  pictogram (dark on a pick white cannot be read on), the tile under the pointer or chosen the brighter one in a white
+  rim over a drop shadow, a small one growing a little; titles are thin lower-case pivots, a menu's row under the
+  pointer a green tile, a dozen glyphs redrawn as flat solid pictograms, and the mark and favicon are a silver orb with
+  the S in the tile green. Both skins stand still under reduced motion.
 - The settings page ends with the about footer every Stencil app shows: the extension's version,
   the DichES ecosystem Stencil belongs to, and a *source code* link with a button that copies it.
 
 ### Fixed
 
+- Under FeelStencil every page (popup, side panel, options, crop) opens with its buttons in their coloured tiles: they
+  used to open clear for a moment, until the skin's script filled them.
+- Under any skin, a page opens with the skin's header mark rather than flashing the plain Stencil mark for a frame
+  before swapping to it.
+- Under vice, a secret's notice keeps its gold pill, egg and shining, as in the browser editor.
+- Feelstencil: on a menu row under the pointer the shortcut keys keep their green face, held off the row by a dark
+  shadow rim, as in the browser editor.
+- A dropdown list opens scrolled to its chosen row (the middle of the list, when it lay out of view), as the desktop's
+  do; a long list such as Main theme opened at its top with the chosen colour hidden below.
+- Feelstencil: a chosen tile (a toggle on, the primary key) stands in a 3px white frame with a dark glow round it, a
+  small one grown a little, as the console's does; the tile under the pointer grows further on a black drop shadow with
+  its corner shine. Both used to wear the same thin rim, shadow and grow.
+- A skin kept on from page to page wears its own interface motion on each (Transition for feelstencil and playstencil,
+  Neon for retrowave and vice, …), as the browser and the desktop do; a page could still fly Dust under it. A motion
+  picked in Options under the skin is kept.
+- Feelstencil colour lists: a row grown under the pointer no longer scrolls the list sideways.
+- Options: resting on a Main theme row previews that colour and marks that row alone, as the logo's menu does; leaving
+  or closing the list puts the chosen colour back. The list showed the chosen row and the pointed one both marked.
+- Feelstencil: section titles are the console's pivots, large lower-case words: white to grey on a black shadow on the
+  dark face, dark grey on a white lip on the light one. Playstencil's are bolder, larger capitals. Both were small and
+  faint.
+- Feelstencil: a tile under the pointer or chosen keeps its own colour and takes a white shine in its corner, as the
+  console's focused tile does (top-right on a worded tile, clear of its words); it used to turn a paler colour, crimson
+  pink and orange yellow. A colour row under the pointer also grows on a shadow.
+- Feelstencil: the colour pickers show no colour chips; the row under the pointer, and the chosen one, is a tile of its
+  own colour in a light or dark ink to match: it used to be the current accent's tile, the hovered colour only a chip on it.
+- The playstencil, feelstencil and destiny marks glow in their own light on hover: the breath flashed yellow and orange
+  midway. Playstencil's accent swatches sit on a soft drop shadow, the chosen one in a shining white rim.
+- Destiny: a field's caption is the section titles' tan on either face, not grey or white, and section titles are larger.
+- FeelStencil: the start card reads points, lines, draw, share, settings over Description, Keywords, Links and Crop.
 - Creed and destiny: radio buttons are skinned like their check boxes.
 - Stencil Creed opens on the Aqua accent; its sea stays teal, and a Blue pick now seas blue instead of the same teal.
 - A one-key shortcut cap is a square, the same for every key: ⇧ and ⌥ drew wider than P or S.

@@ -1,4 +1,5 @@
 import { ACCENTS, accentHex, normalizeHex, onAccentInk } from '../../core/settings/accents.js';
+import { accentRow } from './row.js';
 import { icon } from '../icons.js';
 import { showMenu, hideMenu, wireDragPick } from '../control/dropdownMenu.js';
 import { attachMenuScrollbar } from '../control/menuScrollbar.js';
@@ -122,10 +123,7 @@ export function fillAccentMenu(menu, onPick, preview = null) {
     window.addEventListener('pointerdown', onStolenPress, true);
 
   for (const a of ACCENTS) {
-    const li = document.createElement('li');
-    li.className = 'accent-dd-opt';
-    li.setAttribute('role', 'option');
-    li.dataset.key = a.key;
+    const li = accentRow(a);
     li.innerHTML =
       `<span class="accent-swatch" style="background:${a.hex};color:${onAccentInk(a.hex)}">` +
       `${icon('check', { size: 11, cls: 'accent-check', sw: 3.5 })}</span>` +

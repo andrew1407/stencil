@@ -38,8 +38,7 @@ namespace stencil::gui {
 
   // C++ cannot read a QSS border-radius back, so the common control radius is the default
   // and anything rounder (the Close pill, the Controls pill) carries its own here.
-  inline constexpr const char* SHIMMER_RADIUS_PROPERTY = "_shimmerRadius";
-  inline constexpr int SHIMMER_RADIUS = 7;
+  inline constexpr const char* SHIMMER_RADIUS_PROPERTY = "_shimmerRadius"; inline constexpr int SHIMMER_RADIUS = 7;
 
   // A transparent, mouse-through child overlay; it lives/dies with its target.
   class ShimmerOverlay : public QWidget {
@@ -145,7 +144,8 @@ namespace stencil::gui {
       g.setColorAt(0.50, QColor(255, 255, 255, lit));
       g.setColorAt(0.62, QColor(255, 255, 255, 0));
       const QVariant own = target->property(SHIMMER_RADIUS_PROPERTY);
-      const qreal r = std::min<qreal>(own.isValid() ? own.toReal() : SHIMMER_RADIUS,
+      const qreal skinned = support::skinLook().shimmerRadius(target);
+      const qreal r = std::min<qreal>(skinned >= 0 ? skinned : own.isValid() ? own.toReal() : SHIMMER_RADIUS,
                                       std::min(b.width(), b.height()) / 2.0);
       if (r > 0.5) {
         QPainterPath clip;

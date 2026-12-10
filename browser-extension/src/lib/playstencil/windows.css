@@ -1,0 +1,149 @@
+/* The playstencil skin's frames: the header, an options card and a list are a faint white glass in a thin white rule
+   with round corners, labels white in their own case with a soft shadow; every dialog a sheet of the ground's hue, its
+   title light and large; every menu the options panel, the row under the pointer the focus wash and the chosen one lit
+   white; a tip or a notice a rounded glass box. Browser twins: css/playstencil/ground.css, tiles.css and windows.css. */
+:root[data-skin="playstencil"] :is(header, .filters) {
+  background: var(--ps-glass);
+  border-bottom: 1px solid var(--ps-rule);
+  box-shadow: var(--ps-rim);
+}
+:root[data-skin="playstencil"] :is(.card, .list, .ed-list, .src-list) {
+  background: var(--ps-glass);
+  border: 1px solid var(--ps-rule) !important;
+  border-radius: 12px;
+  box-shadow: var(--ps-rim), var(--ps-shadow);
+}
+:root[data-skin="playstencil"] .list.drag-over { box-shadow: 0 0 0 1px var(--ps-ink), var(--ps-glow); }
+:root[data-skin="playstencil"] :is(header h1, .brand h1, .card h1) {
+  color: var(--ps-ink);
+  font-family: var(--ps-face);
+  font-weight: 300;
+  letter-spacing: 0.01em;
+  text-shadow: var(--ps-shine);
+}
+:root[data-skin="playstencil"] .count { color: var(--ps-muted); font-family: var(--ps-face); text-shadow: var(--ps-drop); }
+:root[data-skin="playstencil"] :is(.dlbl, .peek-title) {
+  color: var(--ps-ink);
+  font-family: var(--ps-face);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-shadow: var(--ps-drop);
+}
+:root[data-skin="playstencil"] :is(.dlbl, .peek-title) { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; }   /* read at a glance */
+:root[data-skin="playstencil"] .section-head {
+  padding-bottom: 3px;
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, var(--ps-rule-hi), transparent 85%) 1;
+}
+:root[data-skin="playstencil"] :is(label.f, .lbl, .zlabel) { color: var(--ps-muted); font-family: var(--ps-face); }
+:root[data-skin="playstencil"] :is(.help, .status, p.sub, .dialog-note, .pin-sub, .pin-empty, .src-note, .hint) {
+  color: var(--ps-muted);
+  font-family: var(--ps-face);
+  text-shadow: var(--ps-drop);
+}
+
+/* Rows: a strip of glass; hovered, the focus wash fading right; chosen, lit white. */
+:root[data-skin="playstencil"] :is(.row, .ed-row, .src-row, .pin-row) { border: 1px solid var(--ps-rule); border-radius: 8px; background: var(--ps-glass); }
+:root[data-skin="playstencil"] :is(.row, .ed-row, .src-row, .pin-row):hover:not(.current, .picked, .list-hl) { background: var(--ps-row-hot) !important; }
+:root[data-skin="playstencil"] :is(.ed-row.current, .src-row.picked, .row.list-hl) {
+  background: var(--ps-lit) !important;
+  text-shadow: var(--ps-shine);
+  outline: 1px solid var(--ps-ink);
+  outline-offset: -1px;
+}
+:root[data-skin="playstencil"] :is(.ed-row.current, .src-row.picked, .row.list-hl) :is(.name, .sub, .dim, span, small, b, strong, div) { color: var(--ps-ink); }
+:root[data-skin="playstencil"] :is(.thumb, .ed-thumb, .pin-thumb) { border: 1px solid var(--ps-rule-hi); border-radius: 6px; background-color: var(--ps-well); }
+:root[data-skin="playstencil"] :is(.badge, .pin-kw, .pin-kind, #sec-assistant .chip) {
+  background: var(--ps-key); border: 1px solid var(--ps-rule); border-radius: 999px;
+  color: var(--ps-ink); font-family: var(--ps-face);
+}
+:root[data-skin="playstencil"] .chip-x { background: transparent; border: 0; color: var(--ps-muted); }
+:root[data-skin="playstencil"] .chip-x:hover { background: var(--danger); color: var(--ps-ink); }
+
+:root[data-skin="playstencil"] :is(.dialog, .confirm-box, #section-peek, .panel) {
+  border: 1px solid var(--ps-rule-hi) !important;
+  border-radius: 14px;
+  background: var(--ps-pane);
+  box-shadow: var(--ps-rim), var(--shadow) !important;
+  color: var(--ps-ink);
+  font-family: var(--ps-face);
+}
+:root[data-skin="playstencil"] :is(.dialog, .confirm-box, #section-peek, .panel) label { color: var(--ps-muted); font-family: var(--ps-face); }
+:root[data-skin="playstencil"] :is(.dialog-back:not(.dialog-popover), .confirm-overlay) { background: var(--ps-scrim); }
+:root[data-skin="playstencil"] .dialog-title {
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, var(--ps-rule-hi), transparent 80%) 1;
+  background: transparent;
+  color: var(--ps-ink);
+  font-family: var(--ps-face);
+  font-weight: 300;
+  letter-spacing: 0.01em;
+  text-shadow: var(--ps-shine);
+}
+:root[data-skin="playstencil"] :is(select, .accent-dd-trigger, .accent-dd-opt, option) { white-space: nowrap; }
+
+/* Every menu and list: the options panel; the row under the pointer the focus wash, a chosen one lit. */
+:root[data-skin="playstencil"] :is(.accent-dd-menu, .action-menu, .action-menu .flyout, .chat-more-menu, [role="listbox"], [role="menu"]) {
+  border: 1px solid var(--ps-rule-hi) !important;
+  border-radius: 10px;
+  background: var(--ps-menu) !important;
+  box-shadow: var(--ps-rim), var(--shadow) !important;
+  color: var(--ps-ink);
+  font-family: var(--ps-face);
+}
+:root[data-skin="playstencil"] :is(.accent-dd-opt, .action-menu button, .action-menu .drag-item, .chat-more-item) {
+  background: transparent; border: 0 !important; box-shadow: none; color: inherit; font: inherit; text-shadow: none;
+}
+:root[data-skin="playstencil"] :is(.accent-dd-menu, .action-menu, .chat-more-menu, [role="listbox"], [role="menu"]) :is(*, .ic) { color: inherit; }
+:root[data-skin="playstencil"] :is(.accent-dd-opt:hover, .accent-dd-opt.dd-hover, .action-menu button:hover, .action-menu .drag-item:hover,
+.action-menu .drag-item.over, .action-menu .submenu:hover > .submenu-head, .chat-more-item:hover:not(:disabled), [role="option"]:hover,
+[role="menuitem"]:hover) {
+  background: var(--ps-row-hot) !important;
+  color: var(--ps-ink) !important;
+  text-shadow: var(--ps-shine);
+}
+:root[data-skin="playstencil"] [role="option"][aria-selected="true"] {
+  background: var(--ps-lit) !important;
+  color: var(--ps-ink) !important;
+  text-shadow: var(--ps-shine);
+}
+:root[data-skin="playstencil"] :is(.action-menu button.danger, .chat-more-item.danger):not(:hover, :disabled) { color: var(--danger) !important; }
+:root[data-skin="playstencil"] .action-menu .sep { background: var(--ps-rule); }
+:root[data-skin="playstencil"] .accent-dd-search-row { background: var(--ps-menu); border-bottom: 1px solid var(--ps-rule); }
+/* The swatches as the console's colour list: each chip on a soft drop, the one under the pointer in a shining white
+   rim. The drop deepens on the dark face; on the pale light face the rim takes a grey edge, white on silver-white. */
+:root[data-skin="playstencil"] .accent-swatch {
+  border-color: transparent !important;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 1px 2px 3px var(--ps-swatch-drop) !important;
+}
+:root[data-skin="playstencil"] :is(.accent-dd-opt:hover, .accent-dd-opt.dd-hover, .accent-dd-opt[aria-selected="true"], .accent-dd-trigger:hover) .accent-swatch {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 3px var(--ps-swatch-edge), 0 0 9px 3px rgba(255, 255, 255, 0.8),
+    1px 2px 3px var(--ps-swatch-drop) !important;
+}
+:root[data-skin="playstencil"] { --ps-swatch-drop: rgba(0, 0, 0, 0.38); --ps-swatch-edge: transparent; }
+:root[data-skin="playstencil"][data-theme="dark"] { --ps-swatch-drop: rgba(0, 0, 0, 0.75); }
+:root[data-skin="playstencil"][data-ps-pale]:not([data-theme="dark"]) { --ps-swatch-drop: rgba(0, 0, 0, 0.24); --ps-swatch-edge: rgba(0, 0, 0, 0.22); }
+
+/* A message: the notice box. A secret's notice keeps its own gold. */
+:root[data-skin="playstencil"] :is(#app-tooltip, .notify-toast:not(.notify-shine), .chat-status-tip) {
+  border: 1px solid var(--ps-rule-hi) !important;
+  border-radius: 8px !important;
+  background: var(--ps-menu) !important;
+  box-shadow: var(--ps-rim), var(--shadow) !important;
+  color: var(--ps-ink) !important;
+  font-family: var(--ps-face);
+}
+:root[data-skin="playstencil"] .notify-toast.notify-ok:not(.notify-shine) .notify-icon { color: var(--ps-ink); }
+:root[data-skin="playstencil"] .notify-toast.notify-fail .notify-icon { color: var(--danger); }
+/* A shortcut key: a small glass key in a white rule. */
+:root[data-skin="playstencil"] .tip-key {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid var(--ps-rule-hi) !important;
+  --tip-key-rim: 2px;
+  border-radius: 5px;
+  box-shadow: var(--ps-rim) !important;
+  color: var(--ps-ink) !important;
+  font-family: var(--ps-face);
+}
+:root[data-skin="playstencil"] .tip-plus { color: var(--ps-muted); }

@@ -1,6 +1,6 @@
-// A standalone checkbox ticked under creed or destiny (lib/skin/checks.css under each skin's chrome.css) draws its
-// tick and its lit rim, as the browser's css/skin/checks.css does: the skin's :checked rule outranks the shared slot's
-// `background` shorthand, which would otherwise clear the tick image and the rim colour.
+// A standalone checkbox ticked under creed, destiny, playstencil or feelstencil (lib/skin/checks.css under each skin's
+// chrome.css) draws its tick and its lit rim, as the browser's css/skin/checks.css does: the skin's :checked rule
+// outranks the shared slot's `background` shorthand, which would otherwise clear the tick image and the rim colour.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { read, topLevel } from '../../helpers/skinSheets.js';
@@ -50,15 +50,15 @@ test('specificity reads :where as nothing and :not/:is as their argument', () =>
   assert.deepEqual(specificity(':root:is([data-skin="creed"], [data-skin="destiny"]) input:not(#_)'), [1, 2, 1]);
 });
 
-for (const skin of ['creed', 'destiny']) {
+for (const skin of ['creed', 'destiny', 'playstencil', 'feelstencil']) {
   test(`${skin}: a ticked standalone checkbox draws its tick and its lit rim`, () => {
     const shared = read('src/lib/skin/checks.css');
     const base = topLevel(shared.match(/([^{}]+)\{[^{}]*vertical-align/)[1].replace(/\s+/g, ' ').trim())[0];
     assert.match(ruleOf(shared, base).body, /background:/, 'the slot paints its well with the shorthand');
     const checked = ruleOf(read(`src/lib/${skin}/chrome.css`), `:root[data-skin="${skin}"] input[type="checkbox"]:checked`);
     assert.ok(checked, 'the skin ticks a checkbox');
-    assert.match(checked.body, /background-image: url\("data:image\/svg\+xml/, 'the tick');
-    assert.match(checked.body, /border-color: var\(--(cr-frame|ds-glow)\)/, 'the lit rim');
+    assert.match(checked.body, /background(-image)?: (url\("data:image\/svg\+xml|var\(--ps-tick\)|var\(--fl-tile-base\) var\(--fl-tick\))/, 'the tick');
+    assert.match(checked.body, /border-color: var\(--(cr-frame|ds-glow|ps-ink|fl-tile-lo)\)/, 'the lit rim');
     // skin/checks.css loads after the skin's chrome.css, so the :checked rule must outrank it outright.
     assert.ok(outranks(specificity(checked.sel), specificity(base)),
       `${checked.sel} ${specificity(checked.sel)} must outrank ${base} ${specificity(base)}`);

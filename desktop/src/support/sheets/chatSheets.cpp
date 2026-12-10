@@ -1,7 +1,9 @@
 #include "chatSheets.hpp"
 #include "../aqua/still.hpp"
 #include "../skin/SkinLookStrategy.hpp"
+#include "../skin/skinSheet.hpp"
 
+#include <algorithm>
 #include <optional>
 
 // The chat surfaces' sheet text; the widgets that wear each one live under src/llm/ and src/app/chat/.
@@ -16,16 +18,25 @@ namespace stencil::support {
   }  // namespace
 
   // A corner in the window's own bottom corner rounds with it (16px, a macOS window's), or the window clips its rim
-  // square (browser panel.css, user report); the composer inside keeps 1px clear of the curve.
-  static const QString WINDOW_CORNERS = QStringLiteral(
-      "#chatBody[windowCorner=\"l\"],#chatBody[windowCorner=\"lr\"]{border-bottom-left-radius:16px;}"
-      "#chatBody[windowCorner=\"r\"],#chatBody[windowCorner=\"lr\"]{border-bottom-right-radius:16px;}"
-      "#chatInputArea[windowCorner=\"l\"],#chatInputArea[windowCorner=\"lr\"]{border-bottom-left-radius:15px;}"
-      "#chatInputArea[windowCorner=\"r\"],#chatInputArea[windowCorner=\"lr\"]{border-bottom-right-radius:15px;}");
+  // square (browser panel.css, user report); the composer inside keeps 1px clear of the curve. Floating, all four
+  // round at the skin's panel radius (#chat-panel border-radius).
+  static QString windowCorners() {
+    const int r = skinTraits().chatPanelRadiusPx, in = std::max(0, r - 1);
+    return QStringLiteral(
+               "#chatBody[windowCorner=\"l\"],#chatBody[windowCorner=\"lr\"]{border-bottom-left-radius:16px;}"
+               "#chatBody[windowCorner=\"r\"],#chatBody[windowCorner=\"lr\"]{border-bottom-right-radius:16px;}"
+               "#chatInputArea[windowCorner=\"l\"],#chatInputArea[windowCorner=\"lr\"]{border-bottom-left-radius:15px;}"
+               "#chatInputArea[windowCorner=\"r\"],#chatInputArea[windowCorner=\"lr\"]{border-bottom-right-radius:15px;}"
+               "#chatTitleBar[windowCorner=\"float\"]{border-top-left-radius:%1px;border-top-right-radius:%1px;}"
+               "#chatBody[windowCorner=\"float\"]{border-bottom-left-radius:%1px;border-bottom-right-radius:%1px;}"
+               "#chatInputArea[windowCorner=\"float\"]{border-bottom-left-radius:%2px;border-bottom-right-radius:%2px;}")
+        .arg(r)
+        .arg(in);
+  }
 
   QString chatDockSheet(const gui::Palette& pal) {
-    if (const auto own = skinChatSheet(ChatSheet::DOCK, pal)) return *own + WINDOW_CORNERS;
-    return WINDOW_CORNERS + stillUnderAqua(QStringLiteral(
+    if (const auto own = skinChatSheet(ChatSheet::DOCK, pal)) return *own + windowCorners();
+    return windowCorners() + stillUnderAqua(QStringLiteral(
                "#chatTitleBar{background:%1;border:1px solid %2;border-bottom:1px solid %2;}"
                // .chat-hbtn has no padding/border, so the 13 px glyph fills the 23 px chip.
                "#chatTitleBar QToolButton{padding:0;border:none;background:transparent;"
@@ -41,13 +52,7 @@ namespace stencil::support {
                // --text-muted through the STYLESHEET — under QSS a palette colour loses.
                "QLabel#chatNoteLabel{color:%7;background:transparent;}"
                // A paired guest's name over its message in a host's shared chat (browser .chat-msg-by).
-               "QLabel#chatMsgBy{color:%7;font-size:11px;font-weight:600;background:transparent;}"
-               // browser .chat-attach-chip
-               "#chatAttachChip{background:%3;border:1px solid %2;border-radius:6px;}"
-               "#chatAttachChip QLabel{color:%4;font-size:11px;background:transparent;}"
-               "#chatAttachRemove{border:none;background:transparent;color:%4;"
-               "font-size:13px;padding:0 2px;}"
-               "#chatAttachRemove:hover{color:%5;}")
+               "QLabel#chatMsgBy{color:%7;font-size:11px;font-weight:600;background:transparent;}")
         // A neon skin's chat is a window on its panel, edged in the neon (browser windows.css #chat-panel).
         .arg((pal.neonPanel.isValid() ? pal.neonPanel : pal.bgControls).name(), (pal.neon.isValid() ? pal.neon : pal.borderMain).name(),
              pal.inputBg.name(),
@@ -151,9 +156,18 @@ namespace stencil::support {
         .arg(pal.accent.blue());
   }
 
-  QString chatThumbPreviewSheet(const QColor& bg, const QColor& line) {
-    return QStringLiteral("#chatThumbPreview{background:%1;border:1px solid %2;border-radius:10px;}")
-        .arg(bg.name(), line.name());
+  // browser narrow.css .chat-thumb-preview: the controls' ground in the theme's rule, its caption muted.
+  QString chatThumbPreviewSheet(const gui::Palette& pal) {
+    if (const auto own = skinChatSheet(ChatSheet::THUMB_PREVIEW, pal)) return *own;
+    return thumbPreviewRules(pal.bgControls, pal.borderMain, pal.textMuted, 10);
+  }
+
+  // browser composer.css .chat-attach-chip: the container's ground in the theme's rule; its × the skin's own key, else bare.
+  QString chatAttachChipSheet(const gui::Palette& pal) {
+    if (const auto own = skinChatSheet(ChatSheet::ATTACH_CHIP, pal)) return *own;
+    const bool keyed = skinLook().attachRemoveInk().isValid() || pal.neon.isValid();
+    return attachChipRules(pal.neonPanel.isValid() ? pal.neonPanel : pal.bgContainer, pal.borderMain, pal.textMain, QColor()) +
+           (keyed ? QString() : QStringLiteral("QToolButton#chatAttachRemove{border:none;background:transparent;border-radius:5px;}"));
   }
 
   // browser .chat-row-menu-btn

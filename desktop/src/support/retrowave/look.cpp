@@ -26,6 +26,15 @@ namespace stencil::support {
       QColor token(const char* css, bool dark) const override { return retrowaveToken(css, dark); }
       QString iconSvg(const QString& name) const override { return retrowaveIconMarkup(name, skinDark(), retrowaveTokensNow().inkLine); }
       QString stylesheet(bool dark, const QString& accentKey) const override { return buildRetrowaveStylesheet(dark, accentKey); }
+      // glow.css .is-danger:hover: the row's ink and neon glyph at rest; hovered, an 18% --danger wash in its rule, #ffd6e0.
+      DangerRowLook dangerRowLook() const override {
+        const RetrowaveTokens& t = retrowaveTokensNow();
+        const QColor d = t.danger;
+        return {QStringLiteral("\nQMenu::item:default{color:%1;}\nQMenu::item:default:selected,QMenu[accentRows=\"true\"]::item:default:selected"
+                               "{color:#ffd6e0;background:rgba(%2,%3,%4,0.18);border:1px solid %5;}")
+                    .arg(t.ink.name()).arg(d.red()).arg(d.green()).arg(d.blue()).arg(d.name()),
+                t.a, d, {}, false};
+      }
       // A row's menu trigger and the current dock are neon tiles, lit by the light as every button (tiles.css).
       std::optional<QString> chatSheet(ChatSheet which, const stencil::gui::Palette&) const override {
         if (which == ChatSheet::ROW_MENU_BUTTON || which == ChatSheet::PLACEMENT_ACTIVE) return QString();
@@ -37,7 +46,9 @@ namespace stencil::support {
         const RetrowaveTokens t = retrowaveTokens(accent, dark);
         return {t.b, t.d};
       }
-      GripInk gripInk(const stencil::gui::Palette&, bool dark) const override { return {retrowaveTokensNow(dark).edge, retrowaveTokensNow(dark).a}; }
+      QColor chatHeaderGlyph(const stencil::gui::Palette& pal) const override { return pal.textMain; }   // its .chat-hbtn in the words' ink
+      // resize.css: a grip rests in --border-main and lights in --accent.
+      GripInk gripInk(const stencil::gui::Palette& pal, bool dark) const override { return {retrowaveTokensNow(dark).edge, pal.accent}; }
       // tiles.css: a control's glyph is lit in its neon.
       QColor iconInk(const stencil::gui::Palette&, bool dark) const override { return retrowaveTokensNow(dark).a; }
       TabLook tabLook() const override { return TabLook::NEON; }

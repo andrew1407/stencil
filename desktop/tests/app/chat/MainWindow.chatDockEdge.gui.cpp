@@ -191,7 +191,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(!dock->isVisible());  // immediate, no slide
     chat->setChecked(true);
     QVERIFY(dock->isVisible());
-    QTRY_COMPARE(dock->size(), QSize(385, 480));   // +5px of room for the row "…"
+    QTRY_COMPARE(dock->size(), QSize(365, 440));   // +5px of room for the row "…"
     dock->setFloating(false);
     QTRY_VERIFY(!dock->isFloating());
     chat->setChecked(false);

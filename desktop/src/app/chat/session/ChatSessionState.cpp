@@ -1,7 +1,7 @@
 #include "ChatSessionController.hpp"
 #include "ChatMenuPanel.hpp"
 #include "fileStore.hpp"
-#include "modalChrome.hpp"   // confirmYesNo()
+#include "chatMoreMenu.hpp"   // confirmClearChat()
 #include "MediaLoader.hpp"
 #include "Notifications.hpp"
 #include "popupGuards.hpp"
@@ -104,8 +104,7 @@ namespace stencil::gui {
 
   void ChatSessionController::runDeferredChatClear() {
     // §10 clearChat: the MODEL-driven clear always confirms.
-    if (!confirmYesNo(host, "Clear conversation",
-                      "Clear this conversation? This cannot be undone.")) {
+    if (!confirmClearChat(host)) {
       chatLateNote(QStringLiteral("clear canceled"));   // in the last card, on both views
       return;
     }

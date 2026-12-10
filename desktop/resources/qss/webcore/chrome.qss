@@ -15,7 +15,7 @@
       QToolBar::separator { background: %WC_SHADOW%; border-radius: 0; border-right: 1px solid %WC_HILIGHT%; }
       QFrame#toolWrapSep { background: %WC_SHADOW%; border-radius: 0; }
       QToolBar QLabel { color: %WC_INK%; }
-      QLabel#sectionLabel { color: %WC_INK%; }
+      QLabel#sectionLabel, QLabel#tlSectionTitle { color: %WC_INK%; }
       QWidget#imageInfoBar { background: %WC_FACE%; border-bottom: 1px solid %WC_SHADOW%; }
       /* The bevel's border-image leaves the viewport unfilled, so the frame carries the desktop
          teal itself (browser .canvas-viewport background: --wc-desktop). */

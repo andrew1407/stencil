@@ -13,6 +13,7 @@
 #include <QMouseEvent>
 #include <QPointer>
 #include <QPushButton>
+#include <QStyle>
 #include <QVBoxLayout>
 
 namespace stencil::gui {
@@ -62,14 +63,22 @@ namespace stencil::gui {
       QPoint grab;
       bool on = false;
     };
-  }  // namespace
 
-  namespace {
     // The stretch after the close dot that centres the title; returns the dot's width, for the
     // right side to balance.
     int balanceCloseDot(QHBoxLayout* header, QWidget* close) {
       header->insertStretch(header->indexOf(close) + 1, 1);
       return close->sizeHint().width();
+    }
+    // A skin inks its words through its sheet, not the palette: its title glyph takes the skin's own glyph ink.
+    QColor headerGlyphInk(const QDialog* dlg) {
+      if (support::skin() == support::Skin::DEFAULT) return dlg->palette().color(QPalette::WindowText);
+      return support::skinLook().iconInk(Palette{}, support::skinDark());
+    }
+    // The Close glyph in the pill's own words (browser .ic: currentColor), white on a tile's Close.
+    QColor closePillInk(QPushButton* close) {
+      close->ensurePolished();
+      return close->palette().color(QPalette::ButtonText);
     }
   }  // namespace
 
@@ -103,8 +112,7 @@ namespace stencil::gui {
     if (!iconName.isEmpty()) {
       c.glyph = new QLabel(dlg);
       c.iconName = iconName;
-      const QColor txt = dlg->palette().color(QPalette::WindowText);
-      c.glyph->setPixmap(themedIcon(iconName, txt, 18).pixmap(18, 18));
+      c.glyph->setPixmap(themedIcon(iconName, headerGlyphInk(dlg), 18).pixmap(18, 18));
       header->addWidget(c.glyph);
     }
     auto* titleLbl = new QLabel(title, dlg);
@@ -115,10 +123,11 @@ namespace stencil::gui {
     c.close->setObjectName(QStringLiteral("modalClosePill"));
     c.close->setCursor(Qt::PointingHandCursor);   // the hand over Close, as over any button
     c.close->setProperty(SHIMMER_RADIUS_PROPERTY, 13);   // its QSS radius, so the sweep stays inside
-    c.close->setIcon(labelIcon("x", dlg->palette().color(QPalette::WindowText), 14));
+    const QColor closeInk = closePillInk(c.close);
+    c.close->setIcon(labelIcon("x", closeInk, 14));
     if (support::skinTraits().hasGlyphClose) {
       c.close->setText(QString());
-      c.close->setIcon(QIcon(themedIcon("x", dlg->palette().color(QPalette::WindowText), 14).pixmap(QSize(14, 14))));
+      c.close->setIcon(QIcon(themedIcon("x", closeInk, 14).pixmap(QSize(14, 14))));
       c.close->setIconSize(QSize(14, 14));
     }
     c.close->setCursor(Qt::PointingHandCursor);
@@ -207,10 +216,11 @@ namespace stencil::gui {
     return confirmModalChoice(parent, spec) == ConfirmChoice::CONFIRM;
   }
   void retintModalChrome(ModalChrome& chrome, QDialog* dlg) {
-    const QColor txt = dlg->palette().color(QPalette::WindowText);
-    if (chrome.glyph) chrome.glyph->setPixmap(themedIcon(chrome.iconName, txt, 18).pixmap(18, 18));
+    if (chrome.glyph) chrome.glyph->setPixmap(themedIcon(chrome.iconName, headerGlyphInk(dlg), 18).pixmap(18, 18));
     if (!chrome.close) return;
     if (support::skinTraits().hasCloseLight) return;   // the red dot stays bare
+    chrome.close->style()->polish(chrome.close);
+    const QColor txt = closePillInk(chrome.close);
     if (support::skinTraits().hasGlyphClose) chrome.close->setIcon(QIcon(themedIcon("x", txt, 14).pixmap(QSize(14, 14))));
     else chrome.close->setIcon(labelIcon("x", txt, 14));
   }

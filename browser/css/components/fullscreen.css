@@ -23,7 +23,7 @@ body.fullscreen-mode .container {
 }
 body.fullscreen-mode .controls-wrapper,
 body.fullscreen-mode .info,
-body.fullscreen-mode .drop-hint,
+body.fullscreen-mode .canvas-foot,   /* the read-out too: a see-through skin's canvas (playstencil) showed it */
 body.fullscreen-mode .main-content > .coordinates-panel,
 body.fullscreen-mode .panel-resizer,
 body.fullscreen-mode #selection-panel {

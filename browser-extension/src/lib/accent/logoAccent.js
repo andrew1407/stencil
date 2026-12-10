@@ -1,11 +1,25 @@
 import { surfaceIn, surfaceOut, centerOf, menuIn, menuAway } from '../motion.js';
 import { icon } from '../icons.js';
 import { createAccentPreview } from './preview.js';
+import { accentRow } from './row.js';
 import { attachMenuScrollbar } from '../control/menuScrollbar.js';
 import { createModalOpenGesture } from '../tip/popover.js';
 import { growFrom } from '../control/dropdownMenu.js';
 import { onAltKeys, pointerIn, wirePeekBox, wireReleasePick } from '../tip/altPeek.js';
 
+// An accent's option row for either menu: every chip carries the ✓, only the chosen row reveals it (lib/theme/select.css);
+// resting on the row previews its colour, a click picks it.
+export function accentOption(a, ink, preview) {
+  const li = accentRow(a);
+  li.innerHTML =
+    `<span class="accent-swatch" style="background:${a.hex};color:${ink}">` +
+    `${icon('check', { size: 11, cls: 'accent-check', sw: 3.5 })}</span>` +
+    `<span class="accent-dd-name">${a.label}</span>`;
+  li.addEventListener('click', () => preview.pick(a.key));
+  li.addEventListener('pointerenter', () => preview.onRowEnter(li, a.key));
+  li.addEventListener('pointerleave', () => preview.clearHover());
+  return li;
+}
 
 export function wireLogoAccent(logo) {
   const A = typeof window !== 'undefined' && window.StencilAccent;
@@ -22,25 +36,12 @@ export function wireLogoAccent(logo) {
     menu.hidden = true;
     wrap.appendChild(menu);
   }
-  const { clearHover, markSel, onRowEnter, pick, restore, scheduleRestore } =
-    createAccentPreview({ menu, logo, accent: A, closeMenu: () => { if (!release.picking()) closeMenu(); } });
+  const preview = createAccentPreview({ menu, logo, accent: A, closeMenu: () => { if (!release.picking()) closeMenu(); } });
+  const { markSel, restore, scheduleRestore } = preview;
 
   const fill = () => {
     if (menu.childElementCount) return;
-    for (const a of A.list) {
-      const li = document.createElement('li');
-      li.className = 'accent-dd-opt';
-      li.setAttribute('role', 'option');
-      li.dataset.key = a.key;
-      li.innerHTML =
-        `<span class="accent-swatch" style="background:${a.hex};color:${A.inkOn(a.hex)}">` +
-        `${icon('check', { size: 11, cls: 'accent-check', sw: 3.5 })}</span>` +
-        `<span class="accent-dd-name">${a.label}</span>`;
-      li.addEventListener('click', () => pick(a.key));
-      li.addEventListener('pointerenter', () => onRowEnter(li, a.key));
-      li.addEventListener('pointerleave', clearHover);
-      menu.appendChild(li);
-    }
+    for (const a of A.list) menu.appendChild(accentOption(a, A.inkOn(a.hex), preview));
     // A synthetic mid-flood leave, or a hop between rows, must not revert.
     menu.addEventListener('pointerleave', scheduleRestore);
   };

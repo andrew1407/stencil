@@ -32,7 +32,7 @@ namespace {
   constexpr int CSS_INPUT_PAD_X = 8;
   constexpr int CSS_INPUT_FONT_PX = 13;
   constexpr int CSS_INPUT_MIN_H = 44;       // …two rows, its resting height
-  constexpr int CSS_DOCK_CHIP_PAD_X = 12;   // .chat-suggest, the dock's own scale
+  constexpr int CSS_DOCK_CHIP_PAD_X = 12;   // .chat-suggest, the dock's own scale: 6px over a 1px ring, 5px under Qt's text box
 
   QList<QPushButton*> chipsOf(QWidget* w) {
     return w->findChildren<QPushButton*>(QStringLiteral("chatSuggestChip"));
@@ -92,9 +92,7 @@ int main(int argc, char** argv) {
                              .arg(CSS_CHIP_PAD_Y)
                              .arg(CSS_CHIP_PAD_X)),
           "…and it is the browser's font and padding");
-    check(sheet.contains(QStringLiteral("QPushButton#chatSuggestChip { padding: %1px %2px;")
-                             .arg(CSS_CHIP_PAD_Y)
-                             .arg(CSS_DOCK_CHIP_PAD_X)),
+    check(sheet.contains(QStringLiteral("QPushButton#chatSuggestChip { padding: 5px %1px 4px; font-size: 13px;").arg(CSS_DOCK_CHIP_PAD_X)),
           "the dock's chip keeps its own, wider, box");
 
     QWidget host;

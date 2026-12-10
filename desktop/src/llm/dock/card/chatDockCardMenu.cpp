@@ -36,7 +36,7 @@ namespace stencil::gui {
         case support::Skin::AQUA: return support::skinGlass().ink;
         case support::Skin::WEBCORE: return support::skinBevel().ink;
         case support::Skin::DEFAULT: case support::Skin::RETROWAVE: case support::Skin::VICE:
-        case support::Skin::DESTINY: case support::Skin::CREED: break;
+        case support::Skin::DESTINY: case support::Skin::CREED: case support::Skin::PLAYSTENCIL: case support::Skin::FEELSTENCIL: break;
       }
       return blendColors(muted, chip, GHOST_REST_OPACITY);
     }
@@ -69,16 +69,16 @@ namespace stencil::gui {
       const ReplyPictureRows pictureRows = addReplyPictureRows(menu, card, globalPos, ink);   // §14.2, above the rest
       if (text.isEmpty() && menu.isEmpty()) return;
       QAction* copy = text.isEmpty() ? nullptr
-                                     : menu.addAction(themedIcon("copy", ink, 16), QStringLiteral("Copy message"));
+                                     : menu.addAction(themedIcon("copy", ink, 15), QStringLiteral("Copy message"));
       QAction* insert = text.isEmpty() ? nullptr
-                                       : menu.addAction(themedIcon("pencil", ink, 16), QStringLiteral("Insert into prompt"));
+                                       : menu.addAction(themedIcon("pencil", ink, 15), QStringLiteral("Insert into prompt"));
       QAction* resend = nullptr;
       if (hooks.resend && card->objectName() == QLatin1String("chatCardUser")) {
-        resend = menu.addAction(themedIcon("send", ink, 16), QStringLiteral("Resend"));
+        resend = menu.addAction(themedIcon("send", ink, 15), QStringLiteral("Resend"));
         resend->setEnabled(!(hooks.busy && hooks.busy()));
       }
       support::MenuShimmer shimmer(&menu);
-      compactIconMenu(menu);
+      compactIconMenu(menu, CHAT_ROW_ROWS);
       // Browser .chat-row-menu-item: the row menus hover in the accent.
       support::markAccentRows(menu, onAccentInk(menu.palette().color(QPalette::Highlight)));
       card->setProperty("chatMenuOpen", true);

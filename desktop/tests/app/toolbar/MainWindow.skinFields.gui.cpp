@@ -212,7 +212,7 @@ class MainWindowGuiTest : public QObject {
     win.parts.theme.toggleCreed();
     const auto rest = support::skinLook().idleFace(false, 32, 2.0, -1), hot = support::skinLook().idleFace(true, 32, 2.0, -1);
     QVERIFY(rest && hot);
-    QVERIFY2(hot->ink.red() - hot->ink.blue() > 60 && hot->glow.isValid() && !rest->glow.isValid(), qPrintable(hot->ink.name()));
+    QVERIFY2(hot->ink.red() - hot->ink.blue() > 60 && hot->shadow.color.isValid() && !rest->shadow.color.isValid(), qPrintable(hot->ink.name()));
     QVERIFY(hot->glyph != rest->glyph);
     win.parts.theme.toggleCreed();
   }

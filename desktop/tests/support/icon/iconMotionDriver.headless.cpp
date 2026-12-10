@@ -1,6 +1,9 @@
 // The driver on a live control: reduced motion wins, a settle converges, a hold holds until the
 // pointer leaves, the opt-out is honoured and a greyed control holds still. Then the idle card.
 #include "iconMotionParts.hpp"
+
+#include <QMenu>
+#include <QMouseEvent>
 #include "iconMotionPainted.hpp"
 
 void driverOnALiveButton() {
@@ -90,6 +93,34 @@ void driverOnALiveButton() {
     hover(btn, false);
     delete btn;
   }
+}
+
+// A menu row and a toolbar tile share one action: the row's posed frames (the menu's ink) never reach the tile's glyph.
+void menuRowLeavesItsTileAlone() {
+  QWidget host;
+  auto* act = new QAction(QStringLiteral("Copy"), &host);
+  act->setIcon(themedIcon(QStringLiteral("trash"), QColor(Qt::black), 18, 1.0));
+  auto* tile = new QToolButton(&host);
+  tile->setDefaultAction(act);
+  tile->setIcon(themedIcon(QStringLiteral("trash"), QColor(Qt::white), 18, 1.0));
+  const qint64 own = tile->icon().cacheKey();
+  QMenu menu;
+  menu.addAction(act);
+  menu.popup(QPoint(0, 0));
+  pumpFor(20);
+  const qint64 rest = act->icon().cacheKey();
+  QMouseEvent move(QEvent::MouseMove, QPointF(menu.actionGeometry(act).center()), QCursor::pos(), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+  QApplication::sendEvent(&menu, &move);
+  check(pumpUntil([&] { return act->icon().cacheKey() != rest; }, 500), "a hovered menu row's glyph moves");
+  check(tile->icon().cacheKey() == own, "…and the toolbar tile on its action keeps its own glyph");
+  act->setToolTip(QStringLiteral("Copy now"));   // the action changes mid-pose: Qt hands the tile its posed frame
+  check(tile->icon().cacheKey() == own, "…through another change to the action mid-pose");
+  QEvent leave(QEvent::Leave);
+  QApplication::sendEvent(&menu, &leave);
+  pumpFor(600);
+  menu.hide();
+  pumpFor(20);
+  check(tile->icon().cacheKey() == own, "…through the row's ease back and the menu closing");
 }
 
 void idleCardGlyph() {

@@ -104,7 +104,10 @@ export function walk(css, from, to, context, out) {
       const prop = collapse(statement.slice(0, at));   // custom properties keep their case
       decls[prop.startsWith('--') ? prop : prop.toLowerCase()] = collapse(statement.slice(at + 1));
     }
-    out.add(context, isAt ? collapse(node.prelude) : normalizeSelector(node.prelude), decls);
+    const selector = isAt ? collapse(node.prelude) : normalizeSelector(node.prelude);
+    out.add(context, selector, decls);
+    // A rule nested in a style rule is pinned under its parent's selector, as one under @media is.
+    if (!isAt && holdsRules(inner)) walk(css, node.start, node.end, [context, selector].filter(Boolean).join(' '), out);
   }
 }
 

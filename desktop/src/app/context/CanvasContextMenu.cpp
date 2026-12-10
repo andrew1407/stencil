@@ -6,6 +6,7 @@
 #include "MenuCheckBox.hpp"
 #include "numericInput.hpp"
 #include "modalReveal.hpp"
+#include "menuRowPolish.hpp"
 #include <QActionGroup>
 #include <QButtonGroup>
 #include <QRadioButton>
@@ -36,6 +37,7 @@ namespace stencil::gui {
     box->setCursor(Qt::PointingHandCursor);   // submenu.css .ctx-checkbox-item / .ctx-radio-item: cursor: pointer (user report)
     box->setSizePolicy(QSizePolicy::Expanding, box->sizePolicy().verticalPolicy());
     lay->addWidget(box);
+    new support::MenuPickRowHover(lay->parentWidget(), box);
   }
 
   // Phases in call order.
@@ -133,6 +135,7 @@ namespace stencil::gui {
       // Expand across the row so the whole strip is the hit area; the radio consumes the click.
       rb->setSizePolicy(QSizePolicy::Expanding, rb->sizePolicy().verticalPolicy());
       lay->addWidget(rb);
+      new support::MenuPickRowHover(lay->parentWidget(), rb);
       // The tint row toggles while the menu is up (contextMenu.js .ctx-tint-visible); QMenu re-lays itself on a visibility change.
       QObject::connect(rb, &QRadioButton::toggled, &w, [this, value](bool on) {
         if (!on) return;
@@ -155,8 +158,6 @@ namespace stencil::gui {
           support::pickColorAnimated(hooks.tools->filterColorValue, &w, "Tint color", hooks.tools->filterColorBtn);
       if (c.isValid()) hooks.applyTintColor(c, true);
     });
-
-    // contextMenu.js:96-107, 546-557. Real QCheckBoxes in QWidgetActions so a click flips them WITHOUT dismissing the menu.
   }
 
 }  // namespace stencil::gui

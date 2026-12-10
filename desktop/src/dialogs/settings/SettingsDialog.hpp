@@ -37,6 +37,8 @@ namespace stencil::gui {
     void applyTo(Settings& s) const;
     // Fired with result() on every change — MainWindow wires this to applySettings().
     void setOnChange(std::function<void(const Settings&)> cb) { onChange = std::move(cb); }
+    // Resting on a Main theme row previews that preset app-wide, never stored; "" ends the preview (browser picker.js).
+    void setAccentPreview(std::function<void(const QString&)> cb) { accentPreview = std::move(cb); }
 
    signals:
     void visualsReset();                    // Reset All was applied (the owner toasts it)
@@ -103,6 +105,7 @@ namespace stencil::gui {
     bool motionTouched = false;
 
     std::function<void(const Settings&)> onChange;
+    std::function<void(const QString&)> accentPreview;
     Settings base;  // preserves fields this dialog doesn't edit (formulas, llm*…)
     QComboBox* theme = nullptr;
     QComboBox* accent = nullptr;

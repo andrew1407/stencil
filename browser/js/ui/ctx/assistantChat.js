@@ -15,7 +15,7 @@ import { cacheProbe, cachedProbe, probeStatusClass } from '../../llm/chat/probeC
 import {
   renderChatLog, chatAttachmentChips, wireInputSizer, wireChatSuggestions, wireChatMoreMenu,
   wireChatSideToggle, syncComposerControls, wireChatComposer, wireComposerVoice,
-  notifyAttachmentsChanged, CHAT_ATTACHMENTS_EVENT, wireChatRowMenu, chatRowMenuOpen, clearTranscript, replyPictureActions,
+  notifyAttachmentsChanged, CHAT_ATTACHMENTS_EVENT, wireChatRowMenu, chatRowMenuOpen, confirmClearTranscript, replyPictureActions,
 } from '../chat/view.js';
 import { subscribe } from '../../eventBus/appBus.js';
 import { wireStatusTip, paintStatusRow } from '../chat/statusTip.js';
@@ -158,7 +158,7 @@ export const wireCtxAssistantChat = (app, host, openChatPanel) => {
   // One controller, one log: both surfaces repaint.
   host.menu.querySelector('#ctx-assist-clear')?.addEventListener('click', () => {
     if (host.sending() || chatTurnInFlight()) return;
-    clearTranscript(app);
+    confirmClearTranscript(app);
   });
   const voiceHooks = {
     isOn: () => !!voiceCtl?.isOn(),

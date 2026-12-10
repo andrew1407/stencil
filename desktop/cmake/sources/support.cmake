@@ -131,6 +131,19 @@ set(STENCIL_RETROWAVE_SOURCES
 set(STENCIL_HAZE_SOURCES
   src/support/haze/noise.cpp)
 
+# CSS shadows painted exactly (support/cssShadow/): a box-shadow's offset, blur and spread, and a text-shadow under
+# every run of a widget's words or a painter's own label, which the vice, playstencil and feelstencil skins lay.
+set(STENCIL_CSSSHADOW_SOURCES
+  src/support/cssShadow/box.cpp
+  src/support/cssShadow/rounded.cpp
+  src/support/cssShadow/textRun.cpp
+  src/support/cssShadow/label.cpp)
+
+# The :focus-visible outline the playstencil and feelstencil skins draw (support/focusRing/): which focus shows it, and
+# the per-window layer that strokes it.
+set(STENCIL_FOCUSRING_SOURCES
+  src/support/focusRing/rings.cpp)
+
 # The vice skin (support/vice/): its tokens from the accent, its table, map picture and word, the overlay sheet and
 # palette, the weapon-card icons, the painted cards, rims and tiles, and the application look. The window's toggle is
 # app/theme/ThemePainterSkins.cpp.
@@ -181,12 +194,43 @@ set(STENCIL_CREED_SOURCES
   src/support/creed/litGlyphs.cpp
   src/support/creed/look.cpp)
 
+# The playstencil skin (support/playstencil/): its tokens from the accent, its table and rules, the wave and the
+# picture, the overlay sheet and palette, the lit glyphs, the painted sky and glass, and the application look.
+set(STENCIL_PLAYSTENCIL_SOURCES
+  src/support/playstencil/config.cpp
+  src/support/playstencil/rules.cpp
+  src/support/playstencil/wave.cpp
+  src/support/playstencil/inks.cpp
+  src/support/playstencil/glyphs.cpp
+  src/support/playstencil/icons.cpp
+  src/support/playstencil/sheet.cpp
+  src/support/playstencil/sky.cpp
+  src/support/playstencil/words.cpp
+  src/support/playstencil/frames.cpp
+  src/support/playstencil/look.cpp)
+
+# The feelstencil skin (support/feelstencil/): its tokens from the accent, its table and rules, the picture, the overlay
+# sheet and palette, the flat pictograms, the painted studio and sheets, the lifted tile, and the application look.
+set(STENCIL_FEELSTENCIL_SOURCES
+  src/support/feelstencil/config.cpp
+  src/support/feelstencil/picture.cpp
+  src/support/feelstencil/inks.cpp
+  src/support/feelstencil/glyphs.cpp
+  src/support/feelstencil/sheet.cpp
+  src/support/feelstencil/studio.cpp
+  src/support/feelstencil/lift.cpp
+  src/support/feelstencil/onTile.cpp
+  src/support/swatch/accent.cpp
+  src/support/swatch/tileRows.cpp
+  src/support/feelstencil/frames.cpp
+  src/support/feelstencil/look.cpp)
+
 # The seeded rules are ported value for value: JS never fuses a*b+c, and a fused multiply-add in the 43758× noise hash
 # moves a mote by a pixel, so these compile without contraction.
 set_source_files_properties(
   src/support/destiny/rules.cpp src/support/destiny/runes/shapes.cpp src/support/destiny/runes/editing.cpp
   src/support/destiny/runes/documents.cpp src/support/destiny/runes/chrome.cpp
-  src/support/creed/rules.cpp src/support/creed/field.cpp
+  src/support/creed/rules.cpp src/support/creed/field.cpp src/support/playstencil/rules.cpp
   PROPERTIES COMPILE_OPTIONS "$<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-ffp-contract=off>")
 
 set(STENCIL_THEMESWAP_SOURCES
@@ -283,9 +327,13 @@ list(APPEND STENCIL_GUI_SOURCES
   ${STENCIL_AQUA_SOURCES}
   ${STENCIL_RETROWAVE_SOURCES}
   ${STENCIL_HAZE_SOURCES}
+  ${STENCIL_CSSSHADOW_SOURCES}
+  ${STENCIL_FOCUSRING_SOURCES}
   ${STENCIL_VICE_SOURCES}
   ${STENCIL_DESTINY_SOURCES}
   ${STENCIL_CREED_SOURCES}
+  ${STENCIL_PLAYSTENCIL_SOURCES}
+  ${STENCIL_FEELSTENCIL_SOURCES}
   ${STENCIL_DISINTEGRATE_SOURCES}
   ${STENCIL_ICONMOTION_SOURCES}
   ${STENCIL_FACESWAP_SOURCES}

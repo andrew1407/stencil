@@ -28,7 +28,8 @@ export const setPlayStencilSky = (doc, on) => {
   stopWave = startWave(doc, wave);
 };
 
-// An accent pick or a face swap: the wave starts over in the page's new colour, the ground (all CSS) follows by itself.
+// An accent pick or a face swap: the wave is redrawn in the page's new colour, its phase the page clock's, so unbroken;
+// the ground (all CSS) follows by itself.
 export const retintPlayStencilSky = (doc) => {
   if (!waveCanvas) return;
   stopWave?.();

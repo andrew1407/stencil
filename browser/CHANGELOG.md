@@ -21,8 +21,9 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
   turn dark on a pick white type cannot be read on (white, pale yellow, lime) and stay white on the rest, the f(x,y)
   switch follows them rather than the page's muted ink, the header mark's S turns dark where it would melt into the
   silver orb, and a menu row under the pointer keeps a hairline edge on a menu of its own colour.
-- FeelStencil: on a menu row under the pointer the shortcut keys are white with green type and stand off the row on a
-  shadow, and a ticked box wears a white rim: in the row's own green both had melted into it.
+- FeelStencil: on a menu row under the pointer the shortcut keys keep their green face and stand off the row in a dark
+  shadow rim, and a ticked box wears a white rim: in the row's own green both had melted into it.
+- A right-click on the header logo closes its open colour menu: it used to grow the menu again over itself.
 - The assistant's suggestion chips in the context menu's Assistant flyout read in the same type as in the chat panel
   under the vice, destiny, creed and playstencil skins: the menu's own ink had reached into them.
 - The zoom-to-rect and rectangle-draw marquee is drawn in the accent (PlayStencil in white, FeelStencil in its tile
@@ -31,7 +32,7 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
   in its confirm: it shared the plain bin with removing a project. Hovered, the bin's lid lifts and the stack's top
   sheet slides towards it.
 - An eighth secret skin, FeelStencil, after a game console's tile dashboard: type `feelstencil`, or hold the header mark
-  on Grass (or Green) with Transition motion, Transition line drawing and the light face. It turns the face light, the
+  on Grass with Transition motion, Transition line drawing and the light face. It turns the face light, the
   accent Grass, and the motion and the line drawing to Transition. The page is a grey studio, a dark ceiling over a
   bright horizon band, its floor light breathing slowly and a soft sweep of light drifting across (still under reduced
   motion); the dark face is a charcoal room round a soft floor spotlight. The toolbar, canvas and points panel are
@@ -43,7 +44,7 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
   pictograms (shortcuts a cog, the picture a disc, the network a globe, a pin a pushpin, chat a speech bubble, play,
   pause, stop, folder, moon, sun, bin and lock). The header mark and favicon are a silver orb with the app's S of
   points in the tile green. On an empty canvas it paints the grey studio with a row of pivots and green tiles round a
-  charcoal panel holding the orb, STENCIL over LIVE in white and a caption. Also `stencil.EasterEggs.feelStencil()` / `feelStencilMode`; the browser's alone.
+  charcoal panel holding the orb, STENCIL over LIVE in white and a caption. Also `stencil.EasterEggs.feelStencil()` / `feelStencilMode`; the extension and the desktop wear it too.
 - A seventh secret skin, PlayStencil, after a game console's cross-media-bar menu: type `playstencil`, or hold the header
   mark on Blue (or a custom White) with Transition motion, Transition line drawing and the light face. It turns the face light,
   the accent Blue, and the motion and the line drawing to Transition. The page
@@ -60,7 +61,7 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
   cog, the picture a camera, the network a globe, chat a speech bubble, play, pause, stop, folder, moon, sun, bin
   and lock). The header mark and favicon are the app's S of points in white over two wave strands on a tile in the
   ground (grey on a pale one), swelling and glowing under the pointer. On an empty canvas it paints the blue wash with the ribbon and
-  PLAY STENCIL in white. Also `stencil.EasterEggs.playStencil()` / `playStencilMode`; the browser's alone.
+  PLAY STENCIL in white. Also `stencil.EasterEggs.playStencil()` / `playStencilMode`; the extension and the desktop wear it too.
 - A sixth secret skin, creed: type `stencilcreed`, or hold the header mark on Blue with Water motion, Particles
   line drawing and the light face. It turns the face light, the accent Blue, the motion to Water and the line drawing
   to Particles, and dresses the page as a misty sea of light: a teal ground (Blue's hue turned to teal, any other
@@ -75,7 +76,7 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
   bright bar; the scrollbar a thin pale line; the header mark and favicon a glowing gold crest, a blade-tipped S cradled
   by two curved blades over the horizon on a teal tile, glowing gold under the pointer; a hovered icon turns gold. On an empty canvas it paints a teal sky over a sea of glowing motes on a
   plane running to a bright, gently wavy horizon, haze and out-of-focus motes above it, STENCIL over it in gold. The dark face is
-  the same sea by night. Also `stencil.EasterEggs.stencilCreed()` / `stencilCreedMode`; the browser's alone.
+  the same sea by night. Also `stencil.EasterEggs.stencilCreed()` / `stencilCreedMode`; the extension and the desktop wear it too.
 - A fifth secret skin, destiny: type `lookofdestiny`, or hold the header mark on Crimson with Fire motion,
   Particles line drawing and the dark face. It turns the face dark, the accent Crimson, the motion to Fire and the
   line drawing to Particles, and dresses the page as a dark-fantasy skill tree with the accent as its main colour:
@@ -91,7 +92,7 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
   empty canvas it paints the alchemical fire triangle, a heavy glowing band in a dark rim with embers spiralling inside
   it, in a fire halo and a swirling burst of glowing embers running from gold at its eye through crimson to plum,
   STENCIL over it in red. On the light face it is the same tree by day: pale panels, dark words and
-  grey smoke on a neutral ground, the slots still burning; any accent keeps its own chroma, so Gray stays grey. Also `stencil.EasterEggs.lookOfDestiny()` / `lookOfDestinyMode`; the browser's alone.
+  grey smoke on a neutral ground, the slots still burning; any accent keeps its own chroma, so Gray stays grey. Also `stencil.EasterEggs.lookOfDestiny()` / `lookOfDestinyMode`; the extension and the desktop wear it too.
 - A fourth secret skin, vice: type `bewisenovice`, or hold the header mark on Pink with Neon motion, Neon line
   drawing and the dark face. It turns the face dark and the motion and line drawing to Neon, and dresses the page as
   an 80s pause menu: the toolbar, canvas and points panel are speckled grey cards with oblique tops and feet on a dark
@@ -399,6 +400,47 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Fixed
 
+- A skin worn at the last close is on from the page's first frame: the page used to open in the default look and
+  then ease into the skin, so the empty canvas's "＋ Blank image" card (and every button) showed white for a moment.
+  Under FeelStencil the buttons also opened clear until the skin's script filled their coloured tiles.
+- Clear history, in the chat panel and the canvas menu's assistant, asks before it clears the conversation.
+- The canvas menu's option rows (Image Filter, Line Style, Tooltip) sweep the glass shimmer under the pointer, as its other rows do.
+- The points panel's open and close no longer draw a second card: under Transition the sliding copy is the only card until it lands, and under the particle modes the card stays whole under its dust instead of popping back after, in every skin.
+- The script panel in the canvas menu widens to fit a skin's larger keys: its right-hand buttons were cut off.
+- The page no longer bounces past its end on a trackpad to bare white under the skin's backdrop.
+- Under vice, "Secret activated" shows its gold notice and egg, not the black message band.
+- In the top menu editor a section title is set as the top menu's own caption under every skin, not as a button tile.
+- FeelStencil: the console's replies and the line you type are white on its charcoal screen; they were near-black on it.
+- Destiny: the toolbar's captions beside a control (Color, Thickness, Compare, Points, %) are the section titles' tan on
+  either face, section titles are 12px, and on the light face the 𝑓(x,y) key's words are ivory like every other key.
+- FeelStencil: the start card reads points, lines, draw, share, settings over Description, Keywords, Links and Crop,
+  and the console's rule above the prompt shows on its charcoal screen. Under Transition motion the projects window's
+  drag ⋯ grows in place and shrinks back, rather than squeezing through a widening slot.
+- The points and lines tables: the cell under the pointer takes its row's wash once more, in every skin.
+- A dropdown list opens scrolled to its chosen row (the middle of the list, when it lay out of view), as the desktop's
+  do; a long list such as Main theme opened at its top with the chosen colour hidden below.
+- Feelstencil: a chosen tile (a toggle on, the primary key) stands in a 3px white frame with a dark glow round it, a
+  small one grown a little, as the console's does; the tile under the pointer grows further on a black drop shadow with
+  its corner shine. Both used to wear the same thin rim, shadow and grow.
+- Feelstencil colour lists: a row grown under the pointer no longer scrolls the list sideways.
+- Feelstencil: section titles are the console's pivots, large lower-case words: white to grey on a black shadow on the
+  dark face, dark grey on a white lip on the light one. Playstencil's are bolder, larger capitals. Both were small and
+  faint.
+- Feelstencil: a tile under the pointer or chosen keeps its own colour and takes a white shine in its corner, as the
+  console's focused tile does (top-right on a worded tile, clear of its words); it used to turn a paler colour, crimson
+  pink and orange yellow. A colour row under the pointer also grows on a shadow.
+- Feelstencil: the colour pickers show no colour chips; the row under the pointer, and the chosen one, is a tile of its
+  own colour in a light or dark ink to match: it used to be the current accent's tile, the hovered colour only a chip on it.
+- Fullscreen hides the pointer read-out under the canvas in every skin: where a skin's canvas lets its ground show
+  through (playstencil, feelstencil), the Pixel · Page · To edge line stood behind the picture.
+- Under a skin that dresses the page in the accent (playstencil, feelstencil, creed, destiny), clicking the logo floods
+  the new colour out from the mark again: the skin's ground used to change at once, under the wipe.
+- The playstencil, feelstencil and destiny marks glow in their own light on hover: the breath flashed yellow and orange
+  midway. Playstencil's accent swatches sit on a soft drop shadow, the chosen one in a shining white rim, and the
+  feelstencil picture's S orb sits midway between the panel's edge and the word.
+- Under Sliding and Transition motion the project name's rename, colour and copy buttons slide or grow in and out on
+  hover, as the formula inputs do, in every skin: they used to just appear and vanish. The rename's ✓/✗, in the title
+  and in a projects row, arrive the same way, and under Neon a row's ✓/✗ are traced in light.
 - Folding the controls panel open or shut with a picture on the canvas no longer flashes the canvas's vertical
   scrollbar while the panel moves: the picture refitting a frame behind the shrinking canvas read as a zoom.
 - Creed: the chat header's dock and close glyphs are gold, brighter under the pointer.

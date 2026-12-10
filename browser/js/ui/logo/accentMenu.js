@@ -124,7 +124,7 @@ export function wireLogoAccentMenu(logo, wrap, app) {
   const altPeek = () => { pendingKind = 'peek'; g.altHover(); pendingKind = null; };
   wrap.addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    pendingKind = 'sticky'; g.contextmenu(); pendingKind = null;
+    if (menuShowing() && menuKind === 'sticky') closeMenu(); else { pendingKind = 'sticky'; g.contextmenu(); pendingKind = null; }
   });
   // Both orders (mirrors popover.js wireModalOpenGestures); only the key route defers to a
   // focused text control, and preventDefault keeps bare Alt off the browser's menu bar.

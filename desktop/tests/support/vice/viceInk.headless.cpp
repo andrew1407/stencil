@@ -145,7 +145,8 @@ int main(int argc, char** argv) {
     menuW.ensurePolished();
     check(tile->font().capitalization() == QFont::AllLowercase && menuW.font().capitalization() == QFont::AllLowercase,
           "a button and a menu row print lower case, their strings kept");
-    check(chip->font().capitalization() != QFont::AllLowercase && tile->text() == "Save Project", "…a suggestion as written");
+    // tiles.css's lowercase outranks chat.css's none: the browser computes a vice suggestion lower case too.
+    check(chip->font().capitalization() == QFont::AllLowercase && tile->text() == "Save Project", "…a suggestion too");
     check(menuW.testAttribute(Qt::WA_TranslucentBackground), "a menu's window is sheer under its 97% slate");
     check(sheet.contains("rgba(46,60,88,0.969)") && sheet.contains("rgba(8,8,10,0.878)"), "the slate and the help box carry their alpha");
     app.setStyleSheet(QString());

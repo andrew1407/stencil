@@ -42,10 +42,7 @@ export const createAccentPreview = ({ menu, logo, accent: A, closeMenu }) => {
     for (const li of menu.children)
       li.setAttribute('aria-selected', li.dataset.key === key ? 'true' : 'false');
   };
-  const markSel = () => {
-    const inline = document.documentElement.style.getPropertyValue('--accent');
-    markKey(inline ? null : A.get());
-  };
+  const markSel = () => markKey(document.documentElement.style.getPropertyValue('--accent') ? null : A.get());
   const setHovered = (li) => { if (li) { markKey(li.dataset.key); latchHover(li); } };
   // One beat first, so the flood about to start is up before the poll looks for it.
   const afterSwap = (fn) => {

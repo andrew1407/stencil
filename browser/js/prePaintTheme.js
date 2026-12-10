@@ -40,6 +40,21 @@
     root.setAttribute('data-motion', 'particles');   /* storage blocked or junk — the default */
   }
 
+// The stored skin, stamped before first paint: stamped at boot, every control eased from the default face into it
+// (user report: a white Blank image card). SKIN_NAMES and STILL_SKINS mirror ui/logo/stageRules.js SKINS and the still skins.
+  const SKIN_NAMES = ['webcore', 'aqua', 'retrowave', 'vice', 'destiny', 'creed', 'playstencil', 'feelstencil'];
+  const STILL_SKINS = ['webcore', 'aqua'];
+  try {
+    const skin = localStorage.getItem('drawingApp_skin');
+    if (SKIN_NAMES.includes(skin)) {
+      root.setAttribute('data-skin', skin);
+      root.setAttribute('data-skin-boot', '');
+      if (STILL_SKINS.includes(skin)) root.setAttribute('data-skin-still', '');
+    }
+  } catch {
+    /* storage blocked — no skin */
+  }
+
 // In the extension's editor modal: the page itself loaded (no CSP or mixed-content refusal), told
 // to the referrer's origin from <head>, before the module graph downloads.
   const hash = window.location?.hash || '';

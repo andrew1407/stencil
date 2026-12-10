@@ -1,0 +1,148 @@
+/* The playstencil skin's chrome: every button and selector a faint white pill of glass in a thin white rule, its words
+   and glyph white; under the pointer it brightens and glows, chosen it is lit white. A header icon button is a bare
+   bold glyph that swells and glows under the pointer and sits in a white halo when chosen. Fields are wells, sliders a
+   thin white line with a glowing bead. Browser twins: css/playstencil/ground.css and tiles.css. */
+:root[data-skin="playstencil"] ::selection { background: var(--ps-ink); color: var(--ps-deep); }
+:root[data-skin="playstencil"] a { color: var(--ps-ink); text-decoration-color: var(--ps-rule-hi); }
+:root[data-skin="playstencil"] :focus-visible { outline: 1px solid var(--ps-ink); outline-offset: 2px; }
+
+:root[data-skin="playstencil"] :is(button, .icon-btn, .mini, .btn, .zbtn, .more-btn, .pin-btn, .pin-clear, .confirm-btn,
+.chat-send, .chat-retry, .chat-config-cta, .chat-suggest, .chat-ask-submit, .chat-jump-btn, .chat-clear, .msg-menu-btn,
+.x-dismiss, .chk, select, .page-select, .dialog-select, .accent-dd-trigger):not(:where(.accent-dd-opt, .action-menu button,
+.chat-more-item, .chip-x, .accent-swatch)) {
+  background: var(--ps-key) !important;
+  color: var(--ps-ink);
+  border: 1px solid var(--ps-rule-hi) !important;
+  border-radius: 8px;
+  box-shadow: var(--ps-rim);
+  font-family: var(--ps-face);
+  text-shadow: var(--ps-drop);
+}
+:root[data-skin="playstencil"] .chk:not(:has(> input:checked)) { color: var(--ps-ink); }
+:root[data-skin="playstencil"] :is(button, .icon-btn, .mini, .btn-icon-text, select) .ic {
+  color: var(--ps-ink); filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.35));
+  transition: transform 0.18s ease-out, filter 0.18s ease-out;
+}
+:root[data-skin="playstencil"] :is(button, .icon-btn, .mini, .btn, .zbtn, .more-btn, .pin-btn, .pin-clear, .confirm-btn,
+.chat-send, .chat-suggest, .chat-clear, .chat-jump-btn, .msg-menu-btn, .x-dismiss, .chk, select, .page-select,
+.dialog-select, .accent-dd-trigger):hover:not(:disabled):not(.active, :has(> input:checked)):not(:where(.accent-dd-opt,
+.action-menu button, .chat-more-item, .chip-x, .accent-swatch)) {
+  background: var(--ps-key-hot) !important;
+  border-color: var(--ps-ink) !important;
+  box-shadow: var(--ps-rim), var(--ps-glow) !important;
+  color: var(--ps-ink) !important;
+  text-shadow: var(--ps-shine);
+}
+:root[data-skin="playstencil"] :is(button, .icon-btn, .mini, .btn-icon-text):hover:not(:disabled) .ic {
+  filter: drop-shadow(0 0 4px var(--ps-halo));
+}
+:root[data-skin="playstencil"] button:hover:not(:disabled) { transform: none; }
+/* Chosen, and the primary key: lit white, its words glowing. */
+:root[data-skin="playstencil"] :is(button.active, .more-btn.active, .pin-btn.active, .seg button.active, .chk:has(> input:checked),
+button.primary, .btn.primary, .dialog-actions button.primary, .chat-send, button[type="submit"]):not(:disabled) {
+  background: var(--ps-lit) !important;
+  color: var(--ps-ink) !important;
+  border: 1px solid var(--ps-ink) !important;
+  border-radius: 8px;
+  box-shadow: var(--ps-rim), var(--ps-glow) !important;
+  text-shadow: var(--ps-shine);
+}
+:root[data-skin="playstencil"] :is(button.primary, .btn.primary, .chat-send, button[type="submit"]):hover:not(:disabled) { filter: brightness(1.1); }
+:root[data-skin="playstencil"] :is(button.danger, .pin-btn.danger, .pin-clear, .confirm-btn.danger):not(:disabled) {
+  background: linear-gradient(180deg, rgba(255, 120, 120, 0.55), rgba(190, 40, 40, 0.45)) !important;
+  border-color: #ffb3b3 !important;
+  color: var(--ps-ink) !important;
+}
+:root[data-skin="playstencil"] :is(button, select, input, textarea, .icon-btn, .mini, .chk):disabled,
+:root[data-skin="playstencil"] :is([aria-disabled="true"], .is-disabled) {
+  background: var(--disabled-bg) !important;
+  color: var(--ps-dim) !important;
+  border-color: var(--ps-faint) !important;
+  box-shadow: none !important;
+  text-shadow: none;
+  opacity: 1 !important;
+}
+:root[data-skin="playstencil"] :is(button, .icon-btn, .mini, select):disabled :is(.ic, span) { color: var(--ps-dim) !important; filter: none; }
+/* No glass sweep under the pointer: a key only brightens. */
+:root[data-skin="playstencil"] :is(button, .icon-btn, .mini, .btn-icon-text, .chk, .thumb, .accent-dd-trigger, .accent-dd-opt,
+.row, .ed-row, .src-row, .pin-row, .shimmer)::after { animation-name: none; }
+:root[data-skin="playstencil"] :is(.msg-menu-btn, .chat-jump-btn) { border-radius: 50% !important; }
+
+/* A header icon button is a bare bold glyph; under the pointer it swells and glows, chosen it sits in a white halo. */
+:root[data-skin="playstencil"] .icon-btn:not(.btn-icon-text) { padding: 0; justify-content: center; border-radius: 50% !important; }
+:root[data-skin="playstencil"] .icon-btn:not(.btn-icon-text):not(:disabled),
+:root[data-skin="playstencil"] .icon-btn:not(.btn-icon-text):hover:not(:disabled):not(.active) {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+}
+:root[data-skin="playstencil"] .icon-btn:not(.btn-icon-text) .ic { stroke-width: 2.3px; }
+:root[data-skin="playstencil"] .icon-btn:not(.btn-icon-text):hover:not(:disabled) .ic {
+  transform: scale(1.25);
+  filter: drop-shadow(0 0 5px var(--ps-halo));
+}
+:root[data-skin="playstencil"] .icon-btn.danger:not(.btn-icon-text) .ic { color: var(--ps-danger-glyph); }
+:root[data-skin="playstencil"] .icon-btn.active:not(.btn-icon-text):not(:disabled) {
+  background: radial-gradient(circle, color-mix(in srgb, var(--ps-halo) 50%, transparent), color-mix(in srgb, var(--ps-halo) 10%, transparent) 60%, transparent 72%) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+:root[data-skin="playstencil"] .icon-btn.active:not(.btn-icon-text) .ic { transform: scale(1.15); filter: drop-shadow(0 0 6px var(--ps-halo)); }
+:root[data-skin="playstencil"] .icon-btn:not(.btn-icon-text):disabled { background: transparent !important; border-color: transparent !important; }
+/* A line glyph's closed shapes take a faint white fill, so it reads as solid as the redrawn ones (icons.js). */
+:root[data-skin="playstencil"] .ic .ps-line :is(rect, circle, ellipse, polygon, path[d$="z" i]):not([fill]) { fill: currentColor; fill-opacity: 0.22; }
+
+:root[data-skin="playstencil"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+:root[data-skin="playstencil"] :is(textarea, .search, .num, .accent-dd-search, .pin-kw-input) {
+  background: var(--ps-well);
+  border: 1px solid var(--ps-rule);
+  border-radius: 6px;
+  color: var(--ps-ink);
+  font-family: var(--ps-face);
+}
+:root[data-skin="playstencil"] :is(input, textarea)::placeholder { color: var(--ps-dim); }
+:root[data-skin="playstencil"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+textarea):focus, :root[data-skin="playstencil"] .chat-composer:focus-within {
+  outline: none;
+  border-color: var(--ps-ink);
+  box-shadow: var(--ps-glow);
+}
+/* A slider: a thin white line and a glowing white bead riding it. */
+:root[data-skin="playstencil"] input[type="range"] { appearance: none; height: 14px; background: transparent; cursor: pointer; }
+:root[data-skin="playstencil"] input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: var(--ps-rule-hi); border-radius: 1px; }
+:root[data-skin="playstencil"] input[type="range"]::-webkit-slider-thumb {
+  appearance: none; width: 14px; height: 14px; margin-top: -6px; border: 0; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ffffff, #dfe9f7); box-shadow: 0 0 6px rgba(255, 255, 255, 0.7), 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+:root[data-skin="playstencil"] input[type="range"]:hover::-webkit-slider-thumb { box-shadow: 0 0 12px #ffffff, 0 1px 2px rgba(0, 0, 0, 0.3); }
+/* A checkbox (lib/skin/checks.css) ticked is a white tick in a white rim; a radio chosen a white pearl. */
+:root[data-skin="playstencil"] input[type="checkbox"]:checked {
+  border-color: var(--ps-ink);
+  background-image: var(--ps-tick);
+}
+:root[data-skin="playstencil"] input[type="radio"]:checked:not(#_) {
+  border-color: var(--ps-ink); background: radial-gradient(circle, var(--ps-ink) 0 3px, transparent 3.6px), var(--ps-well);
+}
+:root[data-skin="playstencil"] input[type="color"] { border: 1px solid var(--ps-rule-hi); border-radius: 6px; }
+
+/* The mark: still at rest; under the pointer it swells and glows white, as a focused item does. */
+:root[data-skin="playstencil"] .logo-wrap::before { content: none; }
+:root[data-skin="playstencil"] .logo-wrap .logo { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3)); transition: transform 0.25s ease-out, filter 0.25s ease-out; }
+:root[data-skin="playstencil"] .logo-wrap:hover .logo {
+  animation: ps-breathe 2.4s ease-in-out infinite;
+  transform: scale(1.1);
+}
+/* Both ends a color-mix: Chrome eases a mix into a bare colour through out-of-range oklab, a yellow flash (user report). */
+@keyframes ps-breathe {
+    0%, 100% { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ps-halo) 50%, transparent)); }
+    50%      { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--ps-halo) 100%, transparent)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-skin="playstencil"] .logo-wrap:hover .logo { animation: none; filter: drop-shadow(0 0 8px #ffffff); }
+}
+
+:root[data-skin="playstencil"] *::-webkit-scrollbar { width: 6px; height: 6px; }
+:root[data-skin="playstencil"] *::-webkit-scrollbar-track,
+:root[data-skin="playstencil"] *::-webkit-scrollbar-corner { background: transparent; }
+:root[data-skin="playstencil"] *::-webkit-scrollbar-thumb { background: var(--ps-rule-hi); border-radius: 3px; }
+:root[data-skin="playstencil"] *::-webkit-scrollbar-thumb:hover { background: var(--ps-ink); }

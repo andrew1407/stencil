@@ -1,6 +1,7 @@
 #include "popupSlide.hpp"
 #include "motionPrefs.hpp"
 #include "../genie/GenieGhost.hpp"
+#include "../genie/pictureFlight.hpp"
 
 #include <QApplication>
 #include <QEasingCurve>
@@ -16,6 +17,7 @@
 #include <functional>
 #include <initializer_list>
 #include <utility>
+#include <vector>
 
 namespace stencil::support {
 
@@ -59,7 +61,10 @@ namespace stencil::support {
 
      protected:
       bool eventFilter(QObject* watched, QEvent* event) override {
-        if (watched == popup && event->type() == QEvent::Hide) settle();
+        if (watched == popup && event->type() == QEvent::Hide) {
+          settle();
+          dropPopupGhosts(*popup);
+        }
         return QObject::eventFilter(watched, event);
       }
 
@@ -68,28 +73,16 @@ namespace stencil::support {
         target = popup->geometry();
         if (!target.isValid()) return popup->setWindowOpacity(1.0);
         if (isSlideMotionOk() && pour(origin)) return;   // Transition grows it instead
-        savedMin = popup->minimumSize();
-        popup->setMinimumSize(1, 1);   // setGeometry clamps to it; settle() restores it
         const QRect first = slideStartRect(target, origin);
-        popup->setGeometry(first);
         QEasingCurve curve(QEasingCurve::BezierSpline);
         curve.addCubicBezierSegment(QPointF(0.22, 0.61), QPointF(0.36, 1.0), QPointF(1.0, 1.0));   // menuFromAnchor's, unhurried from a speck
-        auto* geo = new QPropertyAnimation(popup, "geometry", this);
-        geo->setDuration(motionMs(POPUP_SLIDE_MS));
-        geo->setStartValue(first);
-        geo->setEndValue(target);
-        geo->setEasingCurve(curve);
-        auto* fade = new QPropertyAnimation(popup, "windowOpacity", this);
-        fade->setDuration(motionMs(POPUP_SLIDE_MS));
-        fade->setKeyValueAt(0.0, 0.0);
-        fade->setKeyValueAt(POPUP_SLIDE_FADE_AT, 1.0);
-        fade->setKeyValueAt(1.0, 1.0);
-        group = new QParallelAnimationGroup(this);
-        group->addAnimation(geo);
-        group->addAnimation(fade);
-        connect(group, &QParallelAnimationGroup::finished, this, [this] { settle(); });
+        // The list's picture grows, the list veiled where it stands: its own window resized per frame crawled.
+        QLabel* ghost = popupPictureGhost(*popup, target);
+        if (!ghost) return popup->setWindowOpacity(1.0);
         playing = true;
-        group->start(QAbstractAnimation::DeleteWhenStopped);
+        savedMin = popup->minimumSize();
+        playPopupGhost(ghost, first, target, motionMs(POPUP_SLIDE_MS), curve, {{0.0, 0.0}, {POPUP_SLIDE_FADE_AT, 1.0}, {1.0, 1.0}},
+                       [self = QPointer<PopupSlide>(this), at = run] { if (self && at == self->run) self->settle(); });
       }
 
       // The list stays veiled where it stands while its picture flies; a hide mid-flight unveils it.
@@ -164,25 +157,7 @@ namespace stencil::support {
 
   void playPopupGhost(QLabel* ghost, const QRect& from, const QRect& to, int ms, const QEasingCurve& curve,
                       std::initializer_list<std::pair<double, double>> alpha, std::function<void()> done) {
-    ghost->setGeometry(from);
-    ghost->setWindowOpacity(alpha.begin()->second);
-    ghost->show();
-    auto* geo = new QPropertyAnimation(ghost, "geometry", ghost);
-    geo->setDuration(ms);
-    geo->setStartValue(from);
-    geo->setEndValue(to);
-    geo->setEasingCurve(curve);
-    auto* fade = new QPropertyAnimation(ghost, "windowOpacity", ghost);
-    fade->setDuration(ms);
-    for (const auto& [at, value] : alpha) fade->setKeyValueAt(at, value);
-    auto* both = new QParallelAnimationGroup(ghost);
-    both->addAnimation(geo);
-    both->addAnimation(fade);
-    QObject::connect(both, &QParallelAnimationGroup::finished, ghost, [ghost, done = std::move(done)] {
-      if (done) done();
-      ghost->close();
-    });
-    both->start();
+    flyPicture(ghost, from, to, ms, curve, std::vector<std::pair<double, double>>(alpha), std::move(done));
   }
 
   bool shrinkPopupOut(QWidget& popup, const QPoint& originGlobal) {

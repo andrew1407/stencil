@@ -6,6 +6,7 @@
 #include "SiblingWindows.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include "../../support/skin/skinMetrics.hpp"
+#include "../../support/skin/skinFont.hpp"
 #include "../../support/retrowave/tokens.hpp"
 #include "../../support/vice/icons.hpp"
 #include "../../support/vice/inks.hpp"
@@ -69,6 +70,7 @@ namespace stencil::gui {
     const bool dark = parts.theme.paintingDark();
     const QString accent = settings.accentColor;
     support::setSkinDark(dark);   // before any icon is asked for: the skin's art has two faces
+    support::wearBodyFont();
     support::applySkinMetrics(editor);
     // What the palette pass paints from; the macOS menu retint also reads the menu bar and theme mode.
     const QString passKey = QStringLiteral("%1|%2|%3|%4|%5").arg(int(dark)).arg(accent).arg(int(support::skin()))
@@ -137,9 +139,9 @@ namespace stencil::gui {
     if (overlays.dropZones) overlays.dropZones->setColors(pal.accent, pal.textKey, pal.textMuted, pal.bgContainer);
     parts.console.onThemeApplied();
     if (parts.dockChrome.panelGrip || parts.dockChrome.chatEdge) {
-      const auto [grip, lit] = support::skinLook().gripInk(pal, dark);
-      if (parts.dockChrome.panelGrip) parts.dockChrome.panelGrip->setColors(grip, lit);
-      if (parts.dockChrome.chatEdge) parts.dockChrome.chatEdge->setColors(grip, lit);
+      const support::SkinLookStrategy::GripInk grip = support::skinLook().gripInk(pal, dark);
+      if (parts.dockChrome.panelGrip) parts.dockChrome.panelGrip->setColors(grip.rest, grip.lit);
+      if (parts.dockChrome.chatEdge) parts.dockChrome.chatEdge->setColors(grip.rest, grip.lit);
     }
     acts.theme->setText(dark ? "Light Theme" : "Dark Theme");
 
@@ -208,8 +210,7 @@ namespace stencil::gui {
     h.sourceOpener = &parts.sourceOpener;
     h.styleControls = &parts.styleControls;
     h.tearingDown = [this] { return tearingDown; };
-    h.canvas = [this] { return canvas; };
-    h.scroll = [this] { return scroll; };
+    h.canvas = [this] { return canvas; }, h.scroll = [this] { return scroll; };
     h.projectTitle = [this] { return projectTitle.get(); };
     h.applyImageFilter = [this](const QString& mode, bool asUndoStep) { applyImageFilter(mode, asUndoStep); };
     h.applySettings = [this](const Settings& s, bool persist) { applySettings(s, persist); };

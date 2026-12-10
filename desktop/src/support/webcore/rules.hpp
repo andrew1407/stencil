@@ -35,7 +35,7 @@ namespace stencil::support {
     QStringList colors;
     int gridW = 5, gridH = 7, gapCells = 2;
     double widthShare = 0.8, centerYShare = 0.28;
-    QHash<QChar, QVector<QPoint>> glyphs;
+    QHash<QChar, QVector<QPointF>> glyphs;
     QString offToast, projectName, imageName;
   };
 

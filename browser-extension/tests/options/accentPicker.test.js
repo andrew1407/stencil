@@ -6,12 +6,14 @@ import { installPopupRig } from '../helpers/popupRig.js';
 
 let rig, trigger, menu;
 const set = [];
+const previews = [];
 
 before(async () => {
   rig = installPopupRig({ page: 'src/options/options.html' });
   rig.win.StencilAccent = {
     list: [{ key: 'violet', label: 'Violet', hex: '#7c3aed' }, { key: 'pink', label: 'Pink', hex: '#ec4899' }],
     get: () => 'violet', set: (key) => { set.push(key); return key; }, inkOn: () => '#fff',
+    previewAccent: (key) => previews.push(key), endAccentPreview: () => previews.push('end'),
   };
   const mount = rig.byId('accent');
   trigger = mount.querySelector('.accent-dd-trigger');
@@ -20,7 +22,7 @@ before(async () => {
   menu.querySelectorAll = (sel) => (sel === '.accent-dd-opt' ? menu.children : []);
   await import('../../src/options/appearance.js');
 });
-after(async () => { await new Promise((r) => setTimeout(r, 20)); rig.restore(); });
+after(async () => { await new Promise((r) => setTimeout(r, 200)); rig.restore(); });   // the preview's flood polls settle
 
 test('press, drag and release over a preset picks that accent and closes the list', () => {
   trigger.fire('pointerdown', { button: 0, isPrimary: true, pointerType: 'mouse', pointerId: 7, clientX: 10, clientY: 10 });
@@ -52,4 +54,19 @@ test('the picker\'s list forms from its trigger\'s caret and leaves into it', as
   trigger.fire('click');
   assert.equal(menu.hidden, true);
   assert.ok(aimed(cloud('dust-leaving'), caret), 'and back into it');
+});
+
+// As the logo menu: resting on a row previews that colour and marks that row alone; closing floods back.
+test('resting on a preset previews it and marks it alone, and closing ends the preview', async () => {
+  await new Promise((r) => setTimeout(r, 150));   // the earlier pick's flood settles first
+  trigger.fire('click');
+  const [violet, pink] = menu.children;
+  pink.fire('pointerenter');
+  await new Promise((r) => setTimeout(r, 320));
+  assert.deepEqual(previews.filter((k) => k !== 'end'), ['pink']);
+  assert.equal(pink.getAttribute('aria-selected'), 'true');
+  assert.equal(violet.getAttribute('aria-selected'), 'false', 'the committed row gives up its mark to the preview');
+  trigger.fire('click');
+  assert.equal(previews.at(-1), 'end');
+  assert.equal(violet.getAttribute('aria-selected'), 'true', 'closed, the committed row is marked again');
 });

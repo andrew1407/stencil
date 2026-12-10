@@ -26,3 +26,8 @@ test('css scanner: at-rules key by prelude and nest', () => {
     '@media (min-width: 40rem) @supports (display: grid)|.a', '|@property --x']);
   assert.equal(rules['|@property --x'].syntax, "'<length>'");
 });
+
+test('css scanner: a rule nested in a style rule is pinned under its parent, beside the parent\'s own declarations', () => {
+  const { rules } = scan('.a, .b { color: red; &:hover { color: blue } & .c { margin: 0 } }');
+  assert.deepEqual(rules, { '|.a, .b': { color: 'red' }, '.a, .b|&:hover': { color: 'blue' }, '.a, .b|& .c': { margin: '0' } });
+});

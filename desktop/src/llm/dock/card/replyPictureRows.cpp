@@ -31,7 +31,7 @@ namespace stencil::gui {
     auto picks = std::make_shared<QHash<QAction*, std::function<void()>>>();
     const QPointer<ReplyPictureStrip> held(strip);
     const auto download = [&](const QString& title, const QString& icon, bool frame) {
-      picks->insert(menu.addAction(themedIcon(icon, ink, 16), title), [held, at, frame] {
+      picks->insert(menu.addAction(themedIcon(icon, ink, 15), title), [held, at, frame] {
         if (held) held->download(at, frame);
       });
     };
@@ -49,12 +49,12 @@ namespace stencil::gui {
     const auto entry = [&](const QString& title, const QString& icon, bool open) {
       if (live.size() <= 1) {
         const llm::PictureDestination here = live.value(0);
-        picks->insert(menu.addAction(themedIcon(icon, ink, 16), title), [save, here, open] { save(here, open); });
+        picks->insert(menu.addAction(themedIcon(icon, ink, 15), title), [save, here, open] { save(here, open); });
         return;
       }
-      QMenu* sub = menu.addMenu(themedIcon(icon, ink, 16), title);
+      QMenu* sub = menu.addMenu(themedIcon(icon, ink, 15), title);
       for (const llm::PictureDestination& d : live)
-        picks->insert(sub->addAction(themedIcon(destinationIcon(d.kind), ink, 16), d.label), [save, d, open] { save(d, open); });
+        picks->insert(sub->addAction(themedIcon(destinationIcon(d.kind), ink, 15), d.label), [save, d, open] { save(d, open); });
       compactIconMenu(*sub);
     };
     entry(QStringLiteral("Save image as project"), QStringLiteral("save"), false);

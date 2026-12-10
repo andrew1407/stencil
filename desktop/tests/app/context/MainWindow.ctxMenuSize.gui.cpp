@@ -2,6 +2,7 @@
 // #ctx-menu and its skins): as wide as its widest row's content and no wider, the shortcut column no wider than its
 // widest key, a row every 33px, and a separator that is only a gap.
 #include "../../MainWindow.gui.hpp"
+#include "../../../src/support/tip/SnappyTooltipStyle.hpp"
 #include "skinPrefs.hpp"
 #include "AppTooltip.hpp"
 #include "../../../src/support/vice/inks.hpp"
@@ -56,7 +57,8 @@ class MainWindowGuiTest : public QObject {
     QCOMPARE(support::isVice(), vice);
   }
 
-  // The widest row's label and key the browser's 8px apart, and the key the skin's own inset off the edge: the menu
+  // The widest row's label and key the browser's 18px apart (.ctx-item's 8px gap, .ctx-hotkey's 10px pad, every skin),
+  // and the key the skin's own inset off the edge: the menu
   // carries no dead band. Ink is read off the grab: the label's last lit column left of the chip.
   static void checkWidth(QMenu* m, int rightInset) {
     const QVector<Row> rows = chippedRows(m);
@@ -76,7 +78,7 @@ class MainWindowGuiTest : public QObject {
       QVERIFY2(rightInset < 0 || std::abs(m->width() - r.chip.right() - 1 - rightInset) <= 4,
                qPrintable(QString("%1: the key ends %2px from the edge").arg(r.label).arg(m->width() - r.chip.right() - 1)));
     }
-    QVERIFY2(tightest >= 4 && tightest <= 12,
+    QVERIFY2(std::abs(tightest - 18) <= 2,
              qPrintable(QString("%1: the widest row's label stops %2px short of its key").arg(support::skinFace()).arg(tightest)));
   }
 
@@ -86,7 +88,15 @@ class MainWindowGuiTest : public QObject {
   }
 
  private slots:
-  void initTestCase() { prepareGuiTestCase(); }
+  // The app wears its own style (main.cpp): a menu's icon column is its, never offscreen Fusion's.
+  // The cocoa app's 13pt is 13px; offscreen's 96 dpi would draw it at 17, and the browser's rows are measured in it.
+  void initTestCase() {
+    prepareGuiTestCase();
+    stencil::support::installAppStyle("Fusion");
+    QFont f = QApplication::font();
+    f.setPixelSize(13);
+    QApplication::setFont(f);
+  }
   void cleanup() { stencil::gui::fileStore::saveSkin({}); }
 
   // Vice: a check box's ink and its label's 7px apart, as the browser's .ctx-check beside its 8px-gapped label
@@ -185,7 +195,7 @@ class MainWindowGuiTest : public QObject {
     withMenu(win, [&](QMenu* m) {
       shoot(m, "default");
       // menus.qss: the 26px right pad, 2px row margins, the 5px menu pad and a 1px rim.
-      checkWidth(m, 26 + 2 + 5 + 1);
+      checkWidth(m, 14 + 12 + 8 + 4 + 1);   // contextMenu.css: the pad, the arrow slot and its gap, the row's margin, the rim
     });
   }
 

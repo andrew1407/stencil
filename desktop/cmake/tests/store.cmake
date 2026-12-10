@@ -14,7 +14,7 @@ stencil_headless_test(stencil_holddraw_headless
     src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/canvas/holdDrawCanvas.headless.cpp tests/canvas/holdDrawSelection.headless.cpp ${STENCIL_CANVAS_SOURCES}
-    src/canvas/overlay/IdleCard.cpp ${STENCIL_THEME_SOURCES} resources/app.qrc
+    ${STENCIL_IDLECARD_SOURCES} ${STENCIL_THEME_SOURCES} resources/app.qrc
   LIBS stencil_core Qt6::Widgets)
 
 # A real PNG from common/samples/ through the load -> crop -> core image-filter path.
@@ -24,7 +24,7 @@ stencil_headless_test(stencil_image_headless
     src/support/genie/stripPaint.cpp
     src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
     ${STENCIL_DISINTEGRATE_SOURCES}
-    tests/canvas/imageFixture.headless.cpp tests/canvas/imageFixtureInk.headless.cpp ${STENCIL_CANVAS_SOURCES} src/canvas/overlay/IdleCard.cpp
+    tests/canvas/imageFixture.headless.cpp tests/canvas/imageFixtureInk.headless.cpp ${STENCIL_CANVAS_SOURCES} ${STENCIL_IDLECARD_SOURCES}
     src/canvas/overlay/IncognitoOverlay.cpp src/support/icon/iconSet.cpp src/support/control/numericInput.cpp
     ${STENCIL_THEME_SOURCES} resources/app.qrc
   DEFS "STENCIL_FIXTURES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/../common/samples\""
@@ -76,7 +76,7 @@ stencil_headless_test(stencil_projecttransfer_headless
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/app/project/projectTransfer.headless.cpp src/app/project/ProjectTransferController.cpp src/app/project/ProjectTransferImport.cpp
     src/app/meta/SharedState.cpp
-    ${STENCIL_SERVERCLIENT_SOURCES} ${STENCIL_CANVAS_SOURCES} src/canvas/overlay/IdleCard.cpp
+    ${STENCIL_SERVERCLIENT_SOURCES} ${STENCIL_CANVAS_SOURCES} ${STENCIL_IDLECARD_SOURCES}
     ${STENCIL_THEME_SOURCES} ${STENCIL_NOTIFY_SOURCES} src/support/icon/iconSet.cpp
     src/support/logo/logoStageRules.cpp src/support/logo/logoStageConfig.cpp
     ${STENCIL_MODALREVEAL_SOURCES}   # notifications' toast dust needs motionReduced()

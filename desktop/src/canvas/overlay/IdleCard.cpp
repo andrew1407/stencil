@@ -74,11 +74,11 @@ namespace stencil::gui {
     // Whole, its words alone, or nothing where even those would not stand clear (browser blankImage.css @container).
     const IdleCardFit fit = idleCardFit(wr.size());
     if (fit.stage == IdleCardStage::NONE) { cardBox = QRectF(); host->unsetCursor(); return; }
-    const int ICON_PX = fit.iconPx;
-    const qreal GAP = fit.gap, PAD_X = fit.padX, PAD_Y = fit.padY;
+    const int ICON_PX = fit.iconPx; const qreal GAP = fit.gap, PAD_X = fit.padX, PAD_Y = fit.padY;
     QFont cardFont = p.font();
     cardFont.setPixelSize(13);
-    const auto face = easedIdleFace(hover, hoverT, ICON_PX, p.device() ? p.device()->devicePixelRatioF() : 1.0, glyphMs);
+    const qreal dpr = p.device() ? p.device()->devicePixelRatioF() : 1.0;
+    const auto face = support::skinLook().idleFace(false, ICON_PX, dpr, -1);
     if (face && !face->families.isEmpty()) cardFont.setFamilies(face->families);
     const QFontMetricsF fm(cardFont);
     const qreal textH = fm.height();
@@ -90,7 +90,7 @@ namespace stencil::gui {
     if (const support::SkinTraits& skin = support::skinTraits(); face || skin.hasBevelChrome || skin.hasGlassChrome) {
       p.save();
       wearArrival(p, box);
-      cardBox = face ? paintFaceCard(p, box, label, cardFont, ICON_PX, GAP, PAD_Y, *face, hoverT, shimmerT)
+      cardBox = face ? paintFaceCard(p, box, label, cardFont, ICON_PX, GAP, PAD_Y, *face, hotIdleFace(*face, hoverT, ICON_PX, dpr, glyphMs), hoverT, shimmerT)
                 : skin.hasBevelChrome ? paintSkinCard(p, wr, label, cardFont, fit)
                 : paintAquaCard(p, box, label, cardFont, {ICON_PX, GAP, PAD_Y}, armed);
       p.restore();

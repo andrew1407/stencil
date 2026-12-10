@@ -1,3 +1,4 @@
+#include "../../support/modal/hoverResync.hpp"
 #include "MainWindow.hpp"
 #include "iconInline.hpp"
 #include "mainWindowShared.hpp"
@@ -32,17 +33,17 @@ namespace stencil::gui {
   // (setFixedWidth) each frame and release the constraint at the end.
   void MainWindow::setPanelShown(bool show, bool animate) {
     if (!selPanel) return;
+    support::dropHoversInside(show ? static_cast<QWidget*>(tools.panelReopenBtn) : selPanel);   // it slides from a still pointer
+    support::holdHoversOff(selPanel, !show);   // on its way out, nothing in it lights again till it hides
     if (narrow && narrow->foldStacked(show, animate)) return;   // stacked under the canvas, it folds up instead
     if (support::motionReduced()) animate = false;   // `none`: no fold, no slide
-    // A width read mid-slide is not one the user chose: only a settled panel updates the restore width.
-    const bool settled = !panelSlide.anim;
+    const bool settled = !panelSlide.anim;   // a width read mid-slide is not one the user chose
     if (panelSlide.anim) { panelSlide.anim->stop(); panelSlide.anim->deleteLater(); panelSlide.anim = nullptr; }
     parts.dockChrome.releasePanelVeil();   // an interrupted flight must never leave the panel invisible
     if (!show && settled && selPanel->isVisible() && selPanel->width() > 120)
       panelSlide.restoreWidth = selPanel->width();
     const int full = panelSlide.restoreWidth > 120 ? panelSlide.restoreWidth : panelSlide.DEFAULT_WIDTH;
-    // The two chevrons are different buttons but read as one toggle. Driven here so Alt+X and
-    // the View menu turn it too, not only a click on the chevron.
+    // The two chevrons read as one toggle, turned here so Alt+X and the View menu turn it too.
     const PanelFoldClocks& clocks = panelFoldClocks();
     const int spinMs = animate ? (show ? clocks.panelInMs : clocks.panelOutMs) : 0;
     if (show) spinIcon(tools.panelReopenBtn, "chevron-left", support::skinTraits().hasNeonGlyphs ? painted.iconColor : palette().color(QPalette::WindowText),
@@ -138,8 +139,10 @@ namespace stencil::gui {
     if (tools.controlsPill) {
       // ONE glyph, turned: 0° is ↑, 180° is ↓; the pill paints it in the label's left padding so the button shrink-wraps the word.
       // A neon skin lights it in the sheet's own colour (tiles.css #toggle-controls), the pill's ButtonText.
-      const QColor ic = support::skinTraits().hasNeonGlyphs ? QColor() : palette().color(QPalette::WindowText);
       auto* pill = static_cast<ControlsPill*>(tools.controlsPill);
+      const QColor key = support::skinLook().keyGlyph(pill);   // a skin's tile ink (feelstencil's white on the accent)
+      const QColor ic = key.isValid() ? key
+                        : support::skinTraits().hasNeonGlyphs || support::skinTraits().hasSlotPill ? QColor() : palette().color(QPalette::WindowText);
       if (const double lift = support::skinTraits().pillGlyphLift; lift > 0)
         pill->setGlyph(tools.pillChevronDeg, themedIcon(QStringLiteral("chevron-up"), ic, 16), ic, 16, lift);
       else pill->setChevron(tools.pillChevronDeg, ic, PILL_CHEVRON);

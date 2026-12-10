@@ -4,6 +4,7 @@
 
 import { PRESS_SLOP_PX, restingRect, anchorMoved } from '../tip/popover.js';
 import { surfaceIn, surfaceOut, menuIn, menuAway, settleGenie, SURFACE_MENU_IN_MS, SURFACE_MENU_OUT_MS } from '../motion.js';
+import { revealChosen } from './menuScrollbar.js';
 
 const GAP = 4;        // between trigger and menu
 const MARGIN = 8;     // minimum distance to a viewport edge
@@ -79,6 +80,7 @@ export const showMenu = (menu, trigger, { dismiss = null } = {}) => {
   menu.classList.add('dd-portal');
   menu.hidden = false;
   placeMenu(menu, trigger);
+  revealChosen(menu);   // before the flight's picture: the list lands on the rows it opened with
   // Kept so hideMenu can send the motes back where they came from, whoever calls it.
   menu.__ddTrigger = trigger;
   // Placed first, so the motes stream at the box the list will actually occupy; they belong to

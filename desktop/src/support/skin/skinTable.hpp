@@ -27,7 +27,7 @@ namespace stencil::support {
   // The glyph table a word is set in (webcore.json `word`), and the lettering one skin gives it.
   struct WordGlyphs {
     QString text;
-    QHash<QChar, QVector<QPoint>> glyphs;
+    QHash<QChar, QVector<QPointF>> glyphs;
     int gridW = 5, gridH = 7, gapCells = 2;
   };
   struct WordStyle {
@@ -44,6 +44,8 @@ namespace stencil::support {
   // `[[hex, at]…]` or `[[at, hex]…]`, either order per pair.
   ColorStops jsonColorStops(const QJsonArray& a);
   void readTokens(const QJsonObject& o, QHash<QString, QColor>& into);
+  // A `word.glyphs` table, each letter a run of [x, y] grid points (a half cell allowed), into `into`, over what it holds.
+  void readWordGlyphs(const QJsonObject& glyphs, QHash<QChar, QVector<QPointF>>& into);
   // `o[key]` as a [lo, hi] pair.
   void readRange(const QJsonObject& o, const char* key, double (&into)[2]);
   // A table's `word` lettering, its shares and thickness defaulting to the skin's own.

@@ -21,6 +21,7 @@
       QPushButton#chatSuggestChip, QPushButton#oiChooseBtn, QPushButton#cropAlbumBtn {
         color: %RW_A%; background: transparent; border: 2px solid transparent; border-radius: 8px;
       }
+      QPushButton#chatSuggestChip { border-width: 1px; }   /* cards.css .chat-suggest: a 1px rim */
       /* A primary's and a lit control's words are ink on the brighter tile; an accent-filled CTA of the plain theme is a
          plain tile here, its words in the neon (tiles.css); danger burns red. */
       QPushButton[primaryCta="true"], QPushButton:pressed, QToolButton:checked, QToolButton[drawToggle="on"] { color: %RW_INK%; }

@@ -10,6 +10,8 @@
 #include "../support/vsync/AnimationDriver.hpp"
 #include "../support/display/macWindows.hpp"
 #include "pointerCursor.hpp"
+#include "keyless.hpp"
+#include "../support/skin/skinFont.hpp"
 #ifdef STENCIL_PAIR_WEBRTC
 #include "fileStore.hpp"
 #include "RtcInvite.hpp"
@@ -114,8 +116,10 @@ int main(int argc, char** argv) {
 #endif
   // Fusion honours widget-level QSS uniformly (the native gtk style leaves the menubar unthemed).
   stencil::support::installAppStyle("Fusion");
+  stencil::support::wearBodyFont();   // the browser's Arial (shell.css body), before any window is built
   stencil::gui::installDisabledCursor(&app);
   stencil::gui::installPointerCursor(&app);
+  stencil::gui::installKeylessCursor(&app);
   // Qt's animations on the display's refresh, beside every hand-stepped motion (support/vsync).
   stencil::support::AnimationDriver::installForApp();
   stencil::support::installSrgbWindows();   // colour-managed as the browser is

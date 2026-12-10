@@ -1,4 +1,5 @@
 #include "map.hpp"
+#include "../sheets/chatSheets.hpp"
 #include "frames.hpp"
 #include "icons.hpp"
 #include "sheet.hpp"
@@ -25,11 +26,25 @@ namespace stencil::support {
       QString iconSvg(const QString& name) const override { return viceIconSvg(name); }
       QImage iconImage(const QString& name, bool, int scale) const override { return viceIconImage(name, scale); }
       QString stylesheet(bool dark, const QString& accentKey) const override { return buildViceStylesheet(dark, accentKey); }
+      QColor attachRemoveInk() const override { return viceTokensNow().ink; }
+      // windows.css .is-danger: pink as every row; hovered, the slanted bar in --danger and the words in --vc-ink.
+      DangerRowLook dangerRowLook() const override {
+        const ViceTokens& t = viceTokensNow();
+        return {QStringLiteral("\nQMenu::item:default{color:%1;}\nQMenu::item:default:selected,QMenu[accentRows=\"true\"]::item:default:selected"
+                               "{color:%2;border-image:url(%3) 0 0 0 0 stretch stretch;}")
+                    .arg(t.pink.name(), t.ink.name(), viceBarImagePath(t.danger)),
+                t.pink, t.ink, {}, false};
+      }
+      QColor chatHeaderGlyph(const stencil::gui::Palette& pal) const override { return pal.textMain; }   // its .chat-hbtn in the words' ink
+      QSize attachRemoveSize() const override { return QSize(34, 23); }
+      QMargins chatHeaderPad() const override { return QMargins(8, 5, 8, 7); }   // over its 2px rule
       std::optional<QString> chatSheet(ChatSheet which, const stencil::gui::Palette&) const override {
         switch (which) {
           case ChatSheet::DOCK: return viceChatDockSheet();
           case ChatSheet::CARDS: return viceChatCardSheet(false);
           case ChatSheet::CARDS_SWAPPED: return viceChatCardSheet(true);
+          // windows.css: a black pill, rimless, its thumbnail bare.
+          case ChatSheet::ATTACH_CHIP: return attachChipRules(viceTokensNow().black, QColor(Qt::transparent), viceTokensNow().ink, QColor(Qt::transparent));
           case ChatSheet::SUGGEST_CHIP:
           case ChatSheet::PLACEMENT_ACTIVE: return QString();   // the overlay's own button, its chosen tile
           default: return std::nullopt;
@@ -42,11 +57,11 @@ namespace stencil::support {
         const ViceTokens t = viceTokens(accent, dark);
         return {t.pink, t.sky};
       }
-      // tokens.css --border-main transparent: a resizer's bar unseen at rest, the pink lit (coord/panel.css :hover::before).
-      GripInk gripInk(const stencil::gui::Palette&, bool) const override {
-        QColor rest = viceTokensNow().pink;
+      // tokens.css --border-main transparent: a resizer's bar unseen at rest, the accent lit (coord/panel.css :hover::before).
+      GripInk gripInk(const stencil::gui::Palette& pal, bool) const override {
+        QColor rest = pal.accent;
         rest.setAlpha(0);
-        return {rest, viceTokensNow().pink};
+        return {rest, pal.accent};
       }
       QColor iconInk(const stencil::gui::Palette&, bool) const override { return viceTokensNow().ink; }
       bool addIconStates(QIcon* icon, const QString& name, int size, qreal dpr, int gap) const override {
@@ -92,6 +107,7 @@ namespace stencil::support {
         }
       }
       QColor rowWash(bool picked, const QPalette&) const override { return picked ? viceTokensNow().green : viceTokensNow().legend; }
+      std::pair<QColor, int> rowRing() const override { return {viceTokensNow().pink, 2}; }
       ThumbInk thumbInk() const override { return {viceTokensNow().pink, viceTokensNow().ink, QColor(), QColor()}; }
       CaptionLook captionLook() const override { return {false, 12, 0.24, true}; }   // heavy lower case at 12px
       QMargins chatBodyMargins() const override { return QMargins(10, 0, 3, 22); }

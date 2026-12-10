@@ -1,12 +1,14 @@
 // MainWindow GUI e2e — words, glyphs and grips under the skins against the browser: a caption whole after a partial
 // repaint, the fit glyph in the selector's pink, the pointer readout in the HUD's heavy green, the incognito lenses and
-// the more dots (iconsVice.json), and the resizers unseen at rest and pink lit (css/vice/tiles.css, ground.css, tokens.css).
+// the more dots (iconsVice.json), and the resizers unseen at rest and accent lit (css/vice/tiles.css, ground.css, tokens.css).
 #include "../../MainWindowSkin.gui.hpp"
 #include "skinPrefs.hpp"
 #include "ChatDock.hpp"
 #include "../../../src/support/skin/skinAppliers.hpp"
 #include "../../../src/support/vice/icons.hpp"
 #include "../../../src/support/vice/inks.hpp"
+#include "../../../src/support/skin/SkinLookStrategy.hpp"
+#include "../../../src/support/tip/tipContent.hpp"
 
 #include <QComboBox>
 #include <QEnterEvent>
@@ -151,7 +153,7 @@ class MainWindowGuiTest : public QObject {
   }
 
   // tokens.css --border-main transparent: the panel's and the chat log's resizers show nothing at rest, the pink lit.
-  void theResizersRestUnseenAndLightPink() {
+  void theResizersRestUnseenAndLightInTheAccent() {
     MainWindow win(nullptr, /*restoreLast=*/false);
     win.resize(1400, 860);
     openLoaded(win);
@@ -161,7 +163,7 @@ class MainWindowGuiTest : public QObject {
     QWidget* panel = win.parts.dockChrome.panelGrip;
     auto* split = win.findChild<stencil::gui::ChatDock*>()->findChild<QSplitter*>();
     QVERIFY(panel && split && split->count() > 1);
-    const QColor pink = support::viceTokensNow().pink;
+    const QColor accent = support::skinLook().gripInk(stencil::gui::currentPalette(), support::skinDark()).lit;   // layout/coord/panel.css: --accent
     int n = 0;
     for (QWidget* grip : {panel, static_cast<QWidget*>(split->handle(1))}) {
       QVERIFY(grip->isVisible());
@@ -177,7 +179,7 @@ class MainWindowGuiTest : public QObject {
       const QImage lit = win.grab(at).toImage();
       keepForCompare(rest, QStringLiteral("resizer%1-rest-desktop.png").arg(n));
       keepForCompare(lit, QStringLiteral("resizer%1-hover-desktop.png").arg(n));
-      QVERIFY2(pinkish(lit.convertToFormat(QImage::Format_ARGB32), pink) > 10, qPrintable(QStringLiteral("resizer %1 is not pink lit").arg(n)));
+      QVERIFY2(pinkish(lit.convertToFormat(QImage::Format_ARGB32), accent) > 10, qPrintable(QStringLiteral("resizer %1 is not accent lit").arg(n)));
       QEvent leave(QEvent::Leave);
       QApplication::sendEvent(grip, &leave);
       ++n;

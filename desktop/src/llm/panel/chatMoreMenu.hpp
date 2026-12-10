@@ -8,6 +8,7 @@
 
 class QAction;
 class QMenu;
+class QWidget;
 
 namespace stencil::gui {
 
@@ -22,6 +23,13 @@ namespace stencil::gui {
   // Appends the rows to `menu` (Clear history only when `withClear`). The caller connects them
   // and owns their visibility; nothing here knows what a host does with a row.
   ChatMoreActions buildChatMoreMenu(QMenu& menu, bool withClear);
+
+  // What every chat clear asks first, a click on Clear history or a plan's clearChat (uiStrings.json chat.clear*):
+  // true once confirmed.
+  bool confirmClearChat(QWidget* parent);
+
+  // The browser's row pads, the same under every skin's menu rules; re-run when a skin swaps.
+  void padChatMoreMenu(QMenu& menu);
 
   // The 14px glyph each row carries, re-inked on a theme flip.
   void restyleChatMoreMenu(const ChatMoreActions& actions, const QColor& ink);

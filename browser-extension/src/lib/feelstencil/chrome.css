@@ -1,0 +1,140 @@
+/* The feelstencil skin's chrome: every button and selector a flat square tile in the accent's colour, its words and
+   pictogram white; under the pointer a tile shines in its corner on a black shadow and a small square one grows, and a
+   chosen tile stands in a white frame alone. Fields are flat wells, sliders a grey groove with a square white knob.
+   Browser twins: css/feelstencil/ground.css and tiles.css. */
+:root[data-skin="feelstencil"] ::selection { background: var(--fl-tile-base); color: var(--fl-on-tile); }
+:root[data-skin="feelstencil"] a { color: var(--fl-tile-lo); text-decoration-color: var(--fl-tile-hi); }
+:root[data-skin="feelstencil"][data-theme="dark"] a { color: var(--fl-tile-hot); }
+:root[data-skin="feelstencil"] :focus-visible { outline: 2px solid var(--fl-tile-hot); outline-offset: 2px; }
+
+:root[data-skin="feelstencil"] :is(button, .icon-btn, .mini, .btn, .zbtn, .more-btn, .pin-btn, .pin-clear, .confirm-btn,
+.chat-send, .chat-retry, .chat-config-cta, .chat-suggest, .chat-ask-submit, .chat-jump-btn, .chat-clear, .msg-menu-btn,
+.x-dismiss, .chk, select, .page-select, .dialog-select, .accent-dd-trigger):not(:where(.accent-dd-opt, .action-menu button,
+.chat-more-item, .chip-x, .accent-swatch)) {
+  background: var(--fl-tile) !important;
+  background-origin: border-box !important;
+  color: var(--fl-on-tile);
+  border: 1px solid transparent !important;
+  border-radius: 0;
+  box-shadow: none;
+  font-family: var(--fl-face);
+  text-shadow: var(--fl-on-tile-shadow);
+  transition: transform 0.16s ease-out, box-shadow 0.16s ease-out, filter 0.16s ease-out;
+}
+:root[data-skin="feelstencil"] .chk:not(:has(> input:checked)) { color: var(--fl-on-tile); }
+:root[data-skin="feelstencil"] :is(button, .icon-btn, .mini, .btn-icon-text, select) .ic { color: var(--fl-on-tile); }
+:root[data-skin="feelstencil"] :is(button, .icon-btn, .mini, .btn, .zbtn, .more-btn, .pin-btn, .pin-clear, .confirm-btn,
+.chat-send, .chat-suggest, .chat-clear, .chat-jump-btn, .msg-menu-btn, .x-dismiss, .chk, select, .page-select,
+.dialog-select, .accent-dd-trigger):hover:not(:disabled):not(:where(.accent-dd-opt, .action-menu button, .chat-more-item,
+.chip-x, .accent-swatch)) {
+  background: var(--fl-tile-lit) !important;
+  box-shadow: var(--fl-hover) !important;
+  color: var(--fl-on-tile) !important;
+}
+:root[data-skin="feelstencil"] :is(button, select):hover:not(:disabled) { transform: none; }
+:root[data-skin="feelstencil"] :is(.accent-dd-trigger, select, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab,
+button.primary, button[type="submit"]) {
+  --fl-tile-lit: var(--fl-glint), var(--fl-tile);
+}
+/* Only a small square tile grows, a little chosen and more under the pointer: a wide one (a dropdown, a worded key)
+   scaled out past its open list. */
+:root[data-skin="feelstencil"] :is(.icon-btn, .mini, .msg-menu-btn):not(.btn-icon-text).active:not(:disabled) {
+  transform: scale(1.05);
+  position: relative;
+  z-index: 1;
+}
+:root[data-skin="feelstencil"] :is(.icon-btn, .mini, .msg-menu-btn):not(.btn-icon-text):hover:not(:disabled) {
+  transform: scale(1.1);
+  position: relative;
+  z-index: 2;
+}
+/* Chosen, and the primary key: the tile in its white frame; under the pointer it also grows on the shadow. */
+:root[data-skin="feelstencil"] :is(button.active, .more-btn.active, .pin-btn.active, .seg button.active, .chk:has(> input:checked),
+button.primary, .btn.primary, .dialog-actions button.primary, .chat-send, button[type="submit"]):not(:disabled) {
+  background: var(--fl-tile) !important;
+  background-origin: border-box !important;
+  color: var(--fl-on-tile) !important;
+  border: 1px solid transparent !important;
+  border-radius: 0;
+  box-shadow: var(--fl-chosen) !important;
+  &:hover {
+    background: var(--fl-tile-lit) !important;
+    box-shadow: var(--fl-chosen), var(--fl-hover) !important;
+  }
+}
+:root[data-skin="feelstencil"] :is(button.primary, .btn.primary, .chat-send, button[type="submit"]):hover:not(:disabled) { filter: brightness(1.06); }
+:root[data-skin="feelstencil"] :is(button.danger, .icon-btn.danger, .pin-btn.danger, .pin-clear, .confirm-btn.danger):not(:disabled) {
+  background: linear-gradient(135deg, #e5484d, #b3261e 72%) !important;
+  color: #ffffff !important;
+}
+:root[data-skin="feelstencil"] :is(button, select, input, textarea, .icon-btn, .mini, .chk):disabled,
+:root[data-skin="feelstencil"] :is([aria-disabled="true"], .is-disabled) {
+  background: var(--disabled-bg) !important;
+  color: var(--disabled-text) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  text-shadow: none;
+  opacity: 1 !important;
+}
+:root[data-skin="feelstencil"] :is(input, textarea):disabled { background: var(--fl-faint) !important; color: var(--fl-dim) !important; }
+:root[data-skin="feelstencil"] :is(button, .icon-btn, .mini, select):disabled :is(.ic, span) { color: var(--disabled-text) !important; }
+/* No glass sweep under the pointer: a tile only brightens. */
+:root[data-skin="feelstencil"] :is(button, .icon-btn, .mini, .btn-icon-text, .chk, .thumb, .accent-dd-trigger, .accent-dd-opt,
+.row, .ed-row, .src-row, .pin-row, .shimmer)::after { animation-name: none; }
+/* A header icon button is a small square tile, the pictogram centred. */
+:root[data-skin="feelstencil"] .icon-btn:not(.btn-icon-text) { padding: 0; justify-content: center; }
+
+:root[data-skin="feelstencil"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+:root[data-skin="feelstencil"] :is(textarea, .search, .num, .accent-dd-search, .pin-kw-input) {
+  background: var(--fl-well);
+  border: 1px solid var(--fl-rule-hi);
+  border-radius: 0;
+  color: var(--fl-ink);
+  font-family: var(--fl-face);
+}
+:root[data-skin="feelstencil"] :is(input, textarea)::placeholder { color: var(--fl-dim); }
+:root[data-skin="feelstencil"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+textarea):focus, :root[data-skin="feelstencil"] .chat-composer:focus-within {
+  outline: none;
+  border-color: var(--fl-tile-base);
+  box-shadow: 0 0 0 1px var(--fl-tile-base);
+}
+/* A slider: a thin grey groove and a square white knob in the tile's green. */
+:root[data-skin="feelstencil"] input[type="range"] { appearance: none; height: 16px; background: transparent; cursor: pointer; }
+:root[data-skin="feelstencil"] input[type="range"]::-webkit-slider-runnable-track { height: 4px; background: var(--fl-rule-hi); }
+:root[data-skin="feelstencil"] input[type="range"]::-webkit-slider-thumb {
+  appearance: none; width: 12px; height: 16px; margin-top: -6px; border: 2px solid var(--fl-tile-base);
+  background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); transition: transform 0.15s ease-out;
+}
+:root[data-skin="feelstencil"] input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.15); }
+/* A checkbox (lib/skin/checks.css) ticked is a green tile with a white tick; a radio chosen a green square in its well. */
+:root[data-skin="feelstencil"] input[type="checkbox"]:checked {
+  border-color: var(--fl-tile-lo);
+  background: var(--fl-tile-base) var(--fl-tick) no-repeat center / 15px 15px;
+}
+:root[data-skin="feelstencil"] input[type="radio"]:checked:not(#_) {
+  border-color: var(--fl-tile-lo); background: radial-gradient(circle, var(--fl-tile-base) 0 4px, transparent 4.6px), var(--fl-well);
+}
+:root[data-skin="feelstencil"] input[type="color"] { border: 1px solid var(--fl-rule-hi); border-radius: 0; }
+
+/* The mark: the orb at rest; under the pointer it grows a little and its glow breathes, as a focused tile. */
+:root[data-skin="feelstencil"] .logo-wrap::before { content: none; }
+:root[data-skin="feelstencil"] .logo-wrap .logo { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); transition: transform 0.2s ease-out, filter 0.2s ease-out; }
+:root[data-skin="feelstencil"] .logo-wrap:hover .logo {
+  animation: fl-orb 2.2s ease-in-out infinite;
+  transform: scale(1.1);
+}
+/* Both ends a color-mix: Chrome eases a mix into a bare colour through out-of-range oklab, a yellow flash (user report). */
+@keyframes fl-orb {
+    0%, 100% { filter: drop-shadow(0 0 2px color-mix(in oklab, var(--fl-tile-hot) 50%, transparent)); }
+    50%      { filter: drop-shadow(0 0 10px color-mix(in oklab, var(--fl-tile-hot) 100%, transparent)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-skin="feelstencil"] .logo-wrap:hover .logo { animation: none; filter: drop-shadow(0 0 6px var(--fl-tile-hot)); }
+}
+
+:root[data-skin="feelstencil"] *::-webkit-scrollbar { width: 6px; height: 6px; }
+:root[data-skin="feelstencil"] *::-webkit-scrollbar-track,
+:root[data-skin="feelstencil"] *::-webkit-scrollbar-corner { background: transparent; }
+:root[data-skin="feelstencil"] *::-webkit-scrollbar-thumb { background: var(--fl-rule-hi); border-radius: 0; }
+:root[data-skin="feelstencil"] *::-webkit-scrollbar-thumb:hover { background: var(--fl-tile-base); }

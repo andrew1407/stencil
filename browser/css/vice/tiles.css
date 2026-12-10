@@ -163,7 +163,7 @@ textarea:not(.script-input)):focus, :root[data-skin="vice"] :is(.script-editor-w
 :root[data-skin="vice"] .kw-chip-x:hover .ic { color: var(--vc-ink); }
 /* No glass sweep under the pointer: a map legend's tile only turns to the green bar (its ::after is the chosen ring). */
 :root[data-skin="vice"] :is(button, .btn-icon, .btn-icon-text, .coord-tab, .pill-toggle, .idle-create-btn, .accent-dd-trigger,
-.name-edit-btn, .project-row, .connect-row, .accent-dd-opt, .project-menu-item, .ctx-item, .vs-color, .oi-color, .shimmer)::after {
+.name-edit-btn, .project-row, .connect-row, .accent-dd-opt, .project-menu-item, .ctx-item, .ctx-radio-item, .ctx-checkbox-item, .vs-color, .oi-color, .shimmer)::after {
     animation-name: none;
 }
 :root[data-skin="vice"] :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):hover {

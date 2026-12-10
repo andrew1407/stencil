@@ -1,0 +1,142 @@
+/* The playstencil skin's tokens: the ground is the accent's own hue (--ps-ground, lib/playstencil/skin.js), a wash from
+   bright at the top to deep at the foot; every word and glyph white with a soft shadow, panels a faint white glass in
+   a thin white rule, the chosen thing lit white. The dark face is the same ground near black; a pale pick grounds the
+   light face silver-white in grey ink and the dark face charcoal. lib/theme/palette.css is re-pointed at them. Browser
+   twin: css/playstencil/tokens.css, token for token. */
+:root[data-skin="playstencil"] {
+    --ps-src: var(--ps-ground, var(--accent));
+    --ps-hi:   oklch(from var(--ps-src) calc(0.74 + (l - 0.74) * 0.6 * max(0, 1 - c * 10)) min(c * 0.55, 0.1) h);
+    --ps-mid:  oklch(from var(--ps-src) calc(0.57 + (l - 0.57) * 0.6 * max(0, 1 - c * 10)) min(c * 0.7, 0.13) h);
+    --ps-lo:   oklch(from var(--ps-src) calc(0.4 + (l - 0.4) * 0.6 * max(0, 1 - c * 10)) min(c * 0.65, 0.12) h);
+    --ps-deep: oklch(from var(--ps-src) calc(0.27 + (l - 0.27) * 0.6 * max(0, 1 - c * 10)) min(c * 0.55, 0.1) h);
+    --ps-sheet: oklch(from var(--ps-src) calc(0.36 + (l - 0.36) * 0.3 * max(0, 1 - c * 10)) min(c * 0.5, 0.09) h / 0.9);
+    --ps-sheet-hi: oklch(from var(--ps-src) calc(0.48 + (l - 0.48) * 0.3 * max(0, 1 - c * 10)) min(c * 0.55, 0.1) h / 0.9);
+    --ps-menu: oklch(from var(--ps-src) calc(0.3 + (l - 0.3) * 0.3 * max(0, 1 - c * 10)) min(c * 0.5, 0.08) h / 0.94);
+    --ps-scrim: oklch(from var(--ps-src) calc(0.22 + (l - 0.22) * 0.3 * max(0, 1 - c * 10)) min(c * 0.4, 0.06) h / 0.45);
+    --ps-wave: #ffffff;
+    --ps-wave-blend: light;
+    --ps-halo: rgba(255, 255, 255, 0.85);
+    --ps-faint: rgba(255, 255, 255, 0.14);
+    --ps-danger-glyph: #ffd2d2;
+    --ps-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --ps-cut: var(--ps-lo);
+    --marquee: var(--ps-ink);
+    --ps-glyph-foot: oklch(from var(--ps-src) 0.86 min(c * 0.4, 0.08) h);
+    --ps-ink:   #ffffff;
+    --ps-muted: rgba(255, 255, 255, 0.8);
+    --ps-dim:   rgba(255, 255, 255, 0.42);
+    --ps-rule:  rgba(255, 255, 255, 0.3);
+    --ps-rule-hi: rgba(255, 255, 255, 0.62);
+    --ps-well:  rgba(0, 0, 0, 0.16);
+    --ps-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+    --ps-glass-hi: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.09));
+    --ps-key: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06));
+    --ps-key-hot: linear-gradient(180deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.12));
+    /* The focus the menu gives the item under it: a white wash brightest at its head, its words glowing. */
+    --ps-lit: linear-gradient(180deg, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0.26));
+    --ps-row-hot: linear-gradient(90deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.1) 70%, transparent);
+    --ps-glow: 0 0 12px rgba(255, 255, 255, 0.55);
+    --ps-drop: 0 1px 3px rgba(0, 0, 0, 0.4);
+    --ps-shine: 0 0 6px rgba(255, 255, 255, 0.75), 0 1px 2px rgba(0, 0, 0, 0.35);
+    --ps-rim: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    --ps-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+    --ps-face: "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+    --ps-pane: linear-gradient(180deg, var(--ps-sheet-hi), var(--ps-sheet) 40%);
+    --box-rim: var(--ps-rule-hi); --box-well: var(--ps-well); --box-corner: 4px; --box-halo: 0 0 7px rgba(255, 255, 255, 0.6);
+
+    color-scheme: dark;
+    --accent-2:         var(--ps-hi);
+    --on-accent:        var(--ps-deep);
+    --dust-ink:         var(--ps-ink);
+    --dust-accent:      var(--ps-ink);
+    --dust-accent-alt:  var(--ps-hi);
+    --menu-tick:      url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Cpath%20d='M3.5%208.5L6.4%2011.4L12.5%204.5'%20fill='none'%20stroke='%23ffffff'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E");
+    --shadow:           var(--ps-shadow);
+    --danger:           #ff7a7a;
+    --disabled-bg:      rgba(255, 255, 255, 0.04);
+    --disabled-text:    var(--ps-dim);
+    --sb-thumb:         var(--ps-rule-hi);
+    --sb-thumb-hover:   var(--ps-ink);
+    --sb-thumb-active:  var(--ps-ink);
+    --bg:               var(--ps-mid);
+    --panel:            var(--ps-sheet);
+    --panel-2:          var(--ps-sheet-hi);
+    --line:             var(--ps-rule);
+    --text:             var(--ps-ink);
+    --muted:            var(--ps-muted);
+    --btn-ink:          var(--ps-ink);
+    --yellow:           #ffe08a;
+    --ok:               #9ff0b4;
+    --check-a:          var(--ps-lo);
+    --check-b:          var(--ps-deep);
+    --drag-accent:      var(--ps-ink);
+}
+
+/* The dark face: the ground near black, lit at the top, the wave a pale silver in the accent's hue. */
+:root[data-skin="playstencil"][data-theme="dark"] {
+    --ps-hi:   oklch(from var(--ps-src) calc(0.33 + (l - 0.33) * 0.3 * max(0, 1 - c * 10)) min(c * 0.35, 0.06) h);
+    --ps-mid:  oklch(from var(--ps-src) calc(0.2 + (l - 0.2) * 0.3 * max(0, 1 - c * 10)) min(c * 0.3, 0.05) h);
+    --ps-lo:   oklch(from var(--ps-src) calc(0.12 + (l - 0.12) * 0.3 * max(0, 1 - c * 10)) min(c * 0.25, 0.04) h);
+    --ps-deep: oklch(from var(--ps-src) calc(0.06 + (l - 0.06) * 0.3 * max(0, 1 - c * 10)) min(c * 0.2, 0.03) h);
+    --ps-sheet: oklch(from var(--ps-src) calc(0.18 + (l - 0.18) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) h / 0.9);
+    --ps-sheet-hi: oklch(from var(--ps-src) calc(0.26 + (l - 0.26) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.05) h / 0.9);
+    --ps-menu: oklch(from var(--ps-src) calc(0.15 + (l - 0.15) * 0.2 * max(0, 1 - c * 10)) min(c * 0.3, 0.04) h / 0.95);
+    --ps-scrim: rgba(0, 0, 0, 0.5);
+    --ps-wave: oklch(from var(--ps-src) 0.9 min(c * 0.3, 0.05) h);
+    --ps-glyph-foot: oklch(from var(--ps-src) 0.78 min(c * 0.3, 0.05) h);
+    --ps-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+/* A pale pick on the light face: a silver-white wash, every word, glyph and rule grey, the wave laid as grey ink. */
+:root[data-skin="playstencil"][data-ps-pale]:not([data-theme="dark"]) {
+    color-scheme: light;
+    --ps-hi:   oklch(from var(--ps-src) 0.99 min(c * 0.5, 0.015) h);
+    --ps-mid:  oklch(from var(--ps-src) 0.94 min(c * 0.5, 0.015) h);
+    --ps-lo:   oklch(from var(--ps-src) 0.87 min(c * 0.5, 0.015) h);
+    --ps-deep: oklch(from var(--ps-src) 0.79 min(c * 0.5, 0.015) h);
+    --ps-sheet: rgba(250, 251, 253, 0.92);
+    --ps-sheet-hi: rgba(255, 255, 255, 0.96);
+    --ps-menu: rgba(252, 253, 255, 0.97);
+    --ps-scrim: rgba(225, 229, 235, 0.5);
+    --ps-wave: #5a616d;
+    --ps-wave-blend: ink;
+    --ps-cut: #f4f6f9;
+    --ps-glyph-foot: #8b929e;
+    --ps-ink:   #33373f;
+    --ps-muted: rgba(51, 55, 63, 0.74);
+    --ps-dim:   rgba(51, 55, 63, 0.36);
+    --ps-rule:  rgba(51, 55, 63, 0.18);
+    --ps-rule-hi: rgba(51, 55, 63, 0.4);
+    --ps-well:  rgba(255, 255, 255, 0.6);
+    --ps-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.42));
+    --ps-glass-hi: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.6));
+    --ps-key: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(238, 241, 245, 0.85));
+    --ps-key-hot: linear-gradient(180deg, #ffffff, #f2f4f7);
+    --ps-lit: linear-gradient(180deg, #ffffff, #e2e6ec);
+    --ps-row-hot: linear-gradient(90deg, rgba(51, 55, 63, 0.12), rgba(51, 55, 63, 0.03) 70%, transparent);
+    --ps-glow: 0 0 10px rgba(51, 55, 63, 0.22);
+    --ps-drop: 0 1px 0 rgba(255, 255, 255, 0.75);
+    --ps-shine: 0 0 6px rgba(255, 255, 255, 0.95);
+    --ps-rim: inset 0 1px 0 #ffffff;
+    --ps-shadow: 0 8px 24px rgba(30, 34, 42, 0.13);
+    --ps-halo: rgba(51, 55, 63, 0.35);
+    --ps-faint: rgba(51, 55, 63, 0.12);
+    --ps-danger-glyph: #c62828;
+    --ps-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%2333373f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --on-accent: var(--ps-ink);
+    --danger: #c62828;
+    --disabled-bg: rgba(51, 55, 63, 0.04);
+    --yellow: #a86b00;
+    --ok: #2e7d32;
+}
+/* A pale pick on the dark face: a charcoal grey, lighter at the top, the white ribbon over it. */
+:root[data-skin="playstencil"][data-ps-pale][data-theme="dark"] {
+    --ps-hi:   oklch(from var(--ps-src) 0.47 min(c * 0.5, 0.015) h);
+    --ps-mid:  oklch(from var(--ps-src) 0.37 min(c * 0.5, 0.015) h);
+    --ps-lo:   oklch(from var(--ps-src) 0.29 min(c * 0.5, 0.015) h);
+    --ps-deep: oklch(from var(--ps-src) 0.22 min(c * 0.5, 0.015) h);
+    --ps-sheet: oklch(from var(--ps-src) 0.3 min(c * 0.5, 0.015) h / 0.92);
+    --ps-sheet-hi: oklch(from var(--ps-src) 0.37 min(c * 0.5, 0.015) h / 0.92);
+    --ps-menu: oklch(from var(--ps-src) 0.27 min(c * 0.5, 0.015) h / 0.96);
+    --ps-wave: #f2f4f7;
+}

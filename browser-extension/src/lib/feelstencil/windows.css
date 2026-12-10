@@ -1,0 +1,169 @@
+/* The feelstencil skin's frames: the header, an options card and a list are square frosted sheets, section labels thin
+   lower-case pivots; every dialog a square sheet (light on the light face, charcoal on the dark) with its title thin and
+   lower-case; every menu the same sheet, the row under the pointer the green tile in white type; a tip or a notice the
+   sheet in a thin rule. Browser twins: css/feelstencil/ground.css, tiles.css and windows.css. */
+:root[data-skin="feelstencil"] :is(header, .filters) {
+  background: var(--fl-sheet);
+  border-bottom: 1px solid var(--fl-rule);
+  box-shadow: var(--fl-shadow);
+}
+:root[data-skin="feelstencil"] :is(.card, .list, .ed-list, .src-list) {
+  background: var(--fl-sheet);
+  border: 1px solid var(--fl-rule) !important;
+  border-radius: 0;
+  box-shadow: var(--fl-shadow);
+}
+:root[data-skin="feelstencil"] .list.drag-over { box-shadow: 0 0 0 2px var(--fl-tile-base), var(--fl-lift); }
+:root[data-skin="feelstencil"] :is(header h1, .brand h1, .card h1) {
+  color: var(--fl-ink);
+  font-family: var(--fl-face);
+  font-weight: 300;
+  text-transform: lowercase;
+  letter-spacing: 0.01em;
+}
+:root[data-skin="feelstencil"] .count { color: var(--fl-muted); font-family: var(--fl-face); }
+:root[data-skin="feelstencil"] :is(.dlbl, .peek-title) {
+  color: var(--fl-pivot);
+  font-family: var(--fl-face);
+  font-weight: 300;
+  text-transform: lowercase;
+  letter-spacing: 0.01em;
+}
+:root[data-skin="feelstencil"] .section-head { padding-bottom: 3px; border-bottom: 1px solid var(--fl-rule); }
+/* A section's title is the console's pivot: large lower-case words in a white-to-grey wash on a black shadow (the light
+   face: dark grey on a white lip). */
+:root[data-skin="feelstencil"] :is(.dlbl, .peek-title, .card label.f) {
+  font-size: 15px;
+  font-weight: 400;
+  text-transform: lowercase;
+  letter-spacing: 0.01em;
+  background: var(--fl-pivot-wash);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: var(--fl-pivot-shadow);
+}
+:root[data-skin="feelstencil"] :is(label.f, .lbl, .zlabel) { color: var(--fl-muted); font-family: var(--fl-face); }
+:root[data-skin="feelstencil"] :is(.help, .status, p.sub, .dialog-note, .pin-sub, .pin-empty, .src-note, .hint) {
+  color: var(--fl-muted);
+  font-family: var(--fl-face);
+}
+
+/* Rows: a flat strip; under the pointer a green wash, chosen the green tile in white type. */
+:root[data-skin="feelstencil"] :is(.row, .ed-row, .src-row, .pin-row) { border: 1px solid var(--fl-rule); border-radius: 0; background: var(--fl-faint); }
+:root[data-skin="feelstencil"] :is(.row, .ed-row, .src-row, .pin-row):hover:not(.current, .picked, .list-hl) { background: var(--fl-row-hot) !important; }
+:root[data-skin="feelstencil"] :is(.ed-row.current, .src-row.picked, .row.list-hl) {
+  background: var(--fl-tile) !important;
+  outline: 1px solid var(--fl-rim);
+  outline-offset: -1px;
+}
+:root[data-skin="feelstencil"] :is(.ed-row.current, .src-row.picked, .row.list-hl) :is(.name, .sub, .dim, span, small, b, strong, div) { color: var(--fl-on-tile); }
+:root[data-skin="feelstencil"] :is(.thumb, .ed-thumb, .pin-thumb) { border: 1px solid var(--fl-rule-hi); border-radius: 0; background-color: var(--fl-well); }
+:root[data-skin="feelstencil"] :is(.badge, .pin-kw, .pin-kind, #sec-assistant .chip) {
+  background: var(--fl-tile); border: 0; border-radius: 0;
+  color: var(--fl-on-tile); font-family: var(--fl-face);
+}
+:root[data-skin="feelstencil"] .chip-x { background: transparent; border: 0; color: var(--fl-on-tile); }
+:root[data-skin="feelstencil"] .chip-x:hover { background: var(--danger); color: #ffffff; }
+
+:root[data-skin="feelstencil"] :is(.dialog, .confirm-box, #section-peek, .panel) {
+  border: 1px solid var(--fl-rule-hi) !important;
+  border-radius: 0;
+  background: var(--fl-pane);
+  box-shadow: var(--shadow) !important;
+  color: var(--fl-ink);
+  font-family: var(--fl-face);
+}
+:root[data-skin="feelstencil"] :is(.dialog, .confirm-box, #section-peek, .panel) label { color: var(--fl-muted); font-family: var(--fl-face); }
+:root[data-skin="feelstencil"] :is(.dialog-back:not(.dialog-popover), .confirm-overlay) { background: var(--fl-scrim); }
+:root[data-skin="feelstencil"] .dialog-title {
+  border-bottom: 1px solid var(--fl-rule);
+  background: transparent;
+  color: var(--fl-ink);
+  font-family: var(--fl-face);
+  font-weight: 300;
+  text-transform: lowercase;
+  letter-spacing: 0.01em;
+}
+:root[data-skin="feelstencil"] :is(select, .accent-dd-trigger, .accent-dd-opt, option) { white-space: nowrap; }
+
+/* Every menu and list: the sheet; the row under the pointer the green tile, a chosen one too. */
+:root[data-skin="feelstencil"] :is(.accent-dd-menu, .action-menu, .action-menu .flyout, .chat-more-menu, [role="listbox"], [role="menu"]) {
+  border: 1px solid var(--fl-rule-hi) !important;
+  border-radius: 0;
+  background: var(--fl-menu) !important;
+  box-shadow: var(--shadow) !important;
+  color: var(--fl-ink);
+  font-family: var(--fl-face);
+}
+:root[data-skin="feelstencil"] :is(.accent-dd-opt, .action-menu button, .action-menu .drag-item, .chat-more-item) {
+  background: transparent; border: 0 !important; border-radius: 0; box-shadow: none; color: inherit; font: inherit; text-shadow: none;
+}
+:root[data-skin="feelstencil"] :is(.accent-dd-menu, .action-menu, .chat-more-menu, [role="listbox"], [role="menu"]) :is(*, .ic) { color: inherit; }
+:root[data-skin="feelstencil"] :is(.accent-dd-opt:hover, .accent-dd-opt.dd-hover, .action-menu button:hover, .action-menu .drag-item:hover,
+.action-menu .drag-item.over, .action-menu .submenu:hover > .submenu-head, .chat-more-item:hover:not(:disabled), [role="option"]:hover,
+[role="menuitem"]:hover, [role="option"][aria-selected="true"]) {
+  background: var(--fl-tile) !important;
+  color: var(--fl-on-tile) !important;
+  text-shadow: var(--fl-on-tile-shadow);
+  outline: 1px solid var(--fl-rule-hi);
+  outline-offset: -1px;
+}
+/* On the tile-coloured row a key keeps its tile, held off the row by a dark shadow rim; a tick takes the row's ink. */
+:root[data-skin="feelstencil"] :is(.action-menu button:hover, .chat-more-item:hover, [role="menuitem"]:hover, [role="option"]:hover,
+[role="option"][aria-selected="true"]) {
+  & .tip-key { box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.59), 0 0 0 2px rgba(0, 0, 0, 0.2) !important; }
+  & input[type="checkbox"]:checked { box-shadow: 0 0 0 1.5px var(--fl-on-tile), 0 1px 3px rgba(0, 0, 0, 0.45); }
+}
+/* In a list with a chosen row the chosen one is the tile; the row under the pointer a pale wash with a tile-green bar. */
+:root[data-skin="feelstencil"] :is(.accent-dd-opt, [role="option"]):is(:hover, .dd-hover):not([aria-selected="true"]) {
+  background: var(--fl-row-pointed) !important;
+  color: var(--fl-ink) !important;
+  text-shadow: none;
+  box-shadow: inset 3px 0 0 var(--fl-tile-hi);
+}
+:root[data-skin="feelstencil"] :is(.accent-dd-opt, [role="option"])[aria-selected="true"]:is(:hover, .dd-hover) { background: var(--fl-tile-lit) !important; }
+:root[data-skin="feelstencil"] :is(.action-menu button.danger, .chat-more-item.danger):not(:hover, :disabled) { color: var(--danger) !important; }
+:root[data-skin="feelstencil"] .action-menu .sep { background: var(--fl-rule); }
+:root[data-skin="feelstencil"] .accent-dd-search-row { background: var(--fl-menu); border-bottom: 1px solid var(--fl-rule); }
+/* No colour chip in this skin: a colour row is a tile of its own colour and contrast ink when chosen (--row-hex,
+   --row-ink), and under the pointer it grows on a shadow under the far-corner shine. The trigger is the accent's tile. */
+:root[data-skin="feelstencil"] .accent-dd-opt[role="option"][data-row-ink]:is(:hover, .dd-hover, [aria-selected="true"]) {
+  background: var(--row-hex) !important;
+  color: var(--row-ink) !important;
+  box-shadow: none;
+  outline: 1px solid rgba(0, 0, 0, 0.22);
+}
+:root[data-skin="feelstencil"] .accent-dd-opt[role="option"][data-row-ink]:is(:hover, .dd-hover) {
+  background: var(--fl-glint), var(--row-hex) !important;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.38) !important;
+  transform: scale(1.03);
+  position: relative;
+  z-index: 1;
+}
+:root[data-skin="feelstencil"] .accent-dd-opt[role="option"][data-row-ink="dark"]:is(:hover, .dd-hover, [aria-selected="true"]) { text-shadow: none; }
+:root[data-skin="feelstencil"] :is(.accent-dd-menu, .logo-accent-menu) { overflow-x: hidden; }   /* a grown row never scrolls it sideways */
+:root[data-skin="feelstencil"] :is(.accent-dd-trigger, .accent-dd-opt) .accent-swatch { display: none; }
+
+/* A message: the sheet. A secret's notice keeps its own gold. */
+:root[data-skin="feelstencil"] :is(#app-tooltip, .notify-toast:not(.notify-shine), .chat-status-tip) {
+  border: 1px solid var(--fl-rule-hi) !important;
+  border-radius: 0 !important;
+  background: var(--fl-menu) !important;
+  box-shadow: var(--shadow) !important;
+  color: var(--fl-ink) !important;
+  font-family: var(--fl-face);
+}
+:root[data-skin="feelstencil"] .notify-toast.notify-ok:not(.notify-shine) .notify-icon { color: var(--fl-tile-base); }
+:root[data-skin="feelstencil"] .notify-toast.notify-fail .notify-icon { color: var(--danger); }
+/* A shortcut key: a small green button face, as the pad's own. */
+:root[data-skin="feelstencil"] .tip-key {
+  background: var(--fl-tile) !important;
+  border: 0 !important;
+  --tip-key-rim: 2px;
+  border-radius: 3px;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25) !important;
+  color: var(--fl-on-tile) !important;
+  font-family: var(--fl-face);
+}
+:root[data-skin="feelstencil"] .tip-plus { color: var(--fl-muted); }

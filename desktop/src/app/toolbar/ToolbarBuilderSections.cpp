@@ -26,6 +26,7 @@ namespace stencil::gui {
     label->setStyleSheet(look.heavy ? support::viceSectionLabelSheet(pt) : support::sectionLabelSheet(pt, look.weight));
     QFont caps = label->font();
     caps.setLetterSpacing(QFont::AbsoluteSpacing, look.spacing);
+    caps.setCapitalization(look.lower ? QFont::AllLowercase : QFont::MixedCase);
     label->setFont(caps);
   }
 

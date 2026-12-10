@@ -123,6 +123,8 @@ namespace stencil::gui {
     h.chat = [this] { return chatSession.get(); };
     h.notify = [this] { return notify.data(); };
     h.applySettings = [this](const Settings& s) { applySettings(s, true); };
+    h.previewAccent = [this](const QString& key) { key.isEmpty() ? parts.theme.endAccentPreview() : parts.theme.previewAccent(key); };
+    h.settleAccentPreview = [this] { parts.theme.settleAccentPreview(); };
     h.execPopover = [this](QDialog& dlg, QAction* opener) { return execMaybePopover(dlg, opener); };
     h.refreshActions = [this] { refreshActions(); };
     return h;

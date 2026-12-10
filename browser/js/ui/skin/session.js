@@ -9,7 +9,7 @@ import { whileIdleHeld } from '../control/state.js';
 import { settleSkinScene } from './scene.js';
 import { storeSkin } from './stored.js';
 import { adoptLook } from './adopt.js';
-import { themeSwap, originOf } from '../motion/surface/themeSwapPlay.js';
+import { joinSwap, themeSwap, originOf } from '../motion/surface/themeSwapPlay.js';
 
 export const SKIN_ATTR = 'data-skin';
 // Stamped beside it by a skin whose interface stands still (css/skin/still.css); inert while the skin is lifted.
@@ -95,7 +95,8 @@ export const createSkinSession = (skin) => {
       skin.wear(app, doc, look());
     }, entered && store && flood, landing());
     unwatch = [
-      subscribe(EVENTS.accentChanged, (e) => { painted = markHex(e.detail); skin.repaint(doc, look()); }),
+      // An accent is announced as its flood starts; the skin's ground is the flood's new look, painted with it.
+      subscribe(EVENTS.accentChanged, (e) => { painted = markHex(e.detail); joinSwap(() => skin.repaint(doc, look())); }),
       subscribe(EVENTS.themeChanged, () => { (skin.onTheme ?? skin.repaint)(doc, look()); paintFavicon(app); }),
       // A row the accent menu previews re-dresses the skin and the tab's mark too, as it floods the default face.
       watchShownAccent(doc, (hex) => {

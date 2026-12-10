@@ -37,4 +37,4 @@
         background: %WC_WINDOW%; color: %WC_INK%; border: 2px solid transparent;
         border-image: url(%WC_SUNKEN%) 2 2 2 2 stretch; padding: 4px 6px; font-size: 12px;
       }
-      QPushButton#chatSuggestChip { font-size: 12px; padding: 2px 8px; }
+      QPushButton#chatSuggestChip { font-size: 13px; padding: 3px 10px; }   /* cards.css .chat-suggest 13px, 6px 12px past the bevel */

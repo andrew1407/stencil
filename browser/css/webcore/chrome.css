@@ -41,7 +41,7 @@
     background: var(--wc-shadow);
     box-shadow: 1px 0 var(--wc-hilight);
 }
-:root[data-skin="webcore"] .ctrl-section-label,
+:root[data-skin="webcore"] :is(.ctrl-section-label, .tl-sec-title),
 :root[data-skin="webcore"] .selection-label,
 :root[data-skin="webcore"] label { color: var(--wc-ink); }
 

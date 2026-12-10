@@ -14,7 +14,7 @@ class MainWindowGuiTest : public QObject {
   void initTestCase() { prepareGuiTestCase(); }
 
   void theFocusedCodeHasNoRimOfItsOwnAndStaysMonospace() {
-    for (sp::Skin skin : {sp::Skin::CREED, sp::Skin::DESTINY, sp::Skin::VICE, sp::Skin::RETROWAVE, sp::Skin::AQUA}) {
+    for (sp::Skin skin : {sp::Skin::FEELSTENCIL, sp::Skin::PLAYSTENCIL, sp::Skin::CREED, sp::Skin::DESTINY, sp::Skin::VICE, sp::Skin::RETROWAVE, sp::Skin::AQUA}) {
       MainWindow win(nullptr, false);
       win.resize(1300, 900);
       QVERIFY(shown(win));

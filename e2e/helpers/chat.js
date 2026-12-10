@@ -46,10 +46,11 @@ export const openChatPanel = async (page) => {
 };
 
 // Attach / clear / settings live in the composer's "…" overflow (view.js), which closes
-// itself after an item runs.
+// itself after an item runs; Clear asks first, and this answers yes.
 export const clearConversation = async (page, prefix = 'chat') => {
   await page.locator(`#${prefix}-more-btn`).click();
   await page.locator(`#${prefix}-clear`).click();
+  await page.locator('#confirm-modal-confirm').click();
 };
 
 // Enter-to-send (the input's documented shortcut): the floating "Get Stencil" install

@@ -15,9 +15,20 @@ namespace stencil::support {
     class WebcoreLookStrategy final : public SkinLookStrategy {
      public:
       const SkinTraits& traits() const override { return WEBCORE_TRAITS; }
+      QColor attachRemoveInk() const override { return QColor(Qt::black); }   // the raised key's ink
+      QColor chatHeaderGlyph(const stencil::gui::Palette& pal) const override { return pal.textMain; }   // its .chat-hbtn in the words' ink
+      QSize attachRemoveSize() const override { return QSize(18, 16); }
+      QMargins chatHeaderPad() const override { return QMargins(8, 3, 4, 3); }   // chat.css .chat-header 3px 4px 3px 8px
       std::optional<stencil::gui::Palette> palette(bool dark) const override { return webcorePalette(dark); }
       QColor token(const char*, bool) const override { return QColor(); }   // its sheet restyles each token's users itself
       QColor ink(Ink which, bool dark) const override { return which == Ink::HOT_ROW_WORDS ? webcoreToken("--wc-on-select", dark) : QColor(); }
+      // menus.css .is-danger: Remove in the menu's ink; hovered, the navy bar every row takes.
+      DangerRowLook dangerRowLook() const override {
+        const bool dark = skinDark();
+        return {QStringLiteral("\nQMenu::item:default{color:%1;}\nQMenu::item:default:selected{color:%2;background:%3;}")
+                    .arg(webcoreToken("--wc-ink", dark).name(), webcoreToken("--wc-on-select", dark).name(), webcoreToken("--wc-select", dark).name()),
+                {}, {}, {}, false};
+      }
       QString iconSvg(const QString& name) const override { return pixelIconSvg(name); }
       QImage iconImage(const QString& name, bool dark, int scale) const override { return pixelIconImage(name, dark, scale); }
       QString stylesheet(bool dark, const QString& accentKey) const override { return buildWebcoreStylesheet(dark, accentKey); }
@@ -39,7 +50,7 @@ namespace stencil::support {
                                          accent.blueF() * k + edge.blueF() * (1 - k))};
       }
       // The grip is the ink on the dark face, the shadow on the light one; lit, the chosen accent (--wc-focus).
-      GripInk gripInk(const stencil::gui::Palette& pal, bool dark) const override { return {dark ? pal.textMain : pal.borderMain, pal.textKey}; }
+      GripInk gripInk(const stencil::gui::Palette& pal, bool dark) const override { return {dark ? pal.textMain : pal.borderMain, pal.textKey, true}; }
       // The shell's light grey on its black field, the muted lines a darker grey.
       ConsoleLook consoleLook() const override { return {QColor(), QColor(0xc0, 0xc0, 0xc0), QColor(0x80, 0x80, 0x80), QColor(Qt::black), true}; }
       TabLook tabLook() const override { return TabLook::BEVEL; }

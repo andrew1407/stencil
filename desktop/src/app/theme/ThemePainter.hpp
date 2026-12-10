@@ -90,6 +90,8 @@ namespace stencil::gui {
     bool toggleVice(bool entered = true);
     bool toggleDestiny(bool entered = true);
     bool toggleCreed(bool entered = true);
+    bool togglePlayStencil(bool entered = true);
+    bool toggleFeelStencil(bool entered = true);
     // The skin on at the last quit, back on the process's first window.
     void restoreSkin();
     void dressWindow(bool on);   // this window's share of a skin change, which every open window dresses
@@ -103,6 +105,7 @@ namespace stencil::gui {
     void previewAccent(const QString& key);
     void endAccentPreview();
     void commitAccent(const QString& key);   // a pick: apply + persist; the popover is the caller's
+    void settleAccentPreview() { accentPreviewActive = false; }   // a commit elsewhere keeps what the preview shows
     void sizeViewToggles();
     void refreshDropHint();
     void restyleImageSizeInfo();

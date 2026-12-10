@@ -80,6 +80,13 @@ const MANIFEST = [
   ['creedSky', '../../browser/js/ui/creed/sky.js', '../src/lib/creed/sky.js'],
   ['creedSkyDts', '../../browser/js/ui/creed/sky.d.ts', '../src/lib/creed/sky.d.ts'],
   ['creedSeaDts', '../../browser/js/ui/creed/sea.d.ts', '../src/lib/creed/sea.d.ts'],
+  // The playstencil sky layer holding the wave; the wave's painter is a per-declaration port.
+  ['playStencilSky', '../../browser/js/ui/playstencil/sky.js', '../src/lib/playstencil/sky.js'],
+  ['playStencilSkyDts', '../../browser/js/ui/playstencil/sky.d.ts', '../src/lib/playstencil/sky.d.ts'],
+  ['playStencilWaveDts', '../../browser/js/ui/playstencil/wave.d.ts', '../src/lib/playstencil/wave.d.ts'],
+  // The feelstencil light layer: CSS moves it, so the copy is the whole file.
+  ['feelStencilSky', '../../browser/js/ui/feelstencil/sky.js', '../src/lib/feelstencil/sky.js'],
+  ['feelStencilSkyDts', '../../browser/js/ui/feelstencil/sky.d.ts', '../src/lib/feelstencil/sky.d.ts'],
   // The shared LLM client: per-surface wording/token defaults live in surface.js,
   // so the client itself differs only in its header + providers.json import path.
   ['llmClient', '../../browser/js/llm/client.js', '../src/llm/client.js'],
@@ -112,6 +119,7 @@ const MANIFEST = [
   ['dblResetDts', '../../browser/js/ui/control/reset/dblReset.d.ts', '../src/lib/control/dblReset.d.ts'],
   ['thumbMetricsDts', '../../browser/js/ui/control/thumbMetrics.d.ts', '../src/lib/control/thumbMetrics.d.ts'],
   ['menuScrollbarDts', '../../browser/js/ui/control/menuScrollbar.d.ts', '../src/lib/control/menuScrollbar.d.ts'],
+  ['accentRowDts', '../../browser/js/ui/accent/row.d.ts', '../src/lib/accent/row.d.ts'],
   ['dustFlightDts', '../../browser/js/ui/dust/flight.d.ts', '../src/lib/dust/flight.d.ts'],
   ['dustGrainDts', '../../browser/js/ui/dust/grain.d.ts', '../src/lib/dust/grain.d.ts'],
   ['rectTweenDts', '../../browser/js/ui/motion/rectTween.d.ts', '../src/lib/rectTween.d.ts'],

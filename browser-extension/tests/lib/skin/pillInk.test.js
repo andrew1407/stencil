@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const SKINS = ['webcore', 'aqua', 'retrowave', 'vice', 'destiny', 'creed'];
+const SKINS = ['webcore', 'aqua', 'retrowave', 'vice', 'destiny', 'creed', 'playstencil', 'feelstencil'];
 const chrome = (skin) => readFileSync(new URL(`../../../src/lib/${skin}/chrome.css`, import.meta.url), 'utf8');
 
 test('the base sheet still inks an unticked pill on the dark face', () => {

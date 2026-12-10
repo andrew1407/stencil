@@ -29,7 +29,7 @@
         100% calc(100% - min(var(--vc-cut-b), 22%)), 0 100%);
 }
 :root[data-skin="vice"] .controls { background: transparent; }
-:root[data-skin="vice"] .controls .ctrl-section-label,
+:root[data-skin="vice"] :is(.controls .ctrl-section-label, .tl-sec-title),
 :root[data-skin="vice"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3) {
     color: var(--vc-pink);
     font-family: var(--vc-head);
@@ -38,7 +38,7 @@
     letter-spacing: 0.02em;
     text-shadow: var(--vc-outline);
 }
-:root[data-skin="vice"] .controls .ctrl-section-label { font-size: 12px; }
+:root[data-skin="vice"] :is(.controls .ctrl-section-label, .tl-sec-title) { font-size: 12px; }
 /* A menu's group title steps back from its pink rows: the same pink, a shade toward the black. */
 :root[data-skin="vice"] .ctx-sub-label { color: color-mix(in oklch, var(--vc-pink) 85%, var(--vc-black)) !important; }
 /* A field's caption (inline-styled muted in sections.js): white legend type on a black outline. */

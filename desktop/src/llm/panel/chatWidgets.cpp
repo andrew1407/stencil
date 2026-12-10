@@ -10,12 +10,30 @@
 #include <QEasingCurve>
 #include <QGraphicsOpacityEffect>
 #include <QLabel>
+#include <QPainter>
+#include <QPainterPath>
 #include <QPixmap>
 #include <QScrollArea>
 
 #include <memory>
 
 namespace stencil::gui {
+
+  QPixmap roundedPicture(const QImage& img, const QSize& size, double radius, qreal dpr, bool cover) {
+    QPixmap out(size * dpr);
+    out.setDevicePixelRatio(dpr);
+    out.fill(Qt::transparent);
+    if (img.isNull()) return out;
+    const QImage fit = img.scaled(size * dpr, cover ? Qt::KeepAspectRatioByExpanding : Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    const QSizeF shown = QSizeF(fit.size()) / dpr;
+    QPainter p(&out);
+    p.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
+    QPainterPath clip;
+    clip.addRoundedRect(QRectF(QPointF(0, 0), QSizeF(size)), radius, radius);
+    p.setClipPath(clip);
+    p.drawImage(QRectF(QPointF((size.width() - shown.width()) / 2, (size.height() - shown.height()) / 2), shown), fit);
+    return out;
+  }
 
   namespace {
     // 1.5x brisker than a list row's 900 ms flight, off the ITEM clock: a message is read as it arrives.

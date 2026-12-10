@@ -373,8 +373,8 @@ classDiagram
   (the browser's alone for now: the desktop skips its row, the extension has no switch for it), the destiny hold Crimson,
   Fire motion, Particles drawing and the dark face, the creed hold Blue, Water motion, Particles drawing and the light face,
   the playstencil hold White (a `customHex` row held to its motion, drawing and face too) or Blue under Transition motion,
-  Transition drawing and the light face, the feelstencil hold Grass or Green under Transition motion, Transition drawing
-  and the light face (all four the browser's alone, skipped the same way), and
+  Transition drawing and the light face, the feelstencil hold Grass under Transition motion, Transition drawing
+  and the light face, and
   a look with a `theme` switches the face too. Retrowave and vice keep their motion under `css/skin/still.css`; like every skin's, its scene fills only an empty
   editor.
 - **A console command.** The Data section's console icon opens the console window

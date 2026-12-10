@@ -2,8 +2,8 @@ import type { ChatRow } from './row/chatRowMenuModel.js';
 import type { DrawingApp } from '../../core/drawingApp.js';
 import type { ReplyPictureActions } from './row/pictureActions.js';
 
-/** Either surface's Clear: a fresh conversation, or a notice saying why a paired host's transcript stays. */
-export declare const clearTranscript: (app: DrawingApp) => void;
+/** Clear history's click: a notice saying why a paired host's transcript stays, else the app's confirm; true once it cleared. */
+export declare const confirmClearTranscript: (app: DrawingApp) => Promise<boolean>;
 
 /** Within 40px of the bottom: where the transcript follows new rows. */
 export declare const nearEnd: (transcript: Element) => boolean;

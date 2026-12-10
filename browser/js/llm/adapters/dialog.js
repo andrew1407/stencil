@@ -2,7 +2,7 @@
 // Opened through the very toolbar buttons the user would click, so a plan and a
 // shortcut take the same path. A disabled button is a note, never a failed plan.
 import UI_STRINGS from '../../../../common/config/uiStrings.json' with { type: 'json' };
-import { clearSharedConversation } from '../chat/session.js';
+import { confirmClearConversation } from '../chat/session.js';
 
 // §10 dialog: op `name` (plan.js) -> the toolbar button behind that window, from
 // config/uiStrings.json — the very ids the hotkey actions press.
@@ -10,12 +10,7 @@ const DIALOG_BUTTON_IDS = UI_STRINGS.dialogButtonIds;
 export const dialogAdapters = (app) => ({
   // §10 clearChat: the shared clear-conversation flow behind the app's own
   // confirm; the executor defers it to the plan's end. Declined = the note.
-  clearChatConversation: async () => {
-    const ok = await app.confirm('Clear this conversation? Its chat history will be deleted.',
-      { title: 'Clear chat', danger: true, confirmIcon: 'trash' });
-    if (!ok) return 'clear canceled';
-    return clearSharedConversation(app) || null;
-  },
+  clearChatConversation: async () => (await confirmClearConversation(app)) || null,
   // §10 dialog: the editor's own windows; null closes whatever is open.
   openDialog: async (name) => {
     if (typeof document === 'undefined') return 'no dialogs on this surface';

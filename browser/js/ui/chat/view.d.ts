@@ -7,7 +7,7 @@ export {
 } from './composer/chatComposer.js';
 export { wireComposerVoice } from './composer/chatComposerVoice.js';
 export { shrinkWrapWidth } from './row/chatRowDom.js';
-export { clearTranscript, renderChatLog, stickToBottom, wireChatSuggestions } from './transcript.js';
+export { confirmClearTranscript, renderChatLog, stickToBottom, wireChatSuggestions } from './transcript.js';
 export { trackPointer, wireInputSizer } from '../canvas/pointerTrack.js';
 export { hideThumbPreview, wireThumbPreview } from '../popup/magnifier.js';
 export { chatAskCard, chatAttachmentStrip, chatConfigureButton, chatReconnectButton } from './row/chatCards.js';

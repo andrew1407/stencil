@@ -92,11 +92,38 @@ body:has(#fs-panel-resizer.dragging) .coordinates-panel { transition: none; }
         opacity: 0;
         transition: none;
     }
-    /* Under particles the panel IS its dust (panel/coordFold.js; desktop: DockChrome's panelSurfaceFlight). */
-    .coordinates-panel.coord-veiled {
-        background: transparent;
-        border-color: transparent;
-        box-shadow: none;
+    /* Transition's opening: the sliding copy is the card, the panel beneath keeps only its chevron. The id outranks a skin's card. */
+    :is(#coord-panel, .coordinates-panel).coord-under-copy {
+        background: transparent !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+    }
+    :is(#coord-panel, .coordinates-panel).coord-under-copy::before { display: none !important; }
+    /* Under particles the panel IS its dust (desktop: DockChrome's panelSurfaceFlight): whatever card a skin lays on it,
+       the stand-in (::before, coordFold.js holdCardLook) holds the open box. */
+    :is(#coord-panel, .coordinates-panel).coord-veiled {
+        background: transparent !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+    }
+    :is(#coord-panel, .coordinates-panel).coord-veiled::before {
+        content: '';
+        position: fixed !important;
+        inset: auto !important;
+        left: var(--pin-card-left) !important;
+        top: var(--pin-card-top) !important;
+        width: var(--pin-card-width) !important;
+        height: var(--pin-card-height) !important;
+        box-sizing: border-box;
+        pointer-events: none;
+        background: var(--veil-background);
+        border: var(--veil-border-width) var(--veil-border-style) var(--veil-border-color);
+        border-radius: var(--veil-border-radius);
+        box-shadow: var(--veil-box-shadow);
+        backdrop-filter: var(--veil-backdrop-filter);
+        clip-path: var(--veil-clip-path);
     }
     .coordinates-panel.coord-veiled > .coord-panel-header,
     .coordinates-panel.coord-veiled > #coord-body {

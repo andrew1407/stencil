@@ -91,7 +91,7 @@
       }
       QToolButton#panelCollapseBtn:hover, QToolButton#panelReopenBtn:hover { color: %CR_GOLD%; background: %CR_CAP_HOT%; border-color: %CR_RIM_HOT%; }
       QToolBar QComboBox:!editable { font-size: 14px; min-height: 22px; max-height: 22px; }   /* one height, a glyph or none (tiles.css 34px) */
-      QPushButton#chatSuggestChip { padding: 4px 9px; font-size: 12px; color: %CR_INK%; border-width: 1px; }
+      QPushButton#chatSuggestChip { padding: 5px 12px 4px; font-size: 13px; color: %CR_INK%; border-width: 1px; }   /* cards.css .chat-suggest */
       /* cards.css .chat-config-cta is a plain button, not a call to act: a keycap, not the gold bar. */
       QPushButton#chatConfigureCta { color: #ffffff; background: %CR_CAP%; border: 2px solid %CR_RIM%; font-weight: normal; }
       QPushButton#chatConfigureCta:hover { background: %CR_CAP_HOT%; border: 2px solid %CR_RIM_HOT%; }

@@ -19,6 +19,7 @@
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPointer>
+#include <QToolButton>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -151,8 +152,10 @@ namespace stencil::gui {
 
    private:
     void hoverMenuAction(QMenu* menu, QAction* a);
+    bool keepOwnFace(QToolButton* b, QEvent* e);   // a posed or dressed menu row's change: relayed, the button's face kept
 
     QHash<QObject*, QPointer<QAction>> menuHover;
+    bool relaying = false;   // an ActionChanged handed on to a toolbar button under a posed or dressed row
   };
 
   void installIconMotion();

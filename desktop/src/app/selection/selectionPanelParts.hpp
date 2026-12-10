@@ -38,6 +38,7 @@ namespace stencil::gui {
   inline constexpr int NAME_ROLE = Qt::UserRole + 2;
   // On a Lines row's index cell: its line is hidden, so the row is dimmed.
   inline constexpr int HIDDEN_ROLE = Qt::UserRole + 3;
+  inline constexpr int HOVERED_ROLE = Qt::UserRole + 4;   // the row under the pointer, here or on the canvas
 
   // Also the floating re-open chevron's (mainWindow PANEL_TOGGLE_BOX).
   inline constexpr int TOGGLE_BOX = 28;
@@ -190,26 +191,26 @@ namespace stencil::gui {
       const auto* view = qobject_cast<const QAbstractItemView*>(opt.widget);
       // vice marks the whole row as the browser's <tr> is, the # cell and the bin's included (tiles.css).
       const bool rowPickedAny = vice && view && view->selectionModel() && view->selectionModel()->rowIntersectsSelection(idx.row(), idx.parent());
-      const QModelIndex washed = idx.siblingAtColumn(1);
-      const bool lit = vice && washed.data(Qt::BackgroundRole).value<QBrush>().color() == support::viceTokensNow().legend;
+      const bool lit = idx.siblingAtColumn(1).data(HOVERED_ROLE).toBool();
       QStyleOptionViewItem cell(opt);
       if (rowPickedAny) cell.state |= QStyle::State_Selected;
-      else if (lit) p->fillRect(opt.rect, support::viceTokensNow().legend);
+      else if (lit && vice) p->fillRect(opt.rect, support::viceTokensNow().legend);
+      // A hover rule's background stands in for the row's wash: the wash goes under it, as a td's over its tr.
+      else if (lit && (opt.state & QStyle::State_MouseOver)) p->fillRect(opt.rect, idx.data(Qt::BackgroundRole).value<QBrush>());
       QStyledItemDelegate::paint(p, cell, idx);
-      if (!support::skinTraits().hasPickedRowRing) return;   // the skin marks a picked row with its fill alone
-      const bool picked = (cell.state & QStyle::State_Selected) || idx.data(SELECTED_ROLE).toBool();
+      // A skin without the picked ring marks a picked row with its fill alone; rows.css .row-focused's gold, kept by vice.
+      const bool picked = support::skinTraits().hasPickedRowRing && ((cell.state & QStyle::State_Selected) || idx.data(SELECTED_ROLE).toBool());
       if (!picked && !lit) return;
-      p->save();
-      p->setRenderHint(QPainter::Antialiasing, false);
-      // rows.css .row-focused's gold ring, which vice keeps over its green bar.
-      const QColor ring = !vice ? opt.palette.color(QPalette::Highlight) : picked ? VICE_FOCUS_RING : support::viceTokensNow().pink;
-      p->setPen(QPen(ring, 2));
-      const QRect r = opt.rect.adjusted(0, 1, 0, -1);
-      p->drawLine(r.topLeft(), r.topRight());
-      p->drawLine(r.bottomLeft(), r.bottomRight());
-      if (idx.column() == 0) p->drawLine(r.topLeft(), r.bottomLeft());
-      if (idx.column() == this->lastColumn) p->drawLine(r.topRight(), r.bottomRight());
-      p->restore();
+      const auto [hot, hotPx] = support::skinLook().rowRing();
+      // The window's accent: the table's own Highlight is the QSS's transparent selection.
+      const QColor accent = (opt.widget ? opt.widget->window()->palette() : opt.palette).color(QPalette::Highlight);
+      const QColor ring = picked ? (vice ? VICE_FOCUS_RING : accent) : hot.isValid() ? hot : accent;
+      const int w = picked ? 2 : hotPx;
+      const QRect r = opt.rect;
+      p->fillRect(QRect(r.left(), r.top(), r.width(), w), ring);
+      p->fillRect(QRect(r.left(), r.bottom() - w + 1, r.width(), w), ring);
+      if (idx.column() == 0) p->fillRect(QRect(r.left(), r.top(), w, r.height()), ring);
+      if (idx.column() == this->lastColumn) p->fillRect(QRect(r.right() - w + 1, r.top(), w, r.height()), ring);
     }
 
     // A cell widget (the row's bin) takes the whole cell: the base insets it by the QSS

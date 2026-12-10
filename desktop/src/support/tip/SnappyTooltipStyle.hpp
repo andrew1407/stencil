@@ -7,7 +7,9 @@
 #include <QApplication>
 #include <QLatin1String>
 #include <QMainWindow>
+#include <QMenu>
 #include <QProxyStyle>
+#include <QStyleOption>
 #include <QString>
 #include <QStyleFactory>
 
@@ -24,6 +26,14 @@ namespace stencil::support {
       // Qt's own dock glide: a zero-length one per relayout still repainted every separator a beat late.
       if (hint == SH_Widget_Animation_Duration && w && qobject_cast<const QMainWindow*>(w->parentWidget())) return 0;
       return QProxyStyle::styleHint(hint, opt, w, ret);
+    }
+    // A menu draws the browser's 16px .ctx-icon but sizes its text column off a plain option (Qt adds 4): the browser's
+    // 16 + 8px gap on every platform, where Fusion's dpi-scaled 16 left 20 on a Mac and 25 offscreen.
+    int pixelMetric(PixelMetric m, const QStyleOption* opt = nullptr, const QWidget* w = nullptr) const override {
+      if (m == PM_SmallIconSize && qobject_cast<const QMenu*>(w)) return qstyleoption_cast<const QStyleOptionMenuItem*>(opt) ? 16 : 20;
+      // The floating chat is its sheets' card edge to edge (#chat-panel): no see-through frame of Qt's round it.
+      if (m == PM_DockWidgetFrameWidth && w && w->objectName() == QLatin1String("llmChatDock")) return 0;
+      return QProxyStyle::pixelMetric(m, opt, w);
     }
     // A session skin may draw a control's glyph for a state Qt does not know (SkinLookStrategy::drawItemPixmap).
     void drawItemPixmap(QPainter* p, const QRect& r, int align, const QPixmap& pm) const override {

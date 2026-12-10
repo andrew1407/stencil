@@ -70,6 +70,8 @@ test('chatting never closes the menu — only the gear, the two CTAs and the pho
   s.ctrl.settle({ reply: 'ok', results: [] });
   await tick();
   $('ctx-assist-clear').fire('click');
+  await tick();
+  assert.deepStrictEqual([s.app.confirms.length, s.ctrl.cleared], [1, 1], 'the flyout\'s Clear asks first, then clears');
   assert.strictEqual(s.host.closed, 0, 'sending, a failure, retrying and clearing leave the menu open');
   $('ctx-assist-settings-btn').fire('click');
   assert.strictEqual(s.host.closed, 1, 'the gear opens settings over a closed menu');

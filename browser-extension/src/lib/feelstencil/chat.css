@@ -1,0 +1,11 @@
+/* The feelstencil skin's assistant (lib/skin/chat.css): the section is a window's sheet, the user's message a green tile
+   in white type, the assistant's the sheet with a green rule at its left, a failure a pale red box. Browser twin:
+   css/feelstencil/windows.css. */
+:root[data-skin="feelstencil"] {
+  --chat-pane: var(--fl-pane); --chat-pane-rule: var(--fl-rule-hi); --chat-corner: 0; --chat-face: var(--fl-face);
+  --chat-ink: var(--fl-ink); --chat-well: var(--fl-well); --chat-rule: var(--fl-rule-hi);
+}
+:root[data-skin="feelstencil"] #sec-assistant .msg.user { background: var(--fl-tile); border: 0; color: var(--fl-on-tile); }
+:root[data-skin="feelstencil"] #sec-assistant .msg.user :is(*, .ic) { color: inherit; }
+:root[data-skin="feelstencil"] #sec-assistant .msg.assistant { background: var(--fl-faint); border: 1px solid var(--fl-rule); box-shadow: inset 3px 0 0 var(--fl-tile-base); }
+:root[data-skin="feelstencil"] #sec-assistant .msg.error { background: rgba(198, 40, 40, 0.14); border: 1px solid var(--danger); box-shadow: inset 3px 0 0 var(--danger); }

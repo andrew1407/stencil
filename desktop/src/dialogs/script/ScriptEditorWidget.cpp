@@ -2,6 +2,7 @@
 
 #include "ScriptHighlighter.hpp"
 #include "../../model/ScriptBuffer.hpp"
+#include "../../support/focusRing/rings.hpp"
 
 #include <QApplication>
 #include <QClipboard>
@@ -49,6 +50,7 @@ namespace stencil::gui {
     edit->setFrameShape(QFrame::NoFrame);
     // The frame owns the box; the style's own focus ring would draw a second one inside it.
     edit->setAttribute(Qt::WA_MacShowFocusRect, false);
+    edit->setProperty(support::FRAME_LIT_PROPERTY, true);   // nor a skin's ring: the frame lights for it
     // The desktop twin of the flyout's data-ctx-keep-tab: a code editor owns Tab, so the
     // menu's Tab-walks-the-controls navigation steps aside for it (stayOpenMenuStops.hpp).
     if (this->style.codeKeys) edit->setProperty("keepTab", true);

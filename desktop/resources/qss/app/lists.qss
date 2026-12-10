@@ -62,6 +62,8 @@
       QTableWidget#pointsTable::item, QTableWidget#linesList::item { padding: 6px 5px; }
       /* Both selection fills off, so only the delegate's outline shows. */
       QTableWidget#pointsTable::item:selected, QTableWidget#linesList::item:selected { background: transparent; color: %TEXT%; }
+      /* rows.css, a hovered td: the cell under the pointer takes its row's wash once more. */
+      QTableWidget#pointsTable::item:hover, QTableWidget#linesList::item:hover { background: %ACCENT_ROW%; }
       QPushButton#pointDelBtn {
         background: transparent; border: none; border-radius: 6px; padding: 2px;
       }

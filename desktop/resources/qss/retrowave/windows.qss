@@ -13,7 +13,8 @@
       QMenuBar { background: %RW_NIGHT%; color: %RW_INK%; }
       QMenuBar::item:selected, QMenuBar::item:pressed { background: %RW_ROW%; color: %RW_INK%; }
       QMenu { background: %RW_PANEL%; color: %RW_INK%; border: 2px solid transparent; border-radius: 10px; padding: 4px; }
-      QMenu::item { border: 1px solid transparent; }
+      QMenu::item { border: 1px solid transparent; padding-top: 3px; padding-bottom: 3px; }
+      QMenu::icon { padding-left: 20px; }   /* the 2px frame: the glyph one in, at the browser's 19 */
       /* The accent menu's rows are menu rows (glow.css .accent-dd-opt): unlit, a tube under the pointer or the preview. */
       QDialog#accentPopover QPushButton { background: transparent; border: 1px solid transparent; border-radius: 6px; color: %RW_INK%; }
       QDialog#accentPopover QPushButton[lit="true"], QDialog#accentPopover QPushButton:hover {
@@ -21,7 +22,7 @@
       }
       QMenu::item:selected, QMenu[accentRows="true"]::item:selected { background: %RW_ROW%; color: %RW_INK%; border: 1px solid %RW_A%; border-radius: 6px; }
       QMenu::item:disabled { color: %RW_MUTED%; }
-      QMenu::separator { background: %RW_EDGE%; height: 1px; margin: 4px 6px; }
+      QMenu::separator { background: %RW_EDGE%; height: 1px; margin: 5px 6px; }
       QComboBox QAbstractItemView {
         background: %RW_PANEL%; color: %RW_INK%; border: 1px solid %RW_A%; selection-background-color: %RW_ROW%; selection-color: %RW_INK%;
       }
@@ -42,3 +43,5 @@
       }
       QAbstractItemView { background: %RW_DEEP%; color: %RW_INK%; alternate-background-color: %RW_PANEL%; }
       QAbstractItemView::item:hover { background: %RW_ROW%; }
+      QTableWidget#pointsTable::item:hover, QTableWidget#linesList::item:hover { background: %RW_ROW%; }
+      QWidget#hotkeyHead { background: %RW_PANEL%; }   /* --bg-coord-even: the shortcuts table's header */

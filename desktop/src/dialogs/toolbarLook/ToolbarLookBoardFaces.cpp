@@ -2,6 +2,7 @@
 #include "iconSet.hpp"
 #include "theme.hpp"
 #include "../../support/motion/ShimmerOverlay.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 
 #include <QFrame>
 #include <QHBoxLayout>
@@ -30,8 +31,15 @@ namespace stencil::gui {
           {QStringLiteral("danger"), [](const QPalette&) { return QColor(Qt::white); }},
       };
       if (isOff) return pal.color(QPalette::Disabled, QPalette::ButtonText);
-      const Ink filled = FILLED.value(look);
+      const Ink filled = support::skinTraits().hasLegendTiles ? nullptr : FILLED.value(look);
       return filled ? filled(pal) : pal.color(QPalette::ButtonText);
+    }
+
+    // A shown icon wears the skin's own toolbar art where it has one (creed's gold rings), as the menu's buttons do.
+    QIcon itemIcon(const QString& name, const QString& look, bool isOff, const QColor& ink, int px, qreal dpr) {
+      const bool danger = look == QLatin1String("danger");
+      const QIcon art = isOff || (!danger && look != QLatin1String("accent")) ? QIcon() : support::skinLook().toolIcon(name, danger, px, dpr);
+      return art.isNull() ? themedIcon(name, ink, px) : art;
     }
 
     // Parts are pictures inside the button: the press and the hover stay the button's.
@@ -180,7 +188,8 @@ namespace stencil::gui {
       const QString name = g->property("tlGlyphName").toString();
       const int px = g->property("tlGlyphPx").toInt();
       if (name.isEmpty()) continue;
-      if (auto* button = qobject_cast<QToolButton*>(g)) button->setIcon(themedIcon(name, ink, px));
+      if (auto* button = qobject_cast<QToolButton*>(g))
+        button->setIcon(itemIcon(name, b->property("look").toString(), isOff, ink, px, devicePixelRatioF()));
       else if (auto* label = qobject_cast<QLabel*>(g)) label->setPixmap(themedIcon(name, ink, px).pixmap(QSize(px, px), devicePixelRatioF()));
     }
     // A click is an icon's first word, the drag takes the closed hand; in a left-out section the click is the section's.

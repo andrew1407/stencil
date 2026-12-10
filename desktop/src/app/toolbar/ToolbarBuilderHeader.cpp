@@ -37,6 +37,7 @@ namespace stencil::gui {
     hooks.tools->headerToolbar->setMovable(false);
     // Clicking the logo cycles the accent preset (browser parity).
     hooks.tools->logoBtn = new QToolButton(&w);
+    hooks.tools->logoBtn->setProperty("logoMark", true);   // its own art: never a skin's tile
     hooks.tools->logoBtn->setCursor(Qt::PointingHandCursor);
     hooks.tools->logoBtn->setIconSize(QSize(HEADER_LOGO, HEADER_LOGO));
     // Size the button to the mark: a QToolBar lays an added widget out at its default icon metric
@@ -67,6 +68,8 @@ namespace stencil::gui {
     hooks.tools->logoBtn->setContextMenuPolicy(Qt::CustomContextMenu);
     QObject::connect(hooks.tools->logoBtn, &QToolButton::customContextMenuRequested, &w, [this] {
       if (hooks.tools->logoClickTimer) hooks.tools->logoClickTimer->stop();
+      // The press that brought this event already promoted or closed an open popover: a second would stack.
+      if (hooks.parts->popover.consumeDismissClick() || hooks.parts->popover.isOpen()) return;
       hooks.parts->popover.openSticky(hooks.tools->logoBtn, hooks.acts->accent);
     });
     // LogoHoverFx: the browser's logo pulse/levitate/glow/ray loop, purely visual.

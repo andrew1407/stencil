@@ -38,7 +38,8 @@
   border-bottom: 1px solid transparent;
   border-image: linear-gradient(90deg, var(--ds-lit), transparent 80%) 1;
 }
-:root[data-skin="destiny"] :is(label.f, .lbl, .zlabel) { color: var(--ds-muted); font-family: var(--ds-head); letter-spacing: 0.02em; }
+:root[data-skin="destiny"] .dlbl { font-size: 13px; }   /* the editor's section captions grow 9.5 to 12px alike */
+:root[data-skin="destiny"] :is(label.f, .lbl, .zlabel) { color: var(--ds-label); font-family: var(--ds-head); letter-spacing: 0.02em; }
 :root[data-skin="destiny"] :is(.help, .status, p.sub, .dialog-note, .pin-sub, .pin-empty, .src-note, .hint) {
   color: var(--ds-muted);
   font-family: var(--ds-head);

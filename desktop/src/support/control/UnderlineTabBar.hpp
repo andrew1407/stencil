@@ -43,6 +43,9 @@ namespace stencil::gui {
     // Retrowave's open and hovered tabs, each one's tube box: their light is painted by the strip's host.
     QVector<support::RwPartLight> rwPartLights() const override;
 
+    // The words' font: 13px at 500 (browser .oi-tab), or the skin's family, spacing and weight.
+    QFont tabFont() const;
+
    protected:
     QSize tabSizeHint(int index) const override;
     QSize minimumTabSizeHint(int index) const override { return tabSizeHint(index); }
@@ -56,7 +59,6 @@ namespace stencil::gui {
     void paintEvent(QPaintEvent*) override;
 
    private:
-    QFont tabFont() const;
 
     void paintSkinTabs(QPainter& p);
     void paintAquaTabs(QPainter& p);

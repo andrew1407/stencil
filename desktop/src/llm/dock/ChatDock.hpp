@@ -37,7 +37,6 @@ class QSplitter;
 class QToolButton;
 class QVBoxLayout;
 class QWidget;
-
 // Assistant chat panel (llm-contract.md); browser twin: browser/js/ui/chat/panel.js. Pure UI:
 // ChatSessionController owns the history, plan execution and the reachability probes.
 namespace stencil::gui {
@@ -198,6 +197,7 @@ namespace stencil::gui {
     QColor accentCache, textCache, dangerCache, mutedCache, chipCache, borderCache;
     // setChatSwapSides re-issues chatCardStyleSheet against the last palette.
     Palette paletteCache;
+    class FloatGrips* floatGrips = nullptr;   // the floating window's resize handles
     bool chatSwapSides = false;
     QString placementKey;   // what the chips last showed: area|floating|accent|text
     void updatePlacementState();

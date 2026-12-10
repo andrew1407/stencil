@@ -1,5 +1,5 @@
 // js/ui/feelstencil/ (rules, logo, icons, image) and its row in logoStage.json: the look the word sets, the hold that
-// needs Grass or Green under Transition motion, Transition drawing and the light face, the tile colour, the picture.
+// needs Grass under Transition motion, Transition drawing and the light face, the tile colour, the picture.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FEELSTENCIL, SKIN_NAME, PROJECT_NAME, DEFAULT_TILE, tileHex, tileInk, tileRects, wordLines } from '../../../js/ui/feelstencil/rules.js';
@@ -20,14 +20,13 @@ test('the word is feelstencil and sets Grass, Transition motion and drawing, and
   assert.equal(DEFAULT_TILE, ACCENTS.find((a) => a.key === 'grass').hex, 'the fallback tile is Grass');
 });
 
-test('the hold: Grass or Green, Transition both ways, light; anything less is make-it-small', () => {
+test('the hold: Grass alone, Transition both ways, light; anything less is make-it-small', () => {
   assert.ok(SHOW_NAMES.indexOf('feelStencil') < SHOW_NAMES.indexOf('makeItSmall'), 'the narrower row first');
-  for (const accent of ['grass', 'green']) {
-    assert.equal(resolveShow(accent, null, 'transition', 'light', 'transition'), 'feelStencil', accent);
-    assert.equal(resolveShow(accent, null, 'transition', 'dark', 'transition'), 'makeItSmall', `${accent}: the dark face`);
-    assert.equal(resolveShow(accent, null, 'slide', 'light', 'transition'), 'makeItSmall', `${accent}: another motion`);
-    assert.equal(resolveShow(accent, null, 'transition', 'light', 'neon'), 'makeItSmall', `${accent}: another drawing`);
-  }
+  assert.equal(resolveShow('grass', null, 'transition', 'light', 'transition'), 'feelStencil');
+  assert.equal(resolveShow('grass', null, 'transition', 'dark', 'transition'), 'makeItSmall', 'the dark face');
+  assert.equal(resolveShow('grass', null, 'slide', 'light', 'transition'), 'makeItSmall', 'another motion');
+  assert.equal(resolveShow('grass', null, 'transition', 'light', 'neon'), 'makeItSmall', 'another drawing');
+  assert.equal(resolveShow('green', null, 'transition', 'light', 'transition'), 'makeItSmall', 'Green is the shrink show');
   assert.equal(resolveShow('blue', null, 'transition', 'light', 'transition'), 'playStencil', 'Blue stays playstencil');
 });
 

@@ -43,8 +43,12 @@ test('under Neon a group reveal and the name buttons\' hover play it', () => {
   const mirrors = readFileSync(new URL('../../../js/ui/settings/settingMirrors.js', import.meta.url), 'utf8');
   assert.match(mirrors, /revealControls\(el\('formula-inputs'\), checked, 'inline-flex', \{ from: /, 'the formula inputs are led out of the f(x,y) pill');
   const name = readFileSync(new URL('../../../js/ui/bindings/controls/projectNameField.js', import.meta.url), 'utf8');
-  assert.match(name, /neonReveal\(b, true/);
-  assert.match(name, /neonReveal\(b, false/);
+  assert.match(name, /revealInPlace\(b, true, \{ brisk: true \}\)/);
+  assert.match(name, /revealInPlace\(b, false, \{ brisk: true \}\)/);
+  const inPlace = readFileSync(new URL('../../../js/ui/motion/control/modeGhost.js', import.meta.url), 'utf8');
+  assert.match(inPlace, /if \(neonMotion\(\)\) return neonReveal\(el, show, \{ ms, r: show \? null : r \}\)/, 'Neon before Sliding\'s flow, a hide lit where it stood');
+  assert.match(inPlace, /flow === 'transition'\) return growInPlace\(el, show, ms\)/, 'Transition grows the control');
+  assert.match(inPlace, /slideGhost\(el, r, \{ opening: show, ms, live: show \}\)/, 'Sliding slides its picture');
 });
 
 // A checkbox's light, on a 16px box.

@@ -176,6 +176,7 @@ namespace stencil::support {
     if (!label || label->text().isEmpty() || label->textFormat() == Qt::RichText) return false;
     const QString n = label->objectName();
     return n == QLatin1String("modalTitle") || n == QLatin1String("chatHeaderTitle") || n == QLatin1String("sectionLabel") ||
+           n == QLatin1String("tlSectionTitle") ||
            n == QLatin1String("modalSection") || n == QLatin1String("statusHint");
   }
 
@@ -190,7 +191,7 @@ namespace stencil::support {
     QVector<RwShadow> layers;
     if (n == QLatin1String("modalTitle") || n == QLatin1String("chatHeaderTitle"))   // windows.css .chat-title-text too
       layers = day ? QVector<RwShadow>{{1, t.a}, {6, rwAlpha(t.a, 0.35)}} : QVector<RwShadow>{{4, rwAlpha(t.a, on)}, {14 * k, rwAlpha(t.a, on)}};
-    else if (n == QLatin1String("sectionLabel") && !day)
+    else if ((n == QLatin1String("sectionLabel") || n == QLatin1String("tlSectionTitle")) && !day)
       layers = {{2, rwAlpha(t.a, std::min(1.0, 0.8 * on))}, {10 * k, rwAlpha(t.a, std::min(1.0, 0.85 * on))}};
     else if (n == QLatin1String("modalSection") || n == QLatin1String("statusHint")) layers = {{6, t.haze}};   // --rw-text-glow
     if (layers.isEmpty()) return;

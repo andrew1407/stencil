@@ -67,6 +67,7 @@ namespace stencil::gui {
     for (int c = 0; c < LCOL_COUNT; ++c)
       if (QTableWidgetItem* it = lines->item(i, c)) {
         it->setBackground(wash);
+        it->setData(HOVERED_ROLE, hot && !sel);
         const bool unnamed = c == LCOL_NAME && it->data(NAME_ROLE).toString().isEmpty();
         QBrush ink = sel && support::skinTraits().hasPickedRowInk ? rowInk() : unnamed ? QBrush(muted) : QBrush();
         if (hidden) {

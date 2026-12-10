@@ -7,6 +7,7 @@
 #include "../../support/skinPrefs.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include "../../support/skin/skinDefaults.hpp"
+#include "../../support/swatch/accent.hpp"
 #include "theme.hpp"
 
 #include <QPushButton>
@@ -21,26 +22,29 @@ namespace stencil::gui {
   namespace {
     // A FIRST-CLASS popover dialog (not a QMenu), so the popover system's Alt-peek/glide/linger rules apply. Presets from theme.cpp accentPresets.
     // The Settings dropdown's swatch recipe; the CURRENT accent's ✓ is baked into its chip in the chip's OWN ink (browser accent/picker.js).
-    QIcon accentSwatchIcon(const QColor& c, bool current) {
+    QIcon accentSwatchIcon(const QColor& c, bool current, bool lit = false) {
       const bool isPixel = support::skinTraits().hasPixelSwatch;
-      const qreal dpr = isPixel ? 2.0 : 1.0;   // the pixel ✓ needs the room
+      if (!isPixel) {
+        return support::accentSwatchIcon(c, [c, current](QPainter& p) {
+          if (!current) return;
+          p.setBrush(Qt::NoBrush);
+          const QPointF pts[3] = {{4.4, 8.3}, {6.9, 10.7}, {11.4, 5.3}};
+          p.setPen(QPen(onAccentInk(c), 1.9, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+          p.drawPolyline(pts, 3);
+        }, lit);
+      }
+      const qreal dpr = 2.0;   // the pixel ✓ needs the room
       QPixmap pm(QSize(16, 16) * dpr);
       pm.setDevicePixelRatio(dpr);
       pm.fill(Qt::transparent);
       QPainter p(&pm);
-      p.setRenderHint(QPainter::Antialiasing, !isPixel);
-      p.setPen(QPen(isPixel ? QColor(Qt::black) : QColor(0, 0, 0, 70), 1));
+      p.setPen(QPen(QColor(Qt::black), 1));
       p.setBrush(c);
-      if (isPixel) p.drawRect(1, 1, 13, 13); else p.drawRoundedRect(1, 1, 13, 13, 3, 3);
-      if (current && isPixel) {
+      p.drawRect(1, 1, 13, 13);
+      if (current) {
         // The isPixel's own green ✓ art, never the chip's ink (browser: icon('check') under webcore).
         const QPixmap tick = themedIcon("check", QColor(), 11, dpr).pixmap(QSize(11, 11), dpr);
         p.drawPixmap(QRectF(2.5, 2.5, 11, 11), tick, QRectF(tick.rect()));
-      } else if (current) {
-        p.setBrush(Qt::NoBrush);
-        const QPointF pts[3] = {{4.4, 8.3}, {6.9, 10.7}, {11.4, 5.3}};
-        p.setPen(QPen(onAccentInk(c), 1.9, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-        p.drawPolyline(pts, 3);
       }
       p.end();
       return QIcon(pm);
@@ -50,8 +54,13 @@ namespace stencil::gui {
     void relightAccentRows(QWidget* pop, const QWidget* hovered) {
       for (QPushButton* r : pop->findChildren<QPushButton*>()) {
         const bool lit = hovered ? r == hovered : r->property("currentAccent").toBool();
+        // feelstencil shows no chip: its lit row is a tile of its own colour (support/swatch/tileRows.hpp).
+        r->setIconSize(support::swatchesHidden() ? QSize(0, 16) : QSize(16, 16));
         if (r->property("lit").toBool() == lit) continue;
         r->setProperty("lit", lit);
+        if (support::skinTraits().hasShiningSwatch)   // the lit row's chip in its shining rim (support/swatch/accent.hpp)
+          r->setIcon(accentSwatchIcon(QColor(accentPrimary(r->property("accentKey").toString())),
+                                      r->property("currentAccent").toBool(), lit));
         r->style()->unpolish(r);
         r->style()->polish(r);
       }
@@ -68,7 +77,7 @@ namespace stencil::gui {
       if (rowKey.isEmpty()) continue;
       const bool now = rowKey == hooks.settings->accentColor;   // a custom #… accent marks nothing
       if (r->property("currentAccent").toBool() == now) continue;
-      r->setIcon(accentSwatchIcon(QColor(accentPrimary(rowKey)), now));
+      r->setIcon(accentSwatchIcon(QColor(accentPrimary(rowKey)), now, r->property("lit").toBool()));
       r->setProperty("currentAccent", now);
     }
     QPushButton* hovered = nullptr;

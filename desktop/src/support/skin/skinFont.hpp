@@ -2,6 +2,7 @@
 // The face a skin lends the application for its session, and the one it found given back. Header-only;
 // one held font for every skin, as one skin is on at a time.
 #include <QApplication>
+#include <QEvent>
 #include <QFont>
 #include <QFontDatabase>
 #include <QStringList>
@@ -33,6 +34,22 @@ namespace stencil::support {
       detail::fontHeldState() = true;
     }
     QApplication::setFont(font);
+  }
+
+  // The browser's body face (layout/shell.css body: Arial) under the app wherever no skin lends one: set on the font
+  // a held skin face gives back, so the skin leaving lands on it too.
+  inline void wearBodyFont() {
+    static const QString FAMILY = skinFont({"Arial", "Helvetica", "Liberation Sans", "sans-serif"}, 13, true).family();
+    QFont base = detail::fontHeldState() ? detail::priorFontState() : QApplication::font();
+    if (base.family() == FAMILY) return;
+    base.setFamily(FAMILY);
+    if (detail::fontHeldState()) { detail::priorFontState() = base; return; }
+    QApplication::setFont(base);
+    // Qt passes the change to standing widgets only once its loop runs: one built before that keeps the old face.
+    for (QWidget* w : QApplication::allWidgets()) {
+      QEvent changed(QEvent::ApplicationFontChange);
+      QApplication::sendEvent(w, &changed);
+    }
   }
 
   inline void releaseSkinFont() {

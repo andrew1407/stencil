@@ -48,10 +48,11 @@ test('the hold opens destiny on Crimson, Fire and dark; less is the firework', (
   assert.equal(heldSkin(holdWin('crimson', 'water', 'dark')), null);
 });
 
-test('neon and none keep their own drawing; every other motion draws particles', () => {
+test('neon, transition and none keep their own drawing; every other motion draws particles', () => {
   assert.equal(drawingOf('neon'), 'neon');
+  assert.equal(drawingOf('transition'), 'transition');
   assert.equal(drawingOf('none'), 'none');
-  for (const mode of ['particles', 'water', 'fire', 'slide', 'transition']) assert.equal(drawingOf(mode), 'particles', mode);
+  for (const mode of ['particles', 'water', 'fire', 'slide']) assert.equal(drawingOf(mode), 'particles', mode);
 });
 
 test('a glyph is a silver emblem with a sheen of its own; a name the table lacks gets none', () => {

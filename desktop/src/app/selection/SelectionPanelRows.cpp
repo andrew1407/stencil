@@ -40,7 +40,10 @@ namespace stencil::gui {
       const auto paintRow = [this, &wash](int r, bool on) {
         if (r < 0 || r >= points->rowCount()) return;
         for (int c = 0; c < COL_COUNT; ++c)
-          if (auto* cell = points->item(r, c)) cell->setBackground(on ? wash : QBrush());
+          if (auto* cell = points->item(r, c)) {
+            cell->setBackground(on ? wash : QBrush());
+            cell->setData(HOVERED_ROLE, on && !isEmptyRow(points, r));
+          }
       };
       paintRow(canvasHoverPointRow, false);
       paintRow(pointRow, true);

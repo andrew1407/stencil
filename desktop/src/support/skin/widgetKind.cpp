@@ -85,7 +85,7 @@ namespace stencil::support {
     const QWidget* up = w->parentWidget();
     if (up && (up->inherits("QTabBar") || up->inherits("QAbstractScrollArea") || up->inherits("QCalendarWidget"))) return WidgetKind::NONE;
     if (isNamed(w, {"modalClosePill"})) return w->underMouse() ? WidgetKind::TILE : WidgetKind::NONE;   // a hairline pill, lit hovered
-    if (isNamed(w, {"pointDelBtn", "qt_toolbar_ext_button"})) return WidgetKind::NONE;
+    if (isNamed(w, {"pointDelBtn", "qt_toolbar_ext_button", "tlGlyph"})) return WidgetKind::NONE;   // tlGlyph: a board key's picture
     if (w->objectName().startsWith(QLatin1String("accentRow-"))) return WidgetKind::NONE;   // a menu row, not a tile
     if (w->property("nameAffordance").toBool())   // tiles.css .name-edit-btn: a tile while shown, unlit while painted out
       return w->property("stencilPaintedOut").toBool() ? WidgetKind::NONE : WidgetKind::TILE;

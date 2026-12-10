@@ -63,15 +63,7 @@ namespace stencil::support {
       c.gapCells = word.value("gapCells").toInt(c.gapCells);
       c.widthShare = word.value("widthShare").toDouble(c.widthShare);
       c.centerYShare = word.value("centerYShare").toDouble(c.centerYShare);
-      const QJsonObject glyphs = word.value("glyphs").toObject();
-      for (auto it = glyphs.begin(); it != glyphs.end(); ++it) {
-        QVector<QPoint> poly;
-        for (const QJsonValue& p : it.value().toArray()) {
-          const QJsonArray xy = p.toArray();
-          if (xy.size() == 2) poly.push_back(QPoint(xy.at(0).toInt(), xy.at(1).toInt()));
-        }
-        if (!it.key().isEmpty()) c.glyphs.insert(it.key().at(0), poly);
-      }
+      readWordGlyphs(word.value("glyphs").toObject(), c.glyphs);
       readSkinStrings(root, c.offToast, c.projectName, c.imageName);
       return c;
     }

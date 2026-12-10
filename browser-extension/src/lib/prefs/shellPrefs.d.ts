@@ -37,7 +37,7 @@ export interface StencilSkin {
   /** True while the webcore skin is on. */
   get(): boolean;
   set(on: boolean): boolean;
-  /** The skin stamped now: 'webcore', 'aqua', 'retrowave', 'vice', 'destiny', 'creed' or ''. */
+  /** The skin stamped now: 'webcore', 'aqua', 'retrowave', 'vice', 'destiny', 'creed', 'playstencil', 'feelstencil' or ''. */
   name(): string;
   /** The aqua skin's switch; turning one skin on turns any other off. */
   aqua: { get(): boolean; set(on: boolean): boolean };
@@ -49,4 +49,10 @@ export interface StencilSkin {
   destiny: { get(): boolean; set(on: boolean): boolean };
   /** The creed skin's switch; its look (Water, Aqua) also turns the face light, given back on off. */
   creed: { get(): boolean; set(on: boolean): boolean };
+  /** The playstencil skin's switch; its look (Transition, Blue) also turns the face light, given back on off. */
+  playstencil: { get(): boolean; set(on: boolean): boolean };
+  /** The feelstencil skin's switch; its look (Transition, Grass) also turns the face light, given back on off. */
+  feelstencil: { get(): boolean; set(on: boolean): boolean };
+  /** Records the user's own motion pick under the skin on, so a page load keeps it rather than the skin's motion. */
+  motionPicked(): void;
 }

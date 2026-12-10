@@ -28,7 +28,7 @@ const BROWSER_PAGE = ['--bg-page', '--bg-container', '--bg-controls', '--bg-info
   '--text-muted', '--section-title', '--settings-title', '--settings-label', '--text-info', '--text-coord-h3',
   '--text-sel-label', '--text-shortcut', '--text-key', '--text-empty', '--project-name-fg', '--project-name-shadow',
   '--text-tooltip', '--text-tt-header', '--input-bg', '--input-text', '--shadow', '--success', '--warning',
-  '--disabled-bg', '--disabled-text', '--sb-track', '--resizer-grip'];
+  '--disabled-bg', '--disabled-text', '--sb-track', '--resizer-grip', '--cell-hot'];
 const shared = (all, page) => Object.fromEntries(Object.entries(all).filter(([n]) => !page.includes(n)));
 
 test('every token of both faces is the browser\'s own', () => {

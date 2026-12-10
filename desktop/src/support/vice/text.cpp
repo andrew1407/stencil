@@ -66,7 +66,7 @@ namespace stencil::support {
     }
 
     ViceShadow ofLabel(const QWidget* w, bool dark) {
-      if (isNamed(w, {"sectionLabel", "modalSection"})) return ViceShadow::OUTLINE;
+      if (isNamed(w, {"sectionLabel", "tlSectionTitle", "modalSection"})) return ViceShadow::OUTLINE;
       if (isNamed(w, {"modalTitle", "chatHeaderTitle"})) return ViceShadow::HEAD;
       // ground.css: on the day face's sea the two ground lines take a faint light rim instead.
       if (isNamed(w, {"coordStatus", "imageSizeInfo"})) return dark ? ViceShadow::OUTLINE : ViceShadow::DAY_RIM;

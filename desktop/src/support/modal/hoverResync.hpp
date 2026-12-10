@@ -27,6 +27,10 @@ namespace stencil::support {
   void dropStaleHover(QWidget* w);
   // The same for every widget inside `w`.
   void dropStaleHovers(QWidget* w);
+  // Un-hovers `w` and every widget inside it, pointer or not: a surface flying away takes no hovered key in its picture.
+  void dropHoversInside(QWidget* w);
+  // While `on`, nothing inside `w` is hovered again, until `w` hides: a surface leaving a still pointer keeps none.
+  void holdHoversOff(QWidget* w, bool on);
   // App-wide: a closed modal dialog resyncs the window it sat over, again once that is active.
   void installHoverResync();
 

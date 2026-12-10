@@ -15,6 +15,17 @@ namespace stencil::support {
     for (auto it = o.begin(); it != o.end(); ++it) into.insert(it.key(), QColor(it.value().toString()));
   }
 
+  void readWordGlyphs(const QJsonObject& glyphs, QHash<QChar, QVector<QPointF>>& into) {
+    for (auto it = glyphs.begin(); it != glyphs.end(); ++it) {
+      QVector<QPointF> poly;
+      for (const QJsonValue& p : it.value().toArray()) {
+        const QJsonArray xy = p.toArray();
+        if (xy.size() == 2) poly.push_back(QPointF(xy.at(0).toDouble(), xy.at(1).toDouble()));
+      }
+      if (!it.key().isEmpty()) into.insert(it.key().at(0), poly);
+    }
+  }
+
   void readRange(const QJsonObject& o, const char* key, double (&into)[2]) {
     const QJsonArray a = o.value(QLatin1String(key)).toArray();
     into[0] = a.at(0).toDouble();
@@ -83,7 +94,7 @@ namespace stencil::support {
     QVector<WordLine> out;
     for (int i = 0; i < n; ++i) {
       WordLine line;
-      for (const QPoint& p : word.glyphs.value(word.text.at(i)))
+      for (const QPointF& p : word.glyphs.value(word.text.at(i)))
         line.points.push_back(QPointF(round2(left + (i * (word.gridW + word.gapCells) + p.x()) * cellPx),
                                       round2(top + p.y() * cellPx)));
       line.color = style.stroke;

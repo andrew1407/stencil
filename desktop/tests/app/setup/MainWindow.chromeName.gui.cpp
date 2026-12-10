@@ -3,6 +3,11 @@
 #include "../../MainWindow.gui.hpp"
 #include "../../../src/app/project/ProjectTitleController.hpp"
 
+#include "modeGhost.hpp"
+#include "motionPrefs.hpp"
+
+#include <QGraphicsOpacityEffect>
+
 // The shared box of the panel's two collapse chevrons (mainWindow PANEL_TOGGLE_BOX /
 // selectionPanel TOGGLE_BOX) — asserted equal so the pair can't drift apart.
 constexpr int PANEL_CHEVRON_BOX = 28;
@@ -135,6 +140,44 @@ class MainWindowGuiTest : public QObject {
     }
     QTRY_VERIFY(win.nameBar.edit->isVisible() && win.nameBar.colorBtn->isVisible());
     QVERIFY(!win.nameBar.accept->isVisible() && !win.nameBar.cancel->isVisible());
+    beat();
+  }
+
+  // Sliding and Transition play the ✎/🎨/copy hover as the formula inputs' reveal does: a picture slides or grows
+  // in and out of each chip's own box (browser modeGhost.js revealInPlace), where they used to just appear.
+  void nameAffordancesPlayUnderSlideAndTransition() {
+    using stencil::support::MotionMode;
+    const auto motion = withMotion();
+    const MotionMode had = stencil::support::motionMode();
+    const auto restoreMode = qScopeGuard([had] { stencil::support::setMotionMode(had); });
+    MainWindow win(nullptr, false);
+    win.resize(1400, 860);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    openLoaded(win);
+    QImage img(40, 30, QImage::Format_RGB32);
+    img.fill(Qt::darkCyan);
+    const QString id = win.parts.chatAppliers.addImageProjectEntry(img, "hover-modes");
+    bool landed = false;
+    QVERIFY(win.projectHost.loadProjectIntoCanvas(id, false, [&landed](bool ok) { landed = ok; }));
+    QTRY_VERIFY_WITH_TIMEOUT(landed, 5000);
+    settleLayout(&win, 300);
+    const auto ghosts = [&win] { return win.findChildren<QWidget*>(QStringLiteral("modeGhost")).size(); };
+    const auto opacity = [](QWidget* w) { auto* fx = qobject_cast<QGraphicsOpacityEffect*>(w->graphicsEffect()); return fx ? fx->opacity() : 1.0; };
+    for (MotionMode mode : {MotionMode::SLIDE, MotionMode::TRANSITION}) {
+      stencil::support::setMotionMode(mode);
+      // The offscreen platform plays no picture (modeGhostMotion): there only the landings are proved.
+      const bool plays = stencil::gui::modeGhostMotion();
+      win.nameBar.hover = true;
+      win.projectTitle->refreshProjectNameButtons();
+      QVERIFY2(!plays || ghosts() >= 3, "each chip's picture comes in");
+      QTRY_VERIFY_WITH_TIMEOUT(ghosts() == 0 && opacity(win.nameBar.edit) == 1.0 && opacity(win.nameBar.copyBtn) == 1.0, 3000);
+      win.nameBar.hover = false;
+      win.projectTitle->refreshProjectNameButtons();
+      QVERIFY2(!plays || ghosts() >= 3, "…and goes out");
+      QTRY_VERIFY_WITH_TIMEOUT(ghosts() == 0, 3000);
+      QCOMPARE(opacity(win.nameBar.colorBtn), 0.0);
+    }
     beat();
   }
 

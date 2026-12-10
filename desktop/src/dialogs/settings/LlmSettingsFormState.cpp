@@ -122,7 +122,8 @@ namespace stencil::gui {
   // muted .chat-server-status type (browser #chat-server-status-row).
   void LlmSettingsForm::setStatus(const char* color, const QString& text) {
     // Under webcore the lamp is square (browser webcore/chat.css .conn-status).
-    statusDot->setText(QStringLiteral("<span style=\"color:%1;\">%2</span>")
+    // 15px of bullet is the browser's 9px dot (connections.css .conn-status).
+    statusDot->setText(QStringLiteral("<span style=\"color:%1; font-size:15px;\">%2</span>")
                             .arg(QLatin1String(color), QString(QChar(support::skinTraits().bullet))));
     status->setText(text);
   }

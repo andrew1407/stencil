@@ -136,9 +136,15 @@ class MainWindowGuiTest : public QObject {
       win.chatDock->grab().save(QString::fromLocal8Bit(qgetenv("STENCIL_GUI_SHOTS")) + "/dock-stopped.png");
     }
 
-    // ── 4. the dock's trash button (composer row) clears both surfaces and the history ──
+    // ── 4. the dock's trash button (composer row) asks first, then clears both surfaces and the history ──
     auto* clearBtn = win.chatDock->findChild<QToolButton*>("chatClear");
     QVERIFY(clearBtn);
+    const int kept = dockRows().size();
+    dismissModal("Cancel");
+    QTest::mouseClick(clearBtn, Qt::LeftButton);
+    QVERIFY2(dockRows().size() == kept && menuRows().size() == kept && !win.chatSession->chatHistory.isEmpty(),
+             "a declined Clear leaves the conversation");
+    dismissModal("OK");
     QTest::mouseClick(clearBtn, Qt::LeftButton);
     QVERIFY(win.chatSession->chatHistory.isEmpty());
     QTRY_COMPARE(dockRows().size(), 0);

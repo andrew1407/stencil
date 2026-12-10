@@ -24,10 +24,20 @@ export const syncMenuScrollbar = (menu) => {
   return m;
 };
 
-// Keeps the thumb with the content for as long as the menu is open. Returns the detach.
+// A list opens on its chosen row: one out of view is scrolled to the middle (offsetTop: the menu is its offset parent).
+export const revealChosen = (menu) => {
+  const row = menu?.querySelector?.('[aria-selected="true"]');
+  if (!row || !(menu.clientHeight > 0)) return;
+  const top = row.offsetTop, bottom = top + row.offsetHeight;
+  if (top < menu.scrollTop || bottom > menu.scrollTop + menu.clientHeight)
+    menu.scrollTop = Math.max(0, top - (menu.clientHeight - row.offsetHeight) / 2);
+};
+
+// Keeps the thumb with the content for as long as the menu is open, opened on its chosen row. Returns the detach.
 export const attachMenuScrollbar = (menu) => {
   if (!menu) return () => {};
   if (menu.__ddSbOff) menu.__ddSbOff();
+  revealChosen(menu);
   const onScroll = () => syncMenuScrollbar(menu);
   menu.addEventListener('scroll', onScroll, { passive: true });
   syncMenuScrollbar(menu);

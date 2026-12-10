@@ -137,16 +137,16 @@ int main(int argc, char** argv) {
     {
       QMenu menu;
       QAction* remove = menu.addAction(stencil::gui::themedIcon(QStringLiteral("trash"), Qt::white, 16), QStringLiteral("Remove"));
-      bool glyph = false;
-      const QColor ink = skinLook().dangerRowInk(&glyph);
+      const QColor ink = skinLook().dangerRowLook().ink;
+      const bool glyph = skinLook().dangerRowLook().inkGlyph;
       markDangerRow(menu, remove, QColor("#dc2626"));
       const QImage rest = remove->icon().pixmap(QSize(16, 16), 2.0).toImage();
       int red = 0;
       for (int y = 0; y < rest.height(); ++y)
         for (int x = 0; x < rest.width(); ++x) red += qAlpha(rest.pixel(x, y)) > 200 && qRed(rest.pixel(x, y)) > qBlue(rest.pixel(x, y)) + 40;
       check(ink.isValid() && ink.red() > ink.blue() + 40 && ink.lightness() > 160 && menu.styleSheet().contains("item:default{font-weight:normal;color:" + ink.name())
-                && !menu.styleSheet().contains("default:selected") && (red > 0) == true && glyph == true,
-            "a remove row rests pale red (its line art too), its hover the menu's own row");
+                && menu.styleSheet().contains("default:selected{color:" + skinLook().ink(SkinLookStrategy::Ink::HOT_ROW_WORDS, skinDark()).name()) && (red > 0) == true && glyph == true,
+            "a remove row rests pale red (its line art too); hovered, its words the row's gold");
     }
     const QString overlay = creedOverlay(false, QStringLiteral("blue"));
     check(!overlay.isEmpty() && !overlay.contains(QRegularExpression("%[A-Z0-9_]+%")), "the overlay's every token is filled");

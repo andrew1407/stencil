@@ -2,8 +2,8 @@
       QMenuBar::item { background: transparent; padding: 5px 11px; border-radius: 6px; }
       QMenuBar::item:selected { background: %ACCENT_SOFT2%; color: %ACCENT2%; }
       QMenuBar::item:pressed { background: %ACCENT%; color: %ON_ACCENT%; }
-      QMenu { background: %BG_CONTAINER%; color: %TEXT%; border: 1px solid %BORDER%; border-radius: 8px; padding: 5px; }
-      QMenu::item { padding: 6px %MENU_PAD_R%px 6px 24px; border-radius: 6px; margin: 1px 2px; }
+      QMenu { background: %BG_CONTAINER%; color: %TEXT%; border: 1px solid %BORDER%; border-radius: 8px; padding: 5px; font-size: 13.5px; }   /* #ctx-menu */
+      QMenu::item { padding: 4px %MENU_PAD_R%px 4px 25px; border-radius: 6px; margin: 1px 2px; }
       QMenu[flatMenu="true"]::item { padding-right: 10px; }   /* no submenu row: no arrow column (menuRowPolish.hpp) */
       QMenu::item:selected { background: %BG_COORD_HOVER%; color: %TEXT%; }
       /* Row menus hover in the accent (browser .project-menu-item, .chat-row-menu-item). */
@@ -12,7 +12,7 @@
       QMenu::separator { height: 1px; background: %BORDER%; margin: 5px 10px; }
       /* Browser .project-menu-item: the app-wide 24px item padding left a huge icon gap. */
       QMenu#projectColorMenu::item { padding: 6px 12px 6px 6px; }
-      QMenu::icon { padding-left: 6px; }
+      QMenu::icon { padding-left: 24px; }   /* .ctx-item: the glyph 14px into its row (Qt centres it in the rest of a pad) */
       QMenu::indicator { width: 16px; height: 16px; left: 6px; }
       /* An exclusive row is the browser's .ctx-radio-item: a ring in the text colour, a dot in it when chosen, never a bare tick (user report). */
       QMenu::indicator:exclusive { width: 13px; height: 13px; border: 1px solid %TEXT%; border-radius: 7px; background: transparent; image: none; }

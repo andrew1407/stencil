@@ -116,6 +116,9 @@ namespace stencil::gui {
   // a fraction of the screen, like the browser's 25vw / 20vh (css/components/chat/narrow.css .chat-thumb-preview img).
   constexpr double PREVIEW_SCREEN_W = 0.25;
   constexpr double PREVIEW_SCREEN_H = 0.20;
+  // `img` in a `size` box (logical px) with `radius` corners: whole, or cropped to fill it (object-fit: cover).
+  QPixmap roundedPicture(const QImage& img, const QSize& size, double radius, qreal dpr, bool cover = false);
+
   class HoverPreview : public QObject {
     Q_OBJECT
    public:

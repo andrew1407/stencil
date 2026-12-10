@@ -124,6 +124,20 @@ test('a relaunch re-wears the stored skin over the stored settings, sceneless an
   assert.equal(motionPrefs().mode, 'water', 'and off after a relaunch keeps the stored settings');
 });
 
+test('a skin prePaintTheme.js stamped before first paint is lifted and worn whole, its stamp gone', async () => {
+  reloadMotionPrefs();
+  const app = makeApp({ image: null });
+  const root = doc.documentElement;
+  store.set(SKIN_STORAGE_KEY, 'webcore');
+  for (const name of ['data-skin-boot', 'data-skin-still']) root.setAttribute(name, '');
+  root.setAttribute('data-skin', 'webcore');
+  assert.equal(await restoreSkin(app), true, 'the stamp alone is not the skin worn');
+  assert.equal(webcoreActive(), true);
+  assert.equal(root.hasAttribute('data-skin-boot'), false);
+  assert.equal(root.hasAttribute('data-skin-still'), true);
+  await toggleWebcore(app);
+});
+
 test('the word\'s look survives the relaunch: still and Gray are what the next launch stores', async () => {
   reloadMotionPrefs();
   const app = makeApp();

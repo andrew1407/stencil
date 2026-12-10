@@ -6,6 +6,8 @@
 #include "../../support/control/FlowLayout.hpp"           // the suggestion chips wrap like browser chips
 #include "../../support/tip/AppTooltip.hpp"
 #include "../../support/sheets/pinnedSize.hpp"
+#include "../../support/grip/floatGrips.hpp"
+#include "../../support/skin/SkinLookStrategy.hpp"
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -47,6 +49,9 @@ namespace stencil::gui {
   // Branded title bar (browser header-row parity). QDockWidget keeps its native title drag through
   // a custom title-bar widget; an event filter OBSERVES press/move/release without disturbing it.
   void ChatDock::buildTitleBar() {
+    floatGrips = new FloatGrips(this);
+    // Floating, the window shows what its sheets leave clear (playstencil's .9 pane, windows.css #chat-panel).
+    setAttribute(Qt::WA_TranslucentBackground);
     chrome.titleBar = new QWidget(this);
     chrome.titleBar->setObjectName("chatTitleBar");
     chrome.titleBar->setAttribute(Qt::WA_StyledBackground);  // part of the card
@@ -54,7 +59,7 @@ namespace stencil::gui {
     // cursor, and switch to the closed hand while a drag is actually running.
     chrome.titleBar->setCursor(Qt::OpenHandCursor);
     auto* row = new QHBoxLayout(chrome.titleBar);
-    row->setContentsMargins(8, 5, 8, 5);   // .chat-header padding: 5px 8px
+    row->setContentsMargins(8, 5, 8, 6);   // .chat-header padding: 5px 8px, over its 1px bottom rule
     row->setSpacing(3);     // .chat-header gap: 3px (the placement chips tighten to 1 below)
     chrome.headerIcon = new QLabel(chrome.titleBar);
     // Optical vertical centering: the bubble glyph's tail row is mostly empty, so a
@@ -119,7 +124,8 @@ namespace stencil::gui {
   QWidget* makeSuggestionChips(QWidget* parent, int gap, std::function<void(QString)> onPick) {
     auto* box = new QWidget(parent);
     box->setObjectName(QStringLiteral("chatSuggest"));
-    auto* flow = new FlowLayout(box, 2, gap, gap);
+    auto* flow = new FlowLayout(box, 0, gap, gap);
+    flow->setContentsMargins(3, 6, 3, 6);   // cards.css .chat-empty padding 6px 4px, past the transcript's 1px more
     // One string per chip (browser CHAT_SUGGESTIONS parity): what's written on
     // the button is exactly what lands in the input.
     static const char* const CHIPS[] = {
@@ -159,10 +165,11 @@ namespace stencil::gui {
     log.transcriptLayout->addWidget(cmp.suggest);
   }
 
-  void arrangeChatTitleBar(const ChatTitleBarParts& parts, bool aqua) {
+  void arrangeChatTitleBar(const ChatTitleBarParts& parts, bool aqua, const QMargins& pad) {
     auto* row = parts.titleBar ? qobject_cast<QHBoxLayout*>(parts.titleBar->layout()) : nullptr;
     QWidget* group = parts.dockBtns.isEmpty() ? nullptr : parts.dockBtns.first()->parentWidget();
     if (!row || !group) return;
+    if (row->contentsMargins() != pad) row->setContentsMargins(pad);
     // nullptr is the stretch between the two ends.
     const QList<QWidget*> order = aqua
         ? QList<QWidget*>{parts.closeBtn, group, parts.floatBtn, nullptr, parts.headerIcon, parts.headerTitle}
@@ -172,6 +179,17 @@ namespace stencil::gui {
       if (x) row->addWidget(x);
       else row->addStretch(1);
     }
+  }
+
+  void fitChatToSkin(const ChatTitleBarParts& parts, QLayout* transcript) {
+    const QMargins pad = support::skinLook().chatHeaderPad();
+    arrangeChatTitleBar(parts, support::skinTraits().hasCloseLight, pad);
+    const bool compact = pad.top() < 5;   // webcore's 3px strip: no room for the glyph's 2px optical drop
+    parts.headerIcon->setFixedSize(16, compact ? 16 : 18);
+    parts.headerIcon->setContentsMargins(0, compact ? 0 : 2, 0, 0);
+    // .chat-transcript padding 10px; a bevel's 2px stand inside it in the browser, past the body's 1px margin here.
+    const int bevel = support::skinTraits().hasBevelChrome ? 1 : 0;
+    if (transcript) transcript->setContentsMargins(10 - bevel, 10, 10 - bevel, 10);
   }
 
 }  // namespace stencil::gui

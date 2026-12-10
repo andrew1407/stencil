@@ -37,7 +37,11 @@ namespace stencil::support {
     const QFontMetricsF fm(f);
     // Whole px, so the image's rounded width never shaves the rim's right half off.
     const qreal h = std::ceil(14 * s + 6 * s + 2);
-    const qreal w = std::ceil(joiner ? fm.horizontalAdvance(label) + 6 * s : std::max(fm.horizontalAdvance(label), 12 * s) + 12 * s + 2);
+    // tooltip.css .tip-key-one: a one-glyph key is square, 1em + 6px + the skins' 2px rim, 1px in from each side.
+    const bool one = !joiner && label.toUcs4().size() == 1;
+    const qreal w = std::ceil(joiner ? fm.horizontalAdvance(label) + 6 * s
+                              : one   ? std::max(fm.horizontalAdvance(label) + 2 * s + 2, 14 * s + 6 * s + 2)
+                                      : std::max(fm.horizontalAdvance(label), 12 * s) + 12 * s + 2);
     QImage img(qRound(w * dpr), qRound((h + 1) * dpr), QImage::Format_ARGB32_Premultiplied);
     img.fill(Qt::transparent);
     QPainter p(&img);

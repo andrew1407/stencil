@@ -1,22 +1,14 @@
 // The creed page's sea of light on one canvas in the sky (sky.js): field.js poses every mote each frame, each drawn
 // as a cached glow sprite in its depth's colour, added as light. Its colours are the accent's; under reduced motion it
 // paints one still frame. startSea returns the stop that cancels the frame and the listener. Browser twin:
-// js/ui/creed/sea.js (tests/portParityFunctions.test.js); only the resize watch is the page's own.
+// js/ui/creed/sea.js (tests/portParityFunctions.test.js); the resize watch is lib/skin/resize.js.
 import { FIELD, fieldMotes, projectMote, spriteIndex, spriteColors } from './field.js';
 import { motionReduced } from '../prefs/motionPrefs.js';
+import { onWindowResize } from '../skin/resize.js';
 
 const SPRITE_PX = 64;
 // The one posed mote a frame writes each mote into in turn: no allocation per mote per frame.
 const POSED = { x: 0, y: 0, r: 0, alpha: 0, far: 0 };
-
-// `fn` on every resize of the page's window, at most once a frame; returns the unsubscribe.
-const onWindowResize = (fn, win = globalThis) => {
-  let frame = 0;
-  const run = () => { frame = 0; fn(); };
-  const onResize = () => { if (!frame) frame = win.requestAnimationFrame?.(run) ?? (run(), 0); };
-  win.addEventListener?.('resize', onResize, { passive: true });
-  return () => { win.removeEventListener?.('resize', onResize); if (frame) win.cancelAnimationFrame?.(frame); };
-};
 
 // A disc of light `SPRITE_PX` wide: a bright core in a halo (`soft` = an even, out-of-focus disc).
 const sprite = (doc, color, soft) => {
@@ -87,7 +79,7 @@ export const startSea = (doc, canvas, table = FIELD) => {
   const draw = (now) => paintSea(ctx, motes, sprites, (now - t0) / 1000, w, h, spec);
   const tick = (now) => { draw(now); frame = view.requestAnimationFrame(tick); };
   const still = motionReduced();
-  const unResize = onWindowResize(() => { fit(); if (still) draw(t0); });
+  const unResize = onWindowResize(() => { fit(); draw(still ? t0 : view.performance.now()); });   // a refit clears the canvas
   fit();
   if (still) draw(t0);
   else frame = view.requestAnimationFrame(tick);

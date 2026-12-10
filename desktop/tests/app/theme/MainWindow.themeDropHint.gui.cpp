@@ -66,7 +66,7 @@ class MainWindowGuiTest : public QObject {
   // the sentence rather than standing apart in a column of their own. Default and vice, wide and wrapped.
   void theKeysFollowTheLastWords() {
     for (const bool vice : {false, true}) {
-      for (const int width : {1500, 560}) {
+      for (const int width : {1500, 480}) {
         MainWindow win(nullptr, /*restoreLast=*/false);
         win.resize(width, 720);
         win.show();

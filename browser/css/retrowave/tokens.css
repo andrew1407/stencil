@@ -33,6 +33,7 @@
     --rw-surge: max(1, var(--rw-on));
 }
 :root[data-skin="retrowave"] {
+    --cell-hot: color-mix(in srgb, var(--rw-a) 20%, transparent);   /* a table cell under the pointer, over its row's wash */
     /* Chroma is boosted only as far as the accent has it; a hueless one (white a white tube, black lifted to silver)
        takes ice blue and lilac as companions: (1 - min(c / 0.04, 1)) is 1 for a grey, 0 for any real colour. */
     --rw-a: oklch(from var(--accent) clamp(calc(0.86 - min(c, 0.18)), l, calc(0.96 - min(c, 0.2)))

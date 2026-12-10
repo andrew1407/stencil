@@ -1,6 +1,7 @@
 // MainWindow GUI e2e — The Assistant flyout's composer: the dock's own button pair, chips and transcript.
 // Shared ground is in menusAssistant.gui.hpp, over MainWindow.gui.hpp.
 #include "menusAssistant.gui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
@@ -114,6 +115,39 @@ class MainWindowGuiTest : public QObject {
 
     win.parts.chatAppliers.llmClient.reset();  // drop the mock before it goes out of scope
     beat();
+  }
+
+  // layering.css: the "…" glyph 13px into the menu (ink from 14) and its words at 35, whatever a skin does to menu rows.
+  void chatMoreRowsSitWhereTheBrowsersDo() {
+    for (const char* skin : {"", "playstencil", "someFruitCompany"}) {
+      MainWindow win(nullptr, false);
+      QVERIFY(showWithWorkingImage(win));
+      dress(win, skin);
+      win.acts.chat->trigger();
+      beat();
+      auto* menu = win.chatDock->findChild<QMenu*>("chatMoreMenu");
+      QVERIFY(menu);
+      menu->popup(win.mapToGlobal(QPoint(300, 200)));
+      QTRY_VERIFY(menu->isVisible());
+      const QImage g = menu->grab().toImage().convertToFormat(QImage::Format_ARGB32);
+      const QRect row = menu->actionGeometry(menu->actions().first());
+      const int bg = QColor::fromRgb(g.pixel(row.left() + 1, row.center().y())).lightness();
+      const auto inked = [&](int x) {
+        for (int y = row.top() + 2; y < row.bottom() - 2; ++y)
+          if (std::abs(QColor::fromRgb(g.pixel(x, y)).lightness() - bg) > 40) return true;
+        return false;
+      };
+      int glyph = row.left() + 1;
+      while (glyph < row.right() && !inked(glyph)) ++glyph;
+      int words = glyph;
+      while (words < row.right() && (inked(words) || inked(words + 1) || inked(words + 2))) ++words;
+      while (words < row.right() && !inked(words)) ++words;
+      const QString at = QString("%1: glyph at %2, words at %3").arg(skin).arg(glyph).arg(words);
+      QVERIFY2(glyph == 14 || glyph == 13, qPrintable(at));
+      QVERIFY2(words == 35, qPrintable(at));
+      menu->hide();
+      if (*skin) dress(win, skin);
+    }
   }
 };
 

@@ -50,8 +50,9 @@ namespace stencil::gui::chatdock {
 
   inline constexpr int APPEAR_MS = 140;
   inline constexpr int APPEAR_SLIDE_PX = 6;
-  // Compact default when torn off; 385 = 380 + 5 px so the per-row "…" clears the transcript edge.
-  inline constexpr QSize FLOATING_SIZE{385, 480};
+  // Default when torn off (browser chat/geometry.js FLOAT_DEFAULT 360×440), 5px wider so the per-row "…" clears
+  // the transcript edge.
+  inline constexpr QSize FLOATING_SIZE{365, 440};
   // The popover shape beside the toolbar icon (browser chat/geometry.js COMPACT_CHAT_W/H).
   inline constexpr QSize COMPACT_SIZE{340, 460};
 

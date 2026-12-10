@@ -1,7 +1,8 @@
 // The skins' words (browser js/ui/skin/session.js + adopt.js): one skin at a time, on and off. The word stores its
 // look as the user's own (webcore: still and Gray, aqua: Sliding and Blue, retrowave: Neon, Neon-drawn, Violet and
 // dark, vice: Neon, Neon-drawn, Pink and dark, destiny: Fire, Particles-drawn, Crimson and dark, creed: Water,
-// Particles-drawn, Blue and light); a SkinShow is what one skin differs in. The picture an empty editor gets is ThemePainterSkinScene.cpp's.
+// Particles-drawn, Blue and light, playstencil and feelstencil: Transition, Transition-drawn and light); a SkinShow is
+// what one skin differs in. The picture an empty editor gets is ThemePainterSkinScene.cpp's.
 #include "MainWindow.hpp"
 #include "ThemePainterParts.hpp"
 #include "ToolbarBuilder.hpp"
@@ -22,6 +23,9 @@
 #include "../../support/vice/map.hpp"
 #include "../../support/destiny/sigil.hpp"
 #include "../../support/creed/horizon.hpp"
+#include "../../support/playstencil/wave.hpp"
+#include "../../support/feelstencil/config.hpp"
+#include "../../support/feelstencil/picture.hpp"
 #include "../../support/webcore/image.hpp"
 #include "../../support/webcore/rules.hpp"
 
@@ -74,7 +78,11 @@ namespace stencil::gui {
           show(support::Skin::DESTINY, "destiny", &support::applyDestinyLook, [] { return support::destinyConfig().projectName; },
                &support::paintDestinyImage, &support::destinyWordLines, nullptr, support::destinyConfig().sceneVersion),
           show(support::Skin::CREED, "creed", &support::applyCreedLook, [] { return support::creedConfig().projectName; },
-               &support::paintCreedImage, &support::creedWordLines, nullptr, support::creedConfig().sceneVersion)};
+               &support::paintCreedImage, &support::creedWordLines, nullptr, support::creedConfig().sceneVersion),
+          show(support::Skin::PLAYSTENCIL, "playstencil", &support::applyPlayStencilLook, [] { return support::playStencilConfig().projectName; },
+               &support::paintPlayStencilImage, &support::playStencilWordLines, nullptr, support::playStencilConfig().sceneVersion),
+          show(support::Skin::FEELSTENCIL, "feelstencil", &support::applyFeelStencilLook, [] { return support::feelStencilConfig().projectName; },
+               &support::paintFeelStencilImage, &support::feelStencilWordLines, nullptr, support::feelStencilConfig().sceneVersion)};
     }();
     return shows;
   }
@@ -90,6 +98,8 @@ namespace stencil::gui {
   bool ThemePainter::toggleVice(bool entered) { return toggleSkin(support::Skin::VICE, entered); }
   bool ThemePainter::toggleDestiny(bool entered) { return toggleSkin(support::Skin::DESTINY, entered); }
   bool ThemePainter::toggleCreed(bool entered) { return toggleSkin(support::Skin::CREED, entered); }
+  bool ThemePainter::togglePlayStencil(bool entered) { return toggleSkin(support::Skin::PLAYSTENCIL, entered); }
+  bool ThemePainter::toggleFeelStencil(bool entered) { return toggleSkin(support::Skin::FEELSTENCIL, entered); }
 
   void ThemePainter::restoreSkin() {
     if (std::exchange(support::skinRestored(), true)) return;   // a later window follows the process's skin

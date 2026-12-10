@@ -9,6 +9,9 @@
 #include <QSpinBox>
 #include <QWheelEvent>
 #include <QPushButton>
+#include <QListView>
+#include "../../../src/support/menu/SearchCombo.hpp"
+#include "../../../src/support/aqua/AquaCheckDelegate.hpp"
 
 namespace sup = stencil::support;
 
@@ -93,6 +96,30 @@ class MainWindowGuiTest : public QObject {
       win.parts.theme.cycleAccentPreset();
       QCOMPARE(win.settings.accentColor, accent);
     }
+  }
+
+  // Main theme previews as the logo's popover does: resting on a row shows that colour app-wide, closing the list
+  // ends it (browser ui/accent/picker.js preview).
+  void restingOnAMainThemeRowPreviewsIt() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    stencil::gui::SettingsDialog dlg(win.settings, &win);
+    QStringList shown;
+    dlg.setAccentPreview([&](const QString& key) { shown << key; });
+    dlg.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&dlg));
+    stencil::gui::SearchComboBox* accent = nullptr;
+    for (QComboBox* c : dlg.findChildren<QComboBox*>())
+      if (c->property(sup::SWATCH_ROWS_PROPERTY).toBool()) accent = static_cast<stencil::gui::SearchComboBox*>(c);
+    QVERIFY(accent);
+    accent->showPopup();
+    QTRY_VERIFY(accent->popupList() && accent->popupList()->isVisible());
+    QListView* rows = accent->popupList();
+    const int orange = accent->findData(QStringLiteral("orange"));
+    QVERIFY(orange >= 0 && accent->currentIndex() != orange);
+    emit rows->entered(rows->model()->index(orange, 0));
+    QTRY_COMPARE(shown, QStringList{QStringLiteral("orange")});
+    accent->hidePopup();
+    QTRY_COMPARE(shown, (QStringList{QStringLiteral("orange"), QString()}));
   }
 };
 

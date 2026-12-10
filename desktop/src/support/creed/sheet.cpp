@@ -129,15 +129,10 @@ namespace stencil::support {
                "#chatInput{background:%9;color:%10;border:1px solid %8;border-radius:8px;padding:6px 8px;font-size:14px;font-family:%11;}"
                "#chatInput:focus{border:1px solid %1;}"
                "QLabel#chatNoteLabel{color:%12;background:transparent;}"
-               "QLabel#chatMsgBy{color:%12;font-size:11px;font-weight:600;background:transparent;}"
-               "#chatAttachChip{background:%9;border:1px solid %8;border-radius:2px;}"
-               "#chatAttachChip QLabel{color:%10;font-size:11px;background:transparent;}"
-               "#chatAttachRemove{border:none;background:transparent;color:%10;font-size:13px;padding:0 2px;}"
-               "#chatAttachRemove:hover{color:%13;}")
+               "QLabel#chatMsgBy{color:%12;font-size:11px;font-weight:600;background:transparent;}")
         .arg(skinRgba(t.frame), skinRgba(t.ruleHi), t.rim.name(), cap(false), t.rimHot.name(), cap(true), rwOver(t.sheet, t.deep).name(), skinRgba(t.rule),
              skinRgba(t.well))
-        .arg(t.ink.name(), face(), skinRgba(t.muted),
-             t.gold.name());
+        .arg(t.ink.name(), face(), skinRgba(t.muted));
   }
 
   QString creedPlacementActiveSheet() {

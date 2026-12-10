@@ -3,6 +3,7 @@
 #include "tipContent.hpp"
 #include "iconMotionPainted.hpp"
 #include "../skin/SkinLookStrategy.hpp"
+#include "../cssShadow/label.hpp"
 
 namespace stencil::gui {
 
@@ -21,22 +22,13 @@ namespace stencil::gui {
     slide = new QVariantAnimation(this);
     slide->setDuration(SLIDE_MS);
     slide->setEasingCurve(QEasingCurve::OutCubic);
-    QObject::connect(slide, &QVariantAnimation::valueChanged, this,
-                     [this](const QVariant& v) {
-                       underline = v.toRectF();
-                       update();
-                     });
+    QObject::connect(slide, &QVariantAnimation::valueChanged, this, [this](const QVariant& v) { underline = v.toRectF(); update(); });
     QObject::connect(this, &QTabBar::currentChanged, this, [this](int idx) {
       relight();
       const QRectF to = underlineRect(idx);
       // First selection, a hidden bar, reduced motion: land.
-      if (underline.isNull() || !isVisible() || support::motionReduced()) {
-        slide->stop();
-        underline = to;
-        update();
-        return;
-      }
       slide->stop();
+      if (underline.isNull() || !isVisible() || support::motionReduced()) { underline = to; update(); return; }
       slide->setStartValue(underline);
       slide->setEndValue(to);
       slide->setDuration(support::motionMs(SLIDE_MS));
@@ -61,28 +53,24 @@ namespace stencil::gui {
 
   void UnderlineTabBar::showEvent(QShowEvent* e) {
     QTabBar::showEvent(e);
-    if (slide->state() != QAbstractAnimation::Running)
-      underline = underlineRect(currentIndex());
+    if (slide->state() != QAbstractAnimation::Running) underline = underlineRect(currentIndex());
   }
 
   void UnderlineTabBar::resizeEvent(QResizeEvent* e) {
     QTabBar::resizeEvent(e);
-    if (slide->state() != QAbstractAnimation::Running)
-      underline = underlineRect(currentIndex());
+    if (slide->state() != QAbstractAnimation::Running) underline = underlineRect(currentIndex());
   }
 
   bool UnderlineTabBar::event(QEvent* e) {
     switch (e->type()) {
-      case QEvent::HoverEnter:
-      case QEvent::HoverMove:
+      case QEvent::HoverEnter: case QEvent::HoverMove:
         setHovered(tabAt(static_cast<QHoverEvent*>(e)->position().toPoint()));
         break;
       case QEvent::HoverLeave:
       case QEvent::Leave:   // also the one support::dropStaleHovers sends when the window slid away
         setHovered(-1);
         break;
-      default:
-        break;
+      default: break;
     }
     return QTabBar::event(e);
   }
@@ -136,9 +124,14 @@ namespace stencil::gui {
         }
         x += GLYPH + GAP;
       }
+      const QRect words(x, r.y(), r.right() - x + 1, contentH);
+      if (const double lit = i == currentIndex() ? 1.0 : u; ink && lit > 0.001 && isTabEnabled(i) && !ink->litWords.isEmpty()) {
+        p.setOpacity(lit);   // tiles.css .oi-tab:hover, .is-active: the words' own text-shadow, eased in with the hover
+        support::drawTextShadow(p, words, Qt::AlignLeft | Qt::AlignVCenter, tabText(i), ink->litWords);
+        p.setOpacity(1.0);
+      }
       p.setPen(c);
-      p.drawText(QRect(x, r.y(), r.right() - x + 1, contentH),
-                 Qt::AlignLeft | Qt::AlignVCenter, tabText(i));
+      p.drawText(words, Qt::AlignLeft | Qt::AlignVCenter, tabText(i));
     }
     // Rounded tips: the browser's underline is a border-bottom on a 4px-radius button.
     const QRectF u = slide->state() == QAbstractAnimation::Running
@@ -158,13 +151,14 @@ namespace stencil::gui {
     if (const auto ink = support::skinLook().tabInks()) {
       if (!ink->families.isEmpty()) f.setFamilies(ink->families);
       if (ink->spacingEm > 0) f.setLetterSpacing(QFont::AbsoluteSpacing, 13 * ink->spacingEm);
+      if (ink->weight > 0) f.setWeight(QFont::Weight(ink->weight));
     }
     return f;
   }
 
   QColor UnderlineTabBar::mix(const QColor& a, const QColor& b, double u) {
     const auto ch = [u](int x, int y) { return int(std::lround(x + (y - x) * u)); };
-    return QColor(ch(a.red(), b.red()), ch(a.green(), b.green()), ch(a.blue(), b.blue()));
+    return QColor(ch(a.red(), b.red()), ch(a.green(), b.green()), ch(a.blue(), b.blue()), ch(a.alpha(), b.alpha()));   // a skin's inks are translucent
   }
 
   // Browser border-bottom: the underline spans the WHOLE tab, padding included.

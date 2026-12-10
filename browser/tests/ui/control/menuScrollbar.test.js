@@ -57,3 +57,13 @@ test('attach follows the scroll and detach leaves nothing behind', () => {
   assert.equal(m.has('scroll'), false);
   assert.equal(m.props.has('--dd-sb-len'), false, 'and the layer is cleared');
 });
+
+// A list opens on its chosen row: one below the fold is scrolled to the middle, one in view left where it is.
+test('opening a list scrolls an out-of-view chosen row to its middle, and leaves a visible one alone', () => {
+  const below = { ...menuOf(200, 600), querySelector: () => ({ offsetTop: 480, offsetHeight: 30 }) };
+  attachMenuScrollbar(below);
+  assert.equal(below.scrollTop, 395);
+  const shown = { ...menuOf(200, 600), querySelector: () => ({ offsetTop: 60, offsetHeight: 30 }) };
+  attachMenuScrollbar(shown);
+  assert.equal(shown.scrollTop, 0);
+});

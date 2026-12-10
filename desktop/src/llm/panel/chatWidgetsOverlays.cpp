@@ -2,6 +2,7 @@
 #include "../../support/tip/tipFlight.hpp"
 #include "chatSheets.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
+#include "../../support/tip/tipContent.hpp"
 
 namespace stencil::gui {
 
@@ -55,7 +56,7 @@ namespace stencil::gui {
     popup = nullptr;
     qApp->removeEventFilter(this);
     if (full.isNull() || !thumb || !thumb->isVisible()) return;
-    const QRect avail = thumb->screen() ? thumb->screen()->availableGeometry() : QRect(0, 0, 1280, 800);
+    const QRect avail(thumb->window()->mapToGlobal(QPoint(0, 0)), thumb->window()->size());   // narrow.css: vw and vh
     // Alt HELD doubles the screen-fraction ceilings (browser .chat-thumb-preview-xl); never past the picture's own size.
     const int f = (QGuiApplication::queryKeyboardModifiers() & Qt::AltModifier) ? 2 : 1;
     const QSize cap(int(avail.width() * PREVIEW_SCREEN_W * f), int(avail.height() * PREVIEW_SCREEN_H * f));
@@ -68,38 +69,34 @@ namespace stencil::gui {
     popup->setObjectName(QStringLiteral("chatThumbPreview"));
     popup->setAttribute(Qt::WA_DeleteOnClose);
     popup->setAttribute(Qt::WA_ShowWithoutActivating);
-    popup->setAttribute(Qt::WA_StyledBackground);
-    // A top-level window inherits no parent styling — paint the card look from the
-    // live palette so the preview matches the theme in both light and dark.
-    const QColor bg = thumb->palette().color(QPalette::Window);
-    const QColor line = thumb->palette().color(QPalette::Mid);
-    popup->setStyleSheet(support::chatThumbPreviewSheet(bg, line));
-    auto* col = new QVBoxLayout(popup);
+    // See-through round its card's corners (a glass skin's card too): a window paints no sheet ground of its own.
+    popup->setAttribute(Qt::WA_TranslucentBackground);
+    popup->setStyleSheet(support::chatThumbPreviewSheet(currentPalette()));
+    auto* card = new QFrame(popup);
+    card->setObjectName(QStringLiteral("chatThumbPreviewCard"));
+    (new QVBoxLayout(popup))->setContentsMargins(0, 0, 0, 0);
+    popup->layout()->addWidget(card);
+    auto* col = new QVBoxLayout(card);
     col->setContentsMargins(6, 6, 6, 6);
     col->setSpacing(4);
-    auto* pic = new QLabel(popup);
-    pic->setPixmap(QPixmap::fromImage(full.scaled(shown, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
+    auto* pic = new QLabel(card);
+    pic->setPixmap(roundedPicture(full, shown, 6, popup->devicePixelRatioF()));   // narrow.css img: 6px corners
     col->addWidget(pic);
     if (!caption.isEmpty()) {
-      auto* cap = makePlainLabel(caption, popup);   // a filename — data
+      auto* cap = makePlainLabel(caption, card);   // a filename — data
       cap->setMaximumWidth(shown.width());
       cap->setWordWrap(true);
-      applyMutedText(cap);
+      cap->setObjectName(QStringLiteral("chatThumbPreviewCap"));
       col->addWidget(cap);
     }
     popup->adjustSize();
-    // BESIDE THE CURSOR, not anchored to the thumbnail: with the dock docked left, a preview off the
-    // thumbnail's corner landed nowhere near the pointer. Flipped where the obvious side runs off.
-    const QPoint cursor = QCursor::pos();
-    const QRect screen = thumb->screen() ? thumb->screen()->availableGeometry()
-                                          : QRect(cursor - QPoint(400, 300), QSize(800, 600));
+    // magnifier.js wireThumbPreview: 10px over the thumbnail at its left, else under it, kept 8px inside the window.
+    const QRect r(thumb->mapToGlobal(QPoint(0, 0)), thumb->size());
     const int w = popup->width(), h = popup->height();
-    const int gap = 16;
-    int x = cursor.x() + gap;
-    if (x + w > screen.right() - 8) x = cursor.x() - gap - w;
-    int y = cursor.y() - h / 2;
-    popup->move(qBound(screen.left() + 8, x, qMax(screen.left() + 8, screen.right() - w - 8)),
-                 qBound(screen.top() + 8, y, qMax(screen.top() + 8, screen.bottom() - h - 8)));
+    const int left = std::max(avail.left() + 8, std::min(r.left(), avail.right() + 1 - w - 8));
+    const int above = r.top() - h - 10;
+    const int top = above >= avail.top() + 8 ? above : std::min(r.bottom() + 1 + 10, avail.bottom() + 1 - h - 8);
+    popup->move(left, std::max(avail.top() + 8, top));
     popup->show();
     support::revealTip(*popup, thumb);   // grown, poured or gathered out of the thumbnail, in every mode
     qApp->installEventFilter(this);   // removed in hide() — see eventFilter

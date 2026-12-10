@@ -83,6 +83,9 @@ export const clearChatLog = () => {
   chatRows.length = 0;
   emitChatLog();
 };
+// The question a clear asks, a click on Clear history or a plan's clearChat (adapters/dialog.js).
+export const CLEAR_CHAT_QUESTION = UI_STRINGS.chat.clearQuestion;
+export const CLEAR_CHAT_CONFIRM = Object.freeze({ title: UI_STRINGS.chat.clearTitle, danger: true, confirmIcon: 'trash' });
 // The ONE clear-conversation path: controller state, the transcript (its §12 saved copy with it) and the composer
 // chips. '' once cleared; while a paired host's transcript shows (contracts/pair §6c), why it was not.
 export const clearSharedConversation = (app) => {
@@ -92,6 +95,15 @@ export const clearSharedConversation = (app) => {
   clearChatLog();
   publish(CHAT_ATTACHMENTS_EVENT);
   return '';
+};
+// A clear's whole flow: why it cannot run, said before anything is asked; the app's confirm; the clear.
+// '' once cleared, CLEAR_CHAT_DECLINED turned down (or `mayClear` no longer holds once answered), else why not.
+export const CLEAR_CHAT_DECLINED = 'clear canceled';
+export const confirmClearConversation = async (app, mayClear = () => true) => {
+  const why = chatClearLock();
+  if (why) return why;
+  if (!(await app.confirm(CLEAR_CHAT_QUESTION, CLEAR_CHAT_CONFIRM)) || !mayClear()) return CLEAR_CHAT_DECLINED;
+  return clearSharedConversation(app);
 };
 // Test seam: drop the rows AND the subscribers.
 export const resetChatLog = () => {

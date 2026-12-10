@@ -1,7 +1,7 @@
 /* Retrowave's controls as the concept draws them: every button and selector a dark (or, by day, pale) tile edged in a
    neon tube of the accent, its glyph lit in the same light (js/ui/retrowave/icons.js draws in currentColor), each one now
    and then flickering (js/ui/retrowave/lamps.js). Danger stays red; swatches keep their own colour. */
-:root[data-skin="retrowave"] .controls .ctrl-section-label {
+:root[data-skin="retrowave"] :is(.controls .ctrl-section-label, .tl-sec-title) {
     /* Lit as a window's headings are: a hot core and a wide haze. */
     color: color-mix(in srgb, var(--rw-c) calc(55% + 45% * var(--rw-on)), transparent);
     text-shadow: 0 0 2px color-mix(in srgb, var(--rw-c) calc(80% * var(--rw-on)), transparent),
@@ -111,7 +111,7 @@
     opacity: 0.9;
 }
 :root[data-skin="retrowave"][data-theme="light"] :is(button, .btn-icon, .btn-icon-text, select) .ic { filter: none; }
-:root[data-skin="retrowave"][data-theme="light"] .controls .ctrl-section-label { text-shadow: none; }
+:root[data-skin="retrowave"][data-theme="light"] :is(.controls .ctrl-section-label, .tl-sec-title) { text-shadow: none; }
 /* Tabs read as tabs, not tiles. Every usable tab shines: words and glyph lit in the accent. Under the pointer a softly
    glowing tube; chosen, a rounded neon tube all round it. Only a tab that cannot be used (a guest's Host) is faded. */
 :root[data-skin="retrowave"] .oi-tabs {

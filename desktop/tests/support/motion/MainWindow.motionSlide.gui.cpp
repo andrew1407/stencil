@@ -4,7 +4,6 @@
 #include "../../MainWindow.gui.hpp"
 #include "../../../src/support/genie/GenieGhost.hpp"
 
-#include <QGraphicsOpacityEffect>
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
@@ -30,14 +29,13 @@ class MainWindowGuiTest : public QObject {
     dlg.show();
     QVector<QSize> sizes;
     QVector<double> alphas;
-    const auto alphaOf = [](QLabel* g) {
-      auto* fx = qobject_cast<QGraphicsOpacityEffect*>(g->graphicsEffect());
-      return fx ? fx->opacity() : g->windowOpacity();
-    };
+    // The ghost stands still over the whole path; its picture is painted at the frame's box and opacity.
+    const auto alphaOf = [](QLabel* g) { return g->property("flightOpacity").toDouble(); };
+    const auto sizeOf = [](QLabel* g) { return g->property("flightRect").toRect().size(); };
     QElapsedTimer t;
     t.start();
     while (t.elapsed() < 600) {
-      if (QLabel* g = modalGhost(&win)) { sizes.push_back(g->size()); alphas.push_back(alphaOf(g)); }
+      if (QLabel* g = modalGhost(&win); g && g->property("flightRect").isValid()) { sizes.push_back(sizeOf(g)); alphas.push_back(alphaOf(g)); }
       else if (!sizes.isEmpty()) break;
       QTest::qWait(10);
     }

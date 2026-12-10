@@ -1,6 +1,6 @@
 // MainWindow GUI e2e — one slot under the canvas (browser mainContent.js .canvas-foot, unitDisplay.js POINTER_OUTSIDE):
 // the drop hint while nothing is open, the cursor read-out once a picture is, saying so when the pointer is off it, and
-// the slot one height on and off the picture in every skin.
+// the slot one height on and off the picture in every skin, and the whole slot gone in fullscreen.
 #include "../../MainWindowSkin.gui.hpp"
 #include "skinPrefs.hpp"
 #include "../../../src/support/skin/skinAppliers.hpp"
@@ -33,6 +33,10 @@ class MainWindowGuiTest : public QObject {
     if (stencil::support::isRetrowave()) stencil::support::applyRetrowaveLook(false);
     if (stencil::support::isAqua()) stencil::support::applyAquaLook(false);
     if (stencil::support::isWebcore()) stencil::support::applyWebcoreLook(false);
+    if (stencil::support::isCreed()) stencil::support::applyCreedLook(false);
+    if (stencil::support::isDestiny()) stencil::support::applyDestinyLook(false);
+    if (stencil::support::isPlayStencil()) stencil::support::applyPlayStencilLook(false);
+    if (stencil::support::isFeelStencil()) stencil::support::applyFeelStencilLook(false);
     stencil::support::setSkin(stencil::support::Skin::DEFAULT);
   }
 
@@ -161,6 +165,31 @@ class MainWindowGuiTest : public QObject {
     const QRect measured(win.canvas->mapToGlobal(QPoint(0, 0)), win.canvas->size());
     QTest::qWait(700);
     QCOMPARE(QRect(win.canvas->mapToGlobal(QPoint(0, 0)), win.canvas->size()), measured);
+  }
+
+  // Browser fullscreen.css .canvas-foot: no read-out over the canvas, even where a skin's ground shows through it.
+  void fullscreenHidesTheReadoutInEverySkin() {
+    for (const char* word : {"", "retrowave", "bewisenovice", "somefruitcompany", "webcore", "stencilcreed", "lookofdestiny",
+                             "playstencil", "feelstencil"}) {
+      MainWindow win(nullptr, /*restoreLast=*/false);
+      win.resize(1100, 760);
+      win.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&win));
+      dress(win, word);
+      win.openPathFromOS(guiTestImage());
+      QTRY_VERIFY(win.canvas->hasImage());
+      QAction* fs = actionByText(&win, "Full Screen");
+      QVERIFY(fs);
+      fs->trigger();
+      QTest::qWait(150);
+      const QString skin = QString::fromLatin1(*word ? word : "plain");
+      hoverAt(win, QPoint(win.canvas->width() / 2, win.canvas->height() / 2));
+      QVERIFY2(!win.status->isVisible() && !win.tools.canvasFoot->isVisible(), qPrintable(skin + ": the read-out shows in fullscreen"));
+      fs->trigger();
+      QTest::qWait(150);
+      QVERIFY2(win.status->isVisible(), qPrintable(skin + ": the read-out stays gone after fullscreen"));
+      cleanup();
+    }
   }
 
   // Browser .drop-hint: the bulb inline before the first word, on line one, and the paste combo one unbreakable run.

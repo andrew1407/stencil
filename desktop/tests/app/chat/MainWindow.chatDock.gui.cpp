@@ -98,7 +98,7 @@ class MainWindowGuiTest : public QObject {
     // used to stretch the floating panel across the whole window).
     dock->setFloating(true);
     QTRY_VERIFY(dock->isFloating());
-    QTRY_COMPARE(dock->size(), QSize(385, 480));   // +5px of room for the row "…"
+    QTRY_COMPARE(dock->size(), QSize(365, 440));   // +5px of room for the row "…"
     dock->setFloating(false);
     QTRY_VERIFY(!dock->isFloating());
     QTRY_COMPARE(win.dockWidgetArea(dock), Qt::LeftDockWidgetArea);

@@ -2,6 +2,7 @@
 // 16px chevron stands centred in both directions (`>` open on the header, `<` folded on the canvas edge), the glyph's
 // ink the browser's size (measured live under vice: 7.8 × 12.5 css px, its outline included); centred in every skin.
 #include "../../MainWindow.gui.hpp"
+#include "../../MainWindowSkin.gui.hpp"
 #include "skinPrefs.hpp"
 
 #include <QDir>
@@ -101,6 +102,42 @@ class MainWindowGuiTest : public QObject {
       }
     }
     wear(win, QStringLiteral("default"));
+  }
+
+  // The panel slides away from under a still pointer, so no Leave comes: the hide key the pointer pressed goes unlit as
+  // the fold starts, and neither the flight's picture nor the playstencil halo keep it hovered.
+  void theHideKeyIsUnlitAsThePanelFolds() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    win.resize(1200, 800);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    openLoaded(win);
+    dress(win, "playstencil");
+    QVERIFY(support::isPlayStencil());
+    win.acts.panel->setChecked(true);
+    settleLayout(&win, 120);
+    QToolButton* hide = win.selPanel->findChild<QToolButton*>(QStringLiteral("panelCollapseBtn"));
+    QVERIFY(hide && hide->isVisible());
+    hide->setAttribute(Qt::WA_UnderMouse, true);   // what the pointer's Enter leaves set
+    QEnterEvent in(QPointF(5, 5), QPointF(5, 5), hide->mapToGlobal(QPointF(5, 5)));
+    QCoreApplication::sendEvent(hide, &in);
+    int leaves = 0;
+    struct Count : QObject {
+      int& n;
+      explicit Count(int& n) : n(n) {}
+      bool eventFilter(QObject*, QEvent* e) override { n += e->type() == QEvent::Leave; return false; }
+    } count(leaves);
+    hide->installEventFilter(&count);
+    win.acts.panel->setChecked(false);
+    QVERIFY2(!hide->underMouse(), "the hide key was still hovered as the panel left");
+    QCOMPARE(leaves, 1);
+    hide->removeEventFilter(&count);
+    hide->setAttribute(Qt::WA_UnderMouse, true);   // the pointer moves a hair while the panel slides out from under it
+    QEnterEvent again(QPointF(6, 6), QPointF(6, 6), hide->mapToGlobal(QPointF(6, 6)));
+    QCoreApplication::sendEvent(hide, &again);
+    QVERIFY2(!hide->underMouse(), "the leaving panel's hide key lit again under a moving pointer");
+    settleLayout(&win, 400);
+    stencil::gui::fileStore::saveSkin({});
   }
 };
 

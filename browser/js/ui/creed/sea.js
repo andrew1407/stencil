@@ -79,7 +79,7 @@ export const startSea = (doc, canvas, table = FIELD) => {
   const draw = (now) => paintSea(ctx, motes, sprites, (now - t0) / 1000, w, h, spec);
   const tick = (now) => { draw(now); frame = view.requestAnimationFrame(tick); };
   const still = motionReduced();
-  const unResize = onWindowResize(() => { fit(); if (still) draw(t0); });
+  const unResize = onWindowResize(() => { fit(); draw(still ? t0 : view.performance.now()); });   // a refit clears the canvas
   fit();
   if (still) draw(t0);
   else frame = view.requestAnimationFrame(tick);

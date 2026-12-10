@@ -168,7 +168,7 @@ namespace stencil::gui {
                           QString::number(support::skinFace()) + '|' +
                           pal.bgContainer.name(QColor::HexArgb) +   // a transparent face is a face
                           pal.borderMain.name() + pal.textKey.name() + pal.textMuted.name() +
-                          pal.textMain.name();
+                          pal.textMain.name() + pal.accent.name();   // a skin's cap is the accent's tile (feelstencil)
       if (const QString* hit = keycaps().find(key)) return *hit;
       const auto [img, size] = capImage(label, pal, joiner, scale, lift);
       return keycaps().insert(key, inlineImgHtml(img, size, label, joiner ? JOINER_CLASS : KEYCAP_CLASS));

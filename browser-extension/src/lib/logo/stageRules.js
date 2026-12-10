@@ -22,7 +22,7 @@ export const isSkin = (name) => SKINS.has(effectOf(name));
 // `motion` opens only under that mode (grey: dustySpot moving, webcore still), a row with a
 // `theme` only on that face ('light' | 'dark'; blue sliding on light: the aqua skin), a row with a
 // `drawing` only under that line drawing (violet, Neon, Neon-drawn, dark: the retrowave skin; pink: vice; crimson, Fire, Particles-drawn: destiny; blue, Water, Particles-drawn, light: creed;
-// white or blue, Transition, Transition-drawn, light: playstencil; grass or green: feelstencil), a custom hex row under them too. null = nothing.
+// white or blue, Transition, Transition-drawn, light: playstencil; grass, Transition, Transition-drawn, light: feelstencil), a custom hex row under them too. null = nothing.
 export const resolveShow = (accentKey, customHex, motionMode, theme = null, drawing = null) => {
   const hex = typeof customHex === 'string' ? customHex.trim().toLowerCase() : '';
   const isOpen = (show) => (!show.motion || show.motion === motionMode)

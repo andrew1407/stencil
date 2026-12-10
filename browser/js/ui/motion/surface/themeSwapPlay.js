@@ -45,6 +45,11 @@ const nameWindows = (page, fromTop, mode) => {
 // Inside a swap's update: a swap asked for there (a skin's accent and theme) is part of it, painted in place.
 let updating = 0;
 const within = (apply) => { updating++; try { apply(); } finally { updating--; } };
+// Writes asked for between a swap's start and its capture: they belong to its new look, not the old one it photographs.
+let joining = null;
+export function joinSwap(write) {
+  if (joining) joining.push(write); else write();
+}
 
 // `fromTop`: an accent change, which Sliding pours down from the top; a theme change pours out of its control.
 // `mode`: the motion the flood plays, when `apply` changes it (a skin's look): the one it lands on, not the one it leaves.
@@ -101,8 +106,13 @@ export function themeSwap(apply, origin = null, { fromTop = false, mode: landing
   try {
 // The re-ask rides inside the update callback: after the palette is written, before capture; Neon's light
 // joins the new state only, as a layer of its own.
-    t = document.startViewTransition(() => { within(apply); write(at()); if (mode === 'neon') light = mountNeonSwap(wins.boxes, last); });
+    const joins = joining = [];
+    t = document.startViewTransition(() => {
+      if (joining === joins) joining = null;
+      within(() => { apply(); for (const w of joins) w(); });
+      write(at()); if (mode === 'neon') light = mountNeonSwap(wins.boxes, last); });
   } catch {
+    joining = null;
     settle(); within(apply); return;   // a sync throw never ran the callback — the write still must happen
   }
   t.finished.then(settle, settle);   // also on a skipped/failed transition

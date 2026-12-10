@@ -33,6 +33,8 @@ namespace stencil::gui {
       std::function<ChatSessionController*()> chat;
       std::function<Notifications*()> notify;
       std::function<void(const Settings&)> applySettings;   // applied and persisted
+      std::function<void(const QString& key)> previewAccent;   // "" ends it; a commit settles it
+      std::function<void()> settleAccentPreview;
       std::function<int(QDialog&, QAction* opener)> execPopover;
       std::function<void()> refreshActions;
     };

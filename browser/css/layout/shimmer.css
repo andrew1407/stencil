@@ -1,11 +1,11 @@
 /* Glass shimmer: the shared hover sweep (a clipped ::after gradient) on interactive controls. */
 button, .btn-icon, .btn-icon-text, .coord-tab, .pill-toggle, .idle-create-btn,
 .accent-dd-trigger, .name-edit-btn, .project-row, .connect-row, .accent-dd-opt,
-.project-menu-item, .ctx-item, .vs-color, .oi-color,
+.project-menu-item, .ctx-item, .ctx-radio-item, .ctx-checkbox-item, .vs-color, .oi-color,
 .shimmer { position: relative; overflow: hidden; }
 button::after, .btn-icon::after, .btn-icon-text::after, .coord-tab::after, .pill-toggle::after,
 .idle-create-btn::after, .accent-dd-trigger::after, .name-edit-btn::after, .project-row::after,
-.connect-row::after, .accent-dd-opt::after, .project-menu-item::after, .ctx-item::after, .vs-color::after, .oi-color::after, .shimmer::after {
+.connect-row::after, .accent-dd-opt::after, .project-menu-item::after, .ctx-item::after, .ctx-radio-item::after, .ctx-checkbox-item::after, .vs-color::after, .oi-color::after, .shimmer::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -21,7 +21,7 @@ button:hover:not(:disabled)::after, .btn-icon:hover:not(:disabled)::after,
 .btn-icon-text:hover:not(:disabled)::after, .coord-tab:hover::after, .pill-toggle:hover::after,
 .idle-create-btn:hover::after, .accent-dd-trigger:hover::after, .name-edit-btn:hover:not(:disabled)::after,
 .project-row:hover::after, .connect-row:hover::after, .accent-dd-opt:hover::after,
-.project-menu-item:hover::after, .project-menu-item.is-drag-hover::after, .ctx-item:hover::after,
+.project-menu-item:hover::after, .project-menu-item.is-drag-hover::after, .ctx-item:hover::after, .ctx-radio-item:hover::after, .ctx-checkbox-item:hover::after,
 .vs-color:hover::after, .oi-color:hover::after, .shimmer:hover::after {
     animation: ui-shimmer 0.75s ease;
 }

@@ -80,7 +80,8 @@
 }
 /* A message is the game's help box: a sheer black band, no rim or corner, plain pale grey type with no drop; what
    it points at (its glyph, a key) is in pink, as the game colours a blip. */
-:root[data-skin="vice"] :is(#app-tooltip, .tooltip, .notify-toast) {
+/* A show's notice keeps its gold pill and egg (logoStage.css .notify-shine): the sheet is every other notice's. */
+:root[data-skin="vice"] :is(#app-tooltip, .tooltip, .notify-toast:not(.notify-shine)) {
     border: 0 !important;
     border-radius: 0 !important;
     background: rgba(8, 8, 10, 0.88) !important;   /* sheer, yet text behind never reads through it */

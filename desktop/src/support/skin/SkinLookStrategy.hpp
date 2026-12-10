@@ -3,6 +3,8 @@
 // palette, the base tokens it repaints, its icons, its sheet, its mark, its particle stops and its traits.
 // One look is installed at a time; the default answers for the theme's own.
 #include "SkinTraits.hpp"
+#include "../cssShadow/box.hpp"
+#include "../cssShadow/textRun.hpp"
 #include "theme.hpp"
 
 #include <QBrush>
@@ -46,9 +48,11 @@ namespace stencil::support {
     // The mark as the skin draws it, `ink` the colour iconFromMarkup paints it in.
     struct LogoArt { QString svg; QColor ink; };
     // The panel grip's ink at rest and lit.
-    struct GripInk { QColor rest; QColor lit; };
+    // `square`: flat bars and no corner dots (webcore's grips).
+    struct GripInk { QColor rest; QColor lit; bool square = false; };
     // The chat's surfaces a skin may write its own sheet for (browser each skin's chat.css and windows.css).
-    enum class ChatSheet { DOCK, DOCK_LIGHTS, CARDS, CARDS_SWAPPED, SUGGEST_CHIP, ROW_MENU_BUTTON, PLACEMENT_ACTIVE, JUMP_BUTTON };
+    enum class ChatSheet { DOCK, DOCK_LIGHTS, CARDS, CARDS_SWAPPED, SUGGEST_CHIP, ROW_MENU_BUTTON, PLACEMENT_ACTIVE, JUMP_BUTTON,
+                           THUMB_PREVIEW, ATTACH_CHIP };
     // The console's screen (browser each skin's windows.css .console-out): its echo, its ink, a muted line and its
     // ground, each invalid where the theme's own stands; `framed`: the shell is built round a bevelled black field.
     struct ConsoleLook { QColor accent, ink, muted, screen; bool framed = false; };
@@ -70,12 +74,14 @@ namespace stencil::support {
     virtual QString deadIconSvg(const QString&) const { return QString(); }
     // A hovered menu row's glyph ink, its moving frames too; invalid where the row keeps the rest ink.
     virtual QColor hotRowGlyph() const { return QColor(); }
-    // The chat header's glyphs and an unchosen dock key's (creed panel.css: gold keys); invalid where the window's ink stands.
-    virtual QColor chatHeaderGlyph() const { return QColor(); }
+    // The chat header's glyphs and an unchosen dock key's: panel.css .chat-hbtn --text-muted, a skin's own over it.
+    virtual QColor chatHeaderGlyph(const stencil::gui::Palette& pal) const { return pal.textMuted; }
     // A hovered selector's glyph ink (tiles.css :hover .ic); invalid where it keeps its rest ink.
     virtual QColor hotControlGlyph() const { return QColor(); }
-    // A remove row's resting ink, its hover the menu's own row; `glyph` says the row's line art takes it too.
-    virtual QColor dangerRowInk(bool* glyph) const { *glyph = false; return QColor(); }
+    // A remove row. `sheet` draws it whole: rules appended to its menu (QMenu::item:default…), `glyph` and `hotGlyph` its
+    // line art at rest and hovered. Else `ink` is its resting words alone, `inkGlyph` its line art in them too.
+    struct DangerRowLook { QString sheet; QColor glyph, hotGlyph, ink; bool inkGlyph = false; };
+    virtual DangerRowLook dangerRowLook() const { return {}; }
     // The app sheet in this look; empty where the theme's own (gui::buildStylesheet) stands.
     virtual QString stylesheet(bool dark, const QString& accentKey) const = 0;
     // A chat surface's sheet in this look, from the theme's palette; nullopt where the theme's own stands, empty
@@ -100,10 +106,19 @@ namespace stencil::support {
     // A control's glyph as the skin draws it, where the control's state is more than Qt's (a chosen tile that is
     // not checked); false leaves it to the style.
     virtual bool drawItemPixmap(QPainter*, const QRect&, int, const QPixmap&) const { return false; }
+    // The radius a control's hover sweep is cut round to, where the skin rounds it past its own; < 0 keeps the control's.
+    virtual qreal shimmerRadius(const QWidget*) const { return -1; }
     virtual ConsoleLook consoleLook() const { return {}; }
     virtual TabLook tabLook() const { return TabLook::UNDERLINE; }
     // The skin's .oi-tab on the UNDERLINE strip: no hover pill, the chosen tab washed from below over a square line.
-    struct TabInks { QColor idle, hover, hoverGlyph, chosen, wash, line; QStringList families; qreal spacingEm = 0; };
+    // `litWords` the text-shadow under the hovered and chosen tab's words; `weight` the words' (0: the strip's 500).
+    struct TabInks {
+      QColor idle, hover, hoverGlyph, chosen, wash, line;
+      QStringList families;
+      qreal spacingEm = 0;
+      QVector<TextShadow> litWords;
+      int weight = 0;
+    };
     virtual std::optional<TabInks> tabInks() const { return std::nullopt; }
     // The skin's .notify-toast: its face, ink and rim; a kept or info notice's glyph in `glyph`, a failed one's in `failGlyph`.
     struct ToastInks { QColor face, ink, rim, glyph, failGlyph; int radius = 0; };
@@ -131,16 +146,16 @@ namespace stencil::support {
     // The scrollbar pill's thumb at rest and lit, and a tube's ground and ring; invalid where the theme's stand.
     struct ThumbInk { QColor rest, hot, tubeGround, tubeRing; };
     virtual ThumbInk thumbInk() const { return {}; }
-    // A section caption: capitals, its px, its letter spacing, and whether the heavy face's sheet wears it.
-    struct CaptionLook { bool upper = true; double px = 9.5; double spacing = 0.8; bool heavy = false; int weight = 700; };
+    // A section caption: capitals, its px, its letter spacing, whether the heavy face's sheet wears it, and lower case.
+    struct CaptionLook { bool upper = true; double px = 9.5; double spacing = 0.8; bool heavy = false; int weight = 700; bool lower = false; };
     virtual CaptionLook captionLook() const { return {}; }
     // A colour swatch's well, its rim (alpha carried) and corner radius in px; nullopt where the theme's input stands.
     struct SwatchLook { QColor well, rim; int radius = 0; };
     virtual std::optional<SwatchLook> swatchLook() const { return std::nullopt; }
     // The empty canvas's card as a tile (tiles.css .idle-create-btn): its face, 1px rim, corner, words, face and
     // `iconPx` glyph at `dpr`; nullopt where the theme's dashed card stands.
-    // glow: a 9px light round the rim (creed tiles.css :hover box-shadow); invalid = none.
-    struct IdleFace { QBrush fill; QColor rim, ink; qreal radius = 0; QImage glyph; QStringList families; QColor glow = QColor(); };
+    // shadow: the tile's outer box-shadow (a glow round the rim, or a drop under it); an invalid colour = none.
+    struct IdleFace { QBrush fill; QColor rim, ink; qreal radius = 0; QImage glyph; QStringList families; CssShadow shadow = {}; };
     // `glyphMs` >= 0 poses the glyph that far into its hover motion (iconMotion.json "image"); < 0 is its rest.
     virtual std::optional<IdleFace> idleFace(bool, int, qreal, double) const { return std::nullopt; }
     // The chat body's inset in its dock: a QSS border a layout cannot see, or a rim its bubbles keep inside.
@@ -151,6 +166,8 @@ namespace stencil::support {
     virtual QPixmap hintBulb(qreal) const { return QPixmap(); }
     // A keycap as the skin's art, `px` its type, `ink` the key's ink (a joiner's own); null where the theme paints its cap.
     virtual std::pair<QImage, QSize> keycapImage(const QString&, bool, qreal, qreal, const QColor&) const { return {}; }
+    // A still mark's hover glow (the browser's logo-hover drop-shadow) for `accent`.
+    virtual QColor markGlow(const QColor& accent) const { return accent; }
     // The hovered mark, `rise` 0..1 and its glow's `breath` 0..1, painted whole by the skin; false leaves the theme's beat.
     virtual bool paintMarkHover(QPainter&, const QPixmap&, const QPointF&, const QSizeF&, qreal, qreal) const { return false; }
     // A menu row's check box as the skin draws it; false draws the theme's.
@@ -159,6 +176,18 @@ namespace stencil::support {
     virtual QColor rowOpenBar() const { return QColor(); }
     // A row's "…" as the skin's key, `hot` under the pointer; the dots' ink, invalid = the theme's chip.
     virtual QColor paintRowKey(QPainter&, const QRectF&, bool) const { return QColor(); }
+    // The ring round a menu row's keys while the row is under the pointer, the caps' corner px; invalid = no ring.
+    virtual std::pair<QColor, qreal> hotKeyRing() const { return {QColor(), 0}; }
+    // rows.css .row-highlighted: the ring inside a table row under the pointer, its px; invalid = the accent.
+    virtual std::pair<QColor, int> rowRing() const { return {QColor(), 2}; }
+    // A pictogram on a control the skin dresses as a filled key (its tile's on-colour); invalid = the glyph ink.
+    virtual QColor keyGlyph(const QWidget*) const { return QColor(); }
+    // The × on a queued attachment's key (composer.css .chat-attach-remove); invalid = the neon, else the muted ink.
+    virtual QColor attachRemoveInk() const { return QColor(); }
+    // That key's box, its border inside (vice's wide 34×23, webcore's 18×16).
+    virtual QSize attachRemoveSize() const { return QSize(23, 23); }
+    // The chat header's padding (.chat-header 5px 8px), its bottom past the rule a sheet paints over it.
+    virtual QMargins chatHeaderPad() const { return QMargins(8, 5, 8, 6); }
     // A keyword chip's neon for `accent`.
     virtual QColor chipNeon(const QColor& accent, bool) const { return accent; }
   };

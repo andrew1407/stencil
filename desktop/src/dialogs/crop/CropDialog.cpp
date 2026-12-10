@@ -203,9 +203,9 @@ namespace stencil::gui {
     p.setBrush(Qt::NoBrush);
     p.drawRect(d.adjusted(1, 1, -1, -1));
 
-    // Under the skin nothing is round (browser webcore `border-radius: 0`): square handles in
-    // its --accent-2, the title strip's second stop.
-    const bool skin = support::skinTraits().hasSquareCorners;
+    // A square handle in the title strip's second stop where the skin rounds nothing at all (webcore); cropModal.js's
+    // inline 50% keeps the disc under every other skin.
+    const bool skin = support::skinTraits().hasSquareHandles;
     p.setRenderHint(QPainter::Antialiasing, !skin);
     p.setBrush(skin ? support::skinBevel().titleB : accent);
     p.setPen(QPen(Qt::white, 2));

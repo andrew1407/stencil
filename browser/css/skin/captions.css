@@ -1,0 +1,6 @@
+/* A toolbar-look section's caption under any session skin: a caption, never a tile. Every skin's button face stays off
+   it, and its type is the skin's .ctrl-section-label; a skin that washes its captions says so after this sheet. */
+:root[data-skin] .tl-board .tl-sec-title:not(#_) {
+    background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    outline: 0; filter: none; transform: none; min-width: 0; min-height: 0; height: auto;
+}

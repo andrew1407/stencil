@@ -1,5 +1,6 @@
 #include "windowCorners.hpp"
 
+#include <QDockWidget>
 #include <QEvent>
 #include <QObject>
 #include <QStyle>
@@ -11,6 +12,7 @@ namespace stencil::gui::chatdock {
     QString windowCornersOf(const QWidget* w) {
       const QWidget* win = w->window();
       if (!win || win->isFullScreen()) return {};   // a full screen has no rounded corner to follow
+      if (const auto* dock = qobject_cast<const QDockWidget*>(win); dock && dock->isFloating()) return QStringLiteral("float");
       const QRect r(w->mapTo(win, QPoint()), w->size());
       if (r.bottom() < win->height() - 2) return {};
       return QString(r.left() <= 1 ? QStringLiteral("l") : QString()) + (r.right() >= win->width() - 2 ? QStringLiteral("r") : QString());
@@ -34,7 +36,8 @@ namespace stencil::gui::chatdock {
       void fit() {
         const QString now = windowCornersOf(body);
         if (body->property("windowCorner").toString() == now) return;
-        for (QWidget* w : {body, body->findChild<QWidget*>(QStringLiteral("chatInputArea"))}) {
+        QWidget* bar = body->parentWidget() ? body->parentWidget()->findChild<QWidget*>(QStringLiteral("chatTitleBar")) : nullptr;
+        for (QWidget* w : {body, body->findChild<QWidget*>(QStringLiteral("chatInputArea")), bar}) {
           if (!w) continue;
           w->setProperty("windowCorner", now);
           w->style()->unpolish(w);

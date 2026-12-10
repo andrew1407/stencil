@@ -1,6 +1,8 @@
 #include "chatMoreMenu.hpp"
 
 #include "../../support/icon/iconSet.hpp"
+#include "menuIconColumn.hpp"
+#include "../../support/modal/modalChrome.hpp"
 
 #include <QMenu>
 
@@ -20,6 +22,10 @@ namespace stencil::gui {
     return actions;
   }
 
+  void padChatMoreMenu(QMenu& menu) {
+    compactIconMenu(menu, CHAT_MORE_ROWS);
+  }
+
   void restyleChatMoreMenu(const ChatMoreActions& actions, const QColor& ink) {
     if (actions.attach) actions.attach->setIcon(themedIcon("image", ink, MORE_GLYPH));
     if (actions.clear) actions.clear->setIcon(themedIcon("trash", ink, MORE_GLYPH));
@@ -34,6 +40,15 @@ namespace stencil::gui {
     const QIcon dead = themedIcon("send", pal.disabledText, px);
     for (const QSize& size : dead.availableSizes()) icon.addPixmap(dead.pixmap(size), QIcon::Disabled);
     return icon;
+  }
+
+  bool confirmClearChat(QWidget* parent) {
+    ConfirmSpec spec;   // browser llm/chat/session.js CLEAR_CHAT_QUESTION / CLEAR_CHAT_CONFIRM
+    spec.title = QStringLiteral("Clear chat");
+    spec.message = QStringLiteral("Clear this conversation? Its chat history will be deleted.");
+    spec.confirmIcon = QStringLiteral("trash");
+    spec.danger = true;
+    return confirmModal(parent, spec);
   }
 
 }  // namespace stencil::gui

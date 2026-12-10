@@ -1,0 +1,32 @@
+      /* The feelstencil overlay: appended after the app sheet while the skin is on (support/feelstencil/sheet.cpp). %FL_*%
+         are the browser's --fl-* tokens, the tiles lit from the accent (support/feelstencil/inks.cpp). The studio ground,
+         its breathing light and the sheets' shadow are painted (feelstencil/frames.cpp), the focused tile's lift too. */
+      QMainWindow, QMainWindow#stencilWindow { background: %FL_PAGE%; }
+      QMainWindow::separator, QMainWindow#stencilWindow::separator { background: transparent; }
+      QMainWindow[fsEditor="true"], QMainWindow[fsEditor="true"]::separator { background: %FL_PAGE%; }
+      QToolBar, QToolBar#headerToolbar, QToolBar#mainToolbar { background: transparent; border: 0; border-radius: 0; }
+      QToolBar#headerToolbar { padding: 8px 8px 0px 8px; }
+      QToolBar#mainToolbar { padding: 6px; }
+      QToolBar#mainToolbar[fsBar="true"] { background: %FL_SHEET%; border: 1px solid %FL_RULE%; border-radius: 0; padding: 4px 6px; }
+      QToolBar::separator { background: %FL_RULE%; width: 1px; }
+      QSplitter::handle { background: transparent; }
+      QSplitter::handle:hover, QSplitter::handle:pressed { background: %FL_RULE_HI%; }
+      QFrame#toolWrapSep { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 transparent, stop:0.5 %FL_RULE_HI%, stop:1 transparent); }
+      /* ground.css: section titles thin lower-case pivots. */
+      QLabel#sectionLabel, QLabel#tlSectionTitle { color: %FL_PIVOT_WASH%; font-family: %FL_FACE%; font-weight: normal; }
+      QLabel#toggleCaption, QLabel { color: %FL_INK%; }
+      QToolBar QLabel, QToolBar QCheckBox { color: %FL_MUTED%; font-family: %FL_FACE%; }
+      QScrollArea#canvasViewport { background: %FL_SHEET%; border: 1px solid %FL_RULE%; border-radius: 0; }
+      QScrollArea#canvasViewport[fsView="true"] { border: none; }
+      QWidget#imageInfoBar, QWidget#dropHintBar { background: transparent; border: 0; border-radius: 0; }
+      QLabel#coordStatus { background: transparent; border: 0; color: %FL_MUTED%; font-family: %FL_FACE%; }
+      QLabel#imageSizeInfo, QLabel#dropHintLabel { color: %FL_MUTED%; font-family: %FL_FACE%; }
+      QLineEdit#projectNameField { color: %FL_INK%; font-family: %FL_FACE%; font-weight: 300; border-radius: 0; }
+      QComboBox#zoomCombo { color: %FL_INK%; font-family: %FL_FACE%; background: %FL_WELL%; border: 1px solid %FL_RULE_HI%; border-radius: 0; }
+      /* The points panel's sheet and rule are painted round its title and card; its parts stand on it. */
+      QWidget#selPanelTitle, QFrame#selPanelCard, QWidget#selPanelBody { background: transparent; border: 0; border-radius: 0; }
+      QTabBar#selectionTabBar::tab {
+        background: %FL_TILE%; color: %FL_ON_TILE%; border: 1px solid transparent; border-radius: 0;
+        padding: 3px 8px 4px 8px; margin: 2px 4px 2px 0px; font-family: %FL_FACE%; font-size: 12px;
+      }
+      QTabBar#selectionTabBar::tab:hover:!selected, QTabBar#selectionTabBar::tab:selected { background: %FL_TILE_LIT%; color: %FL_ON_TILE%; }

@@ -82,5 +82,6 @@
       }
       /* The assistant's title is the window title's regular weight (browser css/aqua .chat-title-text). */
       QLabel#chatHeaderTitle { font-weight: normal; }
-      QPushButton#chatSuggestChip { padding: 3px 12px; }   /* browser .chat-suggest: 12px sides, not a word button's 18 */
+      QPushButton#chatSuggestChip { padding: 4px 12px; }   /* browser .chat-suggest: 12px sides, not a word button's 18 */
       QDialog#stencilConsoleDialog QLabel#modalTitle { font-family: %AQ_FACE%; }   /* the window title is the skin's, the terminal mono below it */
+      QTableWidget#pointsTable::item:hover, QTableWidget#linesList::item:hover { background: rgba(37, 99, 235, 0.18); }   /* menus.css, a hovered td: the gel's blue, faint */

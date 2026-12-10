@@ -1,5 +1,5 @@
 // The header mark's hold on an extension page (browser twin: js/ui/logo/stageTrigger.js).
-/** The line drawing motion `mode` stands in for: 'neon' and 'none' as themselves, every other mode 'particles'. */
+/** The line drawing motion `mode` stands in for: 'neon', 'transition' and 'none' as themselves, every other mode 'particles'. */
 export declare const drawingOf: (mode: string) => string;
 /** The show the hold opens for the page's accent, motion mode and face; null without the facades. */
 export declare const heldShow: (win?: Window & typeof globalThis) => string | null;

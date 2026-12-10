@@ -46,15 +46,12 @@ namespace stencil::gui {
     // The current dock's glyph: the accent, aqua's gel ink on its bead, webcore's plain ink.
     const auto placementInk = [&](bool active) {
       if (paletteCache.neon.isValid()) return paletteCache.neon;   // retrowave: every header glyph in the neon, the tile shows which
-      if (!active) {   // creed: gold keys (user report)
-        const QColor key = support::skinLook().chatHeaderGlyph();
-        return key.isValid() ? key : textCache;
-      }
+      if (!active) return support::skinLook().chatHeaderGlyph(paletteCache);   // creed: gold keys (user report)
       switch (support::skin()) {
         case support::Skin::WEBCORE: return textCache;
         case support::Skin::AQUA: return support::skinGlass().onGel;
         case support::Skin::DEFAULT: case support::Skin::RETROWAVE: case support::Skin::VICE:
-        case support::Skin::DESTINY: case support::Skin::CREED: break;
+        case support::Skin::DESTINY: case support::Skin::CREED: case support::Skin::PLAYSTENCIL: case support::Skin::FEELSTENCIL: break;
       }
       return accentCache;
     };

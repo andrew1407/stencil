@@ -1,27 +1,27 @@
 {
- "_doc": "The feelstencil skin: the session-only console-dashboard look the `feelstencil` cheat word (logoStage.json feelStencil) toggles, the browser's alone. `look` is the look the word sets while it is on: the light face, Transition interface motion and Transition line drawing, and Grass; the hold opens on Grass or Green under that motion, drawing and face. The stylesheets (css/feelstencil/) lay the page on a grey studio ground, a dark ceiling over a bright horizon band on the light face and a charcoal room round a soft floor spotlight on the dark one, the sky layer (browser js/ui/feelstencil/sky.js) breathing that light slowly; every button is a flat square tile in the accent's hue (`--fl-tile`, the accent lower-cased; js/ui/feelstencil/rules.js tileHex), white type and white solid glyphs on it (dark on a pick white cannot be read on: rules.js tileInk), and the tile in focus grows a little in a thin white rim with a drop shadow; section titles are thin lower-case pivots. `image` is the picture the word puts on an empty canvas, `width`×`height` px: a `ground` gradient top to bottom, the `pivots` row at `pivotYShare` (the first lit), and the `tiles` [x, y, w, h] as shares of the picture, each `tile` green ('dark' = the charcoal panel) with its `label`, the `focus` tile in a white rim; the charcoal panel holds the `orb` (centre and radius as shares: x of the width, y and r of the height), the `caption` and the word's `lines`, STENCIL over LIVE, each centred across on its `centerYShare`, every grid cell `cellShare` of the width: webcore.json `word`'s glyphs with the word's own `glyphs` (V) on the same grid. `logo.inner` is the header mark and, wrapped in an <svg>, its favicon on the 64 grid of svgArt.json favicon: a silver orb with a gloss and the app's S of points in `%1` (the tile colour); `sceneVersion` is the picture's version (browser js/ui/skin/scene.js).",
+ "_doc": "The feelstencil skin: the session-only console-dashboard look the `feelstencil` cheat word (logoStage.json feelStencil) toggles, worn by the browser, the extension and the desktop (the extension without the picture). `look` is the look the word sets while it is on: the light face, Transition interface motion and Transition line drawing, and Grass; the hold opens on Grass alone under that motion, drawing and face. The stylesheets (css/feelstencil/) lay the page on a grey studio ground, a dark ceiling over a bright horizon band on the light face and a charcoal room round a soft floor spotlight on the dark one, the sky layer (browser js/ui/feelstencil/sky.js) breathing that light slowly; every button is a flat square tile in the accent's hue (`--fl-tile`, the accent lower-cased; js/ui/feelstencil/rules.js tileHex), white type and white solid glyphs on it (dark on a pick white cannot be read on: rules.js tileInk), and the tile in focus grows a little in a thin white rim with a drop shadow; section titles are thin lower-case pivots. `image` is the picture the word puts on an empty canvas, `width`×`height` px: a `ground` gradient top to bottom, the `pivots` row at `pivotYShare` (the first lit), and the `tiles` [x, y, w, h] as shares of the picture, each `tile` green ('dark' = the charcoal panel) with its `label`, the `focus` tile in a white rim; the charcoal panel holds the `orb` (centre and radius as shares: x of the width, y and r of the height), the `caption` and the word's `lines`, STENCIL over LIVE, each centred across on its `centerYShare`, every grid cell `cellShare` of the width: webcore.json `word`'s glyphs with the word's own `glyphs` (V) on the same grid. `logo.inner` is the header mark and, wrapped in an <svg>, its favicon on the 64 grid of svgArt.json favicon: a silver orb with a gloss and the app's S of points in `%1` (the tile colour); `sceneVersion` is the picture's version (browser js/ui/skin/scene.js).",
  "look": {
   "motion": { "mode": "transition", "drawing": "transition" },
   "accent": "grass",
   "theme": "light"
  },
- "sceneVersion": 3,
+ "sceneVersion": 4,
  "image": {
   "width": 1024,
   "height": 768,
   "ground": [["#3c3c3c", 0], ["#5e5e5e", 0.3], ["#c9c9c9", 0.64], ["#a2a2a2", 0.84], ["#7a7a7a", 1]],
   "tile": ["#6cc644", "#2f8f14"],
   "dark": "#1e1e1e",
-  "pivots": ["home", "draw", "layers", "share", "settings"],
+  "pivots": ["points", "lines", "draw", "share", "settings"],
   "pivotYShare": 0.36,
   "tiles": [
-   { "rect": [0.125, 0.41, 0.17, 0.2], "label": "Open Image", "focus": true },
-   { "rect": [0.13, 0.62, 0.16, 0.19], "label": "Recent" },
+   { "rect": [0.125, 0.41, 0.17, 0.2], "label": "Description", "focus": true },
+   { "rect": [0.13, 0.62, 0.16, 0.19], "label": "Keywords" },
    { "rect": [0.3, 0.415, 0.4, 0.395], "label": "", "dark": true },
-   { "rect": [0.705, 0.415, 0.15, 0.19], "label": "Layers" },
-   { "rect": [0.705, 0.62, 0.15, 0.19], "label": "Share" }
+   { "rect": [0.705, 0.415, 0.15, 0.19], "label": "Links" },
+   { "rect": [0.705, 0.62, 0.15, 0.19], "label": "Crop" }
   ],
-  "orb": { "xShare": 0.5, "yShare": 0.47, "rShare": 0.042 },
+  "orb": { "xShare": 0.5, "yShare": 0.477, "rShare": 0.042 },
   "caption": { "text": "Draw, mark up and share your pictures", "yShare": 0.785 }
  },
  "word": {

@@ -2,6 +2,7 @@
 #include "themeTokens.hpp"
 #include "../skin/SkinLookStrategy.hpp"
 #include "../sheets/artCache.hpp"
+#include "../skin/skinSheet.hpp"
 #include <QFile>
 #include <QHash>
 #include <QPainter>
@@ -16,26 +17,6 @@ static void ensureAppResources() { Q_INIT_RESOURCE(app); }
 namespace stencil::gui {
 
   namespace {
-    // Referenced by path — the only way to put a shape in a QSS sub-control — and sharp on retina at @2x.
-    QString caretImagePath(const QColor& colour) {
-      return support::cachedArt("app-caret-" + colour.name(QColor::HexRgb).mid(1), [&colour](int scale) {
-        const int px = 9 * scale;
-        QImage img(px, px, QImage::Format_ARGB32_Premultiplied);
-        img.fill(Qt::transparent);
-        QPainter p(&img);
-        p.setRenderHint(QPainter::Antialiasing);
-        QPen pen(colour, 1.5 * scale);
-        pen.setCapStyle(Qt::RoundCap);
-        pen.setJoinStyle(Qt::RoundJoin);
-        p.setPen(pen);
-        const qreal m = 1.5 * scale, mid = px / 2.0;
-        p.drawPolyline(QPolygonF({QPointF(m, mid - m / 1.5), QPointF(mid, px - m * 1.6),
-                                  QPointF(px - m, mid - m / 1.5)}));
-        p.end();
-        return img;
-      });
-    }
-
     // tests/pins/stylesheets.txt hashes the finished sheet, whitespace included.
     const QString& stylesheetTemplate() {
       static const QString tpl = readStylesheet(QStringLiteral("app"));
@@ -54,7 +35,9 @@ namespace stencil::gui {
         {"retrowave", {"chrome", "tiles", "fields", "windows", "scrollbars"}},
         {"vice", {"chrome", "tiles", "fields", "windows", "scrollbars"}},
         {"destiny", {"chrome", "tiles", "fields", "windows", "scrollbars"}},
-        {"creed", {"chrome", "tiles", "fields", "windows", "scrollbars"}}};
+        {"creed", {"chrome", "tiles", "fields", "windows", "scrollbars"}},
+        {"playstencil", {"chrome", "tiles", "fields", "windows", "scrollbars"}},
+        {"feelstencil", {"chrome", "tiles", "fields", "windows", "scrollbars"}}};
     return order.value(sheet);
   }
 
@@ -97,15 +80,12 @@ namespace stencil::gui {
 
   QString buildStylesheet(bool dark, const QString& accentKey) {
     const Palette p = themePalette(dark, accentKey);
-    auto c = [](const QColor& q) { return q.name(); };
     // QSS has no color-mix: the browser's translucent accent hovers are alpha over the surface.
     auto rgba = [](const QColor& q, double a) {
-      return QString("rgba(%1,%2,%3,%4)")
-          .arg(q.red())
-          .arg(q.green())
-          .arg(q.blue())
-          .arg(a, 0, 'f', 3);
+      return QString("rgba(%1,%2,%3,%4)").arg(q.red()).arg(q.green()).arg(q.blue()).arg(a, 0, 'f', 3);
     };
+    // A skin's cleared token is transparent: name() dropped its alpha and painted it black (user report).
+    auto c = [&rgba](const QColor& q) { return q.alpha() == 255 ? q.name() : rgba(q, q.alphaF()); };
     const QColor accent2 = p.textKey;  // the derived hover/active accent shade
     const bool darkGlyph = accentNeedsDarkGlyph(p.accent);   // which indicator mark to bake in
     const QColor disabledBg = dark ? p.bgControls : p.bgContainer.darker(108);
@@ -141,7 +121,7 @@ namespace stencil::gui {
         {"%TICK_IMG%", darkGlyph ? ":/icons/check-dark.png" : ":/icons/check.png"},
         {"%RADIO_IMG%", darkGlyph ? ":/icons/radio-dot-dark.png" : ":/icons/radio-dot.png"},
         {"%ACCENT_SOFT2%", rgba(p.accent, dark ? 0.30 : 0.20)}, {"%ACCENT_SOFT%", rgba(p.accent, dark ? 0.18 : 0.11)},
-        {"%ACCENT_TINT%", rgba(p.accent, 0.14)}, {"%DISABLED_FACE%", c(themeToken("--disabled-bg", dark))},
+        {"%ACCENT_TINT%", rgba(p.accent, 0.14)}, {"%ACCENT_ROW%", rgba(p.accent, 45.0 / 255)}, {"%DISABLED_FACE%", c(themeToken("--disabled-bg", dark))},
         {"%ACCENT_RING%", rgba(p.accent, 0.45)}, {"%ACCENT_HALO%", rgba(p.accent, 0.25)},
         // A quarter of the control's own ink: light-grey on light, dark-grey on dark.
         {"%UI_OUTLINE%", rgba(p.textMain, 0.25)},
@@ -184,8 +164,8 @@ namespace stencil::gui {
         {"%BORDER%", c(p.borderMain)},
         {"%SB_THUMB%", c(sbThumb)},
         {"%TEXT%", c(p.textMain)}, {"%SETTINGS_TITLE%", c(themeToken("--settings-title", dark))}, {"%SETTINGS_LABEL%", c(themeToken("--settings-label", dark))},
-        {"%CARET_DIM%", caretImagePath(caretDim)},
-        {"%CARET%", caretImagePath(p.textMuted)},
+        {"%CARET_DIM%", support::caretImagePath(caretDim)},
+        {"%CARET%", support::caretImagePath(p.textMuted)},
         {"%MUTED%", c(p.textMuted)},
         {"%WARNING%", c(p.warning)},
         {"%SECTIONTITLE%", rgba(p.textMain, 0.62)},

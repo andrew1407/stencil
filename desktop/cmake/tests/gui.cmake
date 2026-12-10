@@ -241,6 +241,26 @@ stencil_headless_test(stencil_creed_headless
   SOURCES tests/support/creed/creed.headless.cpp
   LIBS stencil_gui_objs Qt6::Widgets
   INCLUDE_TESTS)
+# The playstencil skin against the browser's (support/playstencil/): the ribbons, sparkles and word value for value, the
+# tile mark, the pale pick, the tokens, the sky's wave cache, the glyphs worn under the look, the overlay and its row.
+stencil_headless_test(stencil_playstencil_headless
+  SOURCES tests/support/playstencil/playstencil.headless.cpp
+  LIBS stencil_gui_objs Qt6::Widgets
+  INCLUDE_TESTS)
+# The feelstencil skin against the browser's (support/feelstencil/): the tiles, word and orb value for value, the tile's
+# ink, the tokens, the studio's breathing light, the lifted tile, the pictograms, the overlay and its logoStage row.
+stencil_headless_test(stencil_feelstencil_headless
+  SOURCES tests/support/feelstencil/feelstencil.headless.cpp
+  LIBS stencil_gui_objs Qt6::Widgets
+  INCLUDE_TESTS)
+# The painted CSS of the two skins (support/cssShadow/, feelstencil/, playstencil/words): an exact box-shadow and a
+# blurred text-shadow, the floor's ease-in-out, lower case, the tile's glyph ink, the lifted chosen key, the keyboard's
+# outline and the studio's frame rate.
+stencil_headless_test(stencil_feelstencilpaint_headless
+  SOURCES tests/support/feelstencil/feelstencilPaint.headless.cpp tests/support/feelstencil/feelstencilTiles.cpp
+          tests/support/feelstencil/skinFocus.cpp
+  LIBS stencil_gui_objs Qt6::Widgets
+  INCLUDE_TESTS)
 
 # The late system-scheme answer's listeners: run on a notify, dropped with their window.
 stencil_headless_test(stencil_systemscheme_headless

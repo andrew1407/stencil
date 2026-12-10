@@ -81,7 +81,8 @@ int main(int argc, char** argv) {
     check(!v.dismiss && !v.consume, "a left press on a sticky accent popover reaches the logo");
     check(!v.armDismissClick, "and nothing is armed, because nothing was dismissed");
     const auto right = PopoverState::judgePress(f, Qt::RightButton);
-    check(right.consume && right.clearPeek, "a right press stays sticky either way");
+    check(right.consume && right.dismiss && right.armDismissClick,
+          "a right press closes a sticky one, and its context-menu event cannot reopen it (user report)");
   }
   {
     // Any OTHER button on the logo is not one of the two gestures: it dismisses.

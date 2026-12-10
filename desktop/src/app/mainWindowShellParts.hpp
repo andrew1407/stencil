@@ -31,5 +31,12 @@ namespace stencil::gui {
     }
     // The popover's motion: the dialog reveal (modalReveal.cpp) ×2.25, so it reads at the browser's pace (user report).
     constexpr int POPOVER_OPEN_MS = 675, POPOVER_CLOSE_MS = 540;
+    // Transition plays the browser's own CSS: a popover's modalFromIcon .42s / modalToIcon .34s, a list's (the logo's
+    // colours) menuFromAnchor .26s / menuToAnchor .18s (overlays.css). The two above are the dust's and the genie's.
+    constexpr int POPOVER_GROW_MS = 420, POPOVER_SHRINK_MS = 340, LIST_GROW_MS = 260, LIST_SHRINK_MS = 180;
+    inline int popoverFlightMs(const QDialog& dlg, bool opening) {
+      const bool list = dlg.objectName() == QLatin1String("accentPopover");
+      return opening ? (list ? LIST_GROW_MS : POPOVER_GROW_MS) : (list ? LIST_SHRINK_MS : POPOVER_SHRINK_MS);
+    }
   }  // namespace
 }  // namespace stencil::gui

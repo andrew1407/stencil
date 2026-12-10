@@ -105,7 +105,7 @@ namespace stencil::support {
   QString viceChatDockSheet() {
     return QStringLiteral(
         "#chatTitleBar{background:transparent;border:0;border-bottom:2px solid %1;}"
-        "#chatTitleBar QToolButton{min-width:32px;max-width:32px;min-height:25px;max-height:25px;padding:0;border:0;background:transparent;}"
+        "#chatTitleBar QToolButton{min-width:34px;max-width:34px;min-height:23px;max-height:23px;padding:0;border:0;background:transparent;}"
         "#chatBody, #chatInputArea, #chatBody QScrollArea, #chatBody QScrollArea > QWidget > QWidget{background:transparent;border:0;}"
         "QLabel#chatNoteLabel, QLabel#chatMsgBy{color:%2;background:transparent;}")
         .arg(viceTokensNow().black.name(), viceTokensNow().muted.name());

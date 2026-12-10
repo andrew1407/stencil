@@ -30,7 +30,7 @@ namespace stencil::gui {
     const QJsonObject o = readJson(stateDir() + "/skin.json").object();
     if (scenes) *scenes = o.value("scenes").toObject();
     const QString name = o.value("skin").toString();
-    for (const char* known : {"webcore", "aqua", "retrowave", "vice", "destiny", "creed"})
+    for (const char* known : {"webcore", "aqua", "retrowave", "vice", "destiny", "creed", "playstencil", "feelstencil"})
       if (name == QLatin1String(known)) return name;
     return QString();
   }

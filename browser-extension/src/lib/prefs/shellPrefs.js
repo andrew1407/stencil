@@ -61,7 +61,10 @@
 
   // An earlier build parked the user's own mode under a skin's: the mode goes back.
   const HKEY = 'stencil_motion_held', parked = readPref(HKEY, isMotion, '');
-  if (parked) { writePref(MKEY, parked); writePref(HKEY, ''); }
+  if (parked) {   // the user's own, as a pick under the skin on (stencil_skin_motion_pick)
+    writePref(MKEY, parked); writePref(HKEY, '');
+    writePref('stencil_skin_motion_pick', readPref('stencil_skin', function (v) { return !!v; }, ''));
+  }
   applyMotion(readMotion());
   window.StencilMotion = {
     modes: MOTION_MODES,
@@ -117,11 +120,12 @@
 (function () {
   const readPref = window.StencilKit.readPref, writePref = window.StencilKit.writePref;
   const readMotion = function () { return window.StencilMotion.get(); };
-  const SKEY = 'stencil_skin', SKIN = 'webcore', AQUA = 'aqua', RETROWAVE = 'retrowave', VICE = 'vice';
-  const DESTINY = 'destiny', CREED = 'creed';
+  const SKEY = 'stencil_skin', PKEY = 'stencil_skin_motion_pick', SKIN = 'webcore';
   const LOOK = Object.freeze({ webcore: { motion: 'none', accent: 'grey' }, aqua: { motion: 'slide', accent: 'blue' },
     retrowave: { motion: 'neon', accent: 'violet', theme: 'dark' }, vice: { motion: 'neon', accent: 'pink', theme: 'dark' },
-    destiny: { motion: 'fire', accent: 'crimson', theme: 'dark' }, creed: { motion: 'water', accent: 'aqua', theme: 'light' } });   // creed.json look
+    destiny: { motion: 'fire', accent: 'crimson', theme: 'dark' }, creed: { motion: 'water', accent: 'aqua', theme: 'light' },
+    playstencil: { motion: 'transition', accent: 'blue', theme: 'light' },
+    feelstencil: { motion: 'transition', accent: 'grass', theme: 'light' } });   // each skin's <name>.json look
   const readName = function () { return readPref(SKEY, function (v) { return Object.hasOwn(LOOK, v); }, ''); };
   const applySkin = function (name) {
     if (name) document.documentElement.setAttribute('data-skin', name);
@@ -148,6 +152,7 @@
     if (name && name !== was) {
       const look = LOOK[name], themed = !!look.theme && window.StencilTheme.resolved() !== look.theme;
       replaced = { name: name, motion: readMotion(), accent: accentNow(), theme: themed ? themeNow() : '' };
+      writePref(PKEY, '');
       wearLook(look.motion, look.accent);
       if (themed) window.StencilTheme.set(look.theme);
     }
@@ -161,9 +166,17 @@
     };
   };
   applySkin(readName());
+  // A skin on keeps on page to page, so it wears its motion on each, as the browser's session does, unless the user
+  // picked one under it (PKEY holds the skin a pick was made under; never written: a motion that differs is such a pick).
+  const worn = readName(), pick = readPref(PKEY, function (v) { return typeof v === 'string'; }, null);
+  if (worn && pick === null) writePref(PKEY, readMotion() === LOOK[worn].motion ? '' : worn);
+  else if (worn && pick !== worn && readMotion() !== LOOK[worn].motion) window.StencilMotion.set(LOOK[worn].motion);
+  // Webcore's switch is the facade's own; every other skin of LOOK is the member of its name.
   const webcore = switchFor(SKIN);
-  window.StencilSkin = { storageKey: SKEY, get: webcore.get, set: webcore.set, name: readName, aqua: switchFor(AQUA),
-    retrowave: switchFor(RETROWAVE), vice: switchFor(VICE), destiny: switchFor(DESTINY), creed: switchFor(CREED) };
+  const facade = { storageKey: SKEY, get: webcore.get, set: webcore.set, name: readName,
+    motionPicked: function () { writePref(PKEY, readName()); } };   // the user's own motion pick, kept under this skin
+  Object.keys(LOOK).forEach(function (name) { if (name !== SKIN) facade[name] = switchFor(name); });
+  window.StencilSkin = facade;
   try {
     window.addEventListener('storage', function (e) {   // another page turned a skin on or off
       if (e.key === SKEY || e.key === null) applySkin(readName());

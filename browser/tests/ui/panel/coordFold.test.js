@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { installCoordFoldRig } from '../../helpers/coordFoldRig.js';
+import { createStubElement } from '../../helpers/dom.js';
 
 const rig = await installCoordFoldRig();
 const { doc, fold, css, panel, body, header, shut, HEAD, BODY, frames, lifted, toggle, mean, at, pins, px, rect } = rig;
@@ -113,6 +114,30 @@ test('slide, none and the OS preference: no veil, no cloud, the CSS slide as bef
   }
 });
 
+// Transition: the copy sliding in IS the card, so the panel's own card, a header high beneath it, is held unseen
+// until the copy lands, then shown in that frame (user report: two cards, one inside the other, in every skin).
+test('transition: opening, the panel shows no card of its own under the sliding copy', async () => {
+  reset('transition', false);
+  let land;
+  const slide = () => ({ finished: new Promise((r) => { land = r; }), cancel() {} });
+  panel.cloneNode = () => Object.assign(createStubElement('div'), { animate: slide });
+  panel.animate = slide;
+  panel.getBoundingClientRect = () => (shut() ? rect(1166, 80, 34, 40) : rect(900, 80, 300, 500));
+  try {
+    toggle();
+    assert.ok(!shut(), 'it opens');
+    assert.ok(panel.classes.has('coord-under-copy'), 'its own card is held while the copy slides');
+    land();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.ok(!panel.classes.has('coord-under-copy') && !panel.classes.has('coord-folding'), 'the card is its own again as the copy lands');
+  } finally {
+    delete panel.cloneNode;
+    delete panel.animate;
+    delete panel.getBoundingClientRect;
+  }
+});
+
 // One table for both apps (config/motion.json PANEL_*; the desktop reads it in PanelSlide.hpp):
 // the panel slides on PANEL_SLIDE_* and the fold ease in both, veiled or not (user report).
 test('the panel clocks are motion.json PANEL_*, handed to its CSS, which names no clock of its own', () => {
@@ -131,8 +156,13 @@ test('the panel clocks are motion.json PANEL_*, handed to its CSS, which names n
     assert.ok(all.includes(`var(${name})`), `${name} drives a transition`);
     assert.doesNotMatch(all, new RegExp(`${name}\\s*:`), `${name} is never given a value in CSS`);
   }
-  const veil = /\.coordinates-panel\.coord-veiled \{([^}]*)\}/.exec(css('collapse.css'))[1];
-  assert.match(veil, /background: transparent/);
+  // The id outranks any skin's card; the open card's look stands pinned under the picture, so nothing pops after.
+  const veil = /:is\(#coord-panel, \.coordinates-panel\)\.coord-veiled \{([^}]*)\}/.exec(css('collapse.css'))[1];
+  assert.match(veil, /background: transparent !important/);
+  const standIn = /:is\(#coord-panel, \.coordinates-panel\)\.coord-veiled::before \{([^}]*)\}/.exec(css('collapse.css'))[1];
+  assert.match(standIn, /left: var\(--pin-card-left\)/);
+  assert.match(standIn, /background: var\(--veil-background\)/);
+  assert.match(css('collapse.css'), /:is\(#coord-panel, \.coordinates-panel\)\.coord-under-copy \{[^}]*border-color: transparent !important/);
   assert.doesNotMatch(veil, /transition/, 'the veiled panel keeps the slide its rail takes');
   assert.match(css('collapse.css'), /--fold-ease: cubic-bezier\(0\.39, 0\.575, 0\.565, 1\);/, 'as panelSlideEase');
   // The opening picture is taken with transitions off: its chevron already faces the way the panel opens.

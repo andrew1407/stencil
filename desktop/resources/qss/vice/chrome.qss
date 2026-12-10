@@ -16,7 +16,7 @@
       QSplitter::handle:hover, QSplitter::handle:pressed { background: %VC_PINK%; }
       QFrame#toolWrapSep { background: %VC_PINK%; }   /* tiles.css: the section rule, 2px of the pink */
       /* The section captions: heavy pink lower case (support/vice/frames.cpp sets the case and the face). */
-      QLabel#sectionLabel { color: %VC_PINK%; }
+      QLabel#sectionLabel, QLabel#tlSectionTitle { color: %VC_PINK%; }
       QLabel#toggleCaption, QLabel { color: %VC_INK%; }
       /* A field's caption: white legend type on a black outline (ground.css .controls label). */
       QToolBar QLabel, QToolBar QCheckBox { color: %VC_INK%; font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; font-weight: bold; font-size: 12px; }

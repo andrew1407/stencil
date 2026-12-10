@@ -1,0 +1,57 @@
+      /* tiles.css: a field is a faint well in the white rule, the ink's rule on focus. */
+      QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox:editable, QPlainTextEdit, QTextEdit {
+        background: %PS_WELL%; color: %PS_INK%; border: 1px solid %PS_RULE%; border-radius: 6px; font-family: %PS_FACE%;
+        selection-background-color: %PS_INK%; selection-color: %PS_DEEP%;
+      }
+      QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:editable:focus, QPlainTextEdit:focus,
+      QTextEdit:focus { border: 1px solid %PS_INK%; }
+      QLineEdit#modalSearch, QLineEdit#modalSearch:hover:enabled { padding: 8px 10px; border: 1px solid %PS_RULE%; border-radius: 6px; }
+      QLineEdit#modalSearch:focus { padding: 8px 10px; border: 1px solid %PS_INK%; }
+      QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled { color: %PS_DIM%; background: %PS_DEAD_BG%; border-color: %PS_FAINT%; }
+      QLineEdit#projectNameField:read-only, QLineEdit#projectNameField:disabled { background: transparent; border-color: transparent; }
+      QSpinBox QLineEdit, QDoubleSpinBox QLineEdit, QComboBox QLineEdit { border: 0; background: transparent; }
+      QCheckBox, QRadioButton { color: %PS_INK%; }
+      QCheckBox::indicator, QListWidget#projectsList::indicator, QListWidget#pairShareList::indicator { width: 13px; height: 13px; border: 1px solid %PS_RULE_HI%; border-radius: 4px; background: %PS_WELL%; }
+      /* tiles.css input[type=checkbox]:checked: a white tick in a white rim. */
+      QCheckBox::indicator:checked, QListWidget#projectsList::indicator:checked, QListWidget#pairShareList::indicator:checked { border-color: %PS_INK%; background: %PS_WELL%; image: url(%PS_TICK%); }
+      QListWidget#projectsList::indicator:hover, QListWidget#pairShareList::indicator:hover { border-color: %PS_INK%; }
+      QCheckBox::indicator:disabled { border-color: %PS_FAINT%; background: %PS_DEAD_BG%; }
+      /* tiles.css input[type=radio]:checked: a white pearl in the well. */
+      QRadioButton::indicator, QMenu::indicator:exclusive { width: 13px; height: 13px; border: 1px solid %PS_RULE_HI%; border-radius: 7px; background: %PS_WELL%; image: none; }
+      QRadioButton::indicator:checked, QMenu::indicator:exclusive:checked {
+        border-color: %PS_INK%; image: none;
+        background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 %PS_INK%, stop:0.46 %PS_INK%, stop:0.55 %PS_WELL%);
+      }
+      QRadioButton::indicator:hover, QMenu::indicator:exclusive:selected { border-color: %PS_INK%; }
+      /* tiles.css input[type="range"]: a thin white line and a glowing white bead riding it. */
+      QSlider::groove:horizontal, QSlider#oiFrameScrub::groove:horizontal, QSlider#motionSpeedSlider::groove:horizontal, QSlider#consoleSpeedSlider::groove:horizontal { height: 2px; background: %PS_RULE_HI%; border: 0; border-radius: 1px; }
+      QSlider#oiFrameScrub::groove:horizontal:hover { background: %PS_RULE_HI%; }
+      QSlider::sub-page:horizontal, QSlider#oiFrameScrub::sub-page:horizontal, QSlider#motionSpeedSlider::sub-page:horizontal, QSlider#consoleSpeedSlider::sub-page:horizontal { background: transparent; border: 0; }
+      QSlider::handle:horizontal, QSlider#oiFrameScrub::handle:horizontal, QSlider#motionSpeedSlider::handle:horizontal, QSlider#consoleSpeedSlider::handle:horizontal { width: 14px; height: 14px; margin: -6px 0; border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 7px; background: qradialgradient(cx:0.4, cy:0.35, radius:0.7, fx:0.4, fy:0.35, stop:0 #ffffff, stop:1 #dfe9f7); }
+      QSlider::handle:horizontal:hover, QSlider#oiFrameScrub::handle:horizontal:hover, QSlider#motionSpeedSlider::handle:horizontal:hover, QSlider#consoleSpeedSlider::handle:horizontal:hover { border: 1px solid #ffffff; background: #ffffff; }
+      QTextEdit#consoleOutput, QLineEdit#consolePrompt, QLineEdit#consolePrompt:focus { background: transparent; color: %PS_INK%; border: 0; }
+      QLineEdit#consolePrompt[word="cmd"], QLabel#consolePromptMark { color: %PS_INK%; }
+      QFrame#consoleBox { background: %PS_PANE%; border: 1px solid %PS_RULE_HI%; border-radius: 12px; }
+      QPlainTextEdit#modalPromptText, QPlainTextEdit#descriptionText {
+        background: %PS_WELL%; color: %PS_INK%; border: 1px solid %PS_RULE%; border-radius: 6px;
+        selection-background-color: %PS_INK%; selection-color: %PS_DEEP%;
+      }
+      QPlainTextEdit#modalPromptText:hover:enabled, QPlainTextEdit#descriptionText:hover:enabled { border: 1px solid %PS_RULE_HI%; padding: 5px 7px; }
+      QPlainTextEdit#modalPromptText:focus, QPlainTextEdit#descriptionText:focus { border: 1px solid %PS_INK%; padding: 5px 7px; }
+      QLineEdit#keywordsInput:focus, QPlainTextEdit#chatMenuInput:focus, QLineEdit#projectsRenameEdit:focus,
+      QLineEdit#searchComboSearch:focus { border: 1px solid %PS_INK%; }
+      /* No 3px halo: a lit field lies in --ps-glow instead, painted over the window (playstencil/frames.cpp). */
+      QFrame#metaFieldRing, QFrame#metaFieldRing[ringOn="true"], QFrame#scriptEditorGlow, QFrame#scriptMenuGlow,
+      QFrame#scriptEditorGlow[hovered="true"], QFrame#scriptMenuGlow[hovered="true"], QFrame#scriptEditorGlow[focused="true"],
+      QFrame#scriptMenuGlow[focused="true"] { border-color: transparent; }
+      /* ground.css .script-editor-wrap: the well in the white rule, the ink's rule in focus. */
+      QFrame#scriptEditorWrap, QFrame#scriptMenuWrap { background: %PS_WELL%; border: 1px solid %PS_RULE%; border-radius: 8px; }
+      QFrame#scriptEditorWrap[focused="true"], QFrame#scriptMenuWrap[focused="true"] { border-color: %PS_INK%; }
+      QPlainTextEdit#scriptText, QPlainTextEdit#scriptMenuText { selection-background-color: %PS_INK%; selection-color: %PS_DEEP%; }
+      QFrame#consoleRule { background: %PS_RULE_HI%; border: 0; }
+      /* The code editor's text is a layer inside its frame, never a field of its own (browser textarea:not(.script-input)). */
+      QPlainTextEdit#scriptText, QPlainTextEdit#scriptMenuText, QPlainTextEdit#scriptText:focus, QPlainTextEdit#scriptMenuText:focus,
+      QPlainTextEdit#scriptText:hover, QPlainTextEdit#scriptMenuText:hover {
+        background: transparent; border: 1px solid transparent; font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+      }
+      QFrame#oiFileBox { background: %PS_WELL%; }   /* openImage.css .oi-file-name: the field's own well over the pane */

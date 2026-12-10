@@ -1,0 +1,9 @@
+      /* ground.css: the scrollbar is a 6px square bar, the tile under the pointer. */
+      QScrollBar:vertical { background: transparent; width: 6px; margin: 0; border: 0; }
+      QScrollBar:horizontal { background: transparent; height: 6px; margin: 0; border: 0; }
+      QScrollBar::handle:vertical { background: %FL_RULE_HI%; border: 0; border-radius: 0; min-height: 24px; }
+      QScrollBar::handle:horizontal { background: %FL_RULE_HI%; border: 0; border-radius: 0; min-width: 24px; }
+      QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover { background: %FL_BASE%; }
+      QScrollBar::handle:vertical:pressed, QScrollBar::handle:horizontal:pressed { background: %FL_LO%; }
+      QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; border: 0; }
+      QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }

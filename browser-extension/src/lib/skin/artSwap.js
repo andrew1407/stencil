@@ -1,6 +1,6 @@
 // A session skin's glyph swap: every glyph it has art for redrawn in that art, the mark as its 64-grid crest in the
 // accent and the crop page's <img> mark as its favicon; off, each glyph takes back what its keeper set aside. Shared by
-// lib/retrowave/, lib/vice/, lib/destiny/ and lib/creed/ skin.js, which supply only the art.
+// each skin's lib/<skin>/skin.js, which supplies only the art.
 import { GLYPHS, glyphKeeper, glyphOf, glyphsAt } from './page.js';
 
 const svgSrc = (svg) => `data:image/svg+xml,${encodeURIComponent(svg)}`;

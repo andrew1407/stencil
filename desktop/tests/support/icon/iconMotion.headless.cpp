@@ -15,6 +15,7 @@ int main(int argc, char** argv) {
   tagCacheUnderARim(table);
   glyphMeanings();
   driverOnALiveButton();
+  menuRowLeavesItsTileAlone();
 
   // ── Optional visual dump ────────────────────────────────────────────────────
   if (!dumpDir.isEmpty()) {

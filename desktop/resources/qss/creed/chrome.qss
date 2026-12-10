@@ -12,7 +12,7 @@
       QSplitter::handle { background: transparent; }
       QSplitter::handle:hover, QSplitter::handle:pressed { background: %CR_RULE_HI%; }
       QFrame#toolWrapSep { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 transparent, stop:0.5 %CR_RULE_HI%, stop:1 transparent); }
-      QLabel#sectionLabel { color: %CR_INK%; font-family: %CR_FACE%; font-weight: normal; }
+      QLabel#sectionLabel, QLabel#tlSectionTitle { color: %CR_INK%; font-family: %CR_FACE%; font-weight: normal; }
       QLabel#toggleCaption, QLabel { color: %CR_INK%; }
       QToolBar QLabel, QToolBar QCheckBox { color: %CR_MUTED%; font-family: %CR_FACE%; }
       QScrollArea#canvasViewport { background: %CR_GLASS%; border: 1px solid %CR_FRAME%; border-radius: 2px; }

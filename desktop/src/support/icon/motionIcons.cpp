@@ -59,7 +59,10 @@ namespace stencil::support {
     QPainter p(&pm);
     paintMotionIcon(p, QRectF(0, 0, px, px), mode, colour, ms);
     p.end();
-    return QIcon(pm);
+    // `colour` is already the row's: a mode Qt generates washes a hovered row's glyph in the palette's Highlight.
+    QIcon icon;
+    for (const QIcon::Mode m : {QIcon::Normal, QIcon::Active, QIcon::Selected}) icon.addPixmap(pm, m);
+    return icon;
   }
 
   QIcon motionModeIcon(const QString& mode, const QColor& colour, int px, double dpr) {
@@ -70,6 +73,7 @@ namespace stencil::support {
     const QColor skin = skinLook().ink(SkinLookStrategy::Ink::GLYPH, skinDark());
     const QColor hot = skinLook().hotControlGlyph();
     if (hot.isValid() && qobject_cast<const QComboBox*>(w) && w->isEnabled() && w->underMouse()) return hot;
+    if (const QColor key = skinLook().keyGlyph(w); key.isValid() && w->isEnabled()) return key;
     if (skin.isValid() && w && w->isEnabled()) return skin;
     return w ? w->palette().color(QPalette::Text) : QApplication::palette().color(QPalette::Text);
   }

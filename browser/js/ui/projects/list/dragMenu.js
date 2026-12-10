@@ -6,7 +6,9 @@ import { pointInRect } from '../../../utils.js';
 import { icon } from '../../icons.js';
 import { SURFACE_MENU_IN_MS, SURFACE_MENU_OUT_MS } from '../../motion/surface/motion.js';
 import { surfaceIn, surfaceOut } from '../../motion/surface/surfaces.js';
-import { revealControls, whenRevealsLand } from '../../motion/control/revealControls.js';
+import { revealControls, whenRevealsLand, REVEAL_GROUP_IN_MS, REVEAL_GROUP_OUT_MS } from '../../motion/control/revealControls.js';
+import { motionFlow, motionReduced } from '../../motion/motionPrefs.js';
+import { growInPlace } from '../../motion/control/modeGhost.js';
 import { rectCenter } from '../../motion/control/tips.js';
 
 // px of slack around the ⋯ and each open list: the gap between them is not a way out.
@@ -19,8 +21,13 @@ const near = (el, x, y, pad = 0) => {
   return pointInRect(x, y, { left: r.left - pad, top: r.top - pad, right: r.right + pad, bottom: r.bottom + pad });
 };
 
+// Transition grows the one key in place and shrinks it back (groups.css revealGrow): a width slot squeezed its
+// glyph through its own padding.
+const transitionGrow = () => motionFlow() === 'transition' && !motionReduced();
+
 // Out as it came, its dust or the header controls' fold, and off the page once that lands.
 const leave = (el) => {
+  if (transitionGrow()) { growInPlace(el, false, REVEAL_GROUP_OUT_MS, () => el.remove()); return; }
   if (surfaceOut(el, rectCenter(el), { ms: SURFACE_MENU_OUT_MS }) || !revealControls(el, false, '')) el.remove();
   else whenRevealsLand(() => el.remove(), el);
 };
@@ -89,6 +96,7 @@ export function createDragMenu({ title, showMenu, closeMenu }) {
       btn.innerHTML = icon('more', { size: 15 });
       title.insertAdjacentElement('afterend', btn);
       // No dust (Neon, Sliding, Transition): it comes as the header's controls do, as the desktop's showMore.
+      if (transitionGrow()) { growInPlace(btn, true, REVEAL_GROUP_IN_MS); return; }
       if (surfaceIn(btn, rectCenter(btn), { ms: SURFACE_MENU_IN_MS })) return;
       btn.style.display = 'none';
       revealControls(btn, true, '');

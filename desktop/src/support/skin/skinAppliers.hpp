@@ -10,5 +10,7 @@ namespace stencil::support {
   void applyViceLook(bool isOn);
   void applyDestinyLook(bool isOn);
   void applyCreedLook(bool isOn);
+  void applyPlayStencilLook(bool isOn);
+  void applyFeelStencilLook(bool isOn);
 
 }  // namespace stencil::support

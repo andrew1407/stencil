@@ -172,7 +172,9 @@ export const wireBothSurfaces = async ({ backlog = [] } = {}) => {
   const session = await import('../../js/llm/chat/session.js');
   session.resetChatLog();
   for (const row of backlog) session.appendChatRow(row);
-  const app = { voice: null };
+  // The app's confirm, recorded; `answer` is what the next one says.
+  const app = { voice: null, confirms: [], answer: true,
+    confirm(msg, opts) { app.confirms.push({ msg, opts }); return Promise.resolve(app.answer); } };
   const ctrl = scriptedController();
   session.sharedChatController(app, { create: () => ctrl });
   const { StencilChatPanel } = await import('../../js/ui/chat/panel.js');

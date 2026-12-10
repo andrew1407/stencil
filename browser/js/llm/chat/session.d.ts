@@ -74,6 +74,14 @@ export declare const clearChatLog: () => void;
 /** THE clear-conversation path: controller state, the transcript, and the composer chips.
  *  Returns '' once cleared, else why not (a paired host's shared transcript is the host's to clear). */
 export declare const clearSharedConversation: (app: DrawingApp) => string;
+/** The question a clear asks, and the confirm's options (a danger confirm with the trash glyph). */
+export declare const CLEAR_CHAT_QUESTION: string;
+export declare const CLEAR_CHAT_CONFIRM: Readonly<{ title: string; danger: boolean; confirmIcon: string }>;
+/** What a turned-down clear answers. */
+export declare const CLEAR_CHAT_DECLINED: string;
+/** A clear's whole flow: why it cannot run (before anything is asked), the app's confirm, the clear.
+ *  Resolves '' once cleared, CLEAR_CHAT_DECLINED when turned down or when `mayClear` fails once answered, else why not. */
+export declare const confirmClearConversation: (app: DrawingApp, mayClear?: () => boolean) => Promise<string>;
 /** Test seam: drops the rows AND the subscribers. */
 export declare const resetChatLog: () => void;
 export declare const chatTurnInFlight: () => boolean;

@@ -185,3 +185,18 @@ test('installSkins: a previewed accent repaints the ring and the mark, and its e
     assert.equal(p.link.href, worn);
   } finally { p.restore(); }
 });
+
+// The skin keeps on from page to page: each open wears its motion, as the browser's session does, unless the user
+// picked one under it in Options.
+test('a page opened under a skin wears its motion, unless the user picked one under it', () => {
+  const drifted = loadAccent({ stored: { stencil_skin: 'feelstencil', stencil_motion: 'particles', stencil_skin_motion_pick: '' } });
+  assert.equal(drifted.motion.get(), 'transition');
+  assert.equal(drifted.dataMotion(), 'transition');
+  const kept = loadAccent({ stored: { stencil_skin: 'feelstencil', stencil_motion: 'particles' } });
+  assert.equal(kept.motion.get(), 'particles', 'a motion chosen before picks were kept is the user\'s own');
+  assert.equal(kept.store.get('stencil_skin_motion_pick'), 'feelstencil', 'and is kept as a pick from then on');
+  const picked = loadAccent({ stored: { stencil_skin: 'feelstencil', stencil_motion: 'particles', stencil_skin_motion_pick: 'feelstencil' } });
+  assert.equal(picked.motion.get(), 'particles', 'the user\'s pick under it stands');
+  const other = loadAccent({ stored: { stencil_skin: 'retrowave', stencil_motion: 'particles', stencil_skin_motion_pick: 'feelstencil' } });
+  assert.equal(other.motion.get(), 'neon', 'a pick under another skin does not');
+});

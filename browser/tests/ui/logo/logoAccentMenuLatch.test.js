@@ -6,11 +6,12 @@ import { rig } from '../../helpers/logoAccentMenuRig.js';
 
 // ── Viewport-fit sizing ─────────────────────────────────────────────────
 test('the menu sizes to the space under the logo — scrolling only in a too-short window', () => {
-  const { wrap, menu } = rig();                   // innerHeight 800, logo bottom 64
+  const { wrap, menu, doc } = rig();              // innerHeight 800, logo bottom 64
   wrap.dispatch('contextmenu', { preventDefault: () => {} });
   assert.equal(menu.style.maxHeight, '718px', 'tall window: cap = viewport − logo bottom − margin (≥ all rows)');
 
-  globalThis.window.innerHeight = 150;            // shrink, reopen: the cap follows
+  globalThis.window.innerHeight = 150;            // shrink, close, reopen: the cap follows
+  doc.dispatch('keydown', { key: 'Escape' });
   wrap.dispatch('contextmenu', { preventDefault: () => {} });
   assert.equal(menu.style.maxHeight, '90px', 'short window: floored cap ⇒ overflow-y takes over');
 });

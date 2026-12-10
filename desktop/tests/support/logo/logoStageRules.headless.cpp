@@ -34,7 +34,7 @@ int main(int argc, char** argv) {
     check(cfg.holdMs == 3000, "the hold is three seconds");
     check(cfg.glowNeonBeatMs * 2 == cfg.beatMs * 3, "the neon breathes 1.5x slower than the beat");
     check(!cfg.toast.isEmpty(), "the notice carries its text");
-    check(cfg.shows.size() == 17, "every show is read");
+    check(cfg.shows.size() == 19, "every show is read");
     // Every accent preset opens a show — the browser asserts the same. Two rows may share a
     // colour when their `motion` modes tell them apart (grey: dust while it flies, else webcore).
     QFile f(":/config/accents.json");

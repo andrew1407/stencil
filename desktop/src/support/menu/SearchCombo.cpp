@@ -4,8 +4,10 @@
 #include "ShimmerOverlay.hpp"   // …and takes the app's glass sweep with it, as the trigger does
 #include "uiTimings.hpp"
 #include "../aqua/AquaCheckDelegate.hpp"
+#include "../swatch/accent.hpp"
 
 #include <QLabel>
+#include <QStylePainter>
 #include <QLineEdit>
 #include <QListView>
 #include <QVBoxLayout>
@@ -151,5 +153,20 @@ namespace stencil::gui {
     }
     hidePopup();
   }
-}
+  // A swatch row list's face under feelstencil: the face is a tile of the swatch's own colour, so it shows none
+  // (support/swatch/accent.hpp); every other face is QComboBox's own.
+  void SearchComboBox::paintEvent(QPaintEvent* event) {
+    if (!property(support::SWATCH_ROWS_PROPERTY).toBool() || !support::swatchesHidden()) {
+      QComboBox::paintEvent(event);
+      return;
+    }
+    QStylePainter p(this);
+    p.setPen(palette().color(QPalette::Text));
+    QStyleOptionComboBox opt;
+    initStyleOption(&opt);
+    opt.currentIcon = QIcon();
+    p.drawComplexControl(QStyle::CC_ComboBox, opt);
+    p.drawControl(QStyle::CE_ComboBoxLabel, opt);
+  }
 
+}

@@ -44,13 +44,14 @@ export const spreadAt = (ribbon, u, t) => {
   return lerp(lo, hi, 0.5 + 0.5 * Math.sin(TAU * (s.k * u + s.hz * t) + s.phase));
 };
 
+// The turn every strand of the ribbon shares at `u`, `t` (rad), and how far strand `i` trails it.
+export const turnAt = (ribbon, u, t) => TAU * (ribbon.twist.k * u + ribbon.twist.hz * t);
+export const lagOf = (ribbon, i) => (Math.PI * ribbon.twist.turns * i) / Math.max(1, ribbon.strands - 1);
+
 // Strand `i`'s height at `u`, `t` as a share: each strand turns round the centre a little behind the one before, so
 // they cross and the ribbon seems to twist.
-export const strandAt = (ribbon, i, u, t) => {
-  const tw = ribbon.twist;
-  const lag = (Math.PI * tw.turns * i) / Math.max(1, ribbon.strands - 1);
-  return centreAt(ribbon, u, t) + spreadAt(ribbon, u, t) * Math.sin(TAU * (tw.k * u + tw.hz * t) + lag);
-};
+export const strandAt = (ribbon, i, u, t) =>
+  centreAt(ribbon, u, t) + spreadAt(ribbon, u, t) * Math.sin(turnAt(ribbon, u, t) + lagOf(ribbon, i));
 
 // One strand as `steps + 1` [x, y] px points across a w×h window.
 export const strandPoints = (ribbon, i, t, w, h, steps = WAVE.steps) =>

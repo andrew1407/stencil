@@ -137,6 +137,17 @@ namespace stencil::support {
                                       | NSWindowCollectionBehaviorFullScreenAuxiliary;
     }
 
+    // A dialog opened from another stays over it: AppKit ordered it by level alone, and the editor opened behind Settings (user report).
+    void stayOverOwner(QDialog* dlg) {
+      QWidget* owner = dlg->parentWidget() ? dlg->parentWidget()->window() : nullptr;
+      if (!qobject_cast<QDialog*>(owner) || dlg->windowModality() != Qt::ApplicationModal || QGuiApplication::platformName() == QLatin1String("offscreen")) return;
+      NSWindow* child = nativeView(dlg).window;
+      NSWindow* over = nativeView(owner).window;
+      if (!child || !over || child.parentWindow) return;
+      [over addChildWindow:child ordered:NSWindowAbove];
+      QObject::connect(dlg, &QDialog::finished, dlg, [child, over] { [over removeChildWindow:child]; });
+    }
+
     class BackdropWatcher : public QObject {
      protected:
       bool eventFilter(QObject* o, QEvent* e) override {
@@ -144,6 +155,7 @@ namespace stencil::support {
           auto* dlg = qobject_cast<QDialog*>(o);
           noAppearAnimation(dlg);
           stayOnOwnDesktop(dlg);
+          if (dlg) stayOverOwner(dlg);
           attach(dlg);
         }
         return QObject::eventFilter(o, e);
@@ -176,8 +188,7 @@ namespace stencil::support {
         stayOnOwnDesktop(backdrop);
 
         // BELOW the dialog so it and its popups stay interactive. Deferred so both native windows exist.
-        QPointer<QDialog> dlgP(dlg);
-        QPointer<QWidget> bdP(backdrop);
+        QPointer<QDialog> dlgP(dlg); QPointer<QWidget> bdP(backdrop);
         QTimer::singleShot(0, dlg, [dlgP, bdP] {
           if (!dlgP || !bdP) return;
           NSView* dv = nativeView(dlgP);

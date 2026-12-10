@@ -4,6 +4,7 @@
    pointer and brightest, in a pale frame, when chosen; a hovered row is its bar fading right. Any pick re-tints all. */
 @property --ds-glow { syntax: '<color>'; inherits: true; initial-value: transparent; }
 :root[data-skin="destiny"] {
+    --cell-hot: rgba(255, 255, 255, 0.14);   /* a table cell under the pointer, over its row's wash */
     --ds-glow:   oklch(from var(--accent) max(l, 0.78) c h);
     --ds-label:  #a58c6e;   /* section titles and read-outs: the game's tan prompt words, never the accent */
     --ds-flare:  oklch(from var(--accent) max(l, 0.78) c h);   /* a burning slot's heart, either face */

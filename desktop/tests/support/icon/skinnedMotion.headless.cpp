@@ -28,7 +28,8 @@ int main(int argc, char** argv) {
   using namespace stencil::support;
   const QList<QPair<Skin, void (*)(bool)>> skins{{Skin::DEFAULT, nullptr}, {Skin::WEBCORE, applyWebcoreLook},
       {Skin::AQUA, applyAquaLook}, {Skin::RETROWAVE, applyRetrowaveLook}, {Skin::VICE, applyViceLook},
-      {Skin::DESTINY, applyDestinyLook}, {Skin::CREED, applyCreedLook}};
+      {Skin::DESTINY, applyDestinyLook}, {Skin::CREED, applyCreedLook},
+      {Skin::PLAYSTENCIL, applyPlayStencilLook}, {Skin::FEELSTENCIL, applyFeelStencilLook}};
   for (const auto& [skin, apply] : skins) {
     setSkin(skin);
     if (apply) apply(true);

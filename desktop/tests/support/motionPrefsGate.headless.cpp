@@ -97,6 +97,12 @@ namespace motionprefs {
       check(inkOf(mode, 1e9) > 20, "every mode paints a glyph at rest");
       check(!support::motionModeIcon(mode, QColor(Qt::red)).isNull(), "…and yields an icon");
     }
+    {
+      // A hovered popup row is drawn Selected: Qt's generated mode washed the glyph in the Highlight (white).
+      const QIcon neon = support::motionModeIcon("neon", QColor(Qt::black), 16, 1.0);
+      check(neon.pixmap(16, 16, QIcon::Selected).toImage() == neon.pixmap(16, 16, QIcon::Normal).toImage(),
+            "a hovered row's glyph keeps the row's ink");
+    }
     // The hover plays IN: nothing at 0ms, the whole glyph at its own duration (support::motionIconMs — the
     // drop / flame / specks 1.5x slower). Measured at each mode's OWN end, so a speed-up cannot stale it.
     const auto endMs = [](const char* m) { return support::motionIconMs(m); };

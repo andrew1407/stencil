@@ -1,8 +1,10 @@
       QPushButton {
         background: %BTN_FLAT%;
         color: %TEXT%; border: 1px solid %BORDER%; border-radius: 7px;
-        padding: 6px 14px; min-height: 18px;
+        padding: 6px 12px; min-height: 18px; icon-size: 17px;   /* shell.css button; labelIcon's 15px and its gap */
       }
+      /* A window's worded keys (.btn-icon-text) keep shell.css's 14px; chips and pills state their own. */
+      QPushButton[accentCta="true"], QPushButton[successCta="true"], QPushButton[dangerCta="true"] { font-size: 14px; }
       QPushButton:hover { border-color: %ACCENT%; background: %ACCENT_SOFT%; }
       QPushButton:pressed { background: %ACCENT_SOFT2%; }
       /* A plain browser <button> is accent-filled; one property selector leaves objectNames free. */

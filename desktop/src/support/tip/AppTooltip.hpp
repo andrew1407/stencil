@@ -58,6 +58,8 @@ namespace stencil::gui {
 
     void setShake(double t);
     void settle() { setShake(0.0); }
+    // A dark rim round every cap (a menu's hovered row), the joiners between them in `joiner`; an invalid colour takes it off.
+    void setRing(const QColor& ink, qreal radius, const QColor& joiner = QColor());
 
    protected:
     void paintEvent(QPaintEvent* e) override;
@@ -73,6 +75,7 @@ namespace stencil::gui {
     }
 
     void findCaps();
+    void paintRing(QPainter& p, const QRect& r) const;
     QPixmap cut(const QRect& r, qreal dpr) const;
 
     QString tip;
@@ -82,6 +85,9 @@ namespace stencil::gui {
     bool hunted = false;
     int dx = 0;
     double deg = 0;
+    QColor ring, joinInk;
+    qreal ringRadius = 0;
+    QPixmap joinersLit;   // `flat` in joinInk: outside the caps only the joiners are inked
   };
 
   class AppTooltip : public QFrame {

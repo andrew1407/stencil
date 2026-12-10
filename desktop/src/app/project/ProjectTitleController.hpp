@@ -69,6 +69,7 @@ namespace stencil::gui {
    private:
     void setPaintedOut(QWidget* widget, bool out);   // browser `visibility: hidden` — keeps the slot
     bool neonPaint(QWidget* widget, bool out, QGraphicsOpacityEffect* fx);
+    bool modePaint(QWidget* widget, bool out, QGraphicsOpacityEffect* fx);
 
     QWidget* host;
     CanvasWidget* canvas;

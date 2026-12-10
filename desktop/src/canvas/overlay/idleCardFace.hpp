@@ -1,65 +1,96 @@
 #pragma once
-// The empty canvas's card as a session skin's tile (browser destiny/creed tiles.css .idle-create-btn over
-// components/blankImage.css): the skin's face in its rim, its glyph and its words; hovered, the face turns at once, its
-// rim and glow ease in over the card's 0.2s, the glyph grows 1.12x and rises 2px in its motion, a light band sweeps it.
+// The empty canvas's card as a session skin's tile (browser destiny/creed/playstencil/feelstencil tiles.css
+// .idle-create-btn over components/blankImage.css): the skin's face in its 1px rim, its glyph and its words, eased
+// from rest to hover on `t` as the browser transitions them; hovered, the glyph plays its motion and a light band sweeps it.
 #include "../../support/skin/SkinLookStrategy.hpp"
 
+#include <algorithm>
+#include <optional>
 #include <QFont>
 #include <QFontMetricsF>
+#include <QGradient>
 #include <QLinearGradient>
 #include <QPainter>
 #include <QPainterPath>
-#include <optional>
 
 namespace stencil::gui {
 
-  // The face standing at hover blend `t`: fill, ink and glyph the pointer's state, the rim and glow eased between the two.
-  inline std::optional<support::SkinLookStrategy::IdleFace> easedIdleFace(bool hover, double t, int iconPx, qreal dpr, double glyphMs) {
-    const support::SkinLookStrategy& look = support::skinLook();
-    auto face = look.idleFace(hover, iconPx, dpr, glyphMs);
-    const auto rest = look.idleFace(false, iconPx, dpr, -1), hot = look.idleFace(true, iconPx, dpr, -1);
-    if (!face || !rest || !hot) return face;
-    const auto mix = [t](const QColor& a, const QColor& b) {
-      return QColor::fromRgbF(a.redF() + (b.redF() - a.redF()) * t, a.greenF() + (b.greenF() - a.greenF()) * t,
-                              a.blueF() + (b.blueF() - a.blueF()) * t, a.alphaF() + (b.alphaF() - a.alphaF()) * t);
-    };
-    face->rim = mix(rest->rim, hot->rim);
-    face->glow = hot->glow;
-    if (face->glow.isValid()) face->glow.setAlphaF(hot->glow.alphaF() * t);
-    return face;
+  namespace idleface {
+    inline QColor lerpColor(const QColor& a, const QColor& b, double t) {
+      const auto at = [t](double x, double y) { return x + (y - x) * t; };
+      return QColor::fromRgbF(float(at(a.redF(), b.redF())), float(at(a.greenF(), b.greenF())), float(at(a.blueF(), b.blueF())),
+                              float(at(a.alphaF(), b.alphaF())));
+    }
+    // The two faces' gradients stop by stop, as CSS interpolates two gradients of one shape; null where they differ.
+    inline std::optional<QBrush> lerpBrush(const QBrush& a, const QBrush& b, double t) {
+      if (a.style() == Qt::SolidPattern && b.style() == Qt::SolidPattern) return QBrush(lerpColor(a.color(), b.color(), t));
+      const QGradient* ga = a.gradient();
+      const QGradient* gb = b.gradient();
+      if (!ga || !gb || ga->type() != gb->type() || ga->stops().size() != gb->stops().size()) return std::nullopt;
+      const QGradientStops from = ga->stops(), to = gb->stops();
+      QGradientStops stops;
+      for (qsizetype i = 0; i < from.size(); ++i)
+        stops.append(QGradientStop(from[i].first + (to[i].first - from[i].first) * t, lerpColor(from[i].second, to[i].second, t)));
+      QBrush brush(t < 0.5 ? a : b);
+      QGradient g = *brush.gradient();
+      g.setStops(stops);
+      return QBrush(g);
+    }
+    // A shadow eased in from none: offset, blur, spread and alpha times `k`.
+    inline void paintShadow(QPainter& p, const QRectF& box, const support::CssShadow& s, double k) {
+      if (!s.color.isValid() || k <= 0.0) return;
+      QColor c = s.color;
+      c.setAlphaF(s.color.alphaF() * k);
+      support::paintCssShadow(p, box, {s.at * k, s.blur * k, s.spread * k, c, s.radius});
+    }
+  }  // namespace idleface
+
+  // The hover's face, built only while the pointer is on the card: at rest the rest face is all that is drawn.
+  // `glyphMs` >= 0 poses its glyph that far into its hover motion.
+  inline support::SkinLookStrategy::IdleFace hotIdleFace(const support::SkinLookStrategy::IdleFace& rest, double t, int iconPx, qreal dpr,
+                                                         double glyphMs) {
+    return t > 0.0 ? support::skinLook().idleFace(true, iconPx, dpr, glyphMs).value_or(rest) : rest;
   }
 
-  // Paints the card into `box` and returns it, the hit rect.
-  inline QRectF paintFaceCard(QPainter& p, const QRectF& box, const QString& label, const QFont& font, int iconPx,
-                              qreal gap, qreal padY, const support::SkinLookStrategy::IdleFace& face, double t, double sweep) {
+  // Paints the card into `box` between `rest` and `hot` at `t` (0..1) and returns it, the hit rect. The glyph grows 1.12x and
+  // rises 2px with the hover (animations/overlay/hovers.css .idle-create-icon); `sweep` >= 0 is the light band's crossing.
+  inline QRectF paintFaceCard(QPainter& p, const QRectF& box, const QString& label, const QFont& font, int iconPx, qreal gap,
+                              qreal padY, const support::SkinLookStrategy::IdleFace& rest,
+                              const support::SkinLookStrategy::IdleFace& hot, double t, double sweep) {
+    t = std::clamp(t, 0.0, 1.0);
     const QFontMetricsF fm(font);
     p.save();
     p.setRenderHint(QPainter::Antialiasing);
+    p.setRenderHint(QPainter::SmoothPixmapTransform);
+    idleface::paintShadow(p, box, rest.shadow, 1.0 - t);
+    idleface::paintShadow(p, box, hot.shadow, t);
+    const qreal radius = rest.radius + (hot.radius - rest.radius) * t;
     QPainterPath body;
-    body.addRoundedRect(box.adjusted(0.5, 0.5, -0.5, -0.5), face.radius, face.radius);
-    if (face.glow.isValid())   // box-shadow 0 0 9px: rings fading out from the rim
-      for (int i = 9; i >= 1; --i) {
-        QColor c = face.glow;
-        c.setAlphaF(face.glow.alphaF() * 0.22 * (1.0 - i / 10.0));
-        p.setPen(QPen(c, 2));
-        p.drawRoundedRect(box.adjusted(-i, -i, i, i), face.radius + i, face.radius + i);
-      }
-    p.fillPath(body, face.fill);
-    p.setPen(QPen(face.rim, 1));
+    body.addRoundedRect(box.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius);
+    if (const auto fill = idleface::lerpBrush(rest.fill, hot.fill, t)) {
+      p.fillPath(body, *fill);
+    } else {
+      p.fillPath(body, rest.fill);
+      p.setOpacity(t);
+      p.fillPath(body, hot.fill);
+      p.setOpacity(1.0);
+    }
+    p.setPen(QPen(idleface::lerpColor(rest.rim, hot.rim, t), 1));
     p.setBrush(Qt::NoBrush);
     p.drawPath(body);
     const QRectF icon(box.center().x() - iconPx / 2.0, box.top() + padY, iconPx, iconPx);
-    if (iconPx > 0 && !face.glyph.isNull()) {   // .idle-create-icon:hover scale(1.12) translateY(-2px), about its centre
+    if (iconPx > 0) {
+      const double grow = 1.0 + 0.12 * t;
       p.save();
-      p.setRenderHint(QPainter::SmoothPixmapTransform);
-      p.translate(icon.center());
-      p.scale(1 + 0.12 * t, 1 + 0.12 * t);
-      p.translate(0, -2.0 * t);
-      p.drawImage(QRectF(-icon.width() / 2, -icon.height() / 2, icon.width(), icon.height()), face.glyph);
+      p.translate(icon.center().x(), icon.center().y() - 2.0 * t);
+      p.scale(grow, grow);
+      const QRectF at(-iconPx / 2.0, -iconPx / 2.0, iconPx, iconPx);
+      if (!rest.glyph.isNull() && t < 1.0) p.drawImage(at, rest.glyph);
+      if (!hot.glyph.isNull() && t > 0.0) { p.setOpacity(t); p.drawImage(at, hot.glyph); }   // over the rest one, never dimmed
       p.restore();
     }
     p.setFont(font);
-    p.setPen(face.ink);
+    p.setPen(idleface::lerpColor(rest.ink, hot.ink, t));
     p.drawText(QRectF(box.left(), iconPx > 0 ? icon.bottom() + gap : box.top() + padY, box.width(), fm.height()),
                Qt::AlignCenter, label);
     if (sweep >= 0) {   // layout/shimmer.css ui-shimmer: a 115deg band of white at 55% crossing from -135% to 135%

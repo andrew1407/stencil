@@ -41,7 +41,7 @@ namespace stencil::gui {
     }
     // The open project's row leads with closing it here, asked first (browser row/actions.js); it stays in Projects.
     void addCloseProjectItem(QMenu& menu, ProjectsDialog* dlg, bool open, const QColor& ico, const QRect& from) {
-      if (open) menu.addAction(themedIcon("x", ico, 16), "Close project", dlg, [dlg, from] { emit dlg->closeProjectAsked(from); });
+      if (open) menu.addAction(themedIcon("x", ico, 15), "Close project", dlg, [dlg, from] { emit dlg->closeProjectAsked(from); });
     }
   }  // namespace
 
@@ -147,7 +147,7 @@ namespace stencil::gui {
     // "Copy ›" then "Make a copy ›" ride right after "Open in another app" (browser row/actions.js).
     const auto addCopyMenu = [this, &menu, rowId, rowServer, kebabGlobal, ico] {
       addRowCopyMenu(menu, rowId, rowServer, ico);
-      gui::compactIconMenu(*support::addCopyProjectMenu(menu, ico, 16, support::CONTEXT_MENU_DUST_MS,
+      gui::compactIconMenu(*support::addCopyProjectMenu(menu, ico, 15, support::CONTEXT_MENU_DUST_MS,
                                                         [this, rowId, rowServer, kebabGlobal](support::CopyScope s) {
         emit copyRequested(rowId, rowServer, static_cast<int>(s), kebabGlobal);
       }, "Copy project"));
@@ -158,44 +158,44 @@ namespace stencil::gui {
     // Same actions, order and flat shape as the browser modal's overflow menu, which
     // groups by order alone and draws no rules (slots act on the current row).
     if (remote) {
-      menu.addAction(themedIcon("folder", ico, 16), hostRow ? "Open from host" : "Open from server", this, onRow(&ProjectsDialog::openSelected));
+      menu.addAction(themedIcon("folder", ico, 15), hostRow ? "Open from host" : "Open from server", this, onRow(&ProjectsDialog::openSelected));
       if (openInServerOk)
-        menu.addAction(themedIcon("monitor", ico, 16), "Open in another app", this,
+        menu.addAction(themedIcon("monitor", ico, 15), "Open in another app", this,
                        [this, rowId, rowServer, kebabGlobal] { emit openInRequested(rowId, rowServer, kebabGlobal); });
       addCopyMenu();
-      menu.addAction(themedIcon("copy", ico, 16), hostRow ? "Make a local copy" : "Copy to local", this, onRow(&ProjectsDialog::makeLocalCopySelected));
+      menu.addAction(themedIcon("copy", ico, 15), hostRow ? "Make a local copy" : "Copy to local", this, onRow(&ProjectsDialog::makeLocalCopySelected));
       if (!hostRow)
-        menu.addAction(themedIcon("download", ico, 16), "Move to local", this, onRow(&ProjectsDialog::moveToLocalSelected));
-      menu.addAction(themedIcon("palette", ico, 16), "Set color", this, onRow(&ProjectsDialog::setColorSelected));
+        menu.addAction(themedIcon("download", ico, 15), "Move to local", this, onRow(&ProjectsDialog::moveToLocalSelected));
+      menu.addAction(themedIcon("palette", ico, 15), "Set color", this, onRow(&ProjectsDialog::setColorSelected));
       if (hasColor)
-        menu.addAction(themedIcon("x", ico, 16), "Clear color", this, onRow(&ProjectsDialog::clearColorSelected));
-      menu.addAction(themedIcon("flag", ico, 16), "Add keywords", this, editKeywords);
-      menu.addAction(themedIcon("file-text", ico, 16), "Add description", this, editDescription);
+        menu.addAction(themedIcon("x", ico, 15), "Clear color", this, onRow(&ProjectsDialog::clearColorSelected));
+      menu.addAction(themedIcon("flag", ico, 15), "Add keywords", this, editKeywords);
+      menu.addAction(themedIcon("file-text", ico, 15), "Add description", this, editDescription);
     } else {
       addCloseProjectItem(menu, this, !rowId.isEmpty() && rowId == activeProjectId, ico, kebabGlobal);
-      menu.addAction(themedIcon("folder", ico, 16), "Open", this, onRow(&ProjectsDialog::openSelected));
-      menu.addAction(themedIcon("external", ico, 16), "Open in new window", this, onRow(&ProjectsDialog::openSelectedInNewWindow));
+      menu.addAction(themedIcon("folder", ico, 15), "Open", this, onRow(&ProjectsDialog::openSelected));
+      menu.addAction(themedIcon("external", ico, 15), "Open in new window", this, onRow(&ProjectsDialog::openSelectedInNewWindow));
       if (openInLocalOk)
-        menu.addAction(themedIcon("monitor", ico, 16), "Open in another app", this,
+        menu.addAction(themedIcon("monitor", ico, 15), "Open in another app", this,
                        [this, rowId, kebabGlobal] { emit openInRequested(rowId, QString(), kebabGlobal); });
       addCopyMenu();
-      menu.addAction(themedIcon("pencil", ico, 16), "Rename", this,
+      menu.addAction(themedIcon("pencil", ico, 15), "Rename", this,
                      [this, rowNow] { beginInlineRename(rowNow()); });
-      menu.addAction(themedIcon("palette", ico, 16), "Set color", this, onRow(&ProjectsDialog::setColorSelected));
+      menu.addAction(themedIcon("palette", ico, 15), "Set color", this, onRow(&ProjectsDialog::setColorSelected));
       if (hasColor)
-        menu.addAction(themedIcon("x", ico, 16), "Clear color", this, onRow(&ProjectsDialog::clearColorSelected));
-      menu.addAction(themedIcon("flag", ico, 16), "Add keywords", this, editKeywords);
-      menu.addAction(themedIcon("file-text", ico, 16), "Add description", this, editDescription);
-      menu.addAction(themedIcon("calendar", ico, 16), "Set expiration", this, editExpiration);
+        menu.addAction(themedIcon("x", ico, 15), "Clear color", this, onRow(&ProjectsDialog::clearColorSelected));
+      menu.addAction(themedIcon("flag", ico, 15), "Add keywords", this, editKeywords);
+      menu.addAction(themedIcon("file-text", ico, 15), "Add description", this, editDescription);
+      menu.addAction(themedIcon("calendar", ico, 15), "Set expiration", this, editExpiration);
       if (haveServers) {
-        menu.addAction(themedIcon("server", ico, 16), "Move to server", this, onRow(&ProjectsDialog::moveToServerSelected));
-        menu.addAction(themedIcon("copy", ico, 16), "Copy to server", this, onRow(&ProjectsDialog::copyToServerSelected));
+        menu.addAction(themedIcon("server", ico, 15), "Move to server", this, onRow(&ProjectsDialog::moveToServerSelected));
+        menu.addAction(themedIcon("copy", ico, 15), "Copy to server", this, onRow(&ProjectsDialog::copyToServerSelected));
       }
       addHostRowItems(menu, rowId, ico);
       // Destructive: the browser's "Remove" row colours both halves in --danger
       // (.project-menu-item.is-danger), so support/menu/menuDangerRow.hpp inks the label to match.
       dangerColor = themePalette(palette().color(QPalette::Window).lightness() < 128).danger;
-      removeAct = menu.addAction(themedIcon("trash", dangerColor, 16), "Remove", this, onRow(&ProjectsDialog::deleteSelected));
+      removeAct = menu.addAction(themedIcon("trash", dangerColor, 15), "Remove", this, onRow(&ProjectsDialog::deleteSelected));
     }
     // The same glass shimmer every other ctx row's hover sweeps (browser
     // .project-menu-item parity; mainWindow's canvas context menu already plays it).

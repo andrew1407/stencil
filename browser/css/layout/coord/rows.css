@@ -11,6 +11,10 @@
 .coordinates-table th:first-child, .coordinates-table td:first-child { width: 38px; }
 .coordinates-table tr:nth-child(even) { background-color: var(--bg-coord-even); }
 .coordinates-table tbody tr:hover { background-color: color-mix(in srgb, var(--accent) 18%, transparent); cursor: pointer; }
+/* The cell under the pointer takes its row's wash once more (--cell-hot, a skin's own); desktop ::item:hover. */
+.coordinates-table tbody tr:hover > td:hover:not(.empty-message), .lines-row:hover > td:hover {
+    background: var(--cell-hot, color-mix(in srgb, var(--accent) 18%, transparent));
+}
 /* The accent at 45/255 is the desktop's hover wash (SelectionPanel::rowWash); its lone message row stays grey. */
 .coordinates-table tbody tr:has(.empty-message):hover { background-color: var(--bg-coord-hover); }
 /* A px cell edits on a double-click (coordTable.js #editCell), so it takes the I-beam. */

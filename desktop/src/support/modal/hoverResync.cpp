@@ -15,6 +15,30 @@ namespace stencil::support {
 
   namespace {
     constexpr const char* FILTER_NAME = "stencilHoverResync";
+    constexpr const char* HOLD_NAME = "stencilHoverHold";
+
+    // App-wide while it lives: eats the pointer's way into a hover inside its surface; gone when the surface hides.
+    class HoverHold : public QObject {
+     public:
+      explicit HoverHold(QWidget* surface) : QObject(surface), surface(surface) {
+        setObjectName(QString::fromLatin1(HOLD_NAME));
+        qApp->installEventFilter(this);
+      }
+
+     protected:
+      bool eventFilter(QObject* o, QEvent* e) override {
+        const QEvent::Type t = e->type();
+        if (o == surface && t == QEvent::Hide) { deleteLater(); return false; }
+        if (t != QEvent::Enter && t != QEvent::HoverEnter && t != QEvent::HoverMove && t != QEvent::MouseMove) return false;
+        auto* w = qobject_cast<QWidget*>(o);
+        if (!w || (w != surface && !surface->isAncestorOf(w))) return false;
+        if (w->testAttribute(Qt::WA_UnderMouse)) dropHoversInside(w);
+        return true;
+      }
+
+     private:
+      QWidget* surface;
+    };
     constexpr const char* PENDING_PROPERTY = "stencilHoverResyncPending";
     constexpr int BUTTON_WAIT_MS = 50, BUTTON_WAIT_TRIES = 40;   // a press that closed it: 2s to lift
 
@@ -155,6 +179,26 @@ namespace stencil::support {
 
   void dropStaleHovers(QWidget* w) {
     for (QWidget* c : w->findChildren<QWidget*>()) dropStaleHover(c);
+  }
+
+  void dropHoversInside(QWidget* w) {
+    if (!w) return;
+    QList<QPointer<QWidget>> all{w};
+    for (QWidget* c : w->findChildren<QWidget*>()) all << c;
+    for (const QPointer<QWidget>& c : all) {
+      if (!c || !c->testAttribute(Qt::WA_UnderMouse)) continue;
+      c->setAttribute(Qt::WA_UnderMouse, false);
+      QEvent leave(QEvent::Leave);
+      QCoreApplication::sendEvent(c, &leave);
+      c->update();
+    }
+  }
+
+  void holdHoversOff(QWidget* w, bool on) {
+    if (!w) return;
+    QObject* held = w->findChild<QObject*>(QString::fromLatin1(HOLD_NAME), Qt::FindDirectChildrenOnly);
+    if (on && !held && w->isVisible()) new HoverHold(w);
+    else if (!on) delete held;
   }
 
   void installHoverResync() {

@@ -1,0 +1,32 @@
+      /* The playstencil overlay: appended after the app sheet while the skin is on (support/playstencil/sheet.cpp). %PS_*%
+         are the browser's --ps-* tokens, the ground lit from the accent (support/playstencil/inks.cpp). The moving wave
+         and the panels' glass in their white rule are painted (playstencil/frames.cpp). */
+      QMainWindow, QMainWindow#stencilWindow { background: %PS_MID%; }
+      QMainWindow::separator, QMainWindow#stencilWindow::separator { background: transparent; }
+      QMainWindow[fsEditor="true"], QMainWindow[fsEditor="true"]::separator { background: %PS_MID%; }
+      QToolBar, QToolBar#headerToolbar, QToolBar#mainToolbar { background: transparent; border: 0; border-radius: 0; }
+      QToolBar#headerToolbar { padding: 8px; }
+      QToolBar#mainToolbar { padding: 6px; }
+      QToolBar#mainToolbar[fsBar="true"] { background: %PS_GLASS%; border: 1px solid %PS_RULE%; border-radius: 12px; padding: 4px 6px; }
+      QToolBar::separator { background: %PS_RULE%; width: 1px; }
+      QSplitter::handle { background: transparent; }
+      QSplitter::handle:hover, QSplitter::handle:pressed { background: %PS_RULE_HI%; }
+      QFrame#toolWrapSep { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 transparent, stop:0.5 %PS_RULE_HI%, stop:1 transparent); }
+      QLabel#sectionLabel, QLabel#tlSectionTitle { color: %PS_INK%; font-family: %PS_FACE%; font-weight: normal; }
+      QLabel#toggleCaption, QLabel { color: %PS_INK%; }
+      QToolBar QLabel, QToolBar QCheckBox { color: %PS_MUTED%; font-family: %PS_FACE%; }
+      QScrollArea#canvasViewport { background: %PS_GLASS%; border: 1px solid %PS_RULE%; border-radius: 12px; }
+      QScrollArea#canvasViewport[fsView="true"] { border: none; border-radius: 0px; }
+      QWidget#imageInfoBar, QWidget#dropHintBar { background: transparent; border: 0; border-radius: 0; }
+      QLabel#coordStatus { background: transparent; border: 0; color: %PS_MUTED%; font-family: %PS_FACE%; }
+      QLabel#imageSizeInfo, QLabel#dropHintLabel { color: %PS_MUTED%; font-family: %PS_FACE%; }
+      QLineEdit#projectNameField { color: %PS_INK%; font-family: %PS_FACE%; border-radius: 6px; }
+      QComboBox#zoomCombo { color: %PS_INK%; font-family: %PS_FACE%; background: %PS_WELL%; border: 1px solid %PS_RULE%; border-radius: 6px; }
+      /* The points panel's glass and rule are painted round its title and card; its parts stand on it. */
+      QWidget#selPanelTitle, QFrame#selPanelCard, QWidget#selPanelBody { background: transparent; border: 0; border-radius: 0; }
+      QTabBar#selectionTabBar::tab {
+        background: %PS_KEY%; color: %PS_INK%; border: 1px solid %PS_RULE_HI%; border-radius: 8px;
+        padding: 3px 8px 4px 8px; margin: 2px 4px 2px 0px; font-family: %PS_FACE%; font-size: 12px;
+      }
+      QTabBar#selectionTabBar::tab:hover:!selected { background: %PS_KEY_HOT%; border-color: %PS_INK%; }
+      QTabBar#selectionTabBar::tab:selected { background: %PS_LIT%; border-color: %PS_INK%; color: %PS_INK%; }

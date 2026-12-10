@@ -4,8 +4,9 @@
 .ctx-script-plain .ctx-arrow { display: none; }
 .ctx-script-plain > .ctx-sub { display: none !important; }
 .ctx-script {
-    /* The five action buttons plus the 12px gutters, edge to edge. */
-    width: 403px;
+    /* The five action buttons plus the 12px gutters, edge to edge: a skin's larger keys widen it, never overflow it. */
+    width: max-content;
+    min-width: 403px;
     max-width: calc(100vw - 40px);
     box-sizing: border-box;
     padding: 2px 12px 6px;

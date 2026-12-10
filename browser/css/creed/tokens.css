@@ -3,6 +3,7 @@
    one a silver mist, a black one a night sea). Every panel is dark glass over it in a thin gold frame, titles in
    spaced capitals, and the chosen thing a gold bar flaring at its head. Any pick re-tints the sea. */
 :root[data-skin="creed"] {
+    --cell-hot: var(--cr-haze);   /* a table cell under the pointer, over its row's wash */
     --cr-turn: 0;
     --cr-src: var(--accent);
     --cr-sea:    oklch(from var(--cr-src) calc(0.47 + (l - 0.47) * 0.6 * max(0, 1 - c * 10)) min(c * 0.4, 0.07) calc(h + var(--cr-turn)));

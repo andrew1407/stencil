@@ -10,7 +10,7 @@ namespace stencil::support {
   struct SkinTraits {
     bool hasRowHoverStep = true;       // a hovered row nudges 2px (HoverSlide, RowHoverSlide)
     bool hasHoverLift = true;          // a hovered control lifts 1px under its glow
-    bool hasShimmer = true;            // a band of light sweeps a changed control
+    bool hasShimmer = true, hasRowShimmer = true;   // a band of light sweeps a changed control, and a menu's row
     bool hasIconMotion = true;         // the line-art glyphs' hover and click motion
     bool hasKeycapShake = true;        // a tip's keycaps and a menu row's chips shake once
     bool hasMenuKeycapShake = true;    // …a menu row's chips alone (vice/glyphs.css stills its rows, not its tips)
@@ -20,6 +20,7 @@ namespace stencil::support {
     bool hasToastShine = true;         // the aura round a notice
     bool hasChatTail = true;           // a chat bubble's tail
     bool hasSquareCorners = false;     // nothing is rounded
+    bool hasSquareHandles = false;     // …the crop's corner handles too (webcore's border-radius: 0 on every element)
     bool hasShoutingCaptions = true;   // a section heading in capitals
     bool isInfoMono = true;            // the info dialog's terms in a monospace face
     bool isLensAllowed = true;         // the theme lens opens (never under a skin, as in the browser)
@@ -27,9 +28,13 @@ namespace stencil::support {
     bool hasGlassToggles = false;      // a lit toggle is glass carrying the ink, not a fill the ink sits on
     bool hasMenuCheckIcons = true;     // a checkable menu row draws its box as an icon (webcore's row is bare)
     bool hasPixelSwatch = false;       // the accent swatch is a square pixel chip with the skin's own ✓ art
+    bool hasTileSwatch = false;        // a chosen accent row and the picker's face are tiles of the swatch's colour: no chip
+    bool hasShiningSwatch = false;     // an accent chip on a soft drop, the chosen one in a shining white rim
     bool hasAlertSheet = false;        // a notice wears the skin's palette as a sheet (face, ink, frame)
     bool isDisabledIconGreyed = false; // a disabled baked icon is greyed and faded, as the browser's filter
     bool hasNeonGlyphs = false;        // a toolbar glyph is lit in its control's neon whatever its fill (red on danger)
+    bool hasLegendTiles = false;       // every key one tile in one ink, whatever its fill (vice tiles.css): the editor's board too
+    bool hasSlotPill = false;          // the Controls pill is a lit slot: its chevron and word in the sheet's slot ink
     bool hasLitMark = false;           // the mark is a lit tube: it rises on hover and burns past its box
     bool isGroundSeeThrough = false;   // the empty view and canvas show the card's ground, never a flat fill
     bool hasTranscriptRim = false;     // the chat transcript's margins are a rim its bubbles and tails keep inside
@@ -77,11 +82,13 @@ namespace stencil::support {
     double logoHoverScale = 1.08;      // the mark's grow while hovered and still
     int fieldTextMarginPx = 11;        // a spin box's left text margin: with the border, the browser's 12px padding
     int accentMenuInsetPx = 8;         // the accent popover's padding (browser .logo-accent-menu)
-    int menuIconPadPx = 6;             // a menu label's inset past its icon column
-    int menuKeyGapPx = 8;              // a menu label's ink to its first key
+    int menuIconPadPx = 11;            // a menu label's inset past its icon column (.ctx-item gap 8 past the glyph)
+    int menuKeyGapPx = 20;             // .ctx-item's 8px gap and .ctx-hotkey's 10px pad, less the 13.5px face Qt draws at 14
+    int menuKeyRowLiftPx = 11;         // px a keyed row's face grows past the icon: the browser's 37px row round a .tip-key
     bool hasInkedMenuJoiners = false;  // a menu key's "+" in the menu's ink, a tip's muted
     int menuKeyDropPx = 0;             // a menu row's caps sit this far below its middle
     int chatCtaGapPx = 0;              // air over the chat card's call to action, past the card's gap
+    int chatPanelRadiusPx = 10;        // the floating chat's corners (browser #chat-panel border-radius)
     char16_t bullet = u'●';            // the connection lamp
   };
 
@@ -89,12 +96,13 @@ namespace stencil::support {
 
   constexpr SkinTraits webcoreTraits() {
     SkinTraits t;
-    t.hasIconMotion = false;
+    t.menuKeyRowLiftPx = 6, t.menuKeyGapPx = 22, t.menuRightPadPx = 26;
+    t.hasIconMotion = false, t.hasRowShimmer = false;   // webcore/menus.css: its rows stand still
     t.hasKeycapShake = false;
     t.isLogoStill = true;
     t.hasToastShine = false;
     t.hasChatTail = false;
-    t.hasSquareCorners = true;
+    t.hasSquareCorners = true, t.hasSquareHandles = true;
     t.hasShoutingCaptions = false;
     t.isInfoMono = false;
     t.isLensAllowed = false;
@@ -116,12 +124,15 @@ namespace stencil::support {
     t.hasGlyphClose = true;
     t.hasPickedRowRing = false;
     t.isEmptyRowWashed = true;
+    t.chatPanelRadiusPx = 0;
     return t;
   }
 
   constexpr SkinTraits aquaTraits() {
     SkinTraits t;
+    t.menuKeyRowLiftPx = 0, t.menuKeyGapPx = 16, t.menuRightPadPx = 36;   // 11px caps in the 22px row, 38px off the edge
     t.hasRowHoverStep = false;
+    t.menuIconPadPx = 9;    // the 13px glass row: its label 11px past the glyph, as menus.css .ctx-item
     t.hasHoverLift = false;
     t.hasShimmer = false;
     t.hasIconMotion = false;
@@ -150,6 +161,7 @@ namespace stencil::support {
   // moving a part in all three of its neon layers at once; only the lens and the mark's hover change.
   constexpr SkinTraits retrowaveTraits() {
     SkinTraits t;
+    t.menuIconPadPx = 10;            // its menu's 2px tube frame: the label one in
     t.isLogoStill = true;
     t.isLensAllowed = false;
     t.isInfoInkMuted = false;   // tokens.css --project-name-fg and --text-info: the ink
@@ -170,6 +182,8 @@ namespace stencil::support {
   // (tiles.css), the mark tips and glows instead of pulsing (ground.css) and a notice is a sheer band (windows.css).
   constexpr SkinTraits viceTraits() {
     SkinTraits t;
+    t.menuKeyGapPx = 18, t.menuKeyRowLiftPx = 0;   // its 33px rows already hold a key
+    t.hasLegendTiles = true;
     t.hasShimmer = false;
     t.hasIconMotion = false;
     t.hasRowHoverStep = false;       // glyphs.css: a list, menu or context row stands still under the pointer
@@ -188,7 +202,7 @@ namespace stencil::support {
     t.hasConsoleBanner = true;
     t.hasReverseErrors = true;
     t.hasLowerCaseKeys = true;       // windows.css .ctx-hotkey
-    t.menuIconPadPx = 2;             // the heavy face reads its label 4px out: 2 lands it 7px past the box's ink
+    t.menuIconPadPx = 9;             // the heavy face: a label's ink 7px past its check box's, 8 past a glyph's, as the browser's
     t.menuKeyDropPx = 2;             // heavy caps ride 3px over the label's baseline centred; the browser's sit 1px over
     t.chatCtaGapPx = 10;             // cards.css .chat-config-cta margin-top 6 in the card's 8px gap
     t.logoHoverScale = 1.1;          // ground.css .app-logo-wrap.logo-hover: scale(1.1)
@@ -204,6 +218,7 @@ namespace stencil::support {
     t.hasCompactHeaderTiles = true;
     t.hintLetterSpacingPx = 0.78;    // ground.css: letter-spacing .06em of 13px
     t.isWrapperClipped = true;
+    t.chatPanelRadiusPx = 0;
     return t;
   }
 

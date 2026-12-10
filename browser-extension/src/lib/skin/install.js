@@ -7,18 +7,21 @@ import { makeRetrowaveSkin } from '../retrowave/skin.js';
 import { makeViceSkin } from '../vice/skin.js';
 import { makeDestinySkin } from '../destiny/skin.js';
 import { makeCreedSkin } from '../creed/skin.js';
+import { makePlayStencilSkin } from '../playstencil/skin.js';
+import { makeFeelStencilSkin } from '../feelstencil/skin.js';
 import { faviconSvg, pageApp, pageAccentHex, pageDark } from '../logo/accents.js';
 import { setFavicon } from './page.js';
 import { syncSkinActionIcon } from './actionIcon.js';
 import { skinOn } from './switch.js';
+import { motionReduced } from '../prefs/motionPrefs.js';
 
 const MAKERS = Object.freeze({ webcore: makeWebcoreSkin, aqua: makeAquaSkin, retrowave: makeRetrowaveSkin, vice: makeViceSkin,
-  destiny: makeDestinySkin, creed: makeCreedSkin });
+  destiny: makeDestinySkin, creed: makeCreedSkin, playstencil: makePlayStencilSkin, feelstencil: makeFeelStencilSkin });
 const installed = new WeakMap();   // document → dispose
 
-// The look a skin paints in: the accent hex on screen and the face.
-const readLook = (root, app) => ({ accent: pageAccentHex(app), dark: pageDark(root) });
-const keyOf = (name, look) => (name ? `${name}|${look.accent}|${look.dark}` : '');
+// The look a skin paints in: the accent hex on screen, the face, and whether its sky may move.
+const readLook = (root, app) => ({ accent: pageAccentHex(app), dark: pageDark(root), still: motionReduced() });
+const keyOf = (name, look) => (name ? `${name}|${look.accent}|${look.dark}|${look.still}` : '');
 
 // Watches `doc` for the session; a second install first disposes the first. Returns the disposer.
 export const installSkins = (doc = document, win = globalThis) => {
@@ -26,7 +29,7 @@ export const installSkins = (doc = document, win = globalThis) => {
   const root = doc.documentElement;
   const app = pageApp();
   const skins = Object.fromEntries(Object.entries(MAKERS).map(([name, make]) => [name, make(doc, win)]));
-  let painted = { key: '', name: null, dark: false };
+  let painted = { key: '', name: null, dark: false, still: false };
   const paint = () => {
     const name = skinOn(doc);
     let look = readLook(root, app);
@@ -41,9 +44,9 @@ export const installSkins = (doc = document, win = globalThis) => {
       skins[name].enter?.();
       look = readLook(root, app);
       skins[name].wear(look);
-    } else if (name && look.dark !== prev.dark) skins[name].wear(look);
+    } else if (name && (look.dark !== prev.dark || look.still !== prev.still)) skins[name].wear(look);   // a stilled sky stops its loop
     else if (name) skins[name].tint(look);
-    painted = { key: keyOf(name, look), name, dark: look.dark };
+    painted = { key: keyOf(name, look), name, dark: look.dark, still: look.still };
     bodyWatch.takeRecords?.();   // the skin's own glyph writes are not additions to dress
     if (name || prev.name) {
       const mark = faviconSvg(look.accent);
@@ -57,7 +60,7 @@ export const installSkins = (doc = document, win = globalThis) => {
     const look = readLook(root, app);
     for (const r of records) for (const n of r.addedNodes) if (n.nodeType === 1) skins[painted.name].dress(n, look);
   });
-  rootWatch.observe(root, { attributes: true, attributeFilter: ['data-skin', 'data-theme', 'data-accent', 'style'] });
+  rootWatch.observe(root, { attributes: true, attributeFilter: ['data-skin', 'data-theme', 'data-accent', 'data-motion', 'style'] });
   bodyWatch.observe(doc.body, { childList: true, subtree: true });
   paint();
   if (!painted.name) syncSkinActionIcon(doc, null);   // a skin left on no page: the toolbar's badge back

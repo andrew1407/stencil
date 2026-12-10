@@ -2,7 +2,6 @@
 // the "…" menu behind it, and the drop cue that covers the input rather than pushing it around.
 #include "ChatDock.hpp"
 #include "chatDockShared.hpp"
-#include "menuIconColumn.hpp"
 #include "chatWidgets.hpp"
 
 #include "../../../support/menu/menuReveal.hpp"
@@ -21,6 +20,11 @@ namespace stencil::gui {
 
   using namespace chatdock;
   void ChatDock::buildComposer() {
+    const auto askToClear = [this] {   // Clear history: asked first, as the browser's
+      if (!confirmClearChat(this)) return;
+      clearConversation();
+      emit clearRequested();
+    };
     auto* inputArea = new QWidget(log.splitter);
     log.inputArea = inputArea;
     inputArea->setMinimumHeight(88);
@@ -96,10 +100,7 @@ namespace stencil::gui {
       menu->setObjectName("chatMoreMenu");
       moreRows = buildChatMoreMenu(*menu, /*withClear=*/true);
       connect(moreRows.attach, &QAction::triggered, this, &ChatDock::pickMedia);
-      connect(moreRows.clear, &QAction::triggered, this, [this] {
-        clearConversation();
-        emit clearRequested();
-      });
+      connect(moreRows.clear, &QAction::triggered, this, askToClear);
       // Re-skins this dock immediately; the owner persists it and propagates to the mirror panel.
       connect(moreRows.swapSides, &QAction::triggered, this, [this] {
         setChatSwapSides(!chatSwapSides);
@@ -109,9 +110,9 @@ namespace stencil::gui {
       // An item that cannot act right now HIDES rather than greys out (browser parity).
       connect(menu, &QMenu::aboutToShow, this, [this, menu] {
         syncMoreMenuItems();
-        compactIconMenu(*menu);   // a skin swapped since the build re-pads it
+        padChatMoreMenu(*menu);   // a skin swapped since the build re-pads it
       });
-      compactIconMenu(*menu);
+      padChatMoreMenu(*menu);
       // Built once and parented to the menu: it is created once, popped many times (menuRowPolish.hpp).
       new support::MenuShimmer(menu, menu);
       support::revealMenuFrom(*menu, cmp.more);
@@ -130,10 +131,7 @@ namespace stencil::gui {
     chrome.clearBtn->setAccessibleName(QStringLiteral("Clear history"));
     chrome.clearBtn->setObjectName("chatClear");
     chrome.clearBtn->hide();
-    connect(chrome.clearBtn, &QToolButton::clicked, this, [this] {
-      clearConversation();
-      emit clearRequested();
-    });
+    connect(chrome.clearBtn, &QToolButton::clicked, this, askToClear);
     btnCol->addLayout(btnRow);
     inputRow->addWidget(btnWrap, 0, Qt::AlignBottom);
     inputCol->addLayout(inputRow, 1);

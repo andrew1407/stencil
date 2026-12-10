@@ -13,6 +13,9 @@ export type SwapOrigin = { x: number; y: number } | null | (() => { x: number; y
  *  poured down from the top; `mode`: the motion the flood plays when `apply` itself changes it. */
 export declare function themeSwap(apply: () => void, origin?: SwapOrigin,
                                   opts?: { fromTop?: boolean; mode?: string | null }): void;
+/** Runs `write` inside the swap that has started and not yet captured the page, so it lands in the flood's new look;
+ *  with none pending, at once. */
+export declare function joinSwap(write: () => void): void;
 /** The centre of the element with this id while it is on screen, or null. */
 export declare function originOfId(id: string): { x: number; y: number } | null;
 /** The element's centre in client px; null when it is unlaid, clipped away, hidden or off-screen. */

@@ -154,9 +154,10 @@ textarea):focus, :root[data-skin="destiny"] .chat-composer:focus-within {
   animation: ds-orb-breathe 1.8s ease-in-out infinite;
   transform: scale(1.08);
 }
+/* Both ends a color-mix: Chrome eases a mix into a bare colour through out-of-range oklab, a yellow flash (user report). */
 @keyframes ds-orb-breathe {
   0%, 100% { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ds-glow) 55%, transparent)); }
-  50%      { filter: drop-shadow(0 0 12px var(--ds-glow)); }
+  50%      { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--ds-glow) 100%, transparent)); }
 }
 @media (prefers-reduced-motion: reduce) {
   :root[data-skin="destiny"] .logo-wrap:hover .logo { animation: none; filter: drop-shadow(0 0 8px var(--ds-glow)); }

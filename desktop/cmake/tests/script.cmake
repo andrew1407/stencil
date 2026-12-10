@@ -81,7 +81,7 @@ stencil_headless_test(stencil_scriptrunner_headless
     src/model/ScriptDoc.cpp
     ${STENCIL_OPPLAN_SOURCES} ${STENCIL_OPREGISTRY_SOURCES}
     ${STENCIL_OPSCHEMA_SOURCES} ${STENCIL_PLANEXECUTOR_SOURCES} ${STENCIL_CANVAS_SOURCES}
-    src/canvas/overlay/IdleCard.cpp ${STENCIL_THEME_SOURCES} resources/app.qrc
+    ${STENCIL_IDLECARD_SOURCES} ${STENCIL_THEME_SOURCES} resources/app.qrc
   DEFS "STENCIL_FIXTURES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/../common/samples\""
   LIBS stencil_core Qt6::Widgets)
 
@@ -96,7 +96,7 @@ stencil_headless_test(stencil_scriptrunnerawait_headless
     src/model/ScriptDoc.cpp
     ${STENCIL_OPPLAN_SOURCES} ${STENCIL_OPREGISTRY_SOURCES}
     ${STENCIL_OPSCHEMA_SOURCES} ${STENCIL_PLANEXECUTOR_SOURCES} ${STENCIL_CANVAS_SOURCES}
-    src/canvas/overlay/IdleCard.cpp ${STENCIL_THEME_SOURCES} resources/app.qrc
+    ${STENCIL_IDLECARD_SOURCES} ${STENCIL_THEME_SOURCES} resources/app.qrc
   DEFS "STENCIL_FIXTURES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/../common/samples\""
   LIBS stencil_core Qt6::Widgets)
 

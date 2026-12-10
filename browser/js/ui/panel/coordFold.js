@@ -2,7 +2,7 @@
 // (DockChrome::panelSurfaceFlight): its card is not painted, its header and table hold their open
 // boxes as the picture the grains leave or form over, and the layout slides beneath on the one slide
 // both apps read from config/motion.json (animations/collapse.css; desktop setPanelShown).
-import { motionFlow, motionMs, motionReduced } from '../motion/motionPrefs.js';
+import { dustEnabled, motionFlow, motionMs, motionReduced } from '../motion/motionPrefs.js';
 import { sweepDust } from '../motion/surface/tiles.js';
 import { FOLD_INSTANT_CLASS, FOLD_POURED, foldBox, foldDust, rectCenter } from '../motion/control/tips.js';
 import { TUNE } from '../motion/tune.js';
@@ -13,6 +13,7 @@ import { isStacked } from '../../utils.js';
 const COLLAPSED = 'coord-collapsed';
 const FOLDING = 'coord-folding';
 export const VEILED_CLASS = 'coord-veiled';
+const UNDER_COPY = 'coord-under-copy';
 // The grains' flight, the layout's slide (under the veil or not) and the content fade; closing is no
 // slower than opening (user report). The desktop reads the same keys (app/chrome/PanelSlide.hpp).
 export const PANEL_DUST_IN_MS = TUNE.PANEL_DUST_IN_MS;
@@ -74,8 +75,23 @@ const span = (a, b) => {
   return { left, top, width: Math.max(a.left + a.width, b.left + b.width) - left,
            height: Math.max(a.top + a.height, b.top + b.height) - top };
 };
-const pin = (el, box) => {
-  for (const k of ['left', 'top', 'width', 'height']) el.style.setProperty(`--pin-${k}`, `${box[k]}px`);
+const pin = (el, box, as = 'pin') => {
+  for (const k of ['left', 'top', 'width', 'height']) el.style.setProperty(`--${as}-${k}`, `${box[k]}px`);
+};
+// The open card's own look, read before the veil clears it, for the stand-in pinned under the picture
+// (animations/collapse.css .coord-veiled::before): the card stays whole while its dust flies, nothing pops after.
+const CARD_LOOK = ['background', 'border-width', 'border-style', 'border-color', 'border-radius', 'box-shadow', 'backdrop-filter', 'clip-path'];
+const holdCardLook = (panel, box) => {
+  const wasShut = panel.classList.contains(COLLAPSED);
+  panel.classList.add(FOLD_INSTANT_CLASS);
+  panel.classList.remove(COLLAPSED);
+  const under = getComputedStyle(panel, '::before');
+  const look = under.content && under.content !== 'none' ? under : getComputedStyle(panel);   // a skin's card may be the ::before (vice's cut)
+  for (const k of CARD_LOOK) panel.style.setProperty(`--veil-${k}`, look.getPropertyValue(k));
+  panel.classList.toggle(COLLAPSED, wasShut);
+  void panel.offsetWidth;   // the revert lands while the transitions are off, or the width's slide never starts
+  panel.classList.remove(FOLD_INSTANT_CLASS);
+  pin(panel, box, 'pin-card');
 };
 
 // Transition's fold: a copy of the open card slides right into the rail (or back out of it), cut at the rail's left
@@ -87,7 +103,7 @@ const slideCard = (panel, body, ms, hidden) => {
   const copy = panel.cloneNode(true);
   copy.inert = true;
   copy.setAttribute('aria-hidden', 'true');
-  copy.classList.remove(COLLAPSED, FOLDING, VEILED_CLASS);
+  copy.classList.remove(COLLAPSED, FOLDING, VEILED_CLASS, UNDER_COPY);
   copy.classList.add(FOLD_INSTANT_CLASS);   // or the table's entrance fade plays again on the copy
   Object.assign(copy.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`,
     height: `${r.height}px`, margin: '0', pointerEvents: 'none' });
@@ -122,7 +138,7 @@ export function createCoordFold(panel, header, body) {
     clearTimeout(timer);
     away?.cancel();
     away = null;
-    panel.classList.remove(VEILED_CLASS, FOLDING);
+    panel.classList.remove(VEILED_CLASS, FOLDING, UNDER_COPY);
     if (hidden) sweepDust(panel);
     const still = motionReduced();
     const slideMs = hidden ? PANEL_SLIDE_OUT_MS : PANEL_SLIDE_IN_MS;
@@ -144,6 +160,7 @@ export function createCoordFold(panel, header, body) {
     const table = still ? null : foldBox(body, panel, COLLAPSED, false, FOLD_INSTANT_CLASS);
     // The card's flight is the card as it stands, never the column below it (user report).
     const card = head && table ? foldBox(panel, panel, COLLAPSED, false, FOLD_INSTANT_CLASS) : null;
+    if (card && dustEnabled()) holdCardLook(panel, card);   // only a dust flight veils the card
     if (!still && motionFlow() === 'transition') away = slideCard(panel, body, motionMs(slideMs), hidden);
     const flew = foldDust(panel, panel, COLLAPSED, hidden, 'right', {
       box: head && table && (card ? span(card, span(head, table)) : span(head, table)), inMs: PANEL_DUST_IN_MS, outMs: PANEL_DUST_OUT_MS,
@@ -161,9 +178,10 @@ export function createCoordFold(panel, header, body) {
       return;
     }
     if (away && !hidden) {   // shown as its copy lands, in the same frame: a see-through card (feelstencil's) shows its fade-in
+      panel.classList.add(UNDER_COPY);   // the copy IS the card: the panel's own, sliding a header high beneath, would double it
       const shown = () => {
         panel.classList.add(FOLD_INSTANT_CLASS);
-        panel.classList.remove(FOLDING);
+        panel.classList.remove(FOLDING, UNDER_COPY);
         void panel.offsetWidth;
         panel.classList.remove(FOLD_INSTANT_CLASS);
       };

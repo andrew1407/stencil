@@ -40,7 +40,7 @@ namespace stencil::gui {
       emit clipboardRequested(rowId, rowServer, static_cast<int>(item), text.value(item));
     };
     for (const bool images : {false, true})
-      gui::compactIconMenu(*support::addShareRowsMenu(menu, ico, 16, support::CONTEXT_MENU_DUST_MS, images, offered, pick));
+      gui::compactIconMenu(*support::addShareRowsMenu(menu, ico, 15, support::CONTEXT_MENU_DUST_MS, images, offered, pick));
   }
 
 }  // namespace stencil::gui

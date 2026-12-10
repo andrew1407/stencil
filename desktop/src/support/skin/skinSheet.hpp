@@ -32,6 +32,22 @@ namespace stencil::support {
     });
   }
 
+  // A combo's caret (fields.qss down-arrow), 9px in `colour`: by path, the only way to a shape in a QSS sub-control.
+  inline QString caretImagePath(const QColor& colour) {
+    return cachedArt("app-caret-" + colour.name(QColor::HexRgb).mid(1), [colour](int scale) {
+      const int px = 9 * scale;
+      QImage img(px, px, QImage::Format_ARGB32_Premultiplied);
+      img.fill(Qt::transparent);
+      QPainter p(&img);
+      p.setRenderHint(QPainter::Antialiasing);
+      p.setPen(QPen(colour, 1.5 * scale, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+      const qreal m = 1.5 * scale, mid = px / 2.0;
+      p.drawPolyline(QPolygonF({QPointF(m, mid - m / 1.5), QPointF(mid, px - m * 1.6), QPointF(px - m, mid - m / 1.5)}));
+      p.end();
+      return img;
+    });
+  }
+
   // A check box's tick (M3.4 8.4 L6.5 11.4 L12.6 4.6 on 16, stroke 1.8, round) at 13px in `ink`.
   inline QString checkTickPath(const QColor& ink) {
     return cachedArt("tick-" + ink.name(QColor::HexArgb).mid(1), [ink](int scale) {

@@ -68,3 +68,20 @@
       QToolButton#panelCollapseBtn, QToolButton#panelReopenBtn, QToolButton#panelCollapseBtn:hover, QToolButton#panelReopenBtn:hover {
         background: transparent; border: 2px solid transparent; border-radius: 9px; padding: 0 0 2px 0;
       }
+      /* The top menu editor's board (toolbarLook.css under tiles.css): every key a legend tile whatever its look, in
+         the legend's bold type; a select's value and a number sit in the legend's slate. */
+      QToolButton#tlItem, QToolButton#tlItem[look="accent"], QToolButton#tlItem[look="danger"], QToolButton#tlItem[look="field"],
+      QToolButton#tlItem[look="ghost"], QToolButton#tlItem[look="plain"], QToolButton#tlItem[look="color"], QToolButton#tlItem[look="number"],
+      QToolButton#tlItem[look="check"], QToolButton#tlItem[captioned="true"], QToolButton#tlItem[look="accent"]:hover,
+      QToolButton#tlItem[look="danger"]:hover, QToolButton#tlItem[look="field"]:hover, QToolButton#tlItem[look="ghost"]:hover,
+      QToolButton#tlItem[look="plain"]:hover, QToolButton#tlRename, QToolButton#tlRename:hover {
+        background: transparent; border: 2px solid transparent; border-radius: 9px; min-height: 30px;
+      }
+      QToolButton#tlItem[look="select"][captioned="false"] { background: transparent; border: 2px solid transparent; border-radius: 9px; padding: 0; }
+      QToolButton#tlRename { min-width: 20px; max-width: 20px; min-height: 20px; max-height: 20px; }
+      QToolButton#tlItem QLabel, QToolButton#tlItem[look="accent"] QLabel, QToolButton#tlItem[look="danger"] QLabel,
+      QToolButton#tlItem QFrame#tlSelect QLabel {
+        color: %VC_INK%; font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; font-weight: bold; font-size: 14px; text-transform: lowercase;
+      }
+      QToolButton#tlItem QLabel#tlCaption { color: %VC_MUTED%; font-size: 12px; }
+      QToolButton#tlItem QFrame#tlSelect, QToolButton#tlItem QLabel#tlNumber { background: %VC_LEGEND%; border: 1px solid rgba(244, 241, 247, 64); border-radius: 4px; }
