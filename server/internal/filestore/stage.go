@@ -26,6 +26,7 @@ type staged struct {
 	s                     *Store
 	dir, kind, full, path string
 	rel                   string
+	owner                 string // the meter's lock key for the owner's bytes ("" = none)
 }
 
 func (x *staged) Rel() string { return x.rel }
@@ -34,7 +35,7 @@ func (x *staged) Commit() error {
 	if err := x.s.guardSymlinkEscape(x.full); err != nil {
 		return err
 	}
-	err := x.s.usage.free(func() int64 { return kindBytes(x.dir, x.kind) }, func() error {
+	err := x.s.usage.free(x.owner, func() int64 { return kindBytes(x.dir, x.kind) }, func() error {
 		if err := os.Rename(x.path, x.full); err != nil {
 			return err
 		}
@@ -48,7 +49,7 @@ func (x *staged) Commit() error {
 }
 
 func (x *staged) Discard() error {
-	return x.s.usage.free(func() int64 { return kindBytes(x.dir, x.kind) }, func() error { return removeIfPresent(x.path) })
+	return x.s.usage.free(x.owner, func() int64 { return kindBytes(x.dir, x.kind) }, func() error { return removeIfPresent(x.path) })
 }
 
 // stagedPath names a fresh staged file beside full; the random part keeps concurrent uploads apart.

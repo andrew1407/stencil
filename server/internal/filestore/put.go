@@ -97,7 +97,8 @@ func (s *Store) StageStreamAs(id, kind, ext string, r io.Reader, c Charge) (Stag
 		return nil, err
 	}
 	syncDir(dir) // best effort: makes the rename itself survive a crash
-	return &staged{s: s, dir: dir, kind: kind, full: full, path: stagedName, rel: filepath.ToSlash(rel)}, nil
+	return &staged{s: s, dir: dir, kind: kind, full: full, path: stagedName, rel: filepath.ToSlash(rel),
+		owner: s.usage.ownerKey(dir, owned)}, nil
 }
 
 // peerDirs turns peers' project ids into their directories; an id that names none is skipped.

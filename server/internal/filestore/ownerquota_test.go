@@ -177,3 +177,35 @@ func TestOwnerWalkStallsNoOtherOwner(t *testing.T) {
 		}
 	}
 }
+
+// A staged upload moves into place under its owner's lock: renamed inside the owner's walk it is missed by the
+// walk's directory read, and one upload too many fits the quota.
+func TestStagedCommitWaitsOnItsOwnersWalk(t *testing.T) {
+	s := newOwnerStore(t, Quotas{PerOwner: 100})
+	st, err := s.StageStreamAs(ownedB, protocol.KindOriginal, "png", bytes.NewReader(make([]byte, 30)),
+		Charge{Peers: peersOf(ownedA, ownedB)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dirA, errA := s.projectDir(ownedA)
+	dirB, errB := s.projectDir(ownedB)
+	if errA != nil || errB != nil {
+		t.Fatal(errA, errB)
+	}
+	held := s.usage.(*capped).owners.Lock(min(dirA, dirB))
+	done := make(chan error, 1)
+	go func() { done <- st.Commit() }()
+	select {
+	case <-done:
+		held()
+		t.Fatal("the staged bytes moved inside their owner's walk")
+	case <-time.After(100 * time.Millisecond):
+	}
+	held()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.FindByKind(ownedB, protocol.KindOriginal); err != nil {
+		t.Fatalf("the upload is not in place once the walk let go: %v", err)
+	}
+}

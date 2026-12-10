@@ -13,6 +13,11 @@ Shipped in Stencil 1.1.0.
   and acknowledgement wait, with a subscription redialled and resubscribed, and a publish redialled once, after Redis restarts. `REDIS_URL`
   is `redis://` or `rediss://` with an optional user, password and database; a query string is refused.
 
+### Fixed
+
+- `STORAGE_QUOTA_PER_OWNER_BYTES` holds under concurrent uploads: an upload moving into place while another of the
+  same owner was being checked could be left out of the owner's count, letting one upload too many through.
+
 ## [1.0.0]
 
 Shipped in Stencil 1.0.0, the first release. A Go server that stores and shares projects.

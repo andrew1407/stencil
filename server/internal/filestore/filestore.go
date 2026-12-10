@@ -123,7 +123,7 @@ func (s *Store) RemoveKind(id, kind string) error {
 	if err := s.guardSymlinkEscape(full); err != nil {
 		return err
 	}
-	return s.usage.free(func() int64 { return fileSize(full) }, func() error { return removeIfPresent(full) })
+	return s.usage.free("", func() int64 { return fileSize(full) }, func() error { return removeIfPresent(full) })
 }
 
 // Remove deletes the entire directory for a project. Removing a non-existent
@@ -133,7 +133,7 @@ func (s *Store) Remove(id string) error {
 	if err != nil {
 		return err
 	}
-	return s.usage.free(func() int64 { n, _ := dirSize(dir); return n }, func() error {
+	return s.usage.free("", func() int64 { n, _ := dirSize(dir); return n }, func() error {
 		if err := os.RemoveAll(dir); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}

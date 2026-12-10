@@ -91,7 +91,7 @@ func (s *Store) dropStaleTemps(dir string, cutoff time.Time) int {
 			continue
 		}
 		tmp := filepath.Join(dir, e.Name())
-		if err := s.usage.free(func() int64 { return fileSize(tmp) }, func() error { return removeIfPresent(tmp) }); err != nil {
+		if err := s.usage.free("", func() int64 { return fileSize(tmp) }, func() error { return removeIfPresent(tmp) }); err != nil {
 			log.Printf("filestore: stale temp %s: %v", tmp, err)
 			continue
 		}

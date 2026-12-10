@@ -225,7 +225,7 @@ lock and the aggregate cap under the filestore meter's mutex (this process only)
 | in-proc bus (`eventbus/eventbus.go`) | publishers' goroutines | the subscriber map | `inProc.mu`; delivery never blocks | a full subscriber drops and `DropLog` reports it |
 | `ratelimit.Limiter` | request handlers, the hello | per-key buckets | `Limiter.mu` | an idle bucket is evicted after `RATE_BUCKET_IDLE_MINUTES`, by a sweep a new key runs once half that time has passed or the map has doubled; past `maxBuckets` keys a new key is refused (fails closed) |
 | `llmGate` (`httpapi/llmlimit.go`) | `/llm/chat` handlers | in-flight slots | a buffered channel, taken without blocking | over the cap answers `rateLimited` at once |
-| filestore meter (`filestore/quota.go`) | upload and delete handlers, the reconcile pass | the per-process byte counts | an owner's directory walk under that owner's `KeyLock` (keyed by its least directory); the aggregate check and the swap under `capped.mu` | a write past a quota is refused before its rename |
+| filestore meter (`filestore/quota.go`) | upload and delete handlers, the reconcile pass | the per-process byte counts | an owner's directory walk, and a staged upload's move into place, under that owner's `KeyLock` (keyed by its least directory); the aggregate check and the swap under `capped.mu` | a write past a quota is refused before its rename |
 | maintenance loops (`cmd/stencil-server/`) | one goroutine each | the store, the filestore | each store call under `OP_TIMEOUT_SECONDS`; the sweep's byte drops over `SWEEP_WORKERS` | the signal context stops them and shutdown joins them before the connections close |
 
 ## Rules
