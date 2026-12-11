@@ -35,6 +35,19 @@ TEST_CASE("buildTooltipRows converts page/to-edge into the chosen unit") {
   CHECK(rows[2].second == "4.13, 5.85");
 }
 
+TEST_CASE("a pointer on the page's far edge reads 0.00, never -0.00") {
+  Point pixel{2880, 2698};
+  Point page{29.700000000000003, 14.12};  // a hair past the width, as the fit's arithmetic leaves it
+  PageSize dims{29.7, 28.24};
+  const auto rows = buildTooltipRows(pixel, page, dims, TooltipRowFlags{});
+  REQUIRE(rows.size() == 3);
+  CHECK(rows[2].second == "0.00, 14.12");
+  CHECK(fixedLength(-0.0) == "0.00");
+  CHECK(fixedLength(-0.004) == "0.00");
+  CHECK(fixedLength(-0.006) == "-0.01");  // a real negative keeps its sign
+  CHECK(fixedLength(0.004) == "0.00");
+}
+
 TEST_CASE("buildTooltipRows respects the row toggles") {
   Point pixel{0, 0};
   Point page{0, 0};

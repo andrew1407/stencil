@@ -161,7 +161,7 @@ namespace stencil::gui {
       auto fmt = [&](const QString& label, const core::Point& p) {
         const auto page = hooks.page.at(p.x, p.y);
         table.rows.append({label, QStringLiteral("%1, %2 px").arg(qRound(p.x)).arg(qRound(p.y)),
-                           QStringLiteral("%1, %2 %3").arg(page.x * u.factor, 0, 'f', 2).arg(page.y * u.factor, 0, 'f', 2).arg(ulbl)});
+                           QStringLiteral("%1, %2 %3").arg(model::lengthText(page.x, u), model::lengthText(page.y, u), ulbl)});
       };
       if (every) {
         for (std::size_t i = 0; i < pts.size(); ++i) fmt(QString::number(i + 1), pts[i]);

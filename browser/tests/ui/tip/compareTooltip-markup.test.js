@@ -24,6 +24,20 @@ test('the tooltip formatting is the app\'s own — no second implementation', ()
   assert.match(markup, /254, 0 px<\/td>\s*<td>1\.00, 0\.00 in<\/td>/, 'showLine formats through the same helpers');
 });
 
+// A 29.7 cm page over 2880 px leaves the width minus the pointer at -3.5e-15: it printed "-0.00".
+test('a pointer on the page\'s far edge reads 0.00 to the edge, never -0.00', () => {
+  const tip = Object.create(StencilTooltip.prototype);
+  let markup = '';
+  Object.assign(tip, { setMarkup: (html) => { markup = html; }, querySelectorAll: () => [], reveal() {}, app: {
+    tooltipEnabled: true, tooltipShowCoords: true, unit: 'cm',
+    pageSize: 'custom', customPageWidth: 29.7, customPageHeight: 42, canvas: { width: 2880, height: 4073 },
+  } });
+  tip.show(0, 0, 2880, 4073);
+  assert.match(markup, /To edge \(cm\)/);
+  assert.match(markup, /<td>0\.00<\/td>\s*<td>0\.00<\/td>/);
+  assert.doesNotMatch(markup, /-0\.00/);
+});
+
 // BR-9: the tooltip re-renders on every move it is up for; the same table is not rebuilt.
 test('setMarkup writes innerHTML only when the markup changes', () => {
   const tip = Object.create(StencilTooltip.prototype);

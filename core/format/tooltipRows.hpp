@@ -22,6 +22,10 @@ namespace stencil::core {
     std::string label = "cm";
   };
 
+  // A length as every readout prints it (utils/math.js unitFixed): Number.toFixed(2), and a value
+  // a hair under zero (the page width minus a pointer on its right edge) reads "0.00", never "-0.00".
+  std::string fixedLength(double value);
+
   // Formatted like tooltip.js: px rounded to int "x, y", lengths "x.xx, y.yy".
   std::vector<std::pair<std::string, std::string>> buildTooltipRows(
       const Point& pixel, const Point& page, const PageSize& dims,

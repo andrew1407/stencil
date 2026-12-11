@@ -8,6 +8,7 @@
 #include <algorithm>
 #include "naturalPage.hpp"
 #include "pageFitCore.hpp"
+#include "pageReadout.hpp"
 #include "CanvasWidget.hpp"
 #include "pageSizeCombo.hpp"
 #include "RemoteSyncController.hpp"
@@ -132,11 +133,8 @@ namespace stencil::gui {
         QString("Pixel (%1, %2) \u00b7 Page (%3, %4) %5 \u00b7 To edge (%6, %7) %5")
             .arg(qRound(imageX))
             .arg(qRound(imageY))
-            .arg(page.x * u.factor, 0, 'f', 2)
-            .arg(page.y * u.factor, 0, 'f', 2)
-            .arg(lbl)
-            .arg((dims.width - page.x) * u.factor, 0, 'f', 2)
-            .arg((dims.height - page.y) * u.factor, 0, 'f', 2));
+            .arg(model::lengthText(page.x, u), model::lengthText(page.y, u), lbl,
+                 model::lengthText(dims.width - page.x, u), model::lengthText(dims.height - page.y, u)));
   }
 
   void EditorView::onPageSizeChanged() {

@@ -1,7 +1,7 @@
 import { StencilElement, hostTag, define } from '../base.js';
 import { surfaceIn, surfaceOut, settleSurface } from '../motion/surface/surfaces.js';
 import { TIP_SHOW_DELAY_MS, tipFallbackIn, tipFallbackOut, tipCopyAway } from '../motion/control/tips.js';
-import { cmToUnit, unitLabel } from '../../utils.js';
+import { unitFixed, unitLabel } from '../../utils.js';
 import { decideHover, refreshHover, scheduleReveal } from './tooltipHover.js';
 import { tipsHeld, onTipsHeld } from './tipHold.js';
 import { createCoordLatch } from './coordLatch.js';
@@ -52,15 +52,15 @@ export class StencilTooltip extends StencilElement {
     const ps = getPageDimensions(this.app);
     const u = this.app.unit;
     const lbl = unitLabel(u);
-    const pageX = cmToUnit(pageCoords.x, u);
-    const pageY = cmToUnit(pageCoords.y, u);
-    const tailX = cmToUnit(ps.width - pageCoords.x, u);
-    const tailY = cmToUnit(ps.height - pageCoords.y, u);
+    const pageX = unitFixed(pageCoords.x, u);
+    const pageY = unitFixed(pageCoords.y, u);
+    const tailX = unitFixed(ps.width - pageCoords.x, u);
+    const tailY = unitFixed(ps.height - pageCoords.y, u);
 
     const rows = [];
     if (this.app.tooltipShowScreen) rows.push(['Pixel', Math.round(x), Math.round(y)]);
-    if (this.app.tooltipShowPage) rows.push([`Page (${lbl})`, pageX.toFixed(2), pageY.toFixed(2)]);
-    if (this.app.tooltipShowCoords) rows.push([`To edge (${lbl})`, tailX.toFixed(2), tailY.toFixed(2)]);
+    if (this.app.tooltipShowPage) rows.push([`Page (${lbl})`, pageX, pageY]);
+    if (this.app.tooltipShowCoords) rows.push([`To edge (${lbl})`, tailX, tailY]);
 
     if (rows.length === 0) {
       this.hide();
@@ -88,7 +88,7 @@ export class StencilTooltip extends StencilElement {
       return `<tr>
         <td><strong>${label}</strong></td>
         <td>${Math.round(p.x)}, ${Math.round(p.y)} px</td>
-        <td>${cmToUnit(pc.x, u).toFixed(2)}, ${cmToUnit(pc.y, u).toFixed(2)} ${lbl}</td>
+        <td>${unitFixed(pc.x, u)}, ${unitFixed(pc.y, u)} ${lbl}</td>
       </tr>`;
     };
     let bodyRows = '';

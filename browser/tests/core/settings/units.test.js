@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { cmToUnit, unitToCm, unitLabel, defaultUnitFromLocale, CM_PER_INCH } from '../../../js/utils.js';
+import { cmToUnit, unitToCm, unitLabel, unitFixed, defaultUnitFromLocale, CM_PER_INCH } from '../../../js/utils.js';
 
 test('cmToUnit / unitToCm round-trip', () => {
   assert.equal(cmToUnit(2.54, 'in'), 1);
@@ -16,6 +16,14 @@ test('unitLabel', () => {
   assert.equal(unitLabel('cm'), 'cm');
   assert.equal(unitLabel('mm'), 'mm');
   assert.equal(unitLabel('anything-else'), 'cm');
+});
+
+test('unitFixed: two decimals in the unit, and nothing reads -0.00', () => {
+  assert.equal(unitFixed(2.54, 'in'), '1.00');
+  assert.equal(unitFixed(21, 'mm'), '210.00');
+  assert.equal(unitFixed(-3.5e-15, 'cm'), '0.00', 'a hair under zero is zero');
+  assert.equal(unitFixed(-0.004, 'cm'), '0.00');
+  assert.equal(unitFixed(-0.006, 'cm'), '-0.01', 'a real negative keeps its sign');
 });
 
 test('defaultUnitFromLocale: explicit imperial regions → inches', () => {

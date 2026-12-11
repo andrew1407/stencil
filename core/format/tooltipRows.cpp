@@ -12,15 +12,20 @@ namespace stencil::core {
          << static_cast<long long>(std::llround(y));
       return os.str();
     }
-    // Matches Number.toFixed(2); `factor` scales cm into the display unit.
+    // `factor` scales cm into the display unit.
     std::string lenPair(double x, double y, double factor) {
-      std::ostringstream os;
-      os.setf(std::ios::fixed);
-      os.precision(2);
-      os << (x * factor) << ", " << (y * factor);
-      return os.str();
+      return fixedLength(x * factor) + ", " + fixedLength(y * factor);
     }
   }  // namespace
+
+  std::string fixedLength(double value) {
+    std::ostringstream os;
+    os.setf(std::ios::fixed);
+    os.precision(2);
+    os << value;
+    std::string text = os.str();
+    return text == "-0.00" ? "0.00" : text;
+  }
 
   std::vector<std::pair<std::string, std::string>> buildTooltipRows(
       const Point& pixel, const Point& page, const PageSize& dims,

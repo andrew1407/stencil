@@ -4,9 +4,15 @@
 #include "pageMetrics.hpp"
 #include "tooltipRows.hpp"
 
+#include <QString>
 #include <functional>
 
 namespace stencil::model {
+
+  // A page length in the shown unit, as the core's tooltip rows print it.
+  inline QString lengthText(double cm, const core::UnitFormat& unit) {
+    return QString::fromStdString(core::fixedLength(cm * unit.factor));
+  }
 
   struct PageReadout {
     std::function<core::PageSize()> page;

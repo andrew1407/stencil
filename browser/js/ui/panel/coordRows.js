@@ -1,6 +1,6 @@
 // The points table's rows (coordTable.js): built from a point, rewritten in place when the same
 // line is listed again, and a moved point's cells repainted.
-import { cmToUnit } from '../../utils.js';
+import { unitFixed } from '../../utils.js';
 import { icon } from '../icons.js';
 import { pixelToPageCoords, pixelToPageCoordsAll } from '../../core/parse/pageMetrics.js';
 import { placeRows } from './tableWindow.js';
@@ -18,8 +18,8 @@ export const buildCoordRow = (app, point, index) => {
         <td>${index + 1}</td>
         <td class="cell-px-x">${Math.round(point.x)}</td>
         <td class="cell-px-y">${Math.round(point.y)}</td>
-        <td>${cmToUnit(pageCoords.x, app.unit).toFixed(2)}</td>
-        <td>${cmToUnit(pageCoords.y, app.unit).toFixed(2)}</td>
+        <td>${unitFixed(pageCoords.x, app.unit)}</td>
+        <td>${unitFixed(pageCoords.y, app.unit)}</td>
         <td style="text-align:center;padding:2px;"><button class="del-pt-btn btn-icon" data-title="Remove point">${icon('trash', { size: 14 })}</button></td>
       `;
   return row;
@@ -48,8 +48,8 @@ export const reuseCoordRows = (app, body, points) => {
     setText(tds[0], index + 1);
     setText(tds[1], Math.round(point.x));
     setText(tds[2], Math.round(point.y));
-    setText(tds[3], cmToUnit(pageCoords.x, app.unit).toFixed(2));
-    setText(tds[4], cmToUnit(pageCoords.y, app.unit).toFixed(2));
+    setText(tds[3], unitFixed(pageCoords.x, app.unit));
+    setText(tds[4], unitFixed(pageCoords.y, app.unit));
   });
   placeRows(body, [...fresh, ...kept]);
   return true;
@@ -66,8 +66,8 @@ export const coordSizerRow = (app, points) => {
     const pageCoords = pages[i];
     keep(1, String(Math.round(point.x)));
     keep(2, String(Math.round(point.y)));
-    keep(3, cmToUnit(pageCoords.x, app.unit).toFixed(2));
-    keep(4, cmToUnit(pageCoords.y, app.unit).toFixed(2));
+    keep(3, unitFixed(pageCoords.x, app.unit));
+    keep(4, unitFixed(pageCoords.y, app.unit));
   });
   const row = document.createElement('tr');
   row.style.visibility = 'collapse';
@@ -84,6 +84,6 @@ export const paintCoordRow = (app, row, point) => {
   if (cellX && !cellX.querySelector('.coord-px-input')) cellX.textContent = Math.round(point.x);
   if (cellY && !cellY.querySelector('.coord-px-input')) cellY.textContent = Math.round(point.y);
   const tds = row.querySelectorAll('td');
-  if (tds[3]) tds[3].textContent = cmToUnit(pageCoords.x, app.unit).toFixed(2);
-  if (tds[4]) tds[4].textContent = cmToUnit(pageCoords.y, app.unit).toFixed(2);
+  if (tds[3]) tds[3].textContent = unitFixed(pageCoords.x, app.unit);
+  if (tds[4]) tds[4].textContent = unitFixed(pageCoords.y, app.unit);
 };

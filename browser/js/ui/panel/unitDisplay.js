@@ -1,4 +1,4 @@
-import { cmToUnit, unitLabel } from '../../utils.js';
+import { cmToUnit, unitFixed, unitLabel } from '../../utils.js';
 import { pageFormatLabel } from '../../core/settings/units.js';
 import { getPageDimensions, pixelToPageCoords } from '../../core/parse/pageMetrics.js';
 
@@ -19,7 +19,7 @@ export const updateCoordStatus = (app, x, y) => {
   const page = pixelToPageCoords(app, x, y);
   const ps = getPageDimensions(app);
   const lbl = unitLabel(app.unit);
-  const fx = v => cmToUnit(v, app.unit).toFixed(2);
+  const fx = v => unitFixed(v, app.unit);
   el.textContent =
     `Pixel (${Math.round(x)}, ${Math.round(y)})` +
     `   ·   Page (${fx(page.x)}, ${fx(page.y)}) ${lbl}` +

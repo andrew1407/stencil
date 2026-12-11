@@ -8,6 +8,7 @@
 #include "SelectedLineBar.hpp"
 #include "StencilFileSync.hpp"
 #include "tipContent.hpp"
+#include "pageReadout.hpp"
 
 #include <QTimer>
 #include <QAction>
@@ -45,8 +46,7 @@ namespace stencil::gui {
       pageRows.reserve(line->points.size());
       for (const auto& p : line->points) {
         const auto page = pageCoords(p.x, p.y);
-        pageRows.push_back({QString::number(page.x * u.factor, 'f', 2),
-                            QString::number(page.y * u.factor, 'f', 2)});
+        pageRows.push_back({model::lengthText(page.x, u), model::lengthText(page.y, u)});
       }
     }
     selPanel->showLine(line, hasImg ? canvas->getSelectedPoint() : -1, pageRows);
