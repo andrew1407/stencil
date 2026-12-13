@@ -66,6 +66,10 @@ by the same compiled engine that runs it, so the editor and a run cannot disagre
 - **Diagnostics** appear while typing and again on save, each carrying its code
   (`E_UNKNOWN_DIRECTIVE`, `W_EMPTY_BLOCK`, …) into the Problems panel. A script with any
   error runs nothing.
+- **Markdown** — a fence opened with ```` ```stencil ```` (or ```` ```stc ````,
+  ```` ```stencil-script ````) is coloured as `.stc` in the editor and in the built-in
+  Markdown preview, in the light or dark palette of the theme. Your `stencil.colors` apply to
+  `.stc` files only.
 - **File icons** mark all four file types, and a `.stencil` project opens as the JSON it is.
 - **`.stcjs`** is JavaScript that drives the web app's `window.stencil` facade: it gets the
   same treatment for the facade that `.stc` gets for the language — every member completed

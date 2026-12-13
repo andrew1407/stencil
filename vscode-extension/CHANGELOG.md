@@ -14,6 +14,8 @@ Shipped in Stencil 1.1.0.
   `stencil.pageFit` / `stencil.pageAnchor` in the facade typings.
 - `stencil.pair` in the facade typings, completions and hovers: host, invite, join and leave a
   serverless pairing from a `.stcjs` file.
+- ```` ```stencil ````, ```` ```stc ```` and ```` ```stencil-script ```` fences in Markdown
+  highlighted as `.stc`, in the editor and in the built-in Markdown preview.
 - **Stencil: About** in the command palette: the extension's version, the DichES ecosystem
   Stencil belongs to and the source repository, with a button that opens it.
 

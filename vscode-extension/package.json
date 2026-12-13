@@ -138,7 +138,21 @@
           "source.python",
           "source.pystc"
         ]
+      },
+      {
+        "scopeName": "markdown.stc.codeblock",
+        "path": "./syntaxes/stcMarkdown.tmLanguage.json",
+        "injectTo": [
+          "text.html.markdown"
+        ],
+        "embeddedLanguages": {
+          "meta.embedded.block.stc": "stencil-script"
+        }
       }
+    ],
+    "markdown.markdownItPlugins": true,
+    "markdown.previewStyles": [
+      "./media/markdownPreview.css"
     ],
     "commands": [
       {

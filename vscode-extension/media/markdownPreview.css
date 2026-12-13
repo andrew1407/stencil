@@ -1,0 +1,32 @@
+/* The Markdown preview's colours for a ```stencil fence, one class per semantic token type
+   (src/lib/markdownFence.js). Dark+ and Light+, the families the editor paints itself pinned
+   to DEFAULTS in src/lib/vocab/colorFamilies.js by tests/markdownFence.test.js. */
+.stc-comment { color: #6a9955; }
+.stc-macro { color: #569cd6; }
+.stc-class { color: #569cd6; }
+.stc-type { color: #d5a07a; }
+.stc-keyword { color: #c586c0; }
+.stc-function { color: #569cd6; }
+.stc-parameter { color: #9cdcfe; }
+.stc-enumMember { color: #dcdcaa; }
+.stc-label { color: #4fc1ff; }
+.stc-variable { color: #4ec9b0; }
+.stc-property { color: #9cdcfe; }
+.stc-string { color: #d5a07a; }
+.stc-number { color: #b5cea8; }
+.stc-operator { color: #569cd6; }
+
+:is(.vscode-light, .vscode-high-contrast-light) .stc-comment { color: #008000; }
+:is(.vscode-light, .vscode-high-contrast-light) .stc-macro { color: #0451a5; }
+:is(.vscode-light, .vscode-high-contrast-light) .stc-class { color: #0451a5; }
+:is(.vscode-light, .vscode-high-contrast-light) .stc-type { color: #9c5a33; }
+:is(.vscode-light, .vscode-high-contrast-light) .stc-keyword { color: #af00db; }
+:is(.vscode-light, .vscode-high-contrast-light) .stc-function { color: #0451a5; }
+:is(.vscode-light, .vscode-high-contrast-light) .stc-parameter { color: #001080; }
+:is(.vscode-light, .vscode-high-contrast-light) .stc-enumMember { color: #795e26; }
+:is(.vscode-light, .vscode-high-contrast-light) .stc-label { color: #0070c1; }
+:is(.vscode-light, .vscode-high-contrast-light) .stc-variable { color: #267f99; }
+:is(.vscode-light, .vscode-high-contrast-light) .stc-property { color: #001080; }
+:is(.vscode-light, .vscode-high-contrast-light) .stc-string { color: #9c5a33; }
+:is(.vscode-light, .vscode-high-contrast-light) .stc-number { color: #098658; }
+:is(.vscode-light, .vscode-high-contrast-light) .stc-operator { color: #0451a5; }

@@ -10,8 +10,8 @@ const boot = async () => {
   const extension = await host.import('extension.js');
   const ids = await host.import('lib/ids.js');
   const context = makeContext();
-  extension.activate(context);
-  return { calls, context, extension, host, ids };
+  const exports = extension.activate(context);
+  return { calls, context, exports, extension, host, ids };
 };
 
 test('activate registers diagnostics, semantic tokens and every contributed command', async () => {
@@ -61,6 +61,16 @@ test('the listeners are the ones the two live features need, and no others', asy
   try {
     assert.deepEqual(Object.keys(calls.events).sort(),
       ['change', 'close', 'config', 'open', 'save', 'theme', 'visibleEditors']);
+  } finally {
+    host.restore();
+  }
+});
+
+// The built-in Markdown preview activates the extension and reads this hook off its exports.
+test('activate hands the Markdown preview its markdown-it plugin', async () => {
+  const { exports, host } = await boot();
+  try {
+    assert.equal(typeof exports.extendMarkdownIt, 'function');
   } finally {
     host.restore();
   }

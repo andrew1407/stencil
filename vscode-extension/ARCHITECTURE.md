@@ -64,6 +64,8 @@ the only root file that may import a sibling root file. Enforced by
 | `syntaxes/stc.tmLanguage.json` | the TextMate grammar under scope `source.stc` | every scope name ends `.stc`; the directive list is pinned to the parser's `DIRECTIVES` |
 | `language-configuration.{stcjs,pystc}.json` + `syntaxes/{stcjs,pystc}.tmLanguage.json` | the `.stcjs` and `.pystc` flavours, whose grammar is `include: source.js` / `source.python` | it defers, never re-spells the host language |
 | `syntaxes/stencilMarker.tmLanguage.json` | the rule that lights `// @use stencil` inside a JavaScript comment | an injection: it adds a scope and re-spells nothing |
+| `syntaxes/stcMarkdown.tmLanguage.json` | the rule that hands a ```` ```stencil ````, ```` ```stc ```` or ```` ```stencil-script ```` fence in Markdown to `source.stc` | an injection into `text.html.markdown`; its body is `meta.embedded.block.stc`, the script's language |
+| `src/lib/markdownFence.js` + `media/markdownPreview.css` | the built-in Markdown preview's colours for the same fences: a markdown-it plugin that wraps the `fence` rule, and the `stc-<type>` stylesheet | the classes are the semantic token types; the families the editor paints itself keep their `DEFAULTS` colours (`tests/markdownFence.test.js`) |
 | `language-configuration.project.json` + `syntaxes/stencilProject.tmLanguage.json` | the `.stencil` project file, whose grammar is `include: source.json` | it defers, never re-spells JSON |
 | `icons/` | the app mark and each file type's explorer glyph | `stencil.svg` is a copy of `common/icons/favicon.svg`, pinned by `browser/tests/config/svgArt.test.js` |
 | `icon.png` | the extension-page logo, rasterized from `icons/stencil.svg` | PNG — VS Code refuses an SVG here |
@@ -140,12 +142,15 @@ classDiagram
 
 ## Design
 
-- **Activation.** VS Code loads `src/extension.js` when a contributed language opens, or a
-  marked `.js`. `activate` calls `register(context)` on each feature; the parser copies arrive
-  on the first parse, through `parserHost`'s dynamic `import()`.
+- **Activation.** VS Code loads `src/extension.js` when a contributed language opens, a
+  marked `.js`, or the Markdown preview. `activate` calls `register(context)` on each feature
+  and returns `extendMarkdownIt`; the parser copies arrive on the first parse, through
+  `parserHost`'s dynamic `import()`, all but the lexer, which the preview needs synchronously.
 - **Colour.** Three layers: the TextMate grammar paints as the file loads; the semantic-token
   provider re-paints from a real parse; colour families are painted over as decorations from a
-  light or dark palette, with `stencil.colors` laid on top.
+  light or dark palette, with `stencil.colors` laid on top. In Markdown, a fenced script takes
+  the TextMate layer in the editor and, in the preview, spans from the same lexer and
+  `classify`, painted by a static stylesheet: `stencil.colors` does not reach it.
 - **A check.** On open and save, `collect` locates the CLI and runs
   `execFile(cli, ['--script-check', path])` with no shell; each line becomes a
   `DiagnosticEntry`. A run that gave no parsable answer is no answer, so the copies take over

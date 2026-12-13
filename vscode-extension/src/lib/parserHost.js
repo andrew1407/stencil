@@ -1,6 +1,8 @@
 // Lazy import of ../parser/, memoized — never a rejected one, which would poison every later parse.
-// The copies' UTF-8 column helper imports nothing and weighs nothing, so it passes straight through.
+// The UTF-8 column helper passes straight through, and so does the lexer: a markdown-it
+// highlighter is synchronous, so the preview cannot wait on the import() below.
 export { columnIndex } from '../parser/script/types.js';
+export { lexScript } from '../parser/script/lexer.js';
 
 let pending = null;
 
