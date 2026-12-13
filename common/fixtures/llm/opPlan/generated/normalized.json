@@ -1442,7 +1442,7 @@
       "cli",
       "pystencil"
      ],
-     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"needs at least one of x1/x2/y1/y2/aspect/album\",\"message\":\"Invalid crop action: needs at least one of x1/x2/y1/y2/aspect/album\"}}"
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"needs at least one of x1/x2/y1/y2/aspect/landscape\",\"message\":\"Invalid crop action: needs at least one of x1/x2/y1/y2/aspect/landscape\"}}"
     }
    ]
   },
@@ -3756,7 +3756,7 @@
    ]
   },
   {
-   "name": "crop-album-string-invalid",
+   "name": "crop-landscape-string-invalid",
    "source": "hand",
    "results": [
     {
@@ -3764,7 +3764,7 @@
       "cli",
       "pystencil"
      ],
-     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"album\\\" in spec must be a boolean\",\"message\":\"Invalid crop action: \\\"album\\\" in spec must be a boolean\"}}"
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"landscape\\\" in spec must be a boolean\",\"message\":\"Invalid crop action: \\\"landscape\\\" in spec must be a boolean\"}}"
     }
    ]
   },

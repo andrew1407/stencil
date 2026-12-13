@@ -16,7 +16,7 @@ const runPlan = @import("../../src/console/llm/plan.zig").runPlan;
 const expectSame = @import("replay.zig").expectSame;
 
 const head = "@source ../common/samples/sample.png:\n"; // 16x12
-const placed = "@fit placePortrait bottomLeft; ";
+const placed = "@fit place-portrait bottom-left; ";
 
 fn widthOf(io: std.Io, path: []const u8) !usize {
     const bytes = try std.Io.Dir.cwd().readFileAlloc(io, path, testing.allocator, .limited(4 << 20));
@@ -46,7 +46,7 @@ test "--script crops a cm inset at 96 dpi under every fit, an @undo replay inclu
     // 0.1cm at 96 dpi is 3.78px, so 4px go from the 16px width.
     try testing.expectEqual(@as(usize, 12), try runWidth(io, "@crop x1=0.1cm"));
     try testing.expectEqual(@as(usize, 12), try runWidth(io, placed ++ "@crop x1=0.1cm"));
-    try testing.expectEqual(@as(usize, 12), try runWidth(io, "@fit fitLandscape; @crop x1=0.1cm"));
+    try testing.expectEqual(@as(usize, 12), try runWidth(io, "@fit fit-landscape; @crop x1=0.1cm"));
     try testing.expectEqual(@as(usize, 12), try runWidth(io, placed ++ "@crop x1=0.1cm; @fit crop; @filter bw; @undo"));
 }
 
@@ -72,7 +72,7 @@ test "--script-plan writes a @fit as a pageFit action and the same cm crop px, s
     for ([_]?sequence.Dims{ null, .{ .w = 800, .h = 600 } }) |dims| {
         const plain = try planJson("@source a.png:\n  @crop x1=1cm\n", dims);
         defer testing.allocator.free(plain);
-        const fitted = try planJson("@source a.png:\n  @fit fitLandscape topLeft\n  @crop x1=1cm\n", dims);
+        const fitted = try planJson("@source a.png:\n  @fit fit-landscape top-left\n  @crop x1=1cm\n", dims);
         defer testing.allocator.free(fitted);
         const fit_action = "{\"op\":\"pageFit\",\"fit\":\"fitLandscape\"},";
         const at = std.mem.indexOf(u8, fitted, fit_action).?; // no anchor beside a non-place fit
@@ -80,9 +80,16 @@ test "--script-plan writes a @fit as a pageFit action and the same cm crop px, s
         defer testing.allocator.free(rest);
         try testing.expectEqualStrings(plain, rest);
     }
-    const placed_plan = try planJson("@source a.png:\n  @fit placePortrait bottomLeft\n", null);
+    const placed_plan = try planJson("@source a.png:\n  @fit place-portrait bottom-left\n", null);
     defer testing.allocator.free(placed_plan);
     try testing.expectEqualStrings("[[{\"op\":\"openFile\",\"path\":\"a.png\"},{\"op\":\"pageFit\",\"fit\":\"placePortrait\",\"anchor\":\"bottomLeft\"}]]", placed_plan);
+}
+
+test "--script-plan names the block's fit beside a @page-anchor, and refuses one with no fit before it" {
+    const moved = try planJson("@source a.png:\n  @page-fit place-landscape\n  @page-anchor bottom-center\n", null);
+    defer testing.allocator.free(moved);
+    try testing.expectEqualStrings("[[{\"op\":\"openFile\",\"path\":\"a.png\"},{\"op\":\"pageFit\",\"fit\":\"placeLandscape\"},{\"op\":\"pageFit\",\"fit\":\"placeLandscape\",\"anchor\":\"bottomCenter\"}]]", moved);
+    try testing.expectError(error.PlanRefused, planJson("@source a.png:\n  @page-anchor top-left\n", null));
 }
 
 fn quiet(_: *anyopaque, _: []const u8) void {}
@@ -99,14 +106,14 @@ test "the console's /script hands its last fit to the session; the crop and labe
     _ = try console.handle(&session, io, "/upload ../common/samples/sample.png");
     const before = try session.pageFormatLabel();
     defer testing.allocator.free(before);
-    _ = try console.handle(&session, io, "/script @fit placePortrait bottomLeft; @crop x1=0.1cm");
+    _ = try console.handle(&session, io, "/script @fit place-portrait bottom-left; @crop x1=0.1cm");
     try testing.expectEqual(@as(usize, 12), session.current().width);
     try testing.expectEqualStrings("placePortrait", session.page_fit);
     try testing.expectEqualStrings("bottomLeft", session.page_anchor);
     const after = try session.pageFormatLabel();
     defer testing.allocator.free(after);
     try testing.expect(std.mem.endsWith(u8, after, " placePortrait") and !std.mem.eql(u8, before, after));
-    _ = try console.handle(&session, io, "/script @fit fitLandscape");
+    _ = try console.handle(&session, io, "/script @fit fit-landscape");
     try testing.expectEqualStrings("fitLandscape", session.page_fit);
     try testing.expectEqualStrings("bottomLeft", session.page_anchor);
 }
@@ -138,7 +145,7 @@ fn emitted(target: emit.Target, text: []const u8) ![]u8 {
 }
 
 test "--script-emit writes a fit as the facade's setters and pystencil's set_page_fit" {
-    const src = "@source https://e.example/a.png:\n  @fit placeportrait BOTTOMLEFT\n  @fit fitLandscape\n";
+    const src = "@source https://e.example/a.png:\n  @fit place-portrait BOTTOM-LEFT\n  @fit fit-landscape\n";
     const js = try emitted(.js, src);
     defer testing.allocator.free(js);
     try testing.expect(std.mem.indexOf(u8, js, "stencil.pageAnchor = 'bottomLeft';\nstencil.pageFit = 'placePortrait';\n") != null);

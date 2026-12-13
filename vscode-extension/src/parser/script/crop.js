@@ -22,7 +22,7 @@ export const argsCrop = (st, state, op, diags) => {
   let sawKey = false;
   let sawPositional = false;
   const positional = [];
-  let album = 0;
+  let landscape = 0;
 
   while (c.i < c.args.length) {
     skipPunct(c, ',');
@@ -68,8 +68,8 @@ export const argsCrop = (st, state, op, diags) => {
       positional.push(readLength(c, state.unit));
       continue;
     }
-    if (t.kind === 'ident' && asciiLower(t.text) === 'album') {
-      album = 1;
+    if (t.kind === 'ident' && asciiLower(t.text) === 'landscape') {
+      landscape = 1;
       c.i += 1;
       continue;
     }
@@ -116,6 +116,6 @@ export const argsCrop = (st, state, op, diags) => {
 
   op.strs = [aspect];
   op.toks = edges;
-  op.nums = [album];
+  op.nums = [landscape];
   return true;
 };

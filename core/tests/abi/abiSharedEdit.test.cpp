@@ -96,7 +96,7 @@ TEST_CASE("abi shared: cropChange agrees under both spellings") {
   stencil_cli_cropChange(0, 0, 16, 12, 0, 0, 8, 6, out);
   CHECK(out[0] == 0.0);
   CHECK(out[1] == 0.5);
-  stencil_cli_cropChange(0, 0, 16, 12, 0, 0, 8, 12, out);  // album -> portrait: a flip
+  stencil_cli_cropChange(0, 0, 16, 12, 0, 0, 8, 12, out);  // landscape -> portrait: a flip
   CHECK(out[0] == 1.0);
   CHECK(out[1] == 1.0);
   stencil_cropChange(0, 0, 1, 1, 0, 0, 1, 1, nullptr);  // a null out slot is a no-op

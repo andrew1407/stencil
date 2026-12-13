@@ -13,7 +13,7 @@ public sealed class EditingRenderTests : EditingServiceTestBase
     public async Task Should_Build_A_Request_Carrying_Edits_And_Layout_Path_On_Render()
     {
         UserSession seeded = await _service.BlankAsync(UserId, new BlankSpec());
-        await _service.SetCropAsync(UserId, "x1=5% x2=95%", album: false);
+        await _service.SetCropAsync(UserId, "x1=5% x2=95%", landscape: false);
         await _service.RotateAsync(UserId, 1);
         await _service.SetFilterAsync(UserId, "bw");
         StencilLayout layout = new()
@@ -68,7 +68,7 @@ public sealed class EditingRenderTests : EditingServiceTestBase
     public async Task Should_Step_Back_Through_Edits_On_Undo()
     {
         await _service.BlankAsync(UserId, new BlankSpec());
-        await _service.SetCropAsync(UserId, "x1=10%", album: false);
+        await _service.SetCropAsync(UserId, "x1=10%", landscape: false);
         await _service.SetFilterAsync(UserId, "bw");
 
         UserSession undo1 = await _service.UndoAsync(UserId);
@@ -171,7 +171,7 @@ public sealed class EditingRenderTests : EditingServiceTestBase
     public async Task Should_Replay_A_Stored_Cm_Crop_Unchanged_Under_A_Page_Fit()
     {
         UserSession seeded = await _service.BlankAsync(UserId, new BlankSpec());
-        await _service.SetCropAsync(UserId, "x1=2cm x2=-1cm", album: false);
+        await _service.SetCropAsync(UserId, "x1=2cm x2=-1cm", landscape: false);
         await _service.RenderAsync(UserId);
         IReadOnlyList<string> before = CliArgvBuilder.BuildArgv(_cli.LastRequest!);
 
@@ -184,7 +184,7 @@ public sealed class EditingRenderTests : EditingServiceTestBase
         Assert.Equal("placePortrait", fitted.PageFit);
         Assert.Equal(before.SkipLast(1), after.Where((_, i) => !isFitFlag(after, i)).SkipLast(1));
         Assert.Contains("x1=2cm x2=-1cm", before);
-        Assert.NotNull(CropSpecResolver.Resolve("x1=2cm x2=-1cm", seeded.OriginalWidth, seeded.OriginalHeight, album: false));
+        Assert.NotNull(CropSpecResolver.Resolve("x1=2cm x2=-1cm", seeded.OriginalWidth, seeded.OriginalHeight, landscape: false));
     }
 
     [Fact]

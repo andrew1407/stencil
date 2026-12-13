@@ -79,7 +79,7 @@ namespace stencil::core {
   }  // namespace
 
   std::optional<CropRect> resolveCropRect(const CropSpec& spec,
-                                          const CropResolveParams& p, bool album) {
+                                          const CropResolveParams& p, bool landscape) {
     bool ok = true;
     auto edge = [&](const std::optional<std::string>& tok, double cur,
                     double lengthPx, double pxPerCm) -> double {
@@ -103,7 +103,7 @@ namespace stencil::core {
     const bool xGiven = spec.x1.has_value() || spec.x2.has_value();
     const bool yGiven = spec.y1.has_value() || spec.y2.has_value();
     if (xGiven != yGiven) {
-      double aspect = cropAspect(p.pageWidth, p.pageHeight, album);  // width / height
+      double aspect = cropAspect(p.pageWidth, p.pageHeight, landscape);  // width / height
       if (aspect <= 0.0) aspect = 1.0;
       if (xGiven) {            // have a width -> derive the height
         y1 = 0.0;

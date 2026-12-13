@@ -217,7 +217,7 @@ or a file name), `copy` mapping onto the console's `/copy`, the §10 `clear` ver
 about), the §2 `undo`/`redo`/`reset` (the console's own `/undo` `/redo` `/reset`),
 `accent`'s `preset` form (the `/theme` preset names), `reconnect`
 (`{"op":"reconnect","server":…}`, same resolution as `connect`, mapping onto
-`/reconnect`), and `crop`'s console-only `"album": true` spec key (the `/crop … album`
+`/reconnect`), and `crop`'s console-only `"landscape": true` spec key (the `/crop … landscape`
 axis derivation). Execution misses (unknown/ambiguous server, bad path) print a note per
 §1 instead of failing the plan; the console-only ops are top-level only. Its context
 suffix lists connection URLs, the active project, and a capped per-server project-name

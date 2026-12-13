@@ -22,7 +22,7 @@ pub const OpDescriptor = struct {
     bullet: ?[]const u8 = null,
     /// The console settings-block bullet (the CLI's §10-analog profile).
     console_bullet: ?[]const u8 = null,
-    /// A console-block line riding AFTER the op bullets (crop's `album` spec key).
+    /// A console-block line riding AFTER the op bullets (crop's `landscape` spec key).
     console_addendum: ?[]const u8 = null,
     /// The runtime capability the op needs, when it needs one (§13 exclusion).
     capability: ?OpCapability = null,

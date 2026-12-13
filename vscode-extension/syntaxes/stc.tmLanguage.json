@@ -16,6 +16,7 @@
     { "include": "#directive" },
     { "include": "#filter-mode" },
     { "include": "#fit-mode" },
+    { "include": "#anchor-word" },
     { "include": "#line-style" },
     { "include": "#crop-key" },
     { "include": "#number" },
@@ -84,7 +85,7 @@
       "name": "keyword.control.output.stc"
     },
     "directive": {
-      "match": "(?i)@(?:source|stencil|use|crop|filter|line|rect|layout|save|frame|undo|redo|fit)\\b",
+      "match": "(?i)@(?:source|stencil|use|crop|filter|line|rect|layout|save|frame|undo|redo|fit|page-fit|page-anchor)\\b",
       "name": "keyword.control.directive.stc"
     },
     "filter-mode": {
@@ -94,10 +95,16 @@
       }
     },
     "fit-mode": {
-      "match": "(?i)(?<=@fit)([ \\t]+)(crop|fitPortrait|fitLandscape|placePortrait|placeLandscape)\\b(?:([ \\t]+)(center|bottomLeft|bottomRight|topLeft|topRight|bottomCenter|topCenter|leftCenter|rightCenter)\\b)?",
+      "match": "(?i)(?<=@fit|@page-fit)([ \\t]+)(crop|fit-portrait|fit-landscape|place-portrait|place-landscape)(?![A-Za-z0-9_-])(?:([ \\t]+)(center|bottom-left|bottom-right|top-left|top-right|bottom-center|top-center|left-center|right-center)(?![A-Za-z0-9_-]))?",
       "captures": {
         "2": { "name": "constant.language.fit.stc" },
         "4": { "name": "constant.language.fit.stc" }
+      }
+    },
+    "anchor-word": {
+      "match": "(?i)(?<=@page-anchor)([ \\t]+)(center|bottom-left|bottom-right|top-left|top-right|bottom-center|top-center|left-center|right-center)(?![A-Za-z0-9_-])",
+      "captures": {
+        "2": { "name": "constant.language.fit.stc" }
       }
     },
     "line-style": {

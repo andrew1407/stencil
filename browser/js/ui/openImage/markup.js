@@ -62,14 +62,14 @@ ${StencilOiBlankTab.template()}
                 </div>
 
                 <!-- Crop before opening. Unchecked by default; checked reveals the inline crop
-                     editor over the preview (aspect locked to the page, Album/Portrait toggle),
+                     editor over the preview (aspect locked to the page, Landscape/Portrait toggle),
                      matching the standalone Crop modal's model. -->
                 <div class="vs-row" id="open-image-crop-row" style="display:none">
                     <label for="open-image-crop-toggle" data-title="Crop the image to the page aspect before opening">Crop</label>
                     <span class="oi-crop-opt">
                         <input type="checkbox" id="open-image-crop-toggle">
                         <label class="footer-hint" for="open-image-crop-toggle">Trim to the page aspect before opening.</label>
-                        <button id="open-image-crop-orientation" class="btn-icon-text" type="button" data-title="Swap album / portrait — flips the crop orientation" style="display:none">${icon('swap', { size: 14 })}<span>Album</span></button>
+                        <button id="open-image-crop-orientation" class="btn-icon-text" type="button" data-title="Swap landscape / portrait — flips the crop orientation" style="display:none">${icon('swap', { size: 14 })}<span>Landscape</span></button>
                     </span>
                 </div>
                 <!-- The crop's own ASPECT RATIO — its own row, shown/hidden with the same

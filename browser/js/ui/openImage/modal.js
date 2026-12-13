@@ -220,7 +220,7 @@ export class StencilOpenImageModal extends StencilElement {
     });
     // spun AFTER the repaint: crop.recenter() rewrites the glyph, dropping a running turn.
     orientBtn.addEventListener('click', () => {
-      cropState.album = !cropState.album;
+      cropState.landscape = !cropState.landscape;
       crop.recenter(true); preview.persistCropRect(); spinIconOnce(orientBtn);
     });
   }

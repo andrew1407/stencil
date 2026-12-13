@@ -215,6 +215,8 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Changed
 
+- The crop dialogs' orientation button reads Landscape / Portrait instead of Album / Portrait,
+  and the console's `/crop … album` is `/crop … landscape`.
 - A new project — saved, copied, imported or made by the assistant — never expires; it used to expire a week after it
   was saved. An expiry is set from the project's Expiration window, whose Reset now puts back "Keep forever".
 - The drop hint and the pointer read-out share one slot under the canvas: the hint while nothing is open, the read-out

@@ -30,9 +30,9 @@ pub struct EditParams {
     #[serde(default)]
     pub crop: Option<Crop>,
 
-    /// On a single-axis crop, derive the missing axis from the page proportion (landscape).
+    /// On a single-axis crop, derive the missing axis from the page proportion.
     #[serde(default)]
-    pub album: Option<bool>,
+    pub landscape: Option<bool>,
 
     /// Mirror the image left-right, after the crop and before the rotation.
     #[serde(default)]

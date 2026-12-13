@@ -155,8 +155,8 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
   crop button for the place modes; each mode and anchor has its own animated glyph. A picture
   opens cut to the page only under crop: every other fit keeps all of it, and switching re-frames
   a crop still at that default, the lines staying on the picture. Also
-  `stencil.pageFit` / `stencil.pageAnchor` on the console facade, `/fit` in the console, `@fit`
-  in scripts and the assistant's `pageFit` op.
+  `stencil.pageFit` / `stencil.pageAnchor` on the console facade, `/fit` in the console, `@fit` /
+  `@page-fit` / `@page-anchor` in scripts and the assistant's `pageFit` op.
 - A viewer guest changes nothing on the host's project by any way in: beyond the greyed controls, a context
   menu, a layout or picture pasted or dropped onto it, a script and the console all refuse with the same
   view-only reason, instead of editing locally and failing to save.
@@ -298,6 +298,8 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Changed
 
+- The crop orientation reads Landscape / Portrait instead of Album / Portrait, and the console's
+  `/crop … album` and the facade's `crop({ album })` are `landscape`.
 - A new project — saved, copied, imported or made by the assistant — never expires; it used to expire a week after it
   was saved. An expiry is set from the project's Expiration window, whose Reset now puts back "Keep forever".
 - Under the Aqua skin the pairing icon's arrows and the microphone's stand are a light metal in a dark outline, so

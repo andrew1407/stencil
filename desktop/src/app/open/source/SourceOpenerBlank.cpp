@@ -104,7 +104,7 @@ namespace stencil::gui {
     // loadFromImage crops to the page aspect, so shape the fill that way here: the toast
     // then states the size the blank keeps, and no pixel is filled to be cropped off.
     const core::CropRect fit = core::centeredCrop(
-        width, height, core::cropAspect(page.width, page.height, core::isAlbumOrientation(width, height)));
+        width, height, core::cropAspect(page.width, page.height, core::isLandscapeOrientation(width, height)));
     const int fw = qMax(1, qRound(fit.width));
     const int fh = qMax(1, qRound(fit.height));
     QImage img(fw, fh, QImage::Format_RGB32);

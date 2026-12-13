@@ -11,9 +11,9 @@
 namespace stencil::gui {
 
   // Reveal the quick-crop row for a previewed image/frame: the orientation follows the
-  // media (wider-than-tall => album) and the page size the app's current one. Crop stays OFF.
+  // media (wider-than-tall => landscape) and the page size the app's current one. Crop stays OFF.
   void OpenImageDialog::showQuickcrop(int w, int h) {
-    cropAlbum->setChecked((w >= h) && (w > 0));
+    cropLandscape->setChecked((w >= h) && (w > 0));
     // SHOWN before the sync: syncQuickcropEnabled ends in the refit, and a row still hidden
     // then is left out of the hint — the window came up one row short of its own content.
     quickcropRow->setVisible(true);
@@ -27,8 +27,8 @@ namespace stencil::gui {
     const bool on = cropPage->isChecked();
     const int tab = tabs->currentIndex();   // the choice belongs to the tab that made it
     if (tab == TabFile || tab == TabUrl) tabCrop[tab] = on;
-    cropAlbum->setText(cropAlbum->isChecked() ? tr("Album") : tr("Portrait"));
-    cropAlbumDust(on);
+    cropLandscape->setText(cropLandscape->isChecked() ? tr("Landscape") : tr("Portrait"));
+    cropLandscapeDust(on);
     cropSizeRowDust(on);
     cropSizeCustomDust(on && cropPageSize->currentData().toString() == QLatin1String("custom"));
     syncCropStage();
@@ -74,7 +74,7 @@ namespace stencil::gui {
       // the window take its room back — a resize first drags the cloud with it.
       cropDimsDust(false);
       cropSizeRowDust(false);
-      cropAlbumDust(false);
+      cropLandscapeDust(false);
       cropSizeCustomDust(false);
       // The rows' room comes back to the picture, if the stage had to give any up.
       if (size.previewCapH > 0) { size.previewCapH = 0; applyPreviewFit(); }
@@ -86,28 +86,28 @@ namespace stencil::gui {
     const double pw = page.width;
     const double ph = page.height;
     // The tab's OWN last-dragged rect, if this is the same decode - a fresh centeredCrop() threw the
-    // drag away on every tab switch. Its own shape says Album or Portrait and the checkbox follows THAT.
+    // drag away on every tab switch. Its own shape says Landscape or Portrait and the checkbox follows THAT.
     const int tab = tabs->currentIndex();
     const TabPreviewCache* cache = (tab == TabFile || tab == TabUrl) ? &tabCache[tab] : nullptr;
     const bool hasSaved = cache && cache->cropRectValid && cache->previewImage.size() == previewImage.size();
     // The FIRST crop on this decode starts from ITS OWN orientation (showQuickcrop's w>=h rule), never
-    // cropAlbum's current state - one checkbox is shared by every tab.
+    // cropLandscape's current state - one checkbox is shared by every tab.
     const int iw = previewImage.width(), ih = previewImage.height();
-    const bool defaultAlbum = (iw >= ih) && (iw > 0);
+    const bool defaultLandscape = (iw >= ih) && (iw > 0);
     const core::CropRect initial = hasSaved
         ? cache->cropRect
         : core::centeredCrop(previewImage.width(), previewImage.height(),
-                             core::cropAspect(pw, ph, defaultAlbum));
+                             core::cropAspect(pw, ph, defaultLandscape));
     // autoFitScreen=false: CropPreview's OWN screen-relative sizing is for the standalone Crop tool;
     // this stage's box comes from previewFitBox() alone (grows with the window, resizeEvent).
     cropStage = new CropPreview(previewImage, pw, ph, initial, cropStageHost,
                                  /*autoFitScreen=*/false);
-    // The constructor already derived album from `initial`'s own shape — no second,
+    // The constructor already derived landscape from `initial`'s own shape — no second,
     // stale-checkbox opinion on top of it.
     {
-      const QSignalBlocker block(cropAlbum);
-      cropAlbum->setChecked(cropStage->getAlbum());
-      cropAlbum->setText(cropStage->getAlbum() ? tr("Album") : tr("Portrait"));
+      const QSignalBlocker block(cropLandscape);
+      cropLandscape->setChecked(cropStage->getLandscape());
+      cropLandscape->setText(cropStage->getLandscape() ? tr("Landscape") : tr("Portrait"));
     }
     cropStage->setFitBox(previewFitBox());
     cropStageHost->layout()->addWidget(cropStage);
@@ -140,6 +140,6 @@ namespace stencil::gui {
     const core::CropRect r = cropStage->cropRect();
     cropDims->setText(QStringLiteral("%1 \u00d7 %2 px \u00b7 %3")
                            .arg(qRound(r.width)).arg(qRound(r.height))
-                           .arg(cropStage->getAlbum() ? tr("Album (landscape)") : tr("Portrait")));
+                           .arg(cropStage->getLandscape() ? tr("Landscape") : tr("Portrait")));
   }
 }

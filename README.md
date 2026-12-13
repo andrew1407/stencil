@@ -142,7 +142,7 @@ assistant:
 
 ```stc
 @source shots/*.png:          # every PNG in the folder
-    @fit placePortrait center # measure on a portrait page, the aspect kept (cm only)
+    @fit place-portrait center # measure on a portrait page, the aspect kept (cm only)
     @crop 10% 10% -10% -10%   # insets; a leading '-' measures from the far edge
     @filter sepia
     @line (0, 0) (100%, 100%)

@@ -25,7 +25,7 @@ namespace stencil::gui {
     return accentShade(pal.color(QPalette::Highlight), pal.color(QPalette::Window).lightness() < 128);
   }
   inline constexpr int SHADE_ALPHA = 115;                   // rgba(0,0,0,0.45)
-  // The box's flight on an Album/Portrait flip (browser twin: motion/rectTween.js).
+  // The box's flight on a Landscape/Portrait flip (browser twin: motion/rectTween.js).
   inline constexpr int CROP_TWEEN_MS = 380;
   inline constexpr int MIN_DISP_W = 760;  // the preview fit box never shrinks below this…
   inline constexpr int MIN_DISP_H = 540;

@@ -305,7 +305,7 @@
     "/sourcesite <link> [count] [filter=…] [format=…] — scrape a page's media into the chat",
     "/sourceupload <link> [index=0] [format=…] — scrape a page and load one image to edit",
     "/frame [n] — grab frame n of the loaded video (needs ffmpeg)",
-    "/crop <spec> [album] — crop, e.g. x1=10% x2=90% y1=10% y2=90%",
+    "/crop <spec> [landscape] — crop, e.g. x1=10% x2=90% y1=10% y2=90%",
     "/rotate <n> — rotate n quarter-turns clockwise, e.g. /rotate -1",
     "/flip — mirror the image left-right",
     "/filter <bw|sepia|invert|contour|none|color> — recolour / tint (a colour = duotone)",
@@ -441,7 +441,7 @@
             "verbs": [
               "crop"
             ],
-            "command": "`/crop <spec> [album]`",
+            "command": "`/crop <spec> [landscape]`",
             "effect": "Crop, e.g. `x1=10% x2=90% y1=10% y2=90%`"
           },
           {

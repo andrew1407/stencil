@@ -3,13 +3,13 @@ import { core } from '../abi/stencilCore.js';
 // the original is never modified, so moves/resizes/flips are lossless. Aspect is fixed to the
 // page → corner-only resize. Public functions route to wasm when loaded, else the JS reference.
 
-export const isAlbumOrientationJS = (width, height) => width > height;
+export const isLandscapeOrientationJS = (width, height) => width > height;
 
-export const cropAspectJS = (pageWidth, pageHeight, album) => {
+export const cropAspectJS = (pageWidth, pageHeight, landscape) => {
   const lo = Math.min(pageWidth, pageHeight);
   const hi = Math.max(pageWidth, pageHeight);
   if (lo <= 0 || hi <= 0) return 1;
-  return album ? hi / lo : lo / hi;
+  return landscape ? hi / lo : lo / hi;
 };
 
 export const centeredCropJS = (imageW, imageH, aspectWoverH) => {
@@ -85,7 +85,7 @@ export const scaleCropCenteredJS = (cur, factor, aspectWoverH, imageW, imageH, m
   return { x, y, width: w, height: h };
 };
 
-// The Album/Portrait press is a width/height swap about the same centre, which already lands on
+// The Landscape/Portrait press is a width/height swap about the same centre, which already lands on
 // aspectWoverH (a page's two aspects are exact reciprocals), so the user's framing carries over.
 export const swapCropOrientationJS = (cur, aspectWoverH, imageW, imageH) => {
   if (cur.width <= 0 || cur.height <= 0 || aspectWoverH <= 0)
@@ -109,8 +109,8 @@ export const swapCropOrientationJS = (cur, aspectWoverH, imageW, imageH) => {
 
 export const cropChangeJS = (oldRect, newRect) => {
   const orientationChanged =
-    isAlbumOrientationJS(oldRect.width, oldRect.height) !==
-    isAlbumOrientationJS(newRect.width, newRect.height);
+    isLandscapeOrientationJS(oldRect.width, oldRect.height) !==
+    isLandscapeOrientationJS(newRect.width, newRect.height);
   return {
     orientationChanged,
     scale: orientationChanged ? 1 : cropResizeScaleJS(oldRect.width, newRect.width)
@@ -192,7 +192,7 @@ export const mirrorEditJS = (crop, quarters, originalW, originalH) => {
   };
 };
 
-export const isAlbumOrientation = core.bind('isAlbumOrientation', isAlbumOrientationJS);
+export const isLandscapeOrientation = core.bind('isLandscapeOrientation', isLandscapeOrientationJS);
 
 export const cropAspect = core.bind('cropAspect', cropAspectJS);
 

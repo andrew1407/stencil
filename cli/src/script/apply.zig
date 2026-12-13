@@ -45,7 +45,7 @@ pub const Marks = struct {
     }
 
     /// A crop moved the window from `old` to `new`: the marks follow core.cropChange, the rule every
-    /// editor's lines follow — cleared on an album/portrait flip, else scaled by the width ratio.
+    /// editor's lines follow — cleared on a landscape/portrait flip, else scaled by the width ratio.
     pub fn recrop(self: *Marks, old: core.Rect, new: core.Rect) void {
         const change = core.cropChange(old, new);
         if (change.orientation_changed) return self.clear();

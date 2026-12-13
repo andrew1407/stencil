@@ -68,7 +68,7 @@ public static partial class Replies
         List<string> parts = new();
         if (edits.CropSpec is not null)
         {
-            parts.Add(edits.Album ? $"crop[{edits.CropSpec}] album" : $"crop[{edits.CropSpec}]");
+            parts.Add(edits.Landscape ? $"crop[{edits.CropSpec}] landscape" : $"crop[{edits.CropSpec}]");
         }
         if (edits.Flip)
         {

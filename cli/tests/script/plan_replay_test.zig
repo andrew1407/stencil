@@ -8,7 +8,7 @@ const testing = std.testing;
 
 const replay = @import("replay.zig");
 
-const head = "@source ../common/samples/sample.png:\n"; // 16x12, album
+const head = "@source ../common/samples/sample.png:\n"; // 16x12, landscape
 const doc = "stencil_replay_doc.json";
 
 fn expectSame(io: std.Io, ops: []const u8) !void {
@@ -71,7 +71,7 @@ test "a crop in cm, mm or in, or on one axis, cuts what the one-shot cuts, whate
     const io = threaded.io();
     try expectSame(io, green ++ "; @crop x1=1mm x2=-2mm y1=0.5mm y2=-0.05in");
     try expectSame(io, green ++ "; @crop x1=25% x2=-25%"); // the height follows the image's own aspect
-    try expectSame(io, green ++ "; @crop x1=25% x2=-25% album");
+    try expectSame(io, green ++ "; @crop x1=25% x2=-25% landscape");
     try expectSame(io, green ++ "; @crop y1=2px y2=-0.1cm");
 }
 

@@ -181,9 +181,9 @@ class OpRegistryAssetDriftTests(unittest.TestCase):
       LLM_SYSTEM_PROMPT,
     )
 
-    self.assertEqual(len(LLM_SYSTEM_PROMPT.encode()), 9351)
+    self.assertEqual(len(LLM_SYSTEM_PROMPT.encode()), 9345)
     self.assertEqual(len(CONSOLE_SETTINGS_PROMPT.encode()), 1532)
-    self.assertEqual(len(CONSOLE_SYSTEM_PROMPT.encode()), 10884)
+    self.assertEqual(len(CONSOLE_SYSTEM_PROMPT.encode()), 10878)
     self.assertIn("\n" + CONSOLE_SETTINGS_PROMPT + CONSOLE_SPLICE_ANCHOR, CONSOLE_SYSTEM_PROMPT)
 
 

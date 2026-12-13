@@ -15,7 +15,7 @@
         background: %ACCENT2%;
       }
       /* Left, so the icon keeps one inset as the word changes length (user report). */
-      QPushButton#cropAlbumBtn { text-align: left; }
+      QPushButton#cropLandscapeBtn { text-align: left; }
       /* One control (browser .oi-file): the box holds outline and rounding, the halves are square. */
       QFrame#oiFileBox {
         border: 1px solid %UI_OUTLINE%; border-radius: 7px; background: %INPUT_BG%;

@@ -27,8 +27,8 @@ test('an empty statement offers the directives, and only those', async () => {
   assert.deepEqual(contextFor('    ').groups, ['directive']);
   const offered = await labels('    ');
   assert.ok(offered.includes('@source') && offered.includes('@undo'), offered.join(' '));
-  assert.equal(offered.length, 13, 'the thirteen directives');
-  for (const label of offered) assert.match(label, /^@[a-z]+$/);
+  assert.equal(offered.length, 15, 'the fifteen directives');
+  for (const label of offered) assert.match(label, /^@[a-z]+(?:-[a-z]+)*$/);
 });
 
 test('a half-typed directive still offers directives — VS Code does the filtering', async () => {

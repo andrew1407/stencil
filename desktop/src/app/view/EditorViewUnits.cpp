@@ -178,7 +178,7 @@ namespace stencil::gui {
     if (!hooks.tools->pageFit || !hooks.tools->pageAnchor) return;
     {
       const QSignalBlocker bf(hooks.tools->pageFit), ba(hooks.tools->pageAnchor);
-      hooks.tools->pageFit->setCurrentIndex(hooks.tools->pageFit->findData(model::canonicalPageFit(fit)));
+      if (!fit.isEmpty()) hooks.tools->pageFit->setCurrentIndex(hooks.tools->pageFit->findData(model::canonicalPageFit(fit)));
       if (!anchor.isEmpty()) hooks.tools->pageAnchor->setCurrentIndex(hooks.tools->pageAnchor->findData(model::canonicalPageAnchor(anchor)));
     }
     onPageFitChanged();

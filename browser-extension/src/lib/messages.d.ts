@@ -76,7 +76,7 @@ export interface RuntimeMessages {
     reply: Answer<{ projectId: string; projectName: string }>;
   };
   /** SW → editorBridge: open that editor tab's own crop dialog. */
-  'stencil-editor-crop': { request: { src: string; album?: boolean }; reply: Answer<{}> };
+  'stencil-editor-crop': { request: { src: string; landscape?: boolean }; reply: Answer<{}> };
   /** panel / page API → SW: focus a tab and raise its window. */
   'stencil-editor-focus-tab': { request: { tabId: number }; reply: Answer<{ tabId: number; windowId: number }> };
   /** panel / page API → SW: the other open http(s) tabs an image can be pulled from. */

@@ -62,7 +62,7 @@ public sealed class PromptLinesAndCropTests : PromptServiceTestBase
     public async Task Should_Compose_A_Crop_Onto_The_Stored_One()
     {
         await SeedImage();
-        await _editing.SetCropAsync(UserId, "x1=100px x2=500px y1=40px y2=440px", album: false);
+        await _editing.SetCropAsync(UserId, "x1=100px x2=500px y1=40px y2=440px", landscape: false);
         Reply("""{"reply":"ok","actions":[{"op":"crop","spec":{"x1":"25%","x2":"-25%","y1":"25%","y2":"-25%"}}]}""");
 
         await Prompt("crop the middle");

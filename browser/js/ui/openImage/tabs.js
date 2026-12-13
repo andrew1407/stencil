@@ -1,6 +1,6 @@
 // What the Open-Image window remembers per tab: its own source, decode and crop, and what a
 // switch shows. The strip itself is ui/tabs.js — this is what the window does on the change.
-import { isAlbumOrientation } from '../../core/parse/cropGeometry.js';
+import { isLandscapeOrientation } from '../../core/parse/cropGeometry.js';
 import { createMediaPairs } from './mediaPairs.js';
 import { createPreviewFlow } from './previewFlow.js';
 import { opensSoftKeyboard } from '../../utils.js';
@@ -35,9 +35,9 @@ export function createOpenImageTabs({ els, src, cropState, crop, cropRows, dust,
     const saved = (activeTab === 'file' || activeTab === 'url') && memo.cropRect[activeTab];
     if (saved && saved.iw === width && saved.ih === height) {
       cropState.rect = { ...saved.rect };
-      cropState.album = isAlbumOrientation(cropState.rect.width, cropState.rect.height);
+      cropState.landscape = isLandscapeOrientation(cropState.rect.width, cropState.rect.height);
     } else {
-      cropState.album = isAlbumOrientation(width, height);
+      cropState.landscape = isLandscapeOrientation(width, height);
       cropState.rect = { x: 0, y: 0, width: 0, height: 0 };
     }
   };

@@ -6,11 +6,11 @@ namespace Stencil.TelegramBot.Application.Editing;
 
 public sealed partial class EditingService
 {
-    public Task<UserSession> SetCropAsync(long userId, string spec, bool album, CancellationToken ct = default) =>
-        applyEditAsync(userId, edits => edits with { CropSpec = spec, Album = album }, ct);
+    public Task<UserSession> SetCropAsync(long userId, string spec, bool landscape, CancellationToken ct = default) =>
+        applyEditAsync(userId, edits => edits with { CropSpec = spec, Landscape = landscape }, ct);
 
     // A crop of the view the session renders, composed onto the stored one; the lines rescale, or
-    // clear on an album/portrait flip (a plan crop, llm-contract §2).
+    // clear on a landscape/portrait flip (a plan crop, llm-contract §2).
     public Task<UserSession> ComposeCropAsync(long userId, string spec, CancellationToken ct = default) =>
         applyEditAsync(userId, session => session.Edits.WithViewCrop(spec, session.OriginalWidth, session.OriginalHeight), ct);
 

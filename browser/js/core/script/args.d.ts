@@ -8,7 +8,9 @@ export const argsShape: (
   st: ScriptStmt, state: EvalState, locked: boolean, op: ScriptOp, diags: ScriptDiagnostic[],
 ) => boolean;
 export const argsLayout: (st: ScriptStmt, op: ScriptOp, diags: ScriptDiagnostic[]) => boolean;
-/** @fit <mode> [anchor] → strs [mode, anchor] in PAGE_FIT spelling; '' keeps the anchor. */
+/** @fit / @page-fit <mode> [anchor], written kebab → strs [mode, anchor] in PAGE_FIT spelling; '' keeps the anchor. */
 export const argsFit: (st: ScriptStmt, op: ScriptOp, diags: ScriptDiagnostic[]) => boolean;
+export const argsSetting: (st: ScriptStmt, op: ScriptOp, diags: ScriptDiagnostic[]) => boolean;
+export const argsPageAnchor: (st: ScriptStmt, op: ScriptOp, diags: ScriptDiagnostic[]) => boolean;
 export const argsSave: (st: ScriptStmt, op: ScriptOp) => boolean;
 export const argsFrame: (st: ScriptStmt, op: ScriptOp, diags: ScriptDiagnostic[]) => boolean;

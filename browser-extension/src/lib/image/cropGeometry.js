@@ -54,13 +54,13 @@ export const pageSizeLabel = (name) => {
 export const pageSizeOptions = () =>
   Object.keys(PAGE_SIZES).map((n) => `<option value="${n}">${pageSizeLabel(n)}</option>`).join('');
 
-export const isAlbumOrientation = (width, height) => width > height;
+export const isLandscapeOrientation = (width, height) => width > height;
 
-export const cropAspect = (pageWidth, pageHeight, album) => {
+export const cropAspect = (pageWidth, pageHeight, landscape) => {
   const lo = Math.min(pageWidth, pageHeight);
   const hi = Math.max(pageWidth, pageHeight);
   if (lo <= 0 || hi <= 0) return 1;
-  return album ? hi / lo : lo / hi;
+  return landscape ? hi / lo : lo / hi;
 };
 
 export const centeredCrop = (imageW, imageH, aspectWoverH) => {

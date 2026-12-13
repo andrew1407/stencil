@@ -5528,8 +5528,8 @@
    "reason": "\"height\" must be a number 0.1..500"
   },
   {
-   "file": "287-crop-album-string-invalid.json",
-   "name": "crop-album-string-invalid",
+   "file": "287-crop-landscape-string-invalid.json",
+   "name": "crop-landscape-string-invalid",
    "profiles": [
     "console"
    ],
@@ -5540,14 +5540,14 @@
      {
       "op": "crop",
       "spec": {
-       "album": "yes"
+       "landscape": "yes"
       }
      }
     ],
     "variants": []
    },
    "expect": "invalid",
-   "reason": "\"album\" in spec must be a boolean"
+   "reason": "\"landscape\" in spec must be a boolean"
   },
   {
    "file": "288-formula-enabled-beside-axis-invalid.json",

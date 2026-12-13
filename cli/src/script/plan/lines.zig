@@ -62,7 +62,7 @@ pub fn document(a: std.mem.Allocator, io: std.Io, src: []const u8, is_url: bool,
 
 const testing = std.testing;
 
-test "a crop scales the lines by the width ratio, and an album/portrait flip clears them" {
+test "a crop scales the lines by the width ratio, and a landscape/portrait flip clears them" {
     var arena: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena.deinit();
     var pts = [_]f64{ 2, 4, 8, 6 };

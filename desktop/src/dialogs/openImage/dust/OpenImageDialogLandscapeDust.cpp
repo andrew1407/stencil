@@ -1,4 +1,4 @@
-// The Album/Portrait toggle's own materialize and fall: inline beside the always-shown
+// The Landscape/Portrait toggle's own materialize and fall: inline beside the always-shown
 // checkbox, so unlike the rows beside it it has no height of its own to slide.
 #include "../../../support/motionPrefs.hpp"
 #include "../../../support/theme/filterFade.hpp"
@@ -16,28 +16,28 @@
 namespace stencil::gui {
 
   // Sliding / Transition's clock for an inline control (browser enterLeave.js MODE_ROW_MS).
-  constexpr int ALBUM_FLIGHT_MS = 340;
+  constexpr int LANDSCAPE_FLIGHT_MS = 340;
 
   // The button falls INLINE beside the always-shown checkbox, so it has no height to slide - just
   // the chip cloud. Both directions FOLLOW size.anim, or the cloud is stranded over the stage.
-  void OpenImageDialog::cropAlbumDust(bool arriving) {
-    if (arriving == motion.albumShown) return;
-    motion.albumShown = arriving;
-    QWidget* host = cropAlbum->parentWidget();
+  void OpenImageDialog::cropLandscapeDust(bool arriving) {
+    if (arriving == motion.landscapeShown) return;
+    motion.landscapeShown = arriving;
+    QWidget* host = cropLandscape->parentWidget();
     if (!host || support::motionReduced() || motion.quietCrop) {
-      cropAlbum->setVisible(arriving);
+      cropLandscape->setVisible(arriving);
       return;
     }
-    QPointer<QPushButton> btn(cropAlbum);
+    QPointer<QPushButton> btn(cropLandscape);
     const int gen = motion.gen;
     if (!arriving) {
       // SYNCHRONOUS, like cropDims's own pin(0): syncCropStage() measures the wanted height in THIS
       // SAME call, and a button still occupying the row's width read as "still here".
-      const QPixmap shot = cropAlbum->grab();   // before it goes
-      cropAlbum->setVisible(false);
+      const QPixmap shot = cropLandscape->grab();   // before it goes
+      cropLandscape->setVisible(false);
       if (!shot.isNull()) {
-        DisintegrateOverlay* fx = chipCloud(host, cropAlbum, shot, DisintegrateOverlay::Sweep::FALL);
-        if (!fx) modeFlight(host, cropAlbum, shot, false, ALBUM_FLIGHT_MS);
+        DisintegrateOverlay* fx = chipCloud(host, cropLandscape, shot, DisintegrateOverlay::Sweep::FALL);
+        if (!fx) modeFlight(host, cropLandscape, shot, false, LANDSCAPE_FLIGHT_MS);
         if (fx && size.anim) {
           const auto follow = [fx, btn, host] { if (btn && host) fx->move(btn->mapTo(host, QPoint())); };
           connect(size.anim, &QVariantAnimation::valueChanged, fx, follow);
@@ -45,10 +45,10 @@ namespace stencil::gui {
       }
       return;
     }
-    cropAlbum->setVisible(true);
+    cropLandscape->setVisible(true);
     if (QLayout* l = host->layout()) l->activate();
-    const QPixmap shot = cropAlbum->grab();
-    QGraphicsOpacityEffect* veil = veilBehindDust(cropAlbum);
+    const QPixmap shot = cropLandscape->grab();
+    QGraphicsOpacityEffect* veil = veilBehindDust(cropLandscape);
     QTimer::singleShot(0, btn, [this, btn, veil, shot, gen, host] {
       const auto lift = [btn, veil] {
         if (btn && btn->graphicsEffect() == veil) btn->setGraphicsEffect(nullptr);
@@ -58,7 +58,7 @@ namespace stencil::gui {
       DisintegrateOverlay* fx = chipCloud(host, btn, shot, DisintegrateOverlay::Sweep::GATHER);
       if (!fx) {
         lift();
-        modeFlight(host, btn, shot, true, ALBUM_FLIGHT_MS);
+        modeFlight(host, btn, shot, true, LANDSCAPE_FLIGHT_MS);
         return;
       }
       const auto follow = [fx, btn, host] { if (btn && host) fx->move(btn->mapTo(host, QPoint())); };

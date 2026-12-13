@@ -54,7 +54,7 @@ namespace stencil::gui {
     bool dimsShown = false, quietCrop = false;     // where it is headed; a silent restore
     QVariantAnimation* sizeRowAnim = nullptr;      // the page-size row's own slide
     bool sizeRowShown = false;
-    bool albumShown = false;   // the Album/Portrait button's own particle-shown state
+    bool landscapeShown = false;   // the Landscape/Portrait button's own particle-shown state
     QVariantAnimation* sizeCustomAnim = nullptr;   // the Custom W×H group's own slide
     bool sizeCustomShown = false;
     bool restoring = false;    // a cached re-show, which must not re-key the cache

@@ -47,7 +47,7 @@ public sealed partial class EditingService
         {
             Input = session.OriginalImagePath,
             CropSpec = edits.CropSpec,
-            Album = edits.Album,
+            Landscape = edits.Landscape,
             Rotate = edits.Rotate == 0 ? null : edits.Rotate,
             Flip = edits.Flip,
             Filter = edits.Filter,

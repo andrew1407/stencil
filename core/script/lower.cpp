@@ -150,9 +150,9 @@ namespace stencil::core::script {
           continue;
         }
 
-        if (st.kind == Directive::SAVE || st.kind == Directive::FIT) {
+        if (st.kind == Directive::SAVE || isFitDirective(st.kind)) {
           Op op = blankOp(st.kind == Directive::SAVE ? OpKind::SAVE : OpKind::FIT, st, blockIndex);
-          if (!(op.kind == OpKind::SAVE ? argsSave(st, op, out.diagnostics) : argsFit(st, op, out.diagnostics))) continue;
+          if (!argsSetting(st, op, out.diagnostics)) continue;
           if (!rewindAndReplay(st.line, st.col) || !hasRoom(st)) break;
           sawSave = sawSave || op.kind == OpKind::SAVE;
           out.ops.push_back(std::move(op));

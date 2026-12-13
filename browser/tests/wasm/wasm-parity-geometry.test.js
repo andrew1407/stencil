@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { core } from '../../js/core/abi/stencilCore.js';
 import {
   cropAspectJS, centeredCropJS, resizeCropFromCornerJS, moveCropClampedJS, scaleCropCenteredJS,
-  swapCropOrientationJS, cropResizeScaleJS, cropChangeJS, isAlbumOrientationJS, rotateCropRectQuarterJS,
+  swapCropOrientationJS, cropResizeScaleJS, cropChangeJS, isLandscapeOrientationJS, rotateCropRectQuarterJS,
   snapCropRectJS, rotateEditQuarterJS
 } from '../../js/core/parse/cropGeometry.js';
 
@@ -53,15 +53,15 @@ wtest('flipPoints: wasm matches JS reflection about the bbox centre (int flag ma
 });
 
 wtest('crop geometry: wasm matches JS reference (CropRect out-pointer marshalling)', () => {
-  const [isAlbum, cropAspect, centeredCrop, resizeCorner, moveCrop, resizeScale, cropChange,
-         scaleCrop, swapCrop, rotateCrop] = ['isAlbumOrientation', 'cropAspect', 'centeredCrop',
+  const [isLandscape, cropAspect, centeredCrop, resizeCorner, moveCrop, resizeScale, cropChange,
+         scaleCrop, swapCrop, rotateCrop] = ['isLandscapeOrientation', 'cropAspect', 'centeredCrop',
     'resizeCropFromCorner', 'moveCropClamped', 'cropResizeScale', 'cropChange',
     'scaleCropCentered', 'swapCropOrientation', 'rotateCropRectQuarter'].map((n) => core.op(n));
   const A3W = 29.7, A3H = 42.0;
   const rectClose = (a, b) => ['x', 'y', 'width', 'height'].forEach(k =>
     assert.ok(Math.abs(a[k] - b[k]) < 1e-9, `${k}: ${a[k]} ≈ ${b[k]}`));
 
-  assert.strictEqual(isAlbum(200, 100), isAlbumOrientationJS(200, 100));
+  assert.strictEqual(isLandscape(200, 100), isLandscapeOrientationJS(200, 100));
   assert.ok(Math.abs(cropAspect(A3W, A3H, true) - cropAspectJS(A3W, A3H, true)) < 1e-9);
   rectClose(centeredCrop(100, 200, cropAspectJS(A3W, A3H, false)), centeredCropJS(100, 200, cropAspectJS(A3W, A3H, false)));
 
@@ -82,8 +82,8 @@ wtest('crop geometry: wasm matches JS reference (CropRect out-pointer marshallin
   rectClose(swapCrop(none, 1, 200, 100), swapCropOrientationJS(none, 1, 200, 100));   // no rect yet → centeredCrop
 
   const portrait = { x: 0, y: 0, width: 100, height: 141 };
-  const album = { x: 0, y: 0, width: 141, height: 100 };
-  assert.deepStrictEqual(cropChange(portrait, album), cropChangeJS(portrait, album));
+  const landscape = { x: 0, y: 0, width: 141, height: 100 };
+  assert.deepStrictEqual(cropChange(portrait, landscape), cropChangeJS(portrait, landscape));
 
   const r = { x: 10, y: 20, width: 80, height: 40 };
   rectClose(rotateCrop(r, 200, 100, true), rotateCropRectQuarterJS(r, 200, 100, true));

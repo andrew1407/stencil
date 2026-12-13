@@ -1228,26 +1228,46 @@ block 0 file "a.png"
 === page-fit
 --- script
 @source a.png:
-    @fit PLACEportrait bottomleft
+    @fit PLACE-portrait bottom-LEFT
     @crop 10%
-    @fit fitLandscape
+    @fit fit-landscape
 --- dump
 block 0 file "a.png"
   op open "a.png" 1
   op fit "placePortrait" "bottomLeft"
   op crop edit=1 "" [10% -10% 10% -10%] 0
   op fit "fitLandscape" ""
+=== page-fit-long-names
+--- script
+@source a.png:
+    @page-fit place-landscape bottom-center
+    @page-anchor top-right
+    @crop 10%
+    @page-fit crop
+--- dump
+block 0 file "a.png"
+  op open "a.png" 1
+  op fit "placeLandscape" "bottomCenter"
+  op fit "" "topRight"
+  op crop edit=1 "" [10% -10% 10% -10%] 0
+  op fit "crop" ""
 === err-page-fit
 --- script
 @source a.png:
     @fit stretch
-    @fit placePortrait middle
+    @fit place-portrait middle
+    @page-fit placeLandscape
+    @page-anchor bottomCenter
+    @page-anchor
 --- dump
 block 0 file "a.png"
   op open "a.png" 1
 --- diagnostics
 2:10:7: error: 'stretch' is not a page fit [E_UNKNOWN_FIT]
-3:24:6: error: 'middle' is not a page anchor [E_UNKNOWN_FIT]
+3:25:6: error: 'middle' is not a page anchor [E_UNKNOWN_FIT]
+4:15:14: error: 'placeLandscape' is not a page fit — write 'place-landscape' [E_UNKNOWN_FIT]
+5:18:12: error: 'bottomCenter' is not a page anchor — write 'bottom-center' [E_UNKNOWN_FIT]
+6:5:12: error: @page-anchor needs an anchor (center, top-left … bottom-right) [E_ARG_COUNT]
 === err-undo-non-ascii-capital
 --- script
 @source a.png:

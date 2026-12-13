@@ -3,7 +3,7 @@
 import { notify } from '../../utils.js';
 import { normalizeHex } from '../settings/accents.js';
 import { defaultBlankSizePx } from '../layout.js';
-import { cropAspect, centeredCrop, isAlbumOrientation } from '../parse/cropGeometry.js';
+import { cropAspect, centeredCrop, isLandscapeOrientation } from '../parse/cropGeometry.js';
 import { requireConnection } from '../remote/link.js';
 import { PROJECT_ACTION } from '../../worker/messages.js';
 import { pageNaturalSize } from '../settings/units.js';
@@ -32,7 +32,7 @@ export const createBlankImage = (app, { color = '#ffffff', width, height, addres
   const rh = Math.max(1, Math.min(8192, Math.round(dims.height)));
 // The load path crops every image to the page aspect, so shape the raster that way here:
 // the name then states the size the blank keeps, and no pixel is filled to be cropped off.
-  const fit = centeredCrop(rw, rh, cropAspect(page.width, page.height, isAlbumOrientation(rw, rh)));
+  const fit = centeredCrop(rw, rh, cropAspect(page.width, page.height, isLandscapeOrientation(rw, rh)));
   const w = Math.max(1, Math.round(fit.width));
   const h = Math.max(1, Math.round(fit.height));
   const fill = normalizeHex(color) || '#ffffff';

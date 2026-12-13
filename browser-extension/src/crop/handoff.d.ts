@@ -16,7 +16,7 @@ export interface CropState {
   page: string;
   customW: number;
   customH: number;
-  album: boolean;
+  landscape: boolean;
   crop: CropRect;
   fitScale: number;
   zoom: number;

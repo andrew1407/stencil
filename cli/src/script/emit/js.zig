@@ -70,7 +70,7 @@ fn crop(out: *std.Io.Writer, script: scriptCore.Script, i: u32) !void {
         try quote(out, spec.aspect);
         wrote = true;
     }
-    if (spec.album) try out.print("{s} album: true", .{if (wrote) "," else ""});
+    if (spec.landscape) try out.print("{s} landscape: true", .{if (wrote) "," else ""});
     try out.writeAll(if (wrote) " });\n" else "});\n");
 }
 
@@ -153,6 +153,7 @@ fn op(out: *std.Io.Writer, script: scriptCore.Script, i: u32, o: scriptCore.Op, 
                 try quote(out, script.opStr(i, 1));
                 try out.writeAll(";\n");
             }
+            if (script.opStr(i, 0).len == 0) return; // a @page-anchor keeps the fit
             try out.writeAll("stencil.pageFit = ");
             try quote(out, script.opStr(i, 0));
             try out.writeAll(";\n");

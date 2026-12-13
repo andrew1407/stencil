@@ -34,7 +34,7 @@ public sealed class PlanFrameMapper
         double w = session.OriginalWidth;
         double h = session.OriginalHeight;
         if (session.Edits.CropSpec is string spec
-            && CropSpecResolver.Resolve(spec, w, h, session.Edits.Album) is CropRect rect)
+            && CropSpecResolver.Resolve(spec, w, h, session.Edits.Landscape) is CropRect rect)
         {
             (w, h) = (rect.Width, rect.Height);
         }
@@ -52,11 +52,11 @@ public sealed class PlanFrameMapper
         Height = height;
     }
 
-    // Plan crops never use album; an unresolvable spec records nothing — the render surfaces that
+    // Plan crops never use landscape; an unresolvable spec records nothing — the render surfaces that
     // error.
     public void RecordCrop(string spec)
     {
-        if (CropSpecResolver.Resolve(spec, Width, Height, album: false) is not CropRect rect)
+        if (CropSpecResolver.Resolve(spec, Width, Height, landscape: false) is not CropRect rect)
         {
             return;
         }

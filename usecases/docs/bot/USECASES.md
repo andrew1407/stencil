@@ -15,7 +15,7 @@ The bot answers the accounts its operator lets in; anyone else can still use `/s
 
 A photo, an image file or a link to an image becomes the working image. Caption it with a
 command — `/crop …` or `/filter bw` — and the edit applies at once; send several photos together
-with a caption and it runs on each, the results coming back as one album. **🖼 Sources** lists
+with a caption and it runs on each, the results coming back as one landscape. **🖼 Sources** lists
 the other ways in: `/url` for a single image link, `/sourcesite` to collect a page's pictures.
 
 The reply carries the edit keyboard: **🎛 Edit**, **🎨 Filter**, **✏️ Draw**, **↩️ Undo**,

@@ -74,8 +74,8 @@ public sealed class CropCompositionTests
     }
 
     [Theory]
-    [InlineData(200, 300)]   // album to portrait
-    [InlineData(300, 300)]   // a square is portrait: width > height is album
+    [InlineData(200, 300)]   // landscape to portrait
+    [InlineData(300, 300)]   // a square is portrait: width > height is landscape
     public void Should_Clear_The_Lines_When_The_Crop_Flips_The_Orientation(int newW, int newH)
     {
         Assert.Empty(lined(new LayoutPoint(1, 1)).Recropped(640, 480, newW, newH).Lines);
@@ -90,7 +90,7 @@ public sealed class CropCompositionTests
 
         Assert.Equal("x1=0px x2=160px y1=0px y2=120px", after.CropSpec);
         Assert.Equal(new LayoutPoint(80, 60), after.Layout!.Lines[0].Points[0]);
-        Assert.False(after.Album);
+        Assert.False(after.Landscape);
     }
 
     [Fact]

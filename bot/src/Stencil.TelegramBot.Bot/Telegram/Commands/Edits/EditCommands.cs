@@ -156,22 +156,22 @@ public sealed class EditCommands
     public async Task CropAsync(long userId, long chatId, BotCommand cmd, CancellationToken ct)
     {
         string spec = cmd.ArgumentText;
-        bool album = false;
-        if (cmd.Args.Count > 0 && string.Equals(cmd.Args[^1], "album", StringComparison.OrdinalIgnoreCase))
+        bool landscape = false;
+        if (cmd.Args.Count > 0 && string.Equals(cmd.Args[^1], "landscape", StringComparison.OrdinalIgnoreCase))
         {
-            album = true;
+            landscape = true;
             int idx = spec.LastIndexOf(cmd.Args[^1], StringComparison.OrdinalIgnoreCase);
             spec = idx >= 0 ? spec[..idx].TrimEnd() : spec;
         }
         UserSession session = await _store.GetAsync(userId, ct);
         // core refuses an edge outside the image; storing it would fail every later render.
         if (spec.Length == 0 || (session.HasImage
-            && CropSpecResolver.Resolve(spec, session.OriginalWidth, session.OriginalHeight, album) is null))
+            && CropSpecResolver.Resolve(spec, session.OriginalWidth, session.OriginalHeight, landscape) is null))
         {
             await _bot.SendMessage(chatId, Replies.CropUsage(), cancellationToken: ct);
             return;
         }
-        await _editing.SetCropAsync(userId, spec, album, ct);
+        await _editing.SetCropAsync(userId, spec, landscape, ct);
         await _results.RenderAndSendAsync(userId, chatId, ct);
     }
 

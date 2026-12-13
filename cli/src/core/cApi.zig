@@ -8,7 +8,7 @@ pub extern fn stencil_cli_pageFormats() [*c]const u8;
 pub extern fn stencil_cli_pageFitDimensions(name: [*c]const u8, canvasW: c_int, canvasH: c_int, customW: f64, customH: f64, fit: [*c]const u8, outW: [*c]f64, outH: [*c]f64) void;
 pub extern fn stencil_cli_pageMapping(dimW: f64, dimH: f64, canvasW: c_int, canvasH: c_int, fit: [*c]const u8, anchor: [*c]const u8, out: [*c]f64) void;
 pub extern fn stencil_cli_defaultBlankSizePx(pageWcm: f64, pageHcm: f64, dpi: f64, outW: [*c]c_int, outH: [*c]c_int) void;
-pub extern fn stencil_cli_resolveCrop(spec: [*c]const u8, imageW: f64, imageH: f64, pxPerCmX: f64, pxPerCmY: f64, pageWcm: f64, pageHcm: f64, album: c_int, outX: [*c]c_int, outY: [*c]c_int, outW: [*c]c_int, outH: [*c]c_int) c_int;
+pub extern fn stencil_cli_resolveCrop(spec: [*c]const u8, imageW: f64, imageH: f64, pxPerCmX: f64, pxPerCmY: f64, pageWcm: f64, pageHcm: f64, landscape: c_int, outX: [*c]c_int, outY: [*c]c_int, outW: [*c]c_int, outH: [*c]c_int) c_int;
 pub extern fn stencil_cli_cropImageRGBA(src: [*c]const u8, srcW: c_int, srcH: c_int, rx: c_int, ry: c_int, rw: c_int, rh: c_int, dst: [*c]u8) void;
 pub extern fn stencil_cli_normalizeQuarters(quarters: c_int) c_int;
 pub extern fn stencil_cli_rotatedDims(w: c_int, h: c_int, quarters: c_int, outW: [*c]c_int, outH: [*c]c_int) void;

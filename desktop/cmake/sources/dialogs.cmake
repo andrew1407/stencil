@@ -82,7 +82,7 @@ set(STENCIL_OPENIMAGE_SOURCES
   src/dialogs/openImage/preview/OpenImageDialogScrub.cpp
   src/dialogs/openImage/dust/OpenImageDialogDust.cpp
   src/dialogs/openImage/dust/OpenImageDialogSizeDust.cpp
-  src/dialogs/openImage/dust/OpenImageDialogAlbumDust.cpp
+  src/dialogs/openImage/dust/OpenImageDialogLandscapeDust.cpp
   src/dialogs/openImage/preview/OpenImageDialogCache.cpp
   src/dialogs/openImage/OpenImageDialogState.cpp
   src/dialogs/openImage/preview/OpenImageDialogCropStage.cpp

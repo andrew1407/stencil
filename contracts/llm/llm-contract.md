@@ -128,7 +128,7 @@ executors and the one native rule (`cropAspectFold`). What every entry shares:
   exactly its `lines` — it replaces them, so a model redraws an outline rather than adding a
   copy — as one history entry, and an empty `lines` array removes every drawn line; a `crop`
   cuts the current view, so it composes with an earlier crop, and the drawn lines scale by
-  the new width over the old, or clear when the crop turns an album view portrait or back
+  the new width over the old, or clear when the crop turns a landscape view portrait or back
   (`core::cropChange`); `formula` is re-validated by the core formula engine before use; `frame`
   needs a video input, else a plan-level error; `pageFit` sets how pixels map onto the page
   (`common/config/constants.json` `PAGE_FIT`; `anchor` only with a place fit, absent = keep the

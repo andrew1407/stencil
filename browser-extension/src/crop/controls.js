@@ -12,7 +12,7 @@ export const createCropControls = ({ state, resetCrop, swapCrop = resetCrop }) =
   };
 
   const syncOrientationButtons = () => {
-    document.querySelectorAll('#orient-seg button').forEach(b => b.classList.toggle('active', (b.dataset.album === 'true') === state.album));
+    document.querySelectorAll('#orient-seg button').forEach(b => b.classList.toggle('active', (b.dataset.landscape === 'true') === state.landscape));
   };
 
   const onCustom = () => {
@@ -31,7 +31,7 @@ export const createCropControls = ({ state, resetCrop, swapCrop = resetCrop }) =
   document.getElementById('orient-seg').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    state.album = b.dataset.album === 'true';
+    state.landscape = b.dataset.landscape === 'true';
     syncOrientationButtons();
     swapCrop();
   });

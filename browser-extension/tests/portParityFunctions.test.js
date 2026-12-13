@@ -14,7 +14,7 @@ const FUNCTIONS = [
     'DOUBLE_CLICK_MS', 'LONG_PRESS_MS', 'PRESS_SLOP_PX', 'LINGER_CLOSE_MS', 'glideRegistry',
     'createModalOpenGesture']],
   ['cropGeometry', '../../browser/js/core/parse/cropGeometry.js', '../src/lib/image/cropGeometry.js',
-    ['isAlbumOrientation', 'cropAspect', 'centeredCrop', 'resizeCropFromCorner',
+    ['isLandscapeOrientation', 'cropAspect', 'centeredCrop', 'resizeCropFromCorner',
      'moveCropClamped', 'scaleCropCentered']],
   // motion/ is the extension's own implementation, split along the browser's own file boundaries;
   // only what it shares to the letter with the app is listed.

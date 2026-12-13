@@ -65,7 +65,7 @@ namespace stencil::gui {
     sizeH->setRange(1, std::max(1, int(std::lround(max.height))));
     sizeW->setValue(int(std::lround(r.width)));
     sizeH->setValue(int(std::lround(r.height)));
-    sizeOrient->setText(tr("px · %1").arg(preview->getAlbum() ? tr("Album (landscape)") : tr("Portrait")));
+    sizeOrient->setText(tr("px · %1").arg(preview->getLandscape() ? tr("Landscape") : tr("Portrait")));
   }
 
   // QAbstractSpinBox passes Enter on after committing, which would press the default Apply Crop.

@@ -1,5 +1,5 @@
 //! A `--script` run keeps its marks as vectors over the picture, as every editor keeps its
-//! lines: a `@crop` scales them by the width ratio or clears them on an album/portrait flip, a
+//! lines: a `@crop` scales them by the width ratio or clears them on a landscape/portrait flip, a
 //! `@save` draws them on a copy, an `@undo` replays them through a crop, and `--script-plan`
 //! clears the drawn lines before a replacing `@layout`. The console's `/script` is the reference.
 const std = @import("std");
@@ -12,7 +12,7 @@ const run = @import("../../src/script/run.zig");
 const scriptCore = @import("../../src/script/core.zig");
 const pixelsOf = @import("pixels.zig").pixelsOf;
 
-const head = "@source ../common/samples/sample.png:\n"; // 16x12, album
+const head = "@source ../common/samples/sample.png:\n"; // 16x12, landscape
 const stc = "stencil_marks_run.stc";
 
 /// Runs `body` as the one block over the fixture; its `@save`s name their own files.
@@ -81,7 +81,7 @@ test "a line then a crop: the line scales by the width ratio, exactly as the con
     try testing.expectEqualSlices(u8, view, scaled);
 }
 
-test "a crop that flips album to portrait clears the lines" {
+test "a crop that flips landscape to portrait clears the lines" {
     var threaded = std.Io.Threaded.init(testing.allocator, .{});
     defer threaded.deinit();
     const out: Outputs = .{ .io = threaded.io(), .names = &.{ "stencil_marks_flip.png", "stencil_marks_bare.png" } };

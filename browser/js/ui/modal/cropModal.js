@@ -1,7 +1,7 @@
 import { StencilElement, hostTag, define, wireModalShell } from '../base.js';
 import { notify } from '../../utils.js';
 import { pageNaturalSize } from '../../core/settings/units.js';
-import { cropAspect, centeredCrop, scaleCropCentered, cropChange, isAlbumOrientation } from '../../core/parse/cropGeometry.js';
+import { cropAspect, centeredCrop, scaleCropCentered, cropChange, isLandscapeOrientation } from '../../core/parse/cropGeometry.js';
 import { icon, spinIconOnce } from '../icons.js';
 import { pinWidestFace } from '../motion/control/fx.js';
 import { createCropOverlay, cropOrientFaces, freshCropState } from '../openImage/crop.js';
@@ -49,7 +49,7 @@ export class StencilCropModal extends StencilElement {
                      footer wraps, the hint takes the top line and ALL the buttons the row below
                      (the same rule the projects footer and the desktop FooterWrap follow). -->
                 <span class="footer-hint">Drag to move · drag a corner to resize (aspect locked to the page).</span>
-                <button id="crop-orientation" class="btn-icon-text" data-title="Swap album / portrait — flips the crop orientation">${icon('swap', { size: 14 })}<span>Album</span></button>
+                <button id="crop-orientation" class="btn-icon-text" data-title="Swap landscape / portrait — flips the crop orientation">${icon('swap', { size: 14 })}<span>Landscape</span></button>
                 <button id="crop-cancel" class="btn-icon-text">${icon('x', { size: 14 })}<span>Cancel</span></button>
                 <button id="crop-apply" class="btn-icon-text">${icon('check', { size: 14 })}<span>Apply Crop</span></button>
             </div>
@@ -75,7 +75,7 @@ export class StencilCropModal extends StencilElement {
     const sizeFields = wireCropSizeFields({ width: this.$('crop-size-w'), height: this.$('crop-size-h'),
       read: () => ({ rect: state.rect, aspect: state.aspect, iw: state.iw, ih: state.ih }),
       apply: (r) => { state.rect = r; crop.render(); } });
-    const renderDims = () => { sizeFields.render(); dimsOrient.textContent = state.album ? 'Album (landscape)' : 'Portrait'; };
+    const renderDims = () => { sizeFields.render(); dimsOrient.textContent = state.landscape ? 'Landscape' : 'Portrait'; };
     const crop = createCropOverlay({ state, els: { box, shade, orient: orientBtn }, pageDims, media: () => img,
                                      renderDims, pinFaces: false });
 
@@ -92,9 +92,9 @@ export class StencilCropModal extends StencilElement {
       const orig = app.imageModel.effectiveOriginalDims();
       const iw = state.iw = orig.width;
       const ih = state.ih = orig.height;
-      state.rect = app.cropRect ? { ...app.cropRect } : centeredCrop(iw, ih, cropAspect(pageDims().width, pageDims().height, isAlbumOrientation(iw, ih)));
-      state.album = isAlbumOrientation(state.rect.width, state.rect.height);
-      state.aspect = cropAspect(pageDims().width, pageDims().height, state.album);
+      state.rect = app.cropRect ? { ...app.cropRect } : centeredCrop(iw, ih, cropAspect(pageDims().width, pageDims().height, isLandscapeOrientation(iw, ih)));
+      state.landscape = isLandscapeOrientation(state.rect.width, state.rect.height);
+      state.aspect = cropAspect(pageDims().width, pageDims().height, state.landscape);
       img.src = app.imageModel.effectiveOriginalDataUrl();
       // The chrome the window is measured with: the size line, and the toggle at its widest face, so
       // a flip never re-wraps the footer (desktop twin: the button fixed to its longer face).
@@ -129,7 +129,7 @@ export class StencilCropModal extends StencilElement {
     }, { passive: false });
 
     // spun AFTER recenter(): that repaints the glyph, which would drop a running turn.
-    orientBtn.addEventListener('click', () => { state.album = !state.album; crop.recenter(true); spinIconOnce(orientBtn); });
+    orientBtn.addEventListener('click', () => { state.landscape = !state.landscape; crop.recenter(true); spinIconOnce(orientBtn); });
     document.getElementById('crop-cancel').addEventListener('click', close);
 
     document.getElementById('crop-apply').addEventListener('click', async () => {

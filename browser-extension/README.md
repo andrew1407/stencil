@@ -147,7 +147,7 @@ stencil.extension.crop('https://example.com/pic.png');   // the quick-crop tool
 | `images(tabId, { limit } = {})` | `tabId: number`; `limit` caps the scan (default 1000) | the scan entries for that tab — `{ kind, src, videoUrl, posterUrl, w, h, poster, meta, tabId, resource, name }` plus their own `open()` / `crop()`; remembered, so `open()`'s index form indexes into it |
 | `open(target, { tabId, mode, page, crop, incognito, resource } = {})` | `target` = a scan entry, an index into the last `images()` result, or a URL string | imports into an **open** editor tab → `{ tabId, mode, projectId, projectName }`. `mode` is `'new'`, `'replace'`, `'replace-keep'` or `'ask'` (the default: imports straight into a blank editor, otherwise rejects with `editor already holds an image`, carrying `err.needsChoice` + `err.state`) |
 | `openInNewTab(target, { incognito, resource } = {})` | as `open` | nothing — the `#stencil=` hand-off in a **new** tab; returns the facade |
-| `crop(target, { album } = {})` | as `open` | nothing — the quick-crop path; returns the facade |
+| `crop(target, { landscape } = {})` | as `open` | nothing — the quick-crop path; returns the facade |
 
 A string `target` is always a URL, never a CSS selector.
 
@@ -193,13 +193,13 @@ e.pinned;                          // pinned on this site? — assignable get/se
 e.isEdited;                        // opened in an editor before? (read-only)
 e.open();                          // → open in the editor (in-page modal); returns the facade
 e.open({ newTab: true, incognito: true });   // open opts: newTab (on a click or key only), incognito, poster, frame
-e.crop({ album: true });           // → quick-crop tool; crop opts: album, poster
+e.crop({ landscape: true });           // → quick-crop tool; crop opts: landscape, poster
 e.pin(); e.unpin();                // same as e.pinned = true/false
 
 // Or act on a raw element / URL directly (throws if it isn't a loadable image):
 stencil.open(document.querySelector('video'), { poster: true });
 stencil.open('https://example.com/pic.png', { newTab: true });   // a string is a URL, NOT a selector
-stencil.crop('https://example.com/pic.png', { album: true });
+stencil.crop('https://example.com/pic.png', { landscape: true });
 
 // Pin / unpin a target — an entry, an items index, an element, a URL, or an array:
 stencil.pin(0);  stencil.pin(document.images[2]);  stencil.pin(['https://example.com/a.png', 3]);

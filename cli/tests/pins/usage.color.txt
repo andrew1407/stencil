@@ -13,7 +13,7 @@
   -c, --crop "<spec>"        Crop, e.g. "x1=10% x2=90% y1=10% y2=90%"
                              (units: px, cm, mm, in, %, or a bare pixel delta;
                               a number may be a fraction, e.g. 3/4in)
-      --album                With one crop axis, derive the other (landscape)
+      --landscape            With one crop axis, derive the other from the page
       --flip                 Mirror the image left-right (after the crop, before
                              the rotation)
   -r, --rotate <int>         Rotate int*90 deg (e.g. -1 = -90, 3 = 270)

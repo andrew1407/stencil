@@ -79,11 +79,11 @@ pub fn runAction(session: *Session, io: std.Io, action: Action) bool {
     }
     switch (action.kind) {
         .crop => {
-            var album = false;
-            const spec = commands.stripAlbum(session.gpa, action.arg, &album) catch return false;
+            var landscape = false;
+            const spec = commands.stripLandscape(session.gpa, action.arg, &landscape) catch return false;
             defer session.gpa.free(spec);
             const cur = session.current();
-            const rect = pipeline.resolveCropSpec(cur.width, cur.height, spec, album) orelse return false;
+            const rect = pipeline.resolveCropSpec(cur.width, cur.height, spec, landscape) orelse return false;
             session.applyCrop(rect) catch return false;
             ui.ack(session, "cropped");
         },

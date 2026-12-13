@@ -28,9 +28,9 @@ from .ops import (
 
 
 def __normalize_crop(out: dict) -> dict:
-  """The console-only ``"album": false`` means "no derivation" — dropped from the spec."""
-  if out["spec"].get("album") is False:
-    del out["spec"]["album"]
+  """The console-only ``"landscape": false`` means "no derivation" — dropped from the spec."""
+  if out["spec"].get("landscape") is False:
+    del out["spec"]["landscape"]
   return out
 
 

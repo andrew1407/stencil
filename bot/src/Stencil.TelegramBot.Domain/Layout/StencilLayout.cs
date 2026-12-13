@@ -19,8 +19,8 @@ public sealed record StencilLayout
 
     public IReadOnlyList<LayoutLine> Lines { get; init; } = [];
 
-    // A crop from an oldW x oldH view to a newW x newH window (core::cropChange): an album/portrait
-    // flip clears the lines, else every point scales by the width ratio (width > height is album).
+    // A crop from an oldW x oldH view to a newW x newH window (core::cropChange): a landscape/portrait
+    // flip clears the lines, else every point scales by the width ratio (width > height is landscape).
     public StencilLayout Recropped(int oldW, int oldH, int newW, int newH)
     {
         if ((oldW > oldH) != (newW > newH))

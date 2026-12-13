@@ -112,7 +112,7 @@ public sealed class RepliesTests
         string text = Replies.CropUsage();
         Assert.Contains("x1= x2= y1= y2=", text);
         Assert.Contains("/crop x1=10% x2=90% y1=10% y2=90%", text);
-        Assert.Contains("album", text);
+        Assert.Contains("landscape", text);
     }
 
     [Fact]

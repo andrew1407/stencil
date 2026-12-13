@@ -1,4 +1,4 @@
-// MainWindow GUI e2e — the crop size READ-OUT ("5040 x 3564 px · Album"): its line slides
+// MainWindow GUI e2e — the crop size READ-OUT ("5040 x 3564 px · Landscape"): its line slides
 // in and out with the Crop toggle, and its motes form and fall on the keyword chip's
 // recipe, landing on that line. Browser twin: openImageModal.js syncCropDims.
 #include "openImageGui.hpp"

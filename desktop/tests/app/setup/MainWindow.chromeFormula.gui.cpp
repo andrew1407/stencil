@@ -116,7 +116,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(awaitTimer(win.tools.formulaCommitTimer, FORMULA_SETTLE_MS));
   }
 
-  // The desktop's own pixelToPageCoords. The opened picture is album-shaped, so A4 lies on
+  // The desktop's own pixelToPageCoords. The opened picture is landscape-shaped, so A4 lies on
   // its side (29.7 x 21 cm) and every name below is measured against the raw point it gives.
   void formulaNamesReachThePageTheImageAndTheOtherAxis() {
     MainWindow win(nullptr, /*restoreLast=*/false);

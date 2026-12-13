@@ -8,8 +8,8 @@ export declare const DEFAULT_PAGE: string;
 export declare const pageSizeLabel: (name: string) => string;
 export declare const pageSizeOptions: () => string;
 
-export declare const isAlbumOrientation: (width: number, height: number) => boolean;
-export declare const cropAspect: (pageWidth: number, pageHeight: number, album: boolean) => number;
+export declare const isLandscapeOrientation: (width: number, height: number) => boolean;
+export declare const cropAspect: (pageWidth: number, pageHeight: number, landscape: boolean) => number;
 export declare const centeredCrop: (imageW: number, imageH: number, aspectWoverH: number) => CropRect;
 export declare const resizeCropFromCorner: (cur: CropRect, corner: 0 | 1 | 2 | 3, cursorX: number, cursorY: number,
   aspectWoverH: number, imageW: number, imageH: number, minSize?: number) => CropRect;

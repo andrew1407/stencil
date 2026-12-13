@@ -68,14 +68,14 @@ int main(int argc, char** argv) {
   }
 
   {
-    // setAlbum on a PRESS: carries the user's own off-centre framing across the flip
+    // setLandscape on a PRESS: carries the user's own off-centre framing across the flip
     // (swapCropOrientation), never a fresh centeredCrop() default over it.
     QImage wide(2880, 2037, QImage::Format_RGB32);
     stencil::core::CropRect dragged{100, 300, 800, 1200};   // off-centre, not the default
     CropPreview p(wide, 21.0, 29.7, dragged, nullptr, /*autoFitScreen=*/false);
     const auto before = p.cropRect();
     const double cx = before.x + before.width / 2.0, cy = before.y + before.height / 2.0;
-    p.setAlbum(!p.getAlbum());
+    p.setLandscape(!p.getLandscape());
     const auto after = p.cropRect();
     check(after.width != before.width || after.height != before.height,
           "the flip changes the box's own dimensions");
@@ -84,17 +84,17 @@ int main(int argc, char** argv) {
           "the flip keeps the SAME centre — the user's own framing, not a reset");
   }
   {
-    // A same-value setAlbum (CropDialog's own ctor bootstrap, forcing the caller's requested orientation
+    // A same-value setLandscape (CropDialog's own ctor bootstrap, forcing the caller's requested orientation
     // over the image-natural guess) must stay a no-op: swapping a correct rect lands the wrong aspect.
     QImage wide(2880, 2037, QImage::Format_RGB32);
     stencil::core::CropRect empty;
     CropPreview p(wide, 21.0, 29.7, empty, nullptr, /*autoFitScreen=*/false);
-    const bool albumBefore = p.getAlbum();
+    const bool landscapeBefore = p.getLandscape();
     const auto before = p.cropRect();
-    p.setAlbum(albumBefore);
+    p.setLandscape(landscapeBefore);
     const auto after = p.cropRect();
     check(after.width == before.width && after.height == before.height,
-          "setAlbum(same value) leaves an already-correct rect alone");
+          "setLandscape(same value) leaves an already-correct rect alone");
   }
 
   {

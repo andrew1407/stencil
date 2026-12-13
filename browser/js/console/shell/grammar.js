@@ -29,12 +29,12 @@ export const parseConnectArgs = (arg) => {
   return out;
 };
 
-// `x1=10% x2=90% y1=5cm album` → the crop spec the facade takes plus the album flag.
+// `x1=10% x2=90% y1=5cm landscape` → the crop spec the facade takes plus the landscape flag.
 export const parseCropSpec = (arg) => {
   const spec = {};
   for (const tok of String(arg ?? '').split(/\s+/).filter(Boolean)) {
     const low = tok.toLowerCase();
-    if (low === 'album' || low === '--album') { spec.album = true; continue; }
+    if (low === 'landscape' || low === '--landscape') { spec.landscape = true; continue; }
     const m = /^(x1|x2|y1|y2|aspect)=(.+)$/i.exec(tok);
     if (!m) return null;
     spec[m[1].toLowerCase()] = m[2];

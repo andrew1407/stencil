@@ -83,7 +83,7 @@ class EditorLinesTests(EditorCase):
     ed.undo()
     self.assertEqual(_points(ed), [[(2, 3), (7, 1)]])
 
-  def test_an_album_portrait_flip_clears_the_lines_and_undo_restores_them(self):
+  def test_an_landscape_portrait_flip_clears_the_lines_and_undo_restores_them(self):
     ed = self._drawn().crop("x1=0% x2=50% y1=0% y2=100%")
     self.assertEqual(ed.image_size, (8, 12))
     self.assertEqual(ed.layout().lines, [])

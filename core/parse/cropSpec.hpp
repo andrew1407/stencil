@@ -28,7 +28,7 @@ namespace stencil::core {
     double imageH = 0.0;     // effective (rotated) original height in px
     double pxPerCmX = 0.0;   // px per cm on the X axis (canvasW / pageW)
     double pxPerCmY = 0.0;   // px per cm on the Y axis (canvasH / pageH)
-    double pageWidth = 0.0;  // page size in cm, for album aspect derivation
+    double pageWidth = 0.0;  // page size in cm, for landscape aspect derivation
     double pageHeight = 0.0;
   };
 
@@ -41,6 +41,6 @@ namespace stencil::core {
   // fails; reversed edges are normalized, and nothing is clamped.
   std::optional<CropRect> resolveCropRect(const CropSpec& spec,
                                           const CropResolveParams& params,
-                                          bool album);
+                                          bool landscape);
 
 }

@@ -53,7 +53,7 @@ that begins with `-` would misparse as a flag; adapters reject dash-leading outp
 | `--blank` | `[format] [w h] [color]` (optional trailing tokens) | Create a blank page. Optional leading ISO page-format name (`a0`…`a10`, `b0`…`b10`, `c0`…`c10`, case-insensitive), **or** an explicit integer `w h` pair (mutually exclusive with a format; giving both errors), then an optional color name / `#hex`. Omit all ⇒ A4 @ 96 dpi, white. Mutually exclusive with `-i`. |
 | `-f`, `--frame` | `<u32>` value | Video frame index to grab (default 0). |
 | `-c`, `--crop` | `"<spec>"` value | Crop spec, e.g. `"x1=10% x2=90% y1=10% y2=90%"`. Each given edge must land inside the image (`[0, width]` / `[0, height]`): one outside it fails the run like a bad token (`error: could not parse crop spec …`, exit 1), and a spec that keeps nothing says so (`error: crop spec … leaves nothing of the …`). |
-| `--album` | switch | On a single-axis crop, derive the missing axis from the page proportion (landscape). |
+| `--landscape` | switch | On a single-axis crop, derive the missing axis from the page proportion. |
 | `-r`, `--rotate` | `<i32>` value | Rotate `int × 90°` (negative = counter-clockwise). |
 | `-l`, `--layout` | `<path\|url>` value | Layout JSON to draw onto the image. A document that is not a JSON object, or a line whose `points` is not an array or whose `thickness` / `pointSize` is a negative number (the op registry's layout rule: `>= 0`, `0` and fractions valid), fails before anything is drawn: `error: could not read layout '{path}' ({reason})` — e.g. `(not a JSON object)`, `(lines[2].thickness must be a number >= 0)` — exit 1. A `--script` `@layout` and the console's `/apply` refuse the same lines in the same words. |
 | `--filter` | `<mode>` value | `bw` \| `sepia` \| `invert` \| `contour` (any case) \| a color name/`#hex` (duotone tint). Overrides a layout-baked filter. Anything else, empty included, is refused before anything runs: `error: --filter expects bw, invert, contour, sepia, a colour name or #hex, got '{value}'`, the usage, exit 2. |
@@ -159,7 +159,7 @@ falls back to A4/white with no error), the adapters validate them **before** bui
 - `--remote-name` is only meaningful with `--remote`.
 - `--source-site` is mutually exclusive with `-i` / `--input`, `--blank`, and `--server`
   (`DuplicateSource` in `args.zig`); in scrape mode the editing flags (`-c`, `-r`, `-l`,
-  `--filter`, `-f`, `--album`) and connection flags are ignored.
+  `--filter`, `-f`, `--landscape`) and connection flags are ignored.
 - `--plan-check` is mutually exclusive with the script modes, the §6 modes and `--source-site`
   (`DuplicateSource`) and ignores every editing flag. `--plan-surface` and
   `--plan-capabilities` ride only with `--plan-check` or `--script-plan` (`error: --plan-surface
@@ -193,7 +193,7 @@ falls back to A4/white with no error), the adapters validate them **before** bui
 The CLI parses order-independently, so argv order is cosmetic. Both adapters emit the same
 fixed layout for readability:
 `[--server <url>] -i <input|project> | --blank [page] [w] [h] [color]`, then
-`[-f <n>] [-c <spec>] [--album] [-r <n>] [-l <path>] [--filter <mode>]`, then
+`[-f <n>] [-c <spec>] [--landscape] [-r <n>] [-l <path>] [--filter <mode>]`, then
 `[--remote-update] [--remote <url>] [--remote-name <name>]`, then `[--no-clobber]` (mcp only),
 then the positional `<output>`. Neither puts a token on argv: mcp hands the CLI its tokens in
 `STENCIL_SERVER_TOKENS`, and the bot passes none (its CLI runs self-issue a session).
@@ -404,7 +404,7 @@ exactly as it parses a one-shot. A bare `@save` writes beside its source with a 
 suffix (`shots/a.png` → `shots/a-stencil.png`), which is what makes a whole-directory script
 safe to run in place. A run that saved nothing prints `note: the script saved nothing — add a @save`.
 
-A `@fit` sets the page fit for the rest of its block — not an edit, so an `@undo` leaves it,
+A `@fit` (or `@page-fit`, or `@page-anchor` for the anchor alone) sets the page fit for the rest of its block — not an edit, so an `@undo` leaves it,
 and the `wrote` line's page label names it. The fit never changes a length: a `cm`, `mm` or `in`
 length resolves at 96 dpi under every fit. The console's `/script` does the same and leaves
 the session on the run's last fit.
@@ -493,13 +493,13 @@ error, **0** otherwise.
     by its own page: `%` and `px` as written; `cm`, `mm` and `in` as the `px` they make at
     96 dpi (`-` from the far edge kept, the shortest decimal that reads back exactly); and a
     crop naming one axis only gets the other written out, `0px` to the length `--script`
-    derives from the probed size (the image's own aspect, landscape with `album`, which then
+    derives from the probed size (the image's own aspect, landscape with `landscape`, which then
     goes). With `dims` `null` that axis stays unnamed, as written.
   - `@line` / `@rect` wait, and land before the next other edit or `@save` as one `layout`:
     the lines already shown, then the waiting shapes, each line carrying its `@use line`
     style — `pointColor` too when a `point` colour is set. The lines shown before a `crop`
     are carried as `--script` keeps its marks: scaled by the new width over the old, or gone
-    when the crop turns an album view portrait or back (`core::cropChange`), so an
+    when the crop turns a landscape view portrait or back (`core::cropChange`), so an
     executor's own recalc of them agrees. The points are image pixels in the frame the plan
     started in: after a `crop` in the same plan they carry that crop's origin, which the
     executor subtracts ([llm-contract §1](../contracts/llm/llm-contract.md)). The executor
@@ -512,8 +512,9 @@ error, **0** otherwise.
     action, llm-contract §2 — and a `layout` it cuts into lands its surviving shapes again,
     over the lines shown before it.
   - A `@frame` drops the shapes still waiting, as `--script` decodes the frame afresh.
-  - A `@fit` is a `pageFit` action (`{"op":"pageFit","fit":…}`, `anchor` beside a `place*`
-    fit only), placed where it stands. It never changes a length, and it is no edit: an
+  - A `@fit` / `@page-fit` is a `pageFit` action (`{"op":"pageFit","fit":…}`, `anchor` beside a
+    `place*` fit only), placed where it stands. A `@page-anchor` is the same action naming the
+    fit the block last set, since a `pageFit` always names one. It never changes a length, and it is no edit: an
     `@undo` walks past it.
   - What a plan cannot carry faithfully is **refused**: an error diagnostic spanning the
     directive (`line`, `col`, `len` of its `@word`), placed among the others in source order,
@@ -521,8 +522,9 @@ error, **0** otherwise.
     `MAX_LAYOUT_LINES` lines would show at once), `E_PLAN_LAYOUT_UNREADABLE` (the document
     does not load: the file cannot be read, the fetch failed, or it is not layout JSON),
     `E_PLAN_SOURCE_UNREADABLE` (a URL input whose block draws lines does not fetch as an
-    image; the first drawing directive is named), and `E_PLAN_LINES_UNKNOWN` (with `dims`
-    `null` — a video — a `crop` moved lines a later `@layout` lands on).
+    image; the first drawing directive is named), `E_PLAN_LINES_UNKNOWN` (with `dims`
+    `null` — a video — a `crop` moved lines a later `@layout` lands on), and
+    `E_PLAN_ANCHOR_NO_FIT` (a `@page-anchor` with no `@fit` / `@page-fit` before it in the block).
   - `--plan-surface bot` plans for a url-only surface whose scripts come from chat users
     ([llm-contract §10](../contracts/llm/llm-contract.md)): a local `@layout` is refused
     unread (`E_PLAN_LAYOUT_LOCAL`), and every fetch refuses loopback too, as the bot's own

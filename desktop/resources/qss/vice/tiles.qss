@@ -17,7 +17,7 @@
       QToolButton#drawFaceBtn:hover, QToolButton#drawFaceBtn:pressed, QToolButton#drawFaceBtn:checked,
       QToolButton#drawFaceBtn[drawToggle="on"], QToolButton#controlsPill:hover, QToolButton#controlsPill:pressed,
       QToolButton#controlsPill:checked, QPushButton#chatSuggestChip:hover, QPushButton#oiChooseBtn:hover,
-      QPushButton#cropAlbumBtn:hover { color: %VC_PINK%; }
+      QPushButton#cropLandscapeBtn:hover { color: %VC_PINK%; }
       QPushButton[dismissCta="true"]:!hover:!pressed { color: %VC_INK%; }   /* a Cancel is the plain tile */
       /* chat.css .chat-msg button: the configure tile a plain legend tile at rest, its words the transcript size. */
       QPushButton#chatConfigureCta { font-size: 12px; font-weight: bold; }

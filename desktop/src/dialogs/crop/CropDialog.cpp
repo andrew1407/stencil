@@ -22,10 +22,10 @@ namespace stencil::gui {
         pageHeightCm(pageHeightCm) {
     iw = this->original.width();
     ih = this->original.height();
-    album = core::isAlbumOrientation(
+    landscape = core::isLandscapeOrientation(
         initial.width > 0 ? initial.width : iw,
         initial.height > 0 ? initial.height : ih);
-    aspect = core::cropAspect(this->pageWidthCm, this->pageHeightCm, album);
+    aspect = core::cropAspect(this->pageWidthCm, this->pageHeightCm, landscape);
     cropBox = initial.width > 0 ? initial : core::centeredCrop(iw, ih, aspect);
 
     if (autoFitScreen) setPreferredBox(previewFitBox(screenAvail(parent)));
@@ -88,13 +88,13 @@ namespace stencil::gui {
 
   // swapCropOrientation carries the user's own framing across the flip. Browser twin:
   // openImageModal.js recenterCrop / cropModal.js recenter.
-  void CropPreview::setAlbum(bool album) {
+  void CropPreview::setLandscape(bool landscape) {
     // A same-value call (the constructor's own bootstrap) must stay idempotent - swapping an
     // already-correct rect would put it at the WRONG, reciprocal aspect.
-    if (album == this->album) { update(); emit cropChanged(); return; }
+    if (landscape == this->landscape) { update(); emit cropChanged(); return; }
     const core::CropRect from = cropBox;
-    this->album = album;
-    aspect = core::cropAspect(pageWidthCm, pageHeightCm, this->album);
+    this->landscape = landscape;
+    aspect = core::cropAspect(pageWidthCm, pageHeightCm, this->landscape);
     cropBox = core::swapCropOrientation(cropBox, aspect, iw, ih);
     flyRectFrom(from);
     emit cropChanged();
@@ -135,7 +135,7 @@ namespace stencil::gui {
   void CropPreview::setPageSize(double pageWidthCm, double pageHeightCm) {
     this->pageWidthCm = pageWidthCm;
     this->pageHeightCm = pageHeightCm;
-    aspect = core::cropAspect(this->pageWidthCm, this->pageHeightCm, album);
+    aspect = core::cropAspect(this->pageWidthCm, this->pageHeightCm, landscape);
     cropBox = core::centeredCrop(iw, ih, aspect);
     settleRect();
     emit cropChanged();

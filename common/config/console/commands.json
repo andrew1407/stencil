@@ -94,7 +94,7 @@
     {
       "name": "crop",
       "aliases": [],
-      "arg": "<spec> [album]",
+      "arg": "<spec> [landscape]",
       "help": "crop, e.g. \"x1=10% x2=90% y1=10% y2=90%\"",
       "section": "Edit",
       "surfaces": [

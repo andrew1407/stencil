@@ -63,7 +63,7 @@ structures and cross-checks the corpus) and by every surface's fixture walker.
   console side → cli). Absent = every surface of the profile.
 - `keys` — the field schema (below). `surfaceKeys` — optional per-surface replacement of
   the whole `keys` map (the extension's three-value `theme.mode`, the cli console's
-  `crop.spec.album`, the field-less cli `copy`).
+  `crop.spec.landscape`, the field-less cli `copy`).
 - `forms` — exactly-one-of key groups: the present keys (among those the forms mention)
   must equal exactly one group, e.g. page `[["format"],["width","height"]]`.
 - `together` — all-or-none groups (`blank`: `[["width","height"]]`).

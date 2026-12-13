@@ -1,6 +1,6 @@
 // Quick crop page: a rect in ORIGINAL-image pixels, aspect locked to the page format. The
 // stage, the controls and the editor hand-off live beside this file; here: load, rotate, boot.
-import { cropAspect, isAlbumOrientation, pageDims } from '../lib/image/cropGeometry.js';
+import { cropAspect, isLandscapeOrientation, pageDims } from '../lib/image/cropGeometry.js';
 import { fetchAsDataUrl, filenameFromUrl, getSettings, openEditorTab, takeCropHandoff } from '../lib/stencil.js';
 import { SRC } from '../lib/messages.js';
 import { routeStoreWrites } from '../lib/prefs/writeChain.js';
@@ -44,7 +44,7 @@ const state = {
   page: 'A3',
   customW: 21,
   customH: 29.7,
-  album: true,
+  landscape: true,
   crop: { x: 0, y: 0, width: 0, height: 0 },
   fitScale: 1,
   zoom: 1
@@ -52,7 +52,7 @@ const state = {
 
 const aspect = () => {
   const d = pageDims(state.page, state.customW, state.customH);
-  return cropAspect(d.width, d.height, state.album);
+  return cropAspect(d.width, d.height, state.landscape);
 };
 
 let size = null;
@@ -99,7 +99,7 @@ const init = async () => {
     }
     state.imgW = imgEl.naturalWidth;
     state.imgH = imgEl.naturalHeight;
-    state.album = isAlbumOrientation(state.imgW, state.imgH);
+    state.landscape = isLandscapeOrientation(state.imgW, state.imgH);
     syncOrientationButtons();
     fitToWindow();
     resetCrop();
@@ -130,7 +130,7 @@ const rotate = (clockwise) => {
   state.dataUrl = c.toDataURL('image/png');
   state.imgW = c.width;
   state.imgH = c.height;
-  state.album = isAlbumOrientation(state.imgW, state.imgH);
+  state.landscape = isLandscapeOrientation(state.imgW, state.imgH);
   syncOrientationButtons();
   imgEl.onload = () => {
     fitToWindow();

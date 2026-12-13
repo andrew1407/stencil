@@ -2,7 +2,7 @@ import { notify } from '../../utils.js';
 import { editorMemento } from '../historyStack.js';
 import { keepLineSelection } from '../line/selection.js';
 import { pageNaturalSize } from '../settings/units.js';
-import { cropAspect, centeredCrop, cropChange, isAlbumOrientation, scaleLinePoints, snapCropRect, rotateEditQuarter, mirrorEdit } from '../parse/cropGeometry.js';
+import { cropAspect, centeredCrop, cropChange, isLandscapeOrientation, scaleLinePoints, snapCropRect, rotateEditQuarter, mirrorEdit } from '../parse/cropGeometry.js';
 import { context2d } from './decodeLimit.js';
 import { viewerRefuses } from '../app/viewerLock.js';
 import { normalizePageFit } from '../parse/pageFit.js';
@@ -17,14 +17,14 @@ export class ImageModel {
 // Only the aspect is used by cropping.
   #pageCmDims() { return pageNaturalSize(this.app); }
 
-// The crop fit's page aspect in the image's orientation (`albumOverride` forces album / portrait);
+// The crop fit's page aspect in the image's orientation (`landscapeOverride` forces landscape / portrait);
 // every other fit keeps the whole picture. Public so storage can default-crop legacy projects.
-  defaultCropRect(albumOverride, fit = this.app.pageFit) {
+  defaultCropRect(landscapeOverride, fit = this.app.pageFit) {
     const { width: iw, height: ih } = this.rotatedOriginalDims();
     if (normalizePageFit(fit) !== 'crop') return this.roundRect({ x: 0, y: 0, width: iw, height: ih }, iw, ih);
-    const isAlbum = (albumOverride == null) ? isAlbumOrientation(iw, ih) : !!albumOverride;
+    const isLandscape = (landscapeOverride == null) ? isLandscapeOrientation(iw, ih) : !!landscapeOverride;
     const dims = this.#pageCmDims();
-    const aspect = cropAspect(dims.width, dims.height, isAlbum);
+    const aspect = cropAspect(dims.width, dims.height, isLandscape);
     return this.roundRect(centeredCrop(iw, ih, aspect), iw, ih);
   }
 

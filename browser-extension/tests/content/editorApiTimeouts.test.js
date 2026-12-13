@@ -77,9 +77,9 @@ test('openInNewTab() and crop() are one-way hand-offs: posted without an id, cha
   assert.equal(sent.id, undefined, 'no id = the bridge relays and waits for nothing');
   assert.deepEqual(sent.message, { type: MSG.PAGE_OPEN, url: 'http://cdn/a.png', name: 'a.png', source: 'http://cdn/a.png', resource: '', incognito: true, newTab: true });
 
-  env.ext.crop('http://cdn/b.png', { album: true });
+  env.ext.crop('http://cdn/b.png', { landscape: true });
   sent = lastCall(env.posted);
   assert.equal(sent.message.type, MSG.PAGE_CROP);
   assert.equal(sent.message.url, 'http://cdn/b.png');
-  assert.equal(sent.message.album, true);
+  assert.equal(sent.message.landscape, true);
 });

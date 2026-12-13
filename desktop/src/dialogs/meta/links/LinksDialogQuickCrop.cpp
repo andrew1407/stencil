@@ -23,20 +23,20 @@ namespace stencil::gui {
       cropPage = new QCheckBox("Crop to page", quickcropRow);
       cropPage->setChecked(true);
       cropPage->setToolTip("Crop the image to the page aspect on load");
-      cropAlbum = new QCheckBox("Album", quickcropRow);
-      cropAlbum->setToolTip("Landscape orientation (off = portrait)");
+      cropLandscape = new QCheckBox("Landscape", quickcropRow);
+      cropLandscape->setToolTip("Landscape orientation (off = portrait)");
       cropPageSize = new SearchComboBox(quickcropRow);
       // Every named ISO format (labels with sizes, data = the canonical name).
       // No "custom" here — the quick crop needs a fixed page aspect.
       fillPageSizeCombo(cropPageSize, /*includeCustom=*/false, units);
       qc->addWidget(cropPage);
-      qc->addWidget(cropAlbum);
+      qc->addWidget(cropLandscape);
       qc->addWidget(cropPageSize);
       qc->addStretch(1);
     }
     quickcropRow->setVisible(false);  // shown once a preview succeeds
     addForm->addRow(quickcropRow);
-    // Album / page only matter when cropping to page; grey them out otherwise.
+    // Landscape / page only matter when cropping to page; grey them out otherwise.
     connect(cropPage, &QCheckBox::toggled, this, &LinksDialog::syncQuickcropEnabled);
 
     loadBtn = new QPushButton("Load into editor", this);

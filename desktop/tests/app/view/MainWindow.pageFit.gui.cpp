@@ -25,7 +25,7 @@ class MainWindowGuiTest : public QObject {
  private slots:
   void initTestCase() { prepareGuiTestCase(); }
 
-  // The album-shaped picture on A4: crop cuts it to the page lying on its side; every other fit shows
+  // The landscape-shaped picture on A4: crop cuts it to the page lying on its side; every other fit shows
   // all of it, a portrait fit stretching each axis onto the standing page, a place fit at its anchor.
   void pageFitRemapsThePageAndFramesThePicture() {
     MainWindow win(nullptr, /*restoreLast=*/false);
@@ -160,11 +160,11 @@ class MainWindowGuiTest : public QObject {
       });
       return QTest::qWaitFor([&ran] { return ran; }, 3000) && ok;
     };
-    QVERIFY(run("@fit placePortrait bottomLeft\n"));
+    QVERIFY(run("@fit place-portrait bottom-left\n"));
     QCOMPARE(win.settings.pageFit, QStringLiteral("placePortrait"));
     QCOMPARE(win.settings.pageAnchor, QStringLiteral("bottomLeft"));
     QCOMPARE(win.tools.pageAnchor->currentData().toString(), QStringLiteral("bottomLeft"));
-    QVERIFY(run("@fit fitLandscape\n"));
+    QVERIFY(run("@fit fit-landscape\n"));
     QCOMPARE(win.settings.pageFit, QStringLiteral("fitLandscape"));
     QCOMPARE(win.settings.pageAnchor, QStringLiteral("bottomLeft"));
     QVERIFY2(!run("@fit sideways\n"), "an unknown fit is a script error");

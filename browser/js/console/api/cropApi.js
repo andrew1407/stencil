@@ -53,7 +53,7 @@ export const createCropApi = ({ app }) => {
       const xGiven = spec.x1 != null || spec.x2 != null;
       const yGiven = spec.y1 != null || spec.y2 != null;
       if (xGiven !== yGiven) {
-        const aspect = cropAspect(ps.width, ps.height, !!spec.album);   // width / height
+        const aspect = cropAspect(ps.width, ps.height, !!spec.landscape);   // width / height
         if (xGiven) {                                  // have width → derive height
           y1 = r.y; y2 = r.y + Math.abs(x2 - x1) / aspect;
         } else {                                       // have height → derive width

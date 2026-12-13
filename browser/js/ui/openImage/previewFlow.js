@@ -2,7 +2,7 @@
 // sync and the load path. Part of ui/openImage/tabs.js, which owns the tabs and their memory.
 import { loadMediaCors, canReadPixels } from '../canvas/mediaCors.js';
 import { fetchUrlToFile } from '../../net/mediaFetch.js';
-import { isAlbumOrientation } from '../../core/parse/cropGeometry.js';
+import { isLandscapeOrientation } from '../../core/parse/cropGeometry.js';
 import { onWindowResize } from '../../utils.js';
 import { isGifFile, isGifUrl } from '../../core/export/gifFrames.js';
 
@@ -95,7 +95,7 @@ export function createPreviewFlow(ctx) {
       // Loaded before Crop was ticked (no rect fitted yet): fit one now.
       crop.computeScale();
       if (cropState.rect.width < 1) {
-        cropState.album = isAlbumOrientation(cropState.iw, cropState.ih);
+        cropState.landscape = isLandscapeOrientation(cropState.iw, cropState.ih);
         crop.recenter();
       } else crop.render();
     }

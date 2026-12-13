@@ -68,7 +68,7 @@ extern "C" {
 
   int stencil_cli_resolveCrop(const char* spec, double imageW, double imageH,
                               double pxPerCmX, double pxPerCmY,
-                              double pageWcm, double pageHcm, int album,
+                              double pageWcm, double pageHcm, int landscape,
                               int* outX, int* outY, int* outW, int* outH) {
     const CropSpec cs = parseCropSpec(spec ? std::string(spec) : std::string());
     if (!cs.valid) return 0;
@@ -81,7 +81,7 @@ extern "C" {
     p.pageWidth = pageWcm;
     p.pageHeight = pageHcm;
 
-    const auto rect = resolveCropRect(cs, p, album != 0);
+    const auto rect = resolveCropRect(cs, p, landscape != 0);
     if (!rect) return 0;
 
     const int iw = static_cast<int>(std::lround(imageW));

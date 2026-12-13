@@ -106,7 +106,7 @@ pub fn run(gpa: std.mem.Allocator, io: std.Io, opts: args.Options) !void {
     var steps_buf: [3]layout_mod.FrameStep = undefined;
     var n_steps: usize = 0;
     if (opts.crop) |spec| {
-        const rect = resolveCropSpec(img.width, img.height, spec, opts.album) orelse return error.BadCrop;
+        const rect = resolveCropSpec(img.width, img.height, spec, opts.landscape) orelse return error.BadCrop;
         try cropInPlace(gpa, &img, rect);
         steps_buf[n_steps] = .{ .crop = .{ .x = @floatFromInt(rect.x), .y = @floatFromInt(rect.y) } };
         n_steps += 1;

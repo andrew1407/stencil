@@ -9,12 +9,17 @@ Shipped in Stencil 1.1.0.
 
 ### Added
 
-- `@fit` highlighted, completed and explained in `.stc`, with its modes and anchors, and
+- `@fit`, `@page-fit` and `@page-anchor` highlighted, completed and explained in `.stc`, with
+  their kebab modes and anchors (`place-landscape`, `bottom-center`), and
   `stencil.pageFit` / `stencil.pageAnchor` in the facade typings.
 - `stencil.pair` in the facade typings, completions and hovers: host, invite, join and leave a
   serverless pairing from a `.stcjs` file.
 - **Stencil: About** in the command palette: the extension's version, the DichES ecosystem
   Stencil belongs to and the source repository, with a button that opens it.
+
+### Changed
+
+- The bundled parser takes `@crop … landscape` in place of `@crop … album`.
 
 ## [1.0.0]
 

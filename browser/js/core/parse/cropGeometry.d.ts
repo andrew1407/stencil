@@ -11,8 +11,8 @@ export interface CropChange { orientationChanged: boolean; scale: number; }
 export interface EditTurn { crop: CropRect; quarters: number; }
 type Lines = readonly Pick<CodecLine, 'points'>[];
 
-export declare const isAlbumOrientationJS: (width: number, height: number) => boolean;
-export declare const cropAspectJS: (pageWidth: number, pageHeight: number, album: boolean) => number;
+export declare const isLandscapeOrientationJS: (width: number, height: number) => boolean;
+export declare const cropAspectJS: (pageWidth: number, pageHeight: number, landscape: boolean) => number;
 export declare const centeredCropJS: (imageW: number, imageH: number, aspectWoverH: number) => CropRect;
 export declare const resizeCropFromCornerJS: (cur: CropRect, corner: CropCorner, cursorX: number, cursorY: number,
   aspectWoverH: number, imageW: number, imageH: number, minSize?: number) => CropRect;
@@ -21,7 +21,7 @@ export declare const cropResizeScaleJS: (oldWidth: number, newWidth: number) => 
 /** Scale the crop about its centre by `factor`: aspect kept, capped, floored at minSize. */
 export declare const scaleCropCenteredJS: (cur: CropRect, factor: number, aspectWoverH: number,
   imageW: number, imageH: number, minSize?: number) => CropRect;
-/** Album/Portrait press: swap width/height about the same centre, clamped to the image. */
+/** Landscape/Portrait press: swap width/height about the same centre, clamped to the image. */
 export declare const swapCropOrientationJS: (cur: CropRect, aspectWoverH: number,
   imageW: number, imageH: number) => CropRect;
 export declare const cropChangeJS: (oldRect: CropRect, newRect: CropRect) => CropChange;
@@ -41,7 +41,7 @@ export declare const rotateEditQuarterJS: (crop: CropRect, quarters: number, ori
 /** The window reflected across the turned width and the negated count, for a left-right flip of the shown picture. */
 export declare const mirrorEditJS: (crop: CropRect, quarters: number, originalW: number, originalH: number) => EditTurn;
 
-export declare const isAlbumOrientation: typeof isAlbumOrientationJS;
+export declare const isLandscapeOrientation: typeof isLandscapeOrientationJS;
 export declare const cropAspect: typeof cropAspectJS;
 export declare const centeredCrop: typeof centeredCropJS;
 export declare const resizeCropFromCorner: typeof resizeCropFromCornerJS;

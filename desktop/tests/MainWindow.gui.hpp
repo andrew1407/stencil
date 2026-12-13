@@ -154,7 +154,7 @@ namespace stencil::guitest {
     });
   }
 
-  // The image every case opens: album-orientation and larger than the tiny shared
+  // The image every case opens: landscape-orientation and larger than the tiny shared
   // fixture, so the fit-scaled canvas has room for well-separated draw clicks.
   inline QString& guiTestImage() {
     static QString path;

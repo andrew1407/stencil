@@ -14,7 +14,7 @@ namespace stencil::gui {
     const double ih = rot.height();
     if ((fit.isEmpty() ? pageFit : fit) != QLatin1String("crop")) return core::CropRect{0, 0, iw, ih};
     const double aspect =
-        core::cropAspect(pageWidthCm, pageHeightCm, core::isAlbumOrientation(iw, ih));
+        core::cropAspect(pageWidthCm, pageHeightCm, core::isLandscapeOrientation(iw, ih));
     return core::centeredCrop(iw, ih, aspect);
   }
 

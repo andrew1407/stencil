@@ -21,18 +21,18 @@ class _EditCommands:
     self._say("  none      remove the filter")
     self._say("  <colour>  a colour name/#hex duotone tint")
 
-  @command("crop", usage="/crop <spec> [album]",
+  @command("crop", usage="/crop <spec> [landscape]",
       help="crop, e.g. x1=10%% x2=90%% y1=10%% y2=90%%".replace("%%", "%"))
   def _cmd_crop(self, arg: str) -> None:
-    # Pull a standalone "album"/"--album" token out of the spec (port of stripAlbum).
-    album = False
+    # Pull a standalone "landscape"/"--landscape" token out of the spec (port of stripLandscape).
+    landscape = False
     kept: list[str] = list()
     for tok in arg.split():
-      if tok.lower() in ("album", "--album"):
-        album = True
+      if tok.lower() in ("landscape", "--landscape"):
+        landscape = True
       else:
         kept.append(tok)
-    self._editor.crop(" ".join(kept), album=album)
+    self._editor.crop(" ".join(kept), landscape=landscape)
     self._say_status_brief("cropped")
 
   @command("rotate", "rot", "turn", usage="/rotate <int>",

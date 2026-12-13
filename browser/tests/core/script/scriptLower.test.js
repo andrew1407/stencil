@@ -75,10 +75,17 @@ const lowered = (mode, anchor) => {
   return `${p.ops[0].strs[0]}|${p.ops[0].strs[1]}`;
 };
 
-test('@fit takes every PAGE_FIT mode and anchor, and nothing else', () => {
+const kebab = (camel) => camel.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+
+test('@fit takes every PAGE_FIT mode and anchor written kebab, and nothing else', () => {
   const modes = Object.keys(constants.PAGE_FIT.modes);
   const anchors = Object.keys(constants.PAGE_FIT.anchors);
-  for (const m of modes) for (const a of anchors) assert.equal(lowered(m, a), `${m}|${a}`);
+  for (const m of modes) {
+    for (const a of anchors) {
+      assert.equal(lowered(kebab(m), kebab(a)), `${m}|${a}`);
+      if (m !== kebab(m) || a !== kebab(a)) assert.equal(lowered(m, a), '?'); // the camel key is refused
+    }
+  }
   assert.equal(lowered('stretch', ''), '?');
   assert.equal(lowered('crop', ''), 'crop|');
 });

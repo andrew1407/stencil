@@ -68,6 +68,11 @@ Shipped in Stencil 1.1.0.
 - The settings page ends with the about footer every Stencil app shows: the extension's version,
   the DichES ecosystem Stencil belongs to, and a *source code* link with a button that copies it.
 
+### Changed
+
+- The quick-crop orientation reads Landscape / Portrait instead of Album / Portrait, and
+  `crop(target, { album })` is `crop(target, { landscape })`.
+
 ### Fixed
 
 - Under FeelStencil every page (popup, side panel, options, crop) opens with its buttons in their coloured tiles: they

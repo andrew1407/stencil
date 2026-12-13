@@ -98,7 +98,7 @@ namespace stencil::core::script {
         positional.push_back(tok);
         continue;
       }
-      if (t.kind == TokenKind::IDENT && toLowerAscii(t.text) == "album") {
+      if (t.kind == TokenKind::IDENT && toLowerAscii(t.text) == "landscape") {
         op.nums.assign(1, 1.0);
         ++c.i;
         continue;

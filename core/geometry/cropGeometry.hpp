@@ -14,11 +14,11 @@ namespace stencil::core {
     double height = 0.0;
   };
 
-  bool isAlbumOrientation(double width, double height);
+  bool isLandscapeOrientation(double width, double height);
 
-  // Width / height for a page of the given cm dimensions; album lays the long side
+  // Width / height for a page of the given cm dimensions; landscape lays the long side
   // horizontally, whichever order the page's own dimensions come in.
-  double cropAspect(double pageWidth, double pageHeight, bool album);
+  double cropAspect(double pageWidth, double pageHeight, bool landscape);
 
   // Largest centred rect of aspect `aspectWoverH` inside the image — the default crop.
   CropRect centeredCrop(double imageW, double imageH, double aspectWoverH);

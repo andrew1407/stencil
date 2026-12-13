@@ -121,8 +121,8 @@ namespace stencil::core::script {
         params.pxPerCmY = pxPerCmY;
         params.pageWidth = pxPerCmX > 0.0 ? imageW / pxPerCmX : 0.0;
         params.pageHeight = pxPerCmY > 0.0 ? imageH / pxPerCmY : 0.0;
-        const bool album = !op.nums.empty() && op.nums[0] != 0.0;
-        const auto rect = resolveCropRect(spec, params, album);
+        const bool landscape = !op.nums.empty() && op.nums[0] != 0.0;
+        const auto rect = resolveCropRect(spec, params, landscape);
         if (!rect) return -1;
         out[0] = rect->x;
         out[1] = rect->y;

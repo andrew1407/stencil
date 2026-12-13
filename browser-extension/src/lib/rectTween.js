@@ -1,6 +1,6 @@
 import { motionReduced } from './prefs/motionPrefs.js';
 
-// The crop rect's flight between two shapes (an Album/Portrait flip), on the dialog's
+// The crop rect's flight between two shapes (a Landscape/Portrait flip), on the dialog's
 // height-ease clock (easeBoxHeight.js; desktop twin: cropDialogParts.hpp CROP_TWEEN_MS).
 export const RECT_TWEEN_MS = 380;
 

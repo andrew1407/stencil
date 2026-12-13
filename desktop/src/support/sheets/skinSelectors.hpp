@@ -30,7 +30,7 @@ namespace stencil::support {
           "QToolButton, QToolButton:pressed, QToolButton[zoomFit=\"true\"], QToolButton#controlsPill, QToolButton#drawFaceBtn,\n"
           "      QToolButton[nameAffordance=\"true\"], QToolButton[chatAccent=\"true\"], QToolButton[toolFill=\"accent\"],\n"
           "      QToolButton[drawToggle=\"idle\"], QToolButton[toolGhostBox=\"true\"], QPushButton, QPushButton:pressed,\n"
-          "      QPushButton[modalDangerGhost=\"true\"], QPushButton[accentCta=\"true\"], QPushButton[successCta=\"true\"], QPushButton#chatSuggestChip, QPushButton#oiChooseBtn, QPushButton#cropAlbumBtn,\n"
+          "      QPushButton[modalDangerGhost=\"true\"], QPushButton[accentCta=\"true\"], QPushButton[successCta=\"true\"], QPushButton#chatSuggestChip, QPushButton#oiChooseBtn, QPushButton#cropLandscapeBtn,\n"
           "      QWidget#selectedLineCard QPushButton#selectedLineDeselect,\n"
           "      QComboBox:!editable, QCheckBox#formulaPill"},
         {"%TILES_CHOSEN%",
@@ -67,7 +67,7 @@ namespace stencil::support {
           "      QPushButton[accentCta=\"true\"]:disabled, QPushButton[successCta=\"true\"], QPushButton[successCta=\"true\"]:disabled,\n"
           "      QPushButton#dangerButton, QPushButton[dangerCta=\"true\"], QPushButton#dangerButton:disabled,\n"
           "      QPushButton[dangerCta=\"true\"]:disabled, QPushButton[primaryCta=\"true\"], QPushButton[modalDangerGhost=\"true\"],\n"
-          "      QPushButton#chatSuggestChip, QPushButton#oiChooseBtn, QPushButton#cropAlbumBtn"},
+          "      QPushButton#chatSuggestChip, QPushButton#oiChooseBtn, QPushButton#cropLandscapeBtn"},
         {"%NEON_DEAD%",
           "QToolButton:disabled, QPushButton:disabled, QPushButton[accentCta=\"true\"]:disabled, QPushButton[successCta=\"true\"]:disabled,\n"
           "      QPushButton#dangerButton:disabled, QPushButton[dangerCta=\"true\"]:disabled, QToolButton[toolFill=\"accent\"]:disabled,\n"

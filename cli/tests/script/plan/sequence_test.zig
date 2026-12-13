@@ -110,7 +110,7 @@ test "a shape after a crop is written in the plan's frame, beside the lines the 
     try testing.expectEqual(@as(i64, 12), first[1].object.get("x").?.integer);
 }
 
-test "each layout carries every line that shows, and an album/portrait crop clears them" {
+test "each layout carries every line that shows, and a landscape/portrait crop clears them" {
     var f: Fixture = undefined;
     try f.init("@source a.png:\n  @line (0,0) (4,4)\n  @filter bw\n  @line (1,1) (5,5)\n  @crop x1=0 x2=25%\n  @line (1,1) (2,2)\n  @save\n");
     defer f.deinit();

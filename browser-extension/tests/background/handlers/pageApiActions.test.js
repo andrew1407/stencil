@@ -17,12 +17,12 @@ test('open()/crop() resolve a URL/element target and post the right request', as
   assert.equal(open.source, 'http://cdn/x.png');
   assert.equal(open.resource, 'http://page.example/here');   // location.href
 
-  // Element target → crop request, with the album flag threaded through.
-  stencil.crop(img('http://cdn/y.png'), { album: true });
+  // Element target → crop request, with the landscape flag threaded through.
+  stencil.crop(img('http://cdn/y.png'), { landscape: true });
   const crop = sent(posted).at(-1);
   assert.equal(crop.type, MSG.PAGE_CROP);
   assert.equal(crop.url, 'http://cdn/y.png');
-  assert.equal(crop.album, true);
+  assert.equal(crop.landscape, true);
 
   // open() flags: newTab and desktop ride through for the SW to route.
   stencil.open('http://cdn/z.png', { newTab: true });

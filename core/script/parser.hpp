@@ -19,6 +19,8 @@ namespace stencil::core::script {
     UNDO,
     REDO,
     FIT,
+    PAGE_FIT,      // @page-fit: @fit under its long name
+    PAGE_ANCHOR,   // @page-anchor: the anchor alone, the fit kept
     CROP,
     FILTER,
     LINE,
@@ -32,7 +34,7 @@ namespace stencil::core::script {
   };
 
   // In the order the JS twin's DIRECTIVES lists them — stc.tmLanguage.json asserts against it.
-  inline constexpr std::array<DirectiveWord, 13> DIRECTIVE_WORDS = {{
+  inline constexpr std::array<DirectiveWord, 15> DIRECTIVE_WORDS = {{
       {"source", Directive::SOURCE},
       {"stencil", Directive::STENCIL},
       {"use", Directive::USE},
@@ -46,7 +48,14 @@ namespace stencil::core::script {
       {"undo", Directive::UNDO},
       {"redo", Directive::REDO},
       {"fit", Directive::FIT},
+      {"page-fit", Directive::PAGE_FIT},
+      {"page-anchor", Directive::PAGE_ANCHOR},
   }};
+
+  // @fit, @page-fit and @page-anchor: each lowers to the one FIT op.
+  inline bool isFitDirective(Directive d) {
+    return d == Directive::FIT || d == Directive::PAGE_FIT || d == Directive::PAGE_ANCHOR;
+  }
 
   inline bool isEditDirective(Directive d) {
     return d >= Directive::CROP && d <= Directive::LAYOUT;

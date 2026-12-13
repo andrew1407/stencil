@@ -85,7 +85,7 @@ export const settleLoadedImage = async (app, file, opts, plan) => {
     ? remoteLayout.rotationQuarters
     : 0;
   app.mirrored = remoteLayout?.mirrored === true;
-// Pre-load edits from the load-by-URL modal: opts.page, opts.album, opts.noCrop.
+// Pre-load edits from the load-by-URL modal: opts.page, opts.landscape, opts.noCrop.
   if (opts.page) {
     const n = normalizePageSize(opts.page);
     if (n) { app.pageSize = n; setVal('page-size', n); }
@@ -99,7 +99,7 @@ export const settleLoadedImage = async (app, file, opts, plan) => {
     const { width: iw, height: ih } = app.imageModel.rotatedOriginalDims();
     app.cropRect = app.imageModel.roundRect({ x: 0, y: 0, width: iw, height: ih }, iw, ih);
   } else {
-    app.cropRect = app.imageModel.defaultCropRect(opts.album);
+    app.cropRect = app.imageModel.defaultCropRect(opts.landscape);
   }
   app.imageModel.rebuildCroppedImage();
 

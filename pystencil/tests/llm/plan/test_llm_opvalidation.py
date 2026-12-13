@@ -40,7 +40,7 @@ class HistoryOpValidationTest(NativeCase):
 
 class NewActionFormsValidationTest(NativeCase):
   """The §2 forms this change adds: formula enabled/empty, page custom dims,
-  blank width/height, and crop's console-only album spec key."""
+  blank width/height, and crop's console-only landscape spec key."""
 
   def test_formula_enabled_alone_types_as_given(self):
     for flag in (True, False):
@@ -64,13 +64,13 @@ class NewActionFormsValidationTest(NativeCase):
       [{"op": "blank", "color": "#ffffff", "width": 20.0, "height": 30.0}],
     )
 
-  def test_crop_album_spec_key(self):
+  def test_crop_landscape_spec_key(self):
     plan = parse_op_plan(
-      _plan_json(actions=[{"op": "crop", "spec": {"x1": "10%", "album": True}}])
+      _plan_json(actions=[{"op": "crop", "spec": {"x1": "10%", "landscape": True}}])
     )
-    self.assertEqual(plan.actions[0]["spec"], {"x1": "10%", "album": True})
-    # album: false is dropped from the normalized spec (it means "no derivation").
+    self.assertEqual(plan.actions[0]["spec"], {"x1": "10%", "landscape": True})
+    # landscape: false is dropped from the normalized spec (it means "no derivation").
     plan = parse_op_plan(
-      _plan_json(actions=[{"op": "crop", "spec": {"x1": "10%", "album": False}}])
+      _plan_json(actions=[{"op": "crop", "spec": {"x1": "10%", "landscape": False}}])
     )
     self.assertEqual(plan.actions[0]["spec"], {"x1": "10%"})

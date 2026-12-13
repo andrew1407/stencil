@@ -47,7 +47,7 @@ pub fn fill(a: std.mem.Allocator, name: []const u8, n: ObjectMap) error{OutOfMem
             const spec = n.get("spec").?.object;
             var edges = CropEdges{};
             inline for (.{ "x1", "x2", "y1", "y2", "aspect" }) |key| @field(edges, key) = strOpt(spec, key);
-            edges.album = boolOpt(spec, "album") orelse false;
+            edges.landscape = boolOpt(spec, "landscape") orelse false;
             return .{ .crop = edges };
         },
         .rotate => return .{ .rotate = .{

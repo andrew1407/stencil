@@ -1,7 +1,7 @@
 // The core's crop ops over the wasm ABI: the page aspect, the centred default rect, every
 // rect edit (corner resize, move, scale, orientation swap, quarter rotation, mirror) and the commit snap.
 export const buildCropOps = (core, { withF64Out, withRectOut }) => {
-  const cIsAlbum         = core.cwrap('stencil_isAlbumOrientation', 'number', ['number', 'number']);
+  const cIsLandscape         = core.cwrap('stencil_isLandscapeOrientation', 'number', ['number', 'number']);
   const cCropAspect      = core.cwrap('stencil_cropAspect', 'number', ['number', 'number', 'number']);
   const cCropResizeScale = core.cwrap('stencil_cropResizeScale', 'number', ['number', 'number']);
   const cCenteredCrop = core.cwrap('stencil_centeredCrop', null, ['number', 'number', 'number', 'number']);
@@ -16,12 +16,12 @@ export const buildCropOps = (core, { withF64Out, withRectOut }) => {
   const cMirrorEdit = core.cwrap('stencil_mirrorEdit', null, ['number', 'number', 'number', 'number', 'number', 'number', 'number', 'number']);
 
   return {
-    isAlbumOrientation(w, h) {
-      return cIsAlbum(w, h) === 1;
+    isLandscapeOrientation(w, h) {
+      return cIsLandscape(w, h) === 1;
     },
 
-    cropAspect(pageWidth, pageHeight, album) {
-      return cCropAspect(pageWidth, pageHeight, album ? 1 : 0);
+    cropAspect(pageWidth, pageHeight, landscape) {
+      return cCropAspect(pageWidth, pageHeight, landscape ? 1 : 0);
     },
 
     centeredCrop(imageW, imageH, aspectWoverH) {

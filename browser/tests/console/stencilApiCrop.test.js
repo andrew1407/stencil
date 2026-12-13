@@ -48,9 +48,9 @@ test('crop derives the missing axis from the page proportion when only one axis 
   assert.ok(near(rect.width, 80) && near(rect.height, 80 * 29.7 / 21), `portrait x→y ${JSON.stringify(rect)}`);
   assert.equal(rect.y, 7);
 
-  // album true (landscape) inverts the relation: height = width × (21 / 29.7).
+  // landscape true inverts the relation: height = width × (21 / 29.7).
   app = makeCropApp();
-  createStencil(app).crop({ x1: '10px', x2: '90px', album: true });
+  createStencil(app).crop({ x1: '10px', x2: '90px', landscape: true });
   [, rect] = lastCall(app, 'applyCrop');
   assert.ok(near(rect.height, 80 * 21 / 29.7), `landscape x→y ${JSON.stringify(rect)}`);
 

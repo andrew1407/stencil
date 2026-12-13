@@ -40,9 +40,9 @@ namespace stencil::llm {
       p.pxPerCmY = page.height > 0 ? h / page.height : 0;
       p.pageWidth = page.width;
       p.pageHeight = page.height;
-      const bool album = core::isAlbumOrientation(w, h);
+      const bool landscape = core::isLandscapeOrientation(w, h);
 
-      const auto rect = core::resolveCropRect(spec, p, album);
+      const auto rect = core::resolveCropRect(spec, p, landscape);
       if (!rect) {
         if (err) *err = QStringLiteral("crop: could not resolve the crop spec");
         return false;

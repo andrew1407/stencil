@@ -13,6 +13,7 @@ Shipped in Stencil 1.1.0.
 
 ### Changed
 
+- The crop tool's `album` parameter is `landscape`.
 - The Docker image bundles the CLI 1.1.0, built without direct pairing (`-Dpair=false`): the mcp server drives the
   CLI headless, so the WebRTC libraries are neither fetched nor linked.
 - Speaks MCP through its own stdio session over tokio and serde, in place of the rmcp SDK: the same tools,

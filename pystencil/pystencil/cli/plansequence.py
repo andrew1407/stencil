@@ -55,6 +55,7 @@ class _Sequence:
     self.dims, self.core, self.drawn = dims, core, list()  # drawn: what shows, in view pixels
     self.plans, self.cur, self.pending, self.hist = list(), list(), list(), list()
     self.dx = self.dy = 0.0  # the crop origins this plan has run, which an executor subtracts (§1)
+    self.fit = ""  # the fit a @page-anchor keeps: a plan's pageFit always names one
 
   def push(self, action: dict) -> None:
     if len(self.cur) == MAX_ACTIONS: self.cut()
@@ -175,8 +176,13 @@ def _plan_crop(seq, program, op, ctx) -> None:
 
 def _plan_fit(seq, program, op, ctx) -> None:
   """A page pick, no edit: an @undo walks past it, as it walks past a save."""
+  mode = op.str_at(0) or seq.fit
+  if not mode:
+    raise PlanRefused(op, "E_PLAN_ANCHOR_NO_FIT",
+                      "a plan's pageFit names its fit, and no @page-fit before this @page-anchor names one")
+  seq.fit = mode
   seq.flush()
-  seq.push(acts.page_fit_action(op.str_at(0), op.str_at(1)))
+  seq.push(acts.page_fit_action(mode, op.str_at(1)))
 
 
 def _plan_filter(seq, program, op, ctx) -> None:

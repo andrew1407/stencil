@@ -9,7 +9,7 @@ static const char LEGACY_CORE_OPS_BLOCK[] =
     R"__(- {"op":"crop","spec":{"x1":"10%","x2":"-10%","aspect":"3:4"}} — move edges inward;
   tokens are numbers or N/D, unit optional % / px / cm / mm / in; a leading "-" measures from the
   opposite side. Include only the edges you want to move. For a target aspect ratio add
-  "aspect":"W:H" INSIDE "spec", never beside it (portrait "3:4", album/landscape "4:3",
+  "aspect":"W:H" INSIDE "spec", never beside it (portrait "3:4", landscape "4:3",
   square "1:1") — the editor cuts the resolved crop to that exact ratio about its centre,
   so NEVER derive ratio tokens yourself; combine it with edge tokens when a specific
   region should be kept.

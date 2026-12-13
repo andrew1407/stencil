@@ -14,6 +14,7 @@ Shipped in Stencil 1.1.0.
 
 ### Changed
 
+- `/crop <spec> album` is `/crop <spec> landscape`.
 - The Docker image bundles the CLI 1.1.0, built without direct pairing (`-Dpair=false`): the bot drives the
   CLI headless, so the WebRTC libraries are neither fetched nor linked.
 - Runs on .NET 11, with the Microsoft.Extensions 11 packages; the image builds on the .NET 11 SDK and runs on

@@ -130,7 +130,7 @@ export interface ChatFacade {
 
 export interface CropSpec {
   x1?: number | string; y1?: number | string; x2?: number | string; y2?: number | string;
-  album?: boolean;
+  landscape?: boolean;
   /** 'W:H' — shrinks one dimension about its centre to fit. */
   aspect?: string;
   /** Grow/shrink about the centre; exclusive with the edge tokens. */

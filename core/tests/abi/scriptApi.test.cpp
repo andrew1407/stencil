@@ -75,7 +75,7 @@ TEST_CASE("an op reports its kind, edit number and payload counts") {
 
   double v = -1.0;
   CHECK(stencil_cli_scriptOpNum(s.h, 1, 0, &v) == 1);
-  CHECK(v == doctest::Approx(0.0));            // album off
+  CHECK(v == doctest::Approx(0.0));            // landscape off
   CHECK(stencil_cli_scriptOpNum(s.h, 1, 9, &v) == 0);  // out of range
   CHECK(stencil_cli_scriptOpAt(s.h, 99, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
                                nullptr) == 0);

@@ -186,7 +186,7 @@ class MainWindowGuiTest : public QObject {
         "{\"x\":100,\"y\":100}],\"color\":\"#000000\"}]},"
         "{\"op\":\"compare\",\"mode\":\"vertical\",\"split\":0.4}]}"));
     win.parts.chatAppliers.llmClient = std::make_unique<stencil::llm::LlmClient>(&mock);
-    win.chatSession->onChatSend("red album page with a rectangle, compared side by side");
+    win.chatSession->onChatSend("red landscape page with a rectangle, compared side by side");
     QTRY_COMPARE(win.canvas->getCompareMode(), QStringLiteral("vertical"));
     mock.queue.clear();
     // The follow-up carries the mode alone: an echoed "split" beside "none" is a

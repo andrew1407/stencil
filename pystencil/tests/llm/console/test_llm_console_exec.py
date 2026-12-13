@@ -48,9 +48,9 @@ class HistoryOpExecutionTest(NativeCase):
     self._run([{"op": "page", "width": 21.0, "height": 29.7}])
     self.assertIn(("set_page_format", "custom", 21.0, 29.7), self.editor.calls)
 
-  def test_crop_album_dispatch(self):
-    self._run([{"op": "crop", "spec": {"x1": "10%", "album": True}}])
-    self.assertIn(("crop", "x1=10%", "album"), self.editor.calls)
+  def test_crop_landscape_dispatch(self):
+    self._run([{"op": "crop", "spec": {"x1": "10%", "landscape": True}}])
+    self.assertIn(("crop", "x1=10%", "landscape"), self.editor.calls)
     self._run([{"op": "crop", "spec": {"x1": "10%"}}])
     self.assertIn(("crop", "x1=10%"), self.editor.calls)
 

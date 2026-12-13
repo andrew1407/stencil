@@ -1,12 +1,12 @@
 //! The console's argument parsers: a project's base name, a layout export target, `/blank`
-//! dims and page formats, `/connect` url/token pairs and the crop `album` modifier.
+//! dims and page formats, `/connect` url/token pairs and the crop `landscape` modifier.
 const std = @import("std");
 const commands = @import("../../src/console/commands.zig");
 const layoutTarget = commands.layoutTarget;
 const parseBlank = commands.parseBlank;
 const parseConnectArgs = commands.parseConnectArgs;
 const projectBaseName = commands.projectBaseName;
-const stripAlbum = commands.stripAlbum;
+const stripLandscape = commands.stripLandscape;
 const testing = std.testing;
 
 test "projectBaseName: basename without extension, fallback to layout" {
@@ -120,17 +120,17 @@ test "parseConnectArgs: url/token pairs, multi-url form preserved" {
     try testing.expectEqualStrings("tok", p5[0].token.?);
 }
 
-test "stripAlbum: removes the modifier and sets the flag" {
+test "stripLandscape: removes the modifier and sets the flag" {
     const a = testing.allocator;
-    var album = false;
-    const s1 = try stripAlbum(a, "x1=0 x2=100px album", &album);
+    var landscape = false;
+    const s1 = try stripLandscape(a, "x1=0 x2=100px landscape", &landscape);
     defer a.free(s1);
-    try testing.expect(album);
+    try testing.expect(landscape);
     try testing.expectEqualStrings("x1=0 x2=100px", s1);
 
-    album = false;
-    const s2 = try stripAlbum(a, "x1=0 x2=100px", &album);
+    landscape = false;
+    const s2 = try stripLandscape(a, "x1=0 x2=100px", &landscape);
     defer a.free(s2);
-    try testing.expect(!album);
+    try testing.expect(!landscape);
     try testing.expectEqualStrings("x1=0 x2=100px", s2);
 }

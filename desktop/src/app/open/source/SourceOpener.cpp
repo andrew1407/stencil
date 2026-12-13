@@ -105,13 +105,13 @@ namespace stencil::gui {
       if (outcome == OpenImageDialog::Outcome::NEW_WINDOW) {
         // The fresh window re-resolves the same source and applies the same page-aspect crop.
         openSourceInNewWindow(src, dlg.getFrame(), dlg.getIncognito(), /*fallbacks=*/{},
-                              /*strict=*/false, /*hasPreview=*/true, dlg.cropToPage(), dlg.getCropAlbum(),
+                              /*strict=*/false, /*hasPreview=*/true, dlg.cropToPage(), dlg.getCropLandscape(),
                               dlg.getCropPageSize(), dlg.cropRect());
         return;
       }
       openPreviewedImageHere(previewed, localFile ? src : QString(),
                              dlg.isUrl() ? src : QString(), dlg.getIncognito(),
-                             dlg.cropToPage(), dlg.getCropAlbum(), dlg.getCropPageSize(),
+                             dlg.cropToPage(), dlg.getCropLandscape(), dlg.getCropPageSize(),
                              dlg.cropRect());
       return;
     }
@@ -154,7 +154,7 @@ namespace stencil::gui {
   // MediaLoader validates + reports in that window.
   void SourceOpener::openSourceInNewWindow(const QString& src, int frame, bool incognito,
                                          const QStringList& fallbacks, bool strict, bool hasPreview,
-                                         bool cropToPage, bool cropAlbum,
+                                         bool cropToPage, bool cropLandscape,
                                          const QString& cropPage,
                                          const core::CropRect& cropRect) {
     auto* win = new MainWindow(nullptr, /*restoreLast=*/false);
@@ -170,7 +170,7 @@ namespace stencil::gui {
     if (hasPreview) {
       opts.hasCropOverride = true;
       opts.cropToPage = cropToPage;
-      opts.cropAlbum = cropAlbum;
+      opts.cropLandscape = cropLandscape;
       opts.cropPage = cropPage;
       // What the user DRAGGED rides along, so the new window shows the same box rather
       // than re-centring one (browser twin: openOpts()'s crop reaches openImageNewTab).
@@ -185,13 +185,13 @@ namespace stencil::gui {
   // Adopt the pixels the dialog already decoded, honouring its quick-crop; then the shared onLaunchImageLoaded adoption.
   void SourceOpener::openPreviewedImageHere(const QImage& image, const QString& localPath,
                                           const QString& provSource, bool incognito,
-                                          bool cropToPage, bool cropAlbum,
+                                          bool cropToPage, bool cropLandscape,
                                           const QString& cropPage,
                                           const core::CropRect& cropRect) {
     freshEditorIn(incognito);
     // Never the default page-aspect auto-crop: what was previewed is what opens.
     if (cropToPage)
-      hooks.projectHost->docSource.pendingCrop = {QuickCropOpts::Mode::PAGE, cropAlbum, cropPage, cropRect};
+      hooks.projectHost->docSource.pendingCrop = {QuickCropOpts::Mode::PAGE, cropLandscape, cropPage, cropRect};
     else
       hooks.projectHost->docSource.pendingCrop = QuickCropOpts::none();
     hooks.projectHost->docSource.pendingProvSource = provSource;

@@ -40,7 +40,7 @@ class MainWindowGuiTest : public QObject {
              qPrintable(QString("a tap at three quarters must seek there, got %1").arg(bar.value())));
   }
 
-  // The swap glyph the Album / Portrait buttons wear answers a CLICK with one clockwise turn
+  // The swap glyph the Landscape / Portrait buttons wear answers a CLICK with one clockwise turn
   // (iconMotion.json `extras.swap-click-turn`), pinned on the shared helper: the re-tint masks it.
   void swapGlyphTurnsOnceOnClickAndComesBack() {
     const auto motion = withMotion();

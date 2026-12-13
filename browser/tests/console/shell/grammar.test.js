@@ -22,8 +22,8 @@ test('connect arguments pair each URL with the token word that follows it', () =
   assert.equal(looksLikeServerUrl('abc123'), false);
 });
 
-test('a crop spec is edge=value tokens plus album; anything else is no spec', () => {
-  assert.deepEqual(parseCropSpec('x1=10% x2=90% album'), { x1: '10%', x2: '90%', album: true });
+test('a crop spec is edge=value tokens plus landscape; anything else is no spec', () => {
+  assert.deepEqual(parseCropSpec('x1=10% x2=90% landscape'), { x1: '10%', x2: '90%', landscape: true });
   assert.deepEqual(parseCropSpec('Y1=2cm aspect=4:3'), { y1: '2cm', aspect: '4:3' });
   assert.equal(parseCropSpec('x1=10% nonsense'), null);
   assert.deepEqual(parseCropSpec(''), {});

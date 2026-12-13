@@ -56,7 +56,7 @@ class _EditApi:
     y1: (float | NoneType) = None,
     x2: (float | NoneType) = None,
     y2: (float | NoneType) = None,
-    album: bool = False,
+    landscape: bool = False,
   ) -> "Editor":
     """Crop the current view by a crop spec, or one built from the given edges.
 
@@ -66,7 +66,7 @@ class _EditApi:
     """
     self._require_original()
     if spec is None: spec = self._build_crop_spec(x1, y1, x2, y2)
-    rect = self.resolve_crop_rect(spec, album=album)
+    rect = self.resolve_crop_rect(spec, landscape=landscape)
     if rect is None:
       return self
     return self.crop_rect(*rect)
@@ -77,7 +77,7 @@ class _EditApi:
     The view is rotate(original) cropped to the live crop, so a sub-rect maps back to
     rotated-original space by origin and is clamped there — never against the spec. The
     lines recalc as the browser's crop recalcs them: cleared when the window flips between
-    album and portrait, else scaled by the width ratio.
+    landscape and portrait, else scaled by the width ratio.
     """
     self._require_original()
     cur = self._current()
@@ -91,7 +91,7 @@ class _EditApi:
     return self
 
   def resolve_crop_rect(
-    self, spec: str, *, album: bool = False
+    self, spec: str, *, landscape: bool = False
   ) -> (tuple[int, int, int, int] | NoneType):
     """The ``(x, y, w, h)`` sub-rect of the current view :meth:`crop` would keep for ``spec``, or
     ``None`` for an unparseable one, without applying it; the LLM executor's §1 re-mapping
@@ -102,7 +102,7 @@ class _EditApi:
     page_w, page_h = self._page_for_image(view_w, view_h)
     return core.resolve_crop(
       spec, view_w, view_h, view_w / page_w, view_h / page_h,
-      page_w, page_h, album,
+      page_w, page_h, landscape,
     )
 
   def set_filter(self, mode: str) -> "Editor":

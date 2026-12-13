@@ -1,6 +1,6 @@
 //! Console command grammar: pure, unit-tested parsing that turns a raw input line into a
 //! session `Verb` or an image-transform `Action`. No I/O and no session state — the loop in
-//! console.zig dispatches on what these return. Also holds the `/blank` and crop-`album`
+//! console.zig dispatches on what these return. Also holds the `/blank` and crop-`landscape`
 //! argument parsers, which are pure string work too.
 const std = @import("std");
 const args = @import("../args.zig");
@@ -133,15 +133,15 @@ pub fn parseConnectArgs(gpa: std.mem.Allocator, arg: []const u8) ![]ConnectArg {
     return out.toOwnedSlice(gpa);
 }
 
-// Pull a standalone "album" / "--album" token out of a crop spec, setting `album`. The
+// Pull a standalone "landscape" / "--landscape" token out of a crop spec, setting `landscape`. The
 // core crop parser only accepts key=value triples, so the modifier must be removed first.
-pub fn stripAlbum(gpa: std.mem.Allocator, spec: []const u8, album: *bool) ![]u8 {
+pub fn stripLandscape(gpa: std.mem.Allocator, spec: []const u8, landscape: *bool) ![]u8 {
     var out: std.ArrayList(u8) = .empty;
     errdefer out.deinit(gpa);
     var it = std.mem.tokenizeAny(u8, spec, " \t");
     while (it.next()) |tok| {
-        if (eqIgnoreCase(tok, "album") or eqIgnoreCase(tok, "--album")) {
-            album.* = true;
+        if (eqIgnoreCase(tok, "landscape") or eqIgnoreCase(tok, "--landscape")) {
+            landscape.* = true;
             continue;
         }
         if (out.items.len != 0) try out.append(gpa, ' ');

@@ -187,7 +187,7 @@
     },
     crop(target, opts = {}) {
       const t = resolveTarget(target);
-      send({ type: MSG.PAGE_CROP, url: t.image.source, source: t.image.source, resource: opts.resource || t.resource || '', album: !!opts.album });
+      send({ type: MSG.PAGE_CROP, url: t.image.source, source: t.image.source, resource: opts.resource || t.resource || '', landscape: !!opts.landscape });
       return this;
     },
   };

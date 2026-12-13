@@ -9,17 +9,17 @@ namespace {
   constexpr double A3_H = 42.0;
 }  // namespace
 
-TEST_CASE("isAlbumOrientation is wider-than-tall") {
-  CHECK(isAlbumOrientation(200, 100));
-  CHECK_FALSE(isAlbumOrientation(100, 200));
-  CHECK_FALSE(isAlbumOrientation(100, 100));  // square is not album
+TEST_CASE("isLandscapeOrientation is wider-than-tall") {
+  CHECK(isLandscapeOrientation(200, 100));
+  CHECK_FALSE(isLandscapeOrientation(100, 200));
+  CHECK_FALSE(isLandscapeOrientation(100, 100));  // square is not landscape
 }
 
 TEST_CASE("cropAspect picks width/height for the orientation, ignoring page order") {
-  // Portrait: short / long ≈ 1/√2 ≈ 0.707; album: long / short ≈ √2 ≈ 1.414.
+  // Portrait: short / long ≈ 1/√2 ≈ 0.707; landscape: long / short ≈ √2 ≈ 1.414.
   CHECK(cropAspect(A3_W, A3_H, false) == doctest::Approx(29.7 / 42.0));
   CHECK(cropAspect(A3_W, A3_H, true) == doctest::Approx(42.0 / 29.7));
-  // A page given album-first yields the same proportions.
+  // A page given landscape-first yields the same proportions.
   CHECK(cropAspect(A3_H, A3_W, true) == doctest::Approx(42.0 / 29.7));
   CHECK(cropAspect(0, 0, true) == doctest::Approx(1.0));  // degenerate guard
 }
@@ -33,8 +33,8 @@ TEST_CASE("centeredCrop cuts the surplus height of a tall portrait image") {
   CHECK(r.y == doctest::Approx((200.0 - r.height) / 2.0));  // centered vertically
 }
 
-TEST_CASE("centeredCrop cuts the surplus width of a wide album image") {
-  // Spec example: a 200x100 image at A3 (album) → 141x100, cutting left+right.
+TEST_CASE("centeredCrop cuts the surplus width of a wide landscape image") {
+  // Spec example: a 200x100 image at A3 (landscape) → 141x100, cutting left+right.
   const auto r = centeredCrop(200, 100, cropAspect(A3_W, A3_H, true));
   CHECK(r.height == doctest::Approx(100.0));
   CHECK(r.width == doctest::Approx(100.0 * 42.0 / 29.7));  // ≈ 141.4
@@ -68,7 +68,7 @@ TEST_CASE("resizeCropFromCorner keeps the aspect ratio and anchors the opposite 
 }
 
 TEST_CASE("resizeCropFromCorner clamps to the image bounds") {
-  const double aspect = cropAspect(A3_W, A3_H, true);  // album ≈ 1.414
+  const double aspect = cropAspect(A3_W, A3_H, true);  // landscape ≈ 1.414
   CropRect cur{10, 10, 100, 100 / aspect};
   // Drag bottom-right far past the image — must clamp inside 200x200.
   const auto r = resizeCropFromCorner(cur, 2, 5000, 5000, aspect, 200, 200);
@@ -107,13 +107,13 @@ TEST_CASE("cropResizeScale is the width ratio, guarded against zero") {
 TEST_CASE("cropChange flags an orientation flip and otherwise reports the scale") {
   CropRect portrait{0, 0, 100, 141};
   CropRect biggerPortrait{0, 0, 200, 282};
-  CropRect album{0, 0, 141, 100};
+  CropRect landscape{0, 0, 141, 100};
 
   const auto resized = cropChange(portrait, biggerPortrait);
   CHECK_FALSE(resized.orientationChanged);
   CHECK(resized.scale == doctest::Approx(2.0));
 
-  const auto flipped = cropChange(portrait, album);
+  const auto flipped = cropChange(portrait, landscape);
   CHECK(flipped.orientationChanged);
   CHECK(flipped.scale == doctest::Approx(1.0));  // points are cleared, not scaled
 }
@@ -211,7 +211,7 @@ TEST_CASE("swapCropOrientation carries the user's own framing across the flip") 
     CHECK(r.y + r.height / 2 == doctest::Approx(120));
   }
   SUBCASE("a swap that would spill past an edge shrinks about the same centre") {
-    // The full image at 1.4142:1 (A3 album), flipped to portrait (1:1.4142).
+    // The full image at 1.4142:1 (A3 landscape), flipped to portrait (1:1.4142).
     const CropRect cur = centeredCrop(2880, 2037, 42.0 / 29.7);
     const CropRect r = swapCropOrientation(cur, 29.7 / 42.0, 2880, 2037);
     const CropRect want = centeredCrop(2880, 2037, 29.7 / 42.0);

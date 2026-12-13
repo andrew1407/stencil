@@ -86,6 +86,6 @@ export const cropSpecOf = (op) => {
   if (y1) spec.y1 = y1;
   if (y2) spec.y2 = y2;
   if (op.strs[0]) spec.aspect = op.strs[0];
-  if (op.nums[0]) spec.album = true;
+  if (op.nums[0]) spec.landscape = true;
   return spec;
 };

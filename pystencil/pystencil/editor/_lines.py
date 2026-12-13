@@ -37,7 +37,7 @@ def mirror_lines(lines: list[Line], w: int) -> list[Line]:
 
 def crop_change(old: Rect, new: Rect) -> tuple[bool, float]:
   """``(orientation_changed, scale)`` of a crop window moving from ``old`` to ``new``: an
-  album/portrait flip (width > height is album), else the width ratio."""
+  landscape/portrait flip (width > height is landscape), else the width ratio."""
   flipped = (old[2] > old[3]) != (new[2] > new[3])
   if flipped or old[2] <= 0: return flipped, 1.0
   return False, new[2] / old[2]

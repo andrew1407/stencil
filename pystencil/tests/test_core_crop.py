@@ -56,7 +56,7 @@ class CoreCropTest(unittest.TestCase):
       px_per_cm_y=10.0,
       page_wcm=21.0,
       page_hcm=29.7,
-      album=False,
+      landscape=False,
     )
     self.assertEqual(rect, (0, 0, 2, 2))
     # A bare number is a delta from the edge's default, so x2=2 lands past the far edge: refused.

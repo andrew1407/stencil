@@ -4,7 +4,7 @@ import type { CoreOps } from './stencilCore.js';
 import type { CoreMarshal } from './coreMarshal.js';
 
 export type CropOpName =
-  'isAlbumOrientation' | 'cropAspect' | 'centeredCrop' | 'resizeCropFromCorner' |
+  'isLandscapeOrientation' | 'cropAspect' | 'centeredCrop' | 'resizeCropFromCorner' |
   'moveCropClamped' | 'scaleCropCentered' | 'swapCropOrientation' | 'cropResizeScale' |
   'cropChange' | 'rotateCropRectQuarter' | 'snapCropRect' | 'rotateEditQuarter' | 'mirrorEdit';
 

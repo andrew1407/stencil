@@ -94,7 +94,7 @@ history (64 states deep, the same cap every surface holds).
 | Group | Methods |
 |---|---|
 | Source | `load(src, *, frame=, name=, source=, resource=)`, `blank(width=, height=, color="#ffffff", page="A4")` |
-| Edits (chainable) | `rotate(q)`, `rotate_left()`, `rotate_right()`, `flip()`, `crop(spec=None, *, x1=, y1=, x2=, y2=, album=False)`, `set_filter(mode)`, `set_filter_color(color)`, `apply_filter(mode)`, `set_page_format(name, width=, height=)`, `set_page_fit(fit, anchor=None)`, `set_page_anchor(anchor)`, `draw(layout)`, `apply_layout(layout)` |
+| Edits (chainable) | `rotate(q)`, `rotate_left()`, `rotate_right()`, `flip()`, `crop(spec=None, *, x1=, y1=, x2=, y2=, landscape=False)`, `set_filter(mode)`, `set_filter_color(color)`, `apply_filter(mode)`, `set_page_format(name, width=, height=)`, `set_page_fit(fit, anchor=None)`, `set_page_anchor(anchor)`, `draw(layout)`, `apply_layout(layout)` |
 | History | `undo() -> bool`, `redo() -> bool`, `reset()` |
 | Scripts | `script(text) -> ScriptResult`, `script_run(path) -> ScriptResult` |
 | Render / save | `result() -> Image`, `save(path, fmt=None) -> Image`, `layout() -> Layout`, `save_layout(path=None) -> str`, `save_project(path)`, `open_project(src)` |
@@ -230,7 +230,7 @@ script runs the same here, in the CLI, the desktop app and the browser.
 ```stc
 @source shots/:              # every image in the folder
     @crop 10%                # inset every edge by 10%
-    @fit fitPortrait         # page cm off a portrait page; pixels untouched
+    @fit fit-portrait         # page cm off a portrait page; pixels untouched
     @filter sepia
     @use line red, dashed, 3
     @rect (10%, 10%) (-10%, -10%)

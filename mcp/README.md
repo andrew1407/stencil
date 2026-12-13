@@ -162,7 +162,7 @@ encode`):
   mutually exclusive with explicit `width`/`height`; omit all for A4 @ 96dpi).
 - **`crop`** — a spec string (`"x1=10% x2=90% y1=10% y2=90%"`) or an object of edges
   (`{ x1, x2, y1, y2 }`). Each edge is a length token: `px`, `cm`, `mm`, `in`, `%`, or a
-  bare pixel number (`10` or `"10"`); a leading `-` measures from the far edge. `album: true`
+  bare pixel number (`10` or `"10"`); a leading `-` measures from the far edge. `landscape: true`
   derives a missing axis from the page proportion.
 - **`rotate`** — quarter-turns clockwise, `-3`…`3` (`1` = 90°, `-1` = −90°, `2` = 180°).
   A value in degrees is refused with the quarter-turn count it meant.

@@ -35,7 +35,7 @@ TEST_CASE("resolveCropRect: explicit pixel edges") {
   p.pageWidth = 21; p.pageHeight = 29.7;
 
   auto cs = parseCropSpec("x1 = 0px x2 = 100px y1 = 0px y2 = 50px");
-  auto r = resolveCropRect(cs, p, /*album=*/false);
+  auto r = resolveCropRect(cs, p, /*landscape=*/false);
   REQUIRE(r);
   CHECK(r->x == doctest::Approx(0.0));
   CHECK(r->y == doctest::Approx(0.0));
@@ -52,7 +52,7 @@ TEST_CASE("resolveCropRect: a single axis derives the other from the page propor
   // Only X given (width 100px). Portrait aspect = 21/29.7, so derived height is
   // width / aspect = 100 * 29.7/21 ≈ 141.4.
   auto cs = parseCropSpec("x1 = 0px x2 = 100px");
-  auto r = resolveCropRect(cs, p, /*album=*/false);
+  auto r = resolveCropRect(cs, p, /*landscape=*/false);
   REQUIRE(r);
   CHECK(r->width == doctest::Approx(100.0));
   CHECK(r->height == doctest::Approx(100.0 * 29.7 / 21.0));

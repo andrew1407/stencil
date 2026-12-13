@@ -46,8 +46,8 @@ pub fn parse(argv: []const [:0]const u8) Error!Options {
             opts.blank = try blank.parseBlank(&st);
         } else if (eq(arg, "-c") or eq(arg, "--crop")) {
             opts.crop = try value(&st, "--crop");
-        } else if (eq(arg, "--album")) {
-            opts.album = true;
+        } else if (eq(arg, "--landscape")) {
+            opts.landscape = true;
         } else if (eq(arg, "--flip")) {
             opts.flip = true;
         } else if (eq(arg, "-r") or eq(arg, "--rotate")) {
@@ -121,12 +121,12 @@ fn looksNegativeNumber(a: []const u8) bool {
 }
 
 test "parse: flags and positional output" {
-    const argv = [_][:0]const u8{ "-i", "in.png", "-r", "-1", "--flip", "--album", "-c", "x1=10%", "out.png" };
+    const argv = [_][:0]const u8{ "-i", "in.png", "-r", "-1", "--flip", "--landscape", "-c", "x1=10%", "out.png" };
     const o = try parse(&argv);
     try testing.expectEqualStrings("in.png", o.input.?);
     try testing.expectEqual(@as(i32, -1), o.rotate);
     try testing.expect(o.flip);
-    try testing.expect(o.album);
+    try testing.expect(o.landscape);
     try testing.expectEqualStrings("x1=10%", o.crop.?);
     try testing.expectEqualStrings("out.png", o.output.?);
 }

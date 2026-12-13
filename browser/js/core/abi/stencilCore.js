@@ -79,7 +79,7 @@ class StencilCore {
       'formulaValidateCtx', 'formulaApplyCtx', 'formulaApplyPoints', 'parseDuration',
       'pageDimensions', 'pageFitDimensions', 'pageMapping', 'pageFormats', 'pixelToPageRaw', 'rotatePoints', 'flipPoints', 'boundingBoxCenter',
       'clampScale', 'zoomStepAt', 'zoomMin', 'zoomMax', 'rectZoom', 'shouldCloseShape', 'applyFilterRGBA', 'applyContourRGBA',
-      'isAlbumOrientation', 'cropAspect', 'centeredCrop', 'resizeCropFromCorner',
+      'isLandscapeOrientation', 'cropAspect', 'centeredCrop', 'resizeCropFromCorner',
       'moveCropClamped', 'scaleCropCentered', 'swapCropOrientation', 'cropResizeScale', 'cropChange',
       'snapCropRect', 'rotateEditQuarter', 'mirrorEdit', 'mergeLinesKeep', 'unchainLine', 'pullOutPoint',
       'HoldDrawController', 'HistoryStack', 'logoBanner',

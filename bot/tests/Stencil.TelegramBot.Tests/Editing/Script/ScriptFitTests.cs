@@ -25,7 +25,7 @@ public sealed class ScriptFitTests : IDisposable
         await _rig.Editing.BlankAsync(_userId, new BlankSpec());
         canned("""[{"op":"pageFit","fit":"placePortrait","anchor":"bottomLeft"},{"op":"filter","mode":"bw"},{"op":"pageFit","fit":"placeLandscape"}]""");
 
-        await _rig.Dispatch("/script @fit placePortrait bottomLeft\n@filter bw\n@fit placeLandscape");
+        await _rig.Dispatch("/script @fit place-portrait bottom-left\n@filter bw\n@fit place-landscape");
 
         var edits = (await _rig.Store.GetAsync(_userId)).Edits;
         Assert.Equal("placeLandscape", edits.PageFit);
@@ -39,7 +39,7 @@ public sealed class ScriptFitTests : IDisposable
         await _rig.Editing.BlankAsync(_userId, new BlankSpec());
         canned("""[{"op":"filter","mode":"bw"},{"op":"pageFit","fit":"fitPortrait"},{"op":"undo","steps":1}]""");
 
-        await _rig.Dispatch("/script @filter bw\n@fit fitPortrait\n@undo");
+        await _rig.Dispatch("/script @filter bw\n@fit fit-portrait\n@undo");
 
         var edits = (await _rig.Store.GetAsync(_userId)).Edits;
         Assert.Null(edits.Filter);

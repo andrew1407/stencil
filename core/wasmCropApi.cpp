@@ -16,12 +16,12 @@ namespace {
 
 extern "C" {
 
-  int stencil_isAlbumOrientation(double width, double height) {
-    return isAlbumOrientation(width, height) ? 1 : 0;
+  int stencil_isLandscapeOrientation(double width, double height) {
+    return isLandscapeOrientation(width, height) ? 1 : 0;
   }
 
-  double stencil_cropAspect(double pageWidth, double pageHeight, int album) {
-    return cropAspect(pageWidth, pageHeight, album != 0);
+  double stencil_cropAspect(double pageWidth, double pageHeight, int landscape) {
+    return cropAspect(pageWidth, pageHeight, landscape != 0);
   }
 
   void stencil_centeredCrop(double imageW, double imageH, double aspectWoverH,

@@ -20,7 +20,7 @@ const pointsIn = @import("state.zig").pointsIn;
 // editing ops (each pushes a snapshot + rebuilds)
 
 /// Crop to `rect` (given in CURRENT-view pixels); composes into rotated-original space. The lines
-/// recalc as the browser's crop recalcs them: cleared on an album/portrait flip, else rescaled.
+/// recalc as the browser's crop recalcs them: cleared on a landscape/portrait flip, else rescaled.
 pub fn applyCrop(self: *Session, rect: core.Rect) !void {
     const cur = self.state();
     var next = try cur.dupe(self.gpa);

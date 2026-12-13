@@ -20,7 +20,7 @@ public static partial class CropSpecResolver
 
     // Null when the spec is malformed, an edge lies outside the image, or the rect rounds to empty. Edges default to the full image;
     // a single-axis spec derives the other from the page aspect; aspect=W:H centre-fits the rect.
-    public static CropRect? Resolve(string spec, double imageW, double imageH, bool album)
+    public static CropRect? Resolve(string spec, double imageW, double imageH, bool landscape)
     {
         ParsedSpec parsed = parse(spec);
         if (!parsed.Valid)
@@ -62,7 +62,7 @@ public static partial class CropSpecResolver
         bool yGiven = parsed.Y1 is not null || parsed.Y2 is not null;
         if (xGiven != yGiven)
         {
-            double aspect = cropAspect(pageW, pageH, album);   // width / height
+            double aspect = cropAspect(pageW, pageH, landscape);   // width / height
             if (aspect <= 0.0)
             {
                 aspect = 1.0;
@@ -127,7 +127,7 @@ public static partial class CropSpecResolver
     // Round half away from zero, like the C++ lround.
     private static int lRound(double value) => (int)Math.Round(value, MidpointRounding.AwayFromZero);
 
-    private static double cropAspect(double pageW, double pageH, bool album)
+    private static double cropAspect(double pageW, double pageH, bool landscape)
     {
         double lo = Math.Min(pageW, pageH);
         double hi = Math.Max(pageW, pageH);
@@ -135,6 +135,6 @@ public static partial class CropSpecResolver
         {
             return 1.0;
         }
-        return album ? hi / lo : lo / hi;
+        return landscape ? hi / lo : lo / hi;
     }
 }

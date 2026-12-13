@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import {
-  isAlbumOrientationJS, cropAspectJS, centeredCropJS, resizeCropFromCornerJS,
+  isLandscapeOrientationJS, cropAspectJS, centeredCropJS, resizeCropFromCornerJS,
   moveCropClampedJS, scaleCropCenteredJS, swapCropOrientationJS, cropResizeScaleJS, cropChangeJS,
   scaleLinePoints, rotateCropRectQuarterJS, rotateLinePointsQuarter
 } from '../../../js/core/parse/cropGeometry.js';
@@ -11,10 +11,10 @@ const A3W = 29.7;
 const A3H = 42.0;
 const approx = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} ≈ ${b}`);
 
-test('isAlbumOrientation is wider-than-tall', () => {
-  assert.strictEqual(isAlbumOrientationJS(200, 100), true);
-  assert.strictEqual(isAlbumOrientationJS(100, 200), false);
-  assert.strictEqual(isAlbumOrientationJS(100, 100), false);
+test('isLandscapeOrientation is wider-than-tall', () => {
+  assert.strictEqual(isLandscapeOrientationJS(200, 100), true);
+  assert.strictEqual(isLandscapeOrientationJS(100, 200), false);
+  assert.strictEqual(isLandscapeOrientationJS(100, 100), false);
 });
 
 test('cropAspect picks width/height for the orientation', () => {
@@ -32,7 +32,7 @@ test('centeredCrop cuts surplus height of a tall portrait image (100x200 → 100
   approx(r.y, (200 - r.height) / 2);
 });
 
-test('centeredCrop cuts surplus width of a wide album image (200x100 → 141x100)', () => {
+test('centeredCrop cuts surplus width of a wide landscape image (200x100 → 141x100)', () => {
   const r = centeredCropJS(200, 100, cropAspectJS(A3W, A3H, true));
   approx(r.height, 100);
   approx(r.width, 100 * 42.0 / 29.7);
@@ -84,13 +84,13 @@ test('cropResizeScale is the width ratio, guarded against zero', () => {
 test('cropChange flags orientation flip vs reports the resize scale', () => {
   const portrait = { x: 0, y: 0, width: 100, height: 141 };
   const bigger = { x: 0, y: 0, width: 200, height: 282 };
-  const album = { x: 0, y: 0, width: 141, height: 100 };
+  const landscape = { x: 0, y: 0, width: 141, height: 100 };
 
   const resized = cropChangeJS(portrait, bigger);
   assert.strictEqual(resized.orientationChanged, false);
   approx(resized.scale, 2);
 
-  const flipped = cropChangeJS(portrait, album);
+  const flipped = cropChangeJS(portrait, landscape);
   assert.strictEqual(flipped.orientationChanged, true);
   approx(flipped.scale, 1);
 });

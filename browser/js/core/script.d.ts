@@ -14,7 +14,7 @@ export interface ResolvedShape {
   pointSize: number;
 }
 export interface CropSpec {
-  x1?: string; x2?: string; y1?: string; y2?: string; aspect?: string; album?: boolean;
+  x1?: string; x2?: string; y1?: string; y2?: string; aspect?: string; landscape?: boolean;
 }
 export const parseScript: (text: string) => ScriptProgram;
 export const scriptDump: (program: ScriptProgram) => string;

@@ -48,7 +48,7 @@ namespace stencil::gui {
   int OpenImageDialog::blankHeight() const { return blank.height->value(); }
 
   bool OpenImageDialog::cropToPage() const { return cropPage && cropPage->isChecked(); }
-  bool OpenImageDialog::getCropAlbum() const { return cropAlbum && cropAlbum->isChecked(); }
+  bool OpenImageDialog::getCropLandscape() const { return cropLandscape && cropLandscape->isChecked(); }
   QString OpenImageDialog::getCropPageSize() const { return pageSeed; }
 
   // What the user actually dragged. Empty unless a stage is up, so a caller with no rect

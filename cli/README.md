@@ -90,7 +90,7 @@ stencil [options] <output>
 | `--blank [format] [w h] [color]` | Create a blank page; a leading page-format name (`a0`…`c10`, case-insensitive) **or** explicit `w h` picks the size (omit both for A4), color is a name or `#hex` (default white) |
 | `-f, --frame <n>` | Video frame index to grab (default 0) |
 | `-c, --crop "<spec>"` | Crop, e.g. `"x1=10% x2=90% y1=10% y2=90%"`. Each edge is a length token: `px`, `cm`, `mm`, `in`, `%`, or a bare pixel delta; the number may be a decimal or a fraction (`3/4in`). Omit an edge to keep the image bound. |
-| `--album` | When only one crop axis is given, derive the other from the page proportion (landscape) |
+| `--landscape` | When only one crop axis is given, derive the other from the page proportion |
 | `--flip` | Mirror the image left-right (after the crop, before the rotation) |
 | `-r, --rotate <int>` | Rotate `int × 90°` (e.g. `-1` = −90°, `3` = 270°) |
 | `-l, --layout <path\|url>` | Layout JSON to draw onto the image (same schema the browser exports) |
@@ -146,7 +146,7 @@ stencil --blank b5 pink page.png
 stencil -i clip.mp4 -f 24 frame.png
 
 # Crop a single axis and derive the other from the page proportion, landscape
-stencil -i wide.png -c "x1=0 x2=1200px" --album out.png
+stencil -i wide.png -c "x1=0 x2=1200px" --landscape out.png
 
 # Upload a local image as a new shared project, after rotating it
 stencil -i photo.png -r 1 --remote http://host:8090 --remote-name "Shared" out.png
@@ -254,7 +254,7 @@ and `--script-plan` prints what it would do without doing any of it.
 ```stc
 # shots.stc — every PNG in the folder, cropped and toned
 @source shots/:
-    @fit fitPortrait            # the page label reads a portrait page; lengths stay as they are
+    @fit fit-portrait            # the page label reads a portrait page; lengths stay as they are
     @use line red dashed, 3px, point blue 5px
     @rect (10, 10) (-10%, -10%)
     @crop 5%
@@ -346,7 +346,7 @@ monochrome.
 | `/format [name\|custom w h]` | Bare lists every page format with its cm size; a name picks the session's page format, `custom <w> <h>` sets explicit cm dims. Alias: `formats`. |
 | `/fit [fit [anchor]]` | Bare lists the page fits and anchors; a fit (`crop`, `fitPortrait`, `fitLandscape`, `placePortrait`, `placeLandscape`) picks how the image maps onto the page in cm, an anchor (`center`, `topLeft`, …) where a place fit sits. Only the numbers change, never the pixels. Read from a fetched layout's `pageFit`/`pageAnchor`. Alias: `fits`. |
 | `/apply <file.json>` | Draw a layout JSON onto the image. Alias: `draw`. |
-| `/crop <spec> [album]` | Crop, e.g. `x1=10% x2=90% y1=10% y2=90%`. Bare prints the spec vocabulary. |
+| `/crop <spec> [landscape]` | Crop, e.g. `x1=10% x2=90% y1=10% y2=90%`. Bare prints the spec vocabulary. |
 | `/rotate <int>` | Rotate `int × 90°`. Aliases: `rot`, `turn`. |
 | `/flip` | Mirror the image left-right; the crop and the lines follow. Alias: `mirror`. |
 | `/filter <mode>` | `bw` \| `sepia` \| `invert` \| `contour` \| `none` \| a colour (duotone tint). Shorthands: `/bw`, `/sepia`, `/invert`, `/contour`, `/tint <color>`. |

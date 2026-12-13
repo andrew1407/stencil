@@ -40,8 +40,8 @@ class _StubEditor:
   def load(self, src, **kw):
     return self._record("load", src, kw.get("name"))
 
-  def crop(self, spec, album=False):
-    return self._record("crop", spec, "album") if album else self._record("crop", spec)
+  def crop(self, spec, landscape=False):
+    return self._record("crop", spec, "landscape") if landscape else self._record("crop", spec)
 
   def rotate(self, quarters):
     return self._record("rotate", quarters)

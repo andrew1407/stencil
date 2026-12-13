@@ -72,12 +72,12 @@ fn axisPx(tok: []const u8, len: f64, base: f64) ?f64 {
 /// The far edge of the axis a one-axis crop leaves out (core resolveCropRect): it starts at 0
 /// and spans the given axis at the page's aspect, the page being the image at PX_PER_CM. Cut to
 /// the image, as `--script` cuts the rect it derives: an executor refuses an edge past it.
-fn derivedEdge(script: scriptCore.Script, i: u32, d: Dims, x_given: bool, album: bool) ?f64 {
+fn derivedEdge(script: scriptCore.Script, i: u32, d: Dims, x_given: bool, landscape: bool) ?f64 {
     const page_w = d.w / scriptCore.PX_PER_CM;
     const page_h = d.h / scriptCore.PX_PER_CM;
     const lo = @min(page_w, page_h);
     const hi = @max(page_w, page_h);
-    var aspect: f64 = if (lo <= 0.0 or hi <= 0.0) 1.0 else if (album) hi / lo else lo / hi;
+    var aspect: f64 = if (lo <= 0.0 or hi <= 0.0) 1.0 else if (landscape) hi / lo else lo / hi;
     if (aspect <= 0.0) aspect = 1.0;
     const len = if (x_given) d.w else d.h;
     const first: u32 = if (x_given) 0 else 2;
@@ -92,8 +92,8 @@ fn derivedEdge(script: scriptCore.Script, i: u32, d: Dims, x_given: bool, album:
 pub fn cropAction(a: std.mem.Allocator, script: scriptCore.Script, i: u32, dims: ?Dims) !Value {
     const x_given = script.opTok(i, 0).len != 0 or script.opTok(i, 1).len != 0;
     const y_given = script.opTok(i, 2).len != 0 or script.opTok(i, 3).len != 0;
-    const album = (script.opNum(i, 0) orelse 0) != 0;
-    const far: ?f64 = if (x_given == y_given) null else if (dims) |d| derivedEdge(script, i, d, x_given, album) else null;
+    const landscape = (script.opNum(i, 0) orelse 0) != 0;
+    const far: ?f64 = if (x_given == y_given) null else if (dims) |d| derivedEdge(script, i, d, x_given, landscape) else null;
 
     var spec: ObjectMap = .empty;
     for (KEYS, 0..) |key, k| {
@@ -107,8 +107,8 @@ pub fn cropAction(a: std.mem.Allocator, script: scriptCore.Script, i: u32, dims:
     }
     const aspect = script.opStr(i, 0);
     if (aspect.len != 0) try spec.put(a, "aspect", .{ .string = aspect });
-    // Album only picks the derived axis's aspect; once that axis is written out it has no say.
-    if (album and far == null) try spec.put(a, "album", .{ .bool = true });
+    // Landscape only picks the derived axis's aspect; once that axis is written out it has no say.
+    if (landscape and far == null) try spec.put(a, "landscape", .{ .bool = true });
     var m: ObjectMap = .empty;
     try m.put(a, "op", .{ .string = "crop" });
     try m.put(a, "spec", .{ .object = spec });
@@ -156,18 +156,18 @@ test "a fraction resolves like its decimal; % and px fractions stay as written" 
     try testing.expectEqualStrings("-3/2px", r.spec.get("y2").?.string);
 }
 
-test "a one-axis crop gains the axis --script derives, and album then has no say" {
+test "a one-axis crop gains the axis --script derives, and landscape then has no say" {
     var r: Probe = undefined;
-    try r.init("@source a.png:\n  @crop x1=10% x2=-10% album\n", .{ .w = 200, .h = 100 });
+    try r.init("@source a.png:\n  @crop x1=10% x2=-10% landscape\n", .{ .w = 200, .h = 100 });
     defer r.deinit();
     try testing.expectEqualStrings("0px", r.spec.get("y1").?.string);
     try testing.expectEqualStrings("80px", r.spec.get("y2").?.string); // 160 wide at 2:1
-    try testing.expect(r.spec.get("album") == null);
+    try testing.expect(r.spec.get("landscape") == null);
     var none: Probe = undefined;
-    try none.init("@source a.png:\n  @crop y2=50% album\n", null);
+    try none.init("@source a.png:\n  @crop y2=50% landscape\n", null);
     defer none.deinit();
     try testing.expect(none.spec.get("x1") == null); // nothing to derive from
-    try testing.expect(none.spec.get("album").?.bool);
+    try testing.expect(none.spec.get("landscape").?.bool);
 }
 
 test "a derived axis longer than the image is cut to it, so the plan stays in bounds" {

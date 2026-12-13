@@ -137,8 +137,8 @@ test "schema: the cli's console entries, forbidden set and limits come from core
     };
     try testing.expectEqual(expected.len, s.entries.len);
     for (expected, s.entries) |name, e| try testing.expectEqualStrings(name, e.name);
-    // surfaceKeys.cli: crop's spec takes `album`; copy is field-less.
-    try testing.expect(s.find("crop").?.keys.get("spec").?.object.get("fields").?.object.get("album") != null);
+    // surfaceKeys.cli: crop's spec takes `landscape`; copy is field-less.
+    try testing.expect(s.find("crop").?.keys.get("spec").?.object.get("fields").?.object.get("landscape") != null);
     try testing.expectEqual(@as(usize, 0), s.find("copy").?.keys.count());
     // Flags merge, bullets resolve per surface/profile, the console addendum rides crop.
     try testing.expect(s.find("openFile").?.top_level_only and s.find("openFile").?.settings);
@@ -146,7 +146,7 @@ test "schema: the cli's console entries, forbidden set and limits come from core
     try testing.expect(s.find("clearChat").?.deferred);
     try testing.expect(s.find("redo").?.bullet == null);
     try testing.expect(std.mem.indexOf(u8, s.find("save").?.bullet.?, "~/Downloads") != null);
-    try testing.expect(std.mem.indexOf(u8, s.find("crop").?.addendum.?, "\"album\": true") != null);
+    try testing.expect(std.mem.indexOf(u8, s.find("crop").?.addendum.?, "\"landscape\": true") != null);
     try testing.expect(s.isForbidden("endpoint") and s.isForbidden("unshare") and !s.isForbidden("chat"));
     try testing.expectEqual(@as(f64, 16), s.limitNamed("MAX_ACTIONS"));
     try testing.expectEqual(@as(f64, 80), s.limitNamed("ask.label"));

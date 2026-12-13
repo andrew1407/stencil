@@ -34,7 +34,7 @@
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 8px color-mix(in srgb, var(--ds-glow) 30%, transparent) !important;
     color: #ffffff !important;
 }
-/* A slot sized to its widest face (Album / Portrait) holds the face it shows in its middle. */
+/* A slot sized to its widest face (Landscape / Portrait) holds the face it shows in its middle. */
 :root[data-skin="destiny"] :is(#crop-orientation, #open-image-crop-orientation) { justify-content: center; }
 /* A slot lights under the pointer but never lifts: the base 1px rise (animations/controls.css) read as a jump. */
 :root[data-skin="destiny"] button:hover:not(:disabled) { transform: none; }

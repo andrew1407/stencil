@@ -51,7 +51,7 @@ test "parsePlan: unknown ops warn, bad params reject, a missing reply is substit
     try testing.expectEqualStrings("Skipped unknown operation \"resize\"", p.warnings[0]);
     try rejectFor("{\"op\":\"rotate\",\"dir\":\"left\",\"times\":5}", "Invalid rotate action: \"times\" must be an integer 1..3");
     try rejectFor("{\"op\":\"rotate\",\"dir\":\"left\",\"angle\":45}", "Invalid rotate action: unknown field \"angle\"");
-    try rejectFor("{\"op\":\"crop\",\"spec\":{\"album\":true}}", "Invalid crop action: spec needs at least one of x1/x2/y1/y2/aspect");
+    try rejectFor("{\"op\":\"crop\",\"spec\":{\"landscape\":true}}", "Invalid crop action: spec needs at least one of x1/x2/y1/y2/aspect");
     try rejectFor("{\"op\":\"openFile\",\"path\":\"~/Documents\"}", "Invalid openFile action: \"~/Documents\" is not an image, video, .json layout or .stencil project");
     var tolerated = try mustPlan("{\"actions\":[{\"op\":\"rotate\",\"dir\":\"left\"}]}");
     defer tolerated.deinit();
@@ -104,14 +104,14 @@ test "wording: core's warnings in its words and order, then the console's previe
     try testing.expectEqual(@as(usize, 2), p.ask.?.options.len); // an option is never dropped
 }
 
-test "typed: crop edges, the folded aspect and the console album key" {
-    var p = try planFor("{\"op\":\"crop\",\"spec\":{\"x1\":\"10%\",\"x2\":\"-1.5cm\",\"album\":true}},{\"op\":\"crop\",\"spec\":{\"x1\":\"10%\"},\"aspect\":\"3:4\"}");
+test "typed: crop edges, the folded aspect and the console landscape key" {
+    var p = try planFor("{\"op\":\"crop\",\"spec\":{\"x1\":\"10%\",\"x2\":\"-1.5cm\",\"landscape\":true}},{\"op\":\"crop\",\"spec\":{\"x1\":\"10%\"},\"aspect\":\"3:4\"}");
     defer p.deinit();
     try testing.expectEqualStrings("10%", p.actions[0].crop.x1.?);
     try testing.expectEqualStrings("-1.5cm", p.actions[0].crop.x2.?);
-    try testing.expect(p.actions[0].crop.album and p.actions[0].crop.y1 == null);
+    try testing.expect(p.actions[0].crop.landscape and p.actions[0].crop.y1 == null);
     try testing.expectEqualStrings("3:4", p.actions[1].crop.aspect.?);
-    try testing.expect(!p.actions[1].crop.album);
+    try testing.expect(!p.actions[1].crop.landscape);
 }
 
 test "typed: filter, formula, page, blank and frame" {

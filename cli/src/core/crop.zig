@@ -22,13 +22,13 @@ pub fn resolveCrop(
     px_per_cm_y: f64,
     page_w_cm: f64,
     page_h_cm: f64,
-    album: bool,
+    landscape: bool,
 ) CropError!Rect {
     var x: c_int = 0;
     var y: c_int = 0;
     var w: c_int = 0;
     var h: c_int = 0;
-    const ok = c.stencil_cli_resolveCrop(spec.ptr, image_w, image_h, px_per_cm_x, px_per_cm_y, page_w_cm, page_h_cm, @intFromBool(album), &x, &y, &w, &h);
+    const ok = c.stencil_cli_resolveCrop(spec.ptr, image_w, image_h, px_per_cm_x, px_per_cm_y, page_w_cm, page_h_cm, @intFromBool(landscape), &x, &y, &w, &h);
     if (ok == 0) return error.BadCropSpec;
     if (ok < 0) return error.EmptyCrop;
     return .{ .x = @intCast(x), .y = @intCast(y), .w = @intCast(w), .h = @intCast(h) };
@@ -53,7 +53,7 @@ pub fn snapCropRect(r: Rect, image_w: i32, image_h: i32) Rect {
 pub const CropChange = struct { orientation_changed: bool, scale: f64 };
 
 /// What a crop window's move from `old` to `new` does to the lines, as every editor recalcs them:
-/// an album/portrait flip clears them, else they scale by the width ratio (core::cropChange).
+/// a landscape/portrait flip clears them, else they scale by the width ratio (core::cropChange).
 pub fn cropChange(old: Rect, new: Rect) CropChange {
     var out: [2]f64 = undefined;
     c.stencil_cli_cropChange(@floatFromInt(old.x), @floatFromInt(old.y), @floatFromInt(old.w), @floatFromInt(old.h), @floatFromInt(new.x), @floatFromInt(new.y), @floatFromInt(new.w), @floatFromInt(new.h), &out);
@@ -122,13 +122,13 @@ test "mirrorEdit reflects the crop and negates the turn; mirrorImageRGBA reverse
     try testing.expectEqualSlices(u8, &.{ 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1 }, &dst);
 }
 
-test "cropChange flips on album/portrait, else scales by the width ratio" {
-    const album = Rect{ .x = 0, .y = 0, .w = 16, .h = 12 };
-    try testing.expectEqual(CropChange{ .orientation_changed = false, .scale = 0.5 }, cropChange(album, .{ .x = 4, .y = 3, .w = 8, .h = 6 }));
-    try testing.expectEqual(CropChange{ .orientation_changed = true, .scale = 1 }, cropChange(album, .{ .x = 0, .y = 0, .w = 8, .h = 12 }));
-    // A square is portrait (width > height is album), so squaring an album window flips it.
-    try testing.expect(cropChange(album, .{ .x = 0, .y = 0, .w = 12, .h = 12 }).orientation_changed);
-    try testing.expectEqual(@as(f64, 1), cropChange(album, album).scale);
+test "cropChange flips on landscape/portrait, else scales by the width ratio" {
+    const landscape = Rect{ .x = 0, .y = 0, .w = 16, .h = 12 };
+    try testing.expectEqual(CropChange{ .orientation_changed = false, .scale = 0.5 }, cropChange(landscape, .{ .x = 4, .y = 3, .w = 8, .h = 6 }));
+    try testing.expectEqual(CropChange{ .orientation_changed = true, .scale = 1 }, cropChange(landscape, .{ .x = 0, .y = 0, .w = 8, .h = 12 }));
+    // A square is portrait (width > height is landscape), so squaring a landscape window flips it.
+    try testing.expect(cropChange(landscape, .{ .x = 0, .y = 0, .w = 12, .h = 12 }).orientation_changed);
+    try testing.expectEqual(@as(f64, 1), cropChange(landscape, landscape).scale);
 }
 
 // The rule cropChange computed in Zig before it asked core: the oracle for the table below.

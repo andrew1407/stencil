@@ -7,7 +7,7 @@ public sealed record EditRequest
     public BlankSpec? Blank { get; init; }
     public int? Frame { get; init; }
     public string? CropSpec { get; init; }
-    public bool Album { get; init; }
+    public bool Landscape { get; init; }
     public int? Rotate { get; init; }
     public bool Flip { get; init; }
 

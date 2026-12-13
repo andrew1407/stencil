@@ -9,9 +9,10 @@ test('help lists every section with its rows, the command padded into the gutter
   assert.equal(lines[0].kind, 'plain');
   const sections = lines.filter((l) => l.kind === 'section').map((l) => l.text);
   assert.deepEqual(sections, ['Image', 'Edit', 'Save', 'Connections', 'Apps', 'Assistant', 'System']);
-  const crop = lines.find((l) => l.head === '/crop <spec> [album]');
-  assert.ok(crop, 'the crop row');
-  assert.equal(crop.text.indexOf(crop.help), HELP_GUTTER);
+  const rotate = lines.find((l) => l.head === '/rotate <int>');
+  assert.ok(rotate, 'the rotate row');
+  assert.equal(rotate.text.indexOf(rotate.help), HELP_GUTTER);
+  assert.ok(lines.some((l) => l.head === '/crop <spec> [landscape]'), 'the crop row');
   assert.ok(!lines.some((l) => l.head === '/clioff'), 'no CLI-mode row in the window');
 });
 

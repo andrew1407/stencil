@@ -12,7 +12,7 @@ class QVariantAnimation;
 
 // Image-crop dialog (browser/js/ui/modal/cropModal.js): the full ORIGINAL image under a crop
 // rectangle locked to the page aspect, movable and corner-resizable with an
-// Album/Portrait toggle. exec(), then read cropRect() in original-image pixels. The
+// Landscape/Portrait toggle. exec(), then read cropRect() in original-image pixels. The
 // geometry is the shared core (cropGeometry); the chrome is support/modalChrome.
 namespace stencil::gui {
 
@@ -30,8 +30,8 @@ namespace stencil::gui {
                 bool autoFitScreen = true);
 
     core::CropRect cropRect() const { return cropBox; }
-    bool getAlbum() const { return album; }
-    void setAlbum(bool album);  // flips orientation, re-centers the crop
+    bool getLandscape() const { return landscape; }
+    void setLandscape(bool landscape);  // flips orientation, re-centers the crop
     // A DIFFERENT page picked (not a flip): no reciprocal aspect to carry the old box
     // across, so this is a fresh default at the new aspect — same as a first Crop tick.
     void setPageSize(double pageWidthCm, double pageHeightCm);
@@ -75,7 +75,7 @@ namespace stencil::gui {
     double pageWidthCm;
     double pageHeightCm;
     double aspect;
-    bool album;
+    bool landscape;
     core::CropRect cropBox;  // original-image pixels — always the real one
     QVariantAnimation* rectAnim = nullptr;   // a flip's flight; paints shownRect meanwhile
     core::CropRect shownRect;
@@ -97,7 +97,7 @@ namespace stencil::gui {
     Q_OBJECT
    public:
     CropDialog(const QImage& original, double pageWidthCm, double pageHeightCm,
-               bool album, const core::CropRect& initial, QWidget* parent = nullptr);
+               bool landscape, const core::CropRect& initial, QWidget* parent = nullptr);
 
     core::CropRect cropRect() const;
 

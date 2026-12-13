@@ -1917,7 +1917,7 @@
       ]
     },
     "swap": {
-      "action": "swap album / portrait",
+      "action": "swap landscape / portrait",
       "mode": "hold",
       "note": "the two arrows slide past each other, each the way it points",
       "parts": [
@@ -2268,7 +2268,7 @@
       ]
     },
     "swap-click-turn": {
-      "action": "flip album / portrait",
+      "action": "flip landscape / portrait",
       "trigger": "CLICK, not hover — the one motion in this table that answers a press",
       "mode": "settle",
       "note": "the swap glyph turns one full revolution CLOCKWISE as the orientation it toggles flips, so the press is acknowledged by the thing that changed. Reuses `icmTurnCw` and rotate-cw's timing: one spin feel across the app.",
@@ -2279,7 +2279,7 @@
         "browser #crop-orientation",
         "browser #open-image-crop-orientation",
         "desktop CropDialog orientation button",
-        "desktop OpenImageDialog Album / Portrait"
+        "desktop OpenImageDialog Landscape / Portrait"
       ]
     }
   }

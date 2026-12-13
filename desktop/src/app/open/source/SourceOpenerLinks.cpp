@@ -31,7 +31,7 @@ namespace stencil::gui {
     if (dlg.getLoadRequested()) {
       // Quick pre-load edits, consumed once by onLaunchImageLoaded.
       if (dlg.cropToPage())
-        hooks.projectHost->docSource.pendingCrop = {QuickCropOpts::Mode::PAGE, dlg.getCropAlbum(), dlg.getCropPageSize(), {}};
+        hooks.projectHost->docSource.pendingCrop = {QuickCropOpts::Mode::PAGE, dlg.getCropLandscape(), dlg.getCropPageSize(), {}};
       else
         hooks.projectHost->docSource.pendingCrop = QuickCropOpts::none();
       // Adopt the pixels the preview already decoded (no second download/seek).

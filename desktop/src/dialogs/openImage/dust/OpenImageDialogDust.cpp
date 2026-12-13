@@ -140,7 +140,7 @@ namespace stencil::gui {
     previewLabel->setGraphicsEffect(nullptr);
     if (cropDims) cropDims->setGraphicsEffect(nullptr);
     if (cropSizeRow) cropSizeRow->setGraphicsEffect(nullptr);
-    if (cropAlbum) cropAlbum->setGraphicsEffect(nullptr);
+    if (cropLandscape) cropLandscape->setGraphicsEffect(nullptr);
     if (cropSizeCustomGroup) cropSizeCustomGroup->setGraphicsEffect(nullptr);
     motion.scatterEnds = 0;
   }

@@ -9,8 +9,9 @@ Shipped in Stencil 1.1.0.
 
 ### Added
 
-- `--page-fit <mode>` and `--page-anchor <anchor>`, `/fit` in the console, `@fit` in scripts (and
-  as a `pageFit` action from `--script-plan`) and the assistant's `pageFit` op; a written layout
+- `--page-fit <mode>` and `--page-anchor <anchor>`, `/fit` in the console, `@fit` / `@page-fit` /
+  `@page-anchor` in scripts (and as a `pageFit` action from `--script-plan`, which refuses a
+  `@page-anchor` with no fit before it: `E_PLAN_ANCHOR_NO_FIT`) and the assistant's `pageFit` op; a written layout
   always carries `pageFit` and `pageAnchor`.
 - `/pair chat on|off` shares the console's assistant chat with its guests (off by default): each prompt and
   answer reaches every guest, and a guest's message is answered here in turn, printed with its sender's name.
@@ -73,6 +74,11 @@ Shipped in Stencil 1.1.0.
   Windows, its computer name). When the pairing ends, a guest's picture of the host's project
   clears, while a picture of its own stays, unlinked. A guest's new colour for a hosted blank is
   redrawn by the host in that colour, at the blank's size.
+
+### Changed
+
+- `--album` is `--landscape`, and the console's `/crop <spec> album` is `/crop <spec> landscape`
+  (also the op plan's crop key `"landscape": true`); the old spelling is refused.
 
 ### Fixed
 

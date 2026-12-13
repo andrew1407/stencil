@@ -70,7 +70,7 @@ guessing. What you need to *choose* a command:
 | blank canvas | `--blank [fmt] [w h] [color]` — a page format (`a0`…`c10`) **or** explicit `w h`, not both; default A4, default white |
 | a frame from a video | `-f, --frame <n>` (0-based; needs `ffmpeg` on PATH; direct media, not a streaming page URL) |
 | crop | `-c, --crop "x1=… x2=… y1=… y2=…"` — each edge is `px`/`cm`/`mm`/`in`/`%` (decimal or `N/D` fraction, `3/4in`) or a bare pixel delta; a leading `-` measures from the far edge; omit an edge to keep the image bound |
-| keep page aspect on a 1-axis crop | `--album` |
+| keep page aspect on a 1-axis crop | `--landscape` |
 | rotate | `-r, --rotate <int>` |
 | draw something on it | `-l, --layout <path\|url>` (see below) |
 | b&w / negative / edges / sepia / tint | `--filter <bw\|invert\|contour\|sepia\|color>` — a colour name or `#hex` makes a duotone tint |
@@ -126,7 +126,7 @@ cli/zig-out/bin/stencil --server http://host:8090 -i Shared --filter sepia --rem
 
 One `.stc` file of `@` directives beats N calls: a `@source <file|url|dir|glob>:` block runs
 once per matched file, its indented body any of `@crop` / `@filter` / `@line` / `@rect` /
-`@layout` / `@fit` / `@frame` / `@undo` / `@save`, in `px % cm mm in` units. The language is
+`@layout` / `@fit` / `@page-fit` / `@page-anchor` / `@frame` / `@undo` / `@save`, in `px % cm mm in` units. The language is
 `contracts/stc/stc-contract.md`; the worked examples are the `tour-*` cases in
 `common/fixtures/script/cases.txt` — read those rather than writing from memory.
 

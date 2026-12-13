@@ -10,8 +10,8 @@ import type { ViewAnchor } from '../zoom/pan.js';
 export declare class ImageModel {
   app: DrawingApp;
   constructor(app: DrawingApp);
-  /** Centered page-aspect crop; orientation auto-matches the image unless `albumOverride` is given. */
-  defaultCropRect(albumOverride?: boolean | null, fit?: string): CropRect;
+  /** Centered page-aspect crop; orientation auto-matches the image unless `landscapeOverride` is given. */
+  defaultCropRect(landscapeOverride?: boolean | null, fit?: string): CropRect;
   /** Original dimensions after the current rotation (odd quarter-turns swap width and height). */
   rotatedOriginalDims(): { width: number; height: number };
   effectiveOriginalDims(): { width: number; height: number };

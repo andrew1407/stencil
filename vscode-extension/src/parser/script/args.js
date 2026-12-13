@@ -70,30 +70,63 @@ const FIT_WORDS = ['crop', 'fitPortrait', 'fitLandscape', 'placePortrait', 'plac
 const ANCHOR_WORDS = ['center', 'bottomLeft', 'bottomRight', 'topLeft', 'topRight',
   'bottomCenter', 'topCenter', 'leftCenter', 'rightCenter'];
 const canonicalWord = (words, w) => words.find((c) => asciiLower(c) === asciiLower(w)) ?? '';
+// A PAGE_FIT spelling as a script writes it: kebab case, "placeLandscape" -> "place-landscape".
+const kebabOf = (camel) => camel.replace(/[A-Z]/g, (c) => `-${asciiLower(c)}`);
+const FIT_KEBAB = FIT_WORDS.map(kebabOf);
+const ANCHOR_KEBAB = ANCHOR_WORDS.map(kebabOf);
+// The PAGE_FIT spelling of a script's kebab word, any case; the camel form is no match. On none,
+// '' after an E_UNKNOWN_FIT — "'placeLandscape' is not a page fit — write 'place-landscape'".
+const fitWord = (words, kebabs, tok, what, diags) => {
+  const at = kebabs.indexOf(asciiLower(tok.text));
+  if (at >= 0) return words[at];
+  const camel = canonicalWord(words, tok.text);
+  const hint = camel && camel !== kebabOf(camel) ? ` — write '${kebabOf(camel)}'` : '';
+  diags.push(makeDiag('error', 'E_UNKNOWN_FIT', tok, `'${tok.text}' is not a page ${what}${hint}`));
+  return '';
+};
 
 export const argsFit = (st, op, diags) => {
+  const name = `@${st.directive}`;
   const words = st.args.filter((t) => t.kind !== 'punct');
   if (words.length === 0) {
-    diags.push(makeDiag('error', 'E_ARG_COUNT', whereOf(st, '@fit'),
-      '@fit needs a mode (crop, fitPortrait, fitLandscape, placePortrait, placeLandscape)'));
+    diags.push(makeDiag('error', 'E_ARG_COUNT', whereOf(st, name),
+      `${name} needs a mode (crop, fit-portrait, fit-landscape, place-portrait, place-landscape)`));
     return false;
   }
   if (words.length > 2) {
-    diags.push(makeDiag('error', 'E_BAD_TOKEN', words[2], '@fit takes a mode and an optional anchor'));
+    diags.push(makeDiag('error', 'E_BAD_TOKEN', words[2], `${name} takes a mode and an optional anchor`));
     return false;
   }
-  const fit = canonicalWord(FIT_WORDS, words[0].text);
-  if (!fit) {
-    diags.push(makeDiag('error', 'E_UNKNOWN_FIT', words[0], `'${words[0].text}' is not a page fit`));
-    return false;
-  }
-  const anchor = words.length === 2 ? canonicalWord(ANCHOR_WORDS, words[1].text) : '';
-  if (words.length === 2 && !anchor) {
-    diags.push(makeDiag('error', 'E_UNKNOWN_FIT', words[1], `'${words[1].text}' is not a page anchor`));
-    return false;
-  }
+  const fit = fitWord(FIT_WORDS, FIT_KEBAB, words[0], 'fit', diags);
+  if (!fit) return false;
+  const anchor = words.length === 2 ? fitWord(ANCHOR_WORDS, ANCHOR_KEBAB, words[1], 'anchor', diags) : '';
+  if (words.length === 2 && !anchor) return false;
   op.strs = [fit, anchor];
   return true;
+};
+
+// @page-anchor <anchor> -> strs ['', anchor]: the FIT op, its '' mode keeping the fit.
+export const argsPageAnchor = (st, op, diags) => {
+  const words = st.args.filter((t) => t.kind !== 'punct');
+  if (words.length === 0) {
+    diags.push(makeDiag('error', 'E_ARG_COUNT', whereOf(st, '@page-anchor'),
+      '@page-anchor needs an anchor (center, top-left … bottom-right)'));
+    return false;
+  }
+  if (words.length > 1) {
+    diags.push(makeDiag('error', 'E_BAD_TOKEN', words[1], '@page-anchor takes one anchor'));
+    return false;
+  }
+  const anchor = fitWord(ANCHOR_WORDS, ANCHOR_KEBAB, words[0], 'anchor', diags);
+  if (!anchor) return false;
+  op.strs = ['', anchor];
+  return true;
+};
+
+// The settings that are no edit — @save, @fit, @page-fit, @page-anchor — each to its own args.
+export const argsSetting = (st, op, diags) => {
+  if (st.directive === 'save') return argsSave(st, op);
+  return st.directive === 'page-anchor' ? argsPageAnchor(st, op, diags) : argsFit(st, op, diags);
 };
 
 export const argsSave = (st, op) => {

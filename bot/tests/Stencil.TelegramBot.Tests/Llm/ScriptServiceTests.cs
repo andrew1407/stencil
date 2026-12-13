@@ -57,7 +57,7 @@ public sealed class ScriptServiceTests : ScriptServiceTestBase
     public async Task Should_Probe_The_Rendered_Frame_Not_The_Original()
     {
         await Adopt();
-        await _editing.SetCropAsync(UserId, "x1=10% x2=50%", album: false);
+        await _editing.SetCropAsync(UserId, "x1=10% x2=50%", landscape: false);
 
         await _service.RunAsync(UserId, "@filter bw\n");
 

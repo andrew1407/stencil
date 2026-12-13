@@ -37,7 +37,7 @@ class RasterOps:
     px_per_cm_y: float,
     page_wcm: float,
     page_hcm: float,
-    album: bool,
+    landscape: bool,
   ) -> (tuple[int, int, int, int] | NoneType):
     """Resolve a crop spec to a clamped integer pixel rect (x,y,w,h), or None."""
     out_x = ctypes.c_int()
@@ -52,7 +52,7 @@ class RasterOps:
       ctypes.c_double(px_per_cm_y),
       ctypes.c_double(page_wcm),
       ctypes.c_double(page_hcm),
-      ctypes.c_int(1 if album else 0),
+      ctypes.c_int(1 if landscape else 0),
       ctypes.byref(out_x),
       ctypes.byref(out_y),
       ctypes.byref(out_w),

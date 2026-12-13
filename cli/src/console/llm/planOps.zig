@@ -143,11 +143,11 @@ fn blankPage(session: *const Session, format: ?[]const u8) ?[]const u8 {
 }
 
 /// Resolve a plan crop op against a view size: edges serialized to the `/crop` spec grammar and
-/// routed through the same pipeline resolver ("album" rides as the same modifier flag, §10).
+/// routed through the same pipeline resolver ("landscape" rides as the same modifier flag, §10).
 pub fn resolvePlanCrop(gpa: std.mem.Allocator, w: usize, h: usize, c: llm.CropEdges) ?core.Rect {
     const spec = llm.cropSpecString(gpa, c) catch return null;
     defer gpa.free(spec);
-    return pipeline.resolveCropSpec(w, h, spec, c.album);
+    return pipeline.resolveCropSpec(w, h, spec, c.landscape);
 }
 
 pub const PlanBlank = struct { img: image.Rgba8, page: ?[]const u8, custom_w: f64 = 0, custom_h: f64 = 0 };

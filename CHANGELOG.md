@@ -44,7 +44,8 @@ through the same projects and live updates a server connection gives
   `placePortrait` / `placeLandscape`, the aspect kept inside the page at one of nine anchors.
   It is never an edit: a cm crop or a cm script length lands the same under every fit. In the
   editors a picture opens cut to the page only under crop; every other fit shows all of it. The
-  `.stc` directive `@fit <mode> [anchor]`, the assistant op `pageFit`, and the layout
+  `.stc` directives `@fit` / `@page-fit <mode> [anchor]` and `@page-anchor <anchor>` (kebab
+  words: `place-landscape bottom-center`), the assistant op `pageFit`, and the layout
   JSON's `pageFit` / `pageAnchor` carry it between apps.
 
 ## [1.0.0]

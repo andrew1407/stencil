@@ -35,7 +35,7 @@
         "size": "A4"
       },
       "source": "https://example.com/cat.png",
-      "resource": "album/9",
+      "resource": "landscape/9",
       "open": "resume",
       "incognito": true,
       "layout": {
@@ -60,7 +60,7 @@
         "size": "A4"
       },
       "source": "https://example.com/cat.png",
-      "resource": "album/9",
+      "resource": "landscape/9",
       "open": "resume",
       "incognito": true,
       "layout": {

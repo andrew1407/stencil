@@ -81,7 +81,7 @@ export const editHandlers = ({ app, stencil }) => ({
   crop(arg) {
     needImage(app);
     const spec = parseCropSpec(arg);
-    if (!spec || !Object.keys(spec).some((k) => k !== 'album')) throw new Error('crop takes edges — e.g. "/crop x1=10% x2=90% y1=10% y2=90%" (units: px, cm, mm, in, %)');
+    if (!spec || !Object.keys(spec).some((k) => k !== 'landscape')) throw new Error('crop takes edges — e.g. "/crop x1=10% x2=90% y1=10% y2=90%" (units: px, cm, mm, in, %)');
     stencil.crop(spec);
     return 'cropped';
   },

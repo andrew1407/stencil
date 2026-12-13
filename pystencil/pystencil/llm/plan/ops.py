@@ -19,9 +19,9 @@ from ..run import (
 def _apply_crop(action: dict, editor: Any, frame: (_FrameMap | NoneType) = None,
         run: (_PlanRun | NoneType) = None) -> None:
   spec = action["spec"]
-  # §10 console profile: the "album": true spec key rides beside the tokens and maps
-  # onto the /crop … album axis derivation, never onto the token spec string.
-  album = bool(spec.get("album"))
+  # §10 console profile: the "landscape": true spec key rides beside the tokens and maps
+  # onto the /crop … landscape axis derivation, never onto the token spec string.
+  landscape = bool(spec.get("landscape"))
   spec_str = " ".join(
     "%s=%s" % (k, spec[k]) for k in ("x1", "y1", "x2", "y2", "aspect") if k in spec
   )
@@ -30,9 +30,9 @@ def _apply_crop(action: dict, editor: Any, frame: (_FrameMap | NoneType) = None,
     resolve = getattr(editor, "resolve_crop_rect", None)
     rect = None
     if callable(resolve):
-      rect = resolve(spec_str, album=album) if album else resolve(spec_str)
+      rect = resolve(spec_str, landscape=landscape) if landscape else resolve(spec_str)
     if rect is not None: frame.push_crop(rect[0], rect[1])
-  editor.crop(spec_str, album=album) if album else editor.crop(spec_str)
+  editor.crop(spec_str, landscape=landscape) if landscape else editor.crop(spec_str)
 
 
 def _apply_rotate(action: dict, editor: Any, frame: (_FrameMap | NoneType) = None,

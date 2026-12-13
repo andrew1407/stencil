@@ -87,7 +87,7 @@ test('the scopes the contract asks for are all present', () => {
 });
 
 test('the directive rule lists exactly the directives the parser knows', () => {
-  const [, body] = /@\(\?:([a-z|]+)\)/.exec(grammar.repository.directive.match);
+  const [, body] = /@\(\?:([a-z|-]+)\)/.exec(grammar.repository.directive.match);
   assert.deepEqual(body.split('|').sort(), [...DIRECTIVES].sort());
 });
 

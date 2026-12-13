@@ -110,7 +110,7 @@ pub const Crop = struct {
     pub const keys: [4][]const u8 = .{ "x1", "x2", "y1", "y2" };
     toks: [4][]const u8,
     aspect: []const u8,
-    album: bool,
+    landscape: bool,
 };
 
 pub fn cropOf(script: scriptCore.Script, index: u32) Crop {
@@ -120,7 +120,7 @@ pub fn cropOf(script: scriptCore.Script, index: u32) Crop {
             script.opTok(index, 2), script.opTok(index, 3),
         },
         .aspect = script.opStr(index, 0),
-        .album = (script.opNum(index, 0) orelse 0) != 0,
+        .landscape = (script.opNum(index, 0) orelse 0) != 0,
     };
 }
 
@@ -162,7 +162,7 @@ test "a crop keeps its edge tokens unresolved" {
     const crop = cropOf(s, 1);
     try testing.expectEqualStrings("10%", crop.toks[0]);
     try testing.expectEqualStrings("-10%", crop.toks[1]);
-    try testing.expect(!crop.album);
+    try testing.expect(!crop.landscape);
 }
 
 test "a number drops its fractional tail only when it has none" {

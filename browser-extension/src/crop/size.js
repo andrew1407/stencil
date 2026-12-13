@@ -14,7 +14,7 @@ export const createCropSize = ({ state, aspect, onSized }) => {
   });
   const render = () => {
     fields.render();
-    orient.textContent = state.album ? 'Album' : 'Portrait';
+    orient.textContent = state.landscape ? 'Landscape' : 'Portrait';
     source.textContent = `${state.imgW}×${state.imgH}`;
   };
   return { render };

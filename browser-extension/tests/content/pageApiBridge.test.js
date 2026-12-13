@@ -42,7 +42,7 @@ test('other message types (PAGE_PIN, PAGE_CROP) are relayed verbatim', async () 
   sent.length = 0;
 
   const pin = { type: MSG.PAGE_PIN, pin: true, url: 'https://cdn.example/b.png' };
-  const crop = { type: MSG.PAGE_CROP, url: 'https://cdn.example/c.png', album: true };
+  const crop = { type: MSG.PAGE_CROP, url: 'https://cdn.example/c.png', landscape: true };
   dispatch({ source: SRC_PAGE_API, message: pin });
   dispatch({ source: SRC_PAGE_API, message: crop });
   assert.deepEqual(relayed(sent), [pin, crop]);

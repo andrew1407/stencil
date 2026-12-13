@@ -42,7 +42,7 @@ namespace {
       ++seen;
       if (!inside(b, &dlg)) return false;
     }
-    return seen >= 4;   // Close, Album/Portrait, Cancel, Apply Crop
+    return seen >= 4;   // Close, Landscape/Portrait, Cancel, Apply Crop
   }
 
   // The picture keeps its aspect and touches the stage on one axis, inside the handle inset.
@@ -153,11 +153,11 @@ int main(int argc, char** argv) {
   {
     // A tall picture opens at the footer's one line; a flip to the longer face must not re-wrap it.
     Opened o;
-    open(o, picture(1000, 1500), "laptop", {0, 0, 1000, 707});   // an album crop: the shorter face
+    open(o, picture(1000, 1500), "laptop", {0, 0, 1000, 707});   // a landscape crop: the shorter face
     QPushButton* toggle = nullptr;
     for (QPushButton* b : o.dlg->findChildren<QPushButton*>())
-      if (b->text() == QLatin1String("Album")) toggle = b;
-    check(toggle != nullptr, "the Album/Portrait toggle shows its Album face");
+      if (b->text() == QLatin1String("Landscape")) toggle = b;
+    check(toggle != nullptr, "the Landscape/Portrait toggle shows its Landscape face");
     if (toggle && o.preview) {
       const int width = toggle->width();
       const QRect before = o.preview->paintedRect();

@@ -1,12 +1,12 @@
 // Port of core/script/lower.cpp — statements to the flat op stream.
-import { argsFilter, argsFit, argsFrame, argsLayout, argsSave, argsShape } from './args.js';
+import { argsFilter, argsFrame, argsLayout, argsSetting, argsShape } from './args.js';
 import { argsCrop } from './crop.js';
 import { hasErrors, makeDiag, noteCallSite, tokenOfStmt } from './diagnostics.js';
 import { argsUse } from './lineStyle.js';
 import { expandStencilUse, reportUnusedTemplates, templateIndex } from './templates.js';
 import {
   MAX_OPS, MAX_SOURCE_CHARS, MAX_TEMPLATE_EXPANSIONS, SOURCE_KINDS, asciiLower, classifySource,
-  defaultLineStyle, isEditDirective, isStencilUse, utf8Length, utf8Truncate,
+  defaultLineStyle, isEditDirective, isFitDirective, isStencilUse, utf8Length, utf8Truncate,
 } from './types.js';
 import { EditLedger, applyHistoryStmt } from './undo.js';
 import { joinWords } from './values.js';
@@ -146,9 +146,9 @@ export const lowerScript = (parsed) => {
           continue;
         }
 
-        if (d === 'save' || d === 'fit') {
-          const op = blankOp(d, st, blockIndex);
-          if (d === 'fit' ? !argsFit(st, op, diagnostics) : !argsSave(st, op)) continue;
+        if (d === 'save' || isFitDirective(d)) {
+          const op = blankOp(d === 'save' ? 'save' : 'fit', st, blockIndex);
+          if (!argsSetting(st, op, diagnostics)) continue;
           if (!rewindAndReplay(st.line, st.col) || !hasRoom(st)) break;
           ops.push(op);
           sawSave ||= d === 'save';

@@ -5,7 +5,7 @@
 #include "doctest.h"
 
 extern "C" {
-  int stencil_isAlbumOrientation(double, double);
+  int stencil_isLandscapeOrientation(double, double);
   double stencil_cropAspect(double, double, int);
   void stencil_centeredCrop(double, double, double, double*);
   void stencil_resizeCropFromCorner(double, double, double, double, int, double,
@@ -25,9 +25,9 @@ extern "C" {
 }
 
 TEST_SUITE("wasmApi") {
-  TEST_CASE("stencil_isAlbumOrientation / cropAspect forward to the core") {
-    CHECK(stencil_isAlbumOrientation(200, 100) == 1);
-    CHECK(stencil_isAlbumOrientation(100, 200) == 0);
+  TEST_CASE("stencil_isLandscapeOrientation / cropAspect forward to the core") {
+    CHECK(stencil_isLandscapeOrientation(200, 100) == 1);
+    CHECK(stencil_isLandscapeOrientation(100, 200) == 0);
     CHECK(stencil_cropAspect(29.7, 42.0, 0) == doctest::Approx(29.7 / 42.0));
     CHECK(stencil_cropAspect(29.7, 42.0, 1) == doctest::Approx(42.0 / 29.7));
   }
@@ -44,7 +44,7 @@ TEST_SUITE("wasmApi") {
 
   TEST_CASE("stencil_resizeCropFromCorner keeps aspect, clamps to bounds") {
     double out[4] = {0, 0, 0, 0};
-    const double aspect = 42.0 / 29.7;  // album
+    const double aspect = 42.0 / 29.7;  // landscape
     stencil_resizeCropFromCorner(10, 10, 100, 100 / aspect, 2, 5000, 5000, aspect,
                                  200, 200, 16, out);
     CHECK(out[2] / out[3] == doctest::Approx(aspect));   // aspect preserved

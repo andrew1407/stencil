@@ -19,7 +19,7 @@ from tests.helpers.nativecase import NativeCase
 from tests.script.test_script_cli import _run, _ScriptFixture
 
 _SCRIPT = (
-  "@source shots/b.png:\n  @crop x1=10% aspect=3:2 album\n  @filter sepia\n"
+  "@source shots/b.png:\n  @crop x1=10% aspect=3:2 landscape\n  @filter sepia\n"
   "  @use line #ff000080, 2.5, dashed\n  @rect (10%, 5px) (-10%, -1in)\n"
   "  @undo\n  @redo\n  @undo 1\n  @save out/\n"
 )
@@ -111,10 +111,10 @@ class CropTokenTests(_ScriptFixture):
                             "y1": "1/2%", "y2": "-3/2px"})
 
   def test_a_one_axis_crop_gains_the_axis_the_script_derives(self):
-    spec = self._spec("@source shots/a.png:\n  @crop x1=10% x2=-10% album\n")
+    spec = self._spec("@source shots/a.png:\n  @crop x1=10% x2=-10% landscape\n")
     self.assertEqual(spec, {"x1": "10%", "x2": "-10%", "y1": "0px", "y2": "24px"})
-    spec = self._spec("@source https://e.example/a.png:\n  @crop y2=50% album\n")
-    self.assertEqual(spec, {"y2": "50%", "album": True})  # no size to derive from
+    spec = self._spec("@source https://e.example/a.png:\n  @crop y2=50% landscape\n")
+    self.assertEqual(spec, {"y2": "50%", "landscape": True})  # no size to derive from
 
 
 class PerInputTests(_ScriptFixture):

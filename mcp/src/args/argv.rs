@@ -178,7 +178,7 @@ pub fn build_argv(
             b.opt(FLAG_CROP, spec);
         }
     }
-    b.switch_if(FLAG_ALBUM, params.album.unwrap_or(false));
+    b.switch_if(FLAG_LANDSCAPE, params.landscape.unwrap_or(false));
     b.switch_if(FLAG_FLIP, params.flip.unwrap_or(false));
     if let Some(rotate) = params.rotate {
         b.opt(FLAG_ROTATE, rotate.to_string());

@@ -67,7 +67,7 @@ canvas opens:
 ![the same clip opened from a link](img/open-video-url.png)
 
 Tick **Crop** and the box is drawn over the player itself, so the frame that lands on the
-canvas is the one framed here. The Album / Portrait button flips the orientation:
+canvas is the one framed here. The Landscape / Portrait button flips the orientation:
 
 ![cropping a video frame before opening it](img/crop-video.png)
 
@@ -126,7 +126,7 @@ The filter list in the **Edit** section holds **B&W**, **Sepia**, **Invert**, **
 ![the filter list, previewing Sepia](img/filter-menu.png)
 
 **Crop** (`Ctrl+Shift+X`) opens a crop box locked to the page's shape: **Portrait** flips it to
-album, **Apply Crop** keeps it. The window opens sized around the picture, as large as the screen
+landscape, **Apply Crop** keeps it. The window opens sized around the picture, as large as the screen
 allows, and resizing it fits the picture to its new room. Flip (`Alt+Shift+H`) mirrors the
 picture left to right and the two rotate buttons turn it by quarter turns. The lines follow a
 flip and a turn, the zoom and the spot you were looking at stay put, and undo (`Ctrl+Z`) and redo

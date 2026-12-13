@@ -3,7 +3,7 @@ import type { CropRect } from '../../core/geometry.js';
 /** The crop's own state, in ORIGINAL-image pixels; `scale` is the only screen-space number. */
 export interface CropState {
   rect: CropRect;
-  album: boolean;
+  landscape: boolean;
   aspect: number;
   scale: number;
   iw: number;
@@ -19,7 +19,7 @@ export interface CropOverlay {
   /** Settle any flight, show the box and shade, repaint the rect and the read-out. */
   render(): void;
   hide(): void;
-  /** The Album/Portrait press; `fly` eases the box from its old shape to the new one. */
+  /** The Landscape/Portrait press; `fly` eases the box from its old shape to the new one. */
   recenter(fly?: boolean): void;
   /** A fresh centred rect at the page's aspect; false when no picture is measured yet. */
   fitToPage(): boolean;
@@ -28,11 +28,11 @@ export interface CropOverlay {
   settle(): void;
   /** A live drag restarts from the current rect at this client point (after a wheel scale). */
   reanchor(clientX: number, clientY: number): void;
-  /** Writes the toggle's Album/Portrait face, only when it changed. */
+  /** Writes the toggle's Landscape/Portrait face, only when it changed. */
   renderFace(): void;
 }
 
-/** The orientation toggle's Album and Portrait faces (icon + word). */
+/** The orientation toggle's Landscape and Portrait faces (icon + word). */
 export declare const cropOrientFaces: () => string[];
 
 export declare const createCropOverlay: (args: {

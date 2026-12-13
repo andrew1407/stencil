@@ -59,7 +59,7 @@ Drag the bar under the picture, or type a **Frame** number, to choose the frame 
 ![a local video, scrubbed to a frame](img/open-video-local.png)
 
 Tick **Crop** and the box is drawn over the player itself, so the frame that lands on the
-canvas is the one framed here. The **Album** / **Portrait** button flips the orientation:
+canvas is the one framed here. The **Landscape** / **Portrait** button flips the orientation:
 
 ![cropping a video frame before opening it](img/crop-video.png)
 
@@ -117,7 +117,7 @@ The filter list in the **Edit** section holds **B&W**, **Sepia**, **Invert**, **
 
 ![the filter list](img/filter-menu.png)
 
-**File ▸ Crop Image…** (`Ctrl+Shift+X`) opens a crop box locked to the page's shape: **Album** /
+**File ▸ Crop Image…** (`Ctrl+Shift+X`) opens a crop box locked to the page's shape: **Landscape** /
 **Portrait** flips it, **Apply Crop** keeps it. The dialog always fits on the screen, and resizing
 it re-fits the picture. **File ▸ Flip Horizontally** (`Alt+Shift+H`) mirrors the picture left to
 right, and **Rotate Left** (`Alt+R`) and **Rotate Right** (`Alt+Shift+R`) turn it by quarter

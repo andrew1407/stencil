@@ -44,21 +44,21 @@ public sealed class LengthFractionTests
     {
         // 210x297 portrait → 10 px per cm: 1/2in = 12.7 px, 25/2mm = 12.5 px, 3/4in from the end = 210 - 19.05.
         Assert.Equal(new CropRect(13, 0, 197, 297),
-            CropSpecResolver.Resolve("x1=1/2in y1=0 y2=297px", 210, 297, album: false));
+            CropSpecResolver.Resolve("x1=1/2in y1=0 y2=297px", 210, 297, landscape: false));
         Assert.Equal(new CropRect(13, 0, 178, 297),
-            CropSpecResolver.Resolve("x1=25/2mm x2=-3/4in y1=0 y2=297px", 210, 297, album: false));
+            CropSpecResolver.Resolve("x1=25/2mm x2=-3/4in y1=0 y2=297px", 210, 297, landscape: false));
         Assert.Equal(new CropRect(100, 0, 299, 300),
-            CropSpecResolver.Resolve("x1=50/2% x2=-3/2px y1=0 y2=300px", 400, 300, album: false));
+            CropSpecResolver.Resolve("x1=50/2% x2=-3/2px y1=0 y2=300px", 400, 300, landscape: false));
     }
 
     [Fact]
     public void Should_Treat_A_Bare_Fraction_As_A_Delta()
     {
         // x2 = 400 - 3/2 = 398.5, rounded like the CLI; x1 at 0 + 21/2 = 10.5.
-        Assert.Equal(CropSpecResolver.Resolve("x1=10.5 x2=-1.5", 400, 300, album: false),
-            CropSpecResolver.Resolve("x1=21/2 x2=-3/2", 400, 300, album: false));
-        Assert.Equal(CropSpecResolver.Resolve("y2=-0.3333333333333333", 400, 300, album: false),
-            CropSpecResolver.Resolve("y2=-1/3", 400, 300, album: false));
+        Assert.Equal(CropSpecResolver.Resolve("x1=10.5 x2=-1.5", 400, 300, landscape: false),
+            CropSpecResolver.Resolve("x1=21/2 x2=-3/2", 400, 300, landscape: false));
+        Assert.Equal(CropSpecResolver.Resolve("y2=-0.3333333333333333", 400, 300, landscape: false),
+            CropSpecResolver.Resolve("y2=-1/3", 400, 300, landscape: false));
     }
 
     [Theory]
@@ -73,6 +73,6 @@ public sealed class LengthFractionTests
     [InlineData("x1=1/0")]
     public void Should_Refuse_A_Malformed_Fraction_Token(string spec)
     {
-        Assert.Null(CropSpecResolver.Resolve(spec, 400, 300, album: false));
+        Assert.Null(CropSpecResolver.Resolve(spec, 400, 300, landscape: false));
     }
 }

@@ -89,7 +89,7 @@ class EditorLayoutTests(EditorCase):
       ed.set_formula("x", "foo(x)")
 
   def test_formula_names_reach_the_page_the_image_and_the_other_axis(self) -> None:
-    ed = Editor().blank(200, 100).set_page_format("A4")  # album blank: A4 lies on its side
+    ed = Editor().blank(200, 100).set_page_format("A4")  # landscape blank: A4 lies on its side
     ctx = ed.formula_context()
     self.assertAlmostEqual(ctx.page_width_cm, 29.7)
     self.assertAlmostEqual(ctx.page_height_cm, 21.0)

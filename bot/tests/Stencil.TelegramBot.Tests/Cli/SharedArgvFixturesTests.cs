@@ -57,7 +57,7 @@ public sealed class SharedArgvFixturesTests
             Blank = blank,
             Frame = number("frame"),
             CropSpec = text("crop"),
-            Album = flag("album"),
+            Landscape = flag("landscape"),
             Flip = flag("flip"),
             Rotate = number("rotate"),
             LayoutPath = text("layout"),

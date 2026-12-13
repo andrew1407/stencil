@@ -80,7 +80,7 @@ namespace stencil::gui {
     hooks.projectHost->adoptCanvasAsLocalProject();
   }
 
-  // Quick-crop override from the load-by-URL dialog (browser defaultCropRect(albumOverride) / noCrop). No-op for Auto / no image.
+  // Quick-crop override from the load-by-URL dialog (browser defaultCropRect(landscapeOverride) / noCrop). No-op for Auto / no image.
   void SourceOpener::applyQuickCrop() {
     const QuickCropOpts opts = hooks.projectHost->docSource.pendingCrop;
     hooks.projectHost->docSource.pendingCrop = {};  // consume regardless of outcome
@@ -108,7 +108,7 @@ namespace stencil::gui {
       hooks.canvas()->applyCrop(opts.rect, /*recalc=*/false);
       return;
     }
-    const double aspect = core::cropAspect(pg.width, pg.height, opts.album);
+    const double aspect = core::cropAspect(pg.width, pg.height, opts.landscape);
     hooks.canvas()->applyCrop(core::centeredCrop(iw, ih, aspect), /*recalc=*/false);
   }
 

@@ -119,13 +119,13 @@ def _axis_px(tok: str, length: float, base: float) -> (float | NoneType):
   return length - px if from_end else px
 
 
-def _derived_edge(toks, dims: tuple, x_given: bool, album: bool) -> (float | NoneType):
+def _derived_edge(toks, dims: tuple, x_given: bool, landscape: bool) -> (float | NoneType):
   """The far edge of the axis a one-axis crop leaves out (core resolveCropRect): it starts at 0
   and spans the given axis at the page's aspect, the page being the image at PX_PER_CM. Cut to
   the image, as ``--script`` cuts the rect it derives: an executor refuses an edge past it."""
   page_w, page_h = dims[0] / PX_PER_CM, dims[1] / PX_PER_CM
   lo, hi = min(page_w, page_h), max(page_w, page_h)
-  aspect = 1.0 if lo <= 0.0 or hi <= 0.0 else (hi / lo if album else lo / hi)
+  aspect = 1.0 if lo <= 0.0 or hi <= 0.0 else (hi / lo if landscape else lo / hi)
   if aspect <= 0.0: aspect = 1.0
   length = dims[0] if x_given else dims[1]
   t1, t2 = (toks[0], toks[1]) if x_given else (toks[2], toks[3])
@@ -140,13 +140,13 @@ def crop_action(op, dims: (tuple | NoneType)) -> dict:
   """A ``@crop`` in tokens an executor reads as ``--script`` does, never by its own page."""
   toks = tuple(op.toks) + ("",) * (4 - len(op.toks))
   x_given, y_given = bool(toks[0] or toks[1]), bool(toks[2] or toks[3])
-  album = bool(op.num_at(0))
+  landscape = bool(op.num_at(0))
   far = None
-  if x_given != y_given and dims: far = _derived_edge(toks, dims, x_given, album)
+  if x_given != y_given and dims: far = _derived_edge(toks, dims, x_given, landscape)
   spec = dict()
   for k, key in enumerate(_KEYS):
     if toks[k]: spec[key] = _px_token(toks[k])
     elif far is not None: spec[key] = "0px" if k % 2 == 0 else decimal_text(far) + "px"
   if op.str_at(0): spec["aspect"] = op.str_at(0)
-  if album and far is None: spec["album"] = True
+  if landscape and far is None: spec["landscape"] = True
   return {"op": "crop", "spec": spec}

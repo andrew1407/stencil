@@ -9,13 +9,13 @@ public static partial class CropSpecResolver
 {
     // Window is the new crop in view pixels. Null when the spec resolves to nothing in the view.
     public static CropComposition? Compose(
-        string spec, string? storedSpec, bool storedAlbum, int quarters, double originalW, double originalH)
+        string spec, string? storedSpec, bool storedLandscape, int quarters, double originalW, double originalH)
     {
-        CropRect stored = (storedSpec is null ? null : Resolve(storedSpec, originalW, originalH, storedAlbum))
+        CropRect stored = (storedSpec is null ? null : Resolve(storedSpec, originalW, originalH, storedLandscape))
             ?? new CropRect(0, 0, lRound(originalW), lRound(originalH));
         int q = ((quarters % 4) + 4) % 4;
         (int viewW, int viewH) = q % 2 == 0 ? (stored.Width, stored.Height) : (stored.Height, stored.Width);
-        if (Resolve(spec, viewW, viewH, album: false) is not CropRect window)
+        if (Resolve(spec, viewW, viewH, landscape: false) is not CropRect window)
         {
             return null;
         }

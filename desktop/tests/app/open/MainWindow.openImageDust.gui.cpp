@@ -104,9 +104,9 @@ class MainWindowGuiTest : public QObject {
     QCOMPARE(onClose, 0);
   }
 
-  // The Album/Portrait button's cloud follows its row: the window's own height-ease (the stage growing
+  // The Landscape/Portrait button's cloud follows its row: the window's own height-ease (the stage growing
   // above it) moves the row out from under a cloud raised once at its starting position.
-  void albumButtonDustFollowsTheRowAsTheWindowEases() {
+  void landscapeButtonDustFollowsTheRowAsTheWindowEases() {
     const auto motion = withMotion();
     bool followed = true, sawAny = false;
     MainWindow win(nullptr, false);
@@ -131,7 +131,7 @@ class MainWindowGuiTest : public QObject {
         for (QWidget* c : dlg->findChildren<QWidget*>(
                  QString::fromLatin1(stencil::gui::DisintegrateOverlay::OBJECT_NAME))) {
           if (c->width() > 40 && c->width() < 130 && c->height() < 40) {   // the button's own cloud
-            const QPoint want = dlg->cropAlbum->mapTo(dlg->cropAlbum->parentWidget(), QPoint());
+            const QPoint want = dlg->cropLandscape->mapTo(dlg->cropLandscape->parentWidget(), QPoint());
             sawAny = true;
             if ((c->pos() - want).manhattanLength() > 4) followed = false;
           }

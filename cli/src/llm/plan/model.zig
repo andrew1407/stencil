@@ -25,14 +25,14 @@ pub const Dir = enum { left, right };
 pub const FilterMode = enum { none, bw, sepia, invert, contour, custom };
 
 /// The crop edges as the contract's cropSpec token strings (arena-owned). `aspect` is the strict
-/// `W:H` token; `album` is the console-only §10 key (derive the missing axis from the page, landscape).
+/// `W:H` token; `landscape` is the console-only §10 key (derive the missing axis from the page).
 pub const CropEdges = struct {
     x1: ?[]const u8 = null,
     x2: ?[]const u8 = null,
     y1: ?[]const u8 = null,
     y2: ?[]const u8 = null,
     aspect: ?[]const u8 = null,
-    album: bool = false,
+    landscape: bool = false,
 };
 
 /// One validated action (§2), already cleaned: `frame` normalizes index/indices to one list, `layout`

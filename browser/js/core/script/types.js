@@ -27,7 +27,7 @@ export const SOURCE_KINDS = Object.freeze(['project', 'file', 'url', 'dir', 'glo
 
 export const DIRECTIVES = Object.freeze([
   'source', 'stencil', 'use', 'crop', 'filter', 'line', 'rect', 'layout', 'save', 'frame',
-  'undo', 'redo', 'fit',
+  'undo', 'redo', 'fit', 'page-fit', 'page-anchor',
 ]);
 
 // The style `@use line` accumulates, applied to every @line / @rect after it.
@@ -39,6 +39,9 @@ export const defaultLineStyle = () => ({
   thickness: 2,
   pointSize: 4,
 });
+
+// @fit, @page-fit and @page-anchor: each lowers to the one 'fit' op.
+export const isFitDirective = (d) => d === 'fit' || d === 'page-fit' || d === 'page-anchor';
 
 export const isEditDirective = (d) =>
   d === 'crop' || d === 'filter' || d === 'line' || d === 'rect' || d === 'layout';

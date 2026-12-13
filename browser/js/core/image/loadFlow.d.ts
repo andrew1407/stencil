@@ -33,7 +33,7 @@ export interface LoadImageOptions {
   layout?: RemoteLayout | null;
   adoptLayout?: boolean;
   page?: string;
-  album?: boolean;
+  landscape?: boolean;
   crop?: CropRectInput | null;
   noCrop?: boolean;
   blankColor?: string | null;

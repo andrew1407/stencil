@@ -99,7 +99,7 @@ namespace stencil::gui {
       if (opts.hasCropOverride)
         projectHost.docSource.pendingCrop =
             opts.cropToPage
-                ? QuickCropOpts{QuickCropOpts::Mode::PAGE, opts.cropAlbum, opts.cropPage,
+                ? QuickCropOpts{QuickCropOpts::Mode::PAGE, opts.cropLandscape, opts.cropPage,
                                 {opts.cropX, opts.cropY, opts.cropW, opts.cropH}}
                 : QuickCropOpts::none();
       // A picture named by URL keeps that URL as the project's source; a local path has none.

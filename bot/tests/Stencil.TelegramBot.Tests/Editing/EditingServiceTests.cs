@@ -24,13 +24,13 @@ public sealed class EditingServiceTests : EditingServiceTestBase
     public async Task Should_Accumulate_And_Persist_Crop_Rotate_Filter()
     {
         await _service.BlankAsync(UserId, new BlankSpec());
-        await _service.SetCropAsync(UserId, "x1=10% x2=90%", album: true);
+        await _service.SetCropAsync(UserId, "x1=10% x2=90%", landscape: true);
         await _service.RotateAsync(UserId, 1);
         await _service.SetFilterAsync(UserId, "sepia");
 
         UserSession session = await _store.GetAsync(UserId);
         Assert.Equal("x1=10% x2=90%", session.Edits.CropSpec);
-        Assert.True(session.Edits.Album);
+        Assert.True(session.Edits.Landscape);
         Assert.Equal(1, session.Edits.Rotate);
         Assert.Equal("sepia", session.Edits.Filter);
     }

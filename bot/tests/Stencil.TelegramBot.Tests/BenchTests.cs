@@ -74,9 +74,9 @@ public sealed class BenchTests
         string longSpec = repeat("x1=10% x2=90% y1=10% y2=90% ", 40);
 
         double small = micros("CropSpecResolver.Resolve (20 tokens)", 20_000,
-            () => CropSpecResolver.Resolve(shortSpec, 4000, 3000, album: false));
+            () => CropSpecResolver.Resolve(shortSpec, 4000, 3000, landscape: false));
         double large = micros("CropSpecResolver.Resolve (160 tokens)", 5_000,
-            () => CropSpecResolver.Resolve(longSpec, 4000, 3000, album: false));
+            () => CropSpecResolver.Resolve(longSpec, 4000, 3000, landscape: false));
 
         // 8x the input: linear is 8x, so 16x catches a quadratic tokenizer (string concat).
         assertRatio("8x the spec length", large, small, ceiling: 16.0);
@@ -89,9 +89,9 @@ public sealed class BenchTests
         const string malformed = "x1=10% x2=!!!!% y1=10% y2=90%";
 
         double accepted = micros("CropSpecResolver.Resolve (valid)", 50_000,
-            () => CropSpecResolver.Resolve(valid, 4000, 3000, album: false));
+            () => CropSpecResolver.Resolve(valid, 4000, 3000, landscape: false));
         double rejected = micros("CropSpecResolver.Resolve (malformed)", 50_000,
-            () => CropSpecResolver.Resolve(malformed, 4000, 3000, album: false));
+            () => CropSpecResolver.Resolve(malformed, 4000, 3000, landscape: false));
 
         // The reject path returns null; this is what fails if it ever throws instead.
         assertRatio("malformed vs valid", rejected, accepted, ceiling: 3.0);

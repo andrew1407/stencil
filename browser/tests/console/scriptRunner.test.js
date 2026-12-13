@@ -147,7 +147,7 @@ test('every op kind the core emits has a runner branch', async () => {
   const { parseScript } = await import('../../js/core/script.js');
   const { OP_KINDS } = await import('../../js/core/script/types.js');
   const text = '@source https://example.com/a.mp4:\n  @frame 3\n  @crop 10%\n  @filter bw\n  @line (1,1) (2,2)\n'
-    + '  @rect (3,3) (4,4)\n  @undo\n  @layout https://example.com/l.json\n  @fit fitPortrait\n  @save out';
+    + '  @rect (3,3) (4,4)\n  @undo\n  @layout https://example.com/l.json\n  @fit fit-portrait\n  @save out';
   const REACHES = { open: 'load', frame: 'load', crop: 'crop', filter: 'apply', line: 'setLines', rect: 'setLines',
     layout: 'applyLayout', save: 'save', undo: 'undo', fit: null };   // fit sets a property, read below
   const emitted = new Set(parseScript(text).ops.map((op) => op.kind));
@@ -169,10 +169,18 @@ test('every op kind the core emits has a runner branch', async () => {
 
 test('a fit op sets the facade page fit; a bare one keeps the anchor', async () => {
   const s = fakeStencil({ pageFit: 'crop', pageAnchor: 'center' });
-  await runScript('@fit placeLandscape topRight', s);
+  await runScript('@fit place-landscape top-right', s);
   assert.deepEqual([s.pageFit, s.pageAnchor], ['placeLandscape', 'topRight']);
-  await runScript('@fit fitPortrait', s);
+  await runScript('@fit fit-portrait', s);
   assert.deepEqual([s.pageFit, s.pageAnchor], ['fitPortrait', 'topRight']);
+});
+
+test('@page-fit is @fit, and @page-anchor moves the anchor alone', async () => {
+  const s = fakeStencil({ pageFit: 'crop', pageAnchor: 'center' });
+  await runScript('@page-fit place-portrait', s);
+  assert.deepEqual([s.pageFit, s.pageAnchor], ['placePortrait', 'center']);
+  await runScript('@page-anchor bottom-center', s);
+  assert.deepEqual([s.pageFit, s.pageAnchor], ['placePortrait', 'bottomCenter']);
 });
 
 test('a page fit never moves a cm line: it changes the readouts, not an edit', async () => {

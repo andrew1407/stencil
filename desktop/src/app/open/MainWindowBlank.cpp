@@ -30,9 +30,9 @@ namespace stencil::gui {
     canvas->setPageCm(page.width, page.height);
 
     const core::CropRect cur = canvas->getCropRect();
-    const bool album = core::isAlbumOrientation(cur.width, cur.height);
+    const bool landscape = core::isLandscapeOrientation(cur.width, cur.height);
     // cropRect lives in the rotated original's pixel space.
-    CropDialog dlg(canvas->effectiveOriginalImage(), page.width, page.height, album, cur, this);
+    CropDialog dlg(canvas->effectiveOriginalImage(), page.width, page.height, landscape, cur, this);
     // From its own icon when nothing else named one: falling back to the window's top edge flew it from nowhere (user report).
     QWidget* from = parts.popover.getDialogAnchor() ? parts.popover.getDialogAnchor() : (tools.cropBtn && tools.cropBtn->isVisible() ? tools.cropBtn : nullptr);
     support::revealDialog(dlg, from, parts.popover.getDialogAnchorRect());   // flight + the dim behind

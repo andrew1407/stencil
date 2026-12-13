@@ -90,9 +90,9 @@ namespace stencil::gui {
   }
 
   // The browser's crop modal on the shared shell (modalChrome): crop glyph + "Crop Image", the
-  // preview and its size line centred, footer of hint / Album-Portrait / Cancel / Apply Crop.
+  // preview and its size line centred, footer of hint / Landscape-Portrait / Cancel / Apply Crop.
   CropDialog::CropDialog(const QImage& original, double pageWidthCm,
-                         double pageHeightCm, bool album,
+                         double pageHeightCm, bool landscape,
                          const core::CropRect& initial, QWidget* parent)
       : QDialog(parent) {
     setWindowTitle(tr("Crop Image"));
@@ -100,7 +100,7 @@ namespace stencil::gui {
     chrome.body->setSpacing(12);   // browser .settings-body gap: 12px
 
     preview = new CropPreview(original, pageWidthCm, pageHeightCm, initial, this);
-    if (initial.width <= 0) preview->setAlbum(album);
+    if (initial.width <= 0) preview->setLandscape(landscape);
     chrome.body->addWidget(preview, 1);   // the stretch: a resized window re-fits the picture
 
     chrome.body->addWidget(buildSizeRow());
@@ -111,13 +111,13 @@ namespace stencil::gui {
     // (#crop-orientation) — text left, every button right.
     orientationBtn = new QPushButton(this);
     makeModalCta(orientationBtn, QStringLiteral("swap"));
-    orientationBtn->setToolTip(tr("Swap album / portrait — flips the crop orientation"));
+    orientationBtn->setToolTip(tr("Swap landscape / portrait — flips the crop orientation"));
     orientationBtn->setAutoDefault(false);
     // Fixed to its longer face, so a flip never re-wraps the footer and jolts the picture
     // (browser twin: cropModal.js pins #crop-orientation's widest face).
     orientationBtn->setText(tr("Portrait"));
     const int portraitW = orientationBtn->sizeHint().width();
-    orientationBtn->setText(tr("Album"));
+    orientationBtn->setText(tr("Landscape"));
     orientationBtn->setFixedWidth(std::max(portraitW, orientationBtn->sizeHint().width()));
     footer->addWidget(orientationBtn);
     auto* cancelBtn = new QPushButton(tr("Cancel"), this);
@@ -134,11 +134,11 @@ namespace stencil::gui {
 
     auto refresh = [this] {
       syncSize();
-      orientationBtn->setText(preview->getAlbum() ? tr("Album") : tr("Portrait"));
+      orientationBtn->setText(preview->getLandscape() ? tr("Landscape") : tr("Portrait"));
     };
     connect(preview, &CropPreview::cropChanged, this, refresh);
     connect(orientationBtn, &QPushButton::clicked, this, [this] {
-      preview->setAlbum(!preview->getAlbum());
+      preview->setLandscape(!preview->getLandscape());
       support::spinIconOnce(orientationBtn);   // the press turns the glyph it flips
     });
     refresh();

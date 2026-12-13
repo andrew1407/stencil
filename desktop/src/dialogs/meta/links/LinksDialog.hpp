@@ -47,7 +47,7 @@ namespace stencil::gui {
 
     // Browser linksModal parity; read on getLoadRequested(). cropToPage() off ⇒ the full frame.
     bool cropToPage() const;
-    bool getCropAlbum() const;
+    bool getCropLandscape() const;
     QString getCropPageSize() const;
 
     // Null until a preview succeeds; Load is only enabled once set.
@@ -92,7 +92,7 @@ namespace stencil::gui {
     QLabel* previewHint = nullptr;
     QWidget* quickcropRow = nullptr;
     QCheckBox* cropPage = nullptr;
-    QCheckBox* cropAlbum = nullptr;
+    QCheckBox* cropLandscape = nullptr;
     QComboBox* cropPageSize = nullptr;
     QString pageSeed = "A3";
     QPushButton* loadBtn = nullptr;

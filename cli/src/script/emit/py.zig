@@ -78,7 +78,7 @@ fn crop(out: *std.Io.Writer, script: scriptCore.Script, i: u32) !void {
         try out.print("{s}aspect=", .{if (wrote) " " else ""});
         try common.writeEscaped(out, '"', spec.aspect);
     }
-    try out.print("\"{s})\n", .{if (spec.album) ", album=True" else ""});
+    try out.print("\"{s})\n", .{if (spec.landscape) ", landscape=True" else ""});
 }
 
 fn shape(out: *std.Io.Writer, script: scriptCore.Script, i: u32, o: scriptCore.Op) !void {
@@ -133,7 +133,12 @@ fn op(out: *std.Io.Writer, script: scriptCore.Script, i: u32, o: scriptCore.Op, 
             try quote(out, script.opStr(i, 0));
             try out.print(", {s})\n", .{src});
         },
-        .fit => {
+        .fit => if (script.opStr(i, 0).len == 0) {
+            // A @page-anchor keeps the fit.
+            try out.writeAll("editor.set_page_anchor(");
+            try quote(out, script.opStr(i, 1));
+            try out.writeAll(")\n");
+        } else {
             try out.writeAll("editor.set_page_fit(");
             try quote(out, script.opStr(i, 0));
             if (script.opStr(i, 1).len != 0) {

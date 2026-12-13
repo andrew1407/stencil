@@ -10,7 +10,7 @@ namespace stencil::gui {
   struct QuickCropOpts {
     enum class Mode { AUTO, PAGE, NONE };
     Mode mode = Mode::AUTO;
-    bool album = false;
+    bool landscape = false;
     QString page;
     // The Open-Image crop stage's rect in original-image px; width 0 = none dragged, so the page-aspect crop centres.
     core::CropRect rect;

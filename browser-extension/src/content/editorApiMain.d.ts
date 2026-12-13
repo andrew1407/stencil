@@ -9,7 +9,7 @@ import type { EditorState, ImportMode } from '../lib/messages.js';
 /** A scan entry with the two one-way shortcuts `images()` hangs off each row. */
 export interface EditorScanEntry extends AttributedScanEntry {
   open(opts?: OpenOptions): Promise<OpenResult>;
-  crop(opts?: { album?: boolean }): StencilExtensionApi;
+  crop(opts?: { landscape?: boolean }): StencilExtensionApi;
 }
 
 /** A scan entry, an index into the last `images()` result, or a URL string. */
@@ -56,5 +56,5 @@ export interface StencilExtensionApi {
   /** One-way: the ordinary `#stencil=` hand-off in a NEW tab. Returns the facade. */
   openInNewTab(target: Target, opts?: { incognito?: boolean; resource?: string }): StencilExtensionApi;
   /** One-way: the quick-crop path. Returns the facade. */
-  crop(target: Target, opts?: { album?: boolean }): StencilExtensionApi;
+  crop(target: Target, opts?: { landscape?: boolean }): StencilExtensionApi;
 }

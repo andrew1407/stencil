@@ -3,13 +3,13 @@
 
 namespace stencil::core {
 
-  bool isAlbumOrientation(double width, double height) { return width > height; }
+  bool isLandscapeOrientation(double width, double height) { return width > height; }
 
-  double cropAspect(double pageWidth, double pageHeight, bool album) {
+  double cropAspect(double pageWidth, double pageHeight, bool landscape) {
     const double lo = std::min(pageWidth, pageHeight);
     const double hi = std::max(pageWidth, pageHeight);
     if (lo <= 0.0 || hi <= 0.0) return 1.0;
-    return album ? (hi / lo) : (lo / hi);
+    return landscape ? (hi / lo) : (lo / hi);
   }
 
   CropRect centeredCrop(double imageW, double imageH, double aspectWoverH) {
@@ -130,8 +130,8 @@ namespace stencil::core {
   CropChange cropChange(const CropRect& oldRect, const CropRect& newRect) {
     CropChange c;
     c.orientationChanged =
-        isAlbumOrientation(oldRect.width, oldRect.height) !=
-        isAlbumOrientation(newRect.width, newRect.height);
+        isLandscapeOrientation(oldRect.width, oldRect.height) !=
+        isLandscapeOrientation(newRect.width, newRect.height);
     c.scale = c.orientationChanged
                   ? 1.0
                   : cropResizeScale(oldRect.width, newRect.width);

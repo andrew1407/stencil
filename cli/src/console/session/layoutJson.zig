@@ -58,7 +58,7 @@ pub fn mirrorLinesJson(gpa: std.mem.Allocator, lines_json: []const u8, w: i32) !
     return mapLinesJson(gpa, lines_json, .{ .mirror = @floatFromInt(w) });
 }
 
-/// The lines as the browser's crop recalcs them when window `old` becomes `new`: an album/portrait
+/// The lines as the browser's crop recalcs them when window `old` becomes `new`: a landscape/portrait
 /// flip clears them, any other resize scales every point (browser scaleLinePoints). Caller owns it.
 pub fn recropLinesJson(gpa: std.mem.Allocator, lines_json: []const u8, old: core.Rect, new: core.Rect) ![]u8 {
     const change = core.cropChange(old, new);
@@ -178,17 +178,17 @@ test "turnLinesJson turns points as core::rotateLinePointsQuarter does, without 
     try testing.expectEqualStrings("[{\"points\":[{\"x\":0.1,\"y\":14}]}]", tenth); // one press, no drift
 }
 
-test "recropLinesJson scales the lines on a resize and clears them on an album/portrait flip" {
+test "recropLinesJson scales the lines on a resize and clears them on a landscape/portrait flip" {
     const a = testing.allocator;
     const src = "[{\"points\":[{\"x\":4,\"y\":5},{\"x\":3,\"y\":2}],\"thickness\":2}]";
-    const album = core.Rect{ .x = 0, .y = 0, .w = 16, .h = 12 };
-    const half = try recropLinesJson(a, src, album, .{ .x = 4, .y = 3, .w = 8, .h = 6 });
+    const landscape = core.Rect{ .x = 0, .y = 0, .w = 16, .h = 12 };
+    const half = try recropLinesJson(a, src, landscape, .{ .x = 4, .y = 3, .w = 8, .h = 6 });
     defer a.free(half);
     try testing.expectEqualStrings("[{\"points\":[{\"x\":2,\"y\":2.5},{\"x\":1.5,\"y\":1}],\"thickness\":2}]", half);
     const moved = try recropLinesJson(a, src, .{ .x = 0, .y = 0, .w = 8, .h = 6 }, .{ .x = 3, .y = 2, .w = 8, .h = 6 });
     defer a.free(moved);
     try testing.expectEqualStrings(src, moved);
-    const flipped = try recropLinesJson(a, src, album, .{ .x = 0, .y = 0, .w = 8, .h = 12 });
+    const flipped = try recropLinesJson(a, src, landscape, .{ .x = 0, .y = 0, .w = 8, .h = 12 });
     defer a.free(flipped);
     try testing.expectEqualStrings("[]", flipped);
 }

@@ -42,6 +42,7 @@ const Sequence = struct {
     cur: std.ArrayList(std.json.Value) = .empty,
     pending: std.ArrayList(core.LineDraw) = .empty, // shapes in view pixels, not yet landed
     hist: std.ArrayList(Entry) = .empty,
+    fit: ?[:0]const u8 = null, // the fit a @page-anchor keeps: a plan's pageFit always names one
     dx: f64 = 0, // the crop origins this plan has run, which an executor subtracts (§1)
     dy: f64 = 0,
 
@@ -190,8 +191,11 @@ pub fn build(
             .crop => try seq.crop(try crop_action.cropAction(a, script, i, seq.dims), if (edit) |e| e.crop else null),
             // A page pick, no edit: an @undo walks past it, as it walks past a save.
             .fit => if (edit) |e| {
+                const mode = e.fit.mode orelse seq.fit orelse
+                    return seq.refuse(i, "E_PLAN_ANCHOR_NO_FIT", "a plan's pageFit names its fit, and no @page-fit before this @page-anchor names one", .{});
+                seq.fit = mode;
                 try seq.flush();
-                try seq.push(try actions.pageFitAction(a, e.fit));
+                try seq.push(try actions.pageFitAction(a, mode, e.fit));
             },
             .filter => try seq.edit(&.{try actions.filterAction(a, edit.?.filter)}),
             // A shape with nothing to resolve against is dropped, but stays an edit an @undo counts.

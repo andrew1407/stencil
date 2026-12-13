@@ -1,4 +1,4 @@
-//! The console-plan settings ops: the accent colour and preset through /theme, §10 crop album and
+//! The console-plan settings ops: the accent colour and preset through /theme, §10 crop landscape and
 //! copy, §2 custom page dims and formulas.
 const std = @import("std");
 const logo = @import("../../src/app/logo.zig");
@@ -49,7 +49,7 @@ test "plan copy needs a working image — a note + skip, never a stop (§10)" {
     try testing.expect(!edited);
 }
 
-test "plan crop album derives the missing axis from the page, landscape (§10)" {
+test "plan crop landscape derives the missing axis from the page (§10)" {
     const a = testing.allocator;
     var quiet: u8 = 0;
     logo.setSink(swallowPrint, &quiet);
@@ -59,15 +59,15 @@ test "plan crop album derives the missing axis from the page, landscape (§10)" 
     var steps: std.ArrayList(layout_mod.FrameStep) = .empty;
     defer steps.deinit(a);
 
-    // x edges given, y missing → album derives the height from the LANDSCAPE page
+    // x edges given, y missing → landscape derives the height from the LANDSCAPE page
     // aspect (A4 → 29.7/21 ≈ 1.414): 4px wide → round(4 / 1.414) = 3 high.
-    var album_session = try testSession(a); // 4x4
-    defer album_session.deinit();
-    try testing.expect(applyOne(&album_session, .{ .crop = .{ .x1 = "0px", .x2 = "4px", .album = true } }, &edited, &steps));
-    try testing.expectEqual(@as(usize, 4), album_session.current().width);
-    try testing.expectEqual(@as(usize, 3), album_session.current().height);
+    var landscape_session = try testSession(a); // 4x4
+    defer landscape_session.deinit();
+    try testing.expect(applyOne(&landscape_session, .{ .crop = .{ .x1 = "0px", .x2 = "4px", .landscape = true } }, &edited, &steps));
+    try testing.expectEqual(@as(usize, 4), landscape_session.current().width);
+    try testing.expectEqual(@as(usize, 3), landscape_session.current().height);
 
-    // Without album the portrait aspect derives a TALLER height (clamped to the image).
+    // Without landscape the portrait aspect derives a TALLER height (clamped to the image).
     steps.clearRetainingCapacity();
     var portrait_session = try testSession(a);
     defer portrait_session.deinit();

@@ -20,28 +20,28 @@ int main(int argc, char** argv) {
   CanvasWidget canvas;
   canvas.setPageCm(29.7, 42.0);  // A3 (√2)
 
-  // A 400x200 (album) image: default crop = A3 album aspect, sides cut, centered.
+  // A 400x200 (landscape) image: default crop = A3 landscape aspect, sides cut, centered.
   QImage img(400, 200, QImage::Format_RGB32);
   img.fill(Qt::gray);
   canvas.loadFromImage(img);
 
   std::printf("default crop of 400x200 @ A3:\n");
   const CropRect c0 = canvas.getCropRect();
-  check(canvas.imageWidth() == 283, "working width == 283 (sides cut to album √2)");
+  check(canvas.imageWidth() == 283, "working width == 283 (sides cut to landscape √2)");
   check(canvas.imageHeight() == 200, "working height == 200 (full height kept)");
   check(near(c0.width, 283) && near(c0.height, 200), "cropRect is 283x200");
   check(near(c0.x, 58.5, 1.0) && near(c0.y, 0), "crop centered horizontally (x≈58)");
 
-  // Place a line, then resize the crop to full width (same album orientation):
+  // Place a line, then resize the crop to full width (same landscape orientation):
   // points must rescale by newWidth/oldWidth, lines preserved.
   stencil::core::Line line;
   line.points = {{10.0, 10.0}, {20.0, 20.0}};
   canvas.setLines({line});
   const double oldW = canvas.getCropRect().width;
-  const double newH = std::round(400.0 * 200.0 / 283.0);  // keep album aspect
+  const double newH = std::round(400.0 * 200.0 / 283.0);  // keep landscape aspect
   canvas.applyCrop(CropRect{0, 0, 400, newH}, /*recalc=*/true);
   const double scale = canvas.getCropRect().width / oldW;
-  std::printf("resize within album (scale=%.4f):\n", scale);
+  std::printf("resize within landscape (scale=%.4f):\n", scale);
   check(canvas.getLines().size() == 1, "line preserved on same-orientation resize");
   check(canvas.getLines().size() == 1 &&
             near(canvas.getLines()[0].points[0].x, 10.0 * scale) &&

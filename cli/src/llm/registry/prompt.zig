@@ -29,7 +29,7 @@ pub fn opsSection(comptime caps: OpCaps) []const u8 {
 }
 
 /// Assemble the console settings block from the registry (§13): the included console
-/// bullets in table order, then the addenda (crop's `album` key), then the footer.
+/// bullets in table order, then the addenda (crop's `landscape` key), then the footer.
 pub fn consoleBlock(comptime caps: OpCaps) []const u8 {
     comptime {
         @setEvalBranchQuota(1_000_000);

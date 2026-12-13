@@ -32,7 +32,7 @@ test('surface rules run on the normalized action, after the key checks', () => {
   assert.equal(bogus.error.message, 'Invalid blank action: "color" must be #rrggbb or a CSS colour name');
   assert.equal(walk('browser', plan({ op: 'blank', color: 'notacolor' })).status, 'valid');
   assert.equal(walk('desktop', plan({ op: 'blank', color: 'Transparent' })).status, 'valid');
-  assert.equal(walk('cli', plan({ op: 'crop', spec: { album: true } })).error.detail,
+  assert.equal(walk('cli', plan({ op: 'crop', spec: { landscape: true } })).error.detail,
     'spec needs at least one of x1/x2/y1/y2/aspect');
   assert.equal(walk('cli', plan({ op: 'openFile', path: ' notes.txt ' })).error.detail,
     '"notes.txt" is not an image, video, .json layout or .stencil project');

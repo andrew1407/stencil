@@ -24,8 +24,15 @@ namespace stencil::core::script {
   // @layout <path|url> [combine|replace].
   bool argsLayout(const Stmt& st, Op& op, std::vector<Diagnostic>& diags);
 
-  // @fit <mode> [anchor] -> strs{mode, anchor}, both in PAGE_FIT spelling; "" keeps the anchor.
+  // @fit / @page-fit <mode> [anchor] -> strs{mode, anchor}, written kebab (place-landscape,
+  // bottom-center), lowered to the PAGE_FIT spelling; "" keeps the anchor.
   bool argsFit(const Stmt& st, Op& op, std::vector<Diagnostic>& diags);
+
+  // @page-anchor <anchor> -> strs{"", anchor}: the same FIT op, its "" mode keeping the fit.
+  bool argsPageAnchor(const Stmt& st, Op& op, std::vector<Diagnostic>& diags);
+
+  // The settings that are no edit — @save, @fit, @page-fit, @page-anchor — each to its own args.
+  bool argsSetting(const Stmt& st, Op& op, std::vector<Diagnostic>& diags);
 
   // @save [target] · @frame <n> · @undo [selectors] · @redo [n]
   bool argsSave(const Stmt& st, Op& op, std::vector<Diagnostic>& diags);

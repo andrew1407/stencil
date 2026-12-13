@@ -48,7 +48,7 @@ namespace stencil::gui {
     // NOT parsed from argv — set by the Open-Image dialog's "Open in new window" handoff. Mirrors the LinksDialog model.
     bool hasCropOverride = false;
     bool cropToPage = false;
-    bool cropAlbum = false;
+    bool cropLandscape = false;
     QString cropPage;
     // The rect the crop stage was left on, in original-image pixels; width 0 ⇒ nothing was
     // dragged and the page crop centres. Plain doubles: this header stays off the core seam.

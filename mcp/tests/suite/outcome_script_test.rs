@@ -31,7 +31,7 @@ fn the_single_line_parser_is_the_first_of_the_list() {
 /// A `.stencil` bundle line carries no dimensions, so it is not a written image.
 #[test]
 fn a_project_line_is_not_counted_as_a_file() {
-    assert!(parse_all_wrote("wrote album.stencil (project)\n").is_empty());
+    assert!(parse_all_wrote("wrote landscape.stencil (project)\n").is_empty());
 }
 
 #[test]

@@ -241,7 +241,7 @@
 "284-undo-steps-bool-invalid.json": {"error":"Invalid undo action: \"steps\" must be an integer","verdict":"invalid"},
 "285-redo-count-field-invalid.json": {"error":"Invalid redo action: unknown field \"count\"","verdict":"invalid"},
 "286-blank-height-over-500-invalid.json": {"error":"Invalid blank action: \"height\" must be a number 0.1..500","verdict":"invalid"},
-"287-crop-album-string-invalid.json": {"error":"Invalid crop action: unknown field \"album\" in spec","verdict":"invalid"},
+"287-crop-landscape-string-invalid.json": {"error":"Invalid crop action: unknown field \"landscape\" in spec","verdict":"invalid"},
 "288-formula-enabled-beside-axis-invalid.json": {"error":"Invalid formula action: exactly one of \"enabled\" / \"axis\"+\"expr\" is required","verdict":"invalid"},
 "289-formula-enabled-string-invalid.json": {"error":"Invalid formula action: \"enabled\" must be a boolean","verdict":"invalid"},
 "290-page-height-without-width-invalid.json": {"error":"Invalid page action: exactly one of \"format\" / \"width\"+\"height\" is required","verdict":"invalid"},

@@ -46,8 +46,8 @@ export interface CoreOps extends LineOps {
   /** In place; with `inHeap`, the result as a view of the wasm heap instead, valid until the next core call. */
   applyFilterRGBA(mode: FilterMode, data: Uint8ClampedArray | Uint8Array, pixelCount: number, r: number, g: number, b: number, inHeap?: boolean): Uint8ClampedArray | void;
   applyContourRGBA(data: Uint8ClampedArray | Uint8Array, width: number, height: number, inHeap?: boolean): Uint8ClampedArray | void;
-  isAlbumOrientation(w: number, h: number): boolean;
-  cropAspect(pageWidth: number, pageHeight: number, album: boolean): number;
+  isLandscapeOrientation(w: number, h: number): boolean;
+  cropAspect(pageWidth: number, pageHeight: number, landscape: boolean): number;
   centeredCrop(imageW: number, imageH: number, aspectWoverH: number): CropRect;
   resizeCropFromCorner(cur: CropRect, corner: number, cursorX: number, cursorY: number, aspectWoverH: number, imageW: number, imageH: number, minSize?: number): CropRect;
   moveCropClamped(cur: CropRect, dx: number, dy: number, imageW: number, imageH: number): CropRect;

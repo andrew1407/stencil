@@ -46,9 +46,9 @@ test.describe('Open Image crop read-out', () => {
     await expect(page.locator('#open-image-crop-dims')).toBeHidden();
   });
 
-  // The Album/Portrait button must not display:none before its own cloud fires (a reflow with no
+  // The Landscape/Portrait button must not display:none before its own cloud fires (a reflow with no
   // visible cause), nor stay opaque under the falling cloud for the whole flight.
-  test('the Album/Portrait button reserves its space before showing, and fades WITH its own cloud', async ({ page }) => {
+  test('the Landscape/Portrait button reserves its space before showing, and fades WITH its own cloud', async ({ page }) => {
     await openWithPicture(page);
     const btn = page.locator('#open-image-crop-orientation');
 

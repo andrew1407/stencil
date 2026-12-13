@@ -10,8 +10,13 @@ Shipped in Stencil 1.1.0.
 ### Added
 
 - Page fit: `Editor.set_page_fit(fit, anchor=None)` and `Editor.page_fit`, `--page-fit` and
-  `--page-anchor` on the one-shot command line, `/fit` in the console, `@fit` in scripts and the
+  `--page-anchor` on the one-shot command line, `/fit` in the console, `@fit` / `@page-fit` / `@page-anchor` in scripts and the
   assistant's `pageFit` op; layouts read and write `pageFit` and `pageAnchor`.
+
+### Changed
+
+- `--album` is `--landscape`, `Editor.crop(spec, album=…)` is `landscape=…`, and the console's
+  `/crop … album` is `/crop … landscape`.
 
 ### Fixed
 

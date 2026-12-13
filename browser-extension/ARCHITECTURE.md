@@ -63,7 +63,7 @@ classDiagram
     class StoredConnection { +string url; +string token; +string credentialKind }
     class EditorState { +string projectId; +string projectName; +boolean hasImage; +boolean incognito; +Project[] projects }
     class EditorHandoffPayload { +string dataUrl; +string name; +PageSpec page; +CropRect crop; +boolean incognito }
-    class CropState { +string srcUrl; +string dataUrl; +string page; +boolean album; +CropRect crop; +number zoom }
+    class CropState { +string srcUrl; +string dataUrl; +string page; +boolean landscape; +CropRect crop; +number zoom }
     class TargetRecord { +string url; +string imgUrl; +boolean video; +string poster; +string videoUrl }
     class StencilMessage { +string type; +Answer reply }
     class OpPlan { +string reply; +PlanAction[] actions; +PlanAsk ask; +string[] warnings; +boolean chatOnly }

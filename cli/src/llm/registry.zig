@@ -159,9 +159,9 @@ test "§13 registry: one key semantic phrase per bullet" {
     // redo rides undo's bullet; reset is parsed per §2 but never advertised.
     try testing.expect(findOp("redo").?.bullet == null and findOp("redo").?.console_bullet == null);
     try testing.expect(findOp("reset").?.bullet == null and findOp("reset").?.console_bullet == null);
-    // crop's console addendum carries the album spec key — console block only.
-    try testing.expect(std.mem.indexOf(u8, findOp("crop").?.console_addendum.?, "\"album\": true") != null);
-    try testing.expect(std.mem.indexOf(u8, systemPrompt(), "\"album\": true") == null);
+    // crop's console addendum carries the landscape spec key — console block only.
+    try testing.expect(std.mem.indexOf(u8, findOp("crop").?.console_addendum.?, "\"landscape\": true") != null);
+    try testing.expect(std.mem.indexOf(u8, systemPrompt(), "\"landscape\": true") == null);
     try testing.expect(std.mem.indexOf(u8, systemPrompt(), "\"op\":\"clear\"") == null);
     try testing.expect(std.mem.indexOf(u8, systemPrompt(), "\"op\":\"reconnect\"") == null);
     try testing.expect(std.mem.indexOf(u8, systemPrompt(), "\"op\":\"clearChat\"") == null);

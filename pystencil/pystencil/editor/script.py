@@ -100,7 +100,11 @@ def _op_save(editor, program: Script, op: Op, ctx: _OpContext) -> int:
 
 
 def _op_fit(editor, program: Script, op: Op, ctx: _OpContext) -> int:
-  """``@fit`` is a page pick, not an edit (§7): '' keeps the anchor the editor has."""
+  """``@fit`` is a page pick, not an edit (§7): '' keeps the anchor the editor has, and a
+  ``@page-anchor``'s '' mode keeps the fit."""
+  if not op.str_at(0):
+    editor.set_page_anchor(op.str_at(1))
+    return 0
   editor.set_page_fit(op.str_at(0), op.str_at(1) or None)
   return 0
 

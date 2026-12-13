@@ -32,18 +32,18 @@ pub fn acquireInput(gpa: std.mem.Allocator, io: std.Io, input: []const u8, frame
 }
 
 /// Crop in place using a crop spec string; page metrics are derived from the current dims.
-pub fn applyCropSpec(gpa: std.mem.Allocator, img: *image.Rgba8, spec: []const u8, album: bool) !void {
-    const rect = resolveCropSpec(img.width, img.height, spec, album) orelse return error.BadCrop;
+pub fn applyCropSpec(gpa: std.mem.Allocator, img: *image.Rgba8, spec: []const u8, landscape: bool) !void {
+    const rect = resolveCropSpec(img.width, img.height, spec, landscape) orelse return error.BadCrop;
     try cropInPlace(gpa, img, rect);
 }
 
 /// Resolve a crop spec to a pixel rect within a `w`×`h` image (page metrics derived from the dims)
 /// WITHOUT cropping — for the console's structured model, which records the rect rather than baking it.
-pub fn resolveCropSpec(w: usize, h: usize, spec: []const u8, album: bool) ?core.Rect {
+pub fn resolveCropSpec(w: usize, h: usize, spec: []const u8, landscape: bool) ?core.Rect {
     const page = page_mod.pageForImage(w, h);
     const px_per_cm_x = @as(f64, @floatFromInt(w)) / page.w;
     const px_per_cm_y = @as(f64, @floatFromInt(h)) / page.h;
-    return core.resolveCrop(core.zstr(spec) orelse "", @floatFromInt(w), @floatFromInt(h), px_per_cm_x, px_per_cm_y, page.w, page.h, album) catch |e| {
+    return core.resolveCrop(core.zstr(spec) orelse "", @floatFromInt(w), @floatFromInt(h), px_per_cm_x, px_per_cm_y, page.w, page.h, landscape) catch |e| {
         if (e == error.EmptyCrop) {
             report.err("crop spec \"{s}\" leaves nothing of the {d}x{d} image\n", .{ spec, w, h });
         } else report.err("could not parse crop spec \"{s}\" (a bad edge, or one outside the {d}x{d} image)\n", .{ spec, w, h });

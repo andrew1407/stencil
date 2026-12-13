@@ -89,7 +89,7 @@ its incognito twin.
 ## Quick crop before editing
 
 **Crop** frames the picture first, over the page. Drag inside to move the box, a corner to resize
-it, scroll to zoom; pick the page size, **Album** or **Portrait**, and turn it with **Left** and
+it, scroll to zoom; pick the page size, **Landscape** or **Portrait**, and turn it with **Left** and
 **Right** (`Alt+R`, `Alt+Shift+R`). **When opening in the editor**, **Keep original** opens the whole
 picture with this crop applied, still movable, and **Cut cropped part** opens only the framed part
 as a new picture; **Open in editor** sends it.

@@ -94,7 +94,7 @@ class MainWindowGuiTest : public QObject {
     win.parts.sourceOpener.openImage();
     QVERIFY2(stageUp, "cropping must put a draggable stage over the picture");
     QVERIFY2(dimsUnderStage, "its size belongs UNDER the stage, not beside the checkbox");
-    QVERIFY2(dimsText.contains(QLatin1String("px")) && dimsText.contains(QLatin1String("Album")),
+    QVERIFY2(dimsText.contains(QLatin1String("px")) && dimsText.contains(QLatin1String("Landscape")),
              "the read-out is the crop editor's own line");
     QVERIFY2(pagePicker, "its own page-size picker shows while cropping");
   }

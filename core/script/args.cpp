@@ -22,6 +22,50 @@ namespace stencil::core::script {
                                     [&](std::string_view c) { return equalsIgnoreAsciiCase(c, word); });
       return hit == words.end() ? std::string() : std::string(*hit);
     }
+
+    // A PAGE_FIT spelling as a script writes it: kebab case, "placeLandscape" -> "place-landscape".
+    std::string kebabOf(std::string_view camel) {
+      std::string out;
+      for (const char c : camel) {
+        if (c >= 'A' && c <= 'Z') out.push_back('-');
+        out.push_back(toLowerAsciiChar(c));
+      }
+      return out;
+    }
+
+    // Whether `word` is kebabOf(camel), any case — compared in place, nothing allocated.
+    bool isKebabOf(std::string_view camel, std::string_view word) {
+      std::size_t j = 0;
+      for (const char c : camel) {
+        if (c >= 'A' && c <= 'Z' && (j == word.size() || word[j++] != '-')) return false;
+        if (j == word.size() || toLowerAsciiChar(word[j++]) != toLowerAsciiChar(c)) return false;
+      }
+      return j == word.size();
+    }
+
+    // The PAGE_FIT spelling of a script's kebab word ("bottom-center" -> "bottomCenter"), any
+    // case; the camel form is no match (stc-contract §3). On none, "" after an E_UNKNOWN_FIT —
+    // "'placeLandscape' is not a page fit — write 'place-landscape'" for the camel form.
+    template <std::size_t N>
+    std::string fitWord(const std::array<std::string_view, N>& words, const Token& tok,
+                        std::string_view what, std::vector<Diagnostic>& diags) {
+      const auto hit = std::find_if(words.begin(), words.end(),
+                                    [&](std::string_view c) { return isKebabOf(c, tok.text); });
+      if (hit != words.end()) return std::string(*hit);
+      std::string msg = "'" + tok.text + "' is not a page " + std::string(what);
+      const std::string camel = canonicalWord(words, tok.text);
+      if (!camel.empty() && camel != kebabOf(camel)) msg += " — write '" + kebabOf(camel) + "'";
+      diags.push_back(makeDiag(Severity::ERROR, "E_UNKNOWN_FIT", tok, msg));
+      return {};
+    }
+
+    // The args a page fit or anchor is spelled in: every one but the punctuation.
+    std::vector<const Token*> fitArgs(const Stmt& st) {
+      std::vector<const Token*> words;
+      for (const Token& t : st.args)
+        if (t.kind != TokenKind::PUNCT) words.push_back(&t);
+      return words;
+    }
   }  // namespace
 
   SourceKind classifySource(const std::string& spec) {
@@ -96,33 +140,47 @@ namespace stencil::core::script {
   }
 
   bool argsFit(const Stmt& st, Op& op, std::vector<Diagnostic>& diags) {
-    std::vector<Token> words;
-    for (const Token& t : st.args)
-      if (t.kind != TokenKind::PUNCT) words.push_back(t);
+    const std::string name = "@" + st.directive;
+    const auto words = fitArgs(st);
     if (words.empty()) {
       diags.push_back(makeDiag(Severity::ERROR, "E_ARG_COUNT", argErrorToken(st),
-                               "@fit needs a mode (crop, fitPortrait, fitLandscape, placePortrait, placeLandscape)"));
+                               name + " needs a mode (crop, fit-portrait, fit-landscape, place-portrait, place-landscape)"));
       return false;
     }
     if (words.size() > 2) {
-      diags.push_back(makeDiag(Severity::ERROR, "E_BAD_TOKEN", words[2],
-                               "@fit takes a mode and an optional anchor"));
+      diags.push_back(makeDiag(Severity::ERROR, "E_BAD_TOKEN", *words[2],
+                               name + " takes a mode and an optional anchor"));
       return false;
     }
-    const std::string fit = canonicalWord(PAGE_FIT_MODES, words[0].text);
-    if (fit.empty()) {
-      diags.push_back(makeDiag(Severity::ERROR, "E_UNKNOWN_FIT", words[0],
-                               "'" + words[0].text + "' is not a page fit"));
-      return false;
-    }
-    const std::string anchor = words.size() == 2 ? canonicalWord(PAGE_FIT_ANCHORS, words[1].text) : "";
-    if (words.size() == 2 && anchor.empty()) {
-      diags.push_back(makeDiag(Severity::ERROR, "E_UNKNOWN_FIT", words[1],
-                               "'" + words[1].text + "' is not a page anchor"));
-      return false;
-    }
-    op.strs = {fit, anchor};
+    std::string fit = fitWord(PAGE_FIT_MODES, *words[0], "fit", diags);
+    if (fit.empty()) return false;
+    std::string anchor = words.size() == 2 ? fitWord(PAGE_FIT_ANCHORS, *words[1], "anchor", diags) : std::string();
+    if (words.size() == 2 && anchor.empty()) return false;
+    op.strs = {std::move(fit), std::move(anchor)};
     return true;
+  }
+
+  bool argsPageAnchor(const Stmt& st, Op& op, std::vector<Diagnostic>& diags) {
+    const auto words = fitArgs(st);
+    if (words.empty()) {
+      diags.push_back(makeDiag(Severity::ERROR, "E_ARG_COUNT", argErrorToken(st),
+                               "@page-anchor needs an anchor (center, top-left … bottom-right)"));
+      return false;
+    }
+    if (words.size() > 1) {
+      diags.push_back(makeDiag(Severity::ERROR, "E_BAD_TOKEN", *words[1],
+                               "@page-anchor takes one anchor"));
+      return false;
+    }
+    std::string anchor = fitWord(PAGE_FIT_ANCHORS, *words[0], "anchor", diags);
+    if (anchor.empty()) return false;
+    op.strs = {std::string(), std::move(anchor)};
+    return true;
+  }
+
+  bool argsSetting(const Stmt& st, Op& op, std::vector<Diagnostic>& diags) {
+    if (st.kind == Directive::SAVE) return argsSave(st, op, diags);
+    return st.kind == Directive::PAGE_ANCHOR ? argsPageAnchor(st, op, diags) : argsFit(st, op, diags);
   }
 
   bool argsSave(const Stmt& st, Op& op, std::vector<Diagnostic>& diags) {

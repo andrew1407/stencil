@@ -5,7 +5,7 @@ commands:
   /blank [f] [w h] [color]  create a blank page, f = a page format (alias: new)
   /format [name|custom w h]  list the page formats / set the session's format
   /fit [mode [anchor]]   list the page fits / pick how the image maps onto the page (cm only)
-  /crop <spec> [album]   crop, e.g. x1=10% x2=90% y1=10% y2=90%
+  /crop <spec> [landscape]  crop, e.g. x1=10% x2=90% y1=10% y2=90%
   /rotate <int>          rotate int×90° (aliases: rot, turn)
   /flip                  mirror the image left-right (crop and lines follow)
   /filter <mode>         bw | sepia | invert | contour | none | colour (also: /bw /sepia /none /tint)

@@ -104,12 +104,12 @@ namespace stencil::gui {
     // `cropRect` is what the Open-Image stage was left on; empty ⇒ the new window centres it.
     void openSourceInNewWindow(const QString& src, int frame, bool incognito,
                                const QStringList& fallbacks = {}, bool strict = false, bool hasPreview = false,
-                               bool cropToPage = false, bool cropAlbum = false,
+                               bool cropToPage = false, bool cropLandscape = false,
                                const QString& cropPage = QString(),
                                const core::CropRect& cropRect = {});
     void openPreviewedImageHere(const QImage& image, const QString& localPath,
                                 const QString& provSource, bool incognito, bool cropToPage,
-                                bool cropAlbum, const QString& cropPage,
+                                bool cropLandscape, const QString& cropPage,
                                 const core::CropRect& cropRect = {});
     bool canReplaceActive() const;
     void replaceProjectImage(const QString& path, bool rename, bool keepAnnotations);

@@ -14,21 +14,21 @@
 namespace stencil::gui {
 
   namespace {
-    // The Album / Portrait toggle, hidden until the crop shows it.
-    QPushButton* albumButton(QWidget* parent) {
+    // The Landscape / Portrait toggle, hidden until the crop shows it.
+    QPushButton* landscapeButton(QWidget* parent) {
       auto* btn = new QPushButton(parent);
-      btn->setObjectName(QStringLiteral("cropAlbumBtn"));   // qss/app/buttons.qss: left, not centred
+      btn->setObjectName(QStringLiteral("cropLandscapeBtn"));   // qss/app/buttons.qss: left, not centred
       btn->setCheckable(true);
       makeModalCta(btn, "swap");
-      btn->setToolTip("Swap album / portrait — flips the crop orientation");
+      btn->setToolTip("Swap landscape / portrait — flips the crop orientation");
       btn->setAutoDefault(false);
-      // Fixed to its longer face: an auto-width button jumped on every press, since "Album" and
+      // Fixed to its longer face: an auto-width button jumped on every press, since "Landscape" and
       // "Portrait" measure differently (browser twin: openImage.css #open-image-crop-orientation).
       btn->setText(OpenImageDialog::tr("Portrait"));
       const int portraitW = btn->sizeHint().width();
-      btn->setText(OpenImageDialog::tr("Album"));
+      btn->setText(OpenImageDialog::tr("Landscape"));
       btn->setFixedWidth(std::max(portraitW, btn->sizeHint().width()));
-      // Explicit, matching cropDims's own: cropAlbumDust's guard skips the FIRST call, so the widget
+      // Explicit, matching cropDims's own: cropLandscapeDust's guard skips the FIRST call, so the widget
       // must already be hidden going in, not rely on that call to make it so.
       btn->setVisible(false);
       return btn;
@@ -70,9 +70,9 @@ namespace stencil::gui {
       auto* qc = checkCaptionRow(this, cropPage,
                                  tr("Trim to the page aspect before opening."));
       cropPage->setChecked(false);  // UNCHECKED by default → open the whole image
-      cropAlbum = albumButton(this);
+      cropLandscape = landscapeButton(this);
       qc->addSpacing(8);
-      qc->addWidget(cropAlbum);
+      qc->addWidget(cropLandscape);
       quickcropRow = vsRow(this, tr("Crop"), qc);
       quickcropRow->setObjectName(QStringLiteral("oiNoDivider"));
     }
@@ -93,7 +93,7 @@ namespace stencil::gui {
       cropPageSize->setCurrentIndex(0);   // starts on the project's own page
       cropPageSize->setToolTip("The crop's own aspect ratio");
       sc->addWidget(cropPageSize);   // its own content width (browser twin: .oi-crop-size, never stretched)
-      // The W/H pair takes the row's slack, out to the Album/Portrait button's own edge above.
+      // The W/H pair takes the row's slack, out to the Landscape/Portrait button's own edge above.
       cropSizeCustomGroup = customRatioGroup(this, cropSizeW, cropSizeH);
       sc->addWidget(cropSizeCustomGroup, 1);
       sc->addStretch(0);   // with the pair hidden the room stays blank, never poured into the combo
@@ -118,10 +118,10 @@ namespace stencil::gui {
     connect(cropPage, &QCheckBox::toggled, this, &OpenImageDialog::syncQuickcropEnabled);
     // A user press FLIPS the stage already up - never syncQuickcropEnabled's full rebuild, which
     // starts from the PICTURE's own default orientation and would overwrite this signal's state.
-    connect(cropAlbum, &QPushButton::toggled, this, [this] {
-      cropAlbum->setText(cropAlbum->isChecked() ? tr("Album") : tr("Portrait"));
-      if (cropStage) cropStage->setAlbum(cropAlbum->isChecked());
-      support::spinIconOnce(cropAlbum);   // the press turns the glyph it flips
+    connect(cropLandscape, &QPushButton::toggled, this, [this] {
+      cropLandscape->setText(cropLandscape->isChecked() ? tr("Landscape") : tr("Portrait"));
+      if (cropStage) cropStage->setLandscape(cropLandscape->isChecked());
+      support::spinIconOnce(cropLandscape);   // the press turns the glyph it flips
     });
   }
 

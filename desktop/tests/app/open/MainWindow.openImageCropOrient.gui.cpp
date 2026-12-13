@@ -15,14 +15,14 @@ class MainWindowGuiTest : public QObject {
   // A tab's crop must start from ITS OWN orientation: the outgoing stage used to survive into the
   // arriving tab's showPreview() and persist a rect recomputed from the wrong aspect.
   void aTabsFirstCropStartsFromItsOwnOrientationNotTheOtherTabs() {
-    bool localAlbum = false, urlAlbum = true;
+    bool localLandscape = false, urlLandscape = true;
     MainWindow win(nullptr, false);
     QVERIFY(showForOpenImage(win));
     QTimer::singleShot(0, &win, [&] {
       auto* dlg = qobject_cast<OpenImageDialog*>(QApplication::activeModalWidget());
       if (!dlg) return;
       auto* tabs = dlg->findChild<QTabWidget*>(QStringLiteral("oiTabs"));
-      // Local: a LANDSCAPE image, crop ON (its own default is Album).
+      // Local: a LANDSCAPE image, crop ON (its own default is Landscape).
       const QString localImg = QDir::temp().filePath(QStringLiteral("stencil_oi_wide.png"));
       QImage wide(2880, 2037, QImage::Format_RGB32);
       wide.fill(Qt::darkRed);
@@ -37,7 +37,7 @@ class MainWindowGuiTest : public QObject {
       if (!crop) { dlg->reject(); return; }
       crop->setChecked(true);
       settle([&] { return dlg->cropStage != nullptr; }, 2000);
-      localAlbum = dlg->cropStage->getAlbum();
+      localLandscape = dlg->cropStage->getLandscape();
       // URL: a cached PORTRAIT video (its own default is Portrait), crop ticked fresh.
       const QString urlSrc = QStringLiteral("https://example.com/vid.mp4");
       QImage frame(2874, 4064, QImage::Format_RGB32);
@@ -51,18 +51,18 @@ class MainWindowGuiTest : public QObject {
       QCheckBox* crop2 = cropBox(dlg);
       if (crop2 && !crop2->isChecked()) crop2->setChecked(true);
       settle([&] { return dlg->cropStage != nullptr; }, 2000);
-      urlAlbum = dlg->cropStage ? dlg->cropStage->getAlbum() : true;
+      urlLandscape = dlg->cropStage ? dlg->cropStage->getLandscape() : true;
       dlg->reject();
     });
     win.parts.sourceOpener.openImage();
-    QVERIFY2(localAlbum, "the wide image's own default is Album");
-    QVERIFY2(!urlAlbum, "the portrait video's own default is Portrait, not the other tab's Album");
+    QVERIFY2(localLandscape, "the wide image's own default is Landscape");
+    QVERIFY2(!urlLandscape, "the portrait video's own default is Portrait, not the other tab's Landscape");
   }
 
-  // Pressing the Album/Portrait button must flip the stage on screen: syncQuickcropEnabled's full
+  // Pressing the Landscape/Portrait button must flip the stage on screen: syncQuickcropEnabled's full
   // rebuild re-derived the picture's own default orientation and overwrote the press.
   void pressingTheOrientationButtonFlipsTheStage() {
-    bool albumBefore = false, albumAfter = true, rectChanged = false;
+    bool landscapeBefore = false, landscapeAfter = true, rectChanged = false;
     MainWindow win(nullptr, false);
     QVERIFY(showForOpenImage(win));
     QTimer::singleShot(0, &win, [&] {
@@ -82,17 +82,17 @@ class MainWindowGuiTest : public QObject {
       crop->setChecked(true);
       settle([&] { return dlg->cropStage != nullptr; }, 2000);
       if (!dlg->cropStage) { dlg->reject(); return; }
-      albumBefore = dlg->cropStage->getAlbum();
+      landscapeBefore = dlg->cropStage->getLandscape();
       const auto rectBefore = dlg->cropStage->cropRect();
-      dlg->cropAlbum->click();
+      dlg->cropLandscape->click();
       settle([] { return false; }, 100);
-      albumAfter = dlg->cropStage ? dlg->cropStage->getAlbum() : albumBefore;
+      landscapeAfter = dlg->cropStage ? dlg->cropStage->getLandscape() : landscapeBefore;
       const auto rectAfter = dlg->cropStage ? dlg->cropStage->cropRect() : rectBefore;
       rectChanged = rectAfter.width != rectBefore.width || rectAfter.height != rectBefore.height;
       dlg->reject();
     });
     win.parts.sourceOpener.openImage();
-    QVERIFY2(albumAfter != albumBefore, "the press must flip the stage's own orientation");
+    QVERIFY2(landscapeAfter != landscapeBefore, "the press must flip the stage's own orientation");
     QVERIFY2(rectChanged, "a flip re-centres the rect to the new aspect, not the old one");
   }
 
@@ -124,7 +124,7 @@ class MainWindowGuiTest : public QObject {
       const int idx11 = dlg->cropPageSize->findData(QStringLiteral("1:1"));
       QVERIFY(idx11 >= 0);
       dlg->cropPageSize->setCurrentIndex(idx11);
-      // cropAspect normalizes by ORIENTATION, not argument order: album (still the stage's
+      // cropAspect normalizes by ORIENTATION, not argument order: landscape (still the stage's
       // own choice — a ratio change is never a flip) puts the LONG side horizontal.
       const auto after11 = dlg->cropStage->cropRect();
       ratio11 = qAbs(after11.width / after11.height - 1.0) < 0.05;
@@ -152,11 +152,11 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(projectPageUntouched, "picking a crop ratio never touches the project's own page");
   }
 
-  // "Page" reads as the default choice, not a cm/in size; the Album/Portrait button never
+  // "Page" reads as the default choice, not a cm/in size; the Landscape/Portrait button never
   // resizes between its two words; the ratio selector never stretches past its own content.
   void thePageEntryReadsAsDefaultAndTheOrientationButtonNeverResizes() {
     QString pageLabel;
-    int wPortrait = -1, wAlbum = -1, wSelector = -1, wHint = -1, wRow = -1;
+    int wPortrait = -1, wLandscape = -1, wSelector = -1, wHint = -1, wRow = -1;
     MainWindow win(nullptr, false);
     QVERIFY(showForOpenImage(win));
     QTimer::singleShot(0, &win, [&] {
@@ -176,10 +176,10 @@ class MainWindowGuiTest : public QObject {
       crop->setChecked(true);
       settle([&] { return dlg->cropStage != nullptr; }, 2000);
       pageLabel = dlg->cropPageSize->itemText(dlg->cropPageSize->findData(QStringLiteral("page")));
-      wPortrait = dlg->cropAlbum->width();
-      dlg->cropAlbum->click();
+      wPortrait = dlg->cropLandscape->width();
+      dlg->cropLandscape->click();
       settle([] { return false; }, 100);
-      wAlbum = dlg->cropAlbum->width();
+      wLandscape = dlg->cropLandscape->width();
       wSelector = dlg->cropPageSize->width();
       wHint = dlg->cropPageSize->sizeHint().width();
       wRow = dlg->cropSizeRow->width();
@@ -187,7 +187,7 @@ class MainWindowGuiTest : public QObject {
     });
     win.parts.sourceOpener.openImage();
     QCOMPARE(pageLabel, QStringLiteral("Page — Default"));
-    QCOMPARE(wAlbum, wPortrait);
+    QCOMPARE(wLandscape, wPortrait);
     // Its own content width, never stretched (browser twin: .oi-crop-size is inline-flex).
     QVERIFY2(wSelector <= wHint + 2,
              qPrintable(QString("selector %1px, own hint %2px, row %3px").arg(wSelector).arg(wHint).arg(wRow)));

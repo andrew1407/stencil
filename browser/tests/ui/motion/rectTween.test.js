@@ -1,4 +1,4 @@
-// The crop rect's flight between two shapes (js/ui/motion/rectTween.js) — the Album/Portrait
+// The crop rect's flight between two shapes (js/ui/motion/rectTween.js) — the Landscape/Portrait
 // press on both crop surfaces. Node has no rAF, so the clock is driven by hand: every frame
 // the tween hands out is recorded, which is the only thing its callers see of it.
 import test from 'node:test';

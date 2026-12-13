@@ -12,9 +12,15 @@ Shipped in Stencil 1.1.0.
 - Page fit: `PageFit` and `PageAnchor`, the page a fit maps an image onto (`pageDimensions` with a
   fit) and the affine page map of a place fit (`pageMapping`), over the C ABI as
   `pageFitDimensions` and `pageMapping`.
-- The `.stc` directive `@fit <mode> [anchor]`, lowered to its own op (`FIT`) that `@undo` never
-  counts, with the diagnostic `E_UNKNOWN_FIT`.
+- The `.stc` directives `@fit <mode> [anchor]` (also spelled `@page-fit`) and `@page-anchor
+  <anchor>`, its words in kebab case (`place-landscape`, `bottom-center`), lowered to their own
+  op (`FIT`) that `@undo` never counts, with the diagnostic `E_UNKNOWN_FIT`.
 - `pageFit` in the op-plan validator's registry.
+
+### Changed
+
+- "album" is now "landscape" everywhere: the `.stc` crop keyword `@crop … landscape`, the crop
+  spec's `landscape` flag and the C ABI's `stencil_isLandscapeOrientation`.
 
 ## [1.0.0]
 

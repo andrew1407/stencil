@@ -187,7 +187,7 @@ void pinDialogs(const QString& png) {
 
   {
     QImage original(png);
-    CropDialog dlg(original, 21.0, 29.7, /*album=*/true, {});
+    CropDialog dlg(original, 21.0, 29.7, /*landscape=*/true, {});
     dlg.resize(720, 620);
     dlg.show();
     waitUntil([&dlg] { return dlg.isVisible(); });

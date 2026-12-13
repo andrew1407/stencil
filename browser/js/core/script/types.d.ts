@@ -40,6 +40,7 @@ export const OP_KINDS: readonly OpKind[];
 export const SOURCE_KINDS: readonly SourceKind[];
 export const DIRECTIVES: readonly string[];
 export const defaultLineStyle: () => LineStyle;
+export const isFitDirective: (d: string) => boolean;
 export const isEditDirective: (d: string) => boolean;
 export const classifySource: (spec: string) => SourceKind;
 export const utf8Length: (s: string, from?: number, to?: number) => number;

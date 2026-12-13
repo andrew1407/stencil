@@ -53,10 +53,11 @@ pub fn saveAction(a: std.mem.Allocator, target: []const u8) !Value {
 }
 
 /// A `@fit` as the registry's `pageFit`: the anchor rides only a place fit (its `onlyWith`).
-pub fn pageFitAction(a: std.mem.Allocator, pick: fit.Pick) !Value {
+/// `mode` is the pick's own, or for a `@page-anchor` the fit the block last named.
+pub fn pageFitAction(a: std.mem.Allocator, mode: [:0]const u8, pick: fit.Pick) !Value {
     var m = try opObject(a, "pageFit");
-    try m.put(a, "fit", .{ .string = pick.mode });
-    if (pick.anchor) |an| if (core.pageFit.isPlace(pick.mode)) try m.put(a, "anchor", .{ .string = an });
+    try m.put(a, "fit", .{ .string = mode });
+    if (pick.anchor) |an| if (core.pageFit.isPlace(mode)) try m.put(a, "anchor", .{ .string = an });
     return .{ .object = m };
 }
 

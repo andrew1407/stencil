@@ -41,21 +41,21 @@ namespace stencil::gui {
                           .arg(shown.width()).arg(shown.height()));
   }
 
-  // Reveal the quick-crop row, defaulting the album toggle to the media's orientation
-  // (wider-than-tall => album) and the page to the app's current one (browser showQuickcrop).
+  // Reveal the quick-crop row, defaulting the landscape toggle to the media's orientation
+  // (wider-than-tall => landscape) and the page to the app's current one (browser showQuickcrop).
   void LinksDialog::showQuickcrop(int w, int h) {
     cropPage->setChecked(true);
-    cropAlbum->setChecked((w >= h) && (w > 0));
+    cropLandscape->setChecked((w >= h) && (w > 0));
     const int idx = cropPageSize->findData(pageSeed);
     cropPageSize->setCurrentIndex(idx < 0 ? cropPageSize->findData("A3") : idx);
     syncQuickcropEnabled();
     quickcropRow->setVisible(true);
   }
 
-  // Album / page size are only meaningful while cropping to page.
+  // Landscape / page size are only meaningful while cropping to page.
   void LinksDialog::syncQuickcropEnabled() {
     const bool on = cropPage->isChecked();
-    cropAlbum->setEnabled(on);
+    cropLandscape->setEnabled(on);
     cropPageSize->setEnabled(on);
   }
 
@@ -72,7 +72,7 @@ namespace stencil::gui {
   int LinksDialog::urlFrame() const { return frame->value(); }
 
   bool LinksDialog::cropToPage() const { return cropPage->isChecked(); }
-  bool LinksDialog::getCropAlbum() const { return cropAlbum->isChecked(); }
+  bool LinksDialog::getCropLandscape() const { return cropLandscape->isChecked(); }
   QString LinksDialog::getCropPageSize() const {
     return cropPageSize->currentData().toString();
   }

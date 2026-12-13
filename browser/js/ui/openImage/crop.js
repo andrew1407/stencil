@@ -1,5 +1,5 @@
 // The crop overlay of the Open-Image dialog and the Crop window: the rect, its box and shade, the read-out, the
-// Album/Portrait face, and the pointer drag. Shaped like the extension's createCropStage: the caller keeps the
+// Landscape/Portrait face, and the pointer drag. Shaped like the extension's createCropStage: the caller keeps the
 // state object and this draws it. Desktop twin: OpenImageDialog's CropPreview.
 import { cropAspect, centeredCrop, resizeCropFromCorner, moveCropClamped, swapCropOrientation }
   from '../../core/parse/cropGeometry.js';
@@ -10,12 +10,12 @@ import { pinWidestFace } from '../motion/control/fx.js';
 import { trackPointer } from '../canvas/pointerTrack.js';
 
 // The orientation toggle's two faces; the wider one fixes its width.
-export const cropOrientFaces = () => ['Album', 'Portrait'].map((word) => icon('swap', { size: 14 }) + `<span>${word}</span>`);
+export const cropOrientFaces = () => ['Landscape', 'Portrait'].map((word) => icon('swap', { size: 14 }) + `<span>${word}</span>`);
 
 // All rect math in ORIGINAL-image pixels (the natural pixels of the imported still);
 // `scale` is the only screen-space number, and `iw`/`ih` the picture the rect belongs to.
 export const freshCropState = () => ({
-  rect: { x: 0, y: 0, width: 0, height: 0 }, album: false, aspect: 1, scale: 1, iw: 0, ih: 0,
+  rect: { x: 0, y: 0, width: 0, height: 0 }, landscape: false, aspect: 1, scale: 1, iw: 0, ih: 0,
 });
 
 // A rect worth opening with: anything smaller is "no crop fitted yet", not a 0×0 crop.
@@ -47,12 +47,12 @@ export const createCropOverlay = ({ state, els, pageDims, media, onDrag, renderD
 
   // render runs per drag frame, so rewrite the glyph only when the face changes — it rebuilds the
   // SVG and drops any turn. Pinned to the wider face (desktop: OpenImageDialog takes the max).
-  let shownAlbum = null;
+  let shownLandscape = null;
   const renderOrientFace = () => {
-    if (shownAlbum === state.album) return;
-    shownAlbum = state.album;
+    if (shownLandscape === state.landscape) return;
+    shownLandscape = state.landscape;
     if (pinFaces) pinWidestFace(orient, cropOrientFaces());
-    orient.innerHTML = icon('swap', { size: 14 }) + `<span>${state.album ? 'Album' : 'Portrait'}</span>`;
+    orient.innerHTML = icon('swap', { size: 14 }) + `<span>${state.landscape ? 'Landscape' : 'Portrait'}</span>`;
   };
 
   const render = () => {
@@ -61,7 +61,7 @@ export const createCropOverlay = ({ state, els, pageDims, media, onDrag, renderD
     shade.style.display = 'block';
     paint(state.rect);
     if (renderDims) renderDims();
-    else dims.textContent = `${Math.round(state.rect.width)} × ${Math.round(state.rect.height)} px · ${state.album ? 'Album (landscape)' : 'Portrait'}`;
+    else dims.textContent = `${Math.round(state.rect.width)} × ${Math.round(state.rect.height)} px · ${state.landscape ? 'Landscape' : 'Portrait'}`;
     renderOrientFace();
   };
 
@@ -77,10 +77,10 @@ export const createCropOverlay = ({ state, els, pageDims, media, onDrag, renderD
   };
 
   // swapCropOrientation carries the user's framing across the flip (no rect yet falls back to
-  // centeredCrop). `fly` eases the box from its old shape (desktop twin: CropPreview::setAlbum).
+  // centeredCrop). `fly` eases the box from its old shape (desktop twin: CropPreview::setLandscape).
   const recenter = (fly = false) => {
     const from = { ...state.rect };
-    state.aspect = cropAspect(pageDims().width, pageDims().height, state.album);
+    state.aspect = cropAspect(pageDims().width, pageDims().height, state.landscape);
     state.rect = swapCropOrientation(state.rect, state.aspect, state.iw, state.ih);
     render();
     if (fly && from.width >= 1) flight = tweenRect(from, state.rect, paint, motionMs(RECT_TWEEN_MS));
@@ -90,7 +90,7 @@ export const createCropOverlay = ({ state, els, pageDims, media, onDrag, renderD
   // across, so it resets to the same fresh default a first Crop tick gets.
   const fitToPage = () => {
     if (!state.iw || !state.ih) return false;
-    state.aspect = cropAspect(pageDims().width, pageDims().height, state.album);
+    state.aspect = cropAspect(pageDims().width, pageDims().height, state.landscape);
     state.rect = centeredCrop(state.iw, state.ih, state.aspect);
     render();
     return true;

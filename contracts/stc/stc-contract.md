@@ -74,7 +74,8 @@ a **file**. Resolving them — fetching, listing, globbing — is the adapter's 
 | `@line (x,y) (x,y) …` | a polyline through two or more points |
 | `@rect (x,y) (x,y) …` | a closed shape; exactly two points are opposite corners |
 | `@layout <path\|url> [combine\|replace]` | draw a layout JSON, combining by default |
-| `@fit <mode> [anchor]` | how the pixels map onto the page (below) |
+| `@fit <mode> [anchor]` / `@page-fit <mode> [anchor]` | how the pixels map onto the page (below) |
+| `@page-anchor <anchor>` | where a place fit sits the picture, the fit kept (below) |
 | `@frame <n>` | pick a video frame, and start a fresh set of edits |
 | `@save [target]` | write the result (below) |
 | `@undo [selectors…]` / `@redo [n]` | see §7 |
@@ -83,13 +84,17 @@ a **file**. Resolving them — fetching, listing, globbing — is the adapter's 
 `x1 y1 x2 y2`. A leading `-` on a united value measures from the far edge, so an inset of
 `10%` becomes `x1=10% x2=-10%`. Mixing the key form and the positional form is an error.
 
-**`@fit`.** A mode from `PAGE_FIT` in `common/config/constants.json` — `crop` (the default: each
-axis stretched onto the page, which turns landscape for a wide picture), `fitPortrait` /
-`fitLandscape` (each axis stretched onto a page of that orientation) or `placePortrait` /
-`placeLandscape` (the aspect kept, the whole picture inside a page of that orientation) — and,
-for a place mode, an anchor: `center`, `bottomLeft`, `bottomRight`, `topLeft`, `topRight`,
-`bottomCenter`, `topCenter`, `leftCenter` or `rightCenter`. Both are case-insensitive; without
-an anchor the current one is kept. It changes the page readouts only — the page
+**`@fit`.** `@page-fit` is the same directive under its long name. A mode from `PAGE_FIT` in
+`common/config/constants.json`, written in kebab case — `crop` (the default: each
+axis stretched onto the page, which turns landscape for a wide picture), `fit-portrait` /
+`fit-landscape` (each axis stretched onto a page of that orientation) or `place-portrait` /
+`place-landscape` (the aspect kept, the whole picture inside a page of that orientation) — and,
+for a place mode, an anchor: `center`, `bottom-left`, `bottom-right`, `top-left`, `top-right`,
+`bottom-center`, `top-center`, `left-center` or `right-center`. Both are case-insensitive, but the
+hyphens are required: `placeLandscape` is an `E_UNKNOWN_FIT` whose message names the kebab form.
+The op carries the `PAGE_FIT` (camel) spelling, which is what every surface stores. Without
+an anchor the current one is kept. `@page-anchor <anchor>` sets the anchor alone and keeps the
+current fit: it lowers to the same `FIT` op with a `""` mode. It changes the page readouts only — the page
 coordinates, lengths and labels a surface reports — never an edit: a `cm`, `mm` or `in` length
 or crop edge resolves the same under every fit. On the editors, which cut a
 freshly opened picture to the page's aspect only under `crop`, a crop still at that load default
@@ -119,7 +124,7 @@ mid-script. The host passes the dimensions it holds when it reaches the op.
 
 Placed lines (`@line`, `@rect`, a `@layout`'s lines) are never burned into the picture, on any
 surface: a `@crop` scales their points (not stroke widths or point sizes) by the new width over
-the old, or clears them when it turns an album window portrait or back (`core::cropChange`),
+the old, or clears them when it turns a landscape window portrait or back (`core::cropChange`),
 and a `@save` writes them over the picture while they stay lines, so a later `@filter` never
 recolours them.
 
@@ -208,7 +213,7 @@ Every diagnostic carries a stable code, which is what the fixtures and the edito
 | `E_CROP_ARITY` | error | an inset list that is not 1, 2 or 4 values |
 | `E_CROP_UNKNOWN_KEY` | error | a crop key outside `x1 x2 y1 y2 aspect` |
 | `E_UNKNOWN_FILTER` | error | `@filter` names neither a mode nor a colour |
-| `E_UNKNOWN_FIT` | error | `@fit` names no page fit, or its anchor no page anchor |
+| `E_UNKNOWN_FIT` | error | `@fit` / `@page-fit` names no page fit, or its (or `@page-anchor`'s) anchor no page anchor — a camel spelling included |
 | `E_DUP_LINE_COLOR` | error | two stroke colours in one `@use line` |
 | `E_LINE_NEEDS_POINTS` | error | a shape with fewer than two points |
 | `E_FRAME_OUTSIDE_SOURCE` | error | `@frame` in the project block |
@@ -312,14 +317,14 @@ host holds at that moment) and `nums` (plain numbers). `RECT` is a `LINE` with `
 |---|---|---|---|
 | `OPEN` (0) | source | — | sourceKind |
 | `FRAME` (1) | — | — | index |
-| `CROP` (2) | aspect | x1, x2, y1, y2 | album |
+| `CROP` (2) | aspect | x1, x2, y1, y2 | landscape |
 | `FILTER` (3) | mode, tint | — | — |
 | `LINE` (4) / `RECT` (5) | color, style, fillColor, pointColor | x0, y0, x1, y1, … | thickness, pointSize, locked |
 | `LAYOUT` (6) | source, mode | — | sourceKind |
 | `SAVE` (7) | target | — | — |
 | `UNDO` (8) | — | — | steps |
 | `REDO` (9) | reserved: §7 resolves every `@redo`, so the lowerer never emits one | | |
-| `FIT` (10) | mode, anchor (`""` keeps the current one) | — | — |
+| `FIT` (10) | mode, anchor (either `""` keeps the current one; `@page-anchor` leaves the mode `""`) | — | — |
 
 `scriptOpResolve` writes, per kind:
 

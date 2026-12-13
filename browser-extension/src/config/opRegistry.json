@@ -572,7 +572,7 @@
         "mcp"
       ],
       "baseline": "browser",
-      "bullet": "- {\"op\":\"crop\",\"spec\":{\"x1\":\"10%\",\"x2\":\"-10%\",\"aspect\":\"3:4\"}} — move edges inward;\n  tokens are numbers or N/D, unit optional % / px / cm / mm / in; a leading \"-\" measures from the\n  opposite side. Include only the edges you want to move. For a target aspect ratio add\n  \"aspect\":\"W:H\" INSIDE \"spec\", never beside it (portrait \"3:4\", album/landscape \"4:3\",\n  square \"1:1\") — the editor cuts the resolved crop to that exact ratio about its centre,\n  so NEVER derive ratio tokens yourself; combine it with edge tokens when a specific\n  region should be kept.",
+      "bullet": "- {\"op\":\"crop\",\"spec\":{\"x1\":\"10%\",\"x2\":\"-10%\",\"aspect\":\"3:4\"}} — move edges inward;\n  tokens are numbers or N/D, unit optional % / px / cm / mm / in; a leading \"-\" measures from the\n  opposite side. Include only the edges you want to move. For a target aspect ratio add\n  \"aspect\":\"W:H\" INSIDE \"spec\", never beside it (portrait \"3:4\", landscape \"4:3\",\n  square \"1:1\") — the editor cuts the resolved crop to that exact ratio about its centre,\n  so NEVER derive ratio tokens yourself; combine it with edge tokens when a specific\n  region should be kept.",
       "flags": {},
       "keys": {
         "spec": {
@@ -614,13 +614,13 @@
         }
       },
       "divergence": [
-        "console (cli + pystencil): the spec also accepts \"album\": true — derive the missing crop axis from the page format in landscape orientation (surfaceKeys.cli / surfaceKeys.pystencil); no other surface takes it",
+        "console (cli + pystencil): the spec also accepts \"landscape\": true — derive the missing crop axis from the page format in landscape orientation (surfaceKeys.cli / surfaceKeys.pystencil); no other surface takes it",
         "extension: crop exists only inside open.actions, with spec keys x1/x2/y1/y2 only — no \"aspect\" (inside or beside the spec) and no action-level fold",
-        "console (cli + pystencil): \"album\" alone (no edge/aspect key) is rejected natively — album is a modifier, not an edge, though spec.minFields counts it"
+        "console (cli + pystencil): \"landscape\" alone (no edge/aspect key) is rejected natively — landscape is a modifier, not an edge, though spec.minFields counts it"
       ],
       "bulletVariants": {
         "console": {
-          "addendum": "- The crop op's \"spec\" also takes \"album\": true — derive the missing crop axis from\n  the page format in landscape orientation (the console's '/crop … album')."
+          "addendum": "- The crop op's \"spec\" also takes \"landscape\": true — derive the missing crop axis from\n  the page format in landscape orientation (the console's '/crop … landscape')."
         }
       },
       "id": "crop",
@@ -658,7 +658,7 @@
                 "type": "string",
                 "regex": "CROP_ASPECT"
               },
-              "album": {
+              "landscape": {
                 "type": "boolean",
                 "note": "console-only: derive the missing crop axis from the page format in landscape orientation"
               }
@@ -700,7 +700,7 @@
                 "type": "string",
                 "regex": "CROP_ASPECT"
               },
-              "album": {
+              "landscape": {
                 "type": "boolean",
                 "note": "console-only: derive the missing crop axis from the page format in landscape orientation"
               }

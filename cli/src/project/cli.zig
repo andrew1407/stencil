@@ -81,7 +81,7 @@ pub fn runWith(gpa: std.mem.Allocator, io: std.Io, opts: args.Options, llm_env: 
     var n_steps: usize = 0;
     adoptFitFlags(&sess, opts);
     if (opts.crop) |spec| {
-        const rect = pipeline.resolveCropSpec(sess.current().width, sess.current().height, spec, opts.album) orelse return error.BadCrop;
+        const rect = pipeline.resolveCropSpec(sess.current().width, sess.current().height, spec, opts.landscape) orelse return error.BadCrop;
         try sess.applyCrop(rect);
         steps_buf[n_steps] = .{ .crop = .{ .x = @floatFromInt(rect.x), .y = @floatFromInt(rect.y) } };
         n_steps += 1;

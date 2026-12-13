@@ -33,7 +33,7 @@ int main(int argc, char** argv) {
   QWidget root;
   auto* rows = new QVBoxLayout(&root);
   auto* box = new QCheckBox(QStringLiteral("Save chats with projects"));
-  auto* radio = new QRadioButton(QStringLiteral("Album"));
+  auto* radio = new QRadioButton(QStringLiteral("Landscape"));
   auto* button = new QPushButton(QStringLiteral("Save"));
   auto* combo = new QComboBox;
   combo->addItems({QStringLiteral("A4"), QStringLiteral("A5")});

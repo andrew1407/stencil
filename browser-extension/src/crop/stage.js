@@ -138,7 +138,7 @@ export const createCropStage = ({ state, aspect, onCrop }) => {
     renderPreview();
   };
 
-  // The Album/Portrait press: the box eases from its old shape to the re-centred one instead
+  // The Landscape/Portrait press: the box eases from its old shape to the re-centred one instead
   // of snapping (browser twin: openImageModal.js recenterCrop); any plain layout settles it.
   let flight = null;
   const settle = () => { if (flight) { flight(); flight = null; } };

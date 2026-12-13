@@ -1,5 +1,5 @@
 // Integration: console /crop recalcs the drawn lines as the browser's crop does (applyCrop with
-// recalc): a resize scales every point by the width ratio, an album/portrait flip clears them,
+// recalc): a resize scales every point by the width ratio, a landscape/portrait flip clears them,
 // and /undo brings them back. Driven through console.handle, the path the interactive loop uses.
 const std = @import("std");
 const console = @import("../../src/console.zig");
@@ -51,7 +51,7 @@ test "console: /crop to a smaller window of the same orientation scales the line
     const before = try testing.allocator.dupe(u8, f.session.state().lines());
     defer testing.allocator.free(before);
 
-    // 16x12 → 8x6, both album: every point halves, wherever the window sits.
+    // 16x12 → 8x6, both landscape: every point halves, wherever the window sits.
     _ = try console.handle(&f.session, f.io(), "/crop x1=25% x2=75% y1=25% y2=75%");
     try testing.expectEqual(@as(usize, 8), f.session.current().width);
     try testing.expect(has(&f.session, "{\"x\":1,\"y\":1.5},{\"x\":3.5,\"y\":0.5}"));
@@ -61,7 +61,7 @@ test "console: /crop to a smaller window of the same orientation scales the line
     try testing.expectEqualStrings(before, f.session.state().lines());
 }
 
-test "console: /crop that flips album to portrait clears the lines, and /undo restores them" {
+test "console: /crop that flips landscape to portrait clears the lines, and /undo restores them" {
     var f: Fixture = undefined;
     try f.init();
     defer f.deinit();

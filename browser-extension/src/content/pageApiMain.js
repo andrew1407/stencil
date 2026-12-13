@@ -132,7 +132,7 @@
     },
     crop(target, opts = {}) {
       const r = resolveTarget(target, opts);
-      send({ type: MSG.PAGE_CROP, url: r.url, dataUrl: r.dataUrl, source: r.source, resource: location.href, album: !!opts.album });
+      send({ type: MSG.PAGE_CROP, url: r.url, dataUrl: r.dataUrl, source: r.source, resource: location.href, landscape: !!opts.landscape });
       return this;
     },
     // Chainable; accepts an entry, a stencil.items index, an element, a URL, or an array of those.

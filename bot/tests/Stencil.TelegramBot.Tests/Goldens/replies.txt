@@ -56,10 +56,10 @@ Use /connect <url> [token] to connect to a server, e.g. /connect http://localhos
 Use /connections to list every connection, /connections admin for the ones connected with the server's admin token, and /connections session for the rest.
 
 == CropUsage()
-Crop: /crop <spec> [album]
+Crop: /crop <spec> [landscape]
 Edges: x1= x2= y1= y2= — each a % of the image, px, or cm.
 e.g. /crop x1=10% x2=90% y1=10% y2=90%
-Add 'album' to derive a missing axis from the page proportion (landscape).
+Add 'landscape' to derive a missing axis from the landscape page proportion.
 
 == DeleteNeedsProject()
 No active server project to remove — /fetch or /create one first.
@@ -154,7 +154,7 @@ Image commands:
 /sourcesite <link> [count] [filter=…] [format=…] — scrape a page's media into the chat
 /sourceupload <link> [index=0] [format=…] — scrape a page and load one image to edit
 /frame [n] — grab frame n of the loaded video (needs ffmpeg)
-/crop <spec> [album] — crop, e.g. x1=10% x2=90% y1=10% y2=90%
+/crop <spec> [landscape] — crop, e.g. x1=10% x2=90% y1=10% y2=90%
 /rotate <n> — rotate n quarter-turns clockwise, e.g. /rotate -1
 /flip — mirror the image left-right
 /filter <bw|sepia|invert|contour|none|color> — recolour / tint (a colour = duotone)

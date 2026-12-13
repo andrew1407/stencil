@@ -9,7 +9,7 @@ public sealed record EditState
     public string? CropSpec { get; init; }
 
     // On a single-axis crop, derive the missing axis from the page proportion.
-    public bool Album { get; init; }
+    public bool Landscape { get; init; }
 
     // Quarter-turns clockwise, normalised to 0..3.
     public int Rotate { get; init; }
@@ -49,21 +49,21 @@ public sealed record EditState
     // following as the editors' crop recalcs them; an unresolvable spec is stored as sent.
     public EditState WithViewCrop(string spec, double originalWidth, double originalHeight)
     {
-        if (CropSpecResolver.Compose(spec, CropSpec, Album, Rotate, originalWidth, originalHeight)
+        if (CropSpecResolver.Compose(spec, CropSpec, Landscape, Rotate, originalWidth, originalHeight)
             is not CropComposition c)
         {
-            return this with { CropSpec = spec, Album = false };
+            return this with { CropSpec = spec, Landscape = false };
         }
         return this with
         {
             CropSpec = c.Spec,
-            Album = false,
+            Landscape = false,
             Layout = Layout?.Recropped(c.ViewWidth, c.ViewHeight, c.Window.Width, c.Window.Height),
         };
     }
 
     // A bare original: the pen alone doesn't count as an edit.
     public bool IsEmpty =>
-        CropSpec is null && !Album && Rotate == 0 && !Flip && Filter is null && PageFormat is null && PageFit is null
+        CropSpec is null && !Landscape && Rotate == 0 && !Flip && Filter is null && PageFormat is null && PageFit is null
         && LineCount == 0;
 }

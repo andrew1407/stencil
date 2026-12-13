@@ -74,9 +74,9 @@ namespace stencil::gui {
     // these exact pixels (no second download/seek), as LinksDialog::previewedImage() does.
     QImage previewedImage() const { return previewImage; }
     // Quick crop (mirrors LinksDialog): cropToPage() off loads the full frame; on, it crops
-    // to getCropPageSize() in getCropAlbum() or portrait.
+    // to getCropPageSize() in getCropLandscape() or portrait.
     bool cropToPage() const;
-    bool getCropAlbum() const;
+    bool getCropLandscape() const;
     QString getCropPageSize() const;
     // The dragged rect in ORIGINAL-image pixels; empty ⇒ the caller centres the crop.
     core::CropRect cropRect() const;
@@ -151,7 +151,7 @@ namespace stencil::gui {
     void rowChipDust(QWidget* row, QVariantAnimation*& slide, bool arriving);
     void cropDimsDust(bool arriving);   // the read-out forms / falls with the crop
     void cropSizeRowDust(bool arriving);   // the page-size row forms / falls with the crop
-    void cropAlbumDust(bool arriving);     // the Album/Portrait button's own materialize
+    void cropLandscapeDust(bool arriving);     // the Landscape/Portrait button's own materialize
     void cropSizeCustomDust(bool arriving);   // the Custom W×H group's own materialize
     void scatterPreviewDust();          // the picture blows away, making room
     void cancelPreviewDust();           // …and every cloud stops, veils lifted
@@ -171,7 +171,7 @@ namespace stencil::gui {
                                             // CROP's own ratio, never pageSeed (the project's)
     void syncCropPageChoice();         // a different ratio picked: refit the stage to it
     void persistCropRect();            // …and its tab's own copy of the drag
-    void syncQuickcropEnabled();       // album/page shown only while cropping to page
+    void syncQuickcropEnabled();       // landscape/page shown only while cropping to page
     void refreshOpenEnabled();         // gate the open buttons on a resolved preview
     void refreshTargetRow();           // the Save-to row follows servers / incognito / tab
 
@@ -195,7 +195,7 @@ namespace stencil::gui {
     QLabel* cropDims = nullptr;         // the read-out, centred UNDER the stage
     CropPreview* cropStage = nullptr;   // the draggable crop box over the preview
     QWidget* cropStageHost = nullptr;   // its slot in the preview column
-    QPushButton* cropAlbum = nullptr;   // the Album / Portrait toggle (checked = album)
+    QPushButton* cropLandscape = nullptr;   // the Landscape / Portrait toggle (checked = landscape)
     // The CROP's own page choice — starts from pageSeed, but picking a different one (Custom
     // included) here affects only this preview's aspect, never the project's own page.
     QWidget* cropSizeRow = nullptr;

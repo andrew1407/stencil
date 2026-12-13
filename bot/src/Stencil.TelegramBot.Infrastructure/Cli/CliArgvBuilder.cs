@@ -13,7 +13,7 @@ public static partial class CliArgvBuilder
     private const string _flagBlank = "--blank";
     private const string _flagFrame = "-f";
     private const string _flagCrop = "-c";
-    private const string _flagAlbum = "--album";
+    private const string _flagLandscape = "--landscape";
     private const string _flagRotate = "-r";
     private const string _flagFlip = "--flip";
     private const string _flagLayout = "-l";
@@ -38,7 +38,7 @@ public static partial class CliArgvBuilder
         {
             throw new StencilCliException("`output` must not be empty");
         }
-        // Flag-injection guard (mcp build_argv): no `--` terminator, so an output like `--album`
+        // Flag-injection guard (mcp build_argv): no `--` terminator, so an output like `--landscape`
         // would parse as a flag.
         if (req.Output.StartsWith('-'))
         {
@@ -109,9 +109,9 @@ public static partial class CliArgvBuilder
             }
         }
 
-        if (req.Album)
+        if (req.Landscape)
         {
-            argv.Add(_flagAlbum);
+            argv.Add(_flagLandscape);
         }
 
         if (req.Flip)
