@@ -1,7 +1,7 @@
 import type { Browser } from 'playwright';
 
 export interface PeerLook {
-  picture: string;
+  picture: string;   // an absolute path to the PNG the host shares
   name: string;
   line: { points: { x: number; y: number }[]; color: string; thickness?: number };
   ask: string;

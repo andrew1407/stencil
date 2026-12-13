@@ -8,8 +8,8 @@
     "height": 940
   },
   "names": {
-    "project": "Kitchen plan",
-    "description": "The north wall, before the paint"
+    "project": "Siamese study",
+    "description": "The left ear and the jaw, before the sepia"
   },
   "waits": {
     "loginPollMs": 5000,
@@ -19,5 +19,9 @@
     "settleMs": 1500,
     "menuMs": 20000,
     "maxShotHeight": 2400
+  },
+  "server": {
+    "url": "http://127.0.0.1:8096",
+    "localDbPort": 55436
   }
 }

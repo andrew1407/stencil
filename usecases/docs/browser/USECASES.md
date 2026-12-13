@@ -33,11 +33,11 @@ size, then **Create blank**.
 
 Under **URL link**, paste an `http(s)` address and press **Preview**. **Crop** trims the picture
 to the page's shape before it opens, **Incognito** opens it without ever saving it, and **Open
-here** or **Open in new tab** finishes. Here, a picture straight from the repository:
+here** or **Open in new tab** finishes. Here, a cartoon cat picture from a link:
 
-![the Open Image window previewing a picture from a link](img/open-image-modal.png)
+![the Open Image window previewing the cat picture from a link](img/open-image-modal.png)
 
-![the picture open in the editor](img/open-from-url.png)
+![the cat picture open in the editor](img/open-from-url.png)
 
 With a picture already open, the window also offers **Replace image**: the new picture takes the
 old one's place, and **Keep existing annotations** keeps the lines drawn on it.
@@ -69,21 +69,22 @@ canvas opens:
 Tick **Crop** and the box is drawn over the player itself, so the frame that lands on the
 canvas is the one framed here. The Landscape / Portrait button flips the orientation:
 
-![cropping a video frame before opening it](img/crop-video.png)
+![cropping a video frame before opening it, the box turned to Portrait and the cut sides darkened](img/crop-video.png)
 
 ## Draw lines and shapes
 
 Press **Start** (`Alt+A`, or press `~` twice) and click on the picture to place points; the
-same key stops, and the next run of clicks makes a new line.
+same key stops, and the next run of clicks makes a new line. Once you stop, a click on a line picks it,
+and resting the pointer on a point or a line shows its coordinates.
 
-![two lines clicked in point by point, then the sepia filter](img/edit-draw.gif)
+![a cat's ear and jaw clicked in point by point, the ear picked with a click, then a point's and a line's tooltips](img/edit-draw.gif)
 
 The **Line** button beside **Start** switches to **Rect**: drag across the picture to sweep a
 rectangle. Back on **Line**, clicking a line's first point again closes it into an area. A
 selected rectangle or area gets **Fill** in the selected-line bar — a colour and its opacity,
 0 to 255 — and **Unchain**, which opens it back into a line.
 
-![a rectangle swept and filled, then a second area closed by clicking its first point again](img/draw-shapes.gif)
+![a rectangle swept around the cat's eyes and filled, then the right ear clicked round and closed into a filled area](img/draw-shapes.gif)
 
 Selecting a line in the **Lines** tab raises the selection bar, where colour, thickness, point
 size and style change for that line only. The **Points** tab lists the selected line's points in
@@ -118,6 +119,15 @@ around it — a quick tap still selects, and a press held still starts a line.
 
 ![one finger panning a zoomed picture on a phone](img/touch-pan.gif)
 
+Lines are drawn and read with taps alone. **Start** under Controls begins drawing; each tap adds a
+point, and a double tap ends the line without adding one and stays in drawing for the next line,
+as a double-click does, until **Stop**. Once drawing is off, a single tap on a line selects it once the double-tap window has
+passed, and the selected-line bar opens above the canvas. A double tap on a point or a line shows
+its coordinate tooltip, the one a mouse gets by hovering, above your finger, and selects nothing. It
+stays after you lift your finger and goes at the next touch.
+
+![a phone: Start tapped under Controls, three taps along the cat's left ear draw a line, a double tap ends it and Stop is tapped; a tap selects it, a double tap on its tip shows the point's coordinates, a double tap on the line shows its ends, and the next tap clears the tooltip](img/touch-edit.gif)
+
 ## Filter, crop, flip and rotate
 
 The filter list in the **Edit** section holds **B&W**, **Sepia**, **Invert**, **Contour** and
@@ -132,7 +142,7 @@ picture left to right and the two rotate buttons turn it by quarter turns. The l
 flip and a turn, the zoom and the spot you were looking at stay put, and undo (`Ctrl+Z`) and redo
 (`Ctrl+Shift+Z`) cover all of it.
 
-![the crop window](img/crop-modal.png)
+![the crop window turned to Portrait: a 480 × 679 box on the cat's face, the cut sides darkened](img/crop-modal.png)
 
 ## Compare before and after
 
@@ -154,6 +164,15 @@ cm — and the units, cm or in, the **Points** tab shows. The crop box and a bla
 page's shape. **𝑓(x,y)** turns on formulas that transform those page coordinates.
 
 ![the page sizes](img/page-size.png)
+
+**Page fit**, after the filter in the **Edit** section, sets how the picture maps onto that page.
+**Crop** cuts it to the page's shape when it opens; **Fit portrait** and **Fit landscape** fit all
+of it to a portrait or landscape page; **Place portrait** and **Place landscape** set all of it on the
+page at an anchor, picked from the list that takes the crop button's place: **Center**, a corner or
+the middle of an edge. Under every fit but **Crop** a picture opens whole, the lines stay on it when
+you switch, and the **Points** tab measures them on the page as it is now.
+
+![the Page fit list open, Place portrait chosen with its anchor at Bottom center](img/page-fit.png)
 
 ## The canvas menu
 
@@ -223,6 +242,17 @@ Clicking the logo cycles the accent; right-click it for the whole list.
 |---|---|
 | ![the visuals window](img/visuals-modal.png) | ![the accent list beside the logo](img/accent-picker.png) |
 
+**Edit…** beside **Top menu look** in Visuals & Settings opens the top menu editor: every section
+and icon of the toolbar on one board. Drag an icon to reorder it or move it into another section,
+or onto **＋** to start a new one; drag a section by its body to move it. Click an icon or a
+section's title to leave it out of the menu and again to bring it back, and the pencil renames a
+section. **Save** puts the toolbar in the new shape and keeps it; **Cancel** drops the edit, and
+**Reset All** asks first, then puts the toolbar back as it came.
+
+![the top menu editor: the toolbar's sections and icons on one board](img/toolbar-look-modal.png)
+
+![the chat and console icons dragged into a new section, renamed Talk & tools and saved, and the toolbar taking the new section](img/toolbar-look-edit.gif)
+
 With **Multiple windows** on, windows like Projects or Visuals open side by side and stay open:
 nothing behind them dims, and a click outside closes none of them.
 
@@ -246,17 +276,33 @@ it down, for a menu of both; the canvas menu's **Fullscreen ›** offers the sam
 
 ![the toolbar sliding in at the top edge in fullscreen, and leaving again](img/fullscreen-strip.gif)
 
+The other edges work the same way. The right edge brings in the points list, which works like
+the docked one. A docked chat stays beside the canvas unless you unpin it with the lock in its
+header: unpinned, it gives the canvas its room and comes in from the edge it is docked to when the
+pointer touches that edge, and leaves again once the pointer is back on the canvas. **Reveal panels
+at the edges** in Visuals & Settings turns all of this off.
+
+![fullscreen with the chat docked left and unpinned: the left edge brings the chat in, the right edge the points list](img/fullscreen-edges.gif)
+
 ## Ask the assistant
 
 Open the chat with the sparkle button (`Alt+G`), describe the edit, and the model answers
 with a plan that runs through the same operations as the toolbar. Other takes come back as
 cards you can download or open. The panel docks on any edge or floats.
 
-![a turn: the S framed with a dashed red rectangle, the picture warmed with sepia, two more takes as cards](img/assistant-turn.gif)
+![a turn: the cat's face framed with a dashed orange rectangle, the picture warmed with sepia, two more takes as cards](img/assistant-turn.gif)
 
 | Docked | Floating |
 |---|---|
 | ![the docked chat](img/assistant-docked.png) | ![the floating chat](img/assistant-floating.png) |
+
+A model that answers with pictures or clips shows them in its reply, under the text and scaled to
+the bubble. A clip waits on its first frame with play, a scrub bar and a **Frame** field.
+**Open & replace** makes the picture, or the clip's current frame, the open image, and **Save a
+copy** saves it as a new project without opening it. Pictures are only ever taken from the reply
+itself: a link to one is never fetched.
+
+![a reply carrying a picture of the cat and a short clip, each with Open & replace and Save a copy](img/assistant-pictures.png)
 
 Point it at a model in **Assistant settings** (`Alt+Shift+G`): **Ollama**, an **OpenAI API**
 server such as LM Studio or vLLM, the **Anthropic API (Claude)** with your own key — kept for this
@@ -308,7 +354,7 @@ longer; one kept forever says **never expires**.
 A row's **⋯** menu opens, renames, colours, describes and expires it, and has **Copy project ›**
 beside **Open in another app**; the toolbar's Image section has the same list behind its copy
 button. Pick **Image only**, **Image and layout** or **Whole project**, and a short question
-names the copy — `Kitchen plan-copy`, then `Kitchen plan-copy(1)`, and so on. **Just copy** adds it
+names the copy — `Siamese study-copy`, then `Siamese study-copy(1)`, and so on. **Just copy** adds it
 to the list and leaves everything else as it was, **Open** switches to it, and **Open in new tab**
 opens it beside this one. Tick **Open in incognito** to open a copy that is never saved; for a
 project that lives on a server, **Make a local copy** chooses between a copy in this browser and
@@ -364,6 +410,12 @@ other's screen, as on a server. **Disconnect** ends it, and each side keeps the 
 
 ![the Pairing window hosting one guest, with the code both sides show](img/pair-modal.png)
 
+**Tabs in this browser** lists the other tabs of this browser, under a header that counts them. Pick
+**Viewer** or **Editor** beside a tab and press **Invite**: that tab asks whether to join, and while it
+is a guest it leaves the list.
+
+![the Pairing window hosting, Tabs in this browser unfolded with another tab ready to invite](img/pair-tabs.png)
+
 From then on the guest follows the host's editor: the picture the host shares opens on the guest by
 itself, and a line drawn on either side lands on the other.
 
@@ -377,9 +429,10 @@ change the picture greys, its tip saying why, and the Pairing button names the r
 
 **Share the assistant chat** in the host's Pairing window hands its assistant to the guests: their own
 chat steps aside for the host's, and a request a guest sends is answered by the host's assistant. A
-viewer's request is answered without changing anything.
+viewer's request is answered without changing anything. Pictures a guest attaches go with its
+message, and every guest sees them and the answer's results as the host does.
 
-![a viewer guest asking the host's assistant to turn the picture, answered with nothing changed](img/pair-chat.png)
+![a viewer guest's message with the cat attached, asking the host's assistant to turn the picture, answered with nothing changed](img/pair-chat.png)
 
 ## Describe the project
 

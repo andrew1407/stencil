@@ -42,13 +42,13 @@
   },
   "minRows": 3,
   "rows": {
-    "image": "description.jpg",
+    "image": "siamese.png",
     "clip": "extension-clip.mp4",
     "serverPin": "icon-128.png",
     "localPin": "stc.svg"
   },
   "assistant": {
-    "reply": "I count 13: seven picture plates, the clip and its poster, the logo in the header, the hero background behind the title and two icons the page declares for itself. The largest is that background, hero.svg at 1600×400; among the plates it is the 512×512 icon.png. Want me to open it in the editor?",
+    "reply": "I count 13: seven picture plates, the clip and its poster, the logo in the header, the hero background behind the title and two icons the page declares for itself. The largest is the cat on Plate 1, siamese.svg at 960×679, just ahead of the hero background behind the title, hero.svg at 1600×400. Want me to open it in the editor?",
     "options": {
       "provider": "ollama",
       "baseUrl": "http://localhost:11434",
@@ -85,7 +85,7 @@
       "stepMs": 30,
       "leadMs": 500,
       "holdMs": 1300,
-      "rows": ["description.jpg", "stc.svg", "favicon.svg"]
+      "rows": ["siamese.png", "stc.svg", "favicon.svg"]
     },
     "site-drop-crop": {
       "height": 640,

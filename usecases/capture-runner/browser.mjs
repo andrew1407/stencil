@@ -13,7 +13,7 @@ import { clearToasts, makeBrowserPages } from './browser/pageTools.mjs';
 import { makeStillSteps } from './browser/stillSteps.mjs';
 import { makeHandoffSteps } from './browser/handoffSteps.mjs';
 import { makeEditSteps } from './browser/editSteps.mjs';
-import { makeConsoleSteps } from './browser/consoleSteps.mjs';
+import { makeWindowSteps } from './browser/windowSteps.mjs';
 import { makeDragSteps } from './browser/dragSteps.mjs';
 import { makeServerSteps } from './browser/serverSteps.mjs';
 import { makePairSteps } from './browser/pairSteps.mjs';
@@ -21,18 +21,22 @@ import { makeClipSteps } from './browser/clipSteps.mjs';
 import { makeGestureSteps } from './browser/gestureSteps.mjs';
 import { makePhoneSteps } from './browser/phoneSteps.mjs';
 import { makeVideoSteps } from './browser/videoSteps.mjs';
-import { sampleVideo } from './lib/sampleMedia.mjs';
+import { samplePicture, sampleVideo } from './lib/sampleMedia.mjs';
+import path from 'node:path';
 
 const config = loadCaptureConfig('browser');
 const runner = makeShotRunner({ config, out: outDir('browser'), quantize: true, beforeShot: clearToasts });
 const server = await startAppServer();
 const clip = sampleVideo();
 const media = await startMediaServer(clip.dir, config.get('mediaPort'));
+// The cat every picture shot opens, rendered once beside the clip so a flow that only names its URL finds it.
+const cat = await samplePicture(config.get('picture.name'));
+const picture = { ...cat, url: media.url(path.basename(cat.file)) };
 const stub = await startLlmStub();
 const ollama = await startOllamaFace(config.get('ollama.port'), config.get('ollama.version'));
 const collab = await startCollab(config);
 const browser = await chromium.launch();
-const pages = makeBrowserPages({ config, browser });
+const pages = makeBrowserPages({ config, browser, mediaUrl: media.url, picture });
 // A pass's pages close with it: the shared one and the seeded Projects one.
 const closePass = async (ctx) => { await ctx.page?.close(); await ctx.projects?.close(); };
 
@@ -40,7 +44,7 @@ console.log('browser stills');
 const ctx = await runner.play(makeStillSteps({ config, runner, pages, stub, ollama, appUrl: server.url, browser }), {});
 await runner.play(makeHandoffSteps({ config, runner, pages }), ctx);
 await runner.play(makeEditSteps({ config, runner, pages }), ctx);
-await runner.play(makeConsoleSteps({ runner, pages }), ctx);
+await runner.play(makeWindowSteps({ config, runner, pages, browser, stub, clipFile: clip.file }), ctx);
 await closePass(ctx);
 
 // Its own page: a clip left in the shared one would sit under every later shot.

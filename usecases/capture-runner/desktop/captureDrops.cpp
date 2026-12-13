@@ -16,8 +16,8 @@ void MainWindowGuiTest::dropShots(MainWindow& win, const ShotSet& shots) {
   // A drag reaches the WINDOW handle, which forwards it as a pointer would; the file need not
   // exist until the drop, which never comes.
   const struct { const char* name; const char* file; double x; } drags[] = {
-    {"file-dropzones", "Kitchen plan.stencil", 0.78},
-    {"layout-dropzone", "kitchen-layout.json", 0.30},
+    {"file-dropzones", "Siamese study.stencil", 0.78},
+    {"layout-dropzone", "cat-layout.json", 0.30},
   };
   for (const auto& d : drags) {
     if (!shots.has(QString::fromUtf8(d.name)) || !win.overlays.dropZones) continue;

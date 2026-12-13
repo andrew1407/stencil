@@ -66,7 +66,8 @@ namespace stencil::support {
             auto* me = static_cast<QMouseEvent*>(ev);
             if (me->button() != Qt::LeftButton || !source->isEnabled()) return false;
             held = machine.hooks.grab ? machine.hooks.grab(me->globalPosition().toPoint()) : QRect();
-            if (!machine.hooks.grab || !held.isEmpty()) machine.press(me->globalPosition().toPoint());
+            pressedAt = me->globalPosition().toPoint();
+            if (!machine.hooks.grab || !held.isEmpty()) machine.press(pressedAt);
             return false;
           }
           case QEvent::MouseMove: {
@@ -75,7 +76,7 @@ namespace stencil::support {
             auto* me = static_cast<QMouseEvent*>(ev);
             const bool was = machine.active();
             if (!(me->buttons() & Qt::LeftButton) || !machine.move(me->globalPosition().toPoint())) return false;
-            if (!was) begin(me->globalPosition().toPoint());
+            if (!was) begin();
             ghostFollow(me->globalPosition().toPoint());
             return true;
           }
@@ -117,7 +118,7 @@ namespace stencil::support {
         return held.isEmpty() ? QRect(source->mapToGlobal(QPoint(0, 0)), source->size()) : held;
       }
 
-      void begin(const QPoint& global) {
+      void begin() {
         grabbed = counted = true;
         iconDragBegan();
         leaving = true;
@@ -133,7 +134,7 @@ namespace stencil::support {
         mark = new DragSourceMark(source, origin());
         if (ghostWanted)
           ghost = new DragGhost(source, machine.hooks.ghostCentred ? source->rect().center()
-                                                                   : source->mapFromGlobal(global),
+                                                                   : source->mapFromGlobal(pressedAt),
                                 machine.hooks.face ? machine.hooks.face() : QPixmap());
         qApp->installEventFilter(this);
       }
@@ -181,6 +182,7 @@ namespace stencil::support {
       QRect held;   // what the press took hold of (IconDragHooks::grab); empty: the whole source
       IconDragMachine machine;
       QPointer<DragGhost> ghost;
+      QPoint pressedAt;   // global: the ghost is held where it was pressed, as the browser's (pressAt)
       QPointer<DragSourceMark> mark;
       bool ghostWanted = true;
       bool grabbed = false;   // from the drag's start to the release, Escape or not

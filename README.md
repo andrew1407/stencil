@@ -27,7 +27,7 @@ optional `f(x,y)` formula transforms, and save your work.
 
 **Browser** — draw over any picture, no install
 
-[![two lines clicked in point by point and a sepia filter in the browser editor](usecases/docs/browser/img/edit-draw.gif)](usecases/docs/browser/USECASES.md)
+[![a Siamese cat's ear and jaw clicked in point by point, the ear picked, and a point's and a line's tooltips in the browser editor](usecases/docs/browser/img/edit-draw.gif)](usecases/docs/browser/USECASES.md)
 
 **Chrome extension** — hover a listed picture and the page scrolls to it, outlined
 
@@ -39,7 +39,19 @@ optional `f(x,y)` formula transforms, and save your work.
 
 **Desktop** — the same editor as a native Qt app
 
-[![two lines clicked in point by point and a sepia filter in the desktop app](usecases/docs/desktop/img/edit-draw.gif)](usecases/docs/desktop/USECASES.md)
+[![a Siamese cat's ear and jaw clicked in point by point, the ear picked, and a point's and a line's tooltips in the desktop app](usecases/docs/desktop/img/edit-draw.gif)](usecases/docs/desktop/USECASES.md)
+
+**Browser** — pair two Stencils directly and co-edit, no server between them
+
+[![two browsers paired: a line drawn on the left appears on the right, a rectangle on the right appears on the left](usecases/docs/browser/img/pair-coedit.gif)](usecases/docs/browser/USECASES.md#work-together-without-a-server)
+
+**Desktop** — the same pairing between two windows, or with the browser app or the CLI
+
+[![two paired windows: a line drawn on the left appears on the right, a rectangle on the right appears on the left](usecases/docs/desktop/img/pair-coedit.gif)](usecases/docs/desktop/USECASES.md#work-together-without-a-server)
+
+**CLI** — join a pairing from the console by trading codes
+
+[![the console joining a browser host by codes, its line reaching the host and the host's line pulled back](usecases/docs/cli/img/term-pair.gif)](usecases/docs/cli/USECASES.md#work-together-without-a-server)
 
 **VS Code** — `.stc` scripts with highlighting and completions
 

@@ -75,6 +75,10 @@ export function makeVideoSteps({ config, runner, pages, clipPath, clipUrl }) {
       await openWithClip(page);
       await page.locator('#open-image-crop-toggle').check();
       await page.locator('#open-image-crop-box').waitFor({ state: 'visible', timeout: loadMs });
+      // A portrait box on the wide clip, so the cut sides show darkened.
+      await page.locator('#open-image-crop-orientation').click();
+      await page.locator('#open-image-crop-dims', { hasText: 'Portrait' }).waitFor({ timeout: loadMs });
+      await page.mouse.move(0, 0);
       await waitForAnimations(page);
       await runner.shot(page, 'crop-video');
       await closeModal(page, OVERLAY);

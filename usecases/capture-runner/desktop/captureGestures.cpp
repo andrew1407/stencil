@@ -30,12 +30,14 @@ namespace {
       const QPoint at = from + (to - from) * ease + QPoint(0, i == 1 ? 40 : 0);
       strip.point(at);
       iconMouse(source, QEvent::MouseMove, at);
+      strip.grabbing(true);   // the first move passes the slop: the drag is live
       strip.frame();
     }
   }
 
   void release(Strip& strip, QWidget* source, const QPoint& at) {
     strip.point(at);
+    strip.grabbing(false);   // before the drop, which may open a window inside the release's own turn
     dropIcon(source, at);
   }
 
@@ -49,11 +51,10 @@ namespace {
 void MainWindowGuiTest::gestureShots(MainWindow& win, const ShotSet& shots) {
   auto* canvas = win.findChild<CanvasWidget*>();
   const auto dress = [&] {
-    useProject(win, "sunset", "Sunset sketch", scene());
+    useProject(win, "cat", "Cat sketch", subject());
     win.acts.showLines->setChecked(true);
     win.acts.showPoints->setChecked(false);
-    canvas->setLines({line({{140, 150}, {520, 260}, {330, 520}}, "#c81e1e", 4, "solid"),
-                      line({{610, 170}, {860, 540}}, "#1e63c8", 3, "dashed")});
+    canvas->setLines(catLines());
     fit(win);
     pumpFor(300);
   };

@@ -50,11 +50,12 @@ export const EMIT_STEPS = Object.freeze([
     await ctx.page.keyboard.press('Escape');
   } },
   // The pick made: the workspace's sample .pystc goes first, so the file on screen is the one the
-  // CLI just wrote beside the script.
+  // CLI just wrote beside the script. cleanRun repeats the run, so every try clears the last one's
+  // file: one left there raises the extension's modal "overwrite it?", a native dialog no shot reaches.
   { name: 'emitted-file', run: async (ctx) => {
-    fs.rmSync(path.join(WORKSPACE(config), 'example.pystc'), { force: true });
     await openNamed(ctx, 'example.stc');
     await cleanRun(ctx, async () => {
+      fs.rmSync(path.join(WORKSPACE(config), 'example.pystc'), { force: true });
       await ctx.host.runCommand('Stencil: Emit script as');
       await ctx.page.locator(`${PALETTE} .monaco-list-row`).first().waitFor({ timeout: TIMEOUTS.widgetMs });
       await ctx.page.keyboard.press('Enter');
@@ -72,7 +73,7 @@ export const EMIT_STEPS = Object.freeze([
     await ctx.page.locator('.terminal-wrapper.active .xterm').first().click();
     await ctx.page.keyboard.type('ls out');
     await ctx.page.keyboard.press('Enter');
-    await printed(ctx, /icon-stencil/);
+    await printed(ctx, /cat-stencil/);
     await stillTerminal(ctx, 'python-run', ...EDITOR, PANEL);
     await ctx.page.keyboard.press('Meta+J');
   } },

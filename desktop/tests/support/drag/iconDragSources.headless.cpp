@@ -55,6 +55,23 @@ void iconDragTest::sourceCases(QApplication& app, QWidget& window, const QPoint&
   release(centred, centred->mapFromGlobal(lensAt));
   app.processEvents();
 
+  // A plain ghost is held at the spot the press took, not where the first move passed the slop.
+  auto* held = new QPushButton(QStringLiteral("Held"), &window);
+  held->setGeometry(20, 120, 60, 28);
+  held->show();
+  installIconDrag(held, IconDragHooks{});
+  const QPoint grip(6, 5), far = window.mapToGlobal(QPoint(320, 300));
+  press(held, grip);
+  drag(held, held->mapFromGlobal(far));
+  QWidget* carried = nullptr;
+  for (QWidget* child : window.findChildren<QWidget*>(Qt::FindDirectChildrenOnly))
+    if (child->testAttribute(Qt::WA_TransparentForMouseEvents) && child->isVisible() && faceOf(child) == held->size())
+      carried = child;
+  const QPoint pad = carried ? window.mapFromGlobal(far) - carried->pos() - grip : QPoint(-1, 0);
+  check(carried && pad.x() == pad.y() && pad.x() >= 0, "a ghost is held where the press took hold of it");
+  release(held, held->mapFromGlobal(far));
+  app.processEvents();
+
   // A source that is no button drags from what its grab hook takes hold of, that spot the origin,
   // and never sees the live drag's release.
   auto* strip = new QWidget(&window);

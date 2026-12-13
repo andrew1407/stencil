@@ -13,7 +13,8 @@ import { makeShotRunner } from './lib/shot/runner.mjs';
 import { castToGif, quantizePng } from './lib/gifTools.mjs';
 import { startLlmStub } from './lib/llmStub.mjs';
 import { startCollab } from './lib/collab.mjs';
-import { startAppServer } from './lib/servers.mjs';
+import { startAppServer, startMediaServer } from './lib/servers.mjs';
+import { samplePicture } from './lib/sampleMedia.mjs';
 import { startBrowserPeer } from './handoff/browserPeer.mjs';
 
 // The arrow lib/shot/pointer.mjs draws, for a frame just after a click on a terminal cell.
@@ -34,19 +35,22 @@ const pointAt = (page, [row, col]) => page.evaluate(([r, c, svg]) => {
   term.style.position = 'relative';
 }, [row, col, ARROW]);
 
-// A GIF frame is shot square and opaque: a transparent corner keeps the encoder from storing only
+// A GIF frame is shot opaque: a transparent pixel keeps the encoder from storing only
 // what changed, and every frame then weighs a whole picture.
 const photograph = async (page, html, png, { opaque = false, pointer = null } = {}) => {
   await page.goto(pathToFileURL(html).href);
-  if (opaque) await page.addStyleTag({ content: '.term{border-radius:0;box-shadow:none}' });
   if (pointer) await pointAt(page, pointer);
   await page.locator('.term').screenshot({ path: png, omitBackground: !opaque });
 };
 
 // cli_sessions.py records the scenes; the canned assistant answers from this very process, so the
-// recorder runs asynchronously. What a server scene created is deleted again afterwards, and a pairing
+// recorder runs asynchronously. The picture the scenes open is the cat lib/sampleMedia.mjs renders,
+// copied in as a file and served on `sessions.mediaPort` for the scenes that load it by link. What a server scene created is deleted again afterwards, and a pairing
 // scene's browser (handoff/browserPeer.mjs, one act per scene) waits beside it and leaves once the recorder is done.
 async function record(app, config, scenes) {
+  const cat = await samplePicture();
+  const mediaPort = config.get('sessions.mediaPort');
+  const media = mediaPort ? await startMediaServer(path.dirname(cat.file), mediaPort) : null;
   const stub = await startLlmStub();
   for (const scene of scenes) for (const plan of scene.plans ?? []) stub.queue(config.stubPlan(plan));
   const collab = scenes.some((scene) => scene.server) ? await startCollab(config) : null;
@@ -55,15 +59,17 @@ async function record(app, config, scenes) {
   const appServer = paired ? await startAppServer() : null;
   const browser = paired ? await chromium.launch() : null;
   const peer = paired ? await startBrowserPeer({ browser, dir: `${config.get('sessions.root')}.handoff`,
-    look: config.get('sessions.peer'), acts: scenes.filter((scene) => scene.peer).map((scene) => scene.peer) }) : null;
+    look: { ...config.get('sessions.peer'), picture: cat.file }, acts: scenes.filter((scene) => scene.peer).map((scene) => scene.peer) }) : null;
   peer?.done.catch((e) => console.warn(`  pairing peer: ${e.message}`));
   const recorder = spawn('python3', [path.join(CAPTURE, 'cli_sessions.py'), app, '--stub', stub.url,
     '--server', collab?.url ?? '', '--only', scenes.map((scene) => scene.name).join(',')],
-  { stdio: 'inherit', env: { ...process.env, STENCIL_DOCS_SESSION_TOKEN: token } });
+  { stdio: 'inherit', env: { ...process.env, STENCIL_DOCS_SESSION_TOKEN: token, STENCIL_DOCS_PICTURE: cat.file,
+    STENCIL_DOCS_PICTURE_URL: media?.url(path.basename(cat.file)) ?? '' } });
   const code = await new Promise((resolve) => recorder.on('exit', resolve));
   await peer?.stop();
   await browser?.close();
   appServer?.stop();
+  media?.stop();
   for (const name of token ? config.get('sessions.serverNames') ?? [] : []) {
     const auth = { Authorization: `Bearer ${token}` };
     const { projects } = await (await fetch(`${collab.url}/projects`, { headers: auth })).json();

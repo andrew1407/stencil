@@ -328,6 +328,8 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Fixed
 
+- A dragged toolbar control's ghost stays under the pointer at the spot the press took, as in the browser, instead of
+  at the spot where the drag passed its slop, which left it riding a few pixels off the pointer.
 - Under the destiny, creed, playstencil and feelstencil skins the empty canvas's "＋ Blank image" card eases into
   its hover as the browser's does, with its picture growing and its glow fading in, instead of snapping lit half way.
   Under feelstencil it now lifts on a dark shadow rather than a white glow.

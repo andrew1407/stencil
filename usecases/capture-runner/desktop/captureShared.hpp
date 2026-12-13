@@ -8,8 +8,6 @@
 
 #include <QAction>
 #include <QApplication>
-#include <QSet>
-#include <QStringList>
 #include <QDialog>
 #include <QDir>
 #include <QImage>
@@ -17,8 +15,11 @@
 #include <QPainter>
 #include <QPalette>
 #include <QPixmap>
+#include <QSet>
 #include <QString>
+#include <QStringList>
 #include <QTimer>
+#include <algorithm>
 #include <cstdio>
 #include <functional>
 
@@ -123,15 +124,16 @@ inline void saveTops(const QString& name, QWidget* win, const QList<QWidget*>& t
   p.end();
   save(name, base);
 }
-
-// Trigger an action that exec()s a dialog, grab the dialog from inside its own loop, close it.
-inline void grabModal(stencil::gui::MainWindow& win, QAction* act, const QString& name) {
+// Trigger an action that exec()s a dialog, `prepare` it, grab it from inside its own loop, close it.
+inline void grabModal(stencil::gui::MainWindow& win, QAction* act, const QString& name,
+                      const std::function<void(QWidget*)>& prepare = {}) {
   if (!act) { std::printf("  %s SKIPPED (no action)\n", qPrintable(name)); return; }
   bool done = false;
   QTimer::singleShot(0, [&] {
     QWidget* dlg = nullptr;
     waitUntil([&] { dlg = QApplication::activeModalWidget(); return dlg && dlg->isVisible(); }, 4000);
     if (!dlg) return;
+    if (prepare) prepare(dlg);
     pumpFor(500);
     saveOver(name, &win, dlg);
     done = true;
@@ -151,17 +153,15 @@ inline QString envOr(const char* key, const char* fallback) {
   return value.isEmpty() ? QString::fromUtf8(fallback) : value;
 }
 
-inline QString iconUrl() {
-  return envOr("STENCIL_DOCS_ICON_URL", "https://raw.githubusercontent.com/andrew1407/stencil/main/bot/assets/icon.png");
-}
+// The landscape Siamese (config/siamese.svg) desktop.mjs renders and serves: its file, and a link to it.
+inline QString pictureFile() { return envOr("STENCIL_DOCS_PICTURE_FILE", "/tmp/stencil-capture/media/siamese.png"); }
+inline QString pictureUrl() { return envOr("STENCIL_DOCS_PICTURE_URL", "http://127.0.0.1:8202/siamese.png"); }
 inline QString suffixed(const QString& name, const QString& theme) { return name + "-" + theme; }
 
 inline stencil::core::Line line(std::vector<stencil::core::Point> pts, const char* color, double thick, const char* style) {
   stencil::core::Line l;
   l.points = std::move(pts);
-  l.color = color;
-  l.thickness = thick;
-  l.style = style;
+  l.color = color, l.thickness = thick, l.style = style;
   return l;
 }
 
@@ -182,29 +182,25 @@ class ShotSet {
     for (const QString& name : csv.split(QLatin1Char(','), Qt::SkipEmptyParts)) names.insert(name.trimmed());
   }
   bool has(const QString& name) const { return names.isEmpty() || names.contains(name); }
-  bool hasAny(const QStringList& names) const {
-    for (const QString& name : names) if (has(name)) return true;
-    return false;
-  }
+  bool hasAny(const QStringList& list) const { return std::any_of(list.begin(), list.end(), [this](const QString& n) { return has(n); }); }
 
  private:
   QSet<QString> names;
 };
 namespace stencil::gui { class OpenImageDialog; }
-
 // The capture driver, named as the friend MainWindow.hpp and its parts declare: only its members reach their privates.
 class MainWindowGuiTest {
  public:
-  static void windowStates(const QString& theme, const ShotSet& shots);
-  static void themeClip();
+  static void windowStates(const QString& theme, const ShotSet& shots), themeClip();
   // The skins beside the browser's own (skins/comparison.cpp), each into `dir`: pictures for a comparison, never the docs.
   static void skinComparison(), aquaComparison(const QString& dir), retrowaveComparison(const QString& dir);
   // windowStates' later shots by feature, each in its turn over the one window.
-  static void assistantShots(stencil::gui::MainWindow& win, const ShotSet& shots);
+  static void assistantShots(stencil::gui::MainWindow& win, const ShotSet& shots), assistantPicturesShot(stencil::gui::MainWindow& win);
   static void dialogShots(stencil::gui::MainWindow& win, const ShotSet& shots);
   static void videoShots(stencil::gui::MainWindow& win, const ShotSet& shots);
   static void pairShots(stencil::gui::MainWindow& win, const ShotSet& shots);
   static void pairGuestShots(stencil::gui::MainWindow& host, stencil::gui::MainWindow& guest, const ShotSet& shots);
+  static void pairWindowsShot(const QSize& size, const ShotSet& shots);   // two windows of its own (pairing/windows.cpp)
   static void accentShot(stencil::gui::MainWindow& win, const ShotSet& shots);
   // The file-drop overlay mid-drag: the save/incognito split, and the one layout zone.
   static void dropShots(stencil::gui::MainWindow& win, const ShotSet& shots);
@@ -216,10 +212,14 @@ class MainWindowGuiTest {
   static void toolbarShots(stencil::gui::MainWindow& win, const ShotSet& shots);
   // The Open Image dialog on its URL tab with Stencil's icon previewed, then the icon opened whole.
   static void openImageUrlShot(stencil::gui::MainWindow& win, const ShotSet& shots);
-  // The chrome drags as frame strips: icon to window, mark to clean view, theme lens, colour swatch.
+  // The chrome drags as frame strips: icon to window, mark to clean view, theme lens, colour swatch; and fullscreen's
+  // edges bringing the panel, an unpinned chat and the tool rows in (fullscreen/edges.cpp).
   static void gestureShots(stencil::gui::MainWindow& win, const ShotSet& shots);
-  // The standard edits as frame strips: lines clicked in, then a filter; a rectangle and an area.
+  static void fullscreenEdgesShot(stencil::gui::MainWindow& win, const ShotSet& shots);
+  // The standard edits as frame strips: lines clicked in, picked and hovered; a rectangle and an area.
   static void editingShots(stencil::gui::MainWindow& win, const ShotSet& shots);
+  // edit-draw's strip over the Siamese editingShots opened: two lines, a pick, a point's and a line's tooltip.
+  static void editDrawShot(stencil::gui::MainWindow& win);
   // Fit the image to the window, then clear the toasts the load left.
   static void fit(stencil::gui::MainWindow& win);
   // The open project becomes `name` (made on first use) holding `picture`: an opened picture, no blank.

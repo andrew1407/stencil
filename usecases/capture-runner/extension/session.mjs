@@ -6,7 +6,7 @@ import { loadCaptureConfig } from '../lib/captureConfig.mjs';
 import { outDir } from '../lib/paths.mjs';
 import { startAppServer, startMediaServer, startSiteServer } from '../lib/servers.mjs';
 import { startLlmStub } from '../lib/llmStub.mjs';
-import { CLIP, sampleVideo } from '../lib/sampleMedia.mjs';
+import { CLIP, samplePicture, sampleVideo } from '../lib/sampleMedia.mjs';
 import { startCollab } from '../lib/collab.mjs';
 import { makeShotRunner } from '../lib/shot/runner.mjs';
 
@@ -26,9 +26,12 @@ export const { freezeMotion } = await e2e('helpers/uiPin.js');
 export const { llmSettings } = await e2e('helpers/chat.js');
 
 export const app = await startAppServer();
-export const site = await startSiteServer(config.get('sitePort'));
+
 // Its own file name, so a browser capture regenerating the shared sample never races this one.
 const clip = sampleVideo({ ...CLIP, name: 'extension-clip.mp4' });
+// The site's Plate 1, served on the site's own origin under /media/ (site/index.html).
+await samplePicture();
+export const site = await startSiteServer(config.get('sitePort'), clip.dir);
 export const media = await startMediaServer(clip.dir, config.get('mediaPort'));
 export const stub = await startLlmStub();
 export const collab = await startCollab(config);

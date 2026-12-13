@@ -44,15 +44,19 @@ def _save(editor, target, source):
 
 
 def main(source=None):
-  for path in expand_source("./icon.png", "file"):
+  for path in expand_source("./cat.png", "file"):
     editor = Editor()
     editor.load(path, source=path)
     editor.crop("x1=8% x2=-8% y1=8% y2=-8%")
     editor.apply_filter("sepia")
-    editor.draw([Line(points=[_pt(editor, "10%", "10%"), _pt(editor, "90%", "10%"),
-                              _pt(editor, "90%", "90%"), _pt(editor, "10%", "90%")],
-                      color="#1e63c8", style="dashed", fill_color="aqua", point_color="red",
-                      thickness=3, point_size=4, locked=True)])
+    editor.set_page_fit("placeLandscape", "bottomCenter")
+    editor.draw([Line(points=[_pt(editor, "223px", "196px"), _pt(editor, "253px", "16px"),
+                              _pt(editor, "343px", "121px")],
+                      color="#facc15", style="solid", thickness=4)])
+    editor.draw([Line(points=[_pt(editor, "173px", "306px"), _pt(editor, "239px", "441px"),
+                              _pt(editor, "403px", "486px"), _pt(editor, "567px", "441px"),
+                              _pt(editor, "633px", "306px")],
+                      color="#4ade80", style="dashed", thickness=3)])
     print("wrote", _save(editor, "out/", path))
 
 

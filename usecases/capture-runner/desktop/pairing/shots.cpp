@@ -107,7 +107,7 @@ void MainWindowGuiTest::pairShots(MainWindow& win, const ShotSet& shots) {
   guest.pairing->h.localName = [] { return QStringLiteral("Laptop"); };
   const auto follow = qScopeGuard([was = PairFollow::readOn()] { PairFollow::writeOn(was); });
   PairFollow::writeOn(true);
-  useProject(win, "poster", "Shared poster", scene());
+  useProject(win, "poster", "Shared poster", subject());
   win.canvas->setLines({});
   fit(win);
   guest.resize(SIDE);

@@ -1,7 +1,10 @@
 // The browser-console route photographed end to end: the app served from this checkout, opened
 // under VS Code's own JavaScript debugger, a picture loaded and two expressions run in the page,
-// every answer landing in the Stencil output channel.
-import { startAppServer } from '../lib/servers.mjs';
+// every answer landing in the Stencil output channel. The picture is the rendered cat, served by
+// URL on `console.mediaPort` (the command takes an http(s) URL; a local file needs a file dialog).
+import path from 'node:path';
+import { startAppServer, startMediaServer } from '../lib/servers.mjs';
+import { samplePicture } from '../lib/sampleMedia.mjs';
 import { settle } from '../lib/waits.mjs';
 import { TIMEOUTS, config, getSetting, setSetting, still } from './view.mjs';
 
@@ -28,11 +31,13 @@ export const CONSOLE_STEPS = Object.freeze([
     // A port of its own, so a browser capture running beside this one keeps its server.
     process.env.APP_PORT ||= String(CONSOLE.appPort);
     const app = await startAppServer();
+    const cat = await samplePicture();
+    const media = await startMediaServer(path.dirname(cat.file), CONSOLE.mediaPort);
     const before = getSetting('stencil.webUrl');
     await setSetting('stencil.webUrl', app.url);
     try {
       await ctx.host.openFile('example.stcjs');
-      await ask(ctx, 'Stencil: Open an image in Stencil Web', config.url('botIcon'));
+      await ask(ctx, 'Stencil: Open an image in Stencil Web', media.url(path.basename(cat.file)));
       await ask(ctx, 'Stencil: Run selection in Stencil Web Console', CONSOLE.expression);
       await settle(1200);
       await still(ctx, 'console-output', '.part.panel .composite.title', OUTPUT_LINE);
@@ -45,6 +50,7 @@ export const CONSOLE_STEPS = Object.freeze([
       await settle(800);
       await setSetting('stencil.webUrl', before);
       app.stop();
+      media.stop();
     }
   } },
 ]);

@@ -30,7 +30,7 @@ export function makeClipSteps({ config, runner, browser, pages }) {
   return Object.freeze([
     clip('theme-swap', async (page, mark, look) => {
       await start(page, look.startTheme);
-      await pages.blank(page);
+      await pages.loadPicture(page);
       await pages.drawLines(page);
       await steady(page, look);
       await mark();
@@ -57,22 +57,26 @@ export function makeClipSteps({ config, runner, browser, pages }) {
       await page.mouse.move(...look.parkAt.map((f, i) => f * page.viewportSize()[i ? 'height' : 'width']), { steps: 8 });
       await settle(look.holdMs);
     }),
-    // The standard edit, as the desktop's edit-draw films it: two lines clicked in point by
-    // point, then a filter. Driven through the facade, so no toolbar tip rises over the picture.
+    // The standard edit, as the desktop's edit-draw films it: the Siamese's left ear and its jaw
+    // clicked in point by point, the ear picked with a click on its stroke, then the pointer resting
+    // on the ear's tip and on the jaw's stroke for their tooltips.
     clip('edit-draw', async (page, mark, look) => {
       await start(page, runner.themeOf('edit-draw'));
-      await pages.loadPicture(page, look.image);
+      // Landscape, as the picture is: the desktop's twin takes its portrait cut on a portrait page.
+      await page.evaluate((fit) => { window.stencil.pageFit = fit; }, look.pageFit);
+      await pages.loadSample(page, look.picture);
       await page.evaluate((thickness) => { window.stencil.thickness = thickness; }, look.thickness);
       // Off the picture: a pointer resting on it raises the coordinate tip over the result.
       const park = (steps = 1) => page.mouse.move(...look.parkAt.map((f, i) => f * page.viewportSize()[i ? 'height' : 'width']), { steps });
       await park();
       await steady(page, look);
       await mark();
-      const box = await page.locator('#canvas').boundingBox();
+      let box = await page.locator('#canvas').boundingBox();
+      const at = ([fx, fy]) => [box.x + box.width * fx, box.y + box.height * fy];
       for (const [i, line] of look.lines.entries()) {
         await page.evaluate((color) => { window.stencil.lineColor = color; window.stencil.startDrawing(); }, look.lineColors[i]);
         for (const point of line) {
-          await page.mouse.move(box.x + box.width * point[0], box.y + box.height * point[1], { steps: look.moveSteps });
+          await page.mouse.move(...at(point), { steps: look.moveSteps });
           await page.mouse.down();
           await page.mouse.up();
           await settle(look.stepMs);
@@ -80,15 +84,29 @@ export function makeClipSteps({ config, runner, browser, pages }) {
         await page.evaluate(() => window.stencil.stopDrawing());
         await settle(look.stepMs);
       }
-      await park(look.moveSteps);
-      await page.evaluate((filter) => window.stencil.apply({ filter }), look.filter);
+      await page.mouse.move(...at(look.selectAt), { steps: look.moveSteps });
+      await page.mouse.down();
+      await page.mouse.up();
+      // Off the stroke at once: resting there would raise its tooltip before the hovers that show it.
+      await page.mouse.move(...at(look.restAt), { steps: look.moveSteps });
+      await page.locator('#selection-panel').waitFor();
+      await waitForAnimations(page);
+      // The selected-line bar opened above the canvas and moved it down.
+      box = await page.locator('#canvas').boundingBox();
+      await settle(look.stepMs);
+      const tipShown = () => page.waitForFunction(() => document.getElementById('tooltip')?.style.display === 'block');
+      for (const spot of look.hover) {
+        await page.mouse.move(...at(spot), { steps: look.moveSteps });
+        await tipShown();
+        await settle(look.tipMs);
+      }
       await settle(look.holdMs);
     }),
     // A rectangle swept with the Rect tool takes a fill from the selected-line bar; then a line
     // clicked back onto its first point closes into an area, picked in the Lines tab and filled.
     clip('draw-shapes', async (page, mark, look) => {
       await start(page, runner.themeOf('draw-shapes'));
-      await pages.blank(page, look.page);
+      await pages.loadPicture(page);
       await page.evaluate((color) => { window.stencil.lineColor = color; window.stencil.thickness = 4; }, look.lineColor);
       await steady(page, look);
       await mark();
@@ -158,7 +176,7 @@ export function makeClipSteps({ config, runner, browser, pages }) {
     // once the pointer is back down. It rests beside the picture, where no line raises its tip.
     clip('fullscreen-strip', async (page, mark, look) => {
       await start(page, runner.themeOf('fullscreen-strip'));
-      await pages.blank(page);
+      await pages.loadPicture(page);
       await page.evaluate((lines) => window.stencil.setLines(lines, { history: false }), config.get('canvas.lines'));
       await page.evaluate(() => { window.stencil.fullscreen = 'windowed'; });
       const view = page.viewportSize();
@@ -180,7 +198,7 @@ export function makeClipSteps({ config, runner, browser, pages }) {
       await start(page, runner.themeOf('touch-pan'));
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
-      await pages.blank(page, look.fill);
+      await pages.loadPicture(page);
       await page.evaluate(([lines, zoom]) => {
         window.stencil.setLines(lines, { history: false });
         window.stencil.zoom(zoom);

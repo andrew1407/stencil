@@ -23,11 +23,12 @@ it runs.
 
 `Editor` chains the same edits: load a path, a URL or bytes, crop, filter, draw a `Layout` of
 `Line`s, save. `image_size` reads the picture's size at any point, so a drawing can be measured
-against it.
+against it. `set_page_fit(fit, anchor)` picks how the picture maps onto the page (the CLI's
+`--page-fit` names), read back from `page_fit` and `page_anchor`.
 
-![a script that crops, warms and frames the logo, and its run](img/editor-api.png)
+![a script that crops, warms and marks the cat's left ear and jaw, places it at the page's bottom centre, and its run](img/editor-api.png)
 
-![the picture it saved](img/editor-api-result.png)
+![the cat it saved, a yellow line along its left ear and a dashed green one along its jaw](img/editor-api-result.png)
 
 ## Run a script over a folder
 

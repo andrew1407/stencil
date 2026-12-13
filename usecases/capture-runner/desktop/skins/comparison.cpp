@@ -9,6 +9,7 @@
 #include "ExpirationDialog.hpp"
 #include "iconSet.hpp"
 
+#include <QCheckBox>
 #include <QDateTime>
 #include <QMenu>
 #include <QToolButton>

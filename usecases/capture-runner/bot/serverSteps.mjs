@@ -4,7 +4,7 @@
 // a token and the /start line its payload, so no shot keeps either.
 import { encodeTelegramStartPayload } from '../../../browser/js/core/launch/deepLink.js';
 
-export function makeServerSteps({ config, runner, chat, icon, server, enabled }) {
+export function makeServerSteps({ config, runner, chat, picture, server, enabled }) {
   const shot = (name, keep) => chat.shot(runner, name, keep);
   const name = config.get('names.project');
 
@@ -13,7 +13,7 @@ export function makeServerSteps({ config, runner, chat, icon, server, enabled })
       if (!enabled) return console.log('  server shots skipped: run with --with-server against a bot that can reach the server');
       const token = server.mint ? await server.mint() : process.env.STENCIL_DOCS_BOT_SERVER_TOKEN;
       if (!token) return console.warn(`  server shots skipped: no token for ${server.url}`);
-      await chat.upload(icon);
+      await chat.upload(picture);
       await chat.send(`/connect ${server.url} ${token}`);
       if (!/Connected to/.test(await chat.newestText())) {
         return console.warn(`  server shots skipped: the bot did not connect to ${server.url}`);

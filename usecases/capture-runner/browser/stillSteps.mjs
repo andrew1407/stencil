@@ -2,10 +2,10 @@
 // -light / -dark are the documented pairs; every other name takes its theme from
 // config/browser.json.
 import { pairNames } from '../lib/theme/selector.mjs';
-import { canvasSize, waitForAnimations, waitForCanvasChange } from '../lib/waits.mjs';
+import { waitForAnimations } from '../lib/waits.mjs';
 import { applyAppTheme } from '../lib/theme/page.mjs';
 
-const DESCRIPTION = 'Kitchen layout for the renovation: the red line is the counter run, the blue dashed one the new wall.';
+const DESCRIPTION = 'Siamese study: the yellow line traces the left ear, the green dashed one the jaw.';
 
 export function makeStillSteps({ config, runner, pages, stub, ollama, appUrl, browser }) {
   const { fresh, shared, blank, loadPicture, loadTrimmed, projectsPage, drawLines, openModal, closeModal, chatReplied,
@@ -15,32 +15,40 @@ export function makeStillSteps({ config, runner, pages, stub, ollama, appUrl, br
   const pairStep = (base, run) => pairNames(base).map((name) => ({ name, run }));
   // What a window shows besides its frame: the open project's words, a configured assistant.
   const fill = {
-    keywords: (page) => page.evaluate(() => { window.stencil.current.keywords = ['kitchen', 'floor plan', 'survey', 'draft', 'north wall']; }),
+    keywords: (page) => page.evaluate(() => { window.stencil.current.keywords = ['siamese', 'cat', 'left ear', 'jaw', 'sketch']; }),
     description: (page) => page.evaluate((text) => { window.stencil.current.description = text; }, DESCRIPTION),
     'assistant-settings': (page) => page.evaluate(([baseUrl, model]) => {
       window.stencil.llm.setup({ provider: 'ollama', baseUrl, model });
     }, [ollama.url, config.get('ollama.model')]),
   };
   // `trigger` names a control to press instead of the facade (a modal whose contents are filled
-  // by that control's own handler); `ready` an element that must have loaded; `url` a repo file
-  // the window's URL tab previews; `image` a repo picture opened first.
-  const modalStep = ({ name, key, overlay, trigger, ready, image, trimmed, url }) => ({
+  // by that control's own handler); `ready` an element that must have loaded; `url` the picture
+  // (or a repo file's key) the window's URL tab previews; `image` the picture opened first.
+  // `press` a control inside the window clicked before the shot (the crop window's orientation swap), and
+  // `pressed` the text that element then shows.
+  const modalStep = ({ name, key, overlay, trigger, ready, image, trimmed, url, press, pressed }) => ({
     name,
     run: async (ctx, theme) => {
       const page = await shared(ctx, theme);
-      if (image) await (trimmed ? loadTrimmed(page, image) : loadPicture(page, image));
+      if (image) await (trimmed ? loadTrimmed(page, pages.urlOf(image)) : loadPicture(page));
       await fill[key]?.(page);
       if (trigger) {
         await page.locator(trigger).click();
         await expectModalOpen(page, overlay);
         await settleModalAnimations(page, overlay);
       } else await openModal(page, key, overlay);
-      if (url) await previewUrl(page, config.url(url), overlay);
+      if (url) await previewUrl(page, pages.urlOf(url), overlay);
       if (ready) {
         await page.waitForFunction((sel) => {
           const el = document.querySelector(sel);
           return !!el && (!('naturalWidth' in el) || el.naturalWidth > 0);
         }, ready, { timeout: timeouts.loadMs });
+      }
+      if (press) {
+        await page.locator(press).click();
+        if (pressed) await page.locator(pressed.selector, { hasText: pressed.text }).waitFor({ timeout: timeouts.loadMs });
+        await page.mouse.move(0, 0);   // off the button, so it rests unhovered
+        await waitForAnimations(page, `#${overlay}`);
       }
       await runner.shot(page, name);
       await closeModal(page, overlay);
@@ -64,7 +72,7 @@ export function makeStillSteps({ config, runner, pages, stub, ollama, appUrl, br
     }),
     ...pairStep('lines-selection', async (ctx, theme, name) => {
       const page = await fresh(theme);
-      await blank(page);
+      await loadPicture(page);
       await drawLines(page);
       await runner.shot(page, name);
       await page.close();
@@ -73,11 +81,12 @@ export function makeStillSteps({ config, runner, pages, stub, ollama, appUrl, br
     { name: 'open-from-url', run: async (ctx, theme) => {
       const page = await shared(ctx, theme);
       await blank(page);
-      const before = await canvasSize(page);
+      // The blank is the picture's own size, so the arrival shows as the project no longer being a blank.
       await openModal(page, 'open-image', 'open-image-modal-overlay');
-      await previewUrl(page, config.url('botIcon'), 'open-image-modal-overlay');
+      await previewUrl(page, pages.picture.url, 'open-image-modal-overlay');
       await page.locator('#open-image-here').click();
-      await waitForCanvasChange(page, before, timeouts.loadMs);
+      await page.waitForFunction(() => window.stencil.current && !window.stencil.current.blank && window.stencil.imageSize?.width > 0,
+        null, { timeout: timeouts.loadMs });
       await page.locator('#open-image-modal-overlay.modal-open').waitFor({ state: 'detached' }).catch(() => {});
       await page.evaluate(() => window.stencil.zoomFit());
       await waitForAnimations(page);
@@ -85,7 +94,7 @@ export function makeStillSteps({ config, runner, pages, stub, ollama, appUrl, br
     } },
     { name: 'context-menu', run: async (ctx, theme) => {
       const page = await shared(ctx, theme);
-      await blank(page);
+      await loadPicture(page);
       await page.locator('#canvas').click({ button: 'right', position: { x: 60, y: 60 } });
       await page.locator('#ctx-menu.ctx-open').waitFor();
       await waitForAnimations(page, '#ctx-menu');
@@ -123,7 +132,7 @@ export function makeStillSteps({ config, runner, pages, stub, ollama, appUrl, br
       await runner.shot(page, 'projects-modal');
       await closeModal(page, 'projects-modal-overlay');
     } },
-    // The stub's plan frames the S of the repo picture and warms it; a real model answers only
+    // The stub's plan frames the cat's face and warms it; a real model answers only
     // when config.realLlm() says one is behind the server.
     { name: 'assistant', run: async (ctx, theme) => {
       const page = await shared(ctx, theme);
@@ -155,7 +164,7 @@ export function makeStillSteps({ config, runner, pages, stub, ollama, appUrl, br
     } },
     { name: 'open-in-modal', run: async (ctx, theme) => {
       const page = await shared(ctx, theme);
-      await blank(page);
+      await loadPicture(page);
       await openModal(page, 'open-in', 'open-in-modal-overlay');
       await runner.shot(page, 'open-in-modal');
       await closeModal(page, 'open-in-modal-overlay');
@@ -163,7 +172,7 @@ export function makeStillSteps({ config, runner, pages, stub, ollama, appUrl, br
     // A `#stencil=` fragment carrying a `.stc`, as VS Code's hand-off writes it: the app opens it
     // in the Script window, ready to run, and runs nothing on arrival.
     { name: 'script-link', run: async (ctx, theme) => {
-      const script = `@source ${config.url('botIcon')}:\n    @filter sepia\n    @use line #1e63c8 3px dashed\n    @rect (15%, 15%) (85%, 85%)\n`;
+      const script = `@source ${pages.picture.url}:\n    @filter sepia\n    @use line #4ade80 3px dashed\n    @rect (15%, 15%) (85%, 85%)\n`;
       const hash = `#stencil=${encodeURIComponent(JSON.stringify({ script }))}`;
       const page = await browser.newPage({ viewport: config.get('viewports.app'), deviceScaleFactor: config.get('dpr') });
       await gotoApp(page, { hash, motion: 'none' });

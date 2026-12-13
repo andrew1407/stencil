@@ -7,7 +7,7 @@
       "pin": "usage.color.txt",
       "cols": 100,
       "title": "stencil --help",
-      "scaleFactor": 1.5
+      "scaleFactor": 1.4
     },
     "console-help": {
       "pin": "help.color.txt",
@@ -51,35 +51,38 @@
       "stencil": "cli/zig-out/bin/stencil"
     },
     "files": {
-      "icon.png": "bot/assets/icon.png",
+      "cat.png": "{picture}",
       "photos/banner.jpg": "bot/assets/description.jpg",
-      "photos/logo.png": "bot/assets/icon.png",
+      "photos/cat.png": "{picture}",
       "photos/badge.png": "browser-extension/icons/icon-128.png"
     },
     "texts": {
       "frame-all.stc": [
-        "# Frame every picture in photos/ and warm it up.",
+        "# Mark the left ear and the jaw on every picture in photos/, and warm it up.",
         "@source photos/:",
         "    @crop 6%",
         "    @filter sepia",
-        "    @use line #c81e1e 4px dashed",
-        "    @rect (10%, 10%) (90%, 90%)",
+        "    @use %",
+        "    @use line #facc15 4px solid",
+        "    @line (28.7, 35) (32.2, 4.9) (42.9, 22.5)",
+        "    @use line #4ade80 3px dashed",
+        "    @line (22.8, 53.4) (30.6, 76) (50, 83.6) (69.4, 76) (77.2, 53.4)",
         "    @save out/"
       ],
       "marks.json": [
-        "{\"lines\": [{\"points\": [{\"x\": 146, \"y\": 120}, {\"x\": 365, \"y\": 120}, {\"x\": 365, \"y\": 391}, {\"x\": 146, \"y\": 391}, {\"x\": 146, \"y\": 120}], \"color\": \"#dc2626\", \"thickness\": 6, \"style\": \"dashed\"}, {\"points\": [{\"x\": 70, \"y\": 470}, {\"x\": 256, \"y\": 430}, {\"x\": 442, \"y\": 470}], \"color\": \"#2563eb\", \"thickness\": 6}]}"
+        "{\"lines\": [{\"points\": [{\"x\": 300, \"y\": 250}, {\"x\": 330, \"y\": 70}, {\"x\": 420, \"y\": 175}], \"color\": \"#facc15\", \"thickness\": 4, \"style\": \"solid\"}, {\"points\": [{\"x\": 250, \"y\": 360}, {\"x\": 316, \"y\": 495}, {\"x\": 480, \"y\": 540}, {\"x\": 644, \"y\": 495}, {\"x\": 710, \"y\": 360}], \"color\": \"#4ade80\", \"thickness\": 3, \"style\": \"dashed\"}]}"
       ]
     },
     "video": "clip.mp4",
     "serverNames": [
-      "Roof survey"
+      "Cat portrait"
     ],
     "scenes": [
       {
         "name": "oneshot",
         "steps": [
           {
-            "line": "stencil -i icon.png -c \"x1=10% x2=90% y1=10% y2=90%\" -r 1 --filter sepia out/icon-framed.png",
+            "line": "stencil -i cat.png -c \"x1=10% x2=90% y1=10% y2=90%\" -r 1 --filter sepia out/cat-framed.png",
             "until": "\\n\\$$"
           },
           {
@@ -90,7 +93,7 @@
             "shot": "oneshot",
             "fit": "rows",
             "keep": [
-              "out/icon-framed.png",
+              "out/cat-framed.png",
               "oneshot-result"
             ]
           }
@@ -117,14 +120,14 @@
         "name": "layout",
         "steps": [
           {
-            "line": "stencil -i icon.png -l marks.json out/icon-marked.png",
+            "line": "stencil -i cat.png -l marks.json out/cat-marked.png",
             "until": "\\n\\$$"
           },
           {
             "shot": "layout",
             "fit": "rows",
             "keep": [
-              "out/icon-marked.png",
+              "out/cat-marked.png",
               "layout-result"
             ]
           }
@@ -155,11 +158,11 @@
         },
         "steps": [
           {
-            "line": "stencil -i icon.png --filter sepia --remote {server} --remote-name \"Roof survey\" out/roof.png",
+            "line": "stencil -i cat.png --filter sepia --remote {server} --remote-name \"Cat portrait\" out/cat.png",
             "until": "created server project"
           },
           {
-            "line": "stencil --server {server} -i \"Roof survey\" -r 1 --remote-update out/roof.png",
+            "line": "stencil --server {server} -i \"Cat portrait\" -r 1 --remote-update out/cat.png",
             "until": "\\n\\$$"
           },
           {
@@ -199,7 +202,7 @@
             "clip": "term-session"
           },
           {
-            "line": "/upload {iconUrl}",
+            "line": "/upload {pictureUrl}",
             "until": "\\(Y/n\\)"
           },
           {
@@ -252,13 +255,46 @@
             "line": "/blank a5 black"
           },
           {
-            "line": "/script @use line #c81e1e 4px dashed ; @rect (10%, 10%) (90%, 90%) ; @filter sepia"
+            "line": "/script @use line #facc15 4px dashed ; @rect (10%, 10%) (90%, 90%) ; @filter sepia"
           },
           {
             "line": "/undo"
           },
           {
             "cut": true
+          }
+        ]
+      },
+      {
+        "name": "term-fit",
+        "rows": 32,
+        "cols": 104,
+        "steps": [
+          {
+            "line": "stencil --console-full-screen out/console.png",
+            "until": "Console mode",
+            "timeout": 20
+          },
+          {
+            "line": "/upload cat.png",
+            "until": "\\(Y/n\\)"
+          },
+          {
+            "keys": "y",
+            "until": "image:\\s+cat\\.png"
+          },
+          {
+            "line": "/fit"
+          },
+          {
+            "line": "/fit placeLandscape bottomCenter"
+          },
+          {
+            "line": "/status"
+          },
+          {
+            "shot": "term-fit",
+            "fit": "band"
           }
         ]
       },
@@ -281,16 +317,16 @@
             "timeout": 20
           },
           {
-            "line": "/upload icon.png",
+            "line": "/upload cat.png",
             "until": "\\(Y/n\\)"
           },
           {
             "keys": "y",
-            "until": "image:\\s+icon\\.png"
+            "until": "image:\\s+cat\\.png"
           },
           {
             "line": "/prompt {prompt}",
-            "until": "Framed the S",
+            "until": "Framed the cat",
             "timeout": 60
           },
           {
@@ -310,12 +346,12 @@
             "timeout": 20
           },
           {
-            "line": "/upload icon.png",
+            "line": "/upload cat.png",
             "until": "\\(Y/n\\)"
           },
           {
             "keys": "y",
-            "until": "image:\\s+icon\\.png"
+            "until": "image:\\s+cat\\.png"
           },
           {
             "line": "/crop x1=10% x2=90% y1=10% y2=90%"
@@ -356,12 +392,12 @@
             "timeout": 20
           },
           {
-            "line": "/upload icon.png",
+            "line": "/upload cat.png",
             "until": "\\(Y/n\\)"
           },
           {
             "keys": "y",
-            "until": "image:\\s+icon\\.png"
+            "until": "image:\\s+cat\\.png"
           },
           {
             "clip": "term-theme"
@@ -432,7 +468,7 @@
             "timeout": 40
           },
           {
-            "line": "/script @use line #c81e1e 8px ; @line (80, 72) (432, 72)"
+            "line": "/script @use line #facc15 4px solid ; @line (300, 250) (330, 70) (420, 175)"
           },
           {
             "await": "drawn",
@@ -501,12 +537,12 @@
             "timeout": 20
           },
           {
-            "line": "/upload icon.png",
+            "line": "/upload cat.png",
             "until": "\\(Y/n\\)"
           },
           {
             "keys": "y",
-            "until": "image:\\s+icon\\.png"
+            "until": "image:\\s+cat\\.png"
           },
           {
             "line": "/pair invite edit",
@@ -558,12 +594,12 @@
             "timeout": 20
           },
           {
-            "line": "/upload icon.png",
+            "line": "/upload cat.png",
             "until": "\\(Y/n\\)"
           },
           {
             "keys": "y",
-            "until": "image:\\s+icon\\.png"
+            "until": "image:\\s+cat\\.png"
           },
           {
             "line": "/browser"
@@ -579,23 +615,36 @@
       }
     ],
     "peer": {
-      "picture": "bot/assets/icon.png",
-      "name": "Team logo",
+      "name": "Siamese cat",
       "line": {
         "points": [
           {
-            "x": 80,
-            "y": 440
+            "x": 250,
+            "y": 360
           },
           {
-            "x": 432,
-            "y": 440
+            "x": 316,
+            "y": 495
+          },
+          {
+            "x": 480,
+            "y": 540
+          },
+          {
+            "x": 644,
+            "y": 495
+          },
+          {
+            "x": 710,
+            "y": 360
           }
         ],
-        "color": "#2563eb",
-        "thickness": 8
+        "color": "#4ade80",
+        "thickness": 3,
+        "style": "dashed"
       },
-      "ask": "Turn the picture a quarter to the left"
-    }
+      "ask": "Here is the cat: turn the picture a quarter to the left"
+    },
+    "mediaPort": 8205
   }
 }

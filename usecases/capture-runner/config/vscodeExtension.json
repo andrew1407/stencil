@@ -57,7 +57,7 @@
   },
   "samples": {
     "unsourced": "roof-survey.stc",
-    "picture": "icon.png"
+    "picture": "cat.png"
   },
   "narrowWindow": {
     "width": 640,
@@ -66,6 +66,7 @@
   "settingsMs": 1500,
   "console": {
     "appPort": 8198,
+    "mediaPort": 8206,
     "replyMs": 60000,
     "expression": "stencil.rotateRight().apply({ filter: 'sepia' }).imageSize"
   },

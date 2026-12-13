@@ -12,46 +12,14 @@
     "lines-selection"
   ],
   "dpr": 2,
-  "pictureSize": {
-    "width": 512,
-    "height": 512
+  "pageFitShot": {
+    "fit": "placePortrait",
+    "anchor": "bottomCenter"
   },
-  "pictureLines": [
-    {
-      "points": [
-        {
-          "x": 96,
-          "y": 436
-        },
-        {
-          "x": 256,
-          "y": 480
-        },
-        {
-          "x": 420,
-          "y": 436
-        }
-      ],
-      "color": "#e11d48",
-      "thickness": 6,
-      "style": "solid"
-    },
-    {
-      "points": [
-        {
-          "x": 420,
-          "y": 70
-        },
-        {
-          "x": 470,
-          "y": 250
-        }
-      ],
-      "color": "#22d3ee",
-      "thickness": 5,
-      "style": "dashed"
-    }
-  ],
+  "replyPictures": {
+    "prompt": "Show me the picture as it is now, and a short clip to go with it",
+    "reply": "Here is the picture as it stands, and a short clip to go with it."
+  },
   "viewports": {
     "app": {
       "width": 1280,
@@ -67,7 +35,7 @@
       "name": "open-image-modal",
       "key": "open-image",
       "overlay": "open-image-modal-overlay",
-      "url": "botIcon"
+      "url": "picture"
     },
     {
       "name": "help-modal",
@@ -85,8 +53,13 @@
       "overlay": "crop-modal-overlay",
       "trigger": "#crop-image",
       "ready": "#crop-image-el",
-      "image": "botIcon",
-      "trimmed": true
+      "image": "picture",
+      "trimmed": true,
+      "press": "#crop-orientation",
+      "pressed": {
+        "selector": "#crop-dims-orient",
+        "text": "Portrait"
+      }
     },
     {
       "name": "links-modal",
@@ -119,36 +92,46 @@
         [0.55, 0.6],
         [0.8, 0.3]
       ],
-      "lineColor": "#e11d48",
+      "lineColor": "#facc15",
       "thickness": 4,
       "parkAt": [0.04, 0.5]
     },
     "edit-draw": {
       "leadMs": 600,
       "stepMs": 400,
-      "holdMs": 1400,
-      "image": "botIcon",
-      "filter": "sepia",
+      "tipMs": 1300,
+      "holdMs": 600,
+      "picture": "siamese",
+      "pageFit": "fitLandscape",
       "parkAt": [0.05, 0.45],
       "moveSteps": 10,
       "lines": [
         [
-          [0.2, 0.3],
-          [0.5, 0.15],
-          [0.8, 0.3]
+          [0.3125, 0.3682],
+          [0.3438, 0.1031],
+          [0.4375, 0.2577]
         ],
         [
-          [0.25, 0.8],
-          [0.75, 0.8]
+          [0.2604, 0.5302],
+          [0.3292, 0.729],
+          [0.5, 0.7953],
+          [0.6708, 0.729],
+          [0.7396, 0.5302]
         ]
+      ],
+      "selectAt": [0.3906, 0.1804],
+      "restAt": [0.5, 0.3],
+      "hover": [
+        [0.3438, 0.1031],
+        [0.7292, 0.5596]
       ],
       "size": {
         "width": 1280,
         "height": 860
       },
       "lineColors": [
-        "#e11d48",
-        "#22d3ee"
+        "#facc15",
+        "#4ade80"
       ],
       "thickness": 5
     },
@@ -170,13 +153,29 @@
       "holdMs": 1400,
       "moveSteps": 12
     },
+    "fullscreen-edges": {
+      "leadMs": 600,
+      "parkAt": [0.5, 0.88],
+      "edgeInset": 2,
+      "holdMs": 1400,
+      "moveSteps": 12,
+      "chatDock": "left"
+    },
+    "toolbar-look-edit": {
+      "leadMs": 600,
+      "stepMs": 450,
+      "moveSteps": 14,
+      "typeDelayMs": 60,
+      "title": "Talk & tools",
+      "restAt": [0.5, 0.75],
+      "holdMs": 1800
+    },
     "touch-pan": {
       "size": {
         "width": 390,
         "height": 780
       },
       "width": 390,
-      "fill": "#dde3ea",
       "zoom": 3,
       "settleMs": 700,
       "glide": [
@@ -197,6 +196,33 @@
       "foldMs": 1300,
       "scrollMs": 1300,
       "holdMs": 1600
+    },
+    "touch-edit": {
+      "size": {
+        "width": 390,
+        "height": 780
+      },
+      "width": 390,
+      "leadMs": 600,
+      "pressMs": 120,
+      "gapMs": 60,
+      "stepMs": 600,
+      "tipMs": 1800,
+      "holdMs": 1200,
+      "lineColor": "#facc15",
+      "thickness": 4,
+      "ear": [
+        [0.125, 0.368],
+        [0.1875, 0.103],
+        [0.375, 0.258]
+      ],
+      "clearAt": [0.5, 0.2],
+      "pictureCrop": {
+        "x": 240,
+        "y": 0,
+        "width": 480,
+        "height": 679
+      }
     },
     "drag-icon-window": {
       "steps": 14,
@@ -232,7 +258,6 @@
       "pauseMs": 500,
       "leadMs": 600,
       "holdMs": 1200,
-      "image": "botIcon",
       "filter": "sepia",
       "path": [
         [0.3, 0.7],
@@ -270,18 +295,16 @@
       "leadMs": 500,
       "stepMs": 350,
       "holdMs": 1200,
-      "page": "#f1f5f9",
-      "lineColor": "#e11d48",
+      "lineColor": "#facc15",
       "rect": [
-        [0.12, 0.2],
-        [0.45, 0.75]
+        [0.33, 0.43],
+        [0.67, 0.66]
       ],
       "dragSteps": 16,
       "area": [
-        [0.58, 0.22],
-        [0.88, 0.3],
-        [0.82, 0.78],
-        [0.6, 0.7]
+        [0.6875, 0.368],
+        [0.6563, 0.1031],
+        [0.5625, 0.2577]
       ],
       "fills": [
         ["#2563eb", 90],
@@ -298,13 +321,13 @@
       "stepMs": 300,
       "holdMs": 1400,
       "line": [
-        [0.25, 0.3],
-        [0.5, 0.18],
-        [0.75, 0.32]
+        [0.3125, 0.3682],
+        [0.3438, 0.1031],
+        [0.4375, 0.2577]
       ],
       "rect": [
-        [0.3, 0.55],
-        [0.7, 0.85]
+        [0.33, 0.43],
+        [0.67, 0.66]
       ],
       "dragSteps": 12,
       "crop": {

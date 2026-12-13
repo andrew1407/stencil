@@ -28,39 +28,45 @@
       "PYTHONDONTWRITEBYTECODE": "1"
     },
     "files": {
-      "icon.png": "bot/assets/icon.png",
+      "cat.png": "{picture}",
       "photos/banner.jpg": "bot/assets/description.jpg",
-      "photos/logo.png": "bot/assets/icon.png",
+      "photos/cat.png": "{picture}",
       "photos/badge.png": "browser-extension/icons/icon-128.png"
     },
     "texts": {
       "frame-all.stc": [
-        "# Frame every picture in photos/ and warm it up.",
+        "# Mark the left ear and the jaw on every picture in photos/, and warm it up.",
         "@source photos/:",
         "    @crop 6%",
         "    @filter sepia",
-        "    @use line #c81e1e 4px dashed",
-        "    @rect (10%, 10%) (90%, 90%)",
+        "    @use %",
+        "    @use line #facc15 4px solid",
+        "    @line (28.7, 35) (32.2, 4.9) (42.9, 22.5)",
+        "    @use line #4ade80 3px dashed",
+        "    @line (22.8, 53.4) (30.6, 76) (50, 83.6) (69.4, 76) (77.2, 53.4)",
         "    @save out/"
       ],
       "frame.py": [
         "from pystencil import Editor, Layout, Line, Point",
         "",
-        "ed = Editor().load(\"icon.png\").crop(\"x1=8% x2=92% y1=8% y2=92%\").apply_filter(\"sepia\")",
+        "ed = Editor().load(\"cat.png\").crop(\"x1=8% x2=92% y1=8% y2=92%\").apply_filter(\"sepia\")",
         "w, h = ed.image_size",
-        "corners = [(.2, .2), (.8, .2), (.8, .8), (.2, .8), (.2, .2)]",
-        "box = Line(points=[Point(x * w, y * h) for x, y in corners], color=\"#dc2626\",",
-        "           thickness=5, style=\"dashed\")",
-        "ed.draw(Layout(image_width=w, image_height=h, lines=[box]))",
-        "ed.save(\"out/icon-api.png\")",
-        "print(\"saved out/icon-api.png\", ed.image_size)"
+        "dx, dy = 960 * .08, 679 * .08  # the crop's corner, in the cat's own pixels",
+        "pts = lambda *xy: [Point(x - dx, y - dy) for x, y in xy]",
+        "ear = Line(points=pts((300, 250), (330, 70), (420, 175)), color=\"#facc15\", thickness=4)",
+        "jaw = Line(points=pts((250, 360), (316, 495), (480, 540), (644, 495), (710, 360)),",
+        "           color=\"#4ade80\", thickness=3, style=\"dashed\")",
+        "ed.draw(Layout(image_width=w, image_height=h, lines=[ear, jaw]))",
+        "ed.set_page_fit(\"placeLandscape\", \"bottomCenter\")",
+        "ed.save(\"out/cat-api.png\")",
+        "print(\"saved out/cat-api.png\", ed.image_size, ed.page_fit, ed.page_anchor)"
       ],
       "share.py": [
         "import os",
         "from pystencil import Editor, ServerConnection",
         "",
         "conn = ServerConnection(os.environ[\"STENCIL_SERVER_URL\"], os.environ[\"STENCIL_SERVER_TOKEN\"]).connect()",
-        "project = conn.create_remote_project(\"Roof survey\", image=Editor().load(\"icon.png\").result())",
+        "project = conn.create_remote_project(\"Cat portrait\", image=Editor().load(\"cat.png\").result())",
         "print(\"created\", project[\"name\"], \"version\", project[\"version\"])",
         "",
         "ed = Editor().load(conn.get_file(project[\"id\"], \"original\")).apply_filter(\"sepia\")",
@@ -70,14 +76,14 @@
       ]
     },
     "serverNames": [
-      "Roof survey"
+      "Cat portrait"
     ],
     "scenes": [
       {
         "name": "oneshot",
         "steps": [
           {
-            "line": "python3 -m pystencil -i icon.png -c \"x1=10% x2=90% y1=10% y2=90%\" -r 1 --filter sepia out/icon-framed.png",
+            "line": "python3 -m pystencil -i cat.png -c \"x1=10% x2=90% y1=10% y2=90%\" -r 1 --filter sepia out/cat-framed.png",
             "until": "\\n\\$$",
             "timeout": 90
           },
@@ -100,7 +106,7 @@
             "quietMs": 1500
           },
           {
-            "line": "/upload icon.png",
+            "line": "/upload cat.png",
             "until": "\\n[^/$\\n][^\\n]*$"
           },
           {
@@ -145,7 +151,7 @@
             "shot": "editor-api",
             "fit": "rows",
             "keep": [
-              "out/icon-api.png",
+              "out/cat-api.png",
               "editor-api-result"
             ]
           }
@@ -200,12 +206,12 @@
             "quietMs": 1500
           },
           {
-            "line": "/upload icon.png",
+            "line": "/upload cat.png",
             "until": "\\n[^/$\\n][^\\n]*$"
           },
           {
             "line": "/prompt {prompt}",
-            "until": "Framed the S",
+            "until": "Framed the cat",
             "timeout": 60
           },
           {

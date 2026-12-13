@@ -15,7 +15,7 @@ A run reads the source, applies the edits and answers with one line:
 
 ![a crop, a quarter turn and sepia in one command, then a missing file](img/oneshot.png)
 
-![the picture it wrote](img/oneshot-result.png)
+![the cat it wrote: cropped, turned a quarter and warmed](img/oneshot-result.png)
 
 ## Edit a folder with a script
 
@@ -30,9 +30,9 @@ names a folder writes each result there as `<name>-stencil`, in the picture's ow
 picture. Its points are in the picture's own pixels after the crop and turns; `--layout-frame
 source` reads them in the original picture instead.
 
-![a layout drawn over the logo](img/layout.png)
+![a layout drawn over the cat](img/layout.png)
 
-![the picture with the layout on it](img/layout-result.png)
+![the cat with the layout on it: a yellow line along its left ear, a dashed green line along its jaw](img/layout-result.png)
 
 ## Take a frame from a video
 
@@ -66,7 +66,7 @@ picture; a video opens on its first frame. `/status` describes what is loaded. `
 new size and its place in the edit history (`[3/4]`: step 3 of 4). `/undo` steps back, `/redo`
 forward, and `/save` writes the result.
 
-![a picture loaded from a link, cropped, warmed, turned, the turn undone, saved](img/term-session.gif)
+![a picture of a cat loaded from a link, cropped, warmed, turned, the turn undone, saved](img/term-session.gif)
 
 ![the same session when it is done](img/term-session.png)
 
@@ -76,6 +76,18 @@ forward, and `/save` writes the result.
 `;`-separated, as one edit — so a single `/undo` takes the whole script back.
 
 ![a blank page, a script drawn on it, and one /undo](img/term-blank.gif)
+
+## Fit the picture to the page
+
+How the picture's pixels map onto the page in centimetres — never resampling them — is its page
+fit: `crop` (the default), `fitPortrait` / `fitLandscape` (each axis stretched onto a page of
+that orientation) or `placePortrait` / `placeLandscape` (the aspect kept, the whole picture inside
+the page, where an anchor puts it: `center`, `bottomCenter`, `topLeft`, …). `/fit` lists them
+with the current one starred, and `/fit <fit> [anchor]` picks one; `/status` then names it. A run
+takes `--page-fit <fit>` and `--page-anchor <anchor>`, and a script `@page-fit <fit> [anchor]`
+(or `@fit`) and `@page-anchor <anchor>`, in kebab case there: `@fit place-landscape bottom-center`.
+
+![/fit listing the fits and anchors, then placeLandscape at bottomCenter and /status naming it](img/term-fit.png)
 
 ## Work together without a server
 
@@ -93,9 +105,12 @@ but changes nothing on it: `/rotate`, `/script` and every other edit say you joi
 ![a viewer's console refusing /rotate on the host's picture](img/term-pair-viewer.png)
 
 `/pair chat on` shares the console's assistant with its guests: a guest's message prints with its
-sender's name and is answered here in turn, editing only the shared picture.
+sender's name and is answered here in turn, editing only the shared picture. The shared chat
+carries pictures too: a guest's line says how many came with it, and they reach the assistant
+with the message; the host's own `/upload`s go with its own `/prompt`. As a guest, each entry's
+pictures are saved in a `stencil-pair-chat` folder of the working directory, their paths printed.
 
-![a browser guest's request printed on the hosting console, answered, and the turned picture synced back](img/term-pair-chat.gif)
+![a browser guest's request arriving on the hosting console with a picture of the cat, answered, and the turned picture synced back](img/term-pair-chat.gif)
 
 ## Ask the assistant
 

@@ -21,7 +21,7 @@ export const ALLOW = Object.freeze({
   'cli/ARCHITECTURE.md': ['x/'],
   'cli/CONTRACT.md': ['shots/a.png', 'shots/a-stencil.png'],
   'desktop/README.md': ['bin/'],
-  'e2e/ARCHITECTURE.md': ['__e2e__/page-with-image.html'],
+  'e2e/ARCHITECTURE.md': ['__e2e__/page-with-image.html'], 'usecases/capture-runner/vscode/sample/cat-notes.md': ['photos/'],
 });
 
 // ── extraction ──────────────────────────────────────────────────

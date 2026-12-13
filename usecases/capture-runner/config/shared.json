@@ -1,9 +1,14 @@
 {
   "urls": {
     "raw": "https://raw.githubusercontent.com/andrew1407/stencil/main/",
-    "favicon": "common/icons/favicon.svg",
-    "botIcon": "bot/assets/icon.png",
-    "localBotIcon": "bot/assets/icon.png"
+    "favicon": "common/icons/favicon.svg"
+  },
+  "picture": {
+    "name": "siamese",
+    "width": 960,
+    "height": 679,
+    "file": "siamese.png",
+    "portraitFile": "siamese-portrait.png"
   },
   "server": {
     "url": "http://127.0.0.1:8090",
@@ -34,49 +39,61 @@
     "randomSeed": 20260915
   },
   "prompts": {
-    "real": "Frame the S with a dashed red rectangle and warm the picture up with sepia",
-    "stub": "Frame the S with a dashed red rectangle, warm the picture up with sepia and show me two more takes",
+    "real": "Frame the cat's face with a dashed orange rectangle and warm the picture up with sepia",
+    "stub": "Frame the cat's face with a dashed orange rectangle, warm the picture up with sepia and show me two more takes",
     "extension": "What pictures are on this page, and which one is the largest?",
-    "botChat": "Make it black and white and put a red rectangle around the arrow",
+    "botChat": "Make it black and white and put an orange rectangle around the cat's face",
     "pair": "Turn the picture a quarter to the left"
   },
   "canvas": {
     "blankSize": {
       "width": 960,
-      "height": 640
+      "height": 679
     },
     "lines": [
       {
         "points": [
           {
-            "x": 120,
-            "y": 110
-          },
-          {
-            "x": 520,
-            "y": 260
-          },
-          {
             "x": 300,
-            "y": 520
+            "y": 250
+          },
+          {
+            "x": 330,
+            "y": 70
+          },
+          {
+            "x": 420,
+            "y": 175
           }
         ],
-        "color": "#c81e1e",
+        "color": "#facc15",
         "thickness": 4,
         "style": "solid"
       },
       {
         "points": [
           {
-            "x": 620,
-            "y": 140
+            "x": 250,
+            "y": 360
           },
           {
-            "x": 840,
-            "y": 560
+            "x": 316,
+            "y": 495
+          },
+          {
+            "x": 480,
+            "y": 540
+          },
+          {
+            "x": 644,
+            "y": 495
+          },
+          {
+            "x": 710,
+            "y": 360
           }
         ],
-        "color": "#1e63c8",
+        "color": "#4ade80",
         "thickness": 3,
         "style": "dashed"
       }
@@ -85,14 +102,14 @@
       "# Frame the page and warm it up",
       "@crop 8% 8% -8% -8%",
       "@filter sepia",
-      "@use line #1e63c8, 3px, dashed",
+      "@use line #4ade80, 3px, dashed",
       "@rect (10%, 10%) (90%, 90%)"
     ]
   },
   "stub": {
     "sepiaOutline": {
       "version": 1,
-      "reply": "Framed the S with a dashed red rectangle and warmed the picture with sepia. Two more takes: one turned a quarter right, one in black and white.",
+      "reply": "Framed the cat's face with a dashed orange rectangle and warmed the picture with sepia. Two more takes: one turned a quarter right, one in black and white.",
       "actions": [
         {
           "op": "filter",
@@ -104,28 +121,28 @@
             {
               "points": [
                 {
-                  "x": 146,
-                  "y": 120
+                  "x": 225,
+                  "y": 135
                 },
                 {
-                  "x": 365,
-                  "y": 120
+                  "x": 735,
+                  "y": 135
                 },
                 {
-                  "x": 365,
-                  "y": 391
+                  "x": 735,
+                  "y": 565
                 },
                 {
-                  "x": 146,
-                  "y": 391
+                  "x": 225,
+                  "y": 565
                 },
                 {
-                  "x": 146,
-                  "y": 120
+                  "x": 225,
+                  "y": 135
                 }
               ],
-              "color": "#dc2626",
-              "thickness": 4,
+              "color": "#f97316",
+              "thickness": 5,
               "pointSize": 4,
               "style": "dashed",
               "locked": false,
@@ -162,6 +179,98 @@
         {
           "op": "rotate",
           "dir": "left"
+        }
+      ],
+      "variants": []
+    },
+    "botChat": {
+      "version": 1,
+      "reply": "Made it black and white and put an orange rectangle around the cat's face.",
+      "actions": [
+        {
+          "op": "filter",
+          "mode": "bw"
+        },
+        {
+          "op": "layout",
+          "lines": [
+            {
+              "points": [
+                {
+                  "x": 225,
+                  "y": 135
+                },
+                {
+                  "x": 735,
+                  "y": 135
+                },
+                {
+                  "x": 735,
+                  "y": 565
+                },
+                {
+                  "x": 225,
+                  "y": 565
+                },
+                {
+                  "x": 225,
+                  "y": 135
+                }
+              ],
+              "color": "#f97316",
+              "thickness": 5,
+              "pointSize": 4,
+              "style": "solid",
+              "locked": false,
+              "fillColor": "transparent"
+            }
+          ]
+        }
+      ],
+      "variants": []
+    },
+    "botPrompt": {
+      "version": 1,
+      "reply": "Framed the cat's face with a dashed orange rectangle and warmed the picture with sepia.",
+      "actions": [
+        {
+          "op": "filter",
+          "mode": "sepia"
+        },
+        {
+          "op": "layout",
+          "lines": [
+            {
+              "points": [
+                {
+                  "x": 225,
+                  "y": 135
+                },
+                {
+                  "x": 735,
+                  "y": 135
+                },
+                {
+                  "x": 735,
+                  "y": 565
+                },
+                {
+                  "x": 225,
+                  "y": 565
+                },
+                {
+                  "x": 225,
+                  "y": 135
+                }
+              ],
+              "color": "#f97316",
+              "thickness": 5,
+              "pointSize": 4,
+              "style": "dashed",
+              "locked": false,
+              "fillColor": "transparent"
+            }
+          ]
         }
       ],
       "variants": []

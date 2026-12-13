@@ -19,6 +19,12 @@ the colour of each kind of word.
 |---|---|
 | ![a script, light theme](img/highlighting-light.png) | ![a script, dark theme](img/highlighting-dark.png) |
 
+A script kept in Markdown notes is coloured too: a ` ```stencil `, ` ```stc ` or
+` ```stencil-script ` fence reads as `.stc` in the editor, and the built-in Markdown preview
+colours it the same way.
+
+![a Markdown note with a stencil fence, and its preview beside it](img/markdown-fence.png)
+
 ## Complete as you type
 
 Type `@` for the directives, each with what it does; inside a statement the suggestions are
@@ -34,9 +40,11 @@ here a filter mode, then a colour name with its swatch.
 
 ## Look a word up
 
-Hover a directive or keyword for its meaning, argument grammar and an example.
+Hover a directive or keyword for its meaning, argument grammar and an example — here `@fit`,
+which picks how the picture maps onto the page (`@page-fit` is its long name, `@page-anchor`
+moves a place fit's anchor alone).
 
-![hover](img/hover.png)
+![the hover on @fit: its modes, its anchors and an example](img/hover.png)
 
 ## See errors as you write
 
@@ -129,7 +137,7 @@ selected it asks for the expression instead, so a one-off never needs a file at 
 **Stencil: Open an image in Stencil Web…** opens a picture by URL, or from disk. Every command
 and its answer land in the **Stencil** output channel.
 
-![a picture opened by URL and one expression, with their answers](img/console-output.png)
+![a picture of a cat opened by URL, then turned and warmed by one expression, with their answers](img/console-output.png)
 
 ## Write a `.stcjs`
 

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="679" viewBox="0 0 960 679"
+     data-portrait="140.5 -135 679 960">
+  <!-- The picture the edit-draw clips trace: a cartoon Siamese head, drawn here so no binary rides in git.
+       Its √2 shape is an A page's, so no editor trims it to the page. lib/sampleMedia.mjs renders it to PNG;
+       config/browser.json and the desktop's captureEditing.cpp click its left ear and its jaw, so moving a
+       feature here moves those points too. data-portrait is the 679x960 window the desktop's portrait copy
+       shows (samplePicture's portrait option), so the ground runs past the landscape frame. -->
+  <defs>
+    <radialGradient id="ground" gradientUnits="userSpaceOnUse" cx="480" cy="300" r="640">
+      <stop offset="0" stop-color="#fbf6ee"/>
+      <stop offset="1" stop-color="#efe3d1"/>
+    </radialGradient>
+    <clipPath id="face">
+      <path d="M250 400 C250 270 360 205 480 205 C600 205 710 270 710 400
+               C710 520 610 580 480 580 C350 580 250 520 250 400 Z"/>
+    </clipPath>
+  </defs>
+
+  <rect x="-500" y="-500" width="1960" height="1679" fill="url(#ground)"/>
+
+  <g transform="translate(0 -40)" stroke="#232325" stroke-linejoin="round" stroke-linecap="round">
+    <!-- ears, under the head: seal-point charcoal, a lighter fold inside -->
+    <path d="M300 290 L330 110 L420 215 Z" fill="#3b3b3e" stroke-width="5"/>
+    <path d="M330 150 L400 222 L318 262 Z" fill="#535357" stroke="none"/>
+    <path d="M660 290 L630 110 L540 215 Z" fill="#3b3b3e" stroke-width="5"/>
+    <path d="M630 150 L560 222 L642 262 Z" fill="#535357" stroke="none"/>
+
+    <!-- head, and the mask over the muzzle, cut to the face -->
+    <path d="M250 400 C250 270 360 205 480 205 C600 205 710 270 710 400
+             C710 520 610 580 480 580 C350 580 250 520 250 400 Z" fill="#faf5ec" stroke="none"/>
+    <g clip-path="url(#face)" stroke="none">
+      <ellipse cx="480" cy="505" rx="185" ry="180" fill="#3b3b3e"/>
+      <ellipse cx="480" cy="600" rx="220" ry="40" fill="#2e2e31"/>
+    </g>
+    <path d="M250 400 C250 270 360 205 480 205 C600 205 710 270 710 400
+             C710 520 610 580 480 580 C350 580 250 520 250 400 Z" fill="none" stroke-width="5"/>
+
+    <!-- eyes: big and black, a pale blue crescent on the outer side -->
+    <circle cx="395" cy="405" r="60" fill="#a9d8ee" stroke-width="5"/>
+    <circle cx="405" cy="405" r="52" fill="#0d0b0a" stroke="none"/>
+    <circle cx="565" cy="405" r="60" fill="#a9d8ee" stroke-width="5"/>
+    <circle cx="555" cy="405" r="52" fill="#0d0b0a" stroke="none"/>
+
+    <!-- whiskers, crossing the outline -->
+    <g fill="none" stroke-width="3">
+      <path d="M282 470 L222 462"/>
+      <path d="M280 488 L232 512"/>
+      <path d="M678 470 L738 462"/>
+      <path d="M680 488 L728 512"/>
+    </g>
+  </g>
+</svg>

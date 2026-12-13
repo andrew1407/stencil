@@ -2,6 +2,7 @@
 // a line sent, a reply button tapped on the newest message, a file attached, and the
 // conversation column clipped at a message boundary — grown tall enough for what it keeps.
 import { settle } from '../lib/waits.mjs';
+import { answered, lastMessages, markEmojiLabels, newestIncoming, pictured, spanOf } from './chatPage.mjs';
 
 // Telegram Web "A" selectors, in one place: the client's DOM changes without notice.
 const SEL = Object.freeze({
@@ -32,34 +33,10 @@ const STILL_CSS = `
     background-color: rgb(45, 53, 60) !important;
     backdrop-filter: none !important;
   }
-  .Message .message-content-wrapper button .emoji { margin-right: 5px !important; }
+  .Message button.Button[data-emoji-first] > span::first-letter { margin-right: 0.3em; }
+  .Message[data-progress] { display: none !important; }
 `;
 
-// Runs in the page (the client's CSP forbids eval): the newest incoming message id. Ids grow,
-// so "newer than" survives the list unloading old messages.
-const newestIncoming = (sel) => Math.max(0, ...[...document.querySelectorAll(sel)]
-  .filter((el) => !el.classList.contains('own'))
-  .map((el) => Number(el.getAttribute('data-message-id')) || 0));
-
-// `expect` incoming messages newer than `since` have landed below the newest own message, and no
-// `notice` (a progress line the bot deletes when it is done) is still showing.
-const answered = ([sel, since, expect, notice]) => {
-  const all = [...document.querySelectorAll(sel)];
-  const incoming = all.filter((el) => !el.classList.contains('own'));
-  const below = all.slice(all.findLastIndex((el) => el.classList.contains('own')) + 1);
-  const fresh = below.filter((el) => Number(el.getAttribute('data-message-id')) > since);
-  return fresh.length >= expect && !(notice && incoming.some((el) => new RegExp(notice).test(el.innerText)));
-};
-
-// Every picture in the `n` newest messages has loaded: a photo grows from its placeholder.
-const pictured = ([sel, n]) => [...document.querySelectorAll(sel)].slice(-n)
-  .every((el) => [...el.querySelectorAll('img:not(.emoji)')].every((img) => img.complete));
-
-// The height the `n` newest messages span, from the top of the oldest to the bottom of the newest.
-const spanOf = (els, n) => {
-  const kept = els.slice(-n);
-  return kept.length ? Math.round(kept[kept.length - 1].getBoundingClientRect().bottom - kept[0].getBoundingClientRect().top) : 0;
-};
 
 export async function openBotChat(page, { bot, waits, profile }) {
   await page.goto('https://web.telegram.org/a/');
@@ -73,8 +50,18 @@ export async function openBotChat(page, { bot, waits, profile }) {
   }
   // Through the search box: the address-bar routes land on whatever chat was open last. Only a
   // CHAT result counts — a message hit naming the bot (BotFather's) is another conversation.
-  await page.locator(SEL.search).click();
-  await page.keyboard.type(bot, { delay: 40 });   // a React-controlled input ignores fill()
+  // The box opens with an animation that swallows the first keys typed into it, so it is typed
+  // once focused and retyped until it holds the whole name.
+  const box = page.locator(SEL.search);
+  for (let tries = 0; (await box.inputValue().catch(() => '')) !== bot; tries += 1) {
+    if (tries === 3) throw new Error(`the search box would not take "${bot}"`);
+    await box.click();
+    await page.waitForFunction((sel) => document.activeElement === document.querySelector(sel), SEL.search);
+    await settle(waits.settleMs);
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.type(bot, { delay: 40 });   // a React-controlled input ignores fill()
+  }
   await page.locator(SEL.result).first().click({ timeout: waits.menuMs });
   await page.locator(SEL.header).first().waitFor({ timeout: waits.menuMs });
   const headingNow = async () => (await page.locator(SEL.header).first().innerText().catch(() => '')).trim();
@@ -92,7 +79,9 @@ export async function openBotChat(page, { bot, waits, profile }) {
 
 // The stilling is for the shot alone: left on, it stalls the list once the bot deletes its
 // progress line. The undo also puts the viewport back.
+
 const stillFor = async (page, view) => {
+  await page.evaluate(markEmojiLabels).catch(() => {});
   const tag = await page.addStyleTag({ content: STILL_CSS }).catch(() => null);
   return async () => {
     if (page.viewportSize().height !== view.height) await page.setViewportSize(view);
@@ -100,11 +89,19 @@ const stillFor = async (page, view) => {
   };
 };
 
+// What a wait that gave up saw, so a reply that came but was not counted reads apart from one
+// that never came.
+const gaveUp = (page, before, expect) => async (err) => {
+  const seen = await page.evaluate(lastMessages, [SEL.messages, 6]).catch(() => []);
+  console.warn(`  no answer after message ${before} (wanted ${expect}); the list ends:\n    ${seen.join('\n    ')}`);
+  throw err;
+};
+
 function makeChat(page, waits) {
   const since = () => page.evaluate(newestIncoming, SEL.messages);
   // `expect`: how many messages the bot answers with; `notice`: its progress line, if any.
   const answer = async (before, { expect = 1, notice = null, timeout = waits.replyMs } = {}) => {
-    await page.waitForFunction(answered, [SEL.messages, before, expect, notice?.source ?? null], { timeout });
+    await page.waitForFunction(answered, [SEL.messages, before, expect, notice?.source ?? null], { timeout }).catch(gaveUp(page, before, expect));
     await settle(waits.settleMs);   // a photo's keyboard lands a beat after the photo
   };
   // The newest message that carries a keyboard: every tap and every reveal is looked for there,

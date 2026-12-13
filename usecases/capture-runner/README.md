@@ -95,8 +95,14 @@ repo (`~/.stencil-docs-telegram`; `--profile` moves it). The script opens Telegr
 for that login, then talks to the bot (the live one, or one you run locally with `dotnet run`
 and your account on its allowlist) and screenshots the chat column. The bot is named by
 `--bot <username>`, else `STENCIL_DOCS_BOT`, else `STENCIL_BOT_NAME` — from the environment,
-or the one line of `bot/.env` that sets it. The bot is never started from here, and its token is
-never read or used.
+or the one line of `bot/.env` that sets it. The bot's token is never read or used. With
+`--start-bot` the script runs the bot itself (`dotnet run` in `bot/`, which reads its own
+`bot/.env`) for the length of the capture, logging to `.out/bot-process/bot.log`; it refuses when a
+copy already runs on this machine, and is only for when the live bot is down — two copies on one
+token knock each other off. The bot's per-user data lives in `.out/bot-process/data` for the run and is
+deleted when it stops. Once the shots are taken — or a step fails — the chat's history with the bot
+is cleared through Telegram's own menu (`--keep-chat` keeps it), and a live bot is first sent
+`/drop`, `/chat off` and `/disconnect` so it forgets the run's picture, mode and connections.
 
 The files it uploads (a `.stc`, a `.json` layout, a `.stencil` the CLI writes, a short clip) are
 made fresh under `.out/bot-samples/`. Two groups of shots wait to be asked for, and without them
@@ -111,8 +117,12 @@ it) or `--server <url>` with `STENCIL_DOCS_BOT_SERVER_TOKEN` in the env.
   (gitignored). A script exits non-zero when a shot is missing or over the size budget
   (PNG ≤ 512 KB, GIF ≤ 4 MB), so nothing heavy lands in git. Stills are taken at 2× and put on a
   256-colour palette; GIFs are 1000 px wide, a side-by-side clip wider, on the same palette.
-- Canvases use the apps' own blank pages; "open from a link" flows load the repository's own
-  files from `raw.githubusercontent.com`.
+- The picture the shots work on is the cartoon Siamese in `config/siamese.svg`, which
+  `lib/sampleMedia.mjs` `samplePicture()` renders to PNG under the neutral root (landscape, or the
+  portrait cut its `data-portrait` names) and the media server serves for the "open from a link"
+  flows, so its URL in a shot is `http://127.0.0.1:<mediaPort>/siamese.png`. Canvases otherwise use
+  the apps' own blank pages, and a surface whose guard refuses a loopback address loads the
+  repository's own files from `raw.githubusercontent.com`.
 - The video shots open a clip `lib/sampleMedia.mjs` makes with ffmpeg, written under the
   neutral root (the desktop dialog shows a chosen file's full path) and served for the URL
   tab on `shared.json` `mediaPort`. Nothing binary is committed. Two things constrain them:
@@ -122,12 +132,14 @@ it) or `--server <url>` with `STENCIL_DOCS_BOT_SERVER_TOKEN` in the env.
   and refuses that little server — so `open-video-url` is browser-only and self-skips there.
   `config/desktop.json` sets its own `mediaPort`, so the browser and desktop captures can run
   side by side.
-- The assistant shots run on the e2e LLM stub, whose canned plan frames the S of the repository
-  picture and warms it with sepia. A real model answers only with `STENCIL_DOCS_REAL_LLM=1` and a
+- The assistant shots run on the e2e LLM stub, whose canned plan frames the cat's face and warms
+  the picture with sepia. A real model answers only with `STENCIL_DOCS_REAL_LLM=1` and a
   server token whose server proxies one; a caption never claims a real model unless the shot came
   from one. The settings shots point at a local Ollama: a stand-in answers its version probe on
   `ollama.port` unless a real one already does. The bot takes its prompt shots only with
-  `--with-model`.
+  `--with-model` (its own configured model), or with `--start-bot --stub-model`
+  (`STENCIL_DOCS_BOT_STUB=1`), which starts the bot pointed at the stub through
+  `STENCIL_LLM_*` variables that beat `bot/.env`, and queues `stub.botChat` then `stub.botPrompt`.
 - **No shot carries anything personal.** The VS Code captures run out of a neutral root
   (`vscode.roots` in `config/shared.json`, `/tmp/stencil-capture` by default) with a copy of
   the CLI beside them and a shell started without rc files, so a terminal shows `$ ` and

@@ -7,7 +7,7 @@ stencil.crop({ x1: '8%', x2: '-8%', y1: '8%', y2: '-8%' });
 stencil.apply({ filter: 'sepia' });
 
 // Style settings apply to every shape after them, in any order.
-stencil.apply({ lineColor: '#1e63c8', thickness: 3, lineStyle: 'dashed' });
+stencil.apply({ lineColor: '#4ade80', thickness: 3, lineStyle: 'dashed' });
 
 // Bare numbers are pixels.
 stencil.setLines([

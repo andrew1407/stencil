@@ -23,7 +23,7 @@ const pageAt = async (scale) => {
   return pages.get(scale);
 };
 
-// Every terminal sits on a transparent page; the shot is the framed .term box alone.
+// Every terminal sits on a transparent page; the shot is the .term box alone.
 const files = fs.readdirSync(SOURCE).filter((name) => name.endsWith('.html')).sort();
 const STEPS = Object.freeze(files.map((file) => ({
   name: file.replace(/\.html$/, ''),

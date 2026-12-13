@@ -11,7 +11,7 @@ import html
 from functools import partial
 
 from terminal_containers import (BASIC_COLORS, CSS, DEFAULT_BG, DEFAULT_COLS, DEFAULT_FG, LIGHT_CSS,
-                                 WINDOW_DOTS, Cell, CsiCommand, NoneType, Style, color256)
+                                 Cell, CsiCommand, NoneType, Style, color256)
 
 
 class TerminalEmulator:
@@ -58,9 +58,8 @@ class TerminalEmulator:
     for r in keep if keep is not None else range(self.rows or len(self.grid)):
       out.append(self.__row_html(r))
       out.append("\n")
-    dots = "".join('<i style="background:%s"></i>' % c for c in WINDOW_DOTS)
-    return ('<!doctype html><meta charset="utf-8"><style>%s</style><div class="term"><div class="bar">%s<b>%s</b></div>'
-            '<pre>%s</pre></div>' % (LIGHT_CSS if light else CSS, dots, html.escape(title), "".join(out)))
+    return ('<!doctype html><meta charset="utf-8"><style>%s</style><title>%s</title><div class="term">'
+            '<pre>%s</pre></div>' % (LIGHT_CSS if light else CSS, html.escape(title), "".join(out)))
 
   # ── the character states ─────────────────────────────────────────────────────
   def __on_ground(self, ch: str) -> None:

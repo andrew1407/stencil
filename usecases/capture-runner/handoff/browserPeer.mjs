@@ -1,11 +1,11 @@
 // The browser on the far side of the terminal pairing scenes (config/cli.json `peer`), one act per scene in
 // order, trading codes with the console through handoff/values.py's files under names of the act's own: `host`
 // invites an editor, waits for its line and draws one; `viewer` invites a viewer; `guest` joins the console's
-// invite and asks its shared assistant chat once told to. It stays paired until `stop`. Only its name reaches the screen.
+// invite and asks its shared assistant chat once told to, the picture attached to its question. It stays
+// paired until `stop`. Only its name reaches the screen.
 import fs from 'node:fs';
 import path from 'node:path';
 import { e2e } from '../lib/playwright.mjs';
-import { repoPath } from '../lib/paths.mjs';
 
 const { gotoApp } = await e2e('helpers/boot.js');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -51,13 +51,17 @@ const ACTS = {
     await guest.waitForFunction(() => window.stencil.pair.status === 'joined', null, { timeout: timeoutMs });
     await guest.locator('#chat-btn').click();
     await taken(dir, 'chatGo', timeoutMs);   // asked once the console films, so the clip catches it
+    // The shared chat carries pictures (contracts/pair §6c): the question goes with the cat attached.
+    await guest.locator('#chat-attach-input').setInputFiles(look.picture);
+    await guest.locator('#chat-attachments .chat-attach-chip').first().waitFor({ timeout: timeoutMs });
     await guest.locator('#chat-input').fill(look.ask);
     await guest.locator('#chat-input').press('Enter');
     given(dir, 'chatSent', '1');
   },
 };
 
-// `look` is config/cli.json's sessions.peer: the repo picture shared, the line drawn, the guest's question.
+// `look` is config/cli.json's sessions.peer — the name shared, the line drawn, the guest's question — with
+// `picture`, the file the host shares (cliTerminal.mjs hands it the rendered cat).
 export async function startBrowserPeer({ browser, dir, look, acts, timeoutMs = 90_000 }) {
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -65,7 +69,7 @@ export async function startBrowserPeer({ browser, dir, look, acts, timeoutMs = 9
   const opened = [page];
   const run = (async () => {
     await gotoApp(page);
-    const picture = `data:image/png;base64,${fs.readFileSync(repoPath(look.picture)).toString('base64')}`;
+    const picture = `data:image/png;base64,${fs.readFileSync(look.picture).toString('base64')}`;
     await page.evaluate(async ([url, name]) => {
       await window.stencil.load(url, { name });
       await window.stencil.pair.host();

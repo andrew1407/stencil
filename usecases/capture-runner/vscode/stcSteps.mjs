@@ -26,9 +26,10 @@ export const STC_STEPS = Object.freeze([
     await ctx.host.runCommand('File: Revert File');
     await noSquiggles(ctx);
   } },
-  // A synthetic pointer never rests long enough for the editor's hover: ask for it at the caret.
+  // A synthetic pointer never rests long enough for the editor's hover: ask for it at the caret,
+  // on the page fit, whose modes and anchors the hover spells out.
   { name: 'hover', run: async (ctx) => {
-    await ctx.page.locator('.view-line span', { hasText: /^@crop$/ }).first().click();
+    await ctx.page.locator('.view-line span', { hasText: /^@fit$/ }).first().click();
     await ctx.host.runCommand('Show or Focus Hover');
     await ctx.page.locator('.monaco-hover:not(.hidden)').first().waitFor({ timeout: TIMEOUTS.widgetMs });
     await waitForStable(ctx.page, () => document.querySelector('.monaco-hover')?.innerText ?? '',
@@ -102,9 +103,9 @@ export const STC_STEPS = Object.freeze([
     const shot = await filmWhile(ctx, frames, clip.everyMs, region, async () => {
       await settle(clip.leadMs);
       await offer('@');
-      await offer('re');                                      // the list narrows to @rect
+      await offer('li');                                      // the list narrows to @line
       await ctx.page.keyboard.press('Enter');                 // …and the pick is accepted
-      await ctx.page.keyboard.type(' (10%, 10%) (90%, 90%)', { delay: clip.typeDelayMs });
+      await ctx.page.keyboard.type(' (223, 196) (253, 16) (343, 121)', { delay: clip.typeDelayMs });
       await settle(clip.holdMs);
       await ctx.page.keyboard.press('Enter');
       await offer('@filter ');                                // inside a statement: what is legal there

@@ -1,14 +1,14 @@
-// The drag-gesture clips under usecases/docs/browser/img: a toolbar icon, the logo, the theme
+// The pointer-gesture clips under usecases/docs/browser/img: a toolbar icon, the logo, the theme
 // switch and a colour swatch dragged with the real mouse, so the app's own gesture machines run
-// (js/ui/drag/). The video carries no cursor; the ghost, chip or lens the app draws is the pointer.
+// (js/ui/drag/), and fullscreen's side edges bringing their panels in. The pointer is drawn over
+// each frame (lib/shot/pointer.mjs), a closed hand on the ghost, chip or lens while the app drags it.
 import { recordGif } from '../lib/shot/shots.mjs';
-import { settle, waitForAnimations, waitForCanvasChange, canvasSize } from '../lib/waits.mjs';
+import { settle, waitForAnimations } from '../lib/waits.mjs';
 
 const centre = (box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 
 export function makeGestureSteps({ config, runner, browser, pages }) {
   const clips = config.get('clips');
-  const loadMs = config.get('timeouts.loadMs');
 
   // A press on `from`, a glide through each point of `path`, a release; `look.stepMs` paces it.
   const drag = async (page, from, path, look) => {
@@ -32,16 +32,11 @@ export function makeGestureSteps({ config, runner, browser, pages }) {
     const v = page.viewportSize();
     return { x: Math.round(v.width * fx), y: Math.round(v.height * fy) };
   };
-  // A page with the shots' lines on it, or on one of the repo's pictures when `image` names one.
+  // The cat at its full frame with the shots' ear and jaw lines on it.
   const setup = async (page, look) => {
     await page.emulateMedia({ colorScheme: look.theme });
     await pages.gotoApp(page);
-    await pages.blank(page);
-    if (look.image) {
-      const before = await canvasSize(page);
-      await page.evaluate((url) => window.stencil.load(url), config.url(look.image));
-      await waitForCanvasChange(page, before, loadMs);
-    }
+    await pages.loadPicture(page);
     await page.evaluate((lines) => window.stencil.setLines(lines, { history: false }), config.get('canvas.lines'));
     if (look.filter) await page.evaluate((f) => { window.stencil.filter = f; }, look.filter);
     await page.evaluate(() => window.stencil.zoomFit());
@@ -49,11 +44,13 @@ export function makeGestureSteps({ config, runner, browser, pages }) {
     await waitForAnimations(page);
     await settle(look.leadMs);
   };
-  const clip = (name, drive) => ({
+  // `prep` readies the page off camera, after the setup.
+  const clip = (name, drive, prep) => ({
     name,
     run: () => recordGif(browser, runner.out, name, async (page, mark) => {
       const look = { ...clips[name], theme: runner.themeOf(name) };
       await setup(page, look);
+      await prep?.(page, look);
       await mark();
       await drive(page, look);
       await rest(page);
@@ -84,6 +81,33 @@ export function makeGestureSteps({ config, runner, browser, pages }) {
       const row = page.locator('#lines-list .lines-row .lines-swatch').first();
       await row.waitFor();
       await drag(page, await at(page, '#line-color'), [centre(await row.boundingBox())], look);
+    }),
+    // Fullscreen with the chat docked left and unpinned: the left edge brings the chat in, the right edge
+    // the points list, each leaving once the pointer is back on the canvas.
+    clip('fullscreen-edges', async (page, look) => {
+      const v = page.viewportSize(), away = inView(page, look.parkAt);
+      for (const [x, panel] of [[look.edgeInset, '#chat-panel'], [v.width - look.edgeInset, '#fs-points-panel']]) {
+        await page.mouse.move(x, v.height / 2, { steps: look.moveSteps });
+        await page.locator(`${panel}.fs-panel-visible`).waitFor();
+        await settle(look.holdMs);
+        await page.mouse.move(away.x, away.y, { steps: look.moveSteps });
+        await page.waitForFunction((sel) => !document.querySelector(sel)?.classList.contains('fs-panel-visible'), panel);
+        await settle(look.pauseMs ?? look.leadMs);
+      }
+    }, async (page, look) => {
+      await page.evaluate((side) => { window.stencil.chat.open(); window.stencil.chat.dock(side); }, look.chatDock);
+      // The lock shows in fullscreen only; unpinned, the chat leaves for its edge at once.
+      await page.evaluate(() => { window.stencil.fullscreen = 'windowed'; });
+      await waitForAnimations(page);
+      await page.locator('#chat-fs-lock-btn[aria-pressed="true"]').click();
+      await page.locator('#chat-panel.chat-fs-autohide').waitFor();
+      // No line tip under the pointer on its way, and no "Saved" notice over the chat each time it comes in.
+      await page.evaluate(() => window.stencil.apply({ showTooltip: false }));
+      await page.addStyleTag({ content: '.notify-toast { display: none !important; }' });
+      const away = inView(page, look.parkAt);
+      await page.mouse.move(away.x, away.y);
+      await waitForAnimations(page);
+      await settle(look.leadMs);
     }),
   ]);
 }

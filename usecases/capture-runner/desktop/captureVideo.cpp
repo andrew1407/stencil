@@ -41,6 +41,9 @@ void MainWindowGuiTest::grabVideoDialog(MainWindow& win, const QString& name,
     if (crop && dlg->cropPage) {
       dlg->cropPage->setChecked(true);
       waitUntil([] { return false; }, 700);   // the box eases in over the picture
+      // A landscape box covers a landscape clip whole; Portrait narrows it and darkens the cut sides.
+      if (dlg->cropLandscape && dlg->cropLandscape->isChecked()) dlg->cropLandscape->click();
+      waitUntil([] { return false; }, 900);
     }
     pumpFor(400);
     saveOver(name, &win, dlg);

@@ -20,7 +20,7 @@ using namespace stencil::gui;
 namespace {
   const QString SCRIPT = envOr("STENCIL_DOCS_SCRIPT", "@crop 8% 8% -8% -8%\n@filter sepia");
   const QString COPY_SERVER = envOr("STENCIL_DOCS_COPY_SERVER", "http://127.0.0.1:8090");
-  const QString COPY_SOURCE = QStringLiteral("Kitchen plan");
+  const QString COPY_SOURCE = QStringLiteral("Siamese study");
 
   QMenu* popupMenu() { return qobject_cast<QMenu*>(QApplication::activePopupWidget()); }
 
@@ -85,7 +85,7 @@ namespace {
 }  // namespace
 
 void MainWindowGuiTest::copyScriptShots(MainWindow& win, const ShotSet& shots) {
-  if (shots.has("context-menu-copy")) canvasFlyout(win, "context-menu-copy", QStringLiteral("Make a copy"));
+  if (shots.has("context-menu-copy")) canvasFlyout(win, "context-menu-copy", QStringLiteral("Make a Copy"));
   if (shots.has("context-menu-script")) {
     stencil::model::ScriptBuffer::instance().setText(SCRIPT);
     canvasFlyout(win, "context-menu-script", QStringLiteral("Stencil Script"));

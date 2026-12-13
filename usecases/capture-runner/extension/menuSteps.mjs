@@ -118,6 +118,6 @@ const menuShot = (name, { context, target, open, poster = false }) => ({ name, r
 } });
 
 export const makeMenuSteps = () => Object.freeze([
-  menuShot('site-menu-image', { context: 'image', target: 'img[alt="Plate 2"]', open: ['stencil-root', 'stencil-open-parent'] }),
+  menuShot('site-menu-image', { context: 'image', target: 'img[alt="Plate 1"]', open: ['stencil-root', 'stencil-open-parent'] }),
   menuShot('site-menu-video', { context: 'video', target: '#clip', open: ['stencil-root'], poster: true }),
 ]);

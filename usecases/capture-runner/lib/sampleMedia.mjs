@@ -24,3 +24,28 @@ export function sampleVideo(spec = CLIP) {
   if (!fs.existsSync(file)) throw new Error(`ffmpeg wrote no clip at ${file}`);
   return { dir, file, name: spec.name };
 }
+
+// The picture the edit-draw clips trace, config/siamese.svg, rendered to a PNG at its own size by
+// Chromium (Qt and the browser then open the same pixels). `portrait` renders the 679x960 window the
+// SVG's data-portrait names instead. Written beside the clip, under the neutral root.
+export async function samplePicture(name = 'siamese', { portrait = false } = {}) {
+  const { chromium } = await import('./playwright.mjs');
+  const { CONFIG_DIR } = await import('./paths.mjs');
+  let svg = fs.readFileSync(path.join(CONFIG_DIR, `${name}.svg`), 'utf8');
+  if (portrait) {
+    const box = /data-portrait="([^"]+)"/.exec(svg)[1];
+    const [, , w, h] = box.split(' ');
+    svg = svg.replace(/width="\d+" height="\d+" viewBox="[^"]+"/, `width="${w}" height="${h}" viewBox="${box}"`);
+  }
+  const [, width, height] = /width="(\d+)" height="(\d+)"/.exec(svg).map(Number);
+  const dir = path.join(ROOTS[os.platform()] || ROOTS.default, 'media');
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `${name}${portrait ? '-portrait' : ''}.png`);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+    await page.setContent(`<body style="margin:0">${svg}</body>`);
+    await page.locator('svg').screenshot({ path: file });
+  } finally { await browser.close(); }
+  return { file, width, height };
+}

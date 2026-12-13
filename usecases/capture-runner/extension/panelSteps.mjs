@@ -5,6 +5,7 @@ import { applyShellTheme } from '../lib/theme/page.mjs';
 import { settle, waitForAnimations } from '../lib/waits.mjs';
 import { MIN_ROWS, TIMEOUTS, VIEWS, context, freezeMotion, host, runner } from './session.mjs';
 import { dockBesideSite, popup, surface } from './popup.mjs';
+import { pickPortrait } from './siteSteps.mjs';
 
 // Fractions of the viewport: zones.js splits it in four — here / incognito on top, new tab / crop
 // below — so this point lights "Open in editor here".
@@ -40,10 +41,23 @@ export const makePanelSteps = ({ image }) => Object.freeze([
   } },
   { name: 'site-dropzones', run: async (ctx, theme) => {
     const panel = await panelPage(ctx, theme);
-    await rowEvent(panel, image, 'dragstart');
-    await host.bringToFront();
-    await host.locator('#stencil-ext-dropzones').waitFor({ state: 'attached', timeout: TIMEOUTS.scanMs });
-    const src = await host.evaluate(() => document.querySelector('img[alt="Plate 2"]').src);
+    // The drag starts in the panel, then the site comes forward (which rescans the panel). Late in a long
+    // run the worker can miss that hand-off, so a missed one is asked for again from a re-listed row.
+    for (let tries = 3; ; tries--) {
+      await panel.bringToFront();
+      await panel.waitForFunction((label) => [...document.querySelectorAll('.row .name')].some((n) => n.textContent === label),
+        image, { timeout: TIMEOUTS.scanMs });
+      await rowEvent(panel, image, 'dragstart');
+      await host.bringToFront();
+      try {
+        await host.locator('#stencil-ext-dropzones').waitFor({ state: 'attached', timeout: TIMEOUTS.scanMs / 3 });
+        break;
+      } catch (err) {
+        if (tries <= 1) throw err;
+        await rowEvent(panel, image, 'dragend').catch(() => {});
+      }
+    }
+    const src = await host.evaluate(() => document.querySelector('img[alt="Plate 1"]').src);
     await host.evaluate(([at, url]) => {
       const dt = new DataTransfer();
       dt.setData('text/uri-list', url);
@@ -62,7 +76,7 @@ export const makePanelSteps = ({ image }) => Object.freeze([
   // launchCrop with no tab is the extension's own fallback route: the crop page, keyed by ?k=.
   { name: 'crop-page', run: async (ctx, theme) => {
     const ui = await popup(ctx, theme);
-    const src = await host.evaluate(() => document.querySelector('img[alt="Plate 2"]').src);
+    const src = await host.evaluate(() => document.querySelector('img[alt="Plate 1"]').src);
     const [crop] = await Promise.all([context.waitForEvent('page'), ui.evaluate(async ([url, resource]) => {
       const { launchCrop } = await import('/src/lib/stencil.js');
       await launchCrop({ src: url, source: url, resource });
@@ -72,6 +86,7 @@ export const makePanelSteps = ({ image }) => Object.freeze([
     await freezeMotion(crop);
     await applyShellTheme(crop, theme);
     await waitForAnimations(crop);
+    await pickPortrait(crop);
     await runner.shot(crop, 'crop-page');
     await crop.close();
   } },

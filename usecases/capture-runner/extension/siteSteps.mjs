@@ -15,11 +15,25 @@ export const modalFrame = async (part, ready, timeout) => {
   for (;;) {
     const frame = host.frames().find((f) => f !== host.mainFrame() && f.url().includes(part));
     if (frame && await frame.evaluate(ready).catch(() => false) && await shellFormed()) return frame;
-    if (Date.now() > until) throw new Error(`no frame of ${part} became ready`);
+    if (Date.now() > until) {
+      const running = await inClosedShadow(host, 'stencil-ext-modal', function names() {
+        return this.getAnimations().filter((a) => a.playState === 'running').map((a) => a.animationName || a.constructor.name);
+      }).catch(() => '?');
+      throw new Error(`no frame of ${part} became ready (frame ${frame ? 'found' : 'missing'}, `
+        + `ready ${frame ? await frame.evaluate(ready).catch(() => false) : '-'}, running ${JSON.stringify(running)}, `
+        + `frames ${JSON.stringify(host.frames().map((f) => f.url()))}, tabs ${JSON.stringify(host.context().pages().map((p) => p.url()))})`);
+    }
     await settle(100);
   }
 };
 export const CROP_PAGE = '/src/crop/crop.html';
+// A crop shot shows a crop: Portrait re-centres the box on the cat's face, both cut sides
+// darkened and the preview the portrait cut. `frame` is the crop page or its modal frame.
+export const pickPortrait = async (frame) => {
+  await frame.locator('#orient-seg button[data-landscape="false"]').click();
+  await frame.waitForFunction(() => document.getElementById('crop-size-orient')?.textContent === 'Portrait');
+  await waitForAnimations(frame);
+};
 
 export const reloadSite = async (ctx, theme) => {
   await host.setViewportSize(VIEWS.site);
@@ -50,6 +64,7 @@ export const makeSiteSteps = ({ image }) => Object.freeze([
     await clickMenuItem(ui, 'Crop');
     const crop = await modalFrame(CROP_PAGE, () => document.getElementById('image')?.naturalWidth > 0, TIMEOUTS.modalMs);
     await waitForAnimations(crop);
+    await pickPortrait(crop);
     // The window stops at 760px tall, so its last controls — the open choice and the button —
     // are reached by scrolling it, as a user does.
     await crop.evaluate(() => {

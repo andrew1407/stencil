@@ -63,13 +63,12 @@ namespace {
   }
 
   // Two older projects with real pictures, named as the browser walkthrough names its own; the
-  // third, "Kitchen plan", is the one the dialog shots open (captureDialogs.cpp).
+  // third, "Siamese study", is the one the dialog shots open (captureDialogs.cpp).
   void seedProjects(const QString& stateDir) {
     QImage survey(960, 640, QImage::Format_RGB32);
     survey.fill(QColor("#dde3ea"));
-    const QImage icon(envOr("STENCIL_DOCS_ICON_FILE", ""));
     const struct { const char* id; const char* name; QImage img; stencil::core::Lines lines; } rows[] = {
-      {"p1", "Poster draft", icon.isNull() ? scene() : sepia(icon), {}},
+      {"p1", "Poster draft", sepia(subject()), {}},
       {"p2", "Floor survey", survey,
        {line({{160, 120}, {800, 120}, {800, 520}, {160, 520}, {160, 120}}, "#2563eb", 6, "solid")}},
     };
@@ -94,6 +93,7 @@ namespace {
 }  // namespace
 
 int main(int argc, char** argv) {
+  std::setvbuf(stdout, nullptr, _IOLBF, 0);   // line by line: a crash still shows the last shot it reached
   QTemporaryDir state;
   qputenv("STENCIL_STATE_DIR", state.path().toUtf8());
   if (outDir().isEmpty() || framesDir().isEmpty()) {

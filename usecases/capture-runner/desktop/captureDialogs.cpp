@@ -1,7 +1,7 @@
 // The dialog shots over a saved project with lines on the canvas, the console beside the editor,
 // the drag-out zones the window paints while a project row is dragged out of the Projects list,
 // and a collaboration server: the Servers dialog connected and its projects in the list.
-#include "captureShared.hpp"
+#include "captureStrip.hpp"
 
 #include "CanvasWidget.hpp"
 #include "ConsoleWindow.hpp"
@@ -48,8 +48,9 @@ namespace {
   }
 }  // namespace
 
-// The URL tab with Stencil's icon typed in (setText alone never fires textEdited, so Preview would
-// stay off) and previewed, then opened here with Crop unticked, so the whole picture lands.
+// The URL tab with the Siamese's link typed in (setText alone never fires textEdited, so Preview would
+// stay off) and previewed, then opened here with Crop unticked, so the whole picture lands. A typed URL
+// may be loopback (fetchGuard's non-strict tier), so the link is desktop.mjs's media server.
 void MainWindowGuiTest::openImageUrlShot(MainWindow& win, const ShotSet& shots) {
   auto* canvas = win.findChild<CanvasWidget*>();
   bool done = false;
@@ -57,7 +58,7 @@ void MainWindowGuiTest::openImageUrlShot(MainWindow& win, const ShotSet& shots) 
     auto* dlg = qobject_cast<OpenImageDialog*>(QApplication::activeModalWidget());
     if (!dlg) return;
     dlg->tabs->setCurrentIndex(1);
-    QTest::keyClicks(dlg->url, iconUrl());
+    QTest::keyClicks(dlg->url, pictureUrl());
     waitUntil([dlg] { return dlg->previewBtn->isEnabled(); }, 2000);
     // A cold first fetch can outlast one wait: Preview is pressed again once before giving up.
     bool previewed = false;
@@ -78,7 +79,8 @@ void MainWindowGuiTest::openImageUrlShot(MainWindow& win, const ShotSet& shots) 
   win.parts.sourceOpener.openImage();
   waitUntil([&] { return done; }, 52000);
   if (shots.has("open-from-url")) {
-    if (waitUntil([canvas] { return canvas->hasImage() && canvas->getImage().width() == 512; }, 12000)) {
+    const QSize whole = QImage(pictureFile()).size();
+    if (waitUntil([&] { return canvas->hasImage() && canvas->getImage().size() == whole; }, 12000)) {
       fit(win);
       save("open-from-url", &win);
     } else {
@@ -90,13 +92,11 @@ void MainWindowGuiTest::openImageUrlShot(MainWindow& win, const ShotSet& shots) 
 
 void MainWindowGuiTest::dialogShots(MainWindow& win, const ShotSet& shots) {
   auto* canvas = win.findChild<CanvasWidget*>();
-  win.parts.sourceOpener.createBlankImage(Qt::white, 960, 640);
-  waitUntil([canvas] { return canvas->hasImage(); });
-  // The meta windows are gated on a SAVED project: "Kitchen plan", with its keywords and a
-  // description, and the lines on the canvas — every window dims and blurs what it covers.
-  const stencil::core::Lines plan = {line({{140, 150}, {520, 260}, {330, 520}}, "#c81e1e", 4, "solid"),
-                                     line({{610, 170}, {860, 540}}, "#1e63c8", 3, "dashed"),
-                                     line({{200, 560}, {780, 600}}, "#2e9e4f", 3, "dotted")};
+  canvas->loadFromImage(subject());
+  win.projectHost.docSource.blankColor.clear();
+  // The meta windows are gated on a SAVED project: "Siamese study" (the browser's name for it), the Siamese
+  // with its keywords, a description and the ear and jaw lines — every window dims and blurs what it covers.
+  const stencil::core::Lines plan = catLines();
   canvas->setLines(plan);
   {
     // Only the seeded projects and this one: the blank pages this run made are not the story.
@@ -105,15 +105,14 @@ void MainWindowGuiTest::dialogShots(MainWindow& win, const ShotSet& shots) {
                           win.projectHost.projectList.end());
     Project pr;
     pr.meta.id = "usecases-doc";
-    pr.meta.name = "Kitchen plan";
-    pr.meta.keywords = {"kitchen", "floor plan", "survey", "draft", "north wall"};
-    pr.meta.description = "Ground-floor kitchen, measured on site. Red marks the new worktop, blue the "
-                          "window wall, green the skirting to replace.";
-    pr.meta.source = "https://example.com/survey/kitchen-plan.png";
-    pr.meta.resource = "https://example.com/survey/";
+    pr.meta.name = "Siamese study";
+    pr.meta.keywords = {"siamese", "cat", "left ear", "jaw", "sketch"};
+    pr.meta.description = "Siamese study: the yellow line traces the left ear, the green dashed one the jaw.";
+    pr.meta.source = "https://example.com/pictures/siamese.png";
+    pr.meta.resource = "https://example.com/pictures/";
     pr.meta.createdAt = pr.meta.updatedAt = QDateTime::currentMSecsSinceEpoch();
     // Its own picture and lines on disk, so the list draws its row even while another project is open.
-    pr.imagePath = QDir(fileStore::stateDir()).filePath(QStringLiteral("kitchen-plan.png"));
+    pr.imagePath = QDir(fileStore::stateDir()).filePath(QStringLiteral("siamese-study.png"));
     canvas->getImage().save(pr.imagePath, "PNG");
     pr.lines = plan;
     win.projectHost.projectList.push_back(pr);

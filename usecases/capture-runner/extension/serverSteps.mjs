@@ -1,6 +1,6 @@
 // The shots that need a collaboration server: the connection made through the options page's own
 // form, a picture pinned on that server through the pin dialog and another pinned locally, the
-// list that shows both, and the options page's cards once there is something to list.
+// list that shows both, and the options page's cards once there is something to list, and its about footer.
 import { waitForAnimations } from '../lib/waits.mjs';
 import { TIMEOUTS, VIEWS, collab, config, host, runner } from './session.mjs';
 import {
@@ -73,6 +73,15 @@ export const makeServerSteps = ({ serverPin, localPin }) => Object.freeze([
       await waitForAnimations(options);
       await runner.shot(card, name);
     }
+    // The about footer under the last card: the extension's version, the ecosystem and the source link.
+    const foot = options.locator('footer.about');
+    await foot.scrollIntoViewIfNeeded();
+    await waitForAnimations(options);
+    const last = await options.locator('.card').last().boundingBox();
+    const end = await foot.boundingBox();
+    const pad = 16;
+    await runner.shot(options, 'options-about', { clip: { x: last.x - pad, y: end.y - 120 - pad,
+      width: last.width + 2 * pad, height: end.y + end.height - (end.y - 120) + 2 * pad } });
     await options.close();
     await host.bringToFront();
   } },

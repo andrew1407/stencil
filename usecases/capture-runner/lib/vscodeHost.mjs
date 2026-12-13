@@ -31,8 +31,9 @@ export const SHELL = WIN
 
 const SOURCE = path.join(CAPTURE, 'vscode');
 export const SAMPLES = ['example.stc', 'example.stcjs', 'example.pystc', 'example.stencil'];
-// Workspace files no icon shot lists: a plain .js that joins in through its `// @use stencil` line.
-const MARKED_JS = ['example.js'];
+// Workspace files no icon shot lists: a plain .js that joins in through its `// @use stencil` line,
+// and the Markdown note whose ```stencil fence the markdown-fence shot shows.
+const MARKED_JS = ['example.js', 'cat-notes.md'];
 const SAMPLE = SAMPLES[0];
 const LANGUAGE_NAME = 'Stencil script';
 const WORKBENCH = '.monaco-workbench';
@@ -59,10 +60,12 @@ export class VsCodeHost {
   // of the CLI under that same neutral root, so the terminal never prints a home path.
   static prepare(config, theme) {
     const dir = root(config);
-    fs.rmSync(dir, { recursive: true, force: true });
+    // media/ is the other captures' (the sample picture and clip, lib/sampleMedia.mjs): left in place.
+    for (const name of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+      if (name !== 'media') fs.rmSync(path.join(dir, name), { recursive: true, force: true });
+    }
     for (const sub of ['user/User', 'ext', 'ws/out', 'bin']) fs.mkdirSync(path.join(dir, sub), { recursive: true });
     for (const name of [...SAMPLES, ...MARKED_JS]) fs.copyFileSync(path.join(SOURCE, 'sample', name), path.join(WORKSPACE(config), name));
-    fs.copyFileSync(path.join(REPO, config.shared.urls.localBotIcon), path.join(WORKSPACE(config), 'icon.png'));
     fs.copyFileSync(path.join(REPO, 'cli', 'zig-out', 'bin', CLI_NAME), CLI_BIN(config));
     if (!WIN) fs.chmodSync(CLI_BIN(config), 0o755);
     const settings = JSON.parse(fs.readFileSync(path.join(SOURCE, 'settings.json'), 'utf8'));

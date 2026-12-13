@@ -48,6 +48,23 @@ through the same projects and live updates a server connection gives
   words: `place-landscape bottom-center`), the assistant op `pageFit`, and the layout
   JSON's `pageFit` / `pageAnchor` carry it between apps.
 
+### Use cases
+
+- **One picture everywhere.** Every walkthrough (`usecases/docs/`) shows the same cartoon
+  Siamese, drawn in `usecases/capture-runner/config/siamese.svg`, with one layout over it: a yellow
+  line along its left ear and a dashed green line along its jaw. The README's editing clips draw
+  those two lines, select one and read a point's and a line's tooltip: the browser on the
+  landscape cat, the desktop on a portrait cut of it.
+- **Pairing.** The README shows pairing on the browser, the desktop and the CLI. The browser and
+  desktop walkthroughs add the Pairing window inviting another tab or window, and a guest's
+  picture in the shared chat.
+- **Page fit.** The browser, the desktop, the CLI's `/fit`, pystencil's `set_page_fit` and the
+  VS Code extension's `@fit` hover each get a shot.
+- **The rest of 1.1.0.** The top-menu editor, the fullscreen edge reveal, pictures and clips in
+  an assistant reply, drawing and reading tooltips with taps on a phone, the Chrome
+  extension's about line, and a ` ```stencil ` fence in Markdown coloured in VS Code and its preview.
+- **Terminal shots** are the terminal's text alone, with no window bar.
+
 ## [1.0.0]
 
 The first release: one shared C++ logic core, the editors built on it, and the adapters

@@ -35,14 +35,15 @@ export async function startAppServer() {
 // A regular file's size, or null when there is none to serve.
 const sizeOf = async (abs) => { try { const s = await stat(abs); return s.isFile() ? s.size : null; } catch { return null; } };
 
-// CORS is open because the app FETCHES the clip to scrub it locally (a tainted canvas cannot be
-// read back), Range is answered for <video>, and the port is fixed (shared.json mediaPort).
+// The clip and the sample picture beside it. CORS is open because the app FETCHES the clip to scrub
+// it locally (a tainted canvas cannot be read back), Range is answered for <video>, and the port is
+// fixed (shared.json mediaPort).
 export function startMediaServer(dir, port) {
   const server = http.createServer(async (req, res) => {
     const abs = path.join(dir, decodeURIComponent((req.url || '/').split('?')[0]));
     const size = abs.startsWith(dir + path.sep) ? await sizeOf(abs) : null;
     if (size === null) { res.writeHead(404).end(); return; }
-    const head = { 'Content-Type': 'video/mp4', 'Access-Control-Allow-Origin': '*',
+    const head = { 'Content-Type': MIME[path.extname(abs)] ?? 'video/mp4', 'Access-Control-Allow-Origin': '*',
                    'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' };
     // The desktop STREAMS a URL through the platform media stack, which probes with HEAD
     // before it will touch the body — answer it, or the clip never starts.
@@ -62,12 +63,15 @@ export function startMediaServer(dir, port) {
 
 export const siteUrl = (port) => `http://127.0.0.1:${port}/usecases/capture-runner/site/index.html`;
 
-export function startSiteServer(port) {
+// `media` (optional) is a directory served under /media/, so a picture made for the capture (the cat)
+// sits on the site's own origin like the repo's files.
+export function startSiteServer(port, media = null) {
   const server = http.createServer(async (req, res) => {
     const rel = decodeURIComponent((req.url || '/').split('?')[0]);
-    const abs = path.join(REPO, rel);
+    const [root, sub] = media && rel.startsWith('/media/') ? [media, rel.slice('/media'.length)] : [REPO, rel];
+    const abs = path.join(root, sub);
     const type = MIME[path.extname(abs).toLowerCase()];
-    const size = abs.startsWith(REPO + path.sep) && type ? await sizeOf(abs) : null;
+    const size = abs.startsWith(root + path.sep) && type ? await sizeOf(abs) : null;
     if (size === null) { res.writeHead(404).end(); return; }
     res.writeHead(200, { 'Content-Type': type, 'Content-Length': size, 'Cache-Control': 'no-store' });
     createReadStream(abs).pipe(res);

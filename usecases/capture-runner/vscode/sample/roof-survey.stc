@@ -1,10 +1,11 @@
-# Roof survey: frame the drawing, then mark the ridge and the eaves.
+# Trim the edges, then mark the cat's left ear and its jaw.
 @crop x1=6% x2=-6% y1=6% y2=-6%
 @filter sepia
 
 @use px
-@use line #1e63c8 3px dashed, point red 4px
-@line (20%, 80%) (50%, 30%) (80%, 80%)
-@rect (10%, 10%) (90%, 90%)
+@use line #facc15 4px solid
+@line (242, 209) (272, 29) (362, 134)
+@use line #4ade80 3px dashed
+@line (192, 319) (258, 454) (422, 499) (586, 454) (652, 319)
 
 @save

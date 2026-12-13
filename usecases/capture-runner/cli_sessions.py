@@ -28,8 +28,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 SCRATCH = os.environ.get("STENCIL_CAPTURE_SCRATCH", os.path.join(HERE, ".out"))
 SYNC = re.compile(rb"\x1b\[\?2026([hl])")
-# A session token for the collaboration server, handed over in the environment, never argv.
-TOKEN_ENV = "STENCIL_DOCS_SESSION_TOKEN"
+# A session token for the collaboration server, handed over in the environment, never argv; the
+# picture the scenes open, as a file and as a link (both from cliTerminal.mjs).
+TOKEN_ENV, PICTURE_ENV, PICTURE_URL_ENV = "STENCIL_DOCS_SESSION_TOKEN", "STENCIL_DOCS_PICTURE", "STENCIL_DOCS_PICTURE_URL"
 # Nothing a scene runs may open a window: the platform openers only note what they were given.
 OPENER = "#!/bin/sh\nprintf '%%s\\n' \"$@\" >> '%s'\n"
 
@@ -47,18 +48,17 @@ def prepare(spec: dict, root: str) -> None:
     if found: os.symlink(found, os.path.join(bin_dir, tool))
   for name in os.listdir(bin_dir):
     if not os.path.islink(os.path.join(bin_dir, name)): os.chmod(os.path.join(bin_dir, name), 0o755)
-  for name, rel in spec.get("files", dict()).items():
+  for name, rel in spec.get("files", dict()).items():   # "{picture}": the cat cliTerminal.mjs rendered
     os.makedirs(os.path.dirname(os.path.join(ws, name)), exist_ok=True)
-    shutil.copy2(os.path.join(REPO, rel), os.path.join(ws, name))
+    shutil.copy2(os.path.join(REPO, rel.format(picture=os.environ.get(PICTURE_ENV, ""))), os.path.join(ws, name))
   for name, rel in spec.get("links", dict()).items():   # a package importable from the neutral root
     os.makedirs(os.path.dirname(os.path.join(root, name)), exist_ok=True)
     os.symlink(os.path.join(REPO, rel), os.path.join(root, name))
   for name, lines in spec.get("texts", dict()).items():
     with open(os.path.join(ws, name), "w") as dst: dst.write("\n".join(lines) + "\n")
   if spec.get("video"):   # the clip lib/sampleMedia.mjs makes: a moving pattern with a timecode
-    subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
-                    "testsrc2=size=480x270:rate=12:duration=4", "-pix_fmt", "yuv420p", "-c:v", "libx264",
-                    os.path.join(ws, spec["video"])], check=True)
+    subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=480x270:rate=12:"
+                    "duration=4", "-pix_fmt", "yuv420p", "-c:v", "libx264", os.path.join(ws, spec["video"])], check=True)
 
 
 class Session:
@@ -218,7 +218,7 @@ def main() -> None:
   os.makedirs(out, exist_ok=True)
   with open(os.path.join(HERE, "config", "shared.json")) as src: shared = json.load(src)
   values = Handoff(root, stub=args.stub, server=args.server, repo=REPO, root=root, token=os.environ.get(TOKEN_ENV, ""),
-                iconUrl=shared["urls"]["raw"] + shared["urls"]["botIcon"], prompt=shared["prompts"]["stub"])
+                pictureUrl=os.environ.get(PICTURE_URL_ENV, ""), prompt=shared["prompts"]["stub"])
   only = [o for o in args.only.split(",") if o]
   for scene in spec["scenes"]:
     if only and not any(scene["name"].startswith(o) for o in only): continue

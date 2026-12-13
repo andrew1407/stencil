@@ -1,6 +1,6 @@
 // The editing stills under usecases/docs/browser/img: the logo's accent list, the filter list
 // previewing a filter, a split compare, the page sizes, the export choices and the canvas
-// menu's script editor. Each runs on the shared page over the repo picture with the shots' lines.
+// menu's script editor. Each runs on the shared page over the cat with the shots' lines.
 import { settle, waitForAnimations } from '../lib/waits.mjs';
 
 // The enhanced <select>'s face (ui/control/customSelectFace.js) and the list it opens.
@@ -9,7 +9,7 @@ const trigger = (selectId) => `.cs-dd:has(#${selectId}) .accent-dd-trigger`;
 
 export function makeEditSteps({ config, runner, pages }) {
   const { shared, loadPicture } = pages;
-  const lines = config.get('pictureLines');
+  const lines = config.get('canvas.lines');
 
   // The picture with the shots' two lines, unfiltered, at fit: what each still starts from.
   const picture = async (ctx, theme) => {
@@ -64,6 +64,24 @@ export function makeEditSteps({ config, runner, pages }) {
       await openList(page, 'page-size');
       await runner.shot(page, 'page-size');
       await close(page);
+    } },
+    // A place mode sets the whole picture on the page at an anchor, whose picker takes the crop
+    // button's place; the fit list is open over it.
+    { name: 'page-fit', run: async (ctx, theme) => {
+      const page = await picture(ctx, theme);
+      const look = config.get('pageFitShot');
+      await page.evaluate(([fit, anchor]) => { window.stencil.pageFit = fit; window.stencil.pageAnchor = anchor; window.stencil.zoomFit(); },
+        [look.fit, look.anchor]);
+      await page.locator('#page-anchor-group').waitFor({ state: 'visible' });
+      await waitForAnimations(page);
+      await page.locator('#page-fit').locator('xpath=..').locator('[aria-expanded]').first().click();
+      await page.locator(OPEN_LIST).waitFor();
+      await waitForAnimations(page, OPEN_LIST);
+      await runner.shot(page, 'page-fit');
+      await close(page);
+      await page.evaluate(() => { window.stencil.pageFit = 'crop'; window.stencil.pageAnchor = 'center'; });
+      // The change saves the project a moment later: its notice is let pass here, not over the next still.
+      await page.locator('.notify-toast').first().waitFor({ timeout: 3000 }).catch(() => {});
     } },
     // With a filter, lines and a split compare up, every export choice is on offer.
     { name: 'export-menu', run: async (ctx, theme) => {

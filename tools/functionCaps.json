@@ -143,7 +143,6 @@
     "tools/syncTwins.mjs#itemsOf": 100,
     "usecases/capture-runner/bot/chat.mjs#makeChat": 107,
     "usecases/capture-runner/desktop/captureDialogs.cpp#MainWindowGuiTest::dialogShots": 90,
-    "usecases/capture-runner/desktop/captureEditing.cpp#MainWindowGuiTest::editingShots": 95,
     "usecases/capture-runner/desktop/captureGestures.cpp#MainWindowGuiTest::gestureShots": 145,
     "vscode-extension/src/parser/script/crop.js#argsCrop": 105,
     "vscode-extension/src/parser/script/lexer.js#lexScript": 144,

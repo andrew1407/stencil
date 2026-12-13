@@ -1,7 +1,7 @@
 // The guest's pairing shots under usecases/docs/desktop/img, over the link shots.cpp opened: a viewer's
 // window with its editing actions greyed and the Pairing button's tip naming the role, and the host's
-// shared assistant chat answering that viewer with nothing changed, as tests/app/pair/
-// MainWindow.pairChat.gui.cpp drives it. The guest is an editor again when they are done.
+// shared assistant chat answering that viewer's message, the cat attached, with nothing changed, as
+// tests/app/pair/MainWindow.pairChat{,Pictures}.gui.cpp drive it. The guest is an editor again when done.
 #include "../captureShared.hpp"
 
 #include "CanvasWidget.hpp"
@@ -93,6 +93,7 @@ void MainWindowGuiTest::pairGuestShots(MainWindow& host, MainWindow& guest, cons
     host.pairing->setChatShare(true);
     waitUntil([&] { return guest.chatSession->sharedAssistant && guest.chatSession->sharedAssistant->ok.value_or(false); }, 8000);
     if (auto* input = guest.chatDock->findChild<QPlainTextEdit*>("chatInput")) {
+      guest.chatDock->addAttachmentImage(QImage(pictureFile()), QStringLiteral("siamese.png"));   // goes with the words (§6c)
       input->setPlainText(PROMPT);
       QTest::keyClick(input, Qt::Key_Return);
       if (waitUntil([&] { return says(guest.chatDock, QStringLiteral("so nothing was changed")); }, 10000)) {

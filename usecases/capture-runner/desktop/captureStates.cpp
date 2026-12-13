@@ -2,7 +2,7 @@
 // them: the empty editor, a picture from a link, a selected line and the context menu here, then
 // the file drops, the assistant, the dialogs, the copy flyouts, the toolbar lists, the video, the
 // logo's accents, the filmed edits, a pairing and a server last (capture{Drops,Assistant,Dialogs,
-// CopyScript,Toolbar,Video,Gestures,Editing}.cpp, pairing/shots.cpp); and the theme-swap frames.
+// CopyScript,Toolbar,Video,Gestures,Editing}.cpp, fullscreen/edges.cpp, pairing/{shots,windows}.cpp); and the theme-swap frames.
 #include "captureStrip.hpp"
 
 #include "CanvasWidget.hpp"
@@ -69,14 +69,12 @@ void MainWindowGuiTest::windowStates(const QString& theme, const ShotSet& shots)
   if (shots.hasAny({QStringLiteral("open-image-dialog"), QStringLiteral("open-from-url")}))
     openImageUrlShot(win, shots);
 
-  win.parts.sourceOpener.createBlankImage(Qt::white, 960, 640);
-  waitUntil([canvas] { return canvas->hasImage(); });
+  useProject(win, "cat", "Cat sketch", subject());
   fit(win);
 
   const QString linesSelection = suffixed("lines-selection", theme);
   if (shots.has(linesSelection)) {
-    canvas->setLines({line({{120, 110}, {520, 260}, {300, 520}}, "#c81e1e", 4, "solid"),
-                      line({{620, 140}, {840, 560}}, "#1e63c8", 3, "dashed")});
+    canvas->setLines(catLines());
     canvas->selectLineByIndex(0);
     pumpFor(150);
     save(linesSelection, &win);
@@ -117,8 +115,10 @@ void MainWindowGuiTest::windowStates(const QString& theme, const ShotSet& shots)
 
   accentShot(win, shots);
   gestureShots(win, shots);
+  fullscreenEdgesShot(win, shots);
   editingShots(win, shots);
   pairShots(win, shots);
+  pairWindowsShot(WINDOW, shots);
   // Last: once a server is connected, every Projects list carries its projects.
   serverShots(win, shots);
 }
@@ -132,14 +132,13 @@ void MainWindowGuiTest::themeClip() {
   if (!QTest::qWaitForWindowExposed(&win)) return;
   pumpFor(250);
   auto* canvas = win.findChild<CanvasWidget*>();
-  win.parts.sourceOpener.createBlankImage(Qt::white, 960, 640);
+  useProject(win, "cat", "Cat sketch", subject());
   waitUntil([canvas] { return canvas->hasImage(); });
-  // The page lands on a dust gather that ends when the canvas drops its veil: filming starts after it.
+  // The picture may land on a dust gather that ends when the canvas drops its veil: filming starts after it.
   waitUntil([canvas] { return canvas->graphicsEffect() == nullptr; }, 8000);
   pumpFor(150);
   win.acts.fit->trigger();
-  canvas->setLines({line({{120, 110}, {520, 260}, {300, 520}}, "#c81e1e", 4, "solid"),
-                    line({{620, 140}, {840, 560}}, "#1e63c8", 3, "dashed")});
+  canvas->setLines(catLines());
   pumpFor(300);
   clearToasts(&win);
   // The switch is pressed where it sits: the pointer rests on it, then the press swaps the palette.

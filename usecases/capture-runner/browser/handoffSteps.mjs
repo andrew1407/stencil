@@ -1,5 +1,5 @@
 // The "Make a copy" stills under usecases/docs/browser/img, on the seeded Projects page with
-// "Kitchen plan" open: the copy menus and the question that names the copy.
+// "Siamese study" open: the copy menus and the question that names the copy.
 import { waitForAnimations } from '../lib/waits.mjs';
 
 export function makeHandoffSteps({ config, runner, pages }) {

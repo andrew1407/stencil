@@ -58,19 +58,17 @@ export function makeDragSteps({ config, runner, pages }) {
     },
   });
 
-  // Over a blank page, so the layout zone reads as ready to draw rather than "open an image first".
+  // Over the cat in a new editor, so the layout zone reads as ready to draw rather than "open an image first".
   const fileDropStep = (name, file, type, x, ready) => ({
     name,
     run: async (ctx, theme) => {
       const page = await shared(ctx, theme);
-      await page.evaluate(async (size) => {
-        window.stencil.newEditor();
-        await window.stencil.blank('#ffffff', { size });
-      }, config.get('canvas.blankSize'));
+      await page.evaluate(() => window.stencil.newEditor());
+      await pages.loadPicture(page);
       await page.evaluate(HOLD_FILE_DRAG(file, type, x));
       await page.locator(`#global-drop-overlay${ready}`).waitFor();
       await waitForAnimations(page, '#global-drop-overlay');
-      // The blank page's own "Saved" toast is not what the shot is about.
+      // The picture's own "Saved" toast is not what the shot is about.
       await page.evaluate(() => document.querySelectorAll('.notify-toast').forEach((t) => t.remove()));
       await runner.shot(page, name);
       await page.evaluate(() => document.dispatchEvent(
@@ -83,7 +81,7 @@ export function makeDragSteps({ config, runner, pages }) {
   // pointer lit, so a second zone would only repeat it.
   return Object.freeze([
     dropZoneStep('projects-dropzones', 'here'),
-    fileDropStep('file-dropzones', 'Kitchen plan.stencil', '', 0.78, ' .drop-zone-right.drop-zone-active'),
-    fileDropStep('layout-dropzone', 'kitchen-layout.json', 'application/json', 0.30, '.drop-single'),
+    fileDropStep('file-dropzones', 'Siamese study.stencil', '', 0.78, ' .drop-zone-right.drop-zone-active'),
+    fileDropStep('layout-dropzone', 'cat-layout.json', 'application/json', 0.30, '.drop-single'),
   ]);
 }

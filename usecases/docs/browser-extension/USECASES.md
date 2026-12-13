@@ -178,3 +178,8 @@ collaboration server** — and the model. **None (turned off)** hides the assist
 where it is stored, and removable one at a time.
 
 ![the pinned images](img/options-pins.png)
+
+The page ends with the about line every Stencil app shows: the extension's version, the DichES
+ecosystem Stencil belongs to, and a link to the source code with a button that copies it.
+
+![the about line under the last card](img/options-about.png)

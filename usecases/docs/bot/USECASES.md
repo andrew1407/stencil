@@ -51,18 +51,26 @@ a `.stencil` file, and **📄 Layout JSON** — once there is an edit — sends 
 ![the Filter choices](img/filter-menu.png)
 
 `/draw` is the bot's own. Its points are pixels, or percentages of the picture as the chat shows
-it — after its crop and turns — so `/draw rect 20%,20% 80%,80%` frames the middle of what you
-see. `line` takes two or more points and `poly` three or more, closing the shape; **🩹 Undo line**
+it — after its crop and turns — so `/draw rect 29%,41% 71%,70%` frames the cat's eyes in what
+you see. `line` takes two or more points and `poly` three or more, closing the shape; **🩹 Undo line**
 takes the last line back and **🧹 Clear lines** all of them.
 
-![/draw rect 20%,20% 80%,80% framing the middle of the cropped picture](img/draw-rect.png)
+![/draw rect 29%,41% 71%,70% framing the eyes of the cropped cat](img/draw-rect.png)
+
+## Fit the picture to the page
+
+`/pagefit [mode] [anchor]` sets how the picture's pixels map onto the page for its centimetre
+readouts, never changing a pixel: `crop` (the default), `fitPortrait`,
+`fitLandscape`, `placePortrait` or `placeLandscape`. A bare `/pagefit`, or **📐 Page fit…** under
+**Edit**, answers the current fit with a button for each; a place mode adds a grid of anchors
+for where the picture sits. Each pick is a step in the history, so **↩️ Undo** takes it back.
 
 ## Choose the pen
 
 `/color`, `/thickness`, `/points`, `/style` (solid, dashed or dotted) and `/fill` set the pen for
 the lines that come next, and `/pen` shows it. A fill paints closed shapes only.
 
-![the pen set to a red, 3 px dashed line, then a line drawn with it](img/pen.png)
+![the pen set to a yellow, 5 px dashed line, then the cat's left ear traced with it](img/pen.png)
 
 ## Undo, redo, start over
 
@@ -97,11 +105,11 @@ conversation.
 
 ## Run a script
 
-`/script @crop 10% ; @filter sepia ; @line (0,0) (100%,100%)` runs `.stc` statements on the
+`/script @crop 10% ; @filter sepia ; @use line #4ade80 5px dashed ; @line (154,292) …` runs `.stc` statements on the
 image, and a `.stc` file runs the same way when you send it. A script that draws puts its own
 lines in place of the ones already on the picture.
 
-![/script on a photo, and its result](img/script.png)
+![/script on the cat: cropped, sepia, and a dashed green line along its jaw](img/script.png)
 
 ## Send a file
 
@@ -126,7 +134,7 @@ connections; `/blank b5 black` starts a page.
 
 ## Work on a server
 
-`/connect <url> [token]` connects to a Stencil collaboration server. `/create Kitchen plan` saves
+`/connect <url> [token]` connects to a Stencil collaboration server. `/create Siamese study` saves
 the working image there as a new project, and from then on **💾 Save** (or `/save`) writes your
 edits back to it; `/sync on` does that after every edit and pulls in what others change. Until a
 server project is open, Save answers "No active server project — /fetch or /create one first."

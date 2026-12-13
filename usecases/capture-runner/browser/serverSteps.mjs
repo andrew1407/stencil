@@ -21,7 +21,7 @@ export async function editBothWays(left, right, mark, look, loadMs) {
   for (const page of [left, right]) {
     await fold(page);
     await waitForAnimations(page);
-    await page.evaluate(() => { window.stencil.apply({ showTooltip: false, lineColor: '#e11d48', thickness: 5 }); window.stencil.zoomFit(); });
+    await page.evaluate(() => { window.stencil.apply({ showTooltip: false, lineColor: '#facc15', thickness: 5 }); window.stencil.zoomFit(); });
     await waitForAnimations(page);
   }
   await settle(look.leadMs);
@@ -37,7 +37,7 @@ export async function editBothWays(left, right, mark, look, loadMs) {
   await waitForLines(right, await lineCount(left), loadMs);
   await settle(look.stepMs);
   const rbox = await right.locator('#canvas').boundingBox();
-  await right.evaluate(() => { window.stencil.apply({ drawMode: 'rect', lineColor: '#2563eb' }); });
+  await right.evaluate(() => { window.stencil.apply({ drawMode: 'rect', lineColor: '#4ade80' }); });
   const [[x1, y1], [x2, y2]] = look.rect.map(([fx, fy]) => [rbox.x + rbox.width * fx, rbox.y + rbox.height * fy]);
   await right.mouse.move(x1, y1);
   await right.mouse.down();
@@ -57,7 +57,7 @@ export function makeServerSteps({ config, runner, pages, collab, browser }) {
     const token = await collab.mint();
     await page.evaluate(async ([url, key]) => { await window.stencil.connect({ url, token: key }); }, [collab.url, token]);
   };
-  // The picture loaded into a project that lives on the server; resolves its server id.
+  // The cat loaded into a project that lives on the server; resolves its server id.
   const shareOnServer = (page, name) => page.evaluate(async ([pic, url, label]) => {
     const before = new Set((await window.stencil.serverProjects()).map((p) => p.id));
     await window.stencil.load(pic, { address: url, name: label });
@@ -67,7 +67,7 @@ export function makeServerSteps({ config, runner, pages, collab, browser }) {
       await new Promise((r) => setTimeout(r, 150));
     }
     throw new Error('the server project never appeared');
-  }, [config.url('botIcon'), collab.url, name]);
+  }, [pages.picture.url, collab.url, name]);
 
   // Folded controls: in a side-by-side clip the pictures are the subject.
   const coeditPage = async (page, theme) => {
@@ -94,8 +94,8 @@ export function makeServerSteps({ config, runner, pages, collab, browser }) {
       await page.evaluate(() => window.stencil.newEditor());
       await shareOnServer(page, 'Shared poster');
       // Back on a local project, so the server one shows its own gold outline, not the open one's.
-      await page.evaluate(() => window.stencil.getProjectByName('Kitchen plan').open());
-      await page.waitForFunction(() => window.stencil.current?.name === 'Kitchen plan', null, { timeout: loadMs });
+      await page.evaluate(() => window.stencil.getProjectByName('Siamese study').open());
+      await page.waitForFunction(() => window.stencil.current?.name === 'Siamese study', null, { timeout: loadMs });
       await openModal(page, 'projects', 'projects-modal-overlay');
       await page.locator('.project-row.project-remote').first().waitFor({ timeout: loadMs });
       await waitForAnimations(page, '#projects-modal-overlay');

@@ -7,7 +7,7 @@ stencil.crop({ x1: '8%', x2: '-8%', y1: '8%', y2: '-8%' });
 
 stencil.apply({
   filter: 'sepia',
-  lineColor: '#1e63c8',
+  lineColor: '#4ade80',
   thickness: 3,
   lineStyle: 'dashed',
 });

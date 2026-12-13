@@ -15,6 +15,7 @@
     "layout-dropzone",
     "assistant-docked",
     "assistant-floating",
+    "assistant-pictures",
     "visuals-dialog",
     "projects-dialog",
     "shortcuts-dialog",
@@ -32,11 +33,14 @@
     "pair-dialog",
     "pair-viewer",
     "pair-chat",
+    "pair-windows",
     "crop-dialog",
     "filter-menu",
     "compare-split",
     "export-menu",
     "page-size",
+    "page-fit",
+    "top-menu-editor",
     "accent-picker",
     "context-menu-copy",
     "context-menu-script",
@@ -61,6 +65,7 @@
     "fps": 15
   },
   "videoShots": [
+    "assistant-pictures",
     "open-video-local",
     "crop-video"
   ],
@@ -73,6 +78,7 @@
       "theme-lens",
       "drag-color",
       "fullscreen-strip",
+      "fullscreen-edges",
       "pair-coedit"
     ],
     "inFps": 10,
@@ -81,6 +87,10 @@
   "serverProject": {
     "name": "Floor survey",
     "description": "Ground floor, as measured on site; the team's copy."
+  },
+  "replyPictures": {
+    "prompt": "Show me the picture as it is now, and a short clip to go with it",
+    "reply": "Here is the picture as it stands, and a short clip to go with it."
   },
   "mediaPort": 8202
 }

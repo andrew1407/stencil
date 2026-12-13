@@ -2,7 +2,7 @@
 // theme its shots ask for, then turns the theme-swap frames into the GIF. Offscreen: fonts
 // render and the theme wipe plays there; only the dust flights are skipped.
 //   node usecases/capture-runner/desktop.mjs [--only <name>] [--skins]
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadCaptureConfig } from './lib/captureConfig.mjs';
@@ -10,7 +10,7 @@ import { outDir, repoPath, scratchDir, scratchPath } from './lib/paths.mjs';
 import { makeShotRunner } from './lib/shot/runner.mjs';
 import { pairNames } from './lib/theme/selector.mjs';
 import { framesToGif, quantizePng } from './lib/gifTools.mjs';
-import { sampleVideo } from './lib/sampleMedia.mjs';
+import { samplePicture, sampleVideo } from './lib/sampleMedia.mjs';
 import { startMediaServer } from './lib/servers.mjs';
 import { startCollab } from './lib/collab.mjs';
 
@@ -24,8 +24,18 @@ const GESTURES = config.get('gestures');
 // The video shots open a real clip: made with ffmpeg into the scratch dir and served
 // over http for the URL tab, so nothing binary is committed.
 const clip = sampleVideo();
+// config/siamese.svg rendered by Chromium beside the clip: the landscape picture is every shot's subject (the URL
+// tab fetches it from the media server: a typed URL may be loopback), edit-draw traces its portrait cut.
+const picture = await samplePicture('siamese');
+const portrait = await samplePicture('siamese', { portrait: true });
 const media = await startMediaServer(clip.dir, config.get('mediaPort'));
 const run = (cmd, args, env = {}) => execFileSync(cmd, args, { stdio: 'inherit', env: { ...process.env, ...env } });
+// The capture binary runs beside this process's event loop, which serves the media server it fetches from.
+const runAsync = (cmd, args, env = {}) => new Promise((resolve, reject) => {
+  const child = spawn(cmd, args, { stdio: 'inherit', env: { ...process.env, ...env } });
+  child.on('error', reject);
+  child.on('exit', (code, signal) => (code === 0 ? resolve() : reject(new Error(`${cmd} exited ${signal ?? code}`))));
+});
 
 // "Floor survey" on the collaboration server (lib/collab.mjs), seeded and then removed by this run;
 // a copy an interrupted run left is known by its name and description. Its picture is made by ffmpeg.
@@ -76,15 +86,18 @@ const env = {
   QT_QPA_PLATFORM: `offscreen:configfile=${SCREEN_FILE}`,
   STENCIL_DOCS_OUT: runner.out,
   STENCIL_DOCS_FRAMES: FRAMES,
-  STENCIL_DOCS_ICON_URL: config.url('botIcon'),
-  STENCIL_DOCS_ICON_FILE: repoPath(config.get('urls.localBotIcon')),
   STENCIL_DOCS_CLIP: clip.file,
+  STENCIL_DOCS_PICTURE_FILE: picture.file,
+  STENCIL_DOCS_PICTURE_URL: media.url(path.basename(picture.file)),
+  STENCIL_DOCS_PORTRAIT_FILE: portrait.file,
   STENCIL_DOCS_CLIP_URL: media.url(clip.name),
   STENCIL_DOCS_PROMPT: config.prompt('stub'),
   STENCIL_DOCS_SCRIPT: config.get('canvas.script').join('\n'),
   STENCIL_DOCS_COPY_SERVER: collab.url,
   STENCIL_DOCS_REAL_PROMPT: config.prompt('real'),
   STENCIL_DOCS_PLAN: JSON.stringify(config.stubPlan('sepiaOutline')),
+  STENCIL_DOCS_PICTURES_PROMPT: config.get('replyPictures.prompt'),
+  STENCIL_DOCS_PICTURES_REPLY: config.get('replyPictures.reply'),
   STENCIL_DOCS_PAIR_PROMPT: config.prompt('pair'),
   STENCIL_DOCS_PAIR_PLAN: JSON.stringify(config.stubPlan('pairViewer')),
   ...(token ? { STENCIL_DOCS_SERVER_URL: collab.url, STENCIL_DOCS_SERVER_TOKEN: token } : {}),
@@ -116,7 +129,7 @@ const taken = [];
 try {
   if (SKINS) {
     console.log('desktop skins for the browser comparison (1x, motion on)');
-    run(binary, [], { ...env, STENCIL_DOCS_MODE: 'skins' });
+    await runAsync(binary, [], { ...env, STENCIL_DOCS_MODE: 'skins' });
   }
   for (const theme of themes) {
     const all = wantedNames.filter((name) => runner.themeOf(name) === theme);
@@ -126,7 +139,7 @@ try {
       const where = onScreen ? 'on screen — a clip decodes nowhere else' : 'offscreen';
       console.log(`desktop stills, ${theme} (${config.get('scaleFactor')}x, motion off, ${where})`);
       const { QT_QPA_PLATFORM, ...rest } = env;
-      run(binary, [], {
+      await runAsync(binary, [], {
         ...(onScreen ? rest : env),
         STENCIL_DOCS_THEME: theme,
         STENCIL_DOCS_SHOTS: shots.join(','),
@@ -150,7 +163,7 @@ try {
   // The theme wipe at 1x with motion on: a 2x grab outlasts a frame.
   if (!SKINS && runner.wanted(CLIP.name)) {
     console.log('desktop theme clip (1x, motion on)');
-    run(binary, [], {
+    await runAsync(binary, [], {
       ...env,
       STENCIL_DOCS_MODE: 'clip',
       STENCIL_DOCS_THEME: CLIP.startTheme,
